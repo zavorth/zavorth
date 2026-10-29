@@ -2,7 +2,7 @@
 
 import path from 'path';
 import { findProjectRoot } from '../src/shared/config/configHelpers.js';
-import { MinimalCapabilityActivationPlanner } from '../src/shared/runtime/core/MinimalCapabilityActivationPlanner.ts.js';
+import { MinimalCapabilityActivationPlanner } from '../src/shared/runtime/core/MinimalCapabilityActivationPlanner.js';
 
 async function main() {
   const argv = process.argv.slice(2);

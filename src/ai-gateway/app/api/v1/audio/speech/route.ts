@@ -1,5 +1,5 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleAudioSpeech } from "@zavorth/ai-gateway/open-sse/handlers/audioSpeech.ts";
+import { handleAudioSpeech } from "../../../../../open-sse/handlers/audioSpeech.ts";
 import {
   getProviderCredentials,
   clearRecoveredProviderState,

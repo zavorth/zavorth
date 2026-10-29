@@ -9,7 +9,7 @@ import {
   loadMascotBehaviorSettings,
   sanitizeMascotBehaviorSettings,
   saveMascotBehaviorSettings,
-} from '../../../apps/zavorth-desktop/src/mascot-overlay/mascotPetConfig';
+} from '../../../apps/zavorth-desktop/src/components/pet/mascotPetConfig.ts';
 
 import {
   DEFAULT_IDENTITY_STUDIO_PROFILE,

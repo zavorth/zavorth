@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthSubagentRuntimeService } from '../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.ts.js';
+import { ZavorthSubagentRuntimeService } from '../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import { ZavorthSubagentAutoInvocationPolicyService } from '../../../../src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService';
 
 describe('ZavorthSubagentRuntimeService Connector registry', () => {

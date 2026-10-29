@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
+import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.js';
 import { config } from '../src/shared/config/index.js';
 
 function renderMarkdown(snapshot: ReturnType<SkillCatalogService['buildSnapshot']>): string {

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
-import { RuntimeAccessLaunchService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessLaunchService.ts.js';
+import { RuntimeAccessLaunchService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessLaunchService.js';
 import {
   RuntimeOfficialRemoteAccessService,
   type RuntimeOfficialRemoteAccessAction,
   type RuntimeOfficialRemoteRolloutCandidateId,
-} from '../src/domain/channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.ts.js';
+} from '../src/domain/channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 
 function resolveAction(argv: string[]): RuntimeOfficialRemoteAccessAction | null {
   if (argv.includes('--go')) {

@@ -1,10 +1,10 @@
-import { GatewaySessionService } from '../../src/services/GatewaySessionService.js';
-import { GatewaySessionToolsService } from '../../src/services/GatewaySessionToolsService.js';
-import { GatewaySessionStoreService } from '../../src/services/GatewaySessionStoreService.js';
-import { GatewaySessionReadModelService } from '../../src/runtime/sessions/GatewaySessionReadModelService.js';
-import { GatewayChannelRouterService } from '../../src/services/GatewayChannelRouterService.js';
-import { GatewayChannelRegistryService } from '../../src/services/GatewayChannelRegistryService.js';
-import { NodeHostCapabilityService } from '../../src/services/NodeHostCapabilityService.js';
+import { GatewaySessionService } from '../../src/domain/surface/infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionToolsService } from '../../src/domain/surface/infrastructure/session/GatewaySessionToolsService.js';
+import { GatewaySessionStoreService } from '../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
+import { GatewaySessionReadModelService } from '../../src/domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
+import { GatewayChannelRouterService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
+import { GatewayChannelRegistryService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import { NodeHostCapabilityService } from '../../src/domain/ecosystem/application/NodeHostCapabilityService.js';
 import { BenchmarkHarness } from './Harness.js';
 import { extractJsonPayloadFromText, runCliProbe } from '../QaSupport.js';
 import {

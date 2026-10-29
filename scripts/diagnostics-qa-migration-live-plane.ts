@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { DiagnosticsQaMigrationLiveEntry } from '../src/contracts/core/DiagnosticsQaMigrationLivePlaneContract.ts.js';
+import type { DiagnosticsQaMigrationLiveEntry } from '../src/contracts/core/DiagnosticsQaMigrationLivePlaneContract.js';
 import { DiagnosticsTraceService } from '../src/domain/governance/infrastructure/health/DiagnosticsTraceService.js';
 import { DiagnosticsQaMigrationLivePlaneService } from '../src/domain/governance/infrastructure/health/DiagnosticsQaMigrationLivePlaneService.js';
 import { MigrationImportService } from '../src/domain/workspace/application/MigrationImportService.js';

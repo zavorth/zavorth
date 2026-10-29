@@ -1,8 +1,8 @@
-import { TaskManager } from '../src/domain/execution/orchestrator/TaskManager.ts.js';
+import { TaskManager } from '../src/domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
 import { TaskRepository } from '../src/shared/infrastructure/storage/TaskRepository.js';
 import { Database } from '../src/shared/infrastructure/storage/Database.js';
-import type { Task } from '../src/contracts/core/TaskContract.ts.js';
+import type { Task } from '../src/contracts/core/TaskContract.js';
 
 type RepairCandidate = {
   task_id: string;

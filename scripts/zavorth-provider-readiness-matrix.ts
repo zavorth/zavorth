@@ -1,5 +1,5 @@
-import { ZavorthProviderReadinessMatrixService } from '../src/domain/providers/application/services/ZavorthProviderReadinessMatrixService.ts.js';
-import { ZavorthProviderLiveProofStoreService } from '../src/domain/providers/application/services/ZavorthProviderLiveProofStoreService.ts.js';
+import { ZavorthProviderReadinessMatrixService } from '../src/domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderLiveProofStoreService } from '../src/domain/providers/application/services/ZavorthProviderLiveProofStoreService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

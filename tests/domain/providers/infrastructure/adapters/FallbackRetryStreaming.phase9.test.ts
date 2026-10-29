@@ -7,7 +7,7 @@ import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/provide
 import { classifyRuntimeFailure } from '../../../../../src/contracts/runtime/model/index.js';
 import { config } from '../../../../../src/shared/config/index.js';
 import { defaultLlmRuntimeTelemetryService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
-import type { ChatMessage, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

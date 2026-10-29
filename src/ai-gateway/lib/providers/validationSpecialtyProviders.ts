@@ -1,4 +1,4 @@
-import { validateQoderCliPat } from "@zavorth/ai-gateway/open-sse/services/qoderCli.ts";
+import { validateQoderCliPat } from "../../open-sse/services/qoderCli.ts";
 import {
   applyCustomUserAgent,
   buildBearerHeaders,

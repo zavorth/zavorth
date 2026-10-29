@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { RuntimeAccessReadinessService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.ts.js';
+import { RuntimeAccessReadinessService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { RuntimeBootstrapRepairService } from '../src/domain/infrastructure/application/RuntimeBootstrapRepairService.js';
 
 function formatDoctorLine(label: string, status: string, summary: string | null, command: string) {

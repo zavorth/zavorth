@@ -1,6 +1,6 @@
 import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { ChatMessage, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import { config } from '../../src/shared/config/index.js';
 
 describe('ConversationalAgent Compression Integration', () => {

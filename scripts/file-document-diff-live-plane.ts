@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { FileDocumentDiffLiveEntry } from '../src/contracts/memory/FileDocumentDiffLivePlaneContract.ts.js';
+import type { FileDocumentDiffLiveEntry } from '../src/contracts/memory/FileDocumentDiffLivePlaneContract.js';
 import { ArtifactDiffService } from '../src/domain/workspace/application/ArtifactDiffService.js';
 import { DocumentExtractService } from '../src/domain/workspace/application/DocumentExtractService.js';
 import { DocumentWorkflowDecisionService } from '../src/domain/execution/application/DocumentWorkflowDecisionService.js';

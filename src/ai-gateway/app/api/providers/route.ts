@@ -18,7 +18,7 @@ import { syncToCloud } from "@/lib/cloudSync";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { createProviderSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import { normalizeQoderPatProviderData } from "@zavorth/ai-gateway/open-sse/services/qoderCli.ts";
+import { normalizeQoderPatProviderData } from "../../../open-sse/services/qoderCli.ts";
 import { logger } from "@/shared/utils/logger";
 type AccessRouteConnectionInput = {
   id: string | null;

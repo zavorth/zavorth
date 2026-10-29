@@ -1,5 +1,5 @@
 import { SecurityTierGuard, SecurityTierGuardError } from '../../src/domain/security/SecurityTierGuard.js';
-import { SecurityTier } from '../../packages/code/shared/src/modes/SecurityTier.ts.js';
+import { SecurityTier } from '../../packages/code/shared/src/modes/SecurityTier.js';
 import { MultiBackendTerminalTool } from '../../src/domain/ecosystem/tools/MultiBackendTerminalTool.js';
 
 function guardIn(tier: SecurityTier): SecurityTierGuard {

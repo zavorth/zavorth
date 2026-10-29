@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthSubagentRuntimeService } from '../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.ts.js';
+import { ZavorthSubagentRuntimeService } from '../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.js';
 
 describe('ZavorthSubagentRuntimeService capability acquisition', () => {
   it('spawns a governed batch with orchestrator role mode and observable parent-child receipts', async () => {

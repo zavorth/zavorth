@@ -2,7 +2,7 @@ import {
   channelIdsEqual,
   listChannelIdAliases,
   normalizeChannelId,
-} from '../../../../src/domain/channels/domain/normalizeChannelId.ts.js';
+} from '../../../../src/domain/channels/domain/normalizeChannelId.js';
 
 describe('normalizeChannelId fabric aliases', () => {
   it('unifies google-chat, teams, and qq aliases to canonical ids', () => {

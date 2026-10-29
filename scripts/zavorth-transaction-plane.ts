@@ -6,7 +6,7 @@ import type {
   ZavorthTransactionApprovalStatus,
   ZavorthTransactionExecutionMode,
   ZavorthTransactionPlaneSafetyInput,
-} from '../src/contracts/transaction/ZavorthTransactionPlaneContract.ts.js';
+} from '../src/contracts/transaction/ZavorthTransactionPlaneContract.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

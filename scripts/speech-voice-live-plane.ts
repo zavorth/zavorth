@@ -5,12 +5,12 @@ import {
   HttpSpeechTranscriptionLiveAdapter,
   LocalCliSpeechSynthesisLiveAdapter,
 } from '../src/adapters/speech/SpeechVoiceLiveAdapters.js';
-import type { SpeechVoiceLiveEntry } from '../src/contracts/core/SpeechVoiceLivePlaneContract.ts.js';
-import type { SpeechArtifactRef } from '../src/contracts/core/SpeechContract.ts.js';
+import type { SpeechVoiceLiveEntry } from '../src/contracts/core/SpeechVoiceLivePlaneContract.js';
+import type { SpeechArtifactRef } from '../src/contracts/core/SpeechContract.js';
 import { SpeechRuntimeService } from '../src/domain/infrastructure/application/SpeechRuntimeService.js';
 import { SpeechVoiceLivePlaneService } from '../src/domain/channels/application/SpeechVoiceLivePlaneService.js';
 import { VoiceSessionService } from '../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';
-import { ZavorthProviderLiveProofStoreService } from '../src/domain/providers/application/services/ZavorthProviderLiveProofStoreService.ts.js';
+import { ZavorthProviderLiveProofStoreService } from '../src/domain/providers/application/services/ZavorthProviderLiveProofStoreService.js';
 
 type Profile = 'configured' | 'staging-live';
 

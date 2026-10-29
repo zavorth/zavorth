@@ -4,7 +4,7 @@ import {
   isSocks5ProxyEnabled,
   proxyConfigToUrl,
   proxyUrlForLogs,
-} from "@zavorth/ai-gateway/open-sse/utils/proxyDispatcher.ts";
+} from "../../../../../open-sse/utils/proxyDispatcher.ts";
 import { testProxySchema } from "@/shared/validation/schema-provider";
 
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";

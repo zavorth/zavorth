@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getProviderConnections } from "@/lib/localDb";
 import {
   getLearnedLimits,
-} from "@zavorth/ai-gateway/open-sse/services/rateLimitManager.ts";
+} from "../../../../open-sse/services/rateLimitManager.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 import {

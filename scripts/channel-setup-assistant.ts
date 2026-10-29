@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { ChannelSetupAssistantService } from '../src/domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
-import { normalizePlatformKey, type PlatformKey } from '../src/contracts/core/PlatformContract.ts.js';
+import { normalizePlatformKey, type PlatformKey } from '../src/contracts/core/PlatformContract.js';
 import type { ChannelInstallMode } from '../src/domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 
 const CHANNEL_INSTALL_MODES = [

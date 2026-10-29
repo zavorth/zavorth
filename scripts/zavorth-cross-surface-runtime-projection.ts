@@ -5,11 +5,11 @@ import {
 import type {
   ZavorthCrossSurfaceProjectionSurface,
   ZavorthCrossSurfaceRuntimeProjectionInput,
-} from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
+} from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthToolVerificationEvidence,
-} from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.ts.js';
-import type { ZavorthContextRecoveryMemoryFact } from '../src/contracts/runtime/ZavorthContextRecoveryAssimilationContract.ts.js';
+} from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
+import type { ZavorthContextRecoveryMemoryFact } from '../src/contracts/runtime/ZavorthContextRecoveryAssimilationContract.js';
 
 type Args = {
   json: boolean;

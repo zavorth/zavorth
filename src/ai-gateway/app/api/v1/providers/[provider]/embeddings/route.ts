@@ -8,7 +8,7 @@ import {
   extractApiKey,
   isValidApiKey,
 } from "@/sse/services/auth";
-import { handleEmbedding } from "@zavorth/ai-gateway/open-sse/handlers/embeddings.ts";
+import { handleEmbedding } from "../../../../../../open-sse/handlers/embeddings.ts";
 
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";

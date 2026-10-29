@@ -11,9 +11,9 @@ import { asErrorLike } from '../src/utils/errorLike';
 
 import { ZavorthAcpServer } from '../src/infrastructure/acp/ZavorthAcpServer.js';
 import { AcpApprovalQueue, defaultAcpApprovalStatePath } from '../src/infrastructure/acp/AcpApprovalQueue.js';
-import { ToolRegistry } from '../src/domain/ecosystem/tools/ToolRegistry.ts.js';
+import { ToolRegistry } from '../src/domain/ecosystem/tools/ToolRegistry.js';
 import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
-import { ToolExecutor } from '../src/domain/execution/infrastructure/executors/ToolExecutor.ts.js';
+import { ToolExecutor } from '../src/domain/execution/infrastructure/executors/ToolExecutor.js';
 
 function redirectConsoleToStderr() {
   console.log = (...args: unknown[]) => console.error(...args);

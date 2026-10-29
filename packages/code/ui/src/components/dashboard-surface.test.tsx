@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createPrismWidget, usePrismWidget, usePrismState, usePrismAction } from "./prism";
+import { createPrismWidget, usePrismWidget, usePrismState, usePrismAction } from "../primitives/prism.ts";
 
 describe("DashboardSurface integration with PrismUI primitives", () => {
   test("createPrismWidget creates widget spec with pin flag", () => {

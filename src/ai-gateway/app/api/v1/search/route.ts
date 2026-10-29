@@ -1,5 +1,5 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleSearch } from "@zavorth/ai-gateway/open-sse/handlers/search.ts";
+import { handleSearch } from "../../../../open-sse/handlers/search.ts";
 import { getProviderCredentials, extractApiKey, isValidApiKey } from "@/sse/services/auth";
 import {
   getAllSearchProviders,
@@ -7,7 +7,7 @@ import {
   selectProvider,
   SEARCH_PROVIDERS,
   SEARCH_CREDENTIAL_FALLBACKS,
-} from "@zavorth/ai-gateway/open-sse/config/searchRegistry.ts";
+} from "../../../../open-sse/config/searchRegistry.ts";
 import { errorResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 import { asErrorLike } from '../../../../../utils/errorLike';
 
@@ -22,7 +22,7 @@ import {
   computeCacheKey,
   getOrCoalesce,
   SEARCH_CACHE_DEFAULT_TTL_MS,
-} from "@zavorth/ai-gateway/open-sse/services/searchCache.ts";
+} from "../../../../open-sse/services/searchCache.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": CORS_ORIGIN,

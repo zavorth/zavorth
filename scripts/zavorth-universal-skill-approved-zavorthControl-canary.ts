@@ -7,8 +7,8 @@ import {
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,
-} from '../src/contracts/skill/ZavorthUniversalSkillExpansionContract.ts.js';
-import type { ZavorthUniversalSkillCanaryMode } from '../src/contracts/skill/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.ts.js';
+} from '../src/contracts/skill/ZavorthUniversalSkillExpansionContract.js';
+import type { ZavorthUniversalSkillCanaryMode } from '../src/contracts/skill/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js';
 
 type CliOptions = UniversalSkillApprovedZavorthControlCanaryInput & {
   json: boolean;

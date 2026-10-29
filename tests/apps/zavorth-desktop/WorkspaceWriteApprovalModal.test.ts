@@ -8,7 +8,7 @@ import { WorkspaceWriteApprovalPayloadCache } from '../../../src/domain/security
 import { ZavorthControlCoreRouteService } from '../../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { SecurityAuditLogger } from '../../../src/domain/security/application/services/SecurityAuditLogger';;
 import { LogRepository } from '../../../src/shared/infrastructure/storage/LogRepository.js';
-import { McpToolWrapper } from '../../../src/domain/ecosystem/tools/McpToolWrapper.ts.js';
+import { McpToolWrapper } from '../../../src/domain/ecosystem/tools/McpToolWrapper.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 
 describe('WorkspaceWriteApproval Integration Tests', () => {

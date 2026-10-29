@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { runZavorthCli } from '../src/presentation/cli/ZavorthCli.ts.js';
+import { runZavorthCli } from '../src/presentation/cli/ZavorthCli.js';
 
 async function main(): Promise<void> {
   const exitCode = await runZavorthCli(process.argv.slice(2));

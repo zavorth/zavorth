@@ -3,7 +3,7 @@ import { requireAutopilotCapabilityId } from '../src/domain/ecosystem/applicatio
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
-} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.js';
 import { CapabilityAutopilotPreflightEntrypointService } from '../src/domain/ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
 
 const argv = process.argv.slice(2);

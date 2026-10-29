@@ -1,5 +1,5 @@
-import { ChannelProviderDoctorService } from '../../src/services/ChannelProviderDoctorService.js';
-import { RemoteTransportDoctorService } from '../../src/services/RemoteTransportDoctorService.js';
+import { ChannelProviderDoctorService } from '../../src/domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
+import { RemoteTransportDoctorService } from '../../src/application/services/RemoteTransportDoctorService.js';
 import { BenchmarkHarness } from './Harness.js';
 
 async function runSidecarBenchmarks() {

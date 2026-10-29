@@ -1,19 +1,19 @@
-import { ToolRegistry } from '../src/domain/ecosystem/tools/ToolRegistry.ts.js';
-import { UnifiedSearchTool } from '../src/domain/ecosystem/tools/UnifiedSearchTool.ts.js';
-import { DeepSearchTool } from '../src/domain/ecosystem/tools/DeepSearchTool.ts.js';
-import { CreateFileTool } from '../src/domain/ecosystem/tools/CreateFileTool.ts.js';
-import { ReadFileTool } from '../src/domain/ecosystem/tools/ReadFileTool.ts.js';
-import { ListDirectoryTool } from '../src/domain/ecosystem/tools/ListDirectoryTool.ts.js';
-import { DateTimeTool } from '../src/domain/ecosystem/tools/DateTimeTool.ts.js';
-import { RemoteShellTool } from '../src/domain/ecosystem/tools/RemoteShellTool.ts.js';
-import { QueryExternalAiTool } from '../src/domain/ecosystem/tools/QueryExternalAiTool.ts.js';
-import { SandboxExecutionTool } from '../src/domain/ecosystem/tools/SandboxExecutionTool.ts.js';
-import { Mem0Tool } from '../src/domain/ecosystem/tools/Mem0Tool.ts.js';
-import { DesktopAutomationTool } from '../src/domain/ecosystem/tools/DesktopAutomationTool.ts.js';
-import { ZavorthPackageManagementTool } from '../src/domain/ecosystem/tools/ZavorthPackageManagementTool.ts.js';
-import { ZavorthMcpServer } from '../src/domain/ecosystem/mcp/ZavorthMcpServer.ts.js';
-import { McpToolPolicy } from '../src/domain/ecosystem/mcp/McpToolPolicy.ts.js';
-import { ToolExecutor } from '../src/domain/execution/infrastructure/executors/ToolExecutor.ts.js';
+import { ToolRegistry } from '../src/domain/ecosystem/tools/ToolRegistry.js';
+import { UnifiedSearchTool } from '../src/domain/ecosystem/tools/UnifiedSearchTool.js';
+import { DeepSearchTool } from '../src/domain/ecosystem/tools/DeepSearchTool.js';
+import { CreateFileTool } from '../src/domain/ecosystem/tools/CreateFileTool.js';
+import { ReadFileTool } from '../src/domain/ecosystem/tools/ReadFileTool.js';
+import { ListDirectoryTool } from '../src/domain/ecosystem/tools/ListDirectoryTool.js';
+import { DateTimeTool } from '../src/domain/ecosystem/tools/DateTimeTool.js';
+import { RemoteShellTool } from '../src/domain/ecosystem/tools/RemoteShellTool.js';
+import { QueryExternalAiTool } from '../src/domain/ecosystem/tools/QueryExternalAiTool.js';
+import { SandboxExecutionTool } from '../src/domain/ecosystem/tools/SandboxExecutionTool.js';
+import { Mem0Tool } from '../src/domain/ecosystem/tools/Mem0Tool.js';
+import { DesktopAutomationTool } from '../src/domain/ecosystem/tools/DesktopAutomationTool.js';
+import { ZavorthPackageManagementTool } from '../src/domain/ecosystem/tools/ZavorthPackageManagementTool.js';
+import { ZavorthMcpServer } from '../src/domain/ecosystem/mcp/ZavorthMcpServer.js';
+import { McpToolPolicy } from '../src/domain/ecosystem/mcp/McpToolPolicy.js';
+import { ToolExecutor } from '../src/domain/execution/infrastructure/executors/ToolExecutor.js';
 import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
 
 function redirectConsoleToStderrForMcpStdio() {

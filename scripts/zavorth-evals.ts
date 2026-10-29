@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { TaskManager } from '../src/domain/execution/orchestrator/TaskManager.ts.js';
+import { TaskManager } from '../src/domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
 import { PermissionRepository } from '../src/shared/infrastructure/storage/PermissionRepository.js';
 import { TaskRepository } from '../src/shared/infrastructure/storage/TaskRepository.js';

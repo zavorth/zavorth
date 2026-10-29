@@ -1,5 +1,5 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleEmbedding } from "@zavorth/ai-gateway/open-sse/handlers/embeddings.ts";
+import { handleEmbedding } from "../../../../open-sse/handlers/embeddings.ts";
 import {
   getProviderCredentials,
   clearRecoveredProviderState,

@@ -1,5 +1,5 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleImageGeneration } from "@zavorth/ai-gateway/open-sse/handlers/imageGeneration.ts";
+import { handleImageGeneration } from "../../../../../open-sse/handlers/imageGeneration.ts";
 import {
   getProviderCredentials,
   clearRecoveredProviderState,
@@ -10,7 +10,7 @@ import {
   parseImageModel,
   getAllImageModels,
   getImageProvider,
-} from "@zavorth/ai-gateway/open-sse/config/imageRegistry.ts";
+} from "../../../../../open-sse/config/imageRegistry.ts";
 import { errorResponse, unavailableResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 
 

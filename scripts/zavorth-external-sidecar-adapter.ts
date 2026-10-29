@@ -1,10 +1,10 @@
 import { ZavorthExternalSidecarAdapterService } from '../src/application/services/ZavorthExternalSidecarAdapterService.js';
 import type {
   ZavorthExternalSidecarProbeMode,
-} from '../src/contracts/external/ZavorthExternalSidecarAdapterContract.ts.js';
+} from '../src/contracts/external/ZavorthExternalSidecarAdapterContract.js';
 import type {
   ZavorthNativeEngineAbsorptionStatus,
-} from '../src/contracts/native/ZavorthNativeEngineAbsorptionContract.ts.js';
+} from '../src/contracts/native/ZavorthNativeEngineAbsorptionContract.js';
 
 type CliOptions = {
   json: boolean;

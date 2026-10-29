@@ -1,4 +1,4 @@
-import type { CapabilitySetupAudience } from '../src/contracts/capability/CapabilitySetupConversationContract.ts.js';
+import type { CapabilitySetupAudience } from '../src/contracts/capability/CapabilitySetupConversationContract.js';
 import { ZavorthCapabilitySetupConversationApiService } from '../src/domain/ecosystem/application/ZavorthCapabilitySetupConversationApiService.js';
 
 const args = process.argv.slice(2);

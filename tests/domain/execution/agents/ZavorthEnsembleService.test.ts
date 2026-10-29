@@ -2,7 +2,7 @@ import { EventEmitter } from 'events';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthEnsembleService as ExperimentalZavorthEnsembleService } from '../../../../src/domain/execution/agents/ZavorthEnsembleService.ts.js';
+import { ZavorthEnsembleService as ExperimentalZavorthEnsembleService } from '../../../../src/domain/execution/agents/ZavorthEnsembleService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

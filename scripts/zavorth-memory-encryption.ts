@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { runZavorthMemoryEncryptionCommand } from '../src/presentation/cli/ZavorthMemoryEncryptionCommand.ts.js';
+import { runZavorthMemoryEncryptionCommand } from '../src/presentation/cli/ZavorthMemoryEncryptionCommand.js';
 
 runZavorthMemoryEncryptionCommand(process.argv.slice(2))
   .then((exitCode) => {

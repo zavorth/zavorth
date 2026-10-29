@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { ZavorthTerminalBackendsService } from '../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
-import type { ZavorthTerminalBackendInput } from '../src/contracts/runtime/ZavorthTerminalBackendsContract.ts.js';
+import type { ZavorthTerminalBackendInput } from '../src/contracts/runtime/ZavorthTerminalBackendsContract.js';
 
 type Args = Record<string, string | boolean>;
 

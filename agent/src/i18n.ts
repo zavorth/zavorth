@@ -4,7 +4,7 @@ import * as path from 'path';
 import {
   agentShellEn,
   agentShellPt,
-} from '../../src/services/localization/catalogs/surface/agentShellStrings.js';
+} from '../../src/i18n/catalogs/surface/agentShellStrings.js';
 
 function asErrorLike(error: unknown): { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown } {
   if (error && typeof error === 'object') return error as { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown };

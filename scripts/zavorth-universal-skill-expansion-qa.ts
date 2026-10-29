@@ -7,7 +7,7 @@ import {
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,
-} from '../src/contracts/skill/ZavorthUniversalSkillExpansionContract.ts.js';
+} from '../src/contracts/skill/ZavorthUniversalSkillExpansionContract.js';
 
 type CliOptions = UniversalSkillExpansionQaInput & {
   json: boolean;

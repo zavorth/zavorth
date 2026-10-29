@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthSubagentRuntimeService } from '../src/domain/execution/agents/ZavorthSubagentRuntimeService.ts.js';
+import { ZavorthSubagentRuntimeService } from '../src/domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import type { ZavorthSubagentRuntimeAction, ZavorthSubagentRuntimeMode } from '../src/contracts/runtime/ZavorthSubagentRuntimeContract.js';
 
 type Args = {

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { ZavorthChannelCapabilityAwarenessService } from '../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
-import type { ChannelCapabilityChannel } from '../src/contracts/channel/ChannelCapabilityContract.ts.js';
+import type { ChannelCapabilityChannel } from '../src/contracts/channel/ChannelCapabilityContract.js';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));

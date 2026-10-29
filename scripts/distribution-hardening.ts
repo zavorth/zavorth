@@ -8,7 +8,7 @@ import {
   DISTRIBUTION_HARDENING_INSTALLER_PREVIEW_STEPS,
   DISTRIBUTION_HARDENING_MANIFEST_ITEMS,
   DISTRIBUTION_HARDENING_SMOKE_STEPS,
-} from '../src/contracts/release/DistributionHardeningContract.ts.js';
+} from '../src/contracts/release/DistributionHardeningContract.js';
 
 type ManifestArtifactItem = {
   path: string;

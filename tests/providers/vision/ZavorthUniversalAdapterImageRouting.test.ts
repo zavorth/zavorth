@@ -7,7 +7,7 @@ import {
   setImageDescriberForTests,
 } from '../../../src/domain/providers/infrastructure/vision/ImageDescriberService.js';
 import { setLiveVisionDepsForTests } from '../../../src/domain/providers/infrastructure/catalog/ModelCapabilitiesSource.js';
-import type { ChatMessage, LlmResponse, LlmStreamEvent } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage, LlmResponse, LlmStreamEvent } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 const CAPS_NO_VISION: ModelCapabilities = {
   vision: false,

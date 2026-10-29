@@ -17,12 +17,12 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { probeVoiceMediaPlane } from '../src/domain/channels/voice/VoiceMediaPlane.ts.js';
-import { normalizeVoiceLanguage } from '../src/domain/channels/voice/VoiceLanguage.ts.js';
+import { probeVoiceMediaPlane } from '../src/domain/channels/voice/VoiceMediaPlane.js';
+import { normalizeVoiceLanguage } from '../src/domain/channels/voice/VoiceLanguage.js';
 import {
   getVoiceWebRtcSignalingService,
   resetVoiceWebRtcSignalingForTests,
-} from '../src/domain/channels/voice/VoiceWebRtcSignaling.ts.js';
+} from '../src/domain/channels/voice/VoiceWebRtcSignaling.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');

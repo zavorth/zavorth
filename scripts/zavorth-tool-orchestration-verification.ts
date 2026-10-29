@@ -3,8 +3,8 @@ import { ZavorthToolOrchestrationVerificationService } from '../src/domain/execu
 import type {
   ZavorthToolOrchestrationVerificationInput,
   ZavorthToolVerificationEvidence,
-} from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.ts.js';
-import type { ZavorthContextRecoveryMemoryFact } from '../src/contracts/runtime/ZavorthContextRecoveryAssimilationContract.ts.js';
+} from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
+import type { ZavorthContextRecoveryMemoryFact } from '../src/contracts/runtime/ZavorthContextRecoveryAssimilationContract.js';
 
 type Args = {
   json: boolean;

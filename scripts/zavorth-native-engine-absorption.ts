@@ -1,5 +1,5 @@
 import { ZavorthNativeEngineAbsorptionService } from '../src/domain/platform-ecosystem/application/ZavorthNativeEngineAbsorptionService.js';
-import type { ZavorthExternalContractLayerStatus } from '../src/contracts/external/ZavorthExternalContractLayerContract.ts.js';
+import type { ZavorthExternalContractLayerStatus } from '../src/contracts/external/ZavorthExternalContractLayerContract.js';
 
 type CliOptions = {
   json: boolean;

@@ -1,5 +1,5 @@
 import { ZavorthExternalContractLayerService } from '../src/application/services/ZavorthExternalContractLayerService.js';
-import type { ZavorthExternalCapabilityInventoryStatus } from '../src/contracts/external/ZavorthExternalCapabilityInventoryContract.ts.js';
+import type { ZavorthExternalCapabilityInventoryStatus } from '../src/contracts/external/ZavorthExternalCapabilityInventoryContract.js';
 
 type CliOptions = {
   json: boolean;

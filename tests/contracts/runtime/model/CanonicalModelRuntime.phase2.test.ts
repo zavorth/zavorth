@@ -1,5 +1,5 @@
 import { ProviderFactory, type ProviderFactoryRuntimeTarget } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
-import type { ChatMessage, LlmResponse } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage, LlmResponse } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import { config } from '../../../../src/shared/config/index.js';
 import {
   CanonicalModelRuntimeFactory,

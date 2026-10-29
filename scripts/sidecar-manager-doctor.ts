@@ -2,9 +2,9 @@
 
 import path from 'path';
 import { findProjectRoot } from '../src/shared/config/configHelpers.js';
-import { MinimalCapabilityRegistry } from '../src/shared/runtime/core/MinimalCapabilityRegistry.ts.js';
-import { MinimalRuntimeProfileRegistry } from '../src/shared/runtime/core/MinimalRuntimeProfileRegistry.ts.js';
-import { MinimalSidecarManager } from '../src/shared/runtime/core/MinimalSidecarManager.ts.js';
+import { MinimalCapabilityRegistry } from '../src/shared/runtime/core/MinimalCapabilityRegistry.js';
+import { MinimalRuntimeProfileRegistry } from '../src/shared/runtime/core/MinimalRuntimeProfileRegistry.js';
+import { MinimalSidecarManager } from '../src/shared/runtime/core/MinimalSidecarManager.js';
 
 async function main() {
   const argv = process.argv.slice(2);

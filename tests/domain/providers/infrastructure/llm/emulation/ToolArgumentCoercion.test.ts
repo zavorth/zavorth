@@ -1,6 +1,6 @@
 import { coerceToolArguments } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ToolArgumentCoercion.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
-import type { ToolDefinition } from '../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ToolDefinition } from '../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 describe('coerceToolArguments', () => {
   const weatherSchema: ToolDefinition['parameters'] = {

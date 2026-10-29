@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { performance } from 'node:perf_hooks';
-import { ProviderFactory } from '../src/domain/providers/infrastructure/adapters/ProviderFactory.ts.js';
-import type { ILlmProvider, ToolDefinition } from '../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import { ProviderFactory } from '../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
+import type { ILlmProvider, ToolDefinition } from '../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 type EvaluationResult = {
   id: string;

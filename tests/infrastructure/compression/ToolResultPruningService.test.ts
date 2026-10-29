@@ -1,5 +1,5 @@
 import { ToolResultPruningService } from '../../../src/infrastructure/compression/ToolResultPruningService.js';
-import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 describe('ToolResultPruningService', () => {
   let service: ToolResultPruningService;

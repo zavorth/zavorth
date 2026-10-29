@@ -3,7 +3,7 @@ import { ZavorthAgentCapabilityAssimilationService } from '../src/domain/executi
 import type {
   ZavorthAgentCapabilityAssimilationCategory,
   ZavorthAgentCapabilityAssimilationStatus,
-} from '../src/contracts/runtime/ZavorthAgentCapabilityAssimilationContract.ts.js';
+} from '../src/contracts/runtime/ZavorthAgentCapabilityAssimilationContract.js';
 
 type Args = {
   json: boolean;

@@ -3,7 +3,7 @@ import { ZavorthBrowserVisionBridgeService } from '../src/domain/channels/applic
 import type {
   ZavorthBrowserVisionAction,
   ZavorthBrowserVisionInput,
-} from '../src/contracts/external/ZavorthBrowserVisionBridgeContract.ts.js';
+} from '../src/contracts/external/ZavorthBrowserVisionBridgeContract.js';
 
 type Args = ZavorthBrowserVisionInput & {
   json: boolean;

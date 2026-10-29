@@ -9,7 +9,7 @@ import {
   removeFromWhitelist,
   tempBanIP,
   removeTempBan,
-} from "@zavorth/ai-gateway/open-sse/services/ipFilter.ts";
+} from "../../../../open-sse/services/ipFilter.ts";
 import { updateIpFilterSchema } from "@/shared/validation/schema-settings-auth";
 
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";

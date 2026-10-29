@@ -23,7 +23,7 @@ import {
 import { ZavorthLlmTranslationBridge } from '../src/i18n/localization/ZavorthLlmTranslationBridge.js';
 import {
   collectOverlayLeaves,
-} from '../src/i18n/catalogs/catalogOverlay.ts.js';
+} from '../src/i18n/catalogs/catalogOverlay.js';
 import type { LocalizationCatalog } from '../src/i18n/localization/localeContracts.js';
 import { CURATED_LOCALES, SUPPORTED_LOCALES } from '../src/i18n/localization/localeContracts.js';
 import { TranslationMemory } from '../src/i18n/localization/translation-memory.js';
@@ -60,8 +60,8 @@ function formatOverlayModule(locale: string, overlay: Record<string, unknown>): 
     ` * Generated builtin catalog for "${locale}" (on-demand engine, English overlay).`,
     ' * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts',
     ' */',
-    "import type { LocalizationCatalog } from '../src/i18n/localization/localeContracts.ts.js';",
-    "import { overlayOnEnglish } from '../src/i18n/catalogs/catalogOverlay.ts.js';",
+    "import type { LocalizationCatalog } from '../src/i18n/localization/localeContracts.js';",
+    "import { overlayOnEnglish } from '../src/i18n/catalogs/catalogOverlay.js';",
     '',
     `export const ${localeToIdentifier(locale)}: LocalizationCatalog = overlayOnEnglish(${body});`,
     '',
@@ -104,7 +104,7 @@ function registerInIndex(catalogsDir: string, locale: string): void {
   if (current.includes(importLine)) {
     return;
   }
-  const importAnchor = "import { hu } from '../src/i18n/catalogs/hu.ts.js';";
+  const importAnchor = "import { hu } from '../src/i18n/catalogs/hu.js';";
   const updated = current.replace(importAnchor, `${importAnchor}\n${importLine}`);
   const entryLine = `  ${locale.includes('-') ? `'${locale}'` : locale},`;
   const entryAnchor = '  hu,';

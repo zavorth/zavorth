@@ -5,7 +5,7 @@ import {
 import type {
   CapabilityHubItemKind,
   CapabilityHubReadiness,
-} from '../src/contracts/capability/CapabilityHubContract.ts.js';
+} from '../src/contracts/capability/CapabilityHubContract.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

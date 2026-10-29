@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import process from 'node:process';
 
-import type { RemoteMeshSandboxAuditTimelineSnapshot } from '../src/contracts/sandbox/RemoteMeshSandboxAuditTimelineContract.ts.js';
+import type { RemoteMeshSandboxAuditTimelineSnapshot } from '../src/contracts/sandbox/RemoteMeshSandboxAuditTimelineContract.js';
 import { RemoteMeshSandboxAuditTimelineService } from '../src/domain/governance/infrastructure/audit/RemoteMeshSandboxAuditTimelineService.js';
 import {
   MockRemoteMeshLiveProbeTransport,

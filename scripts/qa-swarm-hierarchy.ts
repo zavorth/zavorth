@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DynamicHierarchySwarmService } from '../src/domain/execution/infrastructure/DynamicHierarchySwarmService.js';
-import type { ZavorthEnsembleCreateInput } from '../src/domain/execution/agents/ZavorthEnsembleService.ts.js';
-import type { SwarmSnapshot } from '../src/domain/execution/infrastructure/sessions/v2/SwarmOrchestrator.ts.js';
+import type { ZavorthEnsembleCreateInput } from '../src/domain/execution/agents/ZavorthEnsembleService.js';
+import type { SwarmSnapshot } from '../src/domain/execution/infrastructure/sessions/v2/SwarmOrchestrator.js';
 
 function main(): void {
   const launchSwarm = (input: ZavorthEnsembleCreateInput): SwarmSnapshot => ({

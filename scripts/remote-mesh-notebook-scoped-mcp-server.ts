@@ -4,12 +4,12 @@ import process from 'node:process';
 import type {
   RemoteMeshNotebookDockerControlAction,
   RemoteMeshNotebookScopedMcpServerSnapshot,
-} from '../src/contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.ts.js';
+} from '../src/contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
 import type {
   RemoteMeshNotebookDockerObservabilityProvider,
   RemoteMeshNotebookProjectFileReadProvider,
-} from '../src/domain/channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.ts.js';
-import { RemoteMeshNotebookScopedMcpServerService } from '../src/domain/channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.ts.js';
+} from '../src/domain/channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
+import { RemoteMeshNotebookScopedMcpServerService } from '../src/domain/channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

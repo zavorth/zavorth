@@ -30,7 +30,7 @@ describe('ArchitectureDependencyGraphService', () => {
     fs.mkdirSync(path.join(srcRoot, 'services'), { recursive: true });
 
     fs.writeFileSync(path.join(srcRoot, 'domain', 'execution', 'ExecutionFacade.ts'), 'export class ExecutionFacade {}\n');
-    fs.writeFileSync(path.join(srcRoot, 'domain', 'execution', 'application', 'ExecutionUseCases.ts'), "import { SessionsFacade } from '../../../src/domain/execution/SessionsFacade.ts.js';\nexport const value = SessionsFacade;\n");
+    fs.writeFileSync(path.join(srcRoot, 'domain', 'execution', 'application', 'ExecutionUseCases.ts'), "import { SessionsFacade } from '../../../src/domain/execution/SessionsFacade.js';\nexport const value = SessionsFacade;\n");
     fs.writeFileSync(path.join(srcRoot, 'domain', 'execution', 'domain', 'ExecutionDomainTypes.ts'), 'export type ExecutionType = { ok: boolean };\n');
     fs.writeFileSync(path.join(srcRoot, 'domain', 'execution', 'infrastructure', 'ExecutionAdapter.ts'), 'export class ExecutionAdapter {}\n');
     fs.writeFileSync(path.join(srcRoot, 'domain', 'execution', 'presentation', 'ExecutionPresenter.ts'), 'export class ExecutionPresenter {}\n');
@@ -43,7 +43,7 @@ describe('ArchitectureDependencyGraphService', () => {
 
     fs.writeFileSync(
       path.join(srcRoot, 'services', 'ConsumerService.ts'),
-      "import { ExecutionFacade } from '../../../src/domain/execution/ExecutionFacade.ts.js';\nexport const facade = new ExecutionFacade();\n",
+      "import { ExecutionFacade } from '../../../src/domain/execution/ExecutionFacade.js';\nexport const facade = new ExecutionFacade();\n",
     );
 
     const snapshot = new ArchitectureDependencyGraphService({

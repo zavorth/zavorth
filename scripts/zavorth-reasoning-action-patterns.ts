@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { ZavorthReasoningActionPatternService } from '../src/domain/providers/application/ZavorthReasoningActionPatternService.js';
-import type { ZavorthReasoningActionPatternInput } from '../src/contracts/runtime/ZavorthReasoningActionPatternContract.ts.js';
+import type { ZavorthReasoningActionPatternInput } from '../src/contracts/runtime/ZavorthReasoningActionPatternContract.js';
 
 type Args = {
   json: boolean;

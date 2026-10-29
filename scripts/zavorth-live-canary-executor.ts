@@ -3,20 +3,20 @@ import {
   ZAVORTH_LIVE_CANARY_REQUIRED_FINAL_PHRASE,
   type ZavorthLiveCanaryFinalTriggerInput,
   type ZavorthLiveCanaryRollbackDrillInput,
-} from '../src/contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.ts.js';
+} from '../src/contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
 import type {
   ZavorthLiveCanaryControlledExecutorInput,
   ZavorthLiveCanaryExecutionRequest,
   ZavorthLiveCanaryExecutorId,
-} from '../src/contracts/release/ZavorthLiveCanaryControlledExecutorContract.ts.js';
+} from '../src/contracts/release/ZavorthLiveCanaryControlledExecutorContract.js';
 import type {
   ZavorthLiveCanaryAdapterActionKind,
   ZavorthLiveCanaryAdapterInput,
-} from '../src/contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.ts.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
-import type { ZavorthOperationalRolloutScenarioInput } from '../src/contracts/release/ZavorthOperationalRolloutEvalContract.ts.js';
-import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.ts.js';
-import type { ZavorthUxEvidenceKind, ZavorthUxRolloutEvidenceInput } from '../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.ts.js';
+} from '../src/contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthOperationalRolloutScenarioInput } from '../src/contracts/release/ZavorthOperationalRolloutEvalContract.js';
+import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
+import type { ZavorthUxEvidenceKind, ZavorthUxRolloutEvidenceInput } from '../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthLiveCanaryControlledExecutorService } from '../src/domain/execution/application/ZavorthLiveCanaryControlledExecutorService.js';
 
 type Args = {

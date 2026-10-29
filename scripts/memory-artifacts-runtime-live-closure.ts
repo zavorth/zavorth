@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { MemoryArtifactsRuntimeLiveEntry } from '../src/contracts/memory/MemoryArtifactsRuntimeLiveClosureContract.ts.js';
+import type { MemoryArtifactsRuntimeLiveEntry } from '../src/contracts/memory/MemoryArtifactsRuntimeLiveClosureContract.js';
 import { MemoryArtifactsRuntimeLiveClosureService } from '../src/domain/memory/application/MemoryArtifactsRuntimeLiveClosureService.js';
 import { MemoryArtifactsRuntimeLiveService } from '../src/domain/memory/application/MemoryArtifactsRuntimeLiveService.js';
 

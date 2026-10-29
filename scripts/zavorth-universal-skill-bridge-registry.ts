@@ -1,11 +1,11 @@
 import path from 'path';
-import { UniversalSkillBridgeRegistryService } from '../src/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.ts.js';
-import type { ZavorthUniversalSkillBridgeMode } from '../src/contracts/skill/ZavorthUniversalSkillBridgeRuntimeContract.ts.js';
-import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
+import { UniversalSkillBridgeRegistryService } from '../src/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.js';
+import type { ZavorthUniversalSkillBridgeMode } from '../src/contracts/skill/ZavorthUniversalSkillBridgeRuntimeContract.js';
+import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.js';
 import { CanonicalSkillLoader as SkillLoader } from '../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { SkillSourceRegistryService } from '../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.ts.js';
-import { SkillTrustPolicyService } from '../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.ts.js';
-import { UniversalSkillBridgeRuntimeService } from '../src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts.js';
+import { SkillSourceRegistryService } from '../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
+import { SkillTrustPolicyService } from '../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
+import { UniversalSkillBridgeRuntimeService } from '../src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.js';
 
 type CliOptions = {
   projectRoot: string | null;

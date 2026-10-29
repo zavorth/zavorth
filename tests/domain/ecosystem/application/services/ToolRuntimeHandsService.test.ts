@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ToolRuntimeHandsService as EchoHandsService } from '../../../../../src/domain/execution/application/ToolRuntimeHandsService.js';
+import { ToolRuntimeHandsService as EchoHandsService } from '../../../../../src/domain/ecosystem/application/services/ToolRuntimeHandsService.js';
 
 function createBrowserTool() {
   return {

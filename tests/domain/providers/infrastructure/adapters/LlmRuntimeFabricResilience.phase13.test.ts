@@ -9,7 +9,7 @@ import {
 } from '../../../../../src/domain/providers/infrastructure/fabric/FabricResilienceRuntime.js';
 import { adapterFabric } from '../../../../../src/domain/providers/infrastructure/fabric/AdapterFabricRegistry.js';
 import type { FabricFailoverProposedEvent } from '../../../../../src/domain/providers/infrastructure/fabric/FabricResilienceTelemetry.js';
-import type { ChatMessage, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

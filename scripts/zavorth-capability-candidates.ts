@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { ZavorthInnovationRadarSnapshot } from '../src/contracts/native/ZavorthInnovationRadarContract.ts.js';
+import type { ZavorthInnovationRadarSnapshot } from '../src/contracts/native/ZavorthInnovationRadarContract.js';
 import {
   type ZavorthCapabilityCandidateStatus,
-} from '../src/contracts/capability/ZavorthCapabilityCandidateRegistryContract.ts.js';
+} from '../src/contracts/capability/ZavorthCapabilityCandidateRegistryContract.js';
 import { ZavorthCapabilityCandidateRegistryService } from '../src/domain/ecosystem/application/ZavorthCapabilityCandidateRegistryService.js';
 import { ZavorthHomePathService } from '../src/application/services/ZavorthHomePathService.js';
 

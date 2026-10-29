@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { CompanionWorkspaceOptimizerService } from '../src/domain/channels/application/CompanionWorkspaceOptimizerService.js';
-import type { IDECompanionPresetId } from '../src/contracts/core/WorkspaceOptimizerContract.ts.js';
+import type { IDECompanionPresetId } from '../src/contracts/core/WorkspaceOptimizerContract.js';
 
 function extractWorkspace(args: string[]): { workspaceHint: string | null; args: string[] } {
   const tokens = [...args];

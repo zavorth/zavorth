@@ -7,7 +7,7 @@ import {
   SearchProviderLiveAdapter,
 } from '../src/adapters/web/WebResearchLiveAdapters.js';
 import type { SearchProviderRequestStyle } from '../src/adapters/web/WebResearchLiveAdapters.js';
-import type { WebResearchLiveEntry } from '../src/contracts/core/WebResearchLivePlaneContract.ts.js';
+import type { WebResearchLiveEntry } from '../src/contracts/core/WebResearchLivePlaneContract.js';
 import { SearchQueryService } from '../src/domain/ecosystem/application/SearchQueryService.js';
 import { WebExtractService } from '../src/application/services/WebExtractService.js';
 import { WebResearchLivePlaneService } from '../src/domain/ecosystem/application/WebResearchLivePlaneService.js';

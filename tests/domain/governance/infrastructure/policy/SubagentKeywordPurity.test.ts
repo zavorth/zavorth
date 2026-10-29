@@ -5,7 +5,7 @@
  * purity is enforced at the runtime/policy boundary.
  */
 import { ZavorthSubagentAutoInvocationPolicyService } from '../../../../../src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService';
-import { ZavorthSubagentRuntimeService } from '../../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.ts.js';
+import { ZavorthSubagentRuntimeService } from '../../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

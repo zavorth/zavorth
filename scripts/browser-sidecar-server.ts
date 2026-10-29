@@ -1,7 +1,7 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import { AutomaticBrowserTool } from '../src/domain/ecosystem/mcp/tools/AutomaticBrowserTool.ts.js';
+import { AutomaticBrowserTool } from '../src/domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
 
 const host = String(process.env.ZAVORTH_BROWSER_SIDECAR_HOST || '127.0.0.1').trim() || '127.0.0.1';
 const port = Number(process.env.ZAVORTH_BROWSER_SIDECAR_PORT || 35791) || 35791;

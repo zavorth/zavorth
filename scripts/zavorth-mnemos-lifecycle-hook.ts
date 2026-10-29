@@ -1,5 +1,5 @@
 import { ZavorthMnemosLifecycleHookService } from '../src/domain/memory/application/ZavorthMnemosLifecycleHookService.js';
-import type { ZavorthMnemosLifecycleHookType } from '../src/contracts/memory/ZavorthMnemosLifecycleHookContract.ts.js';
+import type { ZavorthMnemosLifecycleHookType } from '../src/contracts/memory/ZavorthMnemosLifecycleHookContract.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

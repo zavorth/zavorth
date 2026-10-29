@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import type { ZavorthDepthModeId, ZavorthMissionEffect, ZavorthMissionPattern } from '../src/contracts/runtime/ZavorthDepthModeContract.ts.js';
+import type { ZavorthDepthModeId, ZavorthMissionEffect, ZavorthMissionPattern } from '../src/contracts/runtime/ZavorthDepthModeContract.js';
 import { ZavorthDynamicMissionHarnessService } from '../src/domain/execution/application/ZavorthDynamicMissionHarnessService.js';
 
 const args = process.argv.slice(2);

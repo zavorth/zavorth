@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { runSddCli } from '../src/presentation/cli/SddCli.ts.js';
+import { runSddCli } from '../src/presentation/cli/SddCli.js';
 
 async function main() {
   const exitCode = await runSddCli(process.argv.slice(2));

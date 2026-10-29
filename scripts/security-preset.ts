@@ -7,7 +7,7 @@ import {
   getSecurityOperationalPreset,
   inspectSecurityOperationalPreset,
   listSecurityOperationalPresets,
-} from '../src/domain/security/SecurityOperationalPreset.ts.js';
+} from '../src/domain/security/SecurityOperationalPreset.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

@@ -1,5 +1,5 @@
 import { ZavorthTokenEconomyPipeline } from '../../../src/application/tokens/ZavorthTokenEconomyPipeline.js';
-import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 describe('ZavorthTokenEconomyPipeline', () => {
   let pipeline: ZavorthTokenEconomyPipeline;

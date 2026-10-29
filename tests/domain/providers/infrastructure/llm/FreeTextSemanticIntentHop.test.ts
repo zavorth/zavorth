@@ -2,7 +2,7 @@ import {
   classifyFreeTextSemanticIntent,
   parseFreeTextSemanticDecision,
 } from '../../../../../src/domain/providers/infrastructure/llm/FreeTextSemanticIntentHop.js';
-import type { ILlmProvider, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ILlmProvider, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 function mockProvider(content: string): ILlmProvider {
   return {

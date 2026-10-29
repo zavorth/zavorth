@@ -1,6 +1,6 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";// Allow large audio/video file uploads — 5min for processing large files (up to 2GB)
 export const maxDuration = 300;
-import { handleAudioTranscription } from "@zavorth/ai-gateway/open-sse/handlers/audioTranscription.ts";
+import { handleAudioTranscription } from "../../../../../open-sse/handlers/audioTranscription.ts";
 import {
   parseTranscriptionModel,
   getTranscriptionProvider,

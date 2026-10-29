@@ -18,7 +18,7 @@ import { USAGE_SUPPORTED_PROVIDERS } from "@/shared/constants/providers";
 import { safeParseInt } from "@/shared/utils/safeParseInt";
 import { getExecutor } from "@zavorth/ai-gateway/open-sse/executors/index.ts";
 import { getUsageForProvider } from "@zavorth/ai-gateway/open-sse/services/usage.ts";
-import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.ts";
+import { runWithProxyContext } from "../../open-sse/utils/proxyFetch.ts";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../utils/errorLike';
 

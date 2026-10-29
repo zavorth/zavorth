@@ -7,7 +7,7 @@ import { ExternalDocsContractService } from '../src/application/services/Externa
 import {
   EXTERNAL_DOCS_SCREENSHOTS,
   type ExternalDocsScreenshotSpec,
-} from '../src/contracts/external/ExternalDocsContract.ts.js';
+} from '../src/contracts/external/ExternalDocsContract.js';
 
 type BrowserModule = typeof import('playwright');
 

@@ -9,7 +9,7 @@ import { useData } from "../context"
 import { useFileComponent } from "../context/file"
 
 import { Binary } from "@zavorth/shared/util/binary"
-import { getDirectory, getFilename } from "@zavorth/shared/util/path"
+import { getDirectory, getFilename } from "../../../shared/src/util/path.ts"
 import { createEffect, createMemo, createSignal, For, on, ParentProps, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Dynamic } from "solid-js/web"

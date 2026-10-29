@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { ZavorthNativeAutonomySpineService } from '../src/domain/platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
-import type { MnemosDreamMemoryKind } from '../src/contracts/memory/MnemosDreamCycleContract.ts.js';
-import type { ZavorthDepthModeId, ZavorthMissionEffect, ZavorthMissionPattern } from '../src/contracts/runtime/ZavorthDepthModeContract.ts.js';
+import type { MnemosDreamMemoryKind } from '../src/contracts/memory/MnemosDreamCycleContract.js';
+import type { ZavorthDepthModeId, ZavorthMissionEffect, ZavorthMissionPattern } from '../src/contracts/runtime/ZavorthDepthModeContract.js';
 
 const args = process.argv.slice(2);
 

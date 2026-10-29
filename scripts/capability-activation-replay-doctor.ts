@@ -5,7 +5,7 @@ import { findProjectRoot } from '../src/shared/config/configHelpers.js';
 import {
   MinimalCapabilityActivationReplayService,
   type MinimalCapabilityReplayAction,
-} from '../src/shared/runtime/core/MinimalCapabilityActivationReplayService.ts.js';
+} from '../src/shared/runtime/core/MinimalCapabilityActivationReplayService.js';
 
 function readNumberFlag(argv: string[], name: string, fallback: number): number {
   const prefix = `--${name}=`;

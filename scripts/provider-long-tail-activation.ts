@@ -1,4 +1,4 @@
-import { ProviderLongTailActivationService } from '../src/domain/providers/application/services/ProviderLongTailActivationService.ts.js';
+import { ProviderLongTailActivationService } from '../src/domain/providers/application/services/ProviderLongTailActivationService.js';
 
 type Profile = 'configured' | 'staging-live';
 

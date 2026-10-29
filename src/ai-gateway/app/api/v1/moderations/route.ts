@@ -1,12 +1,12 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleModeration } from "@zavorth/ai-gateway/open-sse/handlers/moderations.ts";
+import { handleModeration } from "../../../../open-sse/handlers/moderations.ts";
 import {
   getProviderCredentials,
   clearRecoveredProviderState,
   extractApiKey,
   isValidApiKey,
 } from "@/sse/services/auth";
-import { parseModerationModel } from "@zavorth/ai-gateway/open-sse/config/moderationRegistry.ts";
+import { parseModerationModel } from "../../../../open-sse/config/moderationRegistry.ts";
 
 import { errorResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@zavorth/ai-gateway/open-sse/config/constants.ts";

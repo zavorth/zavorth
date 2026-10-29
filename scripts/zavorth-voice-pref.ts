@@ -13,7 +13,7 @@
 import {
   getVoicePreferenceService,
   type VoicePreferencePatch,
-} from '../src/domain/channels/voice/VoicePreferenceService.ts.js';
+} from '../src/domain/channels/voice/VoicePreferenceService.js';
 import {
   normalizeVoiceS2sProvider,
   normalizeVoiceSttProvider,

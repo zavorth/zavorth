@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getAuditStats, queryAuditEntries } from "@zavorth/ai-gateway/open-sse/mcp-server/audit";
+import { getAuditStats, queryAuditEntries } from "../../../../open-sse/mcp-server/audit.ts";
 import {
   isMcpHeartbeatOnline,
   isProcessAlive,
   readMcpHeartbeat,
   resolveMcpHeartbeatPath,
-} from "@zavorth/ai-gateway/open-sse/mcp-server/runtimeHeartbeat";
-import { getMcpHttpStatus } from "@zavorth/ai-gateway/open-sse/mcp-server/httpTransport";
+} from "../../../../open-sse/mcp-server/runtimeHeartbeat.ts";
+import { getMcpHttpStatus } from "../../../../open-sse/mcp-server/httpTransport.ts";
 
 import { getSettings } from "@/lib/db/settings";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";

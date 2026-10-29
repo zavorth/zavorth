@@ -7,7 +7,7 @@ import { PublicReleaseBundleContractService } from '../src/domain/governance/inf
 import {
   PUBLIC_RELEASE_BUNDLE_SCREENSHOTS,
   type PublicReleaseBundleScreenshotSpec,
-} from '../src/contracts/release/PublicReleaseBundleContract.ts.js';
+} from '../src/contracts/release/PublicReleaseBundleContract.js';
 
 type BrowserModule = typeof import('playwright');
 

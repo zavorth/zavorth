@@ -19,7 +19,7 @@ import { asErrorLike } from '../../../../../../utils/errorLike';
 import { getAccessToken } from "@zavorth/ai-gateway/open-sse/services/tokenRefresh.js";
 import { saveCallLog } from "@/lib/usageDb";
 import { logProxyEvent } from "@/lib/proxyLogger";
-import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.js";
+import { runWithProxyContext } from "../../../../../open-sse/utils/proxyFetch.js";
 import {
   AccessRouteResolutionService,
   type AccessRouteConnectionInput,

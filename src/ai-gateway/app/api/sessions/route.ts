@@ -3,7 +3,7 @@ import {
   getActiveSessions,
   getActiveSessionCount,
   getAllActiveSessionCountsByKey,
-} from "@zavorth/ai-gateway/open-sse/services/sessionManager.ts";
+} from "../../../open-sse/services/sessionManager.ts";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 

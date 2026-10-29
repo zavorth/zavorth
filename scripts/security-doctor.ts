@@ -2,7 +2,7 @@
 import {
   buildOperationalSecurityDoctorReport,
   formatOperationalSecurityDoctorReport,
-} from '../src/domain/security/OperationalSecurityDoctor.ts.js';
+} from '../src/domain/security/OperationalSecurityDoctor.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

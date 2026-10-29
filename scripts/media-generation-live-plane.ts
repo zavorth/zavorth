@@ -4,7 +4,7 @@ import {
   AsyncMediaJobGenerationLiveAdapter,
   DirectImageGenerationLiveAdapter,
 } from '../src/adapters/media/MediaGenerationLiveAdapters.js';
-import type { MediaGenerationLiveEntry } from '../src/contracts/core/MediaGenerationLivePlaneContract.ts.js';
+import type { MediaGenerationLiveEntry } from '../src/contracts/core/MediaGenerationLivePlaneContract.js';
 import { MediaGenerationService } from '../src/domain/channels/application/MediaGenerationService.js';
 import { MediaGenerationLivePlaneService } from '../src/domain/channels/application/MediaGenerationLivePlaneService.js';
 

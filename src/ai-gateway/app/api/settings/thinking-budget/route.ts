@@ -3,7 +3,7 @@ import { updateSettings } from "@/lib/localDb";
 import {
   setThinkingBudgetConfig,
   getThinkingBudgetConfig,
-} from "@zavorth/ai-gateway/open-sse/services/thinkingBudget.ts";
+} from "../../../../open-sse/services/thinkingBudget.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { updateThinkingBudgetSchema } from "@/shared/validation/schema-settings-auth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";

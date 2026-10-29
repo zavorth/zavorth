@@ -4,7 +4,7 @@ import type {
   UniversalAgentRequest,
   UniversalAgentRun,
 } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
-import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 function tool(name: string): ToolDefinition {
   return { name, description: name, parameters: { type: 'object', properties: {} } };

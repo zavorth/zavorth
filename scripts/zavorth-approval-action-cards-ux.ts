@@ -1,7 +1,7 @@
 import { ZavorthApprovalActionCardsUxService } from '../src/domain/security/application/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthSensitiveActionFlowUxService } from '../src/application/services/ZavorthSensitiveActionFlowUxService.js';
 import { ZavorthVisualReceiptUxService } from '../src/application/services/ZavorthVisualReceiptUxService.js';
-import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/core/ZavorthSensitiveActionFlowContract.ts.js';
+import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/core/ZavorthSensitiveActionFlowContract.js';
 
 const args = process.argv.slice(2);
 

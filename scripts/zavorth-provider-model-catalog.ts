@@ -1,4 +1,4 @@
-import { ZavorthProviderModelCatalogService } from '../src/domain/providers/application/services/ZavorthProviderModelCatalogService.ts.js';
+import { ZavorthProviderModelCatalogService } from '../src/domain/providers/application/services/ZavorthProviderModelCatalogService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

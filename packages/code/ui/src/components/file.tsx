@@ -1,4 +1,4 @@
-import { sampledChecksum } from "@zavorth/shared/util/encode"
+import { sampledChecksum } from "../../../shared/src/util/encode.ts"
 import {
   DEFAULT_VIRTUAL_FILE_METRICS,
   type DiffLineAnnotation,

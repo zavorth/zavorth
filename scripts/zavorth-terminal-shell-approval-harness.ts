@@ -1,5 +1,5 @@
-import { runZavorthCliTerminalShellInk } from '../src/presentation/cli/ZavorthCliTerminalShellInkApp.ts.js';
-import type { ZavorthCliFlags } from '../src/presentation/cli/ZavorthCliContract.ts.js';
+import { runZavorthCliTerminalShellInk } from '../src/presentation/cli/ZavorthCliTerminalShellInkApp.js';
+import type { ZavorthCliFlags } from '../src/presentation/cli/ZavorthCliContract.js';
 
 const flags: ZavorthCliFlags = {
   command: null,

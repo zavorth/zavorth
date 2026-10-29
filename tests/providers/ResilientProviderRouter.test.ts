@@ -1,5 +1,5 @@
 import { ResilientProviderRouter } from './ResilientProviderRouter.js';
-import { ILlmProvider } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import { ILlmProvider } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 class MockLlmProvider implements ILlmProvider {
   public readonly name: string;

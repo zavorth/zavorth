@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../src/shared/config/index.js';
 import { Database } from '../src/shared/infrastructure/storage/Database.js';
-import { SkillCurationService } from '../src/domain/ecosystem/application/services/SkillCurationService.ts.js';
+import { SkillCurationService } from '../src/domain/ecosystem/application/services/SkillCurationService.js';
 
 const skillId = `smart-skills-canary-${process.pid}`;
 const skillDir = path.join(config.projectRoot, 'skill-library', skillId);

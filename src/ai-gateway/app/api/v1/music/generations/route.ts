@@ -1,5 +1,5 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleMusicGeneration } from "@zavorth/ai-gateway/open-sse/handlers/musicGeneration.ts";
+import { handleMusicGeneration } from "../../../../../open-sse/handlers/musicGeneration.ts";
 import {
   getProviderCredentials,
   clearRecoveredProviderState,
@@ -10,7 +10,7 @@ import {
   parseMusicModel,
   getAllMusicModels,
   getMusicProvider,
-} from "@zavorth/ai-gateway/open-sse/config/musicRegistry.ts";
+} from "../../../../../open-sse/config/musicRegistry.ts";
 import { errorResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 
 

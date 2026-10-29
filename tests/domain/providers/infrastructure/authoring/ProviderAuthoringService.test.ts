@@ -15,7 +15,7 @@ import type { AddressInfo } from 'node:net';
 
 import { ProviderAuthoringService } from '../../../../../src/domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
 import { loadDiskProviderPlugins } from '../../../../../src/domain/providers/infrastructure/plugins/PluginLoader.js';
-import type { ChatMessage } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 interface FixtureServer {
   baseUrl: string;

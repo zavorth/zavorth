@@ -1,4 +1,4 @@
-import { buildZavorthMnemosMemoryOsContractSnapshot } from '../src/contracts/memory/ZavorthMnemosMemoryOsContract.ts.js';
+import { buildZavorthMnemosMemoryOsContractSnapshot } from '../src/contracts/memory/ZavorthMnemosMemoryOsContract.js';
 import { ContextCompactionService, type ContextCompactionMessage } from '../src/application/services/ContextCompactionService.js';
 
 const json = process.argv.includes('--json');

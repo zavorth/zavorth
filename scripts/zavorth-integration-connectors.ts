@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { IntegrationConnectorMeshService } from '../src/domain/ecosystem/application/IntegrationConnectorMeshService.js';
-import { ZavorthActionGateway } from '../src/domain/execution/infrastructure/actions/ZavorthActionGateway.ts.js';
+import { ZavorthActionGateway } from '../src/domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 
 type Command = 'status' | 'doctor' | 'preview' | 'execute';
 

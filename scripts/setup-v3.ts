@@ -6,21 +6,21 @@ import color from 'picocolors';
 import {
   formatZavorthOnboardBanner,
   formatZavorthOnboardNonInteractiveHint,
-} from '../src/presentation/cli/ZavorthCliOnboardRenderer.ts.js';
-import { ZAVORTH_CLI_BRAND_NAME } from '../src/presentation/cli/ZavorthCliMascot.ts.js';
-import { formatZavorthFailureExplanation } from '../src/presentation/cli/ZavorthCliFailureExplanation.ts.js';
+} from '../src/presentation/cli/ZavorthCliOnboardRenderer.js';
+import { ZAVORTH_CLI_BRAND_NAME } from '../src/presentation/cli/ZavorthCliMascot.js';
+import { formatZavorthFailureExplanation } from '../src/presentation/cli/ZavorthCliFailureExplanation.js';
 import {
   ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS,
   applyZavorthSetupStudioEnvPlan,
   buildZavorthSetupStudioPlan,
   resolveSetupStudioProvider,
-} from '../src/presentation/cli/ZavorthSetupStudioService.ts.js';
+} from '../src/presentation/cli/ZavorthSetupStudioService.js';
 import {
   type ZavorthProviderLiveValidationResult,
   renderZavorthProviderLiveValidationResult,
   validateZavorthProviderLive,
   writeZavorthProviderLiveValidationProof,
-} from '../src/presentation/cli/ZavorthProviderLiveValidationService.ts.js';
+} from '../src/presentation/cli/ZavorthProviderLiveValidationService.js';
 import {
   FirstRunWorkspaceBootstrapProfileService,
 } from '../src/domain/workspace/application/FirstRunWorkspaceBootstrapProfileService.js';
@@ -30,7 +30,7 @@ import type {
   ZavorthFirstRunMemoryMode,
   ZavorthFirstRunSafetyPosture,
   ZavorthFirstRunTonePreference,
-} from '../src/contracts/core/FirstRunWorkspaceBootstrapContract.ts.js';
+} from '../src/contracts/core/FirstRunWorkspaceBootstrapContract.js';
 
 type SetupFlags = {
   help: boolean;

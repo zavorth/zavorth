@@ -1,4 +1,4 @@
-import type { ThinkingBudgetConfig } from "@zavorth/ai-gateway/open-sse/services/thinkingBudget.ts";
+import type { ThinkingBudgetConfig } from "../../open-sse/services/thinkingBudget.ts";
 
 export type ThinkingBudgetInput = {
   mode?: "passthrough" | "auto" | "custom" | "adaptive";

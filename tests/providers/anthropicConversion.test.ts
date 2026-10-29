@@ -3,7 +3,7 @@ import {
   toAnthropicMessages,
   toAnthropicTool,
 } from '../../src/domain/providers/infrastructure/utils/anthropicConversion.js';
-import type { ChatMessage, ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage, ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 describe('anthropicConversion', () => {
   it('extracts system prompt text from system messages', () => {

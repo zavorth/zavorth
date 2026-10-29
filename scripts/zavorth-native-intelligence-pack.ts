@@ -1,5 +1,5 @@
 import { ZavorthNativeIntelligencePackService } from '../src/domain/platform-ecosystem/application/ZavorthNativeIntelligencePackService.js';
-import type { ZavorthNativeSkillPresetId } from '../src/contracts/native/ZavorthNativeIntelligencePackContract.ts.js';
+import type { ZavorthNativeSkillPresetId } from '../src/contracts/native/ZavorthNativeIntelligencePackContract.js';
 
 type CliOptions = {
   json: boolean;

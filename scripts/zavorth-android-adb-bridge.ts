@@ -3,7 +3,7 @@ import { ZavorthAndroidAdbBridgeService } from '@zavorth/hardware/ZavorthAndroid
 import type {
   ZavorthAndroidAdbAction,
   ZavorthAndroidAdbInput,
-} from '../src/contracts/external/ZavorthAndroidAdbBridgeContract.ts.js';
+} from '../src/contracts/external/ZavorthAndroidAdbBridgeContract.js';
 
 type Args = ZavorthAndroidAdbInput & {
   json: boolean;

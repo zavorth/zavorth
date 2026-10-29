@@ -1,6 +1,6 @@
 import { ContextEngine } from '../../../../../src/domain/memory/application/context-engine/ContextEngine.js';
 import type { EpisodicMemoryBridge, RecallResult } from '../../../../../src/domain/memory/application/context-engine/EpisodicMemoryBridge.js';
-import type { ToolDefinition } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ToolDefinition } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 function buildTool(name: string): ToolDefinition {
   return {

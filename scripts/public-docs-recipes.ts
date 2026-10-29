@@ -7,7 +7,7 @@ import {
   PUBLIC_DOCS_RECIPES,
   PUBLIC_DOCS_TROUBLESHOOTING,
   type PublicDocsRecipesFixtureResult,
-} from '../src/contracts/core/PublicDocsRecipesContract.ts.js';
+} from '../src/contracts/core/PublicDocsRecipesContract.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

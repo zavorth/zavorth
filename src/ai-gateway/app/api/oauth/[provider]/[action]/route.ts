@@ -19,7 +19,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 import { syncToCloud } from "@/lib/cloudSync";
 import { startLocalServer } from "@/lib/oauth/utils/server";
-import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.ts";
+import { runWithProxyContext } from "../../../../../open-sse/utils/proxyFetch.ts";
 import { jsonObjectSchema } from "@/shared/validation/schema-provider";
 import { oauthExchangeSchema, oauthPollSchema } from "@/shared/validation/schema-api";
 

@@ -1,5 +1,5 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleVideoGeneration } from "@zavorth/ai-gateway/open-sse/handlers/videoGeneration.ts";
+import { handleVideoGeneration } from "../../../../../open-sse/handlers/videoGeneration.ts";
 import {
   getProviderCredentials,
   clearRecoveredProviderState,
@@ -10,7 +10,7 @@ import {
   parseVideoModel,
   getAllVideoModels,
   getVideoProvider,
-} from "@zavorth/ai-gateway/open-sse/config/videoRegistry.ts";
+} from "../../../../../open-sse/config/videoRegistry.ts";
 import { errorResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 
 

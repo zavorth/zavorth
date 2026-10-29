@@ -1,4 +1,4 @@
-import { AutomaticBrowserDoctorService } from '../src/domain/ecosystem/mcp/AutomaticBrowserDoctorService.ts.js';
+import { AutomaticBrowserDoctorService } from '../src/domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
 
 async function main(): Promise<void> {
   const report = await new AutomaticBrowserDoctorService().run();

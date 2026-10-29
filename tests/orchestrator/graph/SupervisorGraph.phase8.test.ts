@@ -1,6 +1,6 @@
 import { buildSupervisorGraph } from '../../../src/domain/execution/orchestrator/graph/SupervisorGraph.js';
 import { EnsemblePersonaTaskRunner } from '../../../src/domain/execution/infrastructure/agent/roster/EnsemblePersonaTaskRunner.js';
-import type { ChatMessage, LlmResponse, ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ChatMessage, LlmResponse, ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 const tool: ToolDefinition = {
   name: 'read_file',

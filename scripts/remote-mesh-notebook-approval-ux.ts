@@ -6,8 +6,8 @@ import type {
   RemoteMeshNotebookDockerControlReceiptPayload,
   RemoteMeshNotebookProjectFileReadPreviewPayload,
   RemoteMeshNotebookProjectFileReadReceiptPayload,
-} from '../src/contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.ts.js';
-import type { RemoteMeshNotebookApprovalUxSnapshot } from '../src/contracts/sandbox/RemoteMeshNotebookApprovalUxContract.ts.js';
+} from '../src/contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
+import type { RemoteMeshNotebookApprovalUxSnapshot } from '../src/contracts/sandbox/RemoteMeshNotebookApprovalUxContract.js';
 import { RemoteMeshNotebookApprovalUxService } from '../src/domain/security/application/RemoteMeshNotebookApprovalUxService.js';
 
 const args = process.argv.slice(2);

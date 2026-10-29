@@ -2,7 +2,7 @@ import { getSettings, updateSettings } from "@/lib/localDb";
 import {
   setThinkingBudgetConfig,
   getThinkingBudgetConfig,
-} from "@zavorth/ai-gateway/open-sse/services/thinkingBudget.ts";
+} from "../../../../../open-sse/services/thinkingBudget.ts";
 import { updateThinkingBudgetSchema } from "@/shared/validation/schema-settings-auth";
 import {
   toThinkingBudgetConfig,

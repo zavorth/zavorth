@@ -9,7 +9,7 @@ import type {
   UniversalAgentChannel,
   UniversalAgentRun,
   UniversalAgentRunStatus,
-} from '../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.ts.js';
+} from '../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type CycleCheck = {
   id: string;

@@ -19,7 +19,7 @@ import {
   DEFAULT_MASCOT_BEHAVIOR_SETTINGS,
   buildMascotEventCue,
   mascotStateForDesktopEvent,
-} from '../../../apps/zavorth-desktop/src/mascot-overlay/mascotPetConfig';
+} from '../../../apps/zavorth-desktop/src/components/pet/mascotPetConfig.ts';
 
 
 

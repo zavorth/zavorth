@@ -8,7 +8,7 @@ import {
   buildMascotSyncPayload,
   normalizeMascotSkin,
   sanitizeMascotAnimationConfig,
-} from '../../../apps/zavorth-desktop/src/mascot-overlay/mascotPetConfig';
+} from '../../../apps/zavorth-desktop/src/components/pet/mascotPetConfig.ts';
 
 describe('Mascot desktop pet contract', () => {
   it('matches the real spritesheet grid used by the desktop pet', () => {

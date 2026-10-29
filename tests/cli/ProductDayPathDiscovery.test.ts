@@ -1,6 +1,6 @@
 import { ProductDayPathCatalogService } from '../../src/domain/ecosystem/application/ProductDayPathCatalogService.js';
 import { DayPathDiscoveryService } from '../../src/application/services/DayPathDiscoveryService.js';
-import type { ILlmProvider, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ILlmProvider, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 /** Catalog entry contract this suite's doubles exchange. */
 type MockCatalogEntry = {

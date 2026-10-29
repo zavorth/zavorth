@@ -1,5 +1,5 @@
 import { UniversalProviderContractHarness } from '../../src/domain/providers/infrastructure/harness/UniversalProviderContractHarness.js';
-import type { ILlmProvider } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ILlmProvider } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 describe('UniversalProviderContractHarness', () => {
   it('passes all checks for a fully conforming provider', async () => {

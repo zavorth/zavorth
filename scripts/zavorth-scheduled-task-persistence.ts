@@ -6,13 +6,13 @@ import { SchedulerService } from '../src/domain/execution/application/services/S
 import type {
   ZavorthScheduledTaskPersistenceAction,
   ZavorthScheduledTaskPersistenceInput,
-} from '../src/contracts/scheduler/ZavorthScheduledTaskPersistenceContract.ts.js';
+} from '../src/contracts/scheduler/ZavorthScheduledTaskPersistenceContract.js';
 import type {
   ZavorthScheduledTaskBudget,
   ZavorthScheduledTaskInput,
   ZavorthScheduledTaskRenewalPolicy,
-} from '../src/contracts/scheduler/ZavorthScheduledTaskContract.ts.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
+} from '../src/contracts/scheduler/ZavorthScheduledTaskContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import { ZavorthScheduledTaskPersistenceService } from '../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskPersistenceService.js';
 
 type Args = {

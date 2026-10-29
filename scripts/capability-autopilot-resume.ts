@@ -6,8 +6,8 @@ import type {
   CapabilityReceipt,
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
-} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
-import type { PermissionRequest } from '../src/contracts/core/PermissionRequest.ts.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.js';
+import type { PermissionRequest } from '../src/contracts/core/PermissionRequest.js';
 
 type CapabilityAutopilotResumeCheck = {
   id: string;

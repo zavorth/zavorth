@@ -1,12 +1,12 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleRerank } from "@zavorth/ai-gateway/open-sse/handlers/rerank.ts";
+import { handleRerank } from "../../../../open-sse/handlers/rerank.ts";
 import {
   getProviderCredentials,
   clearRecoveredProviderState,
   extractApiKey,
   isValidApiKey,
 } from "@/sse/services/auth";
-import { parseRerankModel } from "@zavorth/ai-gateway/open-sse/config/rerankRegistry.ts";
+import { parseRerankModel } from "../../../../open-sse/config/rerankRegistry.ts";
 
 import { errorResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@zavorth/ai-gateway/open-sse/config/constants.ts";

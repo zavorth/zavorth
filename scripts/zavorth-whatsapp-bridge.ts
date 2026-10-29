@@ -1,5 +1,5 @@
-import { WhatsAppBridgeSupervisorService } from '../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeSupervisorService.ts.js';
-import { WhatsAppBridgeInboundPollerService } from '../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeInboundPollerService.ts.js';
+import { WhatsAppBridgeSupervisorService } from '../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeSupervisorService.js';
+import { WhatsAppBridgeInboundPollerService } from '../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeInboundPollerService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

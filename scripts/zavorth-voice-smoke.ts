@@ -14,29 +14,29 @@ import path from 'node:path';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../src/domain/channels/voice/VoicePreferenceService.ts.js';
-import { VoiceProbeService } from '../src/domain/channels/voice/VoiceProbeService.ts.js';
+} from '../src/domain/channels/voice/VoicePreferenceService.js';
+import { VoiceProbeService } from '../src/domain/channels/voice/VoiceProbeService.js';
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../src/domain/channels/voice/VoiceRealtimeDuplexSession.ts.js';
-import { VoiceDictationIngress } from '../src/domain/channels/voice/VoiceDictationIngress.ts.js';
-import { createExperienceDuplexAgentHandler } from '../src/domain/channels/voice/createExperienceDuplexAgentHandler.ts.js';
+} from '../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
+import { VoiceDictationIngress } from '../src/domain/channels/voice/VoiceDictationIngress.js';
+import { createExperienceDuplexAgentHandler } from '../src/domain/channels/voice/createExperienceDuplexAgentHandler.js';
 import {
   getVoiceWebRtcSignalingService,
   resetVoiceWebRtcSignalingForTests,
-} from '../src/domain/channels/voice/VoiceWebRtcSignaling.ts.js';
+} from '../src/domain/channels/voice/VoiceWebRtcSignaling.js';
 import {
   getVoiceMetricsSnapshot,
   resetVoiceMetricsForTests,
-} from '../src/domain/channels/voice/VoiceMetricsService.ts.js';
-import { normalizeVoiceLanguage, whisperLanguageParam } from '../src/domain/channels/voice/VoiceLanguage.ts.js';
+} from '../src/domain/channels/voice/VoiceMetricsService.js';
+import { normalizeVoiceLanguage, whisperLanguageParam } from '../src/domain/channels/voice/VoiceLanguage.js';
 import {
   isDiscordAudioAttachment,
   mergeDiscordVoiceText,
-} from '../src/domain/channels/infrastructure/plugins/discord/DiscordVoiceAttachmentIngest.ts.js';
-import { estimateChunkEnergy, VoiceUtteranceAssembler } from '../src/domain/channels/voice/VoiceVad.ts.js';
-import { buildWebRtcAnswerFromOffer } from '../src/domain/channels/voice/VoiceWebRtcSdp.ts.js';
+} from '../src/domain/channels/infrastructure/plugins/discord/DiscordVoiceAttachmentIngest.js';
+import { estimateChunkEnergy, VoiceUtteranceAssembler } from '../src/domain/channels/voice/VoiceVad.js';
+import { buildWebRtcAnswerFromOffer } from '../src/domain/channels/voice/VoiceWebRtcSdp.js';
 
 function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(msg);

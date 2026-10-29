@@ -5,7 +5,7 @@ import * as http from 'http';
 import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { TemporaryDirectoryTrustService } from '../../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService';;
 import { ZavorthControlCoreRouteService } from '../../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
-import { WorkspaceResolver } from '../../../src/domain/security/WorkspaceResolver.ts.js';
+import { WorkspaceResolver } from '../../../src/domain/security/WorkspaceResolver.js';
 import { TrustedWorkspaceService } from '../../../src/domain/security/application/TrustedWorkspaceService.js';
 import { config } from '../../../src/shared/config/index.js';
 

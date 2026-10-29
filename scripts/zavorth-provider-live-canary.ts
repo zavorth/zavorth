@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthProviderLiveCanaryService } from '../src/domain/providers/application/services/ZavorthProviderLiveCanaryService.ts.js';
+import { ZavorthProviderLiveCanaryService } from '../src/domain/providers/application/services/ZavorthProviderLiveCanaryService.js';
 
 type Args = {
   json: boolean;

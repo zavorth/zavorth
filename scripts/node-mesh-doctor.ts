@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import type { NodeMeshDoctorIssue, NodeMeshRecoveryAction } from '../src/contracts/core/NodeMeshContract.ts.js';
+import type { NodeMeshDoctorIssue, NodeMeshRecoveryAction } from '../src/contracts/core/NodeMeshContract.js';
 import { ZavorthNodeMeshService } from '../src/application/services/ZavorthNodeMeshService.js';
 import { NodeCapabilityService } from '../src/domain/ecosystem/application/NodeCapabilityService.js';
 import { NodeInvokeService } from '../src/application/services/NodeInvokeService.js';

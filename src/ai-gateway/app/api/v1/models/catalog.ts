@@ -12,13 +12,13 @@ import {
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
-import { getAllEmbeddingModels } from "@zavorth/ai-gateway/open-sse/config/embeddingRegistry.ts";
-import { getAllImageModels } from "@zavorth/ai-gateway/open-sse/config/imageRegistry.ts";
-import { getAllRerankModels } from "@zavorth/ai-gateway/open-sse/config/rerankRegistry.ts";
-import { getAllAudioModels } from "@zavorth/ai-gateway/open-sse/config/audioRegistry.ts";
-import { getAllModerationModels } from "@zavorth/ai-gateway/open-sse/config/moderationRegistry.ts";
-import { getAllVideoModels } from "@zavorth/ai-gateway/open-sse/config/videoRegistry.ts";
-import { getAllMusicModels } from "@zavorth/ai-gateway/open-sse/config/musicRegistry.ts";
+import { getAllEmbeddingModels } from "../../../../open-sse/config/embeddingRegistry.ts";
+import { getAllImageModels } from "../../../../open-sse/config/imageRegistry.ts";
+import { getAllRerankModels } from "../../../../open-sse/config/rerankRegistry.ts";
+import { getAllAudioModels } from "../../../../open-sse/config/audioRegistry.ts";
+import { getAllModerationModels } from "../../../../open-sse/config/moderationRegistry.ts";
+import { getAllVideoModels } from "../../../../open-sse/config/videoRegistry.ts";
+import { getAllMusicModels } from "../../../../open-sse/config/musicRegistry.ts";
 import { REGISTRY } from "@zavorth/ai-gateway/open-sse/config/providerRegistry.ts";
 import { getSyncedAvailableModels } from "@/lib/db/models";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
@@ -26,7 +26,7 @@ import {
   ModelCatalogAggregationService,
   type ModelCatalogProviderInput,
 } from "../../../../../domain/providers/catalog/ModelCatalogAggregationService.js";
-import type { ProviderModel } from "@zavorth/ai-gateway/open-sse/config/providerModels.ts";
+import type { ProviderModel } from "../../../../open-sse/config/providerModels.ts";
 import type { SyncedAvailableModel } from "@/lib/db/models";
 import { asErrorLike } from '../../../../../utils/errorLike';
 import { logger } from "@/shared/utils/logger";

@@ -8,7 +8,7 @@ import {
   RELEASE_TRAIN_CALENDAR,
   RELEASE_TRAIN_VERSION_POLICIES,
   type ReleaseTrainArtifactResult,
-} from '../src/contracts/release/ReleaseTrainContract.ts.js';
+} from '../src/contracts/release/ReleaseTrainContract.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

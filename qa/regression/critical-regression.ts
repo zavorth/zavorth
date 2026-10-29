@@ -1,7 +1,7 @@
 import { config } from '../../src/shared/config/index.js';
-import { runZavorthCli } from '../../src/cli/ZavorthCli.js';
+import { runZavorthCli } from '../../src/presentation/cli/ZavorthCli.js';
 import { startGatewayHost } from '../../src/gateway/index.js';
-import { RemoteTransportDoctorService } from '../../src/services/RemoteTransportDoctorService.js';
+import { RemoteTransportDoctorService } from '../../src/application/services/RemoteTransportDoctorService.js';
 import { extractJsonPayloadFromText, fetchJsonWithTimeout } from '../QaSupport.js';
 import {
   reserveFreePort,

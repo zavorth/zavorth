@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ArchitectureRefactorScorecardService } from '../src/domain/observability/ArchitectureRefactorScorecardService.ts.js';
+import { ArchitectureRefactorScorecardService } from '../src/domain/observability/ArchitectureRefactorScorecardService.js';
 
 function readArgValue(argv: string[], flag: string): string | null {
   const index = argv.indexOf(flag);

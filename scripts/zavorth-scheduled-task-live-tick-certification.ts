@@ -3,7 +3,7 @@ import { Database } from '../src/shared/infrastructure/storage/Database.js';
 import { SchedulerRepository } from '../src/shared/infrastructure/storage/SchedulerRepository.js';
 import { SchedulerService } from '../src/domain/execution/application/services/SchedulerService.js';
 import { ZavorthScheduledTaskLiveTickCertificationService } from '../src/domain/execution/application/ZavorthScheduledTaskLiveTickCertificationService.js';
-import type { ZavorthScheduledTaskLiveTickScenarioId } from '../src/contracts/scheduler/ZavorthScheduledTaskLiveTickCertificationContract.ts.js';
+import type { ZavorthScheduledTaskLiveTickScenarioId } from '../src/contracts/scheduler/ZavorthScheduledTaskLiveTickCertificationContract.js';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));

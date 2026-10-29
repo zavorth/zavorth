@@ -1,7 +1,7 @@
 import { ZavorthDelegatedWorkerBridgeService } from '../src/domain/governance/application/ZavorthDelegatedWorkerBridgeService.js';
 import type {
   ZavorthSessionMemoryContinuationStatus,
-} from '../src/contracts/memory/ZavorthSessionMemoryContinuationContract.ts.js';
+} from '../src/contracts/memory/ZavorthSessionMemoryContinuationContract.js';
 
 type CliOptions = {
   json: boolean;

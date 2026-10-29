@@ -1,7 +1,7 @@
 import { ZavorthChannelMessagingBridgeService } from '../src/domain/channels/application/services/ZavorthChannelMessagingBridgeService.js';
 import type {
   ZavorthCapabilityProviderRegistryStatus,
-} from '../src/contracts/capability/ZavorthCapabilityProviderRegistryContract.ts.js';
+} from '../src/contracts/capability/ZavorthCapabilityProviderRegistryContract.js';
 
 type CliOptions = {
   json: boolean;

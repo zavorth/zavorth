@@ -3,7 +3,7 @@ import { ZavorthNativeBrowserComputerUseService } from '../src/domain/channels/a
 import type {
   ZavorthNativeBrowserComputerUseAction,
   ZavorthNativeBrowserComputerUseInput,
-} from '../src/contracts/external/ZavorthNativeBrowserComputerUseContract.ts.js';
+} from '../src/contracts/external/ZavorthNativeBrowserComputerUseContract.js';
 
 type Args = ZavorthNativeBrowserComputerUseInput & {
   json: boolean;

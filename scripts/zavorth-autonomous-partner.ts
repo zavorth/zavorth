@@ -5,7 +5,7 @@ import type {
   ZavorthAutonomyLevel,
   AutonomousMissionEvidenceKind,
 } from '../src/domain/governance/application/ZavorthAutonomousEngineeringPartnerService.js';
-import type { ZavorthMutationRiskLevel } from '../src/contracts/runtime/ZavorthMutationPlaneContract.ts.js';
+import type { ZavorthMutationRiskLevel } from '../src/contracts/runtime/ZavorthMutationPlaneContract.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (const name of names) {

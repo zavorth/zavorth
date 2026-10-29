@@ -5,17 +5,17 @@ import color from 'picocolors';
 import {
   ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS,
   resolveSetupStudioProvider,
-} from '../src/presentation/cli/ZavorthSetupStudioService.ts.js';
+} from '../src/presentation/cli/ZavorthSetupStudioService.js';
 import {
   type ZavorthChannelWizardId,
   ZavorthProviderChannelWizardService,
   normalizeZavorthChannelWizardId,
-} from '../src/presentation/cli/ZavorthProviderChannelWizardService.ts.js';
+} from '../src/presentation/cli/ZavorthProviderChannelWizardService.js';
 import {
   type ZavorthProviderLiveValidationResult,
   renderZavorthProviderLiveValidationResult,
   validateZavorthProviderLive,
-} from '../src/presentation/cli/ZavorthProviderLiveValidationService.ts.js';
+} from '../src/presentation/cli/ZavorthProviderLiveValidationService.js';
 
 type WizardFlags = {
   json: boolean;
@@ -187,7 +187,7 @@ async function runAutoDiscovery(action: 'add' | 'switch', interactive: boolean):
   if (interactive) {
     const apply = await confirmApply();
     if (apply) {
-      const { ZavorthSetupStudioService } = await import('../src/presentation/cli/ZavorthSetupStudioService.ts.js');
+      const { ZavorthSetupStudioService } = await import('../src/presentation/cli/ZavorthSetupStudioService.js');
       const plan = ZavorthSetupStudioService.buildZavorthSetupStudioPlan({
         projectRoot,
         providerId,

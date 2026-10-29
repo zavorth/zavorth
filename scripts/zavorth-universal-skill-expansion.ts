@@ -3,11 +3,11 @@ import path from 'path';
 import {
   UniversalSkillExpansionService,
   type UniversalSkillExpansionInput,
-} from '../src/domain/ecosystem/application/services/UniversalSkillExpansionService.ts.js';
+} from '../src/domain/ecosystem/application/services/UniversalSkillExpansionService.js';
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,
-} from '../src/contracts/skill/ZavorthUniversalSkillExpansionContract.ts.js';
+} from '../src/contracts/skill/ZavorthUniversalSkillExpansionContract.js';
 
 type CliOptions = UniversalSkillExpansionInput & {
   json: boolean;

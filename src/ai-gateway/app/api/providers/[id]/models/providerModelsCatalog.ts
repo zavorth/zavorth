@@ -1,5 +1,5 @@
 import { PROVIDER_MODELS } from "@/shared/constants/models";
-import { getStaticQoderModels } from "@zavorth/ai-gateway/open-sse/services/qoderCli.ts";
+import { getStaticQoderModels } from "../../../../../open-sse/services/qoderCli.ts";
 import type { JsonRecord, ProviderModelsConfigEntry } from "./providerModelsRouteTypes";
 
 function responseList(data: JsonRecord, ...keys: string[]): Array<Record<string, unknown>> {

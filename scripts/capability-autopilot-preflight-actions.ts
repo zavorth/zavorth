@@ -5,7 +5,7 @@ import { CapabilityAutopilotPreflightEntrypointService } from '../src/domain/eco
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
-} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

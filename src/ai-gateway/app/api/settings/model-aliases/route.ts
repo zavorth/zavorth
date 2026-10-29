@@ -7,7 +7,7 @@ import {
   setCustomAliases,
   addCustomAlias,
   removeCustomAlias,
-} from "@zavorth/ai-gateway/open-sse/services/modelDeprecation.ts";
+} from "../../../../open-sse/services/modelDeprecation.ts";
 import { updateSettings } from "@/lib/db/settings";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 

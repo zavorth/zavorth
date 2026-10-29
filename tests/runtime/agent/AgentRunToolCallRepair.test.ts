@@ -3,7 +3,7 @@ import {
   COMPACT_TOOL_CATALOG_NAME,
   type ToolCatalogState,
 } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolCallRepair.js';
-import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import type {
   ICapabilitySearchPort,
   ScoredCapabilityMatch,

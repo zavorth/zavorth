@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import process from 'node:process';
 
-import type { RemoteMeshSandboxPolicySnapshot } from '../src/contracts/sandbox/RemoteMeshSandboxPolicyContract.ts.js';
+import type { RemoteMeshSandboxPolicySnapshot } from '../src/contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
 import { RemoteMeshSandboxPolicyService } from '../src/domain/governance/application/RemoteMeshSandboxPolicyService.js';
 
 const args = process.argv.slice(2);

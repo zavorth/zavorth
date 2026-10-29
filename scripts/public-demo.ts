@@ -7,7 +7,7 @@ import { PublicDemoContractService } from '../src/application/services/PublicDem
 import {
   PUBLIC_DEMO_SCREENSHOTS,
   type PublicDemoScreenshotSpec,
-} from '../src/contracts/core/PublicDemoContract.ts.js';
+} from '../src/contracts/core/PublicDemoContract.js';
 
 type BrowserModule = typeof import('playwright');
 

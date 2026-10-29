@@ -7,7 +7,7 @@ import { FirstRunOnboardingContractService } from '../src/domain/workspace/appli
 import {
   FIRST_RUN_SCREENSHOTS,
   type FirstRunOnboardingScreenshotSpec,
-} from '../src/contracts/core/FirstRunOnboardingContract.ts.js';
+} from '../src/contracts/core/FirstRunOnboardingContract.js';
 
 type BrowserModule = typeof import('playwright');
 

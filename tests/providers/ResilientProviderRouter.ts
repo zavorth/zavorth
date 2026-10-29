@@ -1,4 +1,4 @@
-import type { ILlmProvider, ChatMessage, ToolDefinition, LlmResponse, ProviderChatOptions } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
+import type { ILlmProvider, ChatMessage, ToolDefinition, LlmResponse, ProviderChatOptions } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 type ResilientTarget = {
   providerName: string;

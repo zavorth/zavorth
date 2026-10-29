@@ -2,7 +2,7 @@ import { getSettings, updateSettings } from "@/lib/localDb";
 import {
   setSystemPromptConfig,
   getSystemPromptConfig,
-} from "@zavorth/ai-gateway/open-sse/services/systemPrompt.ts";
+} from "../../../../../open-sse/services/systemPrompt.ts";
 import { updateSystemPromptSchema } from "@/shared/validation/schema-settings-auth";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 

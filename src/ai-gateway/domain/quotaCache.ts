@@ -16,7 +16,7 @@ import { asErrorLike } from '../../utils/errorLike';
 
 import { getUsageForProvider, type ProviderConnectionLike } from "@zavorth/ai-gateway/open-sse/services/usage.ts";
 import { getProviderConnectionById, resolveProxyForConnection } from "@/lib/localDb";
-import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.ts";
+import { runWithProxyContext } from "../open-sse/utils/proxyFetch.ts";
 import { safePercentage } from "@/shared/utils/formatting";
 import { saveQuotaSnapshot, cleanupOldSnapshots } from "@/lib/db/quotaSnapshots";
 import { logger } from "@/shared/utils/logger";

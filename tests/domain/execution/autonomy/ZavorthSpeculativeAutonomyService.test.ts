@@ -8,7 +8,7 @@ import {
   ZavorthSpeculativeAutonomyService,
   type ZavorthSpeculativeDockerValidationRunner,
   type ZavorthSpeculativeCommandRunner,
-} from '../../../../src/domain/execution/autonomy/ZavorthSpeculativeAutonomyService.ts.js';
+} from '../../../../src/domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 describe('ZavorthSpeculativeAutonomyService', () => {

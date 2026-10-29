@@ -1,5 +1,5 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
-import { handleImageGeneration } from "@zavorth/ai-gateway/open-sse/handlers/imageGeneration.ts";
+import { handleImageGeneration } from "../../../../../../../open-sse/handlers/imageGeneration.ts";
 import { errorResponse, unavailableResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@zavorth/ai-gateway/open-sse/config/constants.ts";
 import {
@@ -8,7 +8,7 @@ import {
   extractApiKey,
   isValidApiKey,
 } from "@/sse/services/auth";
-import { getImageProvider } from "@zavorth/ai-gateway/open-sse/config/imageRegistry.ts";
+import { getImageProvider } from "../../../../../../../open-sse/config/imageRegistry.ts";
 
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";

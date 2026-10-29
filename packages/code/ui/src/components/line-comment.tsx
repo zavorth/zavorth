@@ -1,5 +1,5 @@
 import { useFilteredList } from "@zavorth/ui/hooks"
-import { getDirectory, getFilename } from "@zavorth/shared/util/path"
+import { getDirectory, getFilename } from "../../../shared/src/util/path.ts"
 import { createSignal, For, onMount, Show, splitProps, type JSX } from "solid-js"
 import { Button } from "./button"
 import { FileIcon } from "./file-icon"

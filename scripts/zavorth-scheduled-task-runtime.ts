@@ -3,9 +3,9 @@ import type {
   ZavorthScheduledTaskInput,
   ZavorthScheduledTaskBudget,
   ZavorthScheduledTaskRenewalPolicy,
-} from '../src/contracts/scheduler/ZavorthScheduledTaskContract.ts.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
-import type { ZavorthScheduledTaskRuntimeInput } from '../src/contracts/scheduler/ZavorthScheduledTaskRuntimeContract.ts.js';
+} from '../src/contracts/scheduler/ZavorthScheduledTaskContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthScheduledTaskRuntimeInput } from '../src/contracts/scheduler/ZavorthScheduledTaskRuntimeContract.js';
 import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 
 type Args = {
