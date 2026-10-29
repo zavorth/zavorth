@@ -1,7 +1,7 @@
 
 import * as http from 'http';
 import { CHANNEL_MESH_ROUTE_PATHS } from '../../../contracts/channel/ChannelMeshContract.js';
-import { PLATFORM_KEYS, type PlatformKey } from '../../../contracts/core/PlatformContract.js';
+import { PLATFORM_KEYS, isPlatformKey, type PlatformKey } from '../../../contracts/core/PlatformContract.js';
 import type { ChannelInstallMode } from '../infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { NaturalSetupMutationPlannerService } from '../../infrastructure/application/NaturalSetupMutationPlannerService.js';
 import type { WebAppSurfaceRouteDeps } from '../../surface/application/WebAppSurfaceRouteService.js';
@@ -359,7 +359,7 @@ export class WebAppSurfaceChannelTransportRouteService {
       const modeScopedSelected =
         selectedId
         && requestedMode
-        && PLATFORM_KEYS.includes(selectedId as (typeof PLATFORM_KEYS)[number])
+        && isPlatformKey(selectedId)
         && (CHANNEL_INSTALL_MODES as readonly string[]).includes(requestedMode)
         && typeof deps.channelInstall.buildPlanForChannel === 'function'
           ? deps.channelInstall.buildPlanForChannel(
@@ -398,7 +398,7 @@ export class WebAppSurfaceChannelTransportRouteService {
           deps.writeJson(res, { ok: false, error: 'mode required.' }, 400);
           return true;
         }
-        if (!PLATFORM_KEYS.includes(channelId as (typeof PLATFORM_KEYS)[number])) {
+        if (!isPlatformKey(channelId)) {
           deps.writeJson(res, { ok: false, error: 'channelId invalid.' }, 400);
           return true;
         }

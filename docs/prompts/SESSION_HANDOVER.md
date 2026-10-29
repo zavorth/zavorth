@@ -71,6 +71,12 @@ O motor da revisão já existe e funciona. Faltam as últimas camadas de apresen
   - Matriz multilíngue (pt/en/fr/de) + prints + motion/degradação: **não executados** — dependem de agente rodando (B1/B2).
   - Árvore limpa: todas as minhas edições temporárias de import foram revertidas; 7 arquivos rastreados que deletei por engano foram restaurados com `git checkout --` (a lane os tinha removido do disco).
 
+**RODADA 2 (29/10/2026, ataques D1/D2/B2):**
+- **B2 resolvido pela lane**: commit `8924ce096`. Worker passa de `WebAppServiceComposition.ts:27` e chega a `[BOOT] plugins-ready (55 services + 10 tools)` — 1247 linhas de boot real (mesh de canais, outbox, scale-to-zero). Import testada isolada: RESOLVE OK.
+- **D1 FEITO (código + teste)**: `src/ai-gateway/lib/controlEngineClient.ts` (novo) + rota `chat-v1` agora delega ao motor (`POST /api/experience/ask` na porta `zavorthControlPort`), com degradação honesta 503 `ENGINE_UNAVAILABLE`. Teste `tests/ai-gateway/controlEngineClient.test.ts`: **3/3 verdes**.
+- **D2 FEITO**: `docs/dev/gateway-control-boot.md` (receita de boot: engine `node --import tsx src/index.ts` direto — o supervisor host.ts mata o worker no grace de 90s neste disco lento; `next dev --webpack`; vars com grafia exata) + `scripts/gateway-control-smoke.mjs` (checa require-login e o chat, imprime diagnóstico).
+- **Bloqueio final do E2E (config do dono, não código)**: o modelo `ZAVORTH_MODEL_ID=z-ai/glm-5.3` retorna **410 Gone** (aposentado no provider; endpoint antigo não resolve mais DNS). Sem modelo válido não existe resposta do agente para a matriz. Worker direto também trava após ScaleToZeroManager neste disco (tsc 8GB da lane concorrente).
+
 ---
 
 ## 4. O QUE FALTA (backlog, não começar agora)

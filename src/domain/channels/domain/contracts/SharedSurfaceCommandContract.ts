@@ -61,6 +61,15 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     ],
   },
   {
+    commandType: '/selfmod',
+    surfaceCommand: '/selfmod',
+    handler: 'shared-service',
+    fallbackVisible: true,
+    discordSlashName: 'selfmod',
+    discordSlashVisibility: 'operator',
+    description: 'Self-modification plane: preview, goal preview and rollback of Zavorth changes.',
+  },
+  {
     commandType: '/status',
     surfaceCommand: '/status',
     handler: 'shared-service',
@@ -887,18 +896,18 @@ function buildChannelLocalContractEntries(): SharedSurfaceCommandContractEntry[]
   const entries = new Map<string, SharedSurfaceCommandContractEntry>();
   for (const declaration of listChannelLocalCommandDeclarations()) {
     const surfaces = [declaration.surface];
-    for (const binding of declaration.privateBindings) {
+    for (const binding of (declaration.privateBindings || [])) {
       if (sharedTypes.has(binding.command)) {
         continue;
       }
       entries.set(binding.command, scoped(binding.command, binding.description, surfaces));
     }
-    for (const command of declaration.bareCommands) {
+    for (const command of (declaration.bareCommands || [])) {
       if (!sharedTypes.has(command)) {
         entries.set(command, scoped(command, declaration.bareCommandDescription, surfaces));
       }
     }
-    for (const binding of declaration.groupAdminBindings) {
+    for (const binding of (declaration.groupAdminBindings || [])) {
       if (!sharedTypes.has(binding.command)) {
         entries.set(binding.command, scoped(binding.command, binding.description, surfaces));
       }
@@ -922,7 +931,7 @@ export function getSharedSurfaceCommandContract(): SharedSurfaceCommandContractE
 export function isCommandRegisteredForSurface(commandType: string, surface: string): boolean {
   const normalized = normalizeCommandType(commandType);
   return getSharedSurfaceCommandContract().some((entry) => {
-    if (entry.commandType !== normalized) {
+    if (normalizeCommandType(entry.commandType) !== normalized) {
       return false;
     }
     if (!entry.surfaces) {
@@ -989,4 +998,8 @@ export function getDiscordSlashCommandManifest(options: {
 
     return entry.discordSlashVisibility === 'public' || entry.discordSlashVisibility === 'operator';
   });
+}
+
+export function resetSharedSurfaceCommandContractCache(): void {
+  channelLocalCommandContractCache = null;
 }

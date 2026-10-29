@@ -120,6 +120,10 @@ export function clearDynamicPlatformKeys(): void {
   dynamicPlatformKeys.clear();
 }
 
+export function getAllPlatformKeys(): string[] {
+  return Array.from(new Set([...PLATFORM_KEYS, ...dynamicPlatformKeys]));
+}
+
 export function setDynamicPlatformKeyValidator(validator: ((value: string) => boolean) | null): void {
   dynamicPlatformKeyValidator = validator;
 }

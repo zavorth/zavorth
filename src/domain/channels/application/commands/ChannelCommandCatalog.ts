@@ -1063,3 +1063,20 @@ export function getExplicitExecutorForCommand(commandType: string): string | nul
 export function isKnownCommand(commandType: string): boolean {
   return KNOWN_COMMANDS.has(commandType);
 }
+
+import {
+  declareChannelLocalCommands,
+  resetChannelLocalCommandDeclarations,
+} from '../../domain/commands/ChannelLocalCommandRegistry.js';
+
+export {
+  declareChannelLocalCommands,
+  resetChannelLocalCommandDeclarations,
+};
+
+import { resetSharedSurfaceCommandContractCache } from '../../domain/contracts/SharedSurfaceCommandContract.js';
+
+export function resetChannelLocalCommandsForTests(): void {
+  resetChannelLocalCommandDeclarations();
+  resetSharedSurfaceCommandContractCache();
+}

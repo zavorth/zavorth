@@ -1,4 +1,4 @@
-import { MESSAGE_CHANNELS, PlatformCapability, PlatformKey, PLATFORM_KEYS } from '../../../contracts/core/PlatformContract.js';
+import { MESSAGE_CHANNELS, PlatformCapability, PlatformKey, PLATFORM_KEYS, getAllPlatformKeys } from '../../../contracts/core/PlatformContract.js';
 import { describePlatformCapability } from '../platform-capability/PlatformCapabilityDescriptors.js';
 import {
   envBoolean,
@@ -19,7 +19,7 @@ export type LocalSurfaceCapability = {
 
 export class PlatformCapabilityService {
   public getCapabilities(): PlatformCapability[] {
-    return [...PLATFORM_KEYS].map((platform) => this.describe(platform));
+    return getAllPlatformKeys().map((platform) => this.describe(platform as PlatformKey));
   }
 
   /**

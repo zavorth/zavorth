@@ -1,7 +1,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { PLATFORM_KEYS } from '../../../contracts/core/PlatformContract.js';
+import { PLATFORM_KEYS, getAllPlatformKeys, isPlatformKey } from '../../../contracts/core/PlatformContract.js';
 import { getChannelFeatureProfile } from '../../channels/domain/ChannelFeatureProfile.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -83,8 +83,8 @@ export class ZavorthChannelSendTool extends BaseTool {
     // Single-source validation: PLATFORM_KEYS keeps everything this tool supports.
     // Adding a channel to the registry makes it reachable here automatically,
     // so this list stays in sync by construction instead of by memory.
-    const validChannels = [...PLATFORM_KEYS] as const;
-    if (!validChannels.includes(channel as (typeof validChannels)[number])) {
+    const validChannels = getAllPlatformKeys();
+    if (!isPlatformKey(channel)) {
       return `Error: channel "${channel}" is invalid. Use one of: ${validChannels.join(', ')}.`;
     }
 

@@ -10,6 +10,12 @@ import { logger } from '../../../../../logger.js';
  * fail closed — including screenshots and other read-only actions. The lease
  * is a single JSON document on disk so that the human takeover is visible to
  * every process and lane that reuses the Playwright runtime.
+ *
+ * The lease supports a configurable TTL for human holders. When a human holds
+ * the lease, a timer starts. Any human activity (mouse, keyboard, frame) resets
+ * the timer. If the timer expires without activity, the lease automatically
+ * transitions to a neutral state (holder: null) — it NEVER reverts to the agent
+ * automatically. The next human must explicitly acquire the lease again.
  */
 
 /** Who may currently drive the browser runtime. */
@@ -17,7 +23,7 @@ export type BrowserLeaseHolder = 'human' | 'agent';
 
 /** On-disk lease document (Zod-validated at every read). */
 const browserLeaseStateSchema = z.object({
-    holder: z.enum(['human', 'agent']),
+    holder: z.enum(['human', 'agent']).nullable(),
     epoch: z.number().int().nonnegative(),
     updatedAt: z.string().min(1),
     reason: z.string().min(1).optional(),
@@ -29,6 +35,8 @@ export type BrowserLeaseState = z.infer<typeof browserLeaseStateSchema>;
 const browserLeaseOptionsSchema = z.object({
     leasePath: z.string().min(1).optional(),
     onTransition: z.custom<((snapshot: BrowserLeaseTransitionSnapshot) => void)>((val) => typeof val === 'function' || val === undefined).optional(),
+    /** TTL in milliseconds for human-held leases. Default: 5 minutes. Activity resets the timer. */
+    humanLeaseTtlMs: z.number().int().positive().default(5 * 60 * 1000).optional(),
 });
 
 export type BrowserControlLeaseOptions = z.infer<typeof browserLeaseOptionsSchema>;
@@ -128,6 +136,9 @@ const warnedListeners = new WeakSet<(snapshot: BrowserLeaseTransitionSnapshot) =
 
 export class BrowserControlLease {
     private readonly customLeasePath: string | null;
+    private readonly humanLeaseTtlMs: number;
+    private ttlTimer: ReturnType<typeof setTimeout> | null = null;
+    private readonly now: () => number;
 
     /**
      * Optional per-instance transition sink. Invoked (failure-isolated,
@@ -153,6 +164,8 @@ export class BrowserControlLease {
         const parsed = browserLeaseOptionsSchema.parse(options ?? {});
         this.customLeasePath = parsed.leasePath ?? null;
         this.onTransition = parsed.onTransition;
+        this.humanLeaseTtlMs = parsed.humanLeaseTtlMs ?? 5 * 60 * 1000; // Default 5 minutes
+        this.now = () => Date.now();
     }
 
     /** Default lease location: `data/runtime/companion/browser-lease.json` under the process cwd. */
@@ -253,6 +266,12 @@ export class BrowserControlLease {
             `[BrowserControlLease] lease acquired by '${target}' (epoch ${state.epoch}) at ${leasePath}`,
         );
         this.notifyTransition({ holder: target, epoch: state.epoch, reason: leaseReason ?? null });
+        // Manage TTL timer based on new holder
+        if (target === 'human') {
+            this.startTtlTimer();
+        } else {
+            this.clearTtlTimer();
+        }
         return true;
     }
 
@@ -287,6 +306,7 @@ export class BrowserControlLease {
         }
 
         fs.rmSync(leasePath, { force: true });
+        this.clearTtlTimer();
         logger.info(
             `[BrowserControlLease] lease released by '${target}' (epoch ${read.state.epoch}) at ${leasePath}`,
         );
@@ -322,6 +342,8 @@ export class BrowserControlLease {
                 `preempted by the operator (new epoch ${state.epoch}) at ${leasePath}`,
         );
         this.notifyTransition({ holder: 'human', epoch: state.epoch, reason: leaseReason ?? null });
+        // Start TTL timer for human holder
+        this.startTtlTimer();
         return { holder: 'human', epoch: state.epoch };
     }
 
@@ -356,6 +378,80 @@ export class BrowserControlLease {
             throw new BrowserLeaseCorruptError(leasePath, read.raw);
         }
         return { holder: read.state.holder, epoch: read.state.epoch, reason: read.state.reason ?? null };
+    }
+
+    /**
+     * Start or reset the TTL timer for human-held leases.
+     * Called when a human acquires the lease or when human activity is detected.
+     */
+    private startTtlTimer(): void {
+        this.clearTtlTimer();
+        if (this.humanLeaseTtlMs <= 0) return;
+
+        this.ttlTimer = setTimeout(() => {
+            try {
+                this.handleTtlExpiration();
+            } catch (error: unknown) {
+                logger.error('[BrowserControlLease] TTL timer callback failed', {
+                    error: error instanceof Error ? error.message : String(error),
+                    stack: error instanceof Error ? error.stack : undefined,
+                });
+            }
+        }, this.humanLeaseTtlMs);
+    }
+
+    /**
+     * Clear the TTL timer.
+     * Called when lease is released, transferred, or on cleanup.
+     */
+    private clearTtlTimer(): void {
+        if (this.ttlTimer !== null) {
+            clearTimeout(this.ttlTimer);
+            this.ttlTimer = null;
+        }
+    }
+
+    /**
+     * Reset the TTL timer on human activity (mouse, keyboard, frame).
+     * Called by the screen service when human input is detected.
+     */
+    public resetTtlOnActivity(): void {
+        const status = this.status();
+        if (status.holder === 'human') {
+            this.startTtlTimer();
+        }
+    }
+
+    /**
+     * Handle TTL expiration: transition to neutral state (holder: null).
+     * NEVER reverts to agent automatically — requires explicit human action.
+     */
+    private handleTtlExpiration(): void {
+        const leasePath = this.resolveLeasePath();
+        const read = this.readLease(leasePath);
+
+        if (read.kind === 'held' && read.state.holder === 'human') {
+            const previousEpoch = read.state.epoch;
+            const state: BrowserLeaseState = browserLeaseStateSchema.parse({
+                holder: null,
+                epoch: previousEpoch + 1,
+                updatedAt: new Date().toISOString(),
+                reason: 'human_lease_ttl_expired',
+            });
+
+            fs.writeFileSync(leasePath, JSON.stringify(state, null, 2), 'utf8');
+            logger.info(
+                `[BrowserControlLease] human lease expired (epoch ${previousEpoch}) — transitioned to neutral state at ${leasePath}`,
+            );
+            this.notifyTransition({ holder: null, epoch: previousEpoch + 1, reason: 'human_lease_ttl_expired' });
+        }
+    }
+
+    /**
+     * Clean up timers on shutdown.
+     */
+    public dispose(): void {
+        this.clearTtlTimer();
     }
 
     /**
