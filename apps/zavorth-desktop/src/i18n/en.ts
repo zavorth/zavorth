@@ -3,6 +3,25 @@ import { FIELD_DESCRIPTIONS, FIELD_LABELS } from '@/app/settings/constants'
 import type { Translations } from './types'
 
 export const en: Translations = {
+  botScreen: {
+    paneTitle: 'Live view',
+    offline: 'The agent has no browser open right now.',
+    observing: 'Watching what the agent does in its browser.',
+    takeOver: 'Take the wheel',
+    handBack: 'Hand back',
+    taking: 'Taking the wheel…',
+    handing: 'Handing back…',
+    chipAgent: 'Agent controls',
+    chipYou: 'You control',
+    chipSomeoneElse: 'Someone else',
+    chipNobody: 'Nobody controls',
+    lockedByOther: 'Another person is driving this browser.',
+    lockedByYou: 'You are driving this browser.',
+    reconnecting: 'Reconnecting to the live view…',
+    streamLost: 'The live view stopped. Reconnect to keep watching.',
+    noFrame: 'Waiting for the first frame…',
+    inputHint: 'Your clicks and keystrokes reach the agent’s browser.'
+  },
   catalog: {
     listView: 'List view',
     cardView: 'Card view',

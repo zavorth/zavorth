@@ -1,6 +1,25 @@
 import { defineLocale } from './define-locale'
 
 export const pt = defineLocale({
+  botScreen: {
+    paneTitle: 'Visão ao vivo',
+    offline: 'O agente não tem nenhum navegador aberto agora.',
+    observing: 'Observando o que o agente faz no navegador dele.',
+    takeOver: 'Assumir o volante',
+    handBack: 'Devolver o volante',
+    taking: 'Assumindo o volante…',
+    handing: 'Devolvendo o volante…',
+    chipAgent: 'O agente controla',
+    chipYou: 'Você controla',
+    chipSomeoneElse: 'Outra pessoa',
+    chipNobody: 'Ninguém controla',
+    lockedByOther: 'Outra pessoa está dirigindo este navegador.',
+    lockedByYou: 'Você está dirigindo este navegador.',
+    reconnecting: 'Reconectando à visão ao vivo…',
+    streamLost: 'A visão ao vivo parou. Reconecte para continuar assistindo.',
+    noFrame: 'Aguardando o primeiro quadro…',
+    inputHint: 'Seus cliques e teclas chegam ao navegador do agente.'
+  },
   connectors: {
     title: 'Conecte seus aplicativos',
     connect: 'Conectar',

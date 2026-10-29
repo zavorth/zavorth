@@ -48,9 +48,9 @@ export const TASK_SOURCES = [
   'bridge',
 ] as const;
 
-export type PlatformKey = (typeof PLATFORM_KEYS)[number];
-export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
-export type TaskSource = (typeof TASK_SOURCES)[number];
+export type PlatformKey = (typeof PLATFORM_KEYS)[number] | (string & {});
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number] | (string & {});
+export type TaskSource = (typeof TASK_SOURCES)[number] | (string & {});
 
 export type PlatformReadiness = 'ready' | 'partial' | 'planned' | 'disabled';
 export type PlatformImplementationState = 'full' | 'partial' | 'local' | 'planned';
@@ -101,13 +101,46 @@ export interface PlatformTextMessage {
   rawText: string;
 }
 
+const dynamicPlatformKeys = new Set<string>();
+let dynamicPlatformKeyValidator: ((value: string) => boolean) | null = null;
+
+export function registerDynamicPlatformKey(key: string): void {
+  if (typeof key === 'string' && key.trim()) {
+    dynamicPlatformKeys.add(key.trim().toLowerCase());
+  }
+}
+
+export function unregisterDynamicPlatformKey(key: string): void {
+  if (typeof key === 'string') {
+    dynamicPlatformKeys.delete(key.trim().toLowerCase());
+  }
+}
+
+export function clearDynamicPlatformKeys(): void {
+  dynamicPlatformKeys.clear();
+}
+
+export function setDynamicPlatformKeyValidator(validator: ((value: string) => boolean) | null): void {
+  dynamicPlatformKeyValidator = validator;
+}
+
 export function isPlatformKey(value: string): value is PlatformKey {
-  return PLATFORM_KEYS.includes(value as PlatformKey);
+  const normalized = String(value || '').trim().toLowerCase();
+  if (PLATFORM_KEYS.includes(normalized as (typeof PLATFORM_KEYS)[number])) {
+    return true;
+  }
+  if (dynamicPlatformKeys.has(normalized)) {
+    return true;
+  }
+  if (dynamicPlatformKeyValidator && dynamicPlatformKeyValidator(normalized)) {
+    return true;
+  }
+  return false;
 }
 
 export function normalizePlatformKey(value: string): PlatformKey | null {
   const normalized = String(value || '').trim().toLowerCase();
-  return isPlatformKey(normalized) ? normalized : null;
+  return isPlatformKey(normalized) ? (normalized as PlatformKey) : null;
 }
 
 export function isTaskSource(value: string): value is TaskSource {

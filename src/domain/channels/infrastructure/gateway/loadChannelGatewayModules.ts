@@ -1,9 +1,9 @@
 /**
- * Scan-based dynamic loader for channel plugin registrars.
+ * Scan-based dynamic loader for channel plugins and registrars.
  *
- * Walks the plugins directory, imports every per-channel register module
- * (plugins/<name>/registerChannelGateway.{ts,js}) and the simple-family
- * aggregator (plugins/simple/registerChannelGateways.{ts,js}).
+ * Scans both:
+ * 1. Evolution 1 folder plugins: src/domain/channels/plugins/<name>/ (manifest.ts + index.ts)
+ * 2. Legacy registrars: src/domain/channels/infrastructure/plugins/<name>/ (registerChannelGateway.{ts,js})
  *
  * Isolation safeguard: a module that fails to load (missing dependency,
  * syntax error, deleted folder) is caught, logged as a diagnostic, and the
@@ -16,10 +16,17 @@ import { readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { logger } from '../../../../logger.js';
+import {
+  getChannelPluginAutoDiscoveryService,
+} from '../../application/plugins/ChannelPluginAutoDiscoveryService.js';
 
-// This module runs under CommonJS in the jest runtime; __dirname is available.
-const GATEWAY_DIR: string = __dirname;
-const PLUGINS_DIR = join(GATEWAY_DIR, '..', 'plugins');
+// This module runs under CommonJS and ESM; __dirname resolution:
+const GATEWAY_DIR: string = typeof __dirname !== 'undefined'
+  ? __dirname
+  : join(process.cwd(), 'src', 'domain', 'channels', 'infrastructure', 'gateway');
+
+const LEGACY_PLUGINS_DIR = join(GATEWAY_DIR, '..', 'plugins');
+const FOLDER_PLUGINS_DIR = join(GATEWAY_DIR, '..', '..', 'plugins');
 
 const REGISTER_FILENAMES = [
   'registerChannelGateway',
@@ -41,36 +48,9 @@ function resolveRegisterModule(dir: string): string | null {
 export async function loadChannelGatewayModules(options: { force?: boolean } = {}): Promise<void> {
   if (loadedOnce && !options.force) return;
   loadedOnce = true;
-  let scanned = 0;
-  let loaded = 0;
-  let failed = 0;
-  let entries: Array<{ isDirectory(): boolean; name: string }> = [];
-  try {
-    entries = readdirSync(PLUGINS_DIR, { withFileTypes: true }) as unknown as Array<{ isDirectory(): boolean; name: string }>;
-  } catch (error: unknown) {
-    logger.warn('[ChannelGatewayModules] plugins directory unreadable; no channel modules loaded.', error);
-    return;
-  }
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    scanned += 1;
-    const moduleFile = resolveRegisterModule(join(PLUGINS_DIR, entry.name));
-    if (!moduleFile) continue;
-    try {
-      await import(pathToFileURL(moduleFile).href);
-      loaded += 1;
-    } catch (error: unknown) {
-      failed += 1;
-      logger.warn(
-        `[ChannelGatewayModules] channel module "${entry.name}" failed to load; continuing bootstrap without it.`,
-        error,
-        (error as { stack?: string })?.stack ?? '',
-      );
-    }
-  }
-  logger.info(
-    `[ChannelGatewayModules] scan complete: ${scanned} transport folders, ${loaded} modules loaded, ${failed} failed (isolated).`,
-  );
+
+  const discoveryService = getChannelPluginAutoDiscoveryService();
+  await discoveryService.discoverAll({ force: options.force });
 }
 
 export function isChannelGatewayModuleLoadingRequired(): boolean {
@@ -78,8 +58,22 @@ export function isChannelGatewayModuleLoadingRequired(): boolean {
 }
 
 export async function loadChannelGatewayModuleUntilRegistered(id: string): Promise<boolean> {
-  const dir = join(PLUGINS_DIR, id);
-  const moduleFile = resolveRegisterModule(dir);
+  // Check folder plugins first
+  const folderChannelDir = join(FOLDER_PLUGINS_DIR, id);
+  if (existsSync(folderChannelDir)) {
+    try {
+      const discoveryService = getChannelPluginAutoDiscoveryService();
+      const plugin = await discoveryService.loadFolderPlugin(folderChannelDir);
+      return plugin !== null;
+    } catch (error: unknown) {
+      logger.warn(`[ChannelGatewayModules] Failed to load folder plugin for channel "${id}"`, error);
+      return false;
+    }
+  }
+
+  // Fall back to legacy plugins directory
+  const legacyDir = join(LEGACY_PLUGINS_DIR, id);
+  const moduleFile = resolveRegisterModule(legacyDir);
   if (!moduleFile) return false;
   try {
     await import(pathToFileURL(moduleFile).href);
@@ -91,8 +85,25 @@ export async function loadChannelGatewayModuleUntilRegistered(id: string): Promi
 }
 
 export async function reloadChannelGatewayModuleFor(id: string): Promise<string | null> {
-  const dir = join(PLUGINS_DIR, id);
-  const moduleFile = resolveRegisterModule(dir);
+  // Check folder plugins first
+  const folderChannelDir = join(FOLDER_PLUGINS_DIR, id);
+  if (existsSync(folderChannelDir)) {
+    try {
+      const discoveryService = getChannelPluginAutoDiscoveryService();
+      const reloaded = await discoveryService.reloadPlugin(id);
+      if (reloaded) {
+        return `${pathToFileURL(join(folderChannelDir, 'manifest.ts')).href}?t=${Date.now()}`;
+      }
+      return null;
+    } catch (error: unknown) {
+      logger.warn(`[ChannelGatewayModules] Failed to reload folder plugin for channel "${id}"`, error);
+      return null;
+    }
+  }
+
+  // Fall back to legacy plugins directory
+  const legacyDir = join(LEGACY_PLUGINS_DIR, id);
+  const moduleFile = resolveRegisterModule(legacyDir);
   if (!moduleFile) return null;
   try {
     const url = `${pathToFileURL(moduleFile).href}?t=${Date.now()}`;

@@ -101,6 +101,33 @@ interface AuxTaskCopy {
 }
 
 export interface Translations {
+  botScreen: {
+    /** Pane title while the agent drives its own browser. */
+    paneTitle: string
+    /** Shown when no agent browser session exists yet. */
+    offline: string
+    /** Shown live while the screen is being observed. */
+    observing: string
+    takeOver: string
+    handBack: string
+    taking: string
+    handing: string
+    /** Status chips. */
+    chipAgent: string
+    chipYou: string
+    chipSomeoneElse: string
+    chipNobody: string
+    /** One-line explanation of why control is locked. */
+    lockedByOther: string
+    lockedByYou: string
+    /** Stream/transport states. */
+    reconnecting: string
+    streamLost: string
+    /** Frame unavailable placeholder. */
+    noFrame: string
+    /** Keyboard help for the human at the wheel. */
+    inputHint: string
+  }
   catalog: {
     listView: string
     cardView: string

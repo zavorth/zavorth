@@ -50,6 +50,35 @@ export const channelPluginCredentialSchema = z
   })
   .strict();
 
+export const channelFeatureProfileManifestSchema = z
+  .object({
+    attachments: z.boolean().optional(),
+    threads: z.boolean().optional(),
+    groupPolicy: z.boolean().optional(),
+    approvals: z.boolean().optional(),
+    rateLimit: z.boolean().optional(),
+    localBridge: z.boolean().optional(),
+    interactiveControls: z.boolean().optional(),
+    slashCommands: z.boolean().optional(),
+    richReplies: z.boolean().optional(),
+    transport: z.enum(['native', 'webhook', 'bridge', 'polling', 'local']).optional(),
+    outboundMarkdown: z
+      .enum(['asterisk-bold-angle-links', 'asterisk-bold-headings', 'html-inline-tags', 'plain-no-markdown'])
+      .optional(),
+  })
+  .strict();
+
+export const channelPluginSurfaceDeclarationSchema = z
+  .object({
+    preset: z.string().min(1).optional(),
+    renderTarget: z.string().min(1).optional(),
+    nativeMode: z.string().min(1).optional(),
+    affordances: z.record(z.string(), z.union([z.boolean(), z.record(z.string(), z.unknown())])).optional(),
+    limits: z.record(z.string(), z.number().positive()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
+
 export const channelPluginManifestSchema = z
   .object({
     id: channelPluginIdSchema,
@@ -73,6 +102,8 @@ export const channelPluginManifestSchema = z
       .strict()
       .optional(),
     credentials: z.array(channelPluginCredentialSchema).max(32).default([]),
+    features: channelFeatureProfileManifestSchema.optional(),
+    surface: channelPluginSurfaceDeclarationSchema.optional(),
   })
   .strict();
 
@@ -80,6 +111,8 @@ export type ChannelPluginCapabilitySet = z.infer<typeof channelPluginCapabilityS
 export type ChannelPluginCredential = z.infer<typeof channelPluginCredentialSchema>;
 export type ChannelPluginManifest = z.infer<typeof channelPluginManifestSchema>;
 export type ChannelPluginReadinessLevel = NonNullable<ChannelPluginManifest['readinessLevel']>;
+export type ChannelPluginManifestFeatures = z.infer<typeof channelFeatureProfileManifestSchema>;
+export type ChannelPluginManifestSurface = z.infer<typeof channelPluginSurfaceDeclarationSchema>;
 
 /**
  * Parse + validate a raw manifest. Throws a single precise Error on any

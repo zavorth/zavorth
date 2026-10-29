@@ -106,15 +106,76 @@ const CHANNEL_FEATURE_PROFILES: Readonly<Record<string, ChannelFeatureProfile>> 
 
 const DEFAULT_PROFILE: ChannelFeatureProfile = { ...ALL_FALSE };
 
+const DYNAMIC_CHANNEL_FEATURE_PROFILES = new Map<string, ChannelFeatureProfile>();
+
+export function registerChannelFeatureProfile(
+  channelId: string,
+  profile: ChannelFeatureProfile,
+): void {
+  const normalized = String(channelId || '').trim().toLowerCase();
+  if (normalized) {
+    DYNAMIC_CHANNEL_FEATURE_PROFILES.set(normalized, Object.freeze({ ...profile }));
+  }
+}
+
+export function unregisterChannelFeatureProfile(channelId: string): boolean {
+  const normalized = String(channelId || '').trim().toLowerCase();
+  return DYNAMIC_CHANNEL_FEATURE_PROFILES.delete(normalized);
+}
+
+export function clearDynamicChannelFeatureProfiles(): void {
+  DYNAMIC_CHANNEL_FEATURE_PROFILES.clear();
+}
+
+export function deriveChannelFeatureProfile(
+  capabilities: {
+    sendMessage?: boolean;
+    editMessages?: boolean;
+    reactToMessages?: boolean;
+    interactiveApprovals?: boolean;
+    mediaAttachments?: boolean;
+    webhookIngress?: boolean;
+    sessionManagement?: boolean;
+  },
+  overrides?: Partial<ChannelFeatureProfile>,
+): ChannelFeatureProfile {
+  const derived: ChannelFeatureProfile = {
+    attachments: Boolean(overrides?.attachments ?? capabilities.mediaAttachments),
+    threads: Boolean(overrides?.threads ?? capabilities.sessionManagement),
+    groupPolicy: Boolean(overrides?.groupPolicy ?? false),
+    approvals: Boolean(overrides?.approvals ?? capabilities.interactiveApprovals),
+    rateLimit: Boolean(overrides?.rateLimit ?? true),
+    localBridge: Boolean(overrides?.localBridge ?? false),
+    interactiveControls: Boolean(overrides?.interactiveControls ?? capabilities.interactiveApprovals),
+    slashCommands: Boolean(overrides?.slashCommands ?? false),
+    richReplies: Boolean(overrides?.richReplies ?? capabilities.sendMessage),
+    transport: overrides?.transport ?? (capabilities.webhookIngress ? 'webhook' : 'native'),
+    ...(overrides?.outboundMarkdown ? { outboundMarkdown: overrides.outboundMarkdown } : {}),
+  };
+  return Object.freeze(derived);
+}
+
 export function getChannelFeatureProfile(channelId: string): ChannelFeatureProfile {
   const normalized = String(channelId || '').trim().toLowerCase();
+  const dynamicProfile = DYNAMIC_CHANNEL_FEATURE_PROFILES.get(normalized);
+  if (dynamicProfile) {
+    return dynamicProfile;
+  }
   return CHANNEL_FEATURE_PROFILES[normalized] ?? DEFAULT_PROFILE;
 }
 
 export function listChannelFeatureProfiles(): Readonly<Record<string, ChannelFeatureProfile>> {
-  return CHANNEL_FEATURE_PROFILES;
+  const merged: Record<string, ChannelFeatureProfile> = { ...CHANNEL_FEATURE_PROFILES };
+  for (const [key, profile] of DYNAMIC_CHANNEL_FEATURE_PROFILES.entries()) {
+    merged[key] = profile;
+  }
+  return Object.freeze(merged);
 }
 
 export function getSupportedFeatureChannels(): PlatformKey[] {
-  return PLATFORM_KEYS.filter((key) => CHANNEL_FEATURE_PROFILES[key] !== undefined);
+  const allKeys = new Set<PlatformKey>([
+    ...PLATFORM_KEYS.filter((key) => CHANNEL_FEATURE_PROFILES[key] !== undefined),
+    ...Array.from(DYNAMIC_CHANNEL_FEATURE_PROFILES.keys()),
+  ]);
+  return Array.from(allKeys);
 }

@@ -54,7 +54,7 @@ export function defineChannelPlugin(options: DefineChannelPluginOptions): Channe
     }
   }
 
-  const surface = options.surface;
+  const surface = options.surface ?? (manifest.surface as ChannelPluginSurfaceDeclaration | undefined);
   if (surface !== undefined) {
     validateSurfaceDeclaration(manifest.id, surface);
   }
