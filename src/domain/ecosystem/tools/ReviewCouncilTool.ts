@@ -288,7 +288,7 @@ export class ReviewCouncilTool extends BaseTool {
       const { getRuntimeCompositionRoot } = await import('../../execution/infrastructure/agent/RuntimeCompositionRoot.js');
       const { SwarmScalePlaneService } = await import('../../execution/infrastructure/SwarmScalePlaneService.js');
       const plane = new SwarmScalePlaneService({
-        llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService() as unknown as ConstructorParameters<typeof SwarmScalePlaneService>[0]['llmRuntime'],
+        llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService() as unknown as NonNullable<ConstructorParameters<typeof SwarmScalePlaneService>[0]>['llmRuntime'],
         stateFilePath: null,
       });
       swarmPlane = plane as unknown as ReviewCouncilSwarmPlanePort;
@@ -299,10 +299,14 @@ export class ReviewCouncilTool extends BaseTool {
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
-    const request = String(args.request || '').trim();
-    if (!request) {
+    const rawRequest = args.request !== undefined && String(args.request).trim() !== ''
+      ? String(args.request).trim()
+      : (args.target !== undefined && String(args.target).trim() !== '' ? String(args.target).trim() : '');
+
+    if (!rawRequest) {
       return 'Error: the "request" parameter is required.';
     }
+    const request = rawRequest;
 
     try {
       const { resolved, unknown } = parseModelReferences(args.models);
