@@ -143,7 +143,8 @@ export class PrismTemplateCatalog implements IPrismTemplateRepository {
       timeoutMs: options?.timeoutMs,
     });
     if (!renderResult.ok) {
-      throw new Error(`Dynamic template rendering failed: ${renderResult.reason}`);
+      const reason = 'reason' in renderResult ? renderResult.reason : 'unknown error';
+      throw new Error(`Dynamic template rendering failed: ${reason}`);
     }
     const size = options?.size ?? 'md';
     return {

@@ -745,6 +745,28 @@ export function routeRequest(
       if (handledEcho) return;
     }
 
+    // Desktop-level REST routes served by the ZavorthControl API bridge.
+    // /api/profiles is used by the desktop refreshProfiles() at boot; it must
+    // return 200 (with an empty list) so the app can leave the onboarding
+    // overlay. / is used by adoptServedDashboardToken to discover the session
+    // token served by the backend.
+    if (pathname === '/api/profiles') {
+      service.responseWriter.writeJson(
+        res,
+        { ok: true, data: [], traceId: 'zavorth-control-profiles' },
+        200,
+      );
+      return;
+    }
+
+    if (pathname === '/') {
+      const token = String(config.zavorthWebAuthToken || '').trim();
+      const html =
+        `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_SESSION_TOKEN__="${token.replace(/"/g, '\\"')}";window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
+      service.responseWriter.writeText(res, html, 200);
+      return;
+    }
+
     service.responseWriter.writeText(res, 'Not found', 404);
   })();
 }
