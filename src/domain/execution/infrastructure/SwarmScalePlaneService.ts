@@ -6,6 +6,7 @@ import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike';
 import { swarmPlaneEventSchema } from './SwarmPlaneEvents.js';
 import type { SwarmPlaneEvent, SwarmPlaneEventSink } from './SwarmPlaneEvents.js';
+import type { ToolExecutor } from './executors/ToolExecutor.js';
 import type {
   SwarmScaleControlSurface,
   SwarmScaleExecutionBackendId,
@@ -300,6 +301,7 @@ type Runtime = {
   worker?: SwarmScaleWorker | null;
   llmRuntime?: LlmRuntimeLike | null;
   toolRuntime?: ToolRuntimeLike | null;
+  toolExecutor?: ToolExecutor | null;
   existsSync?: typeof fs.existsSync;
   mkdirSync?: typeof fs.mkdirSync;
   readFileSync?: typeof fs.readFileSync;
@@ -378,6 +380,7 @@ export class SwarmScalePlaneService {
   private readonly worker: SwarmScaleWorker | null;
   private readonly llmRuntime: LlmRuntimeLike | null;
   private readonly toolRuntime: ToolRuntimeLike | null;
+  private readonly toolExecutor: ToolExecutor | null;
   private readonly existsSyncImpl: typeof fs.existsSync;
   private readonly mkdirSyncImpl: typeof fs.mkdirSync;
   private readonly readFileSyncImpl: typeof fs.readFileSync;
@@ -395,6 +398,7 @@ export class SwarmScalePlaneService {
     this.worker = runtime.worker || null;
     this.llmRuntime = runtime.llmRuntime || null;
     this.toolRuntime = runtime.toolRuntime || null;
+    this.toolExecutor = runtime.toolExecutor ?? null;
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
     this.mkdirSyncImpl = runtime.mkdirSync || fs.mkdirSync.bind(fs);
     this.readFileSyncImpl = runtime.readFileSync || fs.readFileSync.bind(fs);
@@ -1495,7 +1499,9 @@ export class SwarmScalePlaneService {
           // Policy Broker, approval gates, semantic judge, receipts, approval leases, etc.)
           // Falls back to raw toolRuntime for environments without governed executor.
           const toolArgs = {
-            ...toolCall.arguments,
+            ...(typeof toolCall.arguments === 'object' && toolCall.arguments !== null
+              ? (toolCall.arguments as Record<string, unknown>)
+              : {}),
             metadata: toolExecutionMetadata,
           };
           const toolOutput = this.toolExecutor

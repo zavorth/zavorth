@@ -26,11 +26,12 @@ import type { ZavorthControlAuthService } from '../../../security/application/Za
 import { ZavorthGatewayControlSocketService } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
 import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 import { BrowserScreenWebSocketService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.js';
-import { ToolExecutor } from '../../../../execution/infrastructure/executors/ToolExecutor.js';
+import { ToolRegistry } from '../../../ecosystem/tools/ToolRegistry.js';
+import { ToolExecutor } from '../../../execution/infrastructure/executors/ToolExecutor.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
-import { SemanticClassifierModel } from '../../../../domain/governance/policy/SemanticClassifierModel.js';
-import { createLlmSemanticJudgeDelegate } from '../../../../domain/governance/policy/LlmSemanticJudgeDelegate.js';
-import { ProviderFactory } from '../../../../providers/application/ProviderFactory.js';
+import { SemanticClassifierModel } from '../../../governance/policy/SemanticClassifierModel.js';
+import { createLlmSemanticJudgeDelegate } from '../../../governance/policy/LlmSemanticJudgeDelegate.js';
+import { ProviderFactory } from '../../../providers/infrastructure/adapters/ProviderFactory.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
@@ -456,8 +457,8 @@ export function createWebAppServiceComposition(
   // Policy Broker, approval gates, semantic judge, receipts, approval leases, etc.)
   const toolExecutor = new ToolExecutor(
     options.toolRuntime && 'getRegistry' in options.toolRuntime
-      ? (options.toolRuntime as { getRegistry: () => unknown }).getRegistry()
-      : undefined,
+      ? ((options.toolRuntime as { getRegistry: () => unknown }).getRegistry() as ToolRegistry)
+      : new ToolRegistry(),
     new LogRepository(),
     undefined,
     {
