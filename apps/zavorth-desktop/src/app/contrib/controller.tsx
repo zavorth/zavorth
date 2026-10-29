@@ -95,6 +95,7 @@ import { $terminalTakeover, setTerminalTakeover } from '../right-sidebar/store'
 import { $workspaceIsPage } from '../routes'
 
 import { DEFAULT_TREE, registerLayoutPresets } from './layout-presets'
+import { BotScreenPane } from '@/app/bot-screen'
 import { FilesPane, LogsPane, ReviewPaneContent, StudioPaneContent } from './panes'
 import { $studioOpen, toggleStudio } from '@/store/studio'
 import { ContribWiring, WiredPane } from './wiring'
@@ -263,6 +264,24 @@ registry.registerMany([
       maxWidth: 960
     },
     render: () => idle(<StudioPaneContent />)
+  },
+  {
+    id: 'bot-screen',
+    area: 'panes',
+    title: 'botScreen',
+    // Live view of the agent's browser (Zavorth desktop parity with the hermes
+    // desktop's Screen panel). Docked right beside the main workspace so the
+    // operator can watch what the agent does and take the wheel at any time.
+    data: {
+      placement: 'right',
+      collapsible: true,
+      dock: { pane: 'workspace', pos: 'right' },
+      revealAliases: ['bot-screen', 'screen', 'live-view'],
+      width: 520,
+      minWidth: 360,
+      maxWidth: 960
+    },
+    render: () => idle(<BotScreenPane />)
   }
 ])
 

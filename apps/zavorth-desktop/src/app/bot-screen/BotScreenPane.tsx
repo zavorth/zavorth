@@ -194,7 +194,7 @@ export function BotScreenPane({ sessionId = DEFAULT_SCREEN_SESSION_KEY }: BotScr
             onClick={handleTakeOver}
             size="micro"
             type="button"
-            variant="primary"
+            variant="default"
           >
             <Codicon aria-hidden name="rocket" size="0.8rem" />
             <span>{state.takingOver ? copy.taking : copy.takeOver}</span>
