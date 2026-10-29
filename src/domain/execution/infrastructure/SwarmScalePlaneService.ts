@@ -1417,6 +1417,15 @@ export class SwarmScalePlaneService {
       throw new Error('Global step ledger exhausted before LLM worker call.');
     }
     const tools = this.selectTools(options);
+    // Build metadata for governed tool execution (policy broker, approval gates, receipts, etc.)
+    const toolExecutionMetadata: Record<string, unknown> = {
+      sessionId: snapshot.runId,
+      runId: snapshot.runId,
+      taskId: task.agentId,
+      actorId: 'swarm-agent', // Plane agents act as system actors
+      sourceSurface: 'swarm-plane',
+      continuityId: `${snapshot.runId}:${task.agentId}`,
+    };
     const messages: ScaleChatMessage[] = [
       {
         role: 'system',
@@ -1482,7 +1491,16 @@ export class SwarmScalePlaneService {
           continue;
         }
         try {
-          const toolOutput = await this.toolRuntime.executeTool(toolCall.name, toolCall.arguments);
+          // Use governed tool executor when available (full governance stack:
+          // Policy Broker, approval gates, semantic judge, receipts, approval leases, etc.)
+          // Falls back to raw toolRuntime for environments without governed executor.
+          const toolArgs = {
+            ...toolCall.arguments,
+            metadata: toolExecutionMetadata,
+          };
+          const toolOutput = this.toolExecutor
+            ? await this.toolExecutor.executeTool(toolCall.name, toolArgs)
+            : await this.toolRuntime!.executeTool(toolCall.name, toolCall.arguments);
           toolCallsExecuted += 1;
           this.completeStep(toolStep, 'completed', `${toolCall.name} executed.`, digest(toolOutput));
           toolMessages.push({

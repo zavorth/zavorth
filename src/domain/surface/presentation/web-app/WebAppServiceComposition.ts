@@ -26,6 +26,11 @@ import type { ZavorthControlAuthService } from '../../../security/application/Za
 import { ZavorthGatewayControlSocketService } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
 import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 import { BrowserScreenWebSocketService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.js';
+import { ToolExecutor } from '../../../../execution/infrastructure/executors/ToolExecutor.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
+import { SemanticClassifierModel } from '../../../../domain/governance/policy/SemanticClassifierModel.js';
+import { createLlmSemanticJudgeDelegate } from '../../../../domain/governance/policy/LlmSemanticJudgeDelegate.js';
+import { ProviderFactory } from '../../../../providers/application/ProviderFactory.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
@@ -446,9 +451,30 @@ export function createWebAppServiceComposition(
   });
   const webAppRuntime = getRuntimeCompositionRoot('web-app');
   const gatewayLlmRuntime = webAppRuntime.getLlmRuntimeService();
+
+  // Create governed tool executor for the swarm plane (full governance stack:
+  // Policy Broker, approval gates, semantic judge, receipts, approval leases, etc.)
+  const toolExecutor = new ToolExecutor(
+    options.toolRuntime && 'getRegistry' in options.toolRuntime
+      ? (options.toolRuntime as { getRegistry: () => unknown }).getRegistry()
+      : undefined,
+    new LogRepository(),
+    undefined,
+    {
+      // Semantic pre-execution judge (ADR u05b §7): LLM-backed judge with
+      // sync structured floor. Lazy provider resolution keeps boot fast.
+      semanticClassifier: new SemanticClassifierModel({
+        llmJudge: createLlmSemanticJudgeDelegate({
+          getProvider: () => ProviderFactory.create(),
+        }),
+      }),
+    },
+  );
+
   const swarmScalePlane = new SwarmScalePlaneRuntimeService({
     llmRuntime: asSwarmScaleLlmRuntime(gatewayLlmRuntime),
     toolRuntime: asSwarmScaleToolRuntime(options.toolRuntime),
+    toolExecutor,
   });
   const agentGateway = options.agentGateway || new ZavorthAgentGateway({
     defaultProviderLabel: 'Zavorth Gateway',

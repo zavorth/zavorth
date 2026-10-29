@@ -47,6 +47,11 @@ export class ToolRuntimeService {
     });
   }
 
+  /** Exposes the underlying tool registry for governed executors that need it. */
+  public getRegistry(): ToolRegistryLike | undefined {
+    return this.registry;
+  }
+
   public getToolDefinitions(): ToolDefinition[] {
     return this.catalog.getToolDefinitions();
   }

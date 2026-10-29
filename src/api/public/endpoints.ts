@@ -140,6 +140,17 @@ export function configureCanonicalPublicApi(
     PublicApiRouter.sendJson(res, 200, { ok: true, data: [], traceId: createTraceId() });
   }, { access: 'public' });
 
+  // Serve um index.html mínimo com o token da sessão injetado, usado pelo
+  // Electron main para descobrir o token servido pelo backend (adoptServedDashboardToken).
+  // Sem esta rota o bootstrap do desktop trava: / retorna 404, o token não é
+  // descoberto e todas as chamadas /api/* falham com 404.
+  router.register('GET', /^\/$/, async (_req, res) => {
+    const token = String(config.zavorthWebAuthToken || '').trim();
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_SESSION_TOKEN__="${token.replace(/"/g, '\\"')}";window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  }, { access: 'public' });
+
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
     const runtimeStatus = service.readRuntimeStatus();
     PublicApiRouter.sendJson(res, 200, {
