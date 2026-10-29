@@ -11,6 +11,11 @@ import { CompanionModeService } from '../domain/channels/companion/application/s
 import { CompanionModeServiceToken } from './companionModeServiceToken.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import { ToolExecutor } from '@zavorth/domain/execution/infrastructure/executors/ToolExecutor.js';
+import { LogRepository } from '@zavorth/shared/infrastructure/storage/LogRepository.js';
+import { SemanticClassifierModel } from '@zavorth/domain/governance/policy/SemanticClassifierModel.js';
+import { createLlmSemanticJudgeDelegate } from '@zavorth/domain/governance/policy/LlmSemanticJudgeDelegate.js';
+import { ProviderFactory } from '@zavorth/providers/application/ProviderFactory.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
 import { McpVigilanceSourceAdapter } from '../infrastructure/companion/adapters/McpVigilanceSourceAdapter.js';
 import { McpVigilanceManifestLoader, synthesizeVigilanceSource } from '../domain/channels/companion/infrastructure/McpVigilanceManifest.js';
