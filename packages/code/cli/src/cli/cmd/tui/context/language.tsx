@@ -32,7 +32,7 @@ const loaders: Record<Exclude<Locale, "en">, () => Promise<Dictionary>> = {
   ru: () => merge(import("@zavorth/ui/i18n/ru"), import("../i18n/ru")),
   ar: () => merge(import("@zavorth/ui/i18n/ar")),
   no: () => merge(import("@zavorth/ui/i18n/no")),
-  br: () => merge(import("@zavorth/ui/i18n/br"), import("../i18n/br")),
+  br: () => merge(import("@zavorth/ui/i18n/pt"), import("../i18n/br")),
   th: () => merge(import("@zavorth/ui/i18n/th")),
   bs: () => merge(import("@zavorth/ui/i18n/bs")),
   tr: () => merge(import("@zavorth/ui/i18n/tr")),

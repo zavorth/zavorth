@@ -1,4 +1,5 @@
 {
+  "$schema": "https://zavorth.dev/config.json",
   "provider": {
     "nvidia2": {
       "npm": "@ai-sdk/openai-compatible",

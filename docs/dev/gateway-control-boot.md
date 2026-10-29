@@ -19,14 +19,17 @@ the engine). For control chat with the real agent, boot the engine.
 ### Engine (required for agent chat)
 
 ```powershell
-# from repo root, detached, with logs
-Start-Process -FilePath "node.exe" -ArgumentList "--import","tsx","src/host.ts" -WorkingDirectory "C:\DEV WORKSPACE\Projetos\Zavorth" -RedirectStandardOutput "scratch\engine.out.log" -RedirectStandardError "scratch\engine.err.log" -WindowStyle Hidden
+# from repo root, detached, with logs. `--env-file=.env` loads API keys and
+# the model override (the engine never reads .env on its own).
+Start-Process -FilePath "node.exe" -ArgumentList "--env-file=.env","--import","tsx","src/index.ts" -WorkingDirectory "C:\DEV WORKSPACE\Projetos\Zavorth" -RedirectStandardOutput "scratch\worker.out.log" -RedirectStandardError "scratch\worker.err.log" -WindowStyle Hidden
 ```
 
-- Control engine API port: `20128` (`getRuntimePorts().zavorthControlPort`,
-  override with `ZAVORTH_CONTROL_PORT`).
-- Engine experience API used by the gateway chat route:
-  `POST /api/experience/ask` (body: `{ text, intent, surface, userId, sessionId, responseProfile, metadata }`).
+- The engine serves the control surface itself: `[INFO] [ZavorthControlService] ZavorthControl web online at http://127.0.0.1:3000` (watch the log for that line before calling any route).
+- Engine experience API used by the gateway chat route and by the E2E matrix:
+  `POST /api/experience/ask` with `Authorization: Bearer <token>` (token at
+  `data/runtime/web-api-token.txt`), body `{ text, intent, surface, userId, sessionId, responseProfile, metadata }`.
+- **Do not run under `src/host.ts` on this machine**: the supervisor's 90-second boot grace kills the worker before the slow-disk boot finishes. Run the worker directly as above.
+- **Stale process lock**: after any hard kill, delete `data/runtime/zavorth-runtime.lock.json` or the next boot dies with `ZAVORTH_PROCESS_LOCK_CONFLICT` (the lock stores the dead PID).
 
 ### Environment (exact spelling — a typo here silently disables local trust)
 

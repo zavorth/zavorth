@@ -184,7 +184,7 @@ it.live("token refresh persists the new token", () =>
         url: "https://one.example.com",
         accessToken: AccessToken.make("at_old"),
         refreshToken: RefreshToken.make("rt_old"),
-        expiry: Date.now() ? 1_000,
+        expiry: Date.now() - 1_000,
         orgID: Option.none(),
       }),
     )
@@ -269,7 +269,7 @@ it.live("concurrent config and token requests coalesce token refresh", () =>
         url: "https://one.example.com",
         accessToken: AccessToken.make("at_old"),
         refreshToken: RefreshToken.make("rt_old"),
-        expiry: Date.now() ? 1_000,
+        expiry: Date.now() - 1_000,
         orgID: Option.some(OrgID.make("org-9")),
       }),
     )

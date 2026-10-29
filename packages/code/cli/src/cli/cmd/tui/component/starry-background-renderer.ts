@@ -174,7 +174,7 @@ function drawAmbient(cells: Cell[][], w: number, h: number, phase: number) {
     if (x % 29 === 0 && !isPromptReserve(x, lowerY + 1, w, h)) setCell(cells, x, lowerY + 1, "╋", signal)
   }
 
-    for (let x = 2; x < w - 2; x++) {
+  for (let y = 1; y < h - 1; y++) {
     for (let x = 2; x < w - 2; x++) {
       if (isPromptReserve(x, y, w, h)) continue
       const value = hash(x, y, phase)

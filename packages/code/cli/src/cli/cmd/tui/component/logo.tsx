@@ -361,6 +361,7 @@ function group(x: number, y: number, frame: Frame, live: boolean, ctx: LogoConte
     const trail = dist < r ? Math.exp(-(r - dist) / 2.4) * TRAIL * fade * item.force * lerp(0.92, 1.22, j) : 0
     const flash = Math.exp(-(dist * dist) / 3.2) * FLASH * item.force * Math.max(0, 1 - age / 140) * lerp(0.95, 1.18, j)
     const kick = Math.exp(-(dist * dist) / 2) * item.kick * Math.max(0, 1 - age / 100)
+    const suck = Math.exp(-(((dist - 1.25) / 0.75) ** 2)) * item.kick * SUCK * Math.max(0, 1 - age / 110)
     const wake = live && dist < r ? Math.exp(-(r - dist) / 1.25) * 0.32 * fade : 0
     return sum + edge + swell + trail + flash + wake - kick - suck
   }, 0)
@@ -461,6 +462,7 @@ function idle(
   const dy = pixelY - cfg.originY
   const dist = Math.hypot(dx, dy)
   const angle = Math.atan2(dy, dx)
+  const wob1 = noise(x * 0.32, pixelY * 0.25, frame.t * 0.0005) - 0.5
   const wob2 = noise(x * 0.12, pixelY * 0.08, frame.t * 0.00022) - 0.5
   const ripple = Math.sin(angle * 3 + frame.t * 0.0012) * 0.3
   const jitter = (wob1 * 0.55 + wob2 * 0.32 + ripple * 0.18) * cfg.noise

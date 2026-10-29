@@ -3,7 +3,7 @@ import { Bus } from "@/bus"
 import { Flag } from "@/flag/flag"
 import { Client } from "@/storage/db"
 import { ModelCall, ToolCall, AgentRequest } from "./event"
-import { json, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
 
 export const metricsTable = sqliteTable("metrics", {
@@ -20,7 +20,7 @@ export const persistLocalMetrics = Effect.gen(function* () {
   const bus = yield* Bus.Service
 
   yield* Effect.sync(() => {
-    Client.run(`CREATE TABLE IF NOT EXISTS metrics (
+    Client().run(`CREATE TABLE IF NOT EXISTS metrics (
       id TEXT PRIMARY KEY,
       event_type TEXT NOT NULL,
       session_id TEXT NOT NULL,
@@ -33,7 +33,7 @@ export const persistLocalMetrics = Effect.gen(function* () {
     bus.subscribeCallback(ModelCall, (e) => {
       const d = Math.floor(Date.now() / 1000)
       try {
-        Client.insert(metricsTable).values({
+        Client().insert(metricsTable).values({
           id: crypto.randomUUID(),
           event_type: "model_call",
           session_id: e.properties.sessionID,
@@ -56,7 +56,7 @@ export const persistLocalMetrics = Effect.gen(function* () {
     bus.subscribeCallback(ToolCall, (e) => {
       const d = Math.floor(Date.now() / 1000)
       try {
-        Client.insert(metricsTable).values({
+        Client().insert(metricsTable).values({
           id: crypto.randomUUID(),
           event_type: "tool_call",
           session_id: e.properties.sessionID,
@@ -76,7 +76,7 @@ export const persistLocalMetrics = Effect.gen(function* () {
     bus.subscribeCallback(AgentRequest, (e) => {
       const d = Math.floor(Date.now() / 1000)
       try {
-        Client.insert(metricsTable).values({
+        Client().insert(metricsTable).values({
           id: crypto.randomUUID(),
           event_type: "agent_request",
           session_id: e.properties.sessionID,
