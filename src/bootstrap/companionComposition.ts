@@ -15,7 +15,7 @@ import { ToolExecutor } from '@zavorth/domain/execution/infrastructure/executors
 import { LogRepository } from '@zavorth/shared/infrastructure/storage/LogRepository.js';
 import { SemanticClassifierModel } from '@zavorth/domain/governance/policy/SemanticClassifierModel.js';
 import { createLlmSemanticJudgeDelegate } from '@zavorth/domain/governance/policy/LlmSemanticJudgeDelegate.js';
-import { ProviderFactory } from '@zavorth/providers/application/ProviderFactory.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
 import { McpVigilanceSourceAdapter } from '../infrastructure/companion/adapters/McpVigilanceSourceAdapter.js';
 import { McpVigilanceManifestLoader, synthesizeVigilanceSource } from '../domain/channels/companion/infrastructure/McpVigilanceManifest.js';

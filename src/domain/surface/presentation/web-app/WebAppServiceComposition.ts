@@ -94,7 +94,7 @@ import {
   type WebAppSharedSurfaceFactorySource,
 } from './WebAppSharedSurfaceFactoryService.js';
 import type { WebAppOperationsState, WebAppRuntimeServiceState } from './WebAppServiceState.js';
-import { logger } from '../../../../logger';
+import { logger } from '../../../../logger.js';
 interface ConversationSnapshotMessage {
   role?: string | null;
   kind?: string | null;

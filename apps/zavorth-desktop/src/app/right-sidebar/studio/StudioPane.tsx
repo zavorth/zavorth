@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
-import { useI18n } from '@/i18n'
+import { translateNow, useI18n } from '@/i18n'
 import {
   captureIframePreview,
   decodeDesignExportPayload,
@@ -264,7 +264,7 @@ export function StudioPane() {
     async (format: string) => {
       if (isExporting) return
       setIsExporting(true)
-      setLastEditNotice(t('studio.exportRunning'))
+      setLastEditNotice(translateNow('studio.exportRunning'))
       try {
         // The live preview photographed when one is mounted: the deck gains
         // its visual slide, the bundle gains snapshot.png. Absent preview,
@@ -280,7 +280,7 @@ export function StudioPane() {
         })
         const decoded = decodeDesignExportPayload(payload)
         if (!decoded.ok) {
-          setLastEditNotice(`${t('studio.exportFailed')}: ${decoded.error}`)
+          setLastEditNotice(`${translateNow('studio.exportFailed')}: ${decoded.error}`)
           setTimeout(() => setLastEditNotice(null), 5000)
           return
         }
@@ -288,7 +288,7 @@ export function StudioPane() {
         setLastEditNotice(`${decoded.fileName} (${Math.max(1, Math.round(decoded.blob.size / 1024))} KB)`)
         setTimeout(() => setLastEditNotice(null), 3500)
       } catch (error: unknown) {
-        setLastEditNotice(`${t('studio.exportFailed')}: ${error instanceof Error ? error.message : String(error)}`)
+        setLastEditNotice(`${translateNow('studio.exportFailed')}: ${error instanceof Error ? error.message : String(error)}`)
         setTimeout(() => setLastEditNotice(null), 5000)
       } finally {
         setIsExporting(false)
@@ -354,8 +354,8 @@ export function StudioPane() {
                 size="icon"
                 className="size-6"
                 disabled={isExporting || exportFormats.length === 0}
-                aria-label={t('studio.exportHint')}
-                title={t('studio.exportHint')}
+                aria-label={translateNow('studio.exportHint')}
+                title={translateNow('studio.exportHint')}
               >
                 <Codicon name="export" className="size-3.5" />
               </Button>
@@ -369,7 +369,7 @@ export function StudioPane() {
                     void handleExportDesign(entry.format)
                   }}
                 >
-                  {entry.labelKey ? t(entry.labelKey) : (entry.label ?? entry.format)}
+                  {entry.labelKey ? translateNow(entry.labelKey) : (entry.label ?? entry.format)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>

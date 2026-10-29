@@ -4,10 +4,11 @@ import type {
   CommandExecutionContext,
 } from '../../../../../contracts/commands/UniversalCommandContract.js';
 import {
-  SparkRegistryService,
-  type SparkRegistryServiceOptions,
+    SparkRegistryService,
+    type SparkRegistryServiceOptions,
 } from '../../../../ecosystem/sparks/application/services/SparkRegistryService.js';
 import type { SparkDefinition } from '../../../../ecosystem/sparks/contracts/SparkContracts.js';
+import { createSparkExecutor } from '../../../../ecosystem/sparks/application/services/SparkExecutor.js';
 
 export interface SparkCommandArgs {
   readonly action?: 'list' | 'info' | 'create' | 'toggle' | 'delete' | 'run';
@@ -245,18 +246,37 @@ export class SparkCommandDescriptor implements UniversalCommandDescriptor<SparkC
           };
         }
         const effectivePrompt = prompt || 'Standby for instructions.';
-        const output = `⚡ [Target: ${spark.name} (${spark.id})] -> ${effectivePrompt}\nSoul: ${spark.role}\nStatus: Active & ready.`;
+
+        // Execute the spark's task using the governed SparkExecutor
+        const executor = await createSparkExecutor(this.registry);
+        const result = await executor.executeSparkTask(
+            spark.id,
+            spark.name,
+            spark.isolationMode ?? 'direct',
+            effectivePrompt,
+            {
+                allowedTools: spark.allowedTools,
+                allowedDomains: spark.allowedDomains,
+                networkConfig: spark.networkConfig,
+                timeoutMs: spark.maxConcurrency * 60000, // rough estimate
+                allowMutatingTools: true,
+                approvalId: null,
+            }
+        );
+
+        const output = `⚡ [Target: ${spark.name} (${spark.id})] -> ${effectivePrompt}\nSoul: ${spark.role}\nStatus: ${result.error ? 'Failed' : 'Completed'}\n${result.output ? `Output: ${result.output.slice(0, 500)}${result.output.length > 500 ? '...' : ''}` : ''}`;
         return {
-          success: true,
-          message: `Routed to Spark "${spark.name}".`,
-          formattedOutput: output,
-          data: {
-            sparkId: spark.id,
-            sparkName: spark.name,
-            role: spark.role,
-            prompt: effectivePrompt,
-            peerDescriptor: this.registry.toPeerDescriptor(spark),
-          },
+            success: !result.error,
+            message: result.error ? `Spark execution failed: ${result.error}` : `Routed to Spark "${spark.name}" and executed.`,
+            formattedOutput: output,
+            data: {
+                sparkId: spark.id,
+                sparkName: spark.name,
+                role: spark.role,
+                prompt: effectivePrompt,
+                peerDescriptor: this.registry.toPeerDescriptor(spark),
+                executionResult: result,
+            },
         };
       }
 

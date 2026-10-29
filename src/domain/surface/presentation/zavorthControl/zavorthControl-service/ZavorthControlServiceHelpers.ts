@@ -760,7 +760,7 @@ export function routeRequest(
     }
 
     if (pathname === '/') {
-      const token = String(config.zavorthWebAuthToken || '').trim();
+      const token = String(config.zavorthWebAuthToken || process.env.ZAVORTH_WEB_AUTH_TOKEN || '').trim();
       const html =
         `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_SESSION_TOKEN__="${token.replace(/"/g, '\\"')}";window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
       service.responseWriter.writeText(res, html, 200);
