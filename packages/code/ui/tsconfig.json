@@ -16,7 +16,10 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     // Type Checking & Safety
     "strict": true,
-    "types": ["vite/client", "bun"]
+    "types": ["vite/client", "bun"],
+    "paths": {
+      "@zavorth/sdk/v2": ["../sdk-js/src/v2/gen/types.gen.ts"]
+    }
   },
   "exclude": ["**/*.stories.*", "**/*.mdx"]
 }
