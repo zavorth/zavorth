@@ -11,7 +11,7 @@ import { SidecarExecutionReceiptService } from '../../execution/application/Side
 import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
 import type { SandboxResult, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
-import type { IContainerRuntimeManager } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
+import type { IContainerRuntimeManager } from '../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 export type RuntimeShellSidecarLevel = 'auto' | 'container' | 'microvm';
 
