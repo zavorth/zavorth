@@ -93,6 +93,21 @@ export type IntelligenceModelRoutingInput = {
   userForcedModel?: string | null;
 };
 
+/**
+ * One scoreboard row produced by the performance ledger: how a model behaved
+ * on a task kind, aggregated from execution receipts.
+ */
+export type IntelligenceModelPerformanceEntry = {
+  readonly modelId: string;
+  readonly taskKind: IntelligenceTaskKind;
+  readonly total: number;
+  readonly success: number;
+  readonly blocked: number;
+  readonly averageLatencyMs: number;
+  readonly securityIssueRate: number;
+  readonly latestRecordedAt: string | null;
+};
+
 export type IntelligenceModelRoutingDecision = {
   source: 'ModelPickerService' | 'manual-override' | 'fallback';
   selectedModelId: string | null;
@@ -103,6 +118,8 @@ export type IntelligenceModelRoutingDecision = {
   fallbackAllowed: boolean;
   routingInput: IntelligenceModelRoutingInput;
   explanation: string[];
+  scoreboardFallbackOrder?: readonly string[];
+  routingPolicyApplied?: boolean;
 };
 
 export type IntelligenceRelevantFile = {

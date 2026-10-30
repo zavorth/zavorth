@@ -243,6 +243,22 @@ export const ZavorthYamlSchema = z
       })
       .partial()
       .default({}),
+    intelligence: z
+      .object({
+        routingPolicy: z
+          .object({
+            tieBreakEnabled: z.boolean().optional(),
+            fallbackOrderEnabled: z.boolean().optional(),
+            autoSelectEnabled: z.boolean().optional(),
+            minSamples: z.number().int().positive().optional(),
+            recencyDays: z.number().int().positive().optional(),
+            securityIssueRateLimit: z.number().min(0).max(1).optional(),
+          })
+          .partial()
+          .optional(),
+      })
+      .partial()
+      .default({}),
     skills: z
       .object({
         governanceMode: z.string().optional(),

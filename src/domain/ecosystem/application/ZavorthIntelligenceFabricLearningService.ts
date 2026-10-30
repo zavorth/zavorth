@@ -5,6 +5,7 @@ import type {
 IntelligenceFabricSnapshot,
   IntelligenceTaskEval,
   IntelligenceTaskKind,
+  IntelligenceModelPerformanceEntry,
 } from '../../../contracts/native/IntelligenceFabricContract.js';
 
 export type IntelligenceFabricEvalRecord = {
@@ -113,6 +114,37 @@ export class ZavorthIntelligenceFabricLearningService {
         } catch (error: unknown) {logger.warn('[Zavorth Intelligence Fabric Learning] JSON parse failed', error); return null; }
       })
       .filter((record): record is IntelligenceFabricEvalRecord => Boolean(record));
+  }
+
+  /**
+   * Aggregates the raw receipts into scoreboard rows that keep the recording
+   * date, so routing policies can apply a recency window on real evidence.
+   */
+  public buildModelPerformanceLedger(): IntelligenceModelPerformanceEntry[] {
+    const groups = new Map<string, IntelligenceFabricEvalRecord[]>();
+    for (const record of this.readRecords()) {
+      const modelId = record.routing.modelId || 'unselected';
+      const key = `${modelId}::${record.taskEval.taskKind}`;
+      const current = groups.get(key) || [];
+      current.push(record);
+      groups.set(key, current);
+    }
+    return Array.from(groups.entries()).map(([key, records]) => {
+      const [modelId, taskKind] = key.split('::') as [string, IntelligenceTaskKind];
+      const total = records.length || 1;
+      return {
+        modelId,
+        taskKind,
+        total: records.length,
+        success: records.filter((record) => record.taskEval.success).length,
+        blocked: records.filter((record) => record.safety.verifierStatus === 'blocked').length,
+        averageLatencyMs: Math.round(records.reduce((sum, record) => sum + record.taskEval.latencyMs, 0) / total),
+        securityIssueRate: Number((records.filter((record) => record.taskEval.securityIssuesFound).length / total).toFixed(3)),
+        latestRecordedAt: records
+          .map((record) => record.recordedAt)
+          .sort((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null,
+      };
+    });
   }
 
   public buildModelScoreboard(): IntelligenceFabricModelScore[] {

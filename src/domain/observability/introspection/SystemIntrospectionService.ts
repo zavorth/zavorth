@@ -20,6 +20,12 @@ import { ToolHookPipelineService } from '../../workspace/application/ToolHookPip
 import { PluginDiscoveryService } from '../../ecosystem/application/PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../../surface/ui-extensions/UiExtensionRegistry.js';
 import { config } from '../../../shared/config/index.js';
+import {
+  intelligenceRoutingPolicyIsInert,
+  loadIntelligenceRoutingPolicySettings,
+  summarizeIntelligenceRoutingPolicy,
+  type IntelligenceRoutingPolicySettings,
+} from '../../../shared/config/intelligenceRoutingGate.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -392,6 +398,50 @@ export class SystemIntrospectionService {
       resources.push(...this.scanVisualComponents());
     } catch (err: unknown) {
       logger.warn('[SystemIntrospectionService] Failed to introspect visual components', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 9. Inspect the scoreboard routing policy so the operator (and the agent
+    // itself) can see that it exists, which switches are live, and how to
+    // enable them — the switches never enable themselves.
+    try {
+      const settings: IntelligenceRoutingPolicySettings = loadIntelligenceRoutingPolicySettings(this.projectRoot);
+      const inert = intelligenceRoutingPolicyIsInert(settings);
+      resources.push({
+        id: 'intelligence.routing-policy',
+        category: 'model',
+        readiness: inert ? 'disabled_by_policy' : 'operational',
+        summary: summarizeIntelligenceRoutingPolicy(settings),
+        missingRequirements: inert
+          ? ['Enabled with intelligence.routingPolicy in zavorth.yml (chat-first, on user request).']
+          : [],
+        configSchema: {
+          type: 'object',
+          properties: {
+            tieBreakEnabled: { type: 'boolean', default: false },
+            fallbackOrderEnabled: { type: 'boolean', default: false },
+            autoSelectEnabled: { type: 'boolean', default: false },
+            minSamples: { type: 'integer', minimum: 1, default: 20 },
+            recencyDays: { type: 'integer', minimum: 1, default: 30 },
+            securityIssueRateLimit: { type: 'number', minimum: 0, maximum: 1, default: 0.2 },
+          },
+        },
+        sourceFiles: ['src/shared/config/intelligenceRoutingGate.ts'],
+        metadata: {
+          switches: {
+            tieBreakEnabled: settings.tieBreakEnabled,
+            fallbackOrderEnabled: settings.fallbackOrderEnabled,
+            autoSelectEnabled: settings.autoSelectEnabled,
+          },
+          minSamples: settings.minSamples,
+          recencyDays: settings.recencyDays,
+          securityIssueRateLimit: settings.securityIssueRateLimit,
+          ledgerSource: 'data/intelligence-fabric-task-evals.jsonl',
+        },
+      });
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect routing policy', {
         error: asErrorLike(err).message,
       });
     }

@@ -24,6 +24,9 @@ import { UniversalIntentService } from '../../../shared/runtime/uni/UniversalInt
 import type { UniversalIntentDecision } from '../../../shared/runtime/uni/UniversalIntentContracts.js';
 import { AiFirstRoutePlanContractService } from '../../gateway/application/AiFirstRoutePlanContractService.js';
 import { IntelligenceRiskGateService } from '../../security/application/IntelligenceRiskGateService.js';
+import { IntelligenceRoutingPolicyService } from './IntelligenceRoutingPolicyService.js';
+import type { ModelPickerFamilyOption } from '../../providers/catalog/ModelPickerService.js';
+import { ZavorthIntelligenceFabricLearningService } from '../../ecosystem/application/ZavorthIntelligenceFabricLearningService.js';
 import {
   IntelligenceTrustModePolicyService,
   type IntelligenceTrustModePolicySnapshot,
@@ -42,6 +45,7 @@ type FabricRuntime = {
   riskGate?: Pick<IntelligenceRiskGateService, 'evaluate'> | null;
   trustPolicy?: Pick<IntelligenceTrustModePolicyService, 'resolve'> | null;
   modelPicker?: Pick<ModelPickerService, 'buildPicker'> | null;
+  routingPolicy?: Pick<IntelligenceRoutingPolicyService, 'rank'> | null;
   capabilityHub?: Pick<ZavorthCapabilityHubApiService, 'list' | 'inspect'> | null;
   presenter?: Pick<ConversationalAgencyPresenter, 'present'> | null;
 };
@@ -58,6 +62,7 @@ export class ZavorthIntelligencePipelineService {
   private readonly riskGate: Pick<IntelligenceRiskGateService, 'evaluate'>;
   private readonly trustPolicy: Pick<IntelligenceTrustModePolicyService, 'resolve'>;
   private readonly modelPicker: Pick<ModelPickerService, 'buildPicker'>;
+  private readonly routingPolicy: Pick<IntelligenceRoutingPolicyService, 'rank'>;
   private readonly capabilityHub: Pick<ZavorthCapabilityHubApiService, 'list' | 'inspect'>;
   private readonly presenter: Pick<ConversationalAgencyPresenter, 'present'>;
   private sequence = 0;
@@ -73,6 +78,12 @@ export class ZavorthIntelligencePipelineService {
     this.riskGate = runtime.riskGate || new IntelligenceRiskGateService();
     this.trustPolicy = runtime.trustPolicy || new IntelligenceTrustModePolicyService();
     this.modelPicker = runtime.modelPicker || new ModelPickerService();
+    this.routingPolicy = runtime.routingPolicy || new IntelligenceRoutingPolicyService({
+      performance: ({ taskKind }) =>
+        new ZavorthIntelligenceFabricLearningService()
+          .buildModelPerformanceLedger()
+          .filter((entry) => entry.taskKind === taskKind),
+    });
     this.capabilityHub = runtime.capabilityHub || new ZavorthCapabilityHubApiService();
     this.presenter = runtime.presenter || new ConversationalAgencyPresenter();
   }
@@ -354,7 +365,7 @@ export class ZavorthIntelligencePipelineService {
       };
     }
     const picker = safeBuildPicker(this.modelPicker);
-    return {
+    const baseDecision: IntelligenceModelRoutingDecision = {
       source: picker ? 'ModelPickerService' : 'fallback',
       selectedModelId: picker?.selected.modelId || null,
       selectedProviderId: picker?.selected.providerId || null,
@@ -367,6 +378,47 @@ export class ZavorthIntelligencePipelineService {
         picker ? 'ModelPickerService used as canonical Provider Mesh source.' : 'ModelPicker unavailable; fallback route kept.',
         ...explainModelNeed(routingInput),
       ],
+    };
+    return this.applyScoreboardRouting(baseDecision, picker?.families ?? [], routingInput.taskKind);
+  }
+
+  /**
+   * Asks the routing policy whether recorded evidence should steer the pick.
+   * The policy is inert unless the user enabled a switch, in which case this
+   * returns the picker decision untouched.
+   */
+  private applyScoreboardRouting(
+    decision: IntelligenceModelRoutingDecision,
+    families: readonly ModelPickerFamilyOption[],
+    taskKind: IntelligenceModelRoutingDecision['routingInput']['taskKind'],
+  ): IntelligenceModelRoutingDecision {
+    if (families.length === 0) {
+      return decision;
+    }
+    const candidates = families.map((family) => ({
+      modelId: family.defaultModelName,
+      providerId: family.vendorId,
+      routeId: family.primaryRouteId,
+      ready: family.ready,
+    }));
+    const advice = this.routingPolicy.rank({ taskKind, candidates });
+    if (!advice.applied && advice.fallbackOrder.length === 0) {
+      return decision;
+    }
+    const selected = advice.ranked[0];
+    return {
+      ...decision,
+      ...(advice.applied
+        ? {
+            selectedModelId: selected?.modelId || decision.selectedModelId,
+            selectedProviderId: selected?.providerId || decision.selectedProviderId,
+            selectedRouteId: selected?.routeId || decision.selectedRouteId,
+            ready: selected?.ready ?? decision.ready,
+            routingPolicyApplied: true,
+          }
+        : {}),
+      ...(advice.fallbackOrder.length > 0 ? { scoreboardFallbackOrder: advice.fallbackOrder } : {}),
+      explanation: [...decision.explanation, ...advice.explanation],
     };
   }
 
