@@ -287,16 +287,11 @@ export {
   ZoomOut,
   Bot,
   Database,
-  Shield,
   Navigation,
-  PanelLeft,
-  PanelRight,
-  Maximize2,
   Code2,
   Columns2,
   RotateCcw,
   User,
-  ArrowRight,
   Mobile,
   TextAlignCenter
 }
