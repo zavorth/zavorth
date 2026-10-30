@@ -57,7 +57,8 @@ export function directiveFrameHeight(raw: string | undefined): number | null {
     return null
   }
 
-  const parsed = Number(raw)
+  const sanitized = raw.trim().replace(/px$/i, '').trim()
+  const parsed = Number(sanitized)
 
   if (!Number.isInteger(parsed)) {
     return null
@@ -244,6 +245,48 @@ export function frameSizeFromMessage(data: unknown, token: string): FrameSizeRep
 
 const HTML_FILE_RE = /\.(?:html?|xhtml)$/i
 
+/**
+ * Resolves in-memory widget markup from directive attributes, enabling
+ * direct live rendering without touching the filesystem.
+ */
+export function extractInlineContent(attrs: Readonly<Record<string, string>>): string | null {
+  const direct =
+    attrs.code ??
+    attrs.html ??
+    attrs.widget_code ??
+    attrs.widgetcode ??
+    attrs.content ??
+    attrs.markup ??
+    null
+
+  if (!direct || !direct.trim()) {
+    return null
+  }
+
+  const trimmed = direct.trim()
+
+  if (attrs.b64 === 'true' || attrs.encoding === 'base64') {
+    try {
+      if (typeof atob === 'function') {
+        return atob(trimmed)
+      }
+      return Buffer.from(trimmed, 'base64').toString('utf8')
+    } catch {
+      return trimmed
+    }
+  }
+
+  if (attrs.encoded === 'true' || attrs.encoding === 'uri') {
+    try {
+      return decodeURIComponent(trimmed)
+    } catch {
+      return trimmed
+    }
+  }
+
+  return trimmed
+}
+
 export function InlinePreviewDirective({
   attrs,
   streaming
@@ -251,7 +294,20 @@ export function InlinePreviewDirective({
   attrs: Readonly<Record<string, string>>
   streaming: boolean
 }) {
+  const inlineDoc = extractInlineContent(attrs)
   const file = attrs.file ?? ''
+
+  // If in-memory markup is supplied, render directly without touching the filesystem.
+  if (inlineDoc !== null && inlineDoc.length > 0) {
+    return (
+      <InlineHtmlFrame
+        file={file || 'in-memory.html'}
+        code={inlineDoc}
+        initialHeight={directiveFrameHeight(attrs.height)}
+        streaming={streaming}
+      />
+    )
+  }
 
   // Not renderable inline: hand the leaf to the classic card. Non-HTML has
   // nothing to frame. (Remote gateways used to bail here too — that predates
@@ -267,17 +323,19 @@ export function InlinePreviewDirective({
 
 function InlineHtmlFrame({
   file,
+  code,
   initialHeight,
   streaming
 }: {
   file: string
+  code?: string | null
   /** `height` attribute — the starting height only; measurement overrides. */
   initialHeight: number | null
   streaming: boolean
 }) {
   const cwd = useStore(useSessionView().$cwd)
   const isDark = useIsDark()
-  const [doc, setDoc] = useState<string | null>(null)
+  const [doc, setDoc] = useState<string | null>(code ?? null)
   const [failed, setFailed] = useState(false)
   const [measured, setMeasured] = useState<number | null>(null)
   const [contentWidth, setContentWidth] = useState<number | null>(null)
@@ -288,10 +346,16 @@ function InlineHtmlFrame({
   const token = useMemo(() => Math.random().toString(36).slice(2), [])
 
   // Resolve against THIS session's cwd (the file was written by its agent).
-  const resolved = localPreviewTarget(file, cwd || undefined)
+  const resolved = useMemo(() => (code ? null : localPreviewTarget(file, cwd || undefined)), [code, file, cwd])
   const path = resolved?.path ?? null
 
   useEffect(() => {
+    if (code !== undefined && code !== null) {
+      setDoc(code)
+      setFailed(false)
+      return
+    }
+
     // Wait for turn settle: mid-stream the file is often mid-write, and a
     // half-written srcdoc renders as garbage that never self-corrects.
     if (!path || streaming) {
@@ -317,7 +381,7 @@ function InlineHtmlFrame({
     return () => {
       alive = false
     }
-  }, [path, streaming])
+  }, [code, path, streaming])
 
   useEffect(() => {
     // Human-speed gate on widget intents. A closure local, not state: it's
@@ -381,7 +445,7 @@ function InlineHtmlFrame({
     return withInlineChrome(doc, token, themePrelude(vars, font))
   }, [doc, token])
 
-  if (!path || failed) {
+  if ((!code && !path) || failed) {
     return <PreviewAttachment source="explicit-link" target={file} />
   }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   directiveFrameHeight,
+  extractInlineContent,
   frameSizeFromMessage,
   intentFromMessage,
   themePrelude,
@@ -16,9 +17,11 @@ describe('directiveFrameHeight', () => {
     expect(directiveFrameHeight('12.5')).toBeNull()
   })
 
-  it('clamps an explicit height to the sane band', () => {
+  it('clamps an explicit height to the sane band and parses px units', () => {
     expect(directiveFrameHeight('50')).toBe(120)
     expect(directiveFrameHeight('480')).toBe(480)
+    expect(directiveFrameHeight('480px')).toBe(480)
+    expect(directiveFrameHeight(' 600PX ')).toBe(600)
     expect(directiveFrameHeight('99999')).toBe(1200)
   })
 })
@@ -133,5 +136,34 @@ describe('withInlineChrome intent wiring', () => {
     expect(framed).toContain('window.zavorth={send:send};window.zavorth=window.zavorth')
     expect(framed).toContain('data-zavorth-send')
     expect(framed).toContain('zavorth-inline-preview-intent')
+  })
+})
+
+describe('extractInlineContent', () => {
+  it('returns null when no content attributes are present', () => {
+    expect(extractInlineContent({})).toBeNull()
+    expect(extractInlineContent({ file: 'test.html' })).toBeNull()
+    expect(extractInlineContent({ code: '   ' })).toBeNull()
+  })
+
+  it('extracts raw in-memory code, html, and widget_code', () => {
+    expect(extractInlineContent({ code: '<h1>Hello</h1>' })).toBe('<h1>Hello</h1>')
+    expect(extractInlineContent({ html: '<p>Paragraph</p>' })).toBe('<p>Paragraph</p>')
+    expect(extractInlineContent({ widget_code: '<canvas></canvas>' })).toBe('<canvas></canvas>')
+    expect(extractInlineContent({ content: '<div>Content</div>' })).toBe('<div>Content</div>')
+  })
+
+  it('decodes base64 content when marked', () => {
+    const raw = '<h1>Base64</h1>'
+    const b64 = Buffer.from(raw).toString('base64')
+    expect(extractInlineContent({ code: b64, b64: 'true' })).toBe(raw)
+    expect(extractInlineContent({ code: b64, encoding: 'base64' })).toBe(raw)
+  })
+
+  it('decodes URI encoded content when marked', () => {
+    const raw = '<h1>URI & Special</h1>'
+    const encoded = encodeURIComponent(raw)
+    expect(extractInlineContent({ code: encoded, encoded: 'true' })).toBe(raw)
+    expect(extractInlineContent({ code: encoded, encoding: 'uri' })).toBe(raw)
   })
 })

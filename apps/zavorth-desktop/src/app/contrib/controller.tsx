@@ -344,6 +344,14 @@ registry.registerMany([
       render: ({ attrs, streaming }) => <InlinePreviewDirective attrs={attrs} streaming={streaming} />
     } satisfies TranscriptDirectiveContribution
   },
+  {
+    id: 'transcript.widget',
+    area: TRANSCRIPT_DIRECTIVE_AREA,
+    data: {
+      name: 'widget',
+      render: ({ attrs, streaming }) => <InlinePreviewDirective attrs={attrs} streaming={streaming} />
+    } satisfies TranscriptDirectiveContribution
+  },
   ...(isOnboardingEnabled()
     ? [
         {

@@ -47,6 +47,13 @@ export interface InlineSandboxFrameProps {
 }
 
 function resolveInitialHeight(size?: string): number {
+  if (typeof size === "string") {
+    const rawNum = parseInt(size.trim().replace(/px$/i, ""), 10)
+    if (!Number.isNaN(rawNum) && rawNum >= 60 && rawNum <= 4000) {
+      return rawNum
+    }
+  }
+
   switch (size) {
     case "compact":
     case "sm":
