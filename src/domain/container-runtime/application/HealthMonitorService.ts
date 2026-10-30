@@ -1,4 +1,4 @@
-import type { ContainerHandle, HealthCheckResult } from '../ports/index.js';
+import type { ContainerHandle, HealthCheckResult } from '../domain/ports/index.js';
 
 /**
  * HealthMonitorService — watches container health and triggers repairs.

@@ -15,7 +15,7 @@ import { SandboxExecutionService } from '../../../execution/application/SandboxE
 import type {
   IContainerRuntimeManager,
   EngineStatus,
-} from '../../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
+} from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 export type SandboxHostTierId = 'local-jail' | 'docker' | 'gvisor' | 'firecracker';
 export type SandboxHostTierStatus =

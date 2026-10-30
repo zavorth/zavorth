@@ -12,7 +12,7 @@ import type {
   EnginePreferences,
   ManagerHealth,
   HealthCheckResult,
-} from '../ports/index.js';
+} from '../domain/ports/index.js';
 import { EngineSelector } from '../services/EngineSelector.js';
 import { FallbackPolicy } from '../domain/services/FallbackPolicy.js';
 

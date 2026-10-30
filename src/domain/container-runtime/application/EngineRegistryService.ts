@@ -1,8 +1,8 @@
-import type { IContainerEngine } from '../ports/IContainerEngine.js';
+import type { IContainerEngine } from '../domain/ports/IContainerEngine.js';
 import type {
   IEngineRegistry,
   ContainerHandle,
-} from '../ports/index.js';
+} from '../domain/ports/index.js';
 
 /**
  * EngineRegistryService — pluggable engine catalogue.
