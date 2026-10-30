@@ -109,7 +109,7 @@ export type AgentRunServiceRuntime = {
   replyPipeline?: ReplyPipeline;
   contextAssembler?: CanonicalSessionContextAssembler | null;
   guardian?: Pick<ArchitecturalGuardianService, 'inspectRun' | 'describePending'> | null;
-  causality?: Pick<DecisionCausalityService, 'recordDecision'> | null;
+  causality?: Pick<DecisionCausalityService, 'recordDecision' | 'describePendingNotices'> | null;
   runProfileClassifier?: LightweightRunProfileClassifier | null;
   learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
   riskHooks?: AgentRunRiskHooks | null;

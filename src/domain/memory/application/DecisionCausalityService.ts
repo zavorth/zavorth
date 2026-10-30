@@ -86,7 +86,9 @@ export class DecisionCausalityService {
       inert: causalityIsInert(this.settings),
       settings: this.settings,
       graphWired: this.graphStore !== null && this.traversal !== null,
-      pendingNotices: this.noticeStore.pending(this.settings.noticeTtlHours, this.settings.maxNotices).length,
+      pendingNotices: this.noticeStore
+        ? this.noticeStore.pending(this.settings.noticeTtlHours, this.settings.maxNotices).length
+        : 0,
     };
   }
 

@@ -1,12 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import {
-  KnowledgeGraphStore,
-  GraphTraversalEngine,
-  type GraphNodeCategory,
-  type GraphRelationType,
-} from '../../../../../src/adapters/codex/index.js';
+import { KnowledgeGraphStore } from '../../../../../src/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../../../../../src/domain/memory/infrastructure/graph/GraphTraversalEngine.js';
+import type {
+  GraphNodeCategory,
+  GraphRelationType,
+} from '../../../../../src/domain/memory/infrastructure/graph/types.js';
 import {
   recordKnowledgeInvalidation,
   queryKnowledgeFacts,

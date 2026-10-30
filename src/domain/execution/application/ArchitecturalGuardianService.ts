@@ -132,7 +132,8 @@ export class ArchitecturalGuardianService {
           severity: snapshot.gate.status === 'failed' ? 'critical' : 'warning',
           source: 'architecture-scorecard',
           invariantId: 'architecture-scorecard',
-          summary: `Architecture scorecard gate is ${snapshot.gate.status}: ${snapshot.summary.headline}`,
+          summary: `Architecture scorecard gate is ${snapshot.gate.status} with posture ${snapshot.summary.posture}` +
+            ` (${snapshot.summary.hotspotCount} actionable hotspot(s), ${snapshot.summary.legacyHotspotCount} legacy).`,
           paths: [],
           runId,
           sessionId,
