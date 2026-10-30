@@ -16,6 +16,7 @@ import {
   type SurfaceAffordanceId,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
+import { logger } from '../../../../logger.js';
 
 export type ChannelCapabilityEvidenceSource = 'declared' | 'probed' | 'observed';
 
@@ -376,8 +377,11 @@ export class ChannelCapabilityEvidenceStore {
       defaultRows.find((r) => r.source === 'probed') ||
       defaultRows.find((r) => r.source === 'declared');
 
-    // Get baseline declared support from static profile if not in DB
-    const declaredSupport = this.resolveDeclaredFromProfile(channel, affordanceId);
+    // Baseline declared support comes from declaration, in order: the adopted
+    // plugin declaration (registration adoption), then a registered surface
+    // profile. No static per-channel table; nothing registered fails closed.
+    const declared = this.resolveDeclared(channel, affordanceId);
+    const declaredSupport = declared.available;
 
     if (chosenRow) {
       const available = chosenRow.available === 1;
@@ -408,15 +412,14 @@ export class ChannelCapabilityEvidenceStore {
       };
     }
 
-    // Default to static declared profile
     return {
       channelId: channel,
       chatId: chat,
       affordanceId,
-      available: declaredSupport,
+      available: declared.available,
       source: 'declared',
-      confidence: 0.6,
-      reason: 'Static channel profile default',
+      confidence: declared.source === 'adopted' ? 0.6 : declared.source === 'profile' ? 0.5 : 0,
+      reason: declared.reason,
       driftDetected: false,
       driftNote: null,
       nextTurnHint: null,
@@ -538,12 +541,67 @@ export class ChannelCapabilityEvidenceStore {
   }
 
   private resolveDeclaredFromProfile(channelId: string, affordanceId: SurfaceAffordanceId): boolean {
+    return this.resolveDeclared(channelId, affordanceId).available;
+  }
+
+  /**
+   * Declared truth, in priority order: the adopted plugin declaration
+   * (registration adoption writes one row per affordance), then the surface
+   * profile registered by the channel plugin or surface owner. When neither
+   * exists the answer is an honest, fail-closed "nobody declared this".
+   */
+  private resolveDeclared(
+    channelId: string,
+    affordanceId: SurfaceAffordanceId,
+  ): { readonly available: boolean; readonly source: 'adopted' | 'profile' | 'none'; readonly reason: string } {
+    const adopted = this.resolveDeclaredEvidence(channelId, affordanceId);
+    if (adopted) {
+      return {
+        available: adopted.available === 1,
+        source: 'adopted',
+        reason: adopted.reason ?? 'declared by the adopted channel plugin',
+      };
+    }
     try {
       const ops = resolveChannelSurfaceOps();
-      const profile = ops.resolveProfileForChannel(channelId);
-      return ops.isAffordanceEnabled(profile, affordanceId);
-    } catch {
-      return false;
+      const profile = ops.findProfileForChannel(channelId);
+      if (profile) {
+        return {
+          available: ops.isAffordanceEnabled(profile, affordanceId),
+          source: 'profile',
+          reason: `declared by registered surface profile "${profile.id}"`,
+        };
+      }
+    } catch (error: unknown) {
+      logger.warn('[ChannelCapabilityEvidence] registered profile lookup failed; failing closed', {
+        channelId,
+        affordanceId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
+    return {
+      available: false,
+      source: 'none',
+      reason: 'no channel plugin or surface owner declared this affordance (registration adoption required)',
+    };
+  }
+
+  /**
+   * The declared evidence row adopted at plugin registration (channel-wide
+   * rows win over chat-scoped ones, mirroring the declared precedence).
+   */
+  private resolveDeclaredEvidence(
+    channelId: string,
+    affordanceId: SurfaceAffordanceId,
+  ): RawDbRow | null {
+    const nowIso = this.now().toISOString();
+    const stmt = this.db.prepare(`
+      SELECT channel_id, chat_id, affordance_id, source, available, reason, confidence, observed_at, expires_at
+      FROM channel_capability_evidence
+      WHERE channel_id = ? AND affordance_id = ? AND source = 'declared'
+    `);
+    const rows = stmt.all(channelId, affordanceId) as RawDbRow[];
+    const valid = rows.filter((r) => !r.expires_at || r.expires_at > nowIso);
+    return valid.find((r) => r.chat_id === '*') ?? valid[0] ?? null;
   }
 }

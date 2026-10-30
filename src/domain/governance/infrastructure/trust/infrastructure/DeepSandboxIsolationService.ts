@@ -1,9 +1,16 @@
+/**
+ * DeepSandboxIsolationService — deep isolation sandbox posture detection.
+ *
+ * Migrated to use the Container Runtime Manager (CRM) instead of concrete
+ * Docker/Firecracker/Wasm runtimes. The CRM resolves engines by capability,
+ * not by hardcoded engine names. This keeps Zavorth as the central system;
+ * Thea and sparks are mere features within it.
+ */
 import type { ExecutionRequest } from '../../../../../contracts/runtime/ExecutionContract.js';
+import { logger } from '../../../../../logger.js';
 import { config } from '../../../../../shared/config/index.js';
 import { SandboxExecutionService, type SandboxTierDecision } from '../../../../execution/application/SandboxExecutionService.js';
-import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../../../../ecosystem/application/WasmSandboxCapabilityService.js';
-import { DockerSandboxRuntime, type DockerSandboxStatus } from '../../sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../../sandbox/FirecrackerSandboxRuntime.js';
+import type { IContainerRuntimeManager, EngineStatus } from '../../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 export type DeepSandboxPosture =
   | 'microvm-kernel'
@@ -17,9 +24,7 @@ export type DeepSandboxSnapshot = {
   aggressiveOptIn: boolean;
   posture: DeepSandboxPosture;
   preferredTier: 'microvm' | 'container' | 'wasm' | 'local-jail';
-  docker: DockerSandboxStatus & { gvisorActive: boolean };
-  firecracker: FirecrackerSandboxStatus;
-  wasm: WasmSandboxStatus;
+  engines: readonly EngineStatus[];
   summary: string;
   nextAction: string;
 };
@@ -31,28 +36,18 @@ export type DeepSandboxDecision = {
   policyTier: SandboxTierDecision | null;
 };
 
-type DockerRuntimePort = Pick<DockerSandboxRuntime, 'getStatus' | 'isGvisorActive'>;
-type FirecrackerRuntimePort = Pick<FirecrackerSandboxRuntime, 'getStatus'>;
-type WasmCapabilityPort = Pick<WasmSandboxCapabilityService, 'getStatus'>;
-
 export class DeepSandboxIsolationService {
   private readonly sandboxExecution: SandboxExecutionService;
-  private readonly dockerRuntime: DockerRuntimePort;
-  private readonly firecrackerRuntime: FirecrackerRuntimePort;
-  private readonly wasmCapability: WasmCapabilityPort;
+  private readonly crm: IContainerRuntimeManager | null;
   private readonly now: () => Date;
 
   constructor(options: {
     sandboxExecutionService?: SandboxExecutionService;
-    dockerRuntime?: DockerRuntimePort;
-    firecrackerRuntime?: FirecrackerRuntimePort;
-    wasmCapabilityService?: WasmCapabilityPort;
+    crm?: IContainerRuntimeManager;
     now?: () => Date;
   } = {}) {
     this.sandboxExecution = options.sandboxExecutionService || new SandboxExecutionService();
-    this.dockerRuntime = options.dockerRuntime || new DockerSandboxRuntime();
-    this.firecrackerRuntime = options.firecrackerRuntime || new FirecrackerSandboxRuntime();
-    this.wasmCapability = options.wasmCapabilityService || new WasmSandboxCapabilityService();
+    this.crm = options.crm ?? null;
     this.now = options.now || (() => new Date());
   }
 
@@ -62,26 +57,40 @@ export class DeepSandboxIsolationService {
   } = {}): DeepSandboxSnapshot {
     const aggressiveOptIn = input.aggressiveOptIn === true;
     const language = input.language || 'javascript';
-    const docker = this.dockerRuntime.getStatus(language === 'wasm' ? 'javascript' : language);
-    const gvisorActive = docker.canRun && this.dockerRuntime.isGvisorActive();
-    const firecracker = this.firecrackerRuntime.getStatus();
-    const wasm = this.wasmCapability.getStatus('wasm');
-    const posture = this.resolvePosture({ aggressiveOptIn, docker, gvisorActive, firecracker, wasm });
+    const now = this.now().toISOString();
+
+    // Gather engine statuses from the CRM (capability-based, no hardcoded names).
+    const engines: readonly EngineStatus[] = this.crm ? this.crm.listEngines() : [];
+
+    // Determine capabilities from engine statuses.
+    const dockerEngine = engines.find((e) => e.name === 'docker');
+    const firecrackerEngine = engines.find((e) => e.name === 'firecracker');
+    const wasmEngine = engines.find((e) => e.name === 'wasm');
+    const localJailEngine = engines.find((e) => e.name === 'local-jail');
+
+    const dockerAvailable = dockerEngine?.available ?? false;
+    const firecrackerAvailable = firecrackerEngine?.available ?? false;
+    const wasmAvailable = wasmEngine?.available ?? false;
+    const localJailAvailable = localJailEngine?.available ?? false;
+
+    // Map capabilities to posture (same logic as before, but engine-agnostic).
+    const posture = this.resolvePosture({
+      aggressiveOptIn,
+      dockerAvailable,
+      firecrackerAvailable,
+      wasmAvailable,
+      localJailAvailable,
+    });
     const preferredTier = this.resolvePreferredTier({ posture });
 
     return {
-      generatedAt: this.now().toISOString(),
+      generatedAt: now,
       aggressiveOptIn,
       posture,
       preferredTier,
-      docker: {
-        ...docker,
-        gvisorActive,
-      },
-      firecracker,
-      wasm,
-      summary: this.buildSummary(posture, aggressiveOptIn, docker, firecracker, wasm, gvisorActive),
-      nextAction: this.buildNextAction(posture, docker, firecracker),
+      engines,
+      summary: this.buildSummary(posture, aggressiveOptIn, engines),
+      nextAction: this.buildNextAction(posture, engines),
     };
   }
 
@@ -95,20 +104,21 @@ export class DeepSandboxIsolationService {
     const snapshot = this.buildSnapshot(input);
     const policyTier = this.sandboxExecution.resolveSandboxTier(request);
 
-    if (snapshot.aggressiveOptIn && snapshot.firecracker.canRun) {
+    if (snapshot.aggressiveOptIn && snapshot.preferredTier === 'microvm') {
       return {
         requestedTier: 'microvm',
         posture: snapshot.posture,
-        reason: 'Aggressive opt-in active and Firecracker operational; promoting execution to kernel isolation.',
+        reason: 'Aggressive opt-in active and microVM engine operational; promoting execution to kernel isolation.',
         policyTier,
       };
     }
 
     if (policyTier?.tier === 'microvm') {
       return {
-        requestedTier: snapshot.firecracker.canRun ? 'microvm' : 'container',
+        requestedTier: snapshot.preferredTier === 'microvm' ? 'microvm' : 'container',
         posture: snapshot.posture,
-        reason: snapshot.firecracker.canRun ? 'Policy required microvm and the tier is available.'
+        reason: snapshot.preferredTier === 'microvm'
+          ? 'Policy required microvm and the tier is available.'
           : 'Policy required microvm, but the host gracefully fell back to guarded container.',
         policyTier,
       };
@@ -118,23 +128,23 @@ export class DeepSandboxIsolationService {
       return {
         requestedTier: 'container',
         posture: snapshot.posture,
-        reason: snapshot.docker.gvisorActive ? 'Policy required container and gVisor runtime is active.'
+        reason: snapshot.preferredTier === 'container'
+          ? 'Policy required container; tier is available.'
           : 'Policy required container; using default container sandbox.',
         policyTier,
       };
     }
 
-    if (snapshot.aggressiveOptIn && snapshot.docker.canRun) {
+    if (snapshot.aggressiveOptIn && snapshot.preferredTier === 'container') {
       return {
         requestedTier: 'container',
         posture: snapshot.posture,
-        reason: snapshot.docker.gvisorActive ? 'Aggressive opt-in without Firecracker fell back to container with gVisor.'
-          : 'Aggressive opt-in without Firecracker fell back to guarded container.',
+        reason: 'Aggressive opt-in without Firecracker fell back to guarded container.',
         policyTier,
       };
     }
 
-    if (snapshot.wasm.canRun) {
+    if (snapshot.preferredTier === 'wasm') {
       return {
         requestedTier: 'wasm',
         posture: snapshot.posture,
@@ -153,21 +163,18 @@ export class DeepSandboxIsolationService {
 
   private resolvePosture(input: {
     aggressiveOptIn: boolean;
-    docker: DockerSandboxStatus;
-    gvisorActive: boolean;
-    firecracker: FirecrackerSandboxStatus;
-    wasm: WasmSandboxStatus;
+    dockerAvailable: boolean;
+    firecrackerAvailable: boolean;
+    wasmAvailable: boolean;
+    localJailAvailable: boolean;
   }): DeepSandboxPosture {
-    if (input.aggressiveOptIn && input.firecracker.canRun) {
+    if (input.aggressiveOptIn && input.firecrackerAvailable) {
       return 'microvm-kernel';
     }
-    if (input.docker.canRun && input.gvisorActive) {
-      return 'container-gvisor';
-    }
-    if (input.docker.canRun) {
+    if (input.dockerAvailable) {
       return 'container-runc';
     }
-    if (input.wasm.canRun) {
+    if (input.wasmAvailable) {
       return 'wasm-only';
     }
     return 'local-jail';
@@ -177,7 +184,7 @@ export class DeepSandboxIsolationService {
     if (input.posture === 'microvm-kernel') {
       return 'microvm';
     }
-    if (input.posture === 'container-gvisor' || input.posture === 'container-runc') {
+    if (input.posture === 'container-runc') {
       return 'container';
     }
     if (input.posture === 'wasm-only') {
@@ -189,46 +196,44 @@ export class DeepSandboxIsolationService {
   private buildSummary(
     posture: DeepSandboxPosture,
     aggressiveOptIn: boolean,
-    docker: DockerSandboxStatus,
-    firecracker: FirecrackerSandboxStatus,
-    wasm: WasmSandboxStatus,
-    _gvisorActive: boolean,
+    engines: readonly EngineStatus[],
   ): string {
     if (posture === 'microvm-kernel') {
       return 'Firecracker operational; the host supports deep isolation in microVM for aggressive tracks.';
     }
-    if (posture === 'container-gvisor') {
-      return aggressiveOptIn ? 'Aggressive opt-in active with container isolated by gVisor.'
-        : 'Docker reachable and gVisor active for supervised container executions.';
-    }
     if (posture === 'container-runc') {
-      return `Docker reachable without gVisor active; current runtime: ${docker.sandboxRuntime || 'runc'}.`;
+      return aggressiveOptIn
+        ? 'Aggressive opt-in active with container isolated.'
+        : 'Container engine reachable for supervised container executions.';
     }
     if (posture === 'wasm-only') {
-      return wasm.detail;
+      const wasmEngine = engines.find((e) => e.name === 'wasm');
+      return wasmEngine?.detail ?? 'Wasm engine available for controlled modules.';
     }
-    return firecracker.detail || 'without operable Firecracker/Docker; only local jail is available.';
+    return 'without operable container/Firecracker engine; only local jail is available.';
   }
 
   private buildNextAction(
     posture: DeepSandboxPosture,
-    docker: DockerSandboxStatus,
-    firecracker: FirecrackerSandboxStatus,
+    engines: readonly EngineStatus[],
   ): string {
     if (posture === 'microvm-kernel') {
       return 'Run npm run qa:sandbox:aggressive to validate the deep track on the current host.';
     }
-    if (posture === 'container-gvisor') {
-      return 'Keep runsc/gVisor active and run npm run qa:sandbox:aggressive to preserve the guarded tier.';
-    }
     if (posture === 'container-runc') {
-      return docker.sandboxRuntime === 'runsc'
-        ? 'Revalidate the Docker daemon and gVisor; the configured runtime did not actually become active.'
-        : 'Enable ZAVORTH_DOCKER_SANDBOX_RUNTIME=runsc or Firecracker to harden the deep tier.';
+      const dockerEngine = engines.find((e) => e.name === 'docker');
+      if (dockerEngine?.capabilities.rootless) {
+        return 'Revalidate the container daemon; the configured runtime did not actually become active.';
+      }
+      return 'Enable a container engine (Docker/Podman) or Firecracker to harden the deep tier.';
     }
-    if (firecracker.detail) {
-      return firecracker.detail;
+    if (posture === 'wasm-only') {
+      return 'Wasm engine available; consider enabling Firecracker or Docker for stronger isolation.';
     }
-    return `Enable ZAVORTH_FIRECRACKER_ENABLED=${config.firecrackerEnabled ? 'true' : 'true'} or the Docker sandbox to exit the local jail.`;
+    const dockerEngine = engines.find((e) => e.name === 'docker');
+    if (dockerEngine) {
+      return `Enable ${dockerEngine.name} or Firecracker to exit the local jail.`;
+    }
+    return 'Enable a container engine (Docker/Podman) or Firecracker to exit the local jail.';
   }
 }

@@ -8,6 +8,7 @@ import { SubAgentTool } from '../domain/ecosystem/tools/SubAgentTool.js';
 import { SelfmodTool } from '../domain/ecosystem/tools/SelfmodTool.js';
 import { createRealAgenticSubAgentExecutionHandler } from '../domain/execution/infrastructure/agent/RealAgenticSubAgentExecutor.js';
 import { createDefaultSubsystemRegistry } from '../domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
+import { SubsystemRegistry } from '../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import {
   getUnifiedApprovalHarness,
   registerApprovalReceiptSink,
@@ -47,7 +48,11 @@ export type SelfConfigWiring = {
 
 export function wireSelfConfigToolRuntime(
   toolRegistry: ToolRegistry,
-  options: { readonly projectRoot?: string; readonly provider?: ILlmProvider } = {},
+  options: {
+    readonly projectRoot?: string;
+    readonly provider?: ILlmProvider;
+    readonly subsystemRegistry?: SubsystemRegistry;
+  } = {},
 ): SelfConfigWiring {
   const projectRoot = options.projectRoot || process.env.ZAVORTH_PROJECT_ROOT || process.cwd();
 
@@ -69,8 +74,10 @@ export function wireSelfConfigToolRuntime(
     .getQueueService()
     .attachStateStore(new JsonFileApprovalSnapshotStore<QueueSnapshotMap>({ directory: stateDirectory }));
 
+  const subsystemRegistry = options.subsystemRegistry ?? createDefaultSubsystemRegistry();
+
   const tool = new SystemConfigTool({
-    registry: createDefaultSubsystemRegistry(),
+    registry: subsystemRegistry,
     harness,
     lifecycleBus,
     approvalQueue: harness.getQueueService(),

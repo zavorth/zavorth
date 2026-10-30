@@ -1,0 +1,48 @@
+import type {
+  ContainerHandle,
+  ContainerSpec,
+  ExecRequest,
+  ExecResult,
+} from '../models/index.js';
+import type { IContainerEngine } from './IContainerEngine.js';
+
+export interface EngineStatus {
+  readonly name: string;
+  readonly available: boolean;
+  readonly capabilities: {
+    readonly exec: boolean;
+    readonly attach: boolean;
+    readonly snapshot: boolean;
+    readonly desktop: boolean;
+    readonly rootless: boolean;
+  };
+}
+
+export interface EnginePreferences {
+  readonly preferDesktop?: boolean;
+  readonly preferRootless?: boolean;
+  readonly preferNoDaemon?: boolean;
+  readonly exclude?: readonly string[]; // engine names to never consider
+}
+
+export interface ManagerHealth {
+  readonly healthy: boolean;
+  readonly engines: readonly EngineStatus[];
+  readonly activeContainers: number;
+  readonly message?: string;
+}
+
+/**
+ * IContainerRuntimeManager — the CRM orchestration API. One interface for
+ * every consumer (sparks, browser, terminal, MCP, desktop). The manager
+ * picks the best engine, applies fallback chains, and monitors health.
+ */
+export interface IContainerRuntimeManager {
+  create(spec: ContainerSpec, preferences?: EnginePreferences): Promise<ContainerHandle>;
+  exec(handle: ContainerHandle, request: ExecRequest): Promise<ExecResult>;
+  remove(handle: ContainerHandle): Promise<void>;
+  listEngines(): Promise<readonly EngineStatus[]>;
+  listContainers(): Promise<readonly ContainerHandle[]>;
+  health(): Promise<ManagerHealth>;
+  shutdown(): Promise<void>;
+}

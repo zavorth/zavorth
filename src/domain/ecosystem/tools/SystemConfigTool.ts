@@ -122,9 +122,9 @@ export class SystemConfigTool extends BaseTool {
       },
       subsystemId: {
         type: 'string',
-        enum: ['extensions', 'governance', 'trust', 'providers', 'channels', 'task_routes', 'llm-routes'],
+        enum: ['extensions', 'governance', 'trust', 'providers', 'channels', 'task_routes', 'llm-routes', 'container-engine'],
         description:
-          'Target subsystem ID: "extensions" (runtime mods/rules/tools), "governance" (safety/approval posture), "trust" (grants/reputation), "providers" (AI models/providers), "channels" (messaging adapters), "task_routes" (model routing). Use action=list to discover all registered subsystems.',
+          'Target subsystem ID: "extensions" (runtime mods/rules/tools), "governance" (safety/approval posture), "trust" (grants/reputation), "providers" (AI models/providers), "channels" (messaging adapters), "task_routes" (model routing), "container-engine" (CRM container engines: list/get/set active engine). Use action=list to discover all registered subsystems.',
       },
       change: {
         type: 'object',

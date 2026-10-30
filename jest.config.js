@@ -4,7 +4,7 @@ module.exports = {
   workerIdleMemoryLimit: '512MB',
   // Integration-heavy suites with filesystem and child-process IO starve under the 5s default when 90+ suites run in parallel.
   testTimeout: 20000,
-  roots: ['<rootDir>/tests', '<rootDir>/devtools/tests'],
+  roots: ['<rootDir>/tests', '<rootDir>/devtools/tests', '<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
   testPathIgnorePatterns: [
     '/node_modules/',
@@ -58,30 +58,23 @@ module.exports = {
     '^.*src/services/vault/SiteSignInService(\\.js)?$': '<rootDir>/src/domain/security/vault/SiteSignInService',
     // Control Trust Loop pure model drained into the surface domain application layer.
     '^.*src/services/control/ControlTrustLoopModel(\\.js)?$': '<rootDir>/src/domain/surface/application/services/control/ControlTrustLoopModel',
-    // Telegram moved to the canonical channel plugin package; keep legacy test/src import paths working.
+    // Telegram moved to the canonical channel plugin package; keep legacy test import paths working.
     '^.*src/telegram/(.*)\\.js$': '<rootDir>/src/domain/channels/infrastructure/plugins/telegram/$1',
     '^.*src/telegram/(.*)$': '<rootDir>/src/domain/channels/infrastructure/plugins/telegram/$1',
     // Channel adapters live in their canonical plugin packages.
     '^.*src/channels/adapters/SlackChannelAdapter(\\.js)?$':
       '<rootDir>/src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter',
-    '^.*src/channels/adapters/WhatsAppChannelAdapter(\\.js)?$':
-      '<rootDir>/src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppChannelAdapter',
-    '^.*src/channels/adapters/SignalChannelAdapter(\\.js)?$':
-      '<rootDir>/src/domain/channels/infrastructure/plugins/signal/SignalChannelAdapter',
-    '^.*src/channels/adapters/IMessageMacBridgeAdapter(\\.js)?$':
-      '<rootDir>/src/domain/channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter',
-    '^.*src/channels/adapters/TeamsChannelAdapter(\\.js)?$':
-      '<rootDir>/src/domain/channels/infrastructure/plugins/teams/TeamsChannelAdapter',
-    '^.*src/channels/adapters/EmailChannelAdapter(\\.js)?$':
-      '<rootDir>/src/domain/channels/infrastructure/plugins/email/EmailChannelAdapter',
+    '^.*src/channels/adapters/WhatsAppChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppChannelAdapter',
+    '^.*src/channels/adapters/SignalChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/signal/SignalChannelAdapter',
+    '^.*src/channels/adapters/IMessageMacBridgeAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter',
+    '^.*src/channels/adapters/TeamsChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/teams/TeamsChannelAdapter',
+    '^.*src/channels/adapters/EmailChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/email/EmailChannelAdapter',
     '^.*src/zavorth-control/app/\\(dashboard\\)/dashboard/dashboard/.*\\.js$':
       '<rootDir>/tests/zavorth-control/dashboard/commandCenterLegacyFacade.ts',
-    '^.*src/zavorth-control/app/\\(dashboard\\)/dashboard/dashboardPageClient\\.utils$':
-      '<rootDir>/src/zavorth-control/app/(dashboard)/control/controlPageClient.utils.ts',
+    '^.*src/zavorth-control/app/\\(dashboard\\)/dashboard/dashboardPageClient\\.utils$': '<rootDir>/src/zavorth-control/app/(dashboard)/control/controlPageClient.utils.ts',
     '^.*src/zavorth-control/app/\\(zavorthControl\\)/control/zavorth-control/.*\\.js$':
       '<rootDir>/src/ai-gateway/app/(zavorthControl)/control/zavorth-control/',
-    '^.*src/zavorth-control/app/\\(zavorthControl\\)/control/.*\\.js$':
-      '<rootDir>/src/ai-gateway/app/(zavorthControl)/control/',
+    '^.*src/zavorth-control/app/\\(zavorthControl\\)/control/.*\\.js$': '<rootDir>/src/ai-gateway/app/(zavorthControl)/control/',
     '^.*src/zavorth-control/(.*)\\.js$': '<rootDir>/src/ai-gateway/$1',
     // Prefer desktop-local deps when present; fall back to monorepo root for CI.
     '^react$': '<rootDir>/node_modules/react',
@@ -93,7 +86,21 @@ module.exports = {
     '^.*/apps/zavorth-desktop/node_modules/react-dom$': '<rootDir>/node_modules/react-dom',
     '^.*/apps/zavorth-desktop/node_modules/react-dom/client$': '<rootDir>/node_modules/react-dom/client',
     '^.*/apps/zavorth-desktop/node_modules/electron$': '<rootDir>/node_modules/electron',
-    '^(\\.{1,2}/.*)\\.js$': '$1', // Mapeamento para imports com extensao .js no TypeScript
+    // E2E integrated test deep imports from tests/e2e/ (must come BEFORE the generic .js mapper below)
+    '^\\.\\./\\.\\./\\.\\./src/domain/channels/infrastructure/channel-core/CentralChannelIngressPipeline\\.js$': '<rootDir>/src/domain/channels/infrastructure/channel-core/CentralChannelIngressPipeline.ts',
+    '^\\.\\./\\.\\./\\.\\./src/domain/ecosystem/sparks/application/services/SparkRegistryService\\.js$': '<rootDir>/src/domain/ecosystem/sparks/application/services/SparkRegistryService.ts',
+    '^\\.\\./\\.\\./\\.\\./src/domain/ecosystem/sparks/application/services/SparkExecutor\\.js$': '<rootDir>/src/domain/ecosystem/sparks/application/services/SparkExecutor.ts',
+    '^\\.\\./\\.\\./\\.\\./src/bootstrap/sparkComposition\\.js$': '<rootDir>/src/bootstrap/sparkComposition.ts',
+    '^\\.\\./\\.\\./\\.\\./src/bootstrap/ServiceRegistry\\.js$': '<rootDir>/src/bootstrap/ServiceRegistry.ts',
+    '^\\.\\./\\.\\./\\.\\./src/domain/container-runtime/application/ContainerRuntimeManager\\.js$': '<rootDir>/src/domain/container-runtime/application/ContainerRuntimeManager.ts',
+    // Deep relative imports from infrastructure engines up to src/
+    '^\\.\\./\\.\\./\\.\\./\\.\\./\\.\\./logger\\.js$': '<rootDir>/src/logger.ts',
+    '^\\.\\./\\.\\./\\.\\./\\.\\./\\.\\./shared/config/index\\.js$': '<rootDir>/src/shared/config/index.ts',
+    '^\\.\\./\\.\\./\\.\\./\\.\\./\\.\\./shared/runtime/core/CommandSpawn\\.js$': '<rootDir>/src/shared/runtime/core/CommandSpawn.ts',
+    '^\\.\\./\\.\\./\\.\\./\\.\\./\\.\\./contracts/public/errors\\.js$': '<rootDir>/src/contracts/public/errors.ts',
+    '^\\.\\./\\.\\./\\.\\./\\.\\./domain/governance/infrastructure/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
+    '^\\.\\./\\.\\./\\.\\./\\.\\./governance/infrastructure/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
+    '^(\\..*/.*?)\\.js$': '$1', // Mapeamento para imports relativos com extensao .js no TypeScript
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
   },

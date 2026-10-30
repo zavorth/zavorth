@@ -10,6 +10,7 @@ import {
   resolveBootstrapFoundationFromContainer,
 } from './bootstrapFoundationComposition.js';
 import { attachCompanionToScheduler, registerCompanionServices } from './companionComposition.js';
+import { registerSparkServices, registerCrmServices, registerContainerEngineSubsystemInRegistry } from './sparkComposition.js';
 import { composeSurfaceRuntime, registerShutdownHandlers, startChannelGateways, startZavorthControlSurface, startRuntimeWatchers } from './bootstrapSurface.js';
 import { createBootstrapSupervisor, printBootstrapBanner, runInitialRuntimeMaintenance } from './bootstrapSupervisor.js';
 
@@ -44,6 +45,13 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
   // The always-on companion registers its services right after the
   // foundation: vigilance, board, coordinator, brief (all lazy tokens).
   registerCompanionServices();
+  // Spark registry for @thea/@spark mentions and spark management
+  registerSparkServices();
+  // Container Runtime Manager (7 engines: Docker, Podman, Firecracker, LocalJail, Wasm, Desktop, RemoteSSH)
+  registerCrmServices();
+  // Register container-engine subsystem so meta-tools (system_config, selfmod,
+  // knowledge) can read and steer the CRM engine through natural language.
+  registerContainerEngineSubsystemInRegistry();
 
   composeOperatorSurface({
     logRepo: foundation.logRepo,

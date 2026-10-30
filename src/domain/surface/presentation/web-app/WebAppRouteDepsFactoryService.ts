@@ -14,6 +14,7 @@ import type { GatewayControlSocketDeps } from '../../../gateway/application/Zavo
 import type { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
 import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+import { DesktopScreenService } from '../../../ecosystem/tool-runtime/tools/browser/DesktopScreenService.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WebRealtimeService, WebRealtimeEvent } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { WebAppConversationService } from '../../application/WebAppConversationService.js';
@@ -140,6 +141,7 @@ type WebAppRouteDepsFactoryOptions = {
   engineeringCore: RuntimeRouteDepsLike["engineeringCore"];
   systemOverlordControl: RuntimeRouteDepsLike["systemOverlordControl"];
   screenService: BrowserScreenService;
+  desktopScreenService?: DesktopScreenService;
   workspaceRoot: string;
   runtimeContext: WebAppRuntimeContextBridge;
   publicApi: CanonicalPublicApiService;

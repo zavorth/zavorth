@@ -213,6 +213,74 @@ export class ChatFirstMetaToolsBridgeService {
       };
     }
 
+    // 3. Container Engine intents (read/set active CRM engine)
+    const isEngineRead = (
+      text.includes('qual engine') ||
+      text.includes('qual container engine') ||
+      text.includes('engine ativa') ||
+      text.includes('engine activa') ||
+      text.includes('mostre as engines') ||
+      text.includes('liste as engines') ||
+      text.includes('engine disponível') ||
+      text.includes('engine disponiveis') ||
+      text.includes('container engine')
+    );
+
+    const isEngineMutate = (
+      text.includes('troque para') ||
+      text.includes('trocar para') ||
+      text.includes('mude a engine') ||
+      text.includes('mudar a engine') ||
+      text.includes('defina a engine') ||
+      text.includes('use docker') ||
+      text.includes('use podman') ||
+      text.includes('use local-jail') ||
+      text.includes('use firecracker') ||
+      text.includes('use wasm') ||
+      text.includes('set engine') ||
+      text.includes('engine para')
+    );
+
+    if (isEngineRead) {
+      return {
+        category: 'config',
+        actionType: 'read',
+        toolName: 'system_config',
+        confidence: 0.9,
+        summary: 'Inspecting container engines available in the CRM.',
+        parameters: {
+          action: 'list',
+          subsystemId: 'container-engine',
+        },
+      };
+    }
+
+    if (isEngineMutate) {
+      // Extract engine name from common phrasings
+      const engineMatch = rawText.match(/(?:troque para|trocar para|mude a engine|mudar a engine|defina a engine|use|set engine|engine para)\s+(\S+)/i);
+      const engineName = engineMatch ? engineMatch[1] : undefined;
+
+      return {
+        category: 'config',
+        actionType: 'mutate',
+        toolName: 'system_config',
+        confidence: 0.92,
+        summary: 'Proposing or applying container engine change.',
+        parameters: {
+          action: 'configure',
+          subsystemId: 'container-engine',
+          change: {
+            action: 'set',
+            engineName: engineName || '',
+          },
+          rationale: rawText,
+          expectedOutcome: engineName
+            ? `Active container engine changed to "${engineName}".`
+            : 'Active container engine changed.',
+        },
+      };
+    }
+
     // 3. Self-Modification intents (evaluate read before mutate to avoid eager prefix matches)
     const isSelfmodRead = (
       text.includes('inspect preview') ||

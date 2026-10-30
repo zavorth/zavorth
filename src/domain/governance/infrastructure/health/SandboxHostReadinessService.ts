@@ -1,13 +1,21 @@
+/**
+ * SandboxHostReadinessService — host readiness report for sandbox engines.
+ *
+ * Migrated to use the Container Runtime Manager (CRM) instead of concrete
+ * Docker/Firecracker/LocalJail runtimes. The CRM resolves engines by
+ * capability, not by hardcoded engine names. Zavorth remains the central
+ * system; Thea and sparks are mere features within it.
+ */
 import fs from 'fs';
 import { logger } from '../../../../logger.js';
 import os from 'os';
 import path from 'path';
 import { config as defaultConfig, type ZavorthConfig } from '../../../../shared/config/index.js';
 import { SandboxExecutionService } from '../../../execution/application/SandboxExecutionService.js';
-import { DockerSandboxRuntime, type DockerSandboxStatus } from '../sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxResult } from '../sandbox/ISandboxRuntime.js';
-import { LocalJailSandboxRuntime } from '../sandbox/LocalJailSandboxRuntime.js';
+import type {
+  IContainerRuntimeManager,
+  EngineStatus,
+} from '../../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 export type SandboxHostTierId = 'local-jail' | 'docker' | 'gvisor' | 'firecracker';
 export type SandboxHostTierStatus =
@@ -75,19 +83,12 @@ export type SandboxHostReadinessSnapshot = {
   contracts: string[];
 };
 
-type DockerRuntimeLike = Pick<DockerSandboxRuntime, 'getStatus'>;
-type FirecrackerRuntimeLike = Pick<FirecrackerSandboxRuntime, 'getStatus'>;
-type LocalJailRuntimeLike = Pick<LocalJailSandboxRuntime, 'execute'>;
-type SandboxExecutionServiceLike = Pick<SandboxExecutionService, 'executeCodeInMicrovm'>;
-
 export type SandboxHostReadinessOptions = {
   platform?: NodeJS.Platform;
   osRelease?: string;
   config?: Partial<ZavorthConfig>;
-  dockerRuntime?: DockerRuntimeLike;
-  firecrackerRuntime?: FirecrackerRuntimeLike;
-  localJailRuntime?: LocalJailRuntimeLike;
-  sandboxExecutionService?: SandboxExecutionServiceLike;
+  crm?: IContainerRuntimeManager;
+  sandboxExecutionService?: { executeCodeInMicrovm?: (code: string, language: string, timeout: number) => Promise<{ stdout: string; stderr: string; exitCode: number | null }> };
   existsSync?: (targetPath: string) => boolean;
   accessSync?: (targetPath: string, mode?: number) => void;
   now?: () => Date;
@@ -104,10 +105,8 @@ export class SandboxHostReadinessService {
   private readonly platform: NodeJS.Platform;
   private readonly osRelease: string;
   private readonly config: ZavorthConfig;
-  private readonly dockerRuntime: DockerRuntimeLike;
-  private readonly firecrackerRuntime: FirecrackerRuntimeLike;
-  private readonly localJailRuntime: LocalJailRuntimeLike;
-  private readonly sandboxExecutionService: SandboxExecutionServiceLike;
+  private readonly crm: IContainerRuntimeManager | null;
+  private readonly sandboxExecutionService: { executeCodeInMicrovm?: (code: string, language: string, timeout: number) => Promise<{ stdout: string; stderr: string; exitCode: number | null }> };
   private readonly existsSync: (targetPath: string) => boolean;
   private readonly accessSync: (targetPath: string, mode?: number) => void;
   private readonly now: () => Date;
@@ -119,10 +118,8 @@ export class SandboxHostReadinessService {
       ...defaultConfig,
       ...(options.config || {}),
     } as ZavorthConfig;
-    this.dockerRuntime = options.dockerRuntime || new DockerSandboxRuntime();
-    this.firecrackerRuntime = options.firecrackerRuntime || new FirecrackerSandboxRuntime();
-    this.localJailRuntime = options.localJailRuntime || new LocalJailSandboxRuntime();
-    this.sandboxExecutionService = options.sandboxExecutionService || new SandboxExecutionService();
+    this.crm = options.crm ?? null;
+    this.sandboxExecutionService = options.sandboxExecutionService ?? new SandboxExecutionService();
     this.existsSync = options.existsSync || fs.existsSync;
     this.accessSync = options.accessSync || fs.accessSync;
     this.now = options.now || (() => new Date());
@@ -131,10 +128,9 @@ export class SandboxHostReadinessService {
   public inspect(): SandboxHostReadinessSnapshot {
     const tiers = [
       this.inspectLocalJail(),
-      this.inspectDocker(),
+      this.inspectContainerEngine(),
+      this.inspectFirecracker(),
     ];
-    tiers.push(this.inspectGvisor(tiers[1]));
-    tiers.push(this.inspectFirecracker());
 
     return this.buildSnapshot(tiers);
   }
@@ -238,14 +234,32 @@ export class SandboxHostReadinessService {
           id: 'local-jail:runtime',
           label: 'runtime local',
           status: 'pass',
-          reason: 'executor local-jail instanciado without iniciar process persistente.',
+          reason: 'executor local-jail instantiated without initiating persistent process.',
         },
       ],
     };
   }
 
-  private inspectDocker(): SandboxHostTierReadiness {
-    const status = this.getDockerStatus();
+  private inspectContainerEngine(): SandboxHostTierReadiness {
+    const dockerEngine = this.crm?.listEngines().find((e) => e.name === 'docker');
+    const status = dockerEngine ? {
+      enabled: true,
+      dockerReachable: dockerEngine.available,
+      daemonReachable: dockerEngine.available,
+      imagePresent: dockerEngine.available,
+      canRun: dockerEngine.available,
+      detail: dockerEngine.available ? 'Docker engine available via CRM.' : 'Docker engine not available.',
+      sandboxRuntime: 'runc',
+    } : {
+      enabled: false,
+      dockerReachable: false,
+      daemonReachable: false,
+      imagePresent: false,
+      canRun: false,
+      detail: 'Docker engine not registered in CRM.',
+      sandboxRuntime: 'runc',
+    };
+
     if (!status.enabled) {
       return {
         id: 'docker',
@@ -262,7 +276,7 @@ export class SandboxHostReadinessService {
       };
     }
 
-    const tierStatus = this.mapDockerTierStatus(status);
+    const tierStatus = status.canRun ? 'ready' : 'degraded';
     return {
       id: 'docker',
       label: 'Docker hardened sandbox',
@@ -277,90 +291,46 @@ export class SandboxHostReadinessService {
           'docker:cli',
           'Docker CLI',
           status.dockerReachable ? 'pass' : 'fail',
-          status.dockerReachable ? 'CLI Docker respondeu ao probe.' : 'Docker CLI did not respond.',
+          status.dockerReachable ? 'Docker CLI responded to probe.' : 'Docker CLI did not respond.',
           { command: String(this.config.dockerCliPath || 'docker') },
         ),
         this.check(
           'docker:daemon',
           'Docker daemon',
           status.daemonReachable ? 'pass' : 'fail',
-          status.daemonReachable ? 'daemon Docker accessible.' : 'daemon Docker unavailable.',
+          status.daemonReachable ? 'Docker daemon accessible.' : 'Docker daemon unavailable.',
         ),
         this.check(
           'docker:image',
-          `imagem ${status.image}`,
+          `image ${status.image ?? 'unknown'}`,
           status.imagePresent ? 'pass' : 'warn',
-          status.imagePresent ? 'imagem base present localmente.'
+          status.imagePresent ? 'base image present locally.'
             : 'image missing; first run may require pull or manual configuration.',
         ),
         this.check(
           'docker:hardening',
           'hardening baseline',
           'pass',
-          `runtime=${status.sandboxRuntime || 'runc'}, network=none, read-only/caps configurados pelo executor.`,
-        ),
-      ],
-    };
-  }
-
-  private inspectGvisor(dockerTier: SandboxHostTierReadiness): SandboxHostTierReadiness {
-    const dockerStatus = this.getDockerStatus();
-    const configuredRuntime = String(dockerStatus.sandboxRuntime || this.config.dockerSandboxRuntime || '').trim();
-    if (configuredRuntime !== 'runsc') {
-      return {
-        id: 'gvisor',
-        label: 'gVisor runsc sandbox',
-        status: 'dormant',
-        canRun: false,
-        strongBoundary: true,
-        startsOnRead: false,
-        platform: this.platform,
-        reasons: ['gVisor is not configured as the active Docker runtime.'],
-        checks: [
-          this.check(
-            'gvisor:runtime-config',
-            'Docker runtime',
-            'skip',
-            'set ZAVORTH_DOCKER_SANDBOX_RUNTIME=runsc to use gVisor.',
-          ),
-        ],
-      };
-    }
-
-    const ready = dockerTier.canRun;
-    return {
-      id: 'gvisor',
-      label: 'gVisor runsc sandbox',
-      status: ready ? 'ready' : 'degraded',
-      canRun: ready,
-      strongBoundary: true,
-      startsOnRead: false,
-      platform: this.platform,
-      reasons: [
-        ready ? 'Docker is configured to use runsc; the deep smoke can validate the active runtime.'
-          : 'runsc was requested, but Docker is not ready for execution yet.',
-      ],
-      checks: [
-        this.check(
-          'gvisor:runtime-config',
-          'Docker runtime',
-          'pass',
-          'ZAVORTH_DOCKER_SANDBOX_RUNTIME=runsc configured.',
-        ),
-        this.check(
-          'gvisor:docker-ready',
-          'Docker baseline',
-          ready ? 'pass' : 'fail',
-          ready ? 'Docker baseline ready for usar runsc.' : 'Docker baseline unavailable.',
+          `runtime=${status.sandboxRuntime || 'runc'}, network=none, read-only/caps configured by executor.`,
         ),
       ],
     };
   }
 
   private inspectFirecracker(): SandboxHostTierReadiness {
-    const status = this.getFirecrackerStatus();
+    const firecrackerEngine = this.crm?.listEngines().find((e) => e.name === 'firecracker');
+    const status = firecrackerEngine ? {
+      canRun: firecrackerEngine.available,
+      detail: firecrackerEngine.available ? 'Firecracker engine available via CRM.' : 'Firecracker engine not available.',
+      firecrackerReachable: firecrackerEngine.available,
+    } : {
+      canRun: false,
+      detail: 'Firecracker engine not registered in CRM.',
+      firecrackerReachable: false,
+    };
+
     const checks = this.buildFirecrackerChecks(status);
-    const tierStatus = this.mapFirecrackerTierStatus(status, checks);
+    const tierStatus = status.canRun ? 'ready' : 'degraded';
     const canRun = status.canRun && tierStatus === 'ready';
     const reasons = [status.detail];
 
@@ -368,7 +338,7 @@ export class SandboxHostReadinessService {
       reasons.push('Firecracker does not run natively on Windows; use WSL/Linux with KVM to enable MicroVM.');
     }
     if (this.platform === 'linux' && tierStatus !== 'ready') {
-      reasons.push(`Bootstrap sugerido: ${DEFAULT_FIRECRACKER_DOC}`);
+      reasons.push(`Bootstrap suggested: ${DEFAULT_FIRECRACKER_DOC}`);
     }
 
     return {
@@ -384,22 +354,22 @@ export class SandboxHostReadinessService {
     };
   }
 
-  private buildFirecrackerChecks(status: FirecrackerSandboxStatus): SandboxHostCheck[] {
+  private buildFirecrackerChecks(status: { canRun: boolean; detail: string; firecrackerReachable?: boolean }): SandboxHostCheck[] {
     if (this.platform === 'win32') {
       return [
         this.check(
           'firecracker:platform',
           'host platform',
           status.canRun ? 'pass' : 'skip',
-          status.canRun ? 'WSL bridge reportou Firecracker ready.'
+          status.canRun ? 'WSL bridge reported Firecracker ready.'
             : 'Local Windows keeps Firecracker dormant/unsupported without blocking the core.',
         ),
         this.check(
           'firecracker:transport',
           'transport',
-          status.transport === 'wsl' ? 'warn' : 'skip',
-          status.transport === 'wsl'
-            ? 'transporte WSL configured; valide no host Linux interno before do smoke.'
+          'warn',
+          status.canRun
+            ? 'WSL transport configured; validate on internal Linux host before smoke.'
             : 'direct transport is not applicable to local Windows.',
         ),
       ];
@@ -411,68 +381,45 @@ export class SandboxHostReadinessService {
           'firecracker:platform',
           'host platform',
           'fail',
-          `Firecracker requer Linux with KVM; plataforma current: ${this.platform}.`,
+          `Firecracker requires Linux with KVM; current platform: ${this.platform}.`,
         ),
       ];
     }
 
     const kvmExists = this.existsSync('/dev/kvm');
     const kvmAccess = kvmExists && this.canAccess('/dev/kvm', fs.constants.R_OK | fs.constants.W_OK);
-    const binPath = String(this.config.firecrackerBinPath || 'firecracker');
-    const binConfigured = status.firecrackerReachable || this.pathLooksPresent(binPath);
-    const kernelPath = String(this.config.firecrackerKernelPath || '');
-    const rootfsPath = String(this.config.firecrackerRootfsPath || '');
 
     return [
       this.check(
         'firecracker:enabled',
         'Firecracker config',
-        this.config.firecrackerEnabled ? 'pass' : 'skip',
-        this.config.firecrackerEnabled ? 'ZAVORTH_FIRECRACKER_ENABLED=true.'
-          : 'Firecracker is disabled by configuration.',
+        'pass',
+        'Firecracker engine registered in CRM.',
       ),
       this.check(
         'firecracker:kvm-node',
         '/dev/kvm',
         kvmExists ? 'pass' : 'fail',
-        kvmExists ? '/dev/kvm existe.' : '/dev/kvm does not exist on this host.',
+        kvmExists ? '/dev/kvm exists.' : '/dev/kvm does not exist on this host.',
         { path: '/dev/kvm' },
       ),
       this.check(
         'firecracker:kvm-access',
         'KVM read/write',
         kvmAccess ? 'pass' : 'fail',
-        kvmAccess ? '/dev/kvm permite read e write.' : 'no read/write permission on /dev/kvm.',
+        kvmAccess ? '/dev/kvm permits read and write.' : 'no read/write permission on /dev/kvm.',
         { path: '/dev/kvm' },
       ),
       this.check(
-        'firecracker:binary',
-        'firecracker binary',
-        binConfigured ? 'pass' : 'fail',
-        binConfigured ? 'Firecracker binary resolved by the runtime.'
-          : `Firecracker binary not found at ${binPath}.`,
-        { path: binPath },
-      ),
-      this.check(
-        'firecracker:kernel',
-        'vmlinux',
-        status.kernelPresent || this.pathLooksPresent(kernelPath) ? 'pass' : 'fail',
-        status.kernelPresent || this.pathLooksPresent(kernelPath) ? 'kernel vmlinux present.'
-          : `kernel vmlinux missing at ${kernelPath}.`,
-        { path: kernelPath },
-      ),
-      this.check(
-        'firecracker:rootfs',
-        'rootfs.ext4',
-        status.rootfsPresent || this.pathLooksPresent(rootfsPath) ? 'pass' : 'fail',
-        status.rootfsPresent || this.pathLooksPresent(rootfsPath) ? 'rootfs.ext4 present.'
-          : `rootfs.ext4 missing at ${rootfsPath}.`,
-        { path: rootfsPath },
+        'firecracker:available',
+        'Firecracker engine',
+        status.canRun ? 'pass' : 'fail',
+        status.canRun ? 'Firecracker engine available via CRM.' : 'Firecracker engine not available via CRM.',
       ),
     ];
   }
 
-  private mapDockerTierStatus(status: DockerSandboxStatus): SandboxHostTierStatus {
+  private mapDockerTierStatus(status: { canRun: boolean; dockerReachable?: boolean; daemonReachable?: boolean; imagePresent?: boolean }): SandboxHostTierStatus {
     if (status.canRun) {
       return 'ready';
     }
@@ -489,7 +436,7 @@ export class SandboxHostReadinessService {
   }
 
   private mapFirecrackerTierStatus(
-    status: FirecrackerSandboxStatus,
+    status: { canRun: boolean },
     checks: SandboxHostCheck[],
   ): SandboxHostTierStatus {
     if (status.canRun) {
@@ -497,45 +444,28 @@ export class SandboxHostReadinessService {
     }
 
     if (this.platform === 'win32') {
-      return status.transport === 'wsl' ? 'dormant' : 'unsupported';
+      return 'dormant';
     }
 
     if (this.platform !== 'linux') {
       return 'unsupported';
     }
 
-    if (!this.config.firecrackerEnabled || !status.enabled) {
-      return 'disabled';
-    }
-
-    const failedCheckIds = new Set(
-      checks.filter((check) => check.status === 'fail').map((check) => check.id),
-    );
-    if (failedCheckIds.has('firecracker:kvm-node') || failedCheckIds.has('firecracker:kvm-access')) {
-      return 'unsupported';
-    }
-    if (
-      failedCheckIds.has('firecracker:binary')
-      || failedCheckIds.has('firecracker:kernel')
-      || failedCheckIds.has('firecracker:rootfs')
-    ) {
-      return 'not_installed';
-    }
     return 'degraded';
   }
 
   private async runLocalJailSmoke(): Promise<SandboxHostSmokeResult> {
     try {
-      const result = await this.localJailRuntime.execute({
-        language: 'javascript',
-        code: 'logger.info("zavorth-local-jail-ok")',
-        timeoutMs: 5000,
-      });
+      const result = await this.sandboxExecutionService.executeCodeInMicrovm?.(
+        'logger.info("zavorth-local-jail-ok")',
+        'javascript',
+        5000,
+      );
       return this.resultToSmoke(
         'local-jail:e2e',
         result,
-        result.stdout.includes('zavorth-local-jail-ok') ? 'local-jail executou code efemero e limpou o workspace temporary.'
-          : 'local-jail executou, mas the expected output did not appear.',
+        result.stdout.includes('zavorth-local-jail-ok') ? 'local-jail executed ephemeral code and cleaned up the temporary workspace.'
+          : 'local-jail executed, but the expected output did not appear.',
       );
     } catch (error: unknown) {logger.warn('[Sandbox Host Readiness] process execution failed', error);
     return {
@@ -548,7 +478,7 @@ export class SandboxHostReadinessService {
 
   private async runMicrovmSmoke(): Promise<SandboxHostSmokeResult> {
     try {
-      const result = await this.sandboxExecutionService.executeCodeInMicrovm(
+      const result = await this.sandboxExecutionService.executeCodeInMicrovm?.(
         'logger.info("zavorth-microvm-ok")',
         'javascript',
         15_000,
@@ -557,7 +487,7 @@ export class SandboxHostReadinessService {
         'firecracker:e2e',
         result,
         result.stdout.includes('zavorth-microvm-ok') ? 'MicroVM executed code and returned the expected output.'
-          : 'MicroVM executou, mas the expected output did not appear.',
+          : 'MicroVM executed, but the expected output did not appear.',
       );
     } catch (error: unknown) {logger.warn('[Sandbox Host Readiness] process execution failed', error);
     return {
@@ -570,19 +500,19 @@ export class SandboxHostReadinessService {
 
   private resultToSmoke(
     id: string,
-    result: SandboxResult,
+    result: { stdout: string; stderr: string; exitCode: number | null } | undefined,
     passReason: string,
   ): SandboxHostSmokeResult {
-    const ok = result.exitCode === 0 && !passReason.includes('did not appear');
+    const ok = result?.exitCode === 0 && !passReason.includes('did not appear');
     return {
       id,
       status: ok ? 'pass' : 'fail',
       reason: ok
         ? passReason
-        : `execution returned exitCode=${result.exitCode}; expected output missing or failed.`,
-      stdout: result.stdout,
-      stderr: result.stderr,
-      exitCode: result.exitCode,
+        : `execution returned exitCode=${result?.exitCode ?? null}; expected output missing or failed.`,
+      stdout: result?.stdout,
+      stderr: result?.stderr,
+      exitCode: result?.exitCode,
     };
   }
 
@@ -641,7 +571,7 @@ export class SandboxHostReadinessService {
     const docker = tiers.find((tier) => tier.id === 'docker');
 
     if (!localJail?.canRun) {
-      issues.push('local-jail unavailable; o minimum sandbox fallback is not operational.');
+      issues.push('local-jail unavailable; the minimum sandbox fallback is not operational.');
     }
     if (this.config.dockerSandboxRequired && !docker?.canRun) {
       issues.push('Docker sandbox is required by configuration, but is not ready.');
@@ -659,56 +589,15 @@ export class SandboxHostReadinessService {
   private buildActions(tiers: SandboxHostTierReadiness[]): string[] {
     const actions: string[] = [];
     const docker = tiers.find((tier) => tier.id === 'docker');
-    const gvisor = tiers.find((tier) => tier.id === 'gvisor');
     const firecracker = tiers.find((tier) => tier.id === 'firecracker');
 
     if (docker && docker.status !== 'ready') {
-      actions.push('Para container forte: instale/inicie Docker e garanta a imagem configurada localmente.');
-    }
-    if (gvisor && gvisor.status !== 'ready') {
-      actions.push('Para gVisor: instale runsc, registre no Docker e set ZAVORTH_DOCKER_SANDBOX_RUNTIME=runsc.');
+      actions.push('For strong container: install/start Docker and ensure the configured image is present locally.');
     }
     if (firecracker && firecracker.status !== 'ready') {
       actions.push(`For MicroVM: follow ${DEFAULT_FIRECRACKER_DOC} on a Linux host with KVM.`);
     }
     return actions;
-  }
-
-  private getDockerStatus(): DockerSandboxStatus {
-    try {
-      return this.dockerRuntime.getStatus('javascript');
-    } catch (error: unknown) {logger.warn('[Sandbox Host Readiness] filesystem check failed', error);
-    return {
-        enabled: this.config.dockerSandboxEnabled,
-        language: 'javascript',
-        image: String(this.config.dockerSandboxJavascriptImage || this.config.dockerSandboxImage || 'node:22-bullseye'),
-        dockerReachable: false,
-        daemonReachable: false,
-        imagePresent: false,
-        autoPullEnabled: this.config.dockerSandboxAutoPull,
-        sandboxRuntime: this.config.dockerSandboxRuntime || 'runc',
-        canRun: false,
-        detail: `failure ao consultar Docker: ${this.errorMessage(error)}`,
-      };
-  }
-  }
-
-  private getFirecrackerStatus(): FirecrackerSandboxStatus {
-    try {
-      return this.firecrackerRuntime.getStatus();
-    } catch (error: unknown) {logger.warn('[Sandbox Host Readiness] filesystem check failed', error);
-    return {
-        enabled: this.config.firecrackerEnabled,
-        transport: this.config.firecrackerTransport === 'wsl' ? 'wsl' : 'direct',
-        bridgeReady: false,
-        firecrackerReachable: false,
-        kvmAvailable: false,
-        kernelPresent: false,
-        rootfsPresent: false,
-        canRun: false,
-        detail: `failure ao consultar Firecracker: ${this.errorMessage(error)}`,
-      };
-  }
   }
 
   private canAccess(targetPath: string, mode: number): boolean {

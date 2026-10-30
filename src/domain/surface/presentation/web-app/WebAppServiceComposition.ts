@@ -26,6 +26,8 @@ import type { ZavorthControlAuthService } from '../../../security/application/Za
 import { ZavorthGatewayControlSocketService } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
 import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 import { BrowserScreenWebSocketService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.js';
+import { DesktopScreenService } from '../../../ecosystem/tool-runtime/tools/browser/DesktopScreenService.js';
+import { resolveContainerRuntimeManager } from '../../../../bootstrap/sparkComposition.js';
 import { ToolRegistry } from '../../../ecosystem/tools/ToolRegistry.js';
 import { ToolExecutor } from '../../../execution/infrastructure/executors/ToolExecutor.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
@@ -40,10 +42,10 @@ import { CapabilityLifecycleService } from '../../../ecosystem/application/Capab
 import { ChannelInstallScaffoldService } from '../../../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { ChannelProviderDoctorService } from '../../../../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 import { ChannelSetupAssistantService } from '../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
-import { CompanionControlService } from '../../../channels/application/CompanionControlService.js';
-import { CompanionWorkspaceOptimizerService } from '../../../channels/application/CompanionWorkspaceOptimizerService.js';
 import { ComputerUseWatchModePolicyFileService } from '../../../workspace/application/ComputerUseWatchModePolicyFileService.js';
 import { ComputerUseWatchModeService } from '../../../../application/services/ComputerUseWatchModeService.js';
+import { CompanionControlService } from '../../../channels/application/CompanionControlService.js';
+import { CompanionWorkspaceOptimizerService } from '../../../channels/application/CompanionWorkspaceOptimizerService.js';
 import { ComputerUseWatchModeStateFileService } from '../../../workspace/application/ComputerUseWatchModeStateFileService.js';
 import { DesktopResourcePlaneService } from '../../../platform-ecosystem/application/DesktopResourcePlaneService.js';
 import { EngineeringCoreService } from '../../../../application/services/EngineeringCoreService.js';
@@ -356,6 +358,7 @@ export type WebAppServiceComposition = {
   sessionV2Sockets: PtyWebSocketServer;
   gatewayControlSockets: ZavorthGatewayControlSocketService;
   screenService?: BrowserScreenService;
+  desktopScreenService?: DesktopScreenService;
   screenWsService?: BrowserScreenWebSocketService;
   surfaceRoutes: WebAppSurfaceRouteService;
   nodeRoutes: WebAppNodeRouteService;
@@ -550,12 +553,51 @@ export function createWebAppServiceComposition(
   const screenService = new BrowserScreenService();
   const screenWsService = new BrowserScreenWebSocketService(screenService);
 
+  // Desktop Screen service for Thea Spark (VNC-based via CRM DesktopEngine)
+  // Thea is a Spark with isolationMode='desktop' — desktop session starts when Thea is activated
+  const crm = resolveContainerRuntimeManager() ?? undefined;
+  const desktopScreenService = new DesktopScreenService({ agentId: 'thea', crm });
+
   // Wire ticket minting from screen.observe → screenWsService ticket store
   const originalMintTicket = screenService.mintTicket.bind(screenService);
   screenService.mintTicket = (viewerId: string, sessionId?: string) => {
       const ticket = originalMintTicket(viewerId, sessionId ?? 'default_tenant');
       screenWsService.registerTicket(ticket.ticket, ticket.viewerId, ticket.sessionId);
       return ticket;
+  };
+
+  // Wire desktop screen ticket minting
+  const originalDesktopMintTicket = desktopScreenService.mintTicket.bind(desktopScreenService);
+  desktopScreenService.mintTicket = (viewerId: string, sessionId?: string) => {
+      const ticket = originalDesktopMintTicket(viewerId, sessionId ?? 'thea');
+      // Register with the same WebSocket service (it handles multiple sessionIds)
+      screenWsService.registerTicket(ticket.ticket, ticket.viewerId, ticket.sessionId);
+      return ticket;
+  };
+
+  // Thea Spark activation lifecycle — start/stop desktop session
+  // Thea is a Spark with isolationMode='desktop' managed by SparkRegistryService
+  // Desktop session is created lazily when a viewer connects; enabling swarm
+  // just ensures the desktop engine is available. Disabling stops the session.
+  let theaSparkWired = false;
+  const wireTheaSparkLifecycle = (sparkRegistry: any) => {
+    if (theaSparkWired) return;
+    const originalUpdateSpark = sparkRegistry.updateSpark.bind(sparkRegistry);
+    sparkRegistry.updateSpark = (id: string, input: any) => {
+      const result = originalUpdateSpark(id, input);
+      if (id === 'thea' && input.swarmEnabled !== undefined) {
+        if (input.swarmEnabled === true) {
+          // Ensure desktop engine is available (session starts lazily on viewer connect)
+          void desktopScreenService['ensureDesktopEngine']().catch(err =>
+            logger.warn('[WebApp] Desktop engine unavailable for Thea', { error: err }));
+        } else if (input.swarmEnabled === false) {
+          desktopScreenService.stopDesktopSession().catch(err =>
+            logger.warn('[WebApp] Failed to stop Thea desktop session', { error: err }));
+        }
+      }
+      return result;
+    };
+    theaSparkWired = true;
   };
 
   // Wire the engine's change signal to the gateway broadcast: every task
@@ -682,7 +724,6 @@ export function createWebAppServiceComposition(
     mutationPlane,
     trustDecision,
     desktopResources,
-    companions,
     taskResourcePlanner,
     modeEscalation,
     workspaceOptimizer,
@@ -694,6 +735,8 @@ export function createWebAppServiceComposition(
     engineeringCore,
     systemOverlordControl,
     screenService,
+    desktopScreenService,
+    companions,
     workspaceRoot: process.cwd(),
     runtimeContext: runtimeContextBridge,
     publicApi,
@@ -725,7 +768,6 @@ export function createWebAppServiceComposition(
     desktopResources,
     taskResourcePlanner,
     modeEscalation,
-    companions,
     workspaceOptimizer,
     sessionV2,
     computerUseAgent,
@@ -741,6 +783,7 @@ export function createWebAppServiceComposition(
     sessionV2Sockets,
     gatewayControlSockets,
     screenService,
+    desktopScreenService,
     screenWsService,
     surfaceRoutes,
     nodeRoutes,
@@ -760,5 +803,6 @@ export function createWebAppServiceComposition(
     sharedSurfaceFactory,
     runtimeContextBridge,
     routeDepsFactory,
+    companions,
   };
 }
