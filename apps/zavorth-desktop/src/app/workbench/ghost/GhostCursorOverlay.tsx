@@ -1,4 +1,5 @@
-import { Navigation } from 'lucide-react'
+import { Navigation } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import type { GhostStreamerState } from '@/domain/workbench/streamer/GhostStreamerState'
 
 interface GhostCursorOverlayProps {

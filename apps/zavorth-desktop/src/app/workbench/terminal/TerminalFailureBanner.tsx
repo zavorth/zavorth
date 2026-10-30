@@ -1,4 +1,5 @@
-import { AlertTriangle, FileCode2, Sparkles, X, Zap } from 'lucide-react'
+import { AlertTriangle, X, Zap, FileCode as FileCode2 } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useCallback } from 'react'
 import { useStore } from '@nanostores/react'
 
@@ -64,7 +65,7 @@ export function TerminalFailureBanner({
     >
       <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
         <div className="flex size-5 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30">
-          <AlertTriangle className="size-3" />
+          <AnimatedIcon name="AlertTriangle" animated className="size-3" />
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2 truncate text-xs">

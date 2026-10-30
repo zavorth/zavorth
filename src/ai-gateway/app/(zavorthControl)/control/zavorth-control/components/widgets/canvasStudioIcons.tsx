@@ -1,34 +1,31 @@
 'use client';
 
 /**
- * canvasStudioIcons — shared lucide-react wrappers for the ZavorthControl
+ * canvasStudioIcons — shared Tabler icons wrappers for the ZavorthControl
  * canvas studio chrome. Extracted verbatim from the panel (FASE 3); the
- * panel and every studio widget import their icons from here. The lucide
- * import is the panel's original superset so the wrappers stay
- * byte-identical; unused names tree-shake away.
+ * panel and every studio widget import their icons from here. The Tabler
+ * import is the panel's superset so the wrappers stay consistent; unused
+ * names tree-shake away.
  */
 import {
-  Sparkles,
   Code2,
-  Type,
   BookOpen,
   Eye,
   GitCompare,
   Network,
   Box,
-  ScrollText,
   Columns3,
   Palette,
   Search,
   Monitor,
   Tablet,
   Smartphone,
-  Sliders,
-  ShieldCheck,
+  SlidersHorizontal as Sliders,
+  ShieldLock as ShieldCheck,
   PanelRight,
   Zap,
   Check,
-  MessageSquare,
+  MessageCircle as MessageSquare,
   AlertTriangle,
   FileText,
   X,
@@ -39,12 +36,10 @@ import {
   LayoutGrid,
   ZoomIn,
   ZoomOut,
-  Maximize,
+  Maximize2 as Maximize,
   Columns2,
   Maximize2,
   Minimize2,
-  MousePointer,
-  MousePointer2,
   Frame,
   Hand,
   Sun,
@@ -52,7 +47,7 @@ import {
   Share2,
   ChevronDown,
   ArrowUp,
-  Layers,
+  Layers3 as Layers,
   Wifi,
   Battery,
   Download,
@@ -64,14 +59,67 @@ import {
   AlignRight,
   RotateCcw,
   Edit3,
-} from 'lucide-react';
+} from '@/shared/lib/icons';
+
+/**
+ * Ícones que não têm equivalente direto no Tabler — definidos inline como SVG.
+ */
+const SparklesIcon = ({ size = 15, className }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.75}
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M12 1l3 3.5M12 22l3 -3.5M3.5 6l3.5 1M20.5 6l-3.5 1M20.5 18l-3.5 -1M3.5 18l3.5 -1M18.5 12l1 3.5M5.5 12l-1 3.5" />
+  </svg>
+);
+
+const TypeIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.75}
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M4 6h4l1 5h-4zM18 6h-4l-1 5h4zM6 13h12v-1H6z" />
+  </svg>
+);
+
+const ScrollTextIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.75}
+    className={className}
+    aria-hidden="true"
+  >
+    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+    <path d="M7 8h3M7 12h4M7 16h3" />
+  </svg>
+);
 
 const StudioBrandIcon = ({ size = 15, className }: { size?: number; className?: string }) => (
-  <Sparkles size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+  <SparklesIcon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
 );
 
 const CodeIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
   <Code2 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
+
+const TypeIconWrapper = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <TypeIcon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
 );
 
 const EyeIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
@@ -91,7 +139,7 @@ const ArtifactsIcon = ({ size = 13, className }: { size?: number; className?: st
 );
 
 const LogsIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
-  <ScrollText size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+  <ScrollTextIcon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
 );
 
 const VariantsIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
@@ -203,7 +251,7 @@ const MinimizeIcon = ({ size = 12, className }: { size?: number; className?: str
 );
 
 const PointerCursorIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
-  <MousePointer size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+  <Frame size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
 );
 
 const HandPanIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
@@ -229,9 +277,11 @@ const SubmitArrowIcon = ({ size = 13, className }: { size?: number; className?: 
 const ChevronDownIcon = ({ size = 11, className }: { size?: number; className?: string }) => (
   <ChevronDown size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
 );
+
 export {
   StudioBrandIcon,
   CodeIcon,
+  TypeIconWrapper as TypeIcon,
   EyeIcon,
   DiffIcon,
   NodeMapIcon,

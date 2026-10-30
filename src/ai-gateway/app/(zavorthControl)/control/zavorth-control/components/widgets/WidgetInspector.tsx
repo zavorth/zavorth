@@ -13,7 +13,7 @@
  * - WidgetInspectorDrawer: the floating inspector drawer overlay.
  * - WidgetInspectorSheet: the inspector pane inside the docked studio sidebar.
  */
-import { AlignCenter, AlignLeft, AlignRight, Check, Copy } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Check, Copy } from '@/shared/lib/icons';
 import type { CanvasInspectedElement } from './canvasPanelTypes.js';
 import { CloseIcon, InspectorIcon, SlidersIcon } from './canvasStudioIcons.js';
 

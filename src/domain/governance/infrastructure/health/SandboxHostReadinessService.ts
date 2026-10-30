@@ -241,10 +241,11 @@ export class SandboxHostReadinessService {
   }
 
   private inspectContainerEngine(): SandboxHostTierReadiness {
-    const dockerEngine = this.crm?.listEngines().find((e) => e.name === 'docker');
+    const engines = this.crm?.listEnginesSync() ?? [];
+    const dockerEngine = engines.find((e) => e.name === 'docker');
     const status = dockerEngine ? {
       enabled: true,
-      dockerReachable: dockerEngine.available,
+      dockerReachable: dockerEngine.capabilities.exec,
       daemonReachable: dockerEngine.available,
       imagePresent: dockerEngine.available,
       canRun: dockerEngine.available,
@@ -302,7 +303,7 @@ export class SandboxHostReadinessService {
         ),
         this.check(
           'docker:image',
-          `image ${status.image ?? 'unknown'}`,
+          `image ${status.sandboxRuntime || 'unknown'}`,
           status.imagePresent ? 'pass' : 'warn',
           status.imagePresent ? 'base image present locally.'
             : 'image missing; first run may require pull or manual configuration.',
@@ -318,7 +319,7 @@ export class SandboxHostReadinessService {
   }
 
   private inspectFirecracker(): SandboxHostTierReadiness {
-    const firecrackerEngine = this.crm?.listEngines().find((e) => e.name === 'firecracker');
+    const firecrackerEngine = this.crm?.listEnginesSync().find((e) => e.name === 'firecracker');
     const status = firecrackerEngine ? {
       canRun: firecrackerEngine.available,
       detail: firecrackerEngine.available ? 'Firecracker engine available via CRM.' : 'Firecracker engine not available.',

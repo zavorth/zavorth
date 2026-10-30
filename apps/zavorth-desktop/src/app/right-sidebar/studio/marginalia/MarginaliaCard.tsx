@@ -1,4 +1,5 @@
-import { Check, CheckCheck, Sparkles, User, X } from 'lucide-react'
+import { Check, X, Users as User } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useI18n } from '@/i18n'
 import type { MarginaliaNote } from '@/domain/studio/marginalia'
 import {

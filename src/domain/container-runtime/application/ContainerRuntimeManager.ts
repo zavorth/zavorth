@@ -13,7 +13,7 @@ import type {
   ManagerHealth,
   HealthCheckResult,
 } from '../domain/ports/index.js';
-import { EngineSelector } from '../services/EngineSelector.js';
+import { EngineSelector } from '../domain/services/EngineSelector.js';
 import { FallbackPolicy } from '../domain/services/FallbackPolicy.js';
 
 /**
@@ -150,6 +150,17 @@ export class ContainerRuntimeManager implements IContainerRuntimeManager {
         desktop: engine.capabilities.desktop,
         rootless: engine.capabilities.rootless,
       },
+    }));
+  }
+
+  /**
+   * Lista engines registrados de forma síncrona (sem verificar disponibilidade).
+   * Útil para contextos síncronos como health check e introspecção.
+   */
+  listEnginesSync(): readonly { name: string; capabilities: EngineCapabilities }[] {
+    return this.registry.getAll().map((engine) => ({
+      name: engine.name,
+      capabilities: engine.capabilities,
     }));
   }
 

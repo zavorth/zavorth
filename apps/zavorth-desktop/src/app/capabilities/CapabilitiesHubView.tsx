@@ -5,12 +5,12 @@ import {
   Search,
   Plus,
   Cpu,
-  Sparkles,
   Shield,
-  Layers,
+  Layers3 as Layers,
   Activity,
   CheckCircle2
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import {
   $capabilitiesFilterCategory,

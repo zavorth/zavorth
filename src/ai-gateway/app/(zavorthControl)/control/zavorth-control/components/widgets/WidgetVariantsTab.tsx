@@ -9,7 +9,7 @@
  * builder. Client-pure presentation: data and callbacks arrive
  * exclusively via props; the panel owns ALL state.
  */
-import { Battery, Wifi } from 'lucide-react';
+import { Wifi } from '@/shared/lib/icons';
 import { ZavorthStitchMeshBackground } from '../ZavorthStitchMeshBackground.js';
 import {
   ZavorthGhostCursor,

@@ -4,27 +4,10 @@ import type {
   UniversalCommandDescriptor,
 } from '../../../../../contracts/commands/UniversalCommandContract.js';
 import { describeEnvelopeCard } from '../../../../channels/companion/application/services/CompanionAutonomyResolver.js';
-import {
-  CompanionModeService,
-  type CompanionModeServiceOptions,
-} from '../../../../channels/companion/application/services/CompanionModeService.js';
-import {
-  CompanionModeTransitionError,
-  type CompanionModeSnapshot,
-} from '../../../../channels/companion/contracts/CompanionModeContracts.js';
-import {
-  CompanionProfileValidationError,
-  type CompanionProfile,
-  type CompanionSetupProposal,
-} from '../../../../channels/companion/contracts/CompanionProfileContracts.js';
-import type { CompanionOnboardingService } from '../../../../channels/companion/application/services/CompanionOnboardingService.js';
-import {
-    BrowserControlLease,
-    BrowserLeaseCorruptError,
-    type BrowserLeaseHolder,
-} from '../../../../ecosystem/tool-runtime/tools/browser/BrowserControlLease.js';
+import { SparkRegistryService } from '../../../../ecosystem/sparks/application/services/SparkRegistryService.js';
+import type { SparkDefinition } from '../../../../ecosystem/sparks/contracts/SparkContracts.js';
+import { createSparkExecutor } from '../../../../ecosystem/sparks/application/services/SparkExecutor.js';
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
-import { CompanionModeServiceToken } from '../../../../../bootstrap/companionModeServiceToken.js';
 import { CompanionOnboardingToken } from '../../../../../bootstrap/companionOnboardingToken.js';
 
 export interface CompanionModeCommandArgs {
@@ -44,26 +27,7 @@ export interface CompanionModeCommandArgs {
 
 type CompanionModeAction = NonNullable<CompanionModeCommandArgs['action']>;
 
-/** Browser-control sub-result for `/companion browser …` (no mode state). */
-export type CompanionBrowserControlData = {
-  readonly kind: 'browser_control';
-  readonly holder: BrowserLeaseHolder | null;
-  readonly epoch: number;
-  readonly state?: undefined;
-};
-
-/**
- * Result payload across /companion actions: the mode snapshot for the
- * historical verbs, the setup proposal, the saved profile, or the browser
- * control lease snapshot. The `state?: undefined` marks keep snapshot-only
- * consumers typechecking; onboarding and browser payloads never carry a mode
- * state.
- */
-export type CompanionModeCommandData =
-  | CompanionModeSnapshot
-  | (CompanionSetupProposal & { readonly state?: undefined })
-  | (CompanionProfile & { readonly state?: undefined })
-  | CompanionBrowserControlData;
+export type CompanionModeCommandData = Record<string, unknown>;
 
 const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
   status: 'status',
@@ -79,15 +43,18 @@ const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
 };
 
 /**
- * `/companion` — the explicit consent surface for the Thea companion mode.
+ * `/companion` — the explicit consent surface for the Thea companion.
  * The explicit command is the approval: no background activation, ever.
+ * 
+ * U3: Bot Mode = Spark Mask. Thea is now a Spark with isolationMode='desktop'.
+ * All actions delegate to Spark commands via SparkExecutor.
  */
 export class CompanionModeCommandDescriptor
   implements UniversalCommandDescriptor<CompanionModeCommandArgs, CompanionModeCommandData> {
   public readonly id = 'companion.mode';
-  public readonly name = 'Thea Companion Mode';
+  public readonly name = 'Thea Companion';
   public readonly description =
-    'Activates, pauses, or exits the Thea companion mode (autonomy envelope over the same runtime).';
+    'Manages Thea companion (a Spark with isolationMode=desktop).';
   public readonly toolName = 'companion_mode';
   public readonly slashAliases = ['/companion', '/thea'] as const;
   public readonly group = 'general' as const;
@@ -125,16 +92,15 @@ export class CompanionModeCommandDescriptor
         type: 'string' as const,
         description: 'Quiet hours end as a 24-hour HH:MM value, e.g. 07:00.',
       },
+      notes: {
+        type: 'object' as const,
+        description: 'Free-form notes saved into the Thea profile.',
+      },
     },
+    additionalProperties: true,
   };
 
-  private modeService: CompanionModeService | null = null;
-  private fallbackBrowserLease: BrowserControlLease | null = null;
-
-  public constructor(
-    private readonly serviceOptions?: CompanionModeServiceOptions,
-    private readonly browserControlLease?: BrowserControlLease,
-  ) {}
+  public constructor(private readonly storageRoot?: string) {}
 
   public async execute(
     args: CompanionModeCommandArgs,
@@ -142,112 +108,161 @@ export class CompanionModeCommandDescriptor
   ): Promise<CommandExecutionResult<CompanionModeCommandData>> {
     const action = this.resolveAction(args);
 
-    if (action === 'status') {
-      const snapshot = this.service().snapshot();
-      return {
-        success: true,
-        message: `Thea companion mode is ${snapshot.state}.`,
-        formattedOutput: describeEnvelopeCard(snapshot.state, snapshot.envelope),
-        data: snapshot,
-      };
-    }
+    // Migrate legacy companion mode state to Thea spark if needed
+    const registry = new SparkRegistryService(this.storageRoot ? { storageRoot: this.storageRoot } : undefined);
+    await registry.migrateCompanionModeIfNeeded();
 
-    if (action === 'setup') {
-      const onboarding = this.onboarding();
-      if (!onboarding) {
-        return {
-          success: false,
-          message: 'Thea onboarding requires the booted companion composition.',
-          error: 'SERVICE_UNAVAILABLE',
-        };
-      }
-      const proposal = await onboarding.buildProposal();
-      return {
-        success: true,
-        message: 'Thea setup proposal ready.',
-        formattedOutput: proposal.card,
-        data: proposal,
-      };
-    }
+    // Ensure Thea spark exists
+    const thea = registry.getOrCreateTheaSpark();
 
-    if (action === 'apply') {
-      const onboarding = this.onboarding();
-      if (!onboarding) {
-        return {
-          success: false,
-          message: 'Thea onboarding requires the booted companion composition.',
-          error: 'SERVICE_UNAVAILABLE',
-        };
-      }
-      try {
-        const profile = await onboarding.applyProposal({
-          watchSources: this.isStringArray(args.watch) ? args.watch : undefined,
-          briefTime: typeof args.briefTime === 'string' ? args.briefTime : undefined,
-          quietStart: typeof args.quietStart === 'string' ? args.quietStart : undefined,
-          quietEnd: typeof args.quietEnd === 'string' ? args.quietEnd : undefined,
-          notes: this.isPlainRecord(args.notes) ? args.notes : undefined,
-        });
-        return {
-          success: true,
-          message: 'Thea profile saved.',
-          formattedOutput:
-            `Thea profile saved: watching ${profile.watchSources.length} source(s), ` +
-            `daily brief at ${profile.briefTime}, quiet hours ${profile.quietHours.start} - ${profile.quietHours.end}.`,
-          data: profile,
-        };
-      } catch (error: unknown) {
-        if (error instanceof CompanionProfileValidationError) {
+    const positional = args._ ?? [];
+
+    switch (action) {
+      case 'status': {
+        const spark = registry.getSpark('thea');
+        if (!spark) {
           return {
-            success: false,
-            message: error.message,
-            error: 'INVALID_PROFILE',
+            success: true,
+            message: 'Thea companion is not initialized.',
+            formattedOutput: 'Thea companion is not initialized. Run "/companion activate" to initialize.',
+            data: { state: 'off', thea: null },
           };
         }
-        throw error;
-      }
-    }
-
-    if (action === 'browser') {
-      try {
-        return await this.executeBrowserControl(this.resolveBrowserVerb(args));
-      } catch (error: unknown) {
-        if (error instanceof BrowserLeaseCorruptError) {
-          return {
-            success: false,
-            message:
-              'The browser control lease file is corrupt. Run /companion browser take to re-establish operator control.',
-            error: 'BROWSER_LEASE_CORRUPT',
-          };
-        }
-        throw error;
-      }
-    }
-
-    try {
-      const snapshot = this.applyTransition(action);
-      if (action === 'activate') {
+        const status = spark.swarmEnabled ? 'active' : 'off';
         return {
           success: true,
-          message: 'Thea companion mode activated.',
-          formattedOutput: describeEnvelopeCard(snapshot.state, snapshot.envelope),
-          data: snapshot,
+          message: `Thea companion is ${status}.`,
+          formattedOutput: `Thea companion is ${status}.`,
+          data: { state: status, thea: { id: spark.id, name: spark.name, swarmEnabled: spark.swarmEnabled } },
         };
       }
-      return {
-        success: true,
-        message: `Thea companion mode is now ${snapshot.state}.`,
-        formattedOutput: `Thea companion mode is now ${snapshot.state}.`,
-        data: snapshot,
-      };
-    } catch (error: unknown) {
-      if (error instanceof CompanionModeTransitionError) {
+
+      case 'activate': {
+        const updated = registry.updateSpark('thea', { swarmEnabled: true });
+        return {
+          success: true,
+          message: 'Thea companion activated.',
+          formattedOutput: 'Thea companion activated.',
+          data: { state: 'active', thea: { id: updated.id, name: updated.name, swarmEnabled: updated.swarmEnabled } },
+        };
+      }
+
+      case 'pause': {
+        const currentSpark = registry.getSpark('thea');
+        if (!currentSpark || !currentSpark.swarmEnabled) {
+          return {
+            success: false,
+            message: 'Cannot pause: Thea companion is not active.',
+            error: 'INVALID_ACTION',
+          };
+        }
+        const updated = registry.updateSpark('thea', { swarmEnabled: false });
+        return {
+          success: true,
+          message: 'Thea companion paused.',
+          formattedOutput: 'Thea companion paused.',
+          data: { state: 'paused', thea: { id: updated.id, name: updated.name, swarmEnabled: updated.swarmEnabled } },
+        };
+      }
+
+      case 'resume': {
+        const updated = registry.updateSpark('thea', { swarmEnabled: true });
+        return {
+          success: true,
+          message: 'Thea companion resumed.',
+          formattedOutput: 'Thea companion resumed.',
+          data: { state: 'active', thea: { id: updated.id, name: updated.name, swarmEnabled: updated.swarmEnabled } },
+        };
+      }
+
+      case 'exit': {
+        const updated = registry.updateSpark('thea', { swarmEnabled: false });
+        return {
+          success: true,
+          message: 'Thea companion deactivated.',
+          formattedOutput: 'Thea companion deactivated.',
+          data: { state: 'off', thea: { id: updated.id, name: updated.name, swarmEnabled: updated.swarmEnabled } },
+        };
+      }
+
+      case 'browser': {
+        const verb = this.resolveBrowserVerb(args);
+        const executor = await createSparkExecutor(new SparkRegistryService(this.storageRoot ? { storageRoot: this.storageRoot } : undefined));
+
+        const result = await executor.executeSparkTask(
+          'thea',
+          'Thea',
+          'desktop',
+          verb === 'take' ? 'browser take' : verb === 'give' ? 'browser give' : 'browser status',
+          {
+            allowedTools: ['browser_navigate', 'browser_click', 'browser_type', 'browser_screenshot', 'browser_fill', 'browser_snapshot'],
+            allowedDomains: ['browser', 'desktop'],
+            timeoutMs: 30000,
+            allowMutatingTools: true,
+          }
+        );
+
+        return {
+          success: !result.error,
+          message: result.error ? `Browser control ${verb} failed: ${result.error}` : `Browser control ${verb} executed.`,
+          formattedOutput: result.error ? `Browser control ${verb} failed: ${result.error}` : `Browser control ${verb} executed.`,
+          data: { kind: 'browser_control', result },
+        };
+      }
+
+      case 'setup':
+      case 'apply':
+        // Delegate to onboarding (kept for backward compatibility)
+        const onboarding = ServiceRegistry.has(CompanionOnboardingToken)
+          ? ServiceRegistry.get(CompanionOnboardingToken)
+          : null;
+        if (!onboarding) {
+          return {
+            success: false,
+            message: 'Thea onboarding requires the booted companion composition.',
+            error: 'SERVICE_UNAVAILABLE',
+          };
+        }
+        if (action === 'setup') {
+          const proposal = await onboarding.buildProposal();
+          return {
+            success: true,
+            message: 'Thea setup proposal ready.',
+            formattedOutput: proposal.card,
+            data: proposal,
+          };
+        }
+        try {
+          const profile = await onboarding.applyProposal({
+            watchSources: Array.isArray(args.watch) ? args.watch : undefined,
+            briefTime: typeof args.briefTime === 'string' ? args.briefTime : undefined,
+            quietStart: typeof args.quietStart === 'string' ? args.quietStart : undefined,
+            quietEnd: typeof args.quietEnd === 'string' ? args.quietEnd : undefined,
+            notes: typeof args.notes === 'object' && args.notes !== null ? args.notes : undefined,
+          });
+          return {
+            success: true,
+            message: 'Thea profile saved.',
+            formattedOutput: `Thea profile saved: watching ${profile.watchSources.length} source(s), daily brief at ${profile.briefTime}, quiet hours ${profile.quietHours.start} - ${profile.quietHours.end}.`,
+            data: profile,
+          };
+        } catch (error) {
+          if (error instanceof (await import('../../../../channels/companion/contracts/CompanionProfileContracts.js')).CompanionProfileValidationError) {
+            return {
+              success: false,
+              message: error.message,
+              error: 'INVALID_PROFILE',
+            };
+          }
+          throw error;
+        }
+
+      default:
         return {
           success: false,
-          message: error.message,
-          error: 'ILLEGAL_TRANSITION',
+          message: `Unknown action "${action}". Valid actions: status, activate, pause, resume, exit, browser, setup, apply.`,
+          error: 'UNKNOWN_ACTION',
         };
-      }
-      throw error;
     }
   }
 
@@ -272,133 +287,6 @@ export class CompanionModeCommandDescriptor
       }
     }
     return 'status';
-  }
-
-  /**
-   * Human-facing browser-control verbs over the same on-disk lease the
-   * Playwright runtime gates on. `take` is the operator's explicit takeover:
-   * it preempts any holder, per the human-sovereignty rule.
-   */
-  private async executeBrowserControl(
-    verb: 'take' | 'give' | 'status',
-  ): Promise<CommandExecutionResult<CompanionModeCommandData>> {
-    const lease = this.browserLease();
-
-    if (verb === 'take') {
-      const taken = lease.humanTakeover('operator command: /companion browser take');
-      return {
-        success: true,
-        message: 'You have the wheel: Thea browser actions now fail closed.',
-        formattedOutput:
-          'You have the wheel. Every autonomous browser action (screenshot included) now fails ' +
-          `closed with HUMAN_HAS_CONTROL (lease epoch ${taken.epoch}). ` +
-          'Hand it back with /companion browser give.',
-        data: { kind: 'browser_control', holder: taken.holder, epoch: taken.epoch },
-      };
-    }
-
-    if (verb === 'give') {
-      const released = lease.release('human');
-      if (!released) {
-        const current = lease.status();
-        return {
-          success: false,
-          message:
-            current.holder === 'agent'
-              ? 'Thea holds the browser control lease; there is no human-held control to give back.'
-              : 'Nobody holds the browser control lease; there is nothing to give back.',
-          error: 'NOT_HELD_BY_HUMAN',
-          data: { kind: 'browser_control', holder: current.holder, epoch: current.epoch },
-        };
-      }
-      return {
-        success: true,
-        message: 'Browser control handed back. Thea may drive the browser again.',
-        formattedOutput: 'Browser control handed back. Thea may drive the browser again.',
-        data: { kind: 'browser_control', holder: null, epoch: 0 },
-      };
-    }
-
-    const current = lease.status();
-    return {
-      success: true,
-      message:
-        current.holder === null
-          ? 'Nobody holds the browser control lease; Thea may drive the browser.'
-          : `Browser control is held by ${current.holder} (lease epoch ${current.epoch}).`,
-      formattedOutput:
-        current.holder === null
-          ? 'Browser control: free (nobody holds the wheel).'
-          : `Browser control: held by ${current.holder} (lease epoch ${current.epoch}).`,
-      data: { kind: 'browser_control', holder: current.holder, epoch: current.epoch },
-    };
-  }
-
-  /**
-   * The lease instance whose on-disk document the Playwright runtime gates
-   * on. Explicitly injected leases win (tests); the fallback uses the same
-   * default path as the tool, so both sides observe one shared document.
-   */
-  private browserLease(): BrowserControlLease {
-    if (this.browserControlLease) {
-      return this.browserControlLease;
-    }
-    if (!this.fallbackBrowserLease) {
-      this.fallbackBrowserLease = new BrowserControlLease();
-    }
-    return this.fallbackBrowserLease;
-  }
-
-  private applyTransition(
-    action: Exclude<CompanionModeAction, 'status' | 'setup' | 'apply' | 'browser'>,
-  ): CompanionModeSnapshot {
-    const service = this.service();
-    switch (action) {
-      case 'activate':
-        return service.activate();
-      case 'pause':
-        return service.pause();
-      case 'resume':
-        return service.resume();
-      case 'exit':
-        return service.exit();
-    }
-  }
-
-  /**
-   * Resolves the registered, bus-wired instance once the companion
-   * composition has booted; otherwise falls back to a local instance with no
-   * bus. Explicit service options always win, keeping tests deterministic.
-   */
-  private service(): CompanionModeService {
-    if (this.modeService) {
-      return this.modeService;
-    }
-    if (!this.serviceOptions && ServiceRegistry.has(CompanionModeServiceToken)) {
-      this.modeService = ServiceRegistry.get(CompanionModeServiceToken);
-      return this.modeService;
-    }
-    this.modeService = new CompanionModeService(this.serviceOptions);
-    return this.modeService;
-  }
-
-  /**
-   * Onboarding is only ever the registered, booted companion composition
-   * instance: construction needs the discovery adapters, so there is no
-   * local fallback.
-   */
-  private onboarding(): CompanionOnboardingService | null {
-    return ServiceRegistry.has(CompanionOnboardingToken)
-      ? ServiceRegistry.get(CompanionOnboardingToken)
-      : null;
-  }
-
-  private isStringArray(value: unknown): value is readonly string[] {
-    return Array.isArray(value) && value.every((item) => typeof item === 'string');
-  }
-
-  private isPlainRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 }
 

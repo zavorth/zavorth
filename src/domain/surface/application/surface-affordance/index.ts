@@ -39,6 +39,9 @@ export {
   isRichAppSurface,
   getPrimaryInteractionMode,
   supportsAnimatedEntrance,
+  supportsCitationPills,
+  supportsCitationDrawer,
+  supportsUrlButton,
 } from './SurfaceCapabilityPredicates.js';
 
 export {

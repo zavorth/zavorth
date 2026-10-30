@@ -189,7 +189,7 @@ export class SecurityOrchestratorEngine {
       ttlMs: request.timeoutMs,
       network: { type: 'none' }, // Sem rede por padrão para segurança
       security: {
-        capDropAll: true,
+        capabilities: ['ALL'],
         noNewPrivileges: true,
         readOnlyRootfs: true,
       },

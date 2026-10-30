@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { Check, CheckCircle2, ShieldAlert, ShieldCheck, Sparkles, Wrench, X, Loader2 } from 'lucide-react'
+import { Check, CheckCircle2, ShieldLock as ShieldCheck, Wrench, X, Loader2 } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useI18n } from '@/i18n'
 import {
   $activeModeDraft,

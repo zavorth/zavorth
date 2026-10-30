@@ -2,18 +2,18 @@ import { useState, useMemo, useEffect } from 'react'
 import {
   Bot,
   Users,
-  ShieldCheck,
+  ShieldLock as ShieldCheck,
   Cpu,
   Plus,
   Play,
-  Sparkles,
   Search,
-  MessageSquare,
+  MessageCircle as MessageSquare,
   Wrench,
   CheckCircle2,
   AlertTriangle,
   Upload
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useNavigate } from 'react-router'
 import { useStore } from '@nanostores/react'
 

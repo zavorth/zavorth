@@ -1,6 +1,6 @@
 import type { AgentRunEvidencePipeline } from './AgentRunEvidencePipeline.js';
 import type { AgentRunPolicyKernel } from './AgentRunPolicyKernel.js';
-import type { ArchitecturalGuardianService } from '../../application/ArchitecturalGuardianService.js';
+import type { ArchitecturalGuardianService } from '../../../application/ArchitecturalGuardianService.js';
 import type { RunBudgetPolicyDecision } from './RunBudgetPolicy.js';
 import type {
   UniversalAgentRequest,

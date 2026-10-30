@@ -7,6 +7,7 @@ import { SessionStatusDot } from '@/app/chat/session-status-dot'
 import { PALETTE_AREA, type PaletteContribution, paletteToggle } from '@/app/command-palette/contrib'
 import { type StatusbarItem } from '@/app/shell/statusbar-controls'
 import { AskDirective } from '@/components/assistant-ui/ask-directive'
+import { CitationPillDirective } from '@/components/assistant-ui/citation-pill-directive'
 import { InlinePreviewDirective } from '@/components/assistant-ui/inline-preview-directive'
 import { IdleMount } from '@/components/idle-mount'
 import { OnboardingChatDirective } from '@/components/onboarding-chat/directive'
@@ -350,6 +351,14 @@ registry.registerMany([
     data: {
       name: 'widget',
       render: ({ attrs, streaming }) => <InlinePreviewDirective attrs={attrs} streaming={streaming} />
+    } satisfies TranscriptDirectiveContribution
+  },
+  {
+    id: 'transcript.citation',
+    area: TRANSCRIPT_DIRECTIVE_AREA,
+    data: {
+      name: 'citation',
+      render: ({ attrs }) => <CitationPillDirective attrs={attrs} />
     } satisfies TranscriptDirectiveContribution
   },
   ...(isOnboardingEnabled()

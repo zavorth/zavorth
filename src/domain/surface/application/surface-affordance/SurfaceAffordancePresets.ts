@@ -91,6 +91,8 @@ const RICH_APP: SurfacePresetDefinition = {
     image: true,
     // Rich app surfaces mount generated interfaces, so entrance motion applies.
     animated_entrance: true,
+    citation_pills: true,
+    citation_drawer: true,
   },
   fallbackOrder: ['select_menu', 'inline_buttons', 'slash_commands', 'text'],
   limits: {

@@ -1,6 +1,8 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { CodeReviewTool } from '../domain/ecosystem/tools/CodeReviewTool.js';
 import { ReviewCouncilTool } from '../domain/ecosystem/tools/ReviewCouncilTool.js';
+import { ServiceRegistry } from './ServiceRegistry.js';
+import { ServiceTokens } from './ServiceTokens.js';
 import { ZavorthCodeIntelligenceTool } from '../domain/ecosystem/tools/ZavorthCodeIntelligenceTool.js';
 import { ZavorthLspDiagnosticsTool } from '../domain/ecosystem/tools/ZavorthLspDiagnosticsTool.js';
 import { ZavorthCodebaseGraphTool } from '../domain/ecosystem/tools/ZavorthCodebaseGraphTool.js';
@@ -24,7 +26,10 @@ import { ZavorthBm25SearchTool } from '../domain/ecosystem/tools/ZavorthBm25Sear
 
 export function registerCodingTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new CodeReviewTool());
-  toolRegistry.register(new ReviewCouncilTool());
+  const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+    ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
+    : null;
+  toolRegistry.register(new ReviewCouncilTool({ eventBus }));
   toolRegistry.register(new ZavorthBm25SearchTool());
   toolRegistry.register(new ZavorthCheckpointTool());
   toolRegistry.register(new ZavorthLspDiagnosticsTool());

@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 
-import { PanelLeft, PanelRight, Terminal as TerminalIcon } from 'lucide-react'
+import { PanelLeft, PanelRight, Terminal as TerminalIcon } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { notify, notifyError } from '@/store/notifications'
 import { setPaneOpen, togglePane } from '@/store/panes'
 import { $currentCwd } from '@/store/session'

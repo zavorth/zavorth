@@ -7,8 +7,6 @@ import { CompanionVigilanceService } from '../domain/channels/companion/applicat
 import { DailyBriefService } from '../domain/channels/companion/application/services/DailyBriefService.js';
 import { ConversationCoordinatorService } from '../domain/channels/companion/application/services/ConversationCoordinatorService.js';
 import { CompanionBoardService } from '../domain/channels/companion/application/services/CompanionBoardService.js';
-import { CompanionModeService } from '../domain/channels/companion/application/services/CompanionModeService.js';
-import { CompanionModeServiceToken } from './companionModeServiceToken.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { ToolExecutor } from '@zavorth/domain/execution/infrastructure/executors/ToolExecutor.js';
@@ -51,13 +49,53 @@ import { logger } from '../logger.js';
  * shared token file. Hand-rolled tokens would be rejected by the registry's
  * anti-forgery validation.
  */
+/**
+ * Attaches the companion vigilance cycle and daily brief to the runtime
+ * scheduler ticks. Kept minimal while the companion composition finishes its
+ * extraction; the vigilance source adapters register their own subscriptions.
+ */
+export function attachCompanionToScheduler(): void {
+  if (!ServiceRegistry.has(CompanionServiceTokens.CompanionVigilanceService)) {
+    logger.warn('[Companion] CompanionVigilanceService is not registered; scheduler attachment skipped.');
+    return;
+  }
+  if (!ServiceRegistry.has(ServiceTokens.SchedulerEngine)) {
+    logger.warn('[Companion] SchedulerEngine is not registered; vigilance cycle will not run automatically.');
+    return;
+  }
+
+  const vigilance = ServiceRegistry.get(CompanionServiceTokens.CompanionVigilanceService);
+  const scheduler = ServiceRegistry.get(ServiceTokens.SchedulerEngine);
+
+  scheduler.registerTickListener(() => {
+    void vigilance.runVigilanceCycle().catch((error: unknown) => {
+      logger.error('[Companion] Vigilance cycle failed; the next scheduler tick will retry.', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
+  });
+
+  if (ServiceRegistry.has(CompanionServiceTokens.DailyBriefService)) {
+    const brief = ServiceRegistry.get(CompanionServiceTokens.DailyBriefService);
+    brief.start();
+    scheduler.registerTickListener(() => {
+      void brief.runDailyBrief().catch((error: unknown) => {
+        logger.error('[Companion] Daily brief failed; the next scheduler tick will retry.', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    });
+  }
+
+  logger.info('[Companion] Vigilance cycle attached to the runtime scheduler.');
+}
+
 export const CompanionServiceTokens = {
   CompanionVigilanceService: registerDynamicToken<CompanionVigilanceService>('companion.CompanionVigilanceService'),
   DailyBriefService: registerDynamicToken<DailyBriefService>('companion.DailyBriefService'),
   ConversationCoordinatorService: registerDynamicToken<ConversationCoordinatorService>('companion.ConversationCoordinatorService'),
   SwarmScalePlane: registerDynamicToken<SwarmScalePlaneService>('companion.SwarmScalePlane'),
   CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
-  CompanionModeService: CompanionModeServiceToken,
   ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
   CompanionSpendRecorder: registerDynamicToken<CompanionSpendRecorder>('companion.CompanionSpendRecorder'),
 };
@@ -123,10 +161,12 @@ export function registerCompanionServices(): void {
     new CompanionSpendRecorder({
       ledger: new TelemetryLedgerService(),
       resolveMode: () => {
-        if (!ServiceRegistry.has(CompanionServiceTokens.CompanionModeService)) {
+        // Thea is now a Spark with isolationMode='desktop' - mode comes from swarmEnabled
+        if (!ServiceRegistry.has('companion.thea')) {
           return 'unknown';
         }
-        return ServiceRegistry.get(CompanionServiceTokens.CompanionModeService).snapshot().state;
+        const thea = ServiceRegistry.get('companion.thea');
+        return thea?.swarmEnabled ? 'active' : 'off';
       },
     }),
   );
@@ -256,291 +296,6 @@ export function registerCompanionServices(): void {
     return new CompanionBoardService({ reader: new SwarmBoardReaderAdapter(swarmPlane) });
   });
 
-  ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionModeService, () => {
-    const eventBus = resolveRuntimeBusPort();
-
-    const service = new CompanionModeService({ bus: eventBus });
-    logger.info('[Companion] CompanionModeService registered.', {
-      state: service.snapshot().state,
-    });
-    return service;
-  });
-}
-
-/**
- * Registers declarative connector vigilance sources (F6) into the vigilance
- * plane: every enabled entry in config/vigilance-sources.json becomes an
- * IVigilanceSource backed by an MCP tool that already exists in the runtime.
- * Fail-closed: a missing MCP runtime or an invalid manifest means NO sources
- * (the cycle skips with an explicit warning) - never a partial silent state.
- */
-export function attachCompanionVigilanceSources(vigilance: { registerSource(source: IVigilanceSource): void }): void {
-  const mcpRuntime = ServiceRegistry.has(ServiceTokens.FoundationMcpRuntimeService)
-    ? ServiceRegistry.get(ServiceTokens.FoundationMcpRuntimeService)
-    : null;
-  if (!mcpRuntime) {
-    logger.warn('[Companion] MCP runtime is not registered; connector vigilance sources are skipped.');
-    return;
-  }
-
-  let entries;
-  try {
-    entries = new McpVigilanceManifestLoader().loadEnabled();
-  } catch (error: unknown) {
-    logger.warn('[Companion] Vigilance source manifest missing or invalid; no connector sources registered.', {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return;
-  }
-
-  // Born-connected vigilance: only servers that are actually connected get
-  // sources now (disconnected presets stay silent instead of warning every
-  // cycle), and the on-connect hook registers a source the MOMENT a connector
-  // is connected via chat - no user configuration ever.
-  const NOT_CONNECTED_STATUSES = new Set(['disabled', 'failed', 'manifest_only', 'stopped']);
-  const snapshotServers = (mcpRuntime as { readSnapshot?: () => { entries?: Array<{ id: string; status: string; toolNames?: string[] }> } })
-    .readSnapshot?.()?.entries ?? [];
-  const connectedIds = new Set(
-    snapshotServers
-      .filter((server) => !NOT_CONNECTED_STATUSES.has(server.status))
-      .map((server) => server.id),
-  );
-
-  // The profile is behaviour, not a file: once the operator answered the
-  // setup card, only the connectors on that watch list get watch surfaces.
-  // Before setup (no profile) the born-vigilant default is untouched.
-  const profile = ServiceRegistry.has(CompanionProfileServiceToken)
-    ? ServiceRegistry.get(CompanionProfileServiceToken).getProfile()
-    : null;
-  const watchSet = profile && profile.watchSources.length > 0 ? new Set(profile.watchSources) : null;
-  const isWatched = (serverId: string): boolean => watchSet === null || watchSet.has(serverId);
-  if (watchSet) {
-    logger.info('[Companion] Watch list active: only operator-approved connectors are watched.', {
-      approved: watchSet.size,
-    });
-  }
-
-  const manifestEntries = entries;
-  const alreadyRegistered = new Set<string>();
-  let registered = 0;
-  for (const entry of manifestEntries) {
-    if (!connectedIds.has(entry.mcpServer)) continue;
-    if (!isWatched(entry.mcpServer)) continue;
-    try {
-      vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
-      registered += 1;
-    } catch (error: unknown) {
-      logger.warn('[Companion] Failed to register connector vigilance source.', {
-        sourceId: entry.sourceId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-
-  // Born-vigilant: any connected server the operator did not curate gets a
-  // SYNTHESIZED source - its own read-only tools become the watch surface,
-  // so nothing that connects ever goes unwatched. A curated entry (enabled
-  // or not) means the operator already decided; synthesis yields to it.
-  const curatedServers = new Set(manifestEntries.map((entry) => entry.mcpServer));
-  let synthesized = 0;
-  for (const server of snapshotServers) {
-    if (NOT_CONNECTED_STATUSES.has(server.status) || curatedServers.has(server.id)) continue;
-    if (!isWatched(server.id)) continue;
-    const entry = synthesizeVigilanceSource(server.id, server.toolNames ?? []);
-    if (!entry) {
-      logger.info('[Companion] Connected server has no watchable tool yet; its vigilance source materializes after tool approval.', { serverId: server.id });
-      continue;
-    }
-    try {
-      vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
-      alreadyRegistered.add(entry.sourceId);
-      registered += 1;
-      synthesized += 1;
-    } catch (error: unknown) {
-      logger.warn('[Companion] Failed to register synthesized vigilance source.', {
-        sourceId: entry.sourceId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-
-  const onConnect = (serverId: string): void => {
-    let lateRegistered = 0;
-    for (const entry of manifestEntries) {
-      if (entry.mcpServer !== serverId) continue;
-      if (alreadyRegistered.has(entry.sourceId)) continue;
-      try {
-        vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
-        alreadyRegistered.add(entry.sourceId);
-        lateRegistered += 1;
-      } catch (error: unknown) {
-        logger.warn('[Companion] Failed to register connector vigilance source on connect.', {
-          sourceId: entry.sourceId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
-    // Born-vigilant on connect too: uncurated servers get their synthesized
-    // source the moment they land (fresh snapshot - the tool may have just
-    // been approved, which is what fired this hook).
-    if (!manifestEntries.some((entry) => entry.mcpServer === serverId)) {
-      const fresh = (mcpRuntime as { readSnapshot?: () => { entries?: Array<{ id: string; status: string; toolNames?: string[] }> } })
-        .readSnapshot?.()?.entries?.find((server) => server.id === serverId);
-      const entry = synthesizeVigilanceSource(serverId, fresh?.toolNames ?? []);
-      if (entry !== null && !alreadyRegistered.has(entry.sourceId)) {
-        try {
-          vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
-          alreadyRegistered.add(entry.sourceId);
-          lateRegistered += 1;
-          logger.info('[Companion] Born-vigilant source synthesized on connect.', { serverId, collectTool: entry.collectTool });
-        } catch (error: unknown) {
-          logger.warn('[Companion] Failed to register synthesized vigilance source on connect.', {
-            sourceId: entry.sourceId,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      }
-    }
-    if (lateRegistered > 0) {
-      logger.info('[Companion] Connector vigilance activated automatically on connect.', { serverId, sources: lateRegistered });
-    }
-  };
-  ServiceRegistry.registerOrReplace(CompanionServiceTokens.ConnectorVigilanceOnConnect, onConnect);
-
-  logger.info('[Companion] Connector vigilance sources attached.', {
-    registered,
-    synthesized,
-    sources: entries.filter((entry) => connectedIds.has(entry.mcpServer)).map((entry) => entry.sourceId),
-    pendingUntilConnect: entries.filter((entry) => !connectedIds.has(entry.mcpServer)).map((entry) => entry.mcpServer),
-  });
-}
-
-export function attachCompanionToScheduler(): void {
-  if (!ServiceRegistry.has(CompanionServiceTokens.CompanionVigilanceService)) {
-    logger.warn('[Companion] CompanionVigilanceService is not registered; scheduler attachment skipped.');
-    return;
-  }
-  if (!ServiceRegistry.has(ServiceTokens.SchedulerEngine)) {
-    logger.warn('[Companion] SchedulerEngine is not registered; vigilance cycle will not run automatically.');
-    return;
-  }
-
-  const vigilance = ServiceRegistry.get(CompanionServiceTokens.CompanionVigilanceService);
-  const scheduler = ServiceRegistry.get(ServiceTokens.SchedulerEngine);
-
-  ensureSubscribeCapableBus();
-  attachCompanionVigilanceSources(vigilance);
-  attachCompanionAskNotifier();
-
-  scheduler.registerTickListener(() => {
-    void vigilance.runVigilanceCycle().catch((error: unknown) => {
-      logger.error('[Companion] Vigilance cycle failed; the next scheduler tick will retry.', {
-        error: error instanceof Error ? error.message : String(error),
-      });
-    });
-  });
-
-  if (ServiceRegistry.has(CompanionServiceTokens.DailyBriefService)) {
-    const brief = ServiceRegistry.get(CompanionServiceTokens.DailyBriefService);
-    brief.start();
-    scheduler.registerTickListener(() => {
-      void brief.runDailyBrief().catch((error: unknown) => {
-        logger.error('[Companion] Daily brief failed; the next scheduler tick will retry.', {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      });
-    });
-  }
-
-  logger.info('[Companion] Vigilance and brief cycles attached to scheduler ticks (self-throttled).');
-}
-
-
-/**
- * Pushes vigilance "ask" decisions to the user through the CENTRAL channel
- * system the moment they are born: an approval nobody sees is an approval
- * that never happens. Channels stay equal plugins; when none is configured
- * the failure is logged loudly on every ask - never silent.
- */
-export function attachCompanionAskNotifier(): void {
-  if (!ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)) {
-    logger.warn('[Companion] Runtime event bus unavailable; ask notifications are disabled.');
-    return;
-  }
-  // The bus contract only promises emit/snapshot; subscription is an extra
-  // capability the composite provides. Declaring it structurally (optional,
-  // checked at runtime below) keeps the contract intact and the call typed.
-  type SubscribableRuntimeEventBus = {
-    emit: AgentRunRuntimeEventBus['emit'];
-    snapshot?: AgentRunRuntimeEventBus['snapshot'];
-    subscribe?: (
-      listener: (type: string, payload?: Record<string, unknown>) => void | Promise<void>,
-    ) => unknown;
-  };
-
-  const bus: SubscribableRuntimeEventBus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
-  if (typeof bus.subscribe !== 'function') {
-    logger.warn('[Companion] Runtime event bus does not support subscriptions; ask notifications are disabled.');
-    return;
-  }
-  const delivery = new CentralConversationDeliveryAdapter({ registry: defaultChannelGatewayRegistry });
-  bus.subscribe((type: string, payload?: Record<string, unknown>) => {
-    if (type !== COMPANION_EVENT_CYCLE || !payload || payload.kind !== 'ask') return;
-    const title = String(payload.title ?? 'Companion decision');
-    const reason = String(payload.reason ?? '');
-    void delivery
-      .deliverNotification(`⚠️ The Companion needs your decision: ${title}\
-${reason}\
-\
-Approve it on the dashboard or reply here.`)
-      .then((result) => {
-        logger.info('[Companion] Ask notification enqueued.', { channels: result.channel });
-      })
-      .catch((error: unknown) => {
-        logger.warn('[Companion] Ask notification failed to reach any channel.', {
-          title,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      });
-  });
-  logger.info('[Companion] Ask notifier attached to the central channel system.');
-}
-
-
-/**
- * The companion needs to LISTEN to the runtime bus. Whatever bus sits under
- * the token at attach time (composite, container-provided, plain emitter),
- * if it cannot subscribe we join a fresh pub/sub child bus via addBus when
- * the bus supports composition. Order-proof: runs right before the brief,
- * the ask notifier and the vigilance wiring consume the bus.
- */
-function ensureSubscribeCapableBus(): void {
-  if (!ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)) {
-    return;
-  }
-  // The same structural declaration as the ask notifier: the bus contract
-  // promises emit, and subscription/composition are extra capabilities the
-  // composite provides. Checked at runtime, typed at the boundary.
-  type CompositeCapableBus = {
-    emit: AgentRunRuntimeEventBus['emit'];
-    snapshot?: AgentRunRuntimeEventBus['snapshot'];
-    subscribe?: AgentRunRuntimeEventBus['subscribe'];
-    addBus?: (bus: AgentRunRuntimeEventBus) => void;
-  };
-  const bus: CompositeCapableBus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
-  if (typeof bus.subscribe === 'function') {
-    return;
-  }
-  // The definitive fix: whatever emit-only bus sits under the token, the
-  // companion swaps it for a real composite - the old bus is preserved as a
-  // child (its consumers keep receiving everything), and the composite adds
-  // subscription support for every consumer that resolves the token from
-  // now on. Shape-proof, order-proof, origin-proof.
-  const upgraded = new CompositeAgentRunRuntimeEventBus();
-  if (typeof bus.emit === 'function') {
-    upgraded.addBus(bus as unknown as AgentRunRuntimeEventBus);
-  }
-  ServiceRegistry.registerOrReplace(ServiceTokens.AgentRunRuntimeEventBus, upgraded);
-  logger.warn('[Companion] Runtime bus upgraded to a subscribable composite - the previous bus is preserved as a child.');
-  return;
+  // Thea is now a Spark with isolationMode='desktop' — no separate CompanionModeService needed
+  // Thea's state is managed via SparkRegistryService.getOrCreateTheaSpark() and swarmEnabled
 }

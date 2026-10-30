@@ -1,4 +1,5 @@
-import { FileCode, X } from 'lucide-react'
+import { FileCode, X } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import type { MouseEvent } from 'react'
 
 import { useI18n } from '@/i18n'

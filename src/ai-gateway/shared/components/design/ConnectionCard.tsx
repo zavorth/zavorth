@@ -14,7 +14,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from '@/shared/lib/icons';
 import { Icon } from '@iconify/react';
 import type { IconifyIcon } from '@iconify/react';
 // The brands' modern product marks, from the theSVG Color set (MIT) - full

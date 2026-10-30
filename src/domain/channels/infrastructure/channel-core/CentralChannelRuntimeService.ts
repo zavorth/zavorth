@@ -24,6 +24,7 @@ import type {
 import { redactStructuredAuth } from './CentralChannelRuntimeContract.js';
 import type { PersonaRegistryService } from '../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import type { PersonaTaskRunner } from '../../../execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import type { SparkRegistryService } from '../../../ecosystem/sparks/application/services/SparkRegistryService.js';
 import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
 import { ChannelWakeOnDemandService } from './ChannelWakeOnDemandService.js';
 import {
@@ -89,6 +90,7 @@ export interface CentralChannelRuntimeOptions {
   readonly personaRegistry?: PersonaRegistryService | null;
   readonly personaRunner?: PersonaTaskRunner | null;
   readonly pipelineExecutor?: PersonaPipelineExecutor | null;
+  readonly sparkRegistry?: SparkRegistryService | null;
   readonly harness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval' | 'consultTrustedOperator' | 'recordDecisionReceipt'> | null;
   readonly audioTranscriptionService?: IngressAudioTranscriptionPort | null;
   readonly audioSynthesisService?: UniversalAudioSynthesisPort | null;
@@ -111,6 +113,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly personaRegistry: PersonaRegistryService | null;
   private readonly personaRunner: PersonaTaskRunner | null;
   private readonly pipelineExecutor: PersonaPipelineExecutor | null;
+  private readonly sparkRegistry: SparkRegistryService | null;
   private readonly harness: CentralChannelRuntimeOptions['harness'];
   private readonly audioTranscriptionService: IngressAudioTranscriptionPort | null;
   private readonly audioSynthesisService: UniversalAudioSynthesisPort | null;
@@ -144,6 +147,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.personaRegistry = options.personaRegistry || null;
     this.personaRunner = options.personaRunner || null;
     this.pipelineExecutor = options.pipelineExecutor || null;
+    this.sparkRegistry = options.sparkRegistry || null;
     this.harness = options.harness || null;
     this.schedulerTickSource = options.schedulerTickSource || null;
     // Sentinel harness is composed on this runtime spine: it owns the daemon
@@ -332,12 +336,13 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         };
       }
 
-      // Ingress persona mention and pipeline routing
-      if (this.personaRegistry && trimmedText) {
+      // Ingress persona/spark mention and pipeline routing
+      if ((this.personaRegistry || this.sparkRegistry) && trimmedText) {
         const personaResult = await tryDispatchIngressPersona({
           personaRegistry: this.personaRegistry,
           personaRunner: this.personaRunner,
           pipelineExecutor: this.pipelineExecutor,
+          sparkRegistry: this.sparkRegistry,
           text: trimmedText,
           sessionId,
           session,

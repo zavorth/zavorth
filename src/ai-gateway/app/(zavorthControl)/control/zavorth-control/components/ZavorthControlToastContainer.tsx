@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type ComponentType } from 'react';
-import { AlertTriangle, Check, Info, X } from 'lucide-react';
+import { AlertTriangle, Check, Info, X } from '@/shared/lib/icons';
 
 export type ToastType = 'info' | 'success' | 'warning' | 'error';
 export type ZavorthToastTone = ToastType | 'action';

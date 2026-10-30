@@ -5,13 +5,13 @@ import {
   Shield,
   Cloud,
   Globe,
-  Sparkles,
   Terminal,
   ExternalLink,
   Edit3,
   Trash2,
   Users
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { type BotPersona } from '@/domain/bot/BotPersona'
 import { cn } from '@/lib/utils'

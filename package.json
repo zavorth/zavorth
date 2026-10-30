@@ -373,7 +373,6 @@
     "jszip": "^3.10.1",
     "keytar": "^7.9.0",
     "langfuse": "^3.38.6",
-    "lucide-react": "^1.16.0",
     "mailparser": "^3.9.39",
     "marked": "^15.0.12",
     "marked-terminal": "^7.3.0",

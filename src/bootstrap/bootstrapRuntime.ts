@@ -83,3 +83,19 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
   registerShutdownHandlers(foundation, runtimeServices, surfaceRuntime, supervisor);
   await startChannelGateways(foundation, surfaceRuntime, supervisor);
 }
+
+/**
+ * Entry point quando este módulo é executado diretamente (ex: dentro de
+ * container Docker via `node src/bootstrap/bootstrapRuntime.js`).
+ * Permite que o Zavorth "nasça em Docker" como opção de instalação.
+ */
+const isMain = process.argv[1]?.includes('bootstrapRuntime') ?? false;
+
+if (isMain && !module.parent) {
+  void bootstrapZavorthRuntime().catch((error: unknown) => {
+    logger.error('[Bootstrap] Erro fatal na inicialização', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    process.exit(1);
+  });
+}

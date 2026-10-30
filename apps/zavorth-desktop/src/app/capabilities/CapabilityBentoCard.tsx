@@ -6,13 +6,13 @@ import {
   Database,
   Globe,
   Wrench,
-  Sparkles,
   Cpu,
-  Layers,
+  Layers3 as Layers,
   Shield,
   ExternalLink,
   Play
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { type UniversalCapabilityItem } from '@/domain/capability/CapabilityModel'
 import { cn } from '@/lib/utils'

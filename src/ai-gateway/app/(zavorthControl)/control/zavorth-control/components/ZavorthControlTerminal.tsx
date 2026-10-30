@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Terminal as TerminalIcon, RotateCcw, Trash2, Check, Copy } from 'lucide-react';
+import { Terminal as TerminalIcon, RotateCcw, Trash2, Check, Copy } from '@/shared/lib/icons';
 
 export interface AnsiSpan {
   text: string;

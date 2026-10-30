@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, FileText, Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, Maximize2, RotateCcw, ZoomIn, ZoomOut } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'

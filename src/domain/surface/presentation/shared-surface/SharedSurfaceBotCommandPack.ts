@@ -1,5 +1,6 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { PersonaRegistryService } from '../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import { SparkRegistryService } from '../../../ecosystem/sparks/application/services/SparkRegistryService.js';
 import { DynamicPersonaCompilerService } from '../../../execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import { PeerReviewAdvisoryService } from '../../../execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import type { PersonaTaskRunner } from '../../../execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
@@ -11,6 +12,7 @@ import {
   parsePipelineChainWithPrompts,
 } from '../../application/surface-projection/interaction/OmniMentionRouter.js';
 import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
+import { createSparkExecutor } from '../../../ecosystem/sparks/application/services/SparkExecutor.js';
 import { createLegacyAwareLocalizationService } from '../../../../i18n/localization/legacySupport.js';
 import type { ZavorthLocalizationService } from '../../../../i18n/localization/ZavorthLocalizationService.js';
 
@@ -20,6 +22,7 @@ export interface SharedSurfaceBotCommandPackDeps {
   peerReviewService?: PeerReviewAdvisoryService;
   personaRunner?: PersonaTaskRunner | null;
   pipelineExecutor?: PersonaPipelineExecutor | null;
+  sparkRegistry?: SparkRegistryService;
   livingPersonaEntities?: Map<string, LivingPersonaEntity>;
   livingPersonaRegistry?: Map<string, LivingPersonaEntity>;
   localizationService?: ZavorthLocalizationService;
@@ -31,6 +34,7 @@ export class SharedSurfaceBotCommandPack {
   private readonly peerReviewService: PeerReviewAdvisoryService;
   private readonly personaRunner: PersonaTaskRunner | null;
   private readonly pipelineExecutor: PersonaPipelineExecutor | null;
+  private readonly sparkRegistry: SparkRegistryService | null;
   private readonly livingEntities: Map<string, LivingPersonaEntity>;
   private readonly localizationService: ZavorthLocalizationService;
 
@@ -43,8 +47,9 @@ export class SharedSurfaceBotCommandPack {
       deps.pipelineExecutor !== undefined
         ? deps.pipelineExecutor
         : deps.personaRunner
-          ? new PersonaPipelineExecutor(this.registry, deps.personaRunner)
-          : null;
+        ? new PersonaPipelineExecutor(this.registry, deps.personaRunner)
+        : null;
+    this.sparkRegistry = deps.sparkRegistry || null;
     this.livingEntities = deps.livingPersonaEntities || deps.livingPersonaRegistry || new Map();
     this.localizationService = deps.localizationService || createLegacyAwareLocalizationService();
   }
@@ -464,7 +469,35 @@ export class SharedSurfaceBotCommandPack {
       return true;
     }
 
-    // 2. Single persona mention (@persona <prompt>)
+    // 2. Single Spark mention (@thea, @coder, etc.) - checked first since Thea is a system spark
+    if (this.sparkRegistry) {
+      const sparkMention = this.sparkRegistry.resolveMention(fullText);
+      if (sparkMention) {
+        const executor = await createSparkExecutor();
+
+        const result = await executor.executeSparkTask(
+          sparkMention.spark.id,
+          sparkMention.spark.name,
+          sparkMention.spark.isolationMode,
+          sparkMention.strippedPrompt || 'Continue the task.',
+          {
+            allowedTools: sparkMention.spark.allowedTools,
+            allowedDomains: sparkMention.spark.allowedDomains,
+            timeoutMs: 300000,
+            allowMutatingTools: true,
+          }
+        );
+
+        const responseText = result.error
+          ? `❌ [Spark @${sparkMention.spark.id} error: ${result.error}]`
+          : result.output;
+
+        await ctx.reply(responseText);
+        return true;
+      }
+    }
+
+    // 3. Single persona mention (@persona <prompt>)
     const mention = this.registry.resolveMention(fullText);
     if (mention) {
       if (!this.personaRunner) {

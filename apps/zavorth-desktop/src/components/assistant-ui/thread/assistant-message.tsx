@@ -14,6 +14,7 @@ import { useInRouterContext, useNavigate } from 'react-router'
 import { useSessionView } from '@/app/chat/session-view'
 import { SETTINGS_ROUTE } from '@/app/routes'
 import { ChangedFilesCard } from '@/components/assistant-ui/thread/changed-files-card'
+import { SourcesClusterDrawer } from '@/components/assistant-ui/thread/sources-cluster-drawer'
 import {
   contentHasVisibleText,
   messageContentText,

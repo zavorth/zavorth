@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Timer } from "lucide-react";
+import { Timer } from "@/shared/lib/icons";
 "use client";
 
 

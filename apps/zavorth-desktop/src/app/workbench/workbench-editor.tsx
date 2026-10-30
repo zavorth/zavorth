@@ -3,10 +3,9 @@ import {
   Code2,
   FileCode,
   FolderOpen,
-  GitCompare,
-  Save,
-  Sparkles
-} from 'lucide-react'
+  Save
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useCallback, useMemo, useState } from 'react'
 import { useStore } from '@nanostores/react'
 

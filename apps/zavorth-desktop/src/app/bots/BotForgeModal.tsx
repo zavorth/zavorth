@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import {
-  Sparkles,
-  Sliders,
   X,
   Bot,
   Database,
@@ -13,7 +11,9 @@ import {
   Check,
   Upload,
   FileCode
-} from 'lucide-react'
+} from '@/lib/icons'
+import { SlidersHorizontal as Sliders } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useStore } from '@nanostores/react'
 
 import {

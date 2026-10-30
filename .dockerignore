@@ -1,89 +1,69 @@
-# === Dependencies ===
-node_modules
+# .dockerignore — mantém a imagem do Zavorth limpa e pequena
+# Não inclui arquivos de desenvolvimento, testes, secrets ou documentação.
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Dependências e build
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 package-lock.json
 
-# === Build artifacts ===
-dist
-dist-*
-out
-coverage
+# Distribuição e artefatos de build
+dist/
+build/
 *.tsbuildinfo
 
-# === Source (not needed in runtime image) ===
-src
-scripts
-tests
-docs
-examples
-apps
-packages
-qa
-agent
-bin
-skills
-tool-library
-zavorth-control-extension
+# TypeScript
+tsconfig.json
+tsconfig.*.json
 
-# === Config & secrets ===
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.cert
-config/AIGateway-overlay.json
+# Testes (não necessários no container de produção)
+tests/
+*.test.ts
+*.spec.ts
+__tests__/
 
-# === Data & runtime ===
-data
-data/**/*.db*
-data/**/logs
-data/secrets_honey.txt
-.tmp
-.tmp-*
-logs
-memory
-tmp
-tmp_*.ts
-tmp_ag_*.ts
-
-# === Git & IDE ===
-.git
-.gitignore
-.gitleaks.toml
-.vscode
-.idea
+# IDE e editor
+.vscode/
+.idea/
 *.swp
 *.swo
+*~
 
-# === Docker ===
-Dockerfile
-docker-compose*.yml
-deploy
-.dockerignore
-
-# === OS ===
+# OS
 .DS_Store
 Thumbs.db
-desktop.ini
 
-# === Misc ===
+# Logs e dados de runtime
+logs/
 *.log
-*.md
-!README.md
+data/
+.zavorth/
+
+# Ambiente e secrets (não commitar no container)
+.env
+.env.local
+.env.production
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+Jenkinsfile
+
+# Documentação (não necessária em runtime)
+README.md
+CHANGELOG.md
 LICENSE
-TODO.md
-MEMORY.md
-SOUL.md
-IDENTITY.md
-USER.md
-AGENTS.md
-TOOLS.md
-BOOTSTRAP.md
-AUDIT_LOG.md
-docs.json
-favicon.svg
-logo.svg
-zavorth.yml
-*.tmp
-coverage/
-scripts/out_*.html
+docs/
+
+# Scripts (não necessários em runtime; o container roda bootstrapRuntime diretamente)
+scripts/
+
+# Worktrees de desenvolvimento
+.slim/
+.worktrees/

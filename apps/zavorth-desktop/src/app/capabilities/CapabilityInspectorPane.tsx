@@ -8,8 +8,7 @@ import {
   Database,
   Globe,
   Cpu,
-  Sparkles,
-  Layers,
+  Layers3 as Layers,
   Shield,
   Play,
   CheckCircle2,
@@ -17,7 +16,8 @@ import {
   Clock,
   Loader2,
   Code2
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import {
   $capabilitiesList,

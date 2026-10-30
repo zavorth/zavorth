@@ -1,4 +1,4 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
 import type { CDPSession } from 'playwright-core';
 import { logger } from '../../../../../logger.js';
 import { BrowserControlLease } from './BrowserControlLease.js';
@@ -6,6 +6,21 @@ import {
     PlaywrightActionTool,
     type BrowserSessionState,
 } from './PlaywrightActionTool.js';
+import {
+    IScreenService,
+    type ScreenViewerConnection,
+    type ScreenStatus,
+    type ScreenLeaseResult,
+    type ScreenThumbnailResult,
+    type ScreenInputMessage,
+    DEFAULT_SCREEN_SESSION_KEY,
+    screenTicketSchema,
+    type ScreenTicket,
+    screenFrameMessageSchema,
+    type ScreenFrameMessage,
+    screenInputMessageSchema,
+    type ScreenInputMessage,
+} from './ScreenService.js';
 
 /**
  * Runtime half of the Bot Screen: live frames of the agent's browser plus
@@ -25,88 +40,18 @@ import {
  *    from non-holders while a human holds control (hermes parity).
  */
 
-export const DEFAULT_SCREEN_SESSION_KEY = 'default_tenant';
+export { DEFAULT_SCREEN_SESSION_KEY } from './ScreenService.js';
 const TICKET_TTL_MS = 30_000;
 const MIN_FRAME_INTERVAL_MS = 250;
 const THUMBNAIL_MAX_WIDTH = 1024;
 const THUMBNAIL_JPEG_QUALITY = 70;
-
-/** Single-use admission ticket minted by `screen.observe`. */
-export const screenTicketSchema = z.object({
-    ticket: z.string().min(1),
-    viewerId: z.string().min(1),
-    sessionId: z.string().min(1),
-    expiresAt: z.number().int().positive(),
-});
-export type ScreenTicket = z.infer<typeof screenTicketSchema>;
-
-/** Server→viewer frame-socket messages (see the pinned Bot Screen contract). */
-export const screenFrameMessageSchema = z.discriminatedUnion('type', [
-    z.object({
-        type: z.literal('frame'),
-        sessionId: z.string(),
-        jpegBase64: z.string(),
-        width: z.number().int().positive(),
-        height: z.number().int().positive(),
-        ts: z.string(),
-    }),
-    z.object({
-        type: z.literal('lease'),
-        sessionId: z.string(),
-        holder: z.enum(['human', 'agent', 'none']),
-        epoch: z.number().int().nonnegative(),
-        reason: z.string().nullable(),
-    }),
-    z.object({
-        type: z.literal('status'),
-        sessionId: z.string(),
-        available: z.boolean(),
-        streaming: z.boolean(),
-    }),
-    z.object({
-        type: z.literal('close'),
-        sessionId: z.string(),
-        code: z.string().min(1),
-    }),
-]);
-export type ScreenFrameMessage = z.infer<typeof screenFrameMessageSchema>;
-
-/** Viewer→server input messages. Fail-closed translation to CDP Input. */
-export const screenInputMessageSchema = z.discriminatedUnion('type', [
-    z.object({
-        type: z.literal('input.mouse'),
-        sessionId: z.string().min(1),
-        action: z.enum(['move', 'down', 'up', 'click', 'dblclick', 'wheel']),
-        x: z.number().finite(),
-        y: z.number().finite(),
-        button: z.enum(['left', 'middle', 'right']).optional(),
-        deltaX: z.number().finite().optional(),
-        deltaY: z.number().finite().optional(),
-    }),
-    z.object({
-        type: z.literal('input.key'),
-        sessionId: z.string().min(1),
-        action: z.enum(['down', 'up']),
-        key: z.string().min(1).max(64),
-        code: z.string().min(1).max(64),
-        modifiers: z.number().int().nonnegative().optional(),
-    }),
-]);
-export type ScreenInputMessage = z.infer<typeof screenInputMessageSchema>;
-
-/** A connected viewer: the frame-socket bridge supplies the send callback. */
-export type ScreenViewerConnection = {
-    viewerId: string;
-    sessionId: string;
-    send: (message: ScreenFrameMessage) => void;
-};
 
 export type BrowserScreenServiceOptions = {
     /** Injectable for tests; defaults to the process-wide shared lease. */
     lease?: BrowserControlLease;
     /**
      * Injectable active-session accessor; defaults to the Playwright seam.
-     * Tests stub this — production never overrides it.
+     * Tests stub this â€” production never overrides it.
      */
     getActiveSession?: (sessionId: string) => BrowserSessionState | null;
     /** Injectable clock (ms) for ticket expiry; defaults to Date.now. */
@@ -124,7 +69,7 @@ type ActiveStream = {
     lastFrameAt: number;
 };
 
-export class BrowserScreenService {
+export class BrowserScreenService implements IScreenService {
     private readonly lease: BrowserControlLease;
     private readonly getActiveSession: (sessionId: string) => BrowserSessionState | null;
     private readonly now: () => number;
@@ -134,7 +79,7 @@ export class BrowserScreenService {
     private readonly tickets = new Map<string, ScreenTicket>();
     private readonly viewers = new Map<string, ScreenViewerConnection>();
     private readonly streams = new Map<string, ActiveStream>();
-    /** The viewer that drove screen.lease.acquire — the only input source. */
+    /** The viewer that drove screen.lease.acquire â€” the only input source. */
     private holderViewerId: string | null = null;
 
     public constructor(options?: BrowserScreenServiceOptions) {
@@ -145,6 +90,11 @@ export class BrowserScreenService {
         this.now = options?.now ?? (() => Date.now());
         this.ticketTtlMs = options?.ticketTtlMs ?? TICKET_TTL_MS;
         this.minFrameIntervalMs = options?.minFrameIntervalMs ?? MIN_FRAME_INTERVAL_MS;
+    }
+
+    /** Exposes the underlying lease for wiring transition callbacks. */
+    public getLease(): BrowserControlLease {
+        return this.lease;
     }
 
     // ------------------------------------------------------------------
@@ -169,7 +119,7 @@ export class BrowserScreenService {
     }
 
     // ------------------------------------------------------------------
-    // screen.observe — single-use ticket minting
+    // screen.observe â€” single-use ticket minting
     // ------------------------------------------------------------------
 
     public mintTicket(viewerId: string, sessionId: string = DEFAULT_SCREEN_SESSION_KEY): ScreenTicket {
@@ -275,7 +225,7 @@ export class BrowserScreenService {
     }
 
     // ------------------------------------------------------------------
-    // screen.thumbnail — one still; suppressed for non-holders under control
+    // screen.thumbnail â€” one still; suppressed for non-holders under control
     // ------------------------------------------------------------------
 
     public async thumbnail(
@@ -298,7 +248,7 @@ export class BrowserScreenService {
     }
 
     // ------------------------------------------------------------------
-    // Human input — fail-closed translation to CDP Input.dispatch*
+    // Human input â€” fail-closed translation to CDP Input.dispatch*
     // ------------------------------------------------------------------
 
     public async dispatchInput(viewerId: string, message: ScreenInputMessage): Promise<boolean> {
@@ -496,7 +446,7 @@ export class BrowserScreenService {
     /**
      * Lease transition push (wired to the lease's onTransition callback at
      * composition): every holder change reaches every viewer immediately,
-     * whatever path drove it — desktop takeover, /companion browser, crash
+     * whatever path drove it â€” desktop takeover, /companion browser, crash
      * recovery.
      */
     public handleLeaseTransition(snapshot: {

@@ -45,4 +45,10 @@ export interface IContainerRuntimeManager {
   listContainers(): Promise<readonly ContainerHandle[]>;
   health(): Promise<ManagerHealth>;
   shutdown(): Promise<void>;
+
+  /**
+   * Lista engines registrados de forma síncrona (sem verificar disponibilidade).
+   * Útil para contextos síncronos como health check e introspecção.
+   */
+  listEnginesSync(): readonly { name: string; capabilities: EngineCapabilities }[];
 }

@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronUp, Terminal as TerminalIcon } from 'lucide-react'
+import { ChevronDown, Terminal as TerminalIcon } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useEffect } from 'react'
 
 import { TerminalPaneChrome } from '@/app/right-sidebar/terminal/chrome'

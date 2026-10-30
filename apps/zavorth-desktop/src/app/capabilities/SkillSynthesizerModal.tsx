@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Sparkles, X, Loader2 } from 'lucide-react'
+import { X, Loader2 } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { synthesizeSkill } from '@/store/capabilities'
 import { cn } from '@/lib/utils'
@@ -49,7 +50,7 @@ export const SkillSynthesizerModal: React.FC<SkillSynthesizerModalProps> = ({ is
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-zinc-950/40">
           <div className="flex items-center gap-2.5">
             <div className="flex size-7 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
-              <Sparkles className="size-4" />
+              <AnimatedIcon name="Sparkles" animated className="size-4" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-zinc-100">Synthesize Dynamic Skill</h2>
@@ -131,12 +132,12 @@ export const SkillSynthesizerModal: React.FC<SkillSynthesizerModalProps> = ({ is
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <AnimatedIcon name="Loader2" animated className="size-3.5" />
                   <span>Compiling Skill...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="size-3.5" />
+                  <AnimatedIcon name="Sparkles" animated className="size-3.5" />
                   <span>Synthesize & Register</span>
                 </>
               )}

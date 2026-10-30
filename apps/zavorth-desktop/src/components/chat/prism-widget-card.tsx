@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { ArrowUpRight, Pin, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Pin } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useCallback } from 'react'
 
 import { Button } from '@/components/ui/button'

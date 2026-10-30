@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Maximize2, Minimize2, X } from 'lucide-react';
+import { Maximize2, Minimize2, X } from '@/shared/lib/icons';
 
 export interface ZavorthPdfViewerProps {
   readonly url?: string;

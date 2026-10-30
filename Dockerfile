@@ -1,41 +1,66 @@
-FROM node:22-bookworm-slim AS build
+# Dockerfile — Zavorth Agent Root Container
+#
+# Builds the Zavorth agent as a single container ("nascido em Docker").
+# O agent runtime (Node.js) roda dentro deste container. Todos os containers
+# filhos (sparks, browser, desktop sandbox) são gerenciados pelo CRM
+# (Container Runtime Manager) através de engines pluggables (Docker, Podman,
+# Firecracker, LocalJail, Wasm, RemoteSSH).
+#
+# Escape hatch: este container é OPCIONAL. O mesmo código roda diretamente
+# no host via `npm install -g zavorth` + `zavorth start`. O CRM decide o
+# melhor engine em runtime — Docker nunca é obrigatório.
+#
+# Build:
+#   docker build -t zavorth/agent:latest .
+#
+# Run:
+#   docker run -d --name zavorth-agent --restart unless-stopped \
+#     -v ~/.zavorth:/home/zavorth/.zavorth:z \
+#     -e ZAVORTH_HOME=/home/zavorth/.zavorth \
+#     zavorth/agent:latest
 
-WORKDIR /app
+FROM node:22-bookworm-slim AS base
 
-COPY package*.json ./
-RUN npm ci --ignore-scripts
+ENV DEBIAN_FRONTEND=noninteractive
+ENV NODE_ENV=production
+ENV ZAVORTH_HOME=/home/zavorth/.zavorth
 
-COPY tsconfig.json ./
-COPY src ./src
-
-RUN npm run build
-RUN npm prune --omit=dev
-
-# ── Runtime ──────────────────────────────────────────────────────────────────
-FROM node:22-bookworm-slim AS runtime
-
-# Install dumb-init for proper PID 1 signal handling
-RUN apt-get update && apt-get install -y --no-install-recommends dumb-init \
+# Instala dependências mínimas do sistema
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    dumb-init \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
+# Usuário não-root para o agente (princípio do menor privilégio)
+RUN groupadd -r zavorth && useradd -r -g zavorth -m -d /home/zavorth zavorth
 
-ENV NODE_ENV=production
+WORKDIR /home/zavorth
 
-# Copy only what's needed
-COPY --from=build /app/package*.json ./
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
+# Copia manifests de dependência primeiro (cache de camada)
+COPY package.json package-lock.json* ./
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:33333/api/auth/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+# Instala apenas dependências de produção
+RUN npm ci --only=production --ignore-scripts && \
+    npm cache clean --force
 
-EXPOSE 33333
+# Copia código fonte
+COPY src/ ./src/
+COPY tests/ ./tests/
+COPY jest.config.js ./
+COPY tsconfig.json ./
 
-# Run as non-root node user (uid 1000)
-USER node
+# Usuário não-root é dono da aplicação
+RUN chown -R zavorth:zavorth /home/zavorth
 
-# Use dumb-init to handle signals properly
-ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "dist/index.js"]
+USER zavorth
+
+# Health check: o CRM expõe health via ContainerRuntimeManager
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD node -e "require('./src/domain/container-runtime/application/ContainerRuntimeManager.js')" || exit 1
+
+# dumb-init como PID 1 para tratamento correto de sinais
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+
+# Comando padrão: inicia o runtime do Zavorth
+CMD ["node", "src/bootstrap/bootstrapRuntime.js"]

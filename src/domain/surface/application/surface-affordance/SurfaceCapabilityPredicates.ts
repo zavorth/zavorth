@@ -176,3 +176,13 @@ export function supportsUnifiedGatewayIngress(profile: SurfaceProfile | null | u
 export function supportsAnimatedEntrance(profile: SurfaceProfile | null | undefined): boolean {
   return isSurfaceAffordanceEnabled(profile, 'animated_entrance');
 }
+
+export function supportsCitationPills(profile: SurfaceProfile | null | undefined): boolean {
+  return isSurfaceAffordanceEnabled(profile, 'citation_pills');
+}
+
+export function supportsCitationDrawer(profile: SurfaceProfile | null | undefined): boolean {
+  return isSurfaceAffordanceEnabled(profile, 'citation_drawer');
+}
+
+

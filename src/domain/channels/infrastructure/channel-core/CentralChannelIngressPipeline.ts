@@ -23,6 +23,8 @@ import type { ActorAccessService } from '../../../../application/actors/ActorAcc
 import type { ActorCommandDispatcher } from '../../../../application/actors/ActorCommandDispatcher.js';
 import type { PersonaRegistryService } from '../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import type { PersonaTaskRunner } from '../../../execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import type { SparkRegistryService } from '../../../ecosystem/sparks/application/services/SparkRegistryService.js';
+import { createSparkExecutor } from '../../../ecosystem/sparks/application/services/SparkExecutor.js';
 import type { SurfaceRenderTarget } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import type {
   CanonicalAgentResponse,
@@ -639,6 +641,8 @@ export async function tryDispatchIngressPersona(input: {
   personaRegistry: PersonaRegistryService | null;
   personaRunner: PersonaTaskRunner | null;
   pipelineExecutor: PersonaPipelineExecutor | null;
+  /** Spark registry for @thea/@spark mentions. */
+  sparkRegistry: SparkRegistryService | null;
   /** Already-trimmed inbound text. */
   text: string;
   sessionId: string;
@@ -681,6 +685,45 @@ export async function tryDispatchIngressPersona(input: {
   }
 
   if (trimmedText.startsWith('@')) {
+    // First try Spark mentions (@thea, @coder, etc.)
+    if (input.sparkRegistry) {
+      const sparkMention = input.sparkRegistry.resolveMention(trimmedText);
+      if (sparkMention) {
+        const executor = await createSparkExecutor();
+        
+        const result = await executor.executeSparkTask(
+          sparkMention.spark.id,
+          sparkMention.spark.name,
+          sparkMention.spark.isolationMode,
+          sparkMention.strippedPrompt || 'Continue the task.',
+          {
+            allowedTools: sparkMention.spark.allowedTools,
+            allowedDomains: sparkMention.spark.allowedDomains,
+            timeoutMs: 300000,
+            allowMutatingTools: true,
+          }
+        );
+
+        const responseText = result.error
+          ? `[Spark @${sparkMention.spark.id} error: ${result.error}]`
+          : result.output;
+
+        const agentResponse: CanonicalAgentResponse = {
+          responseId: `spark_resp_${Date.now()}`,
+          text: responseText,
+          requiresConfirmation: false,
+        };
+        const receipt = await input.sendReply(session, agentResponse);
+        return {
+          handled: true,
+          status: result.error ? 'error' : 'success',
+          receipt,
+          response: agentResponse,
+        };
+      }
+    }
+
+    // Then try Persona mentions (@persona)
     const mention = personaRegistry.resolveMention(trimmedText);
     if (mention && input.personaRunner) {
       const runResult = await input.personaRunner.runPersonaTask({

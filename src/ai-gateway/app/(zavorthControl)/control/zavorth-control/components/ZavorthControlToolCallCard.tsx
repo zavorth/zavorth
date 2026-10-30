@@ -15,7 +15,7 @@ import {
   ChevronRight,
   Copy,
   Check,
-} from 'lucide-react';
+} from '@/shared/lib/icons';
 
 import type { ToolCallStatus, ToolCallModel } from '../../../../../../domain/surface/application/services/ChatStreamSessionService.js';
 export type { ToolCallStatus, ToolCallModel };

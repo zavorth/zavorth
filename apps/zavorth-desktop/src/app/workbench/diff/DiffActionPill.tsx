@@ -1,12 +1,11 @@
 import {
   Check,
   ChevronDown,
-  ChevronUp,
-  Columns2,
   FileCode,
   RotateCcw,
-  Rows3
-} from 'lucide-react'
+  Columns2 as Columns2Icon
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { Check, Star } from "lucide-react";
+import { Check, Star } from "@/shared/lib/icons";
 
 import PropTypes from "prop-types";
 import Modal from "./Modal";

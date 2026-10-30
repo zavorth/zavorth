@@ -1,4 +1,5 @@
-import { FolderOpen, FolderTree, RefreshCw } from 'lucide-react'
+import { FolderOpen, FolderTree, RefreshCw } from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useCallback } from 'react'
 
 import { ProjectTree } from '@/app/right-sidebar/files/tree'

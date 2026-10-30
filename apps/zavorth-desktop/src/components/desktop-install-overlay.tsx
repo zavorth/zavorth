@@ -27,7 +27,8 @@ import {
   Loader2,
   Network,
   Terminal
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { FirstRunRemoteForm } from './first-run-remote-form'
 
@@ -494,7 +495,7 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {localStarting ? (
-                      <Loader2 className="size-4 animate-spin text-ui-accent-secondary" />
+                      <AnimatedIcon name="Loader2" animated className="size-4 text-ui-accent-secondary" />
                     ) : (
                       <Terminal className="size-4 text-ui-accent-secondary transition-colors group-hover:text-ui-base" />
                     )}

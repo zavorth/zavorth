@@ -50,8 +50,8 @@ import type {
 } from './canvasPanelTypes.js';
 import type { CanvasDesignExportFormat } from './useCanvasDesignExport.js';
 
-import { Download, Monitor, PanelRight, Share2, Smartphone, Tablet } from 'lucide-react';
-import { Check } from 'lucide-react';
+import { Download, Monitor, PanelRight, Share2, Smartphone, Tablet } from '@/shared/lib/icons';
+import { Check } from '@/shared/lib/icons';
 import type { SessionArtifactItem } from '../ZavorthControlArtifactsDrawer.js';
 import type { CanvasLogItem } from './canvasPanelTypes.js';
 

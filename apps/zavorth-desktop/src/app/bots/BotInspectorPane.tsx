@@ -6,7 +6,6 @@ import {
   Shield,
   Cloud,
   Globe,
-  Sparkles,
   Terminal,
   Edit3,
   Copy,
@@ -14,10 +13,11 @@ import {
   Download,
   Trash2,
   Cpu,
-  Layers,
+  Layers3 as Layers,
   Wrench,
   Clock
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { $botsList, deleteBot, exportBotPersona, openBotForgeModal } from '@/store/bots'
 import { BotPersonaAggregate } from '@/domain/bot/BotPersonaAggregate'

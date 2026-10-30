@@ -23,7 +23,8 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Wrench
-} from 'lucide-react'
+} from '@/lib/icons'
+import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { $desktopBoot } from '@/store/boot'
 import { notify, notifyError } from '@/store/notifications'
 import { $desktopOnboarding } from '@/store/onboarding'
@@ -301,7 +302,7 @@ export function BootFailureOverlay() {
     key: 'retry',
     label: copy.retry,
     onClick: () => void retry(),
-    icon: <RefreshCw className="size-3.5" />,
+    icon: <AnimatedIcon name="RefreshCw" animated className="size-3.5" />,
     busy: 'retry'
   }
 
@@ -430,7 +431,7 @@ export function BootFailureOverlay() {
         <div className="grid gap-4 px-7 pb-7">
           <div className="rounded-xl border border-white/[0.08] bg-black/40 p-4">
             <div className="flex items-center gap-2 text-xs font-medium text-(--ui-red)">
-              <AlertCircle className="size-3.5 text-(--ui-red) shrink-0" />
+              <AnimatedIcon name="AlertCircle" animated className="size-3.5 text-(--ui-red) shrink-0" />
               <span>{failureCopy.headline}</span>
             </div>
             {failureCopy.rawDetail ? (
@@ -465,7 +466,7 @@ export function BootFailureOverlay() {
                     )}
                   >
                     {action.busy && busy === action.busy ? (
-                      <Loader2 className="size-3.5 animate-spin" />
+                      <AnimatedIcon name="Loader2" animated className="size-3.5" />
                     ) : (
                       action.icon
                     )}

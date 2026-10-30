@@ -1,11 +1,41 @@
-import {
-  COMPANION_NAME,
-  DEFAULT_COMPANION_ENVELOPE,
-  type AutonomyActionClass,
-  type AutonomyDecision,
-  type CompanionAutonomyEnvelope,
-  type CompanionModeState,
-} from '../../contracts/CompanionModeContracts.js';
+import { z } from 'zod';
+
+/** Thea companion identity. */
+export const COMPANION_NAME = 'Thea' as const;
+
+/** Default autonomy envelope (same as legacy companion mode). */
+export const DEFAULT_COMPANION_ENVELOPE = {
+  observe: 'auto',
+  local_write: 'notify',
+  local_execute: 'ask',
+  external_comm: 'ask',
+  monetary: 'ask',
+  irreversible: 'ask',
+} as const;
+
+/** Autonomy action classes (from legacy companion mode). */
+export const AUTONOMY_ACTION_CLASS_SCHEMA = z.enum([
+  'observe',
+  'local_write',
+  'local_execute',
+  'external_comm',
+  'monetary',
+  'irreversible',
+]);
+export type AutonomyActionClass = z.infer<typeof AUTONOMY_ACTION_CLASS_SCHEMA>;
+
+/** Autonomy decision outcomes. */
+export const AUTONOMY_DECISION_SCHEMA = z.enum(['auto', 'notify', 'ask']);
+export type AutonomyDecision = z.infer<typeof AUTONOMY_DECISION_SCHEMA>;
+
+/** Autonomy envelope mapping action class → decision. */
+export type CompanionAutonomyEnvelope = Record<Exclude<AutonomyActionClass, 'irreversible'>, AutonomyDecision> & {
+  irreversible: 'ask';
+};
+
+/** Thea companion state (from legacy companion mode, now maps to Spark swarmEnabled). */
+export const COMPANION_MODE_STATE_SCHEMA = z.enum(['off', 'active', 'paused']);
+export type CompanionModeState = z.infer<typeof COMPANION_MODE_STATE_SCHEMA>;
 
 const SETTABLE_ACTION_CLASSES = ['local_write', 'local_execute', 'external_comm', 'monetary'] as const;
 
