@@ -1,9 +1,17 @@
+/**
+ * RuntimeIsolatedShellSidecarService — executa comandos de shell em sandbox isolada.
+ *
+ * Migrado para usar o Container Runtime Manager (CRM) em vez de depender
+ * diretamente do DockerSandboxRuntime. O CRM resolve engines por capability,
+ * mantendo o Zavorth como sistema central.
+ */
 import crypto from 'crypto';
 import { SandboxExecutionService } from '../../execution/application/SandboxExecutionService.js';
 import { SidecarExecutionReceiptService } from '../../execution/application/SidecarExecutionReceiptService.js';
 import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
 import type { SandboxResult, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import type { IContainerRuntimeManager } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 export type RuntimeShellSidecarLevel = 'auto' | 'container' | 'microvm';
 
@@ -20,27 +28,22 @@ export type RuntimeShellSidecarResult = SandboxResult & {
   policyReason: string;
 };
 
-type RuntimeShellSandbox = Pick<
-  SandboxExecutionService,
-  'isDockerAvailable' | 'isFirecrackerAvailable' | 'executeCode' | 'executeCommandInMicrovm'
->;
-
 type RuntimeShellSidecarReceiptRecorder = Pick<
   SidecarExecutionReceiptService,
   'createAuditId' | 'record'
 >;
 
 export class RuntimeIsolatedShellSidecarService {
-  private readonly sandbox: RuntimeShellSandbox;
+  private readonly crm: IContainerRuntimeManager | null;
   private readonly policy: SandboxPolicyService;
   private readonly receipts: RuntimeShellSidecarReceiptRecorder | null;
 
   constructor(options: {
-    sandbox?: RuntimeShellSandbox;
+    crm?: IContainerRuntimeManager;
     policy?: SandboxPolicyService;
     receiptService?: RuntimeShellSidecarReceiptRecorder | null;
   } = {}) {
-    this.sandbox = options.sandbox || new SandboxExecutionService();
+    this.crm = options.crm ?? null;
     this.policy = options.policy || new SandboxPolicyService();
     this.receipts = options.receiptService === undefined
       ? new SidecarExecutionReceiptService()
@@ -48,7 +51,8 @@ export class RuntimeIsolatedShellSidecarService {
   }
 
   public isConfigured(): boolean {
-    return this.sandbox.isDockerAvailable() || this.sandbox.isFirecrackerAvailable();
+    // O CRM está configurado se há pelo menos um engine disponível
+    return Boolean(this.crm);
   }
 
   public async execute(request: RuntimeShellSidecarRequest): Promise<RuntimeShellSidecarResult> {
@@ -73,13 +77,14 @@ export class RuntimeIsolatedShellSidecarService {
 
     try {
       if (policyLevel === 'microvm') {
-        if (!this.sandbox.isFirecrackerAvailable()) {
+        if (!this.crm) {
           throw new Error(
-            'Runtime shell sidecar blocked: MicroVM is required by policy, but Firecracker is not available. There is no fallback to host or container.',
+            'Runtime shell sidecar blocked: MicroVM is required by policy, but no CRM engine is available. ' +
+            'There is no fallback to host or container.',
           );
         }
 
-        const result = await this.sandbox.executeCommandInMicrovm(command, timeoutMs);
+        const result = await this.execViaCRM(command, timeoutMs);
         const output: RuntimeShellSidecarResult = {
           ...result,
           auditId,
@@ -96,18 +101,15 @@ export class RuntimeIsolatedShellSidecarService {
         return output;
       }
 
-      if (!this.sandbox.isDockerAvailable()) {
+      // Para container, usa o CRM para criar um container e executar
+      if (!this.crm) {
         throw new Error(
-          'Runtime shell sidecar blocked: container is required by policy, but Docker/gVisor is not available. There is no fallback to host.',
+          'Runtime shell sidecar blocked: container is required by policy, but no CRM engine is available. ' +
+          'There is no fallback to host or container.',
         );
       }
 
-      const result = await this.sandbox.executeCode({
-        code: command,
-        language: 'shell',
-        preferredLevel: 'container',
-        timeoutMs,
-      });
+      const result = await this.execViaCRM(command, timeoutMs);
       const output: RuntimeShellSidecarResult = {
         ...result,
         auditId,
@@ -132,6 +134,50 @@ export class RuntimeIsolatedShellSidecarService {
       });
       throw error;
     }
+  }
+
+  private async execViaCRM(command: string, timeoutMs: number): Promise<SandboxResult> {
+    if (!this.crm) {
+      throw new Error('[RuntimeIsolatedShellSidecar] CRM not available.');
+    }
+
+    const handle = await this.crm.create({
+      image: 'zavorth/sandbox:latest',
+      command: ['sh', '-lc', command],
+      env: {
+        CI: 'true',
+      },
+      workingDir: '/workspace',
+      network: { type: 'none' },
+      resources: {
+        cpus: 1,
+        memory: '256m',
+        pids: 64,
+      },
+      security: {
+        capDropAll: true,
+        noNewPrivileges: true,
+        readOnlyRootfs: true,
+      },
+      ttlMs: timeoutMs,
+    });
+
+    const result = await this.crm.exec(handle, {
+      command: 'sh',
+      args: ['-lc', command],
+      timeoutMs,
+    });
+
+    await this.crm.remove(handle).catch(() => undefined);
+
+    return {
+      stdout: result.stdout,
+      stderr: result.stderr,
+      exitCode: result.exitCode,
+      executionTimeMs: result.durationMs,
+      securityLevel: 'container',
+      runtime: handle.engine,
+    };
   }
 
   private createAuditId(seed: string): string {

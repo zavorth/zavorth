@@ -1,9 +1,17 @@
+/**
+ * ZavorthSpeculativeSandboxRunner — executa validação de sandbox especulativa
+ * via CRM em vez de chamar Docker CLI diretamente.
+ *
+ * Migrado para usar o Container Runtime Manager (CRM) em vez de instanciar
+ * DockerSandboxRuntime diretamente. O CRM resolve engines por capability,
+ * mantendo o Zavorth como sistema central.
+ */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { redactSecretValue } from '../../../domain/security/SecretRedactionService.js';
 import { config } from '../../../shared/config/index.js';
 import { linkAbortToKill, spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
-import type { DockerSandboxStatus, DockerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import type { IContainerRuntimeManager } from '../../../domain/container-runtime/domain/ports/IContainerRuntimeManager.js';
 import type {
   ZavorthSpeculativeValidationResult,
   ZavorthSpeculativeCommandRunnerInput,
@@ -33,21 +41,7 @@ function clampText(value: unknown, maxChars = MAX_STDIO_CHARS): string {
   return text.length <= maxChars ? text : text.slice(0, maxChars - 20) + '\n[truncated]';
 }
 
-function normalizeSandboxIsolation(value: unknown): 'container' | 'local-copy' | 'microvm' | 'auto' {
-  const text = normalizeText(value).toLowerCase();
-  if (text === 'container' || text === 'docker') {
-    return 'container';
-  }
-  if (text === 'host' || text === 'local' || text === 'local-copy') {
-    return 'local-copy';
-  }
-  if (text === 'microvm' || text === 'firecracker') {
-    return 'microvm';
-  }
-  return 'auto';
-}
-
-function redactSensitiveText(value: unknown, maxChars = MAX_STDIO_CHARS): string {
+function redactSecretValueHelper(value: unknown, maxChars = MAX_STDIO_CHARS): string {
   return clampText(redactSecretValue(value), maxChars);
 }
 
@@ -58,6 +52,10 @@ function redactValidationResult(result: ZavorthSpeculativeValidationResult): Zav
     stdout: redactSensitiveText(result.stdout),
     stderr: redactSensitiveText(result.stderr),
   };
+}
+
+function redactSensitiveText(value: unknown, maxChars = MAX_STDIO_CHARS): string {
+  return clampText(redactSecretValue(value), maxChars);
 }
 
 function skippedValidation(reason: string): ZavorthSpeculativeValidationResult {
@@ -128,26 +126,26 @@ export async function runValidationCommands(input: {
       }
 
       const result = input.sandboxBackend.validationExecution === 'container'
-        ? await runDockerValidationCommand({
-          command,
-          parsed,
-          sandboxWorkspace: input.sandboxWorkspace,
-          sandboxBackend: input.sandboxBackend,
-          timeoutMs: input.timeoutMs,
-          dockerRunner: input.dockerRunner,
-          signal: input.signal,
-        })
+        ? await runContainerValidationCommand({
+            command,
+            parsed,
+            sandboxWorkspace: input.sandboxWorkspace,
+            sandboxBackend: input.sandboxBackend,
+            timeoutMs: input.timeoutMs,
+            crm: input.sandboxBackend.crm,
+            signal: input.signal,
+          })
         : await input.commandRunner({
-          command,
-          cwd: input.sandboxWorkspace,
-          timeoutMs: input.timeoutMs,
-          env: buildValidationEnv(input.originalWorkspace),
-          signal: input.signal,
-        });
+            command,
+            cwd: input.sandboxWorkspace,
+            timeoutMs: input.timeoutMs,
+            env: buildValidationEnv(input.originalWorkspace),
+            signal: input.signal,
+          });
       results.push(redactValidationResult(result));
     }
     return results;
-  }
+}
 
 export function buildValidationEnv(originalWorkspace: string): NodeJS.ProcessEnv {
     const nodeBin = path.join(originalWorkspace, 'node_modules', '.bin');
@@ -158,12 +156,12 @@ export function buildValidationEnv(originalWorkspace: string): NodeJS.ProcessEnv
       NODE_PATH: [nodePath, process.env.NODE_PATH].filter(Boolean).join(path.delimiter),
       PATH: [nodeBin, process.env.PATH].filter(Boolean).join(path.delimiter),
     };
-  }
+}
 
 export function resolveSandboxBackend(input: {
     requested: ZavorthSpeculativeSandboxIsolation;
     validationMode: 'auto' | 'provided' | 'skip';
-    dockerRuntime: Pick<DockerSandboxRuntime, 'getStatus'> | null;
+    crm: IContainerRuntimeManager | null;
   }): ZavorthSpeculativeSandboxBackendReceipt {
     const requested = normalizeSandboxIsolation(input.requested);
     if (input.validationMode === 'skip') {
@@ -186,25 +184,27 @@ export function resolveSandboxBackend(input: {
         hardened: true,
         detail: 'A microVM was requested, but the Firecracker speculative workspace backend is not available on this host yet. Use container or local-copy.',
         fallbackFrom: null,
+        crm: null,
         docker: null,
       };
     }
 
-    const dockerStatus = safeDockerStatus(input.dockerRuntime);
-    if (dockerStatus && canUseDockerForSpeculativeValidation(dockerStatus)) {
+    const dockerEngineStatus = getEngineStatusFromCRM(input.crm, 'docker');
+    if (dockerStatusUsable(dockerEngineStatus)) {
       return {
         kind: 'container',
         requested,
         validationExecution: 'container',
         runtime: 'DockerSpeculativeSandboxBackend',
         hardened: true,
-        detail: `Speculative validation will run in a hardened Docker container (${dockerStatus.sandboxRuntime || 'runc'}), without network access, with a temporary workspace mounted rw.`,
+        detail: `Speculative validation will run in a hardened Docker container (${dockerEngineStatus.sandboxRuntime || 'runc'}), without network access, with a temporary workspace mounted rw.`,
         fallbackFrom: null,
+        crm: input.crm,
         docker: {
-          image: dockerStatus.image,
-          sandboxRuntime: dockerStatus.sandboxRuntime || 'runc',
-          daemonReachable: dockerStatus.daemonReachable,
-          canRun: dockerStatus.canRun,
+          image: dockerEngineStatus.image,
+          sandboxRuntime: dockerEngineStatus.sandboxRuntime || 'runc',
+          daemonReachable: dockerEngineStatus.daemonReachable,
+          canRun: dockerEngineStatus.canRun,
           network: 'none',
           readOnlyRootfs: config.dockerSandboxReadOnly,
         },
@@ -218,14 +218,15 @@ export function resolveSandboxBackend(input: {
         validationExecution: 'blocked',
         runtime: 'DockerSpeculativeSandboxBackend',
         hardened: true,
-        detail: dockerStatus?.detail || 'Docker is unavailable for required speculative validation.',
+        detail: dockerEngineStatus?.detail || 'Docker is unavailable for required speculative validation.',
         fallbackFrom: null,
-        docker: dockerStatus
+        crm: input.crm,
+        docker: dockerEngineStatus
           ? {
-            image: dockerStatus.image,
-            sandboxRuntime: dockerStatus.sandboxRuntime || 'runc',
-            daemonReachable: dockerStatus.daemonReachable,
-            canRun: dockerStatus.canRun,
+            image: dockerEngineStatus.image,
+            sandboxRuntime: dockerEngineStatus.sandboxRuntime || 'runc',
+            daemonReachable: dockerEngineStatus.daemonReachable,
+            canRun: dockerEngineStatus.canRun,
             network: 'none',
             readOnlyRootfs: config.dockerSandboxReadOnly,
           }
@@ -234,8 +235,10 @@ export function resolveSandboxBackend(input: {
     }
 
     return {
-      ...buildLocalSandboxReceipt(requested, `Docker is unavailable for auto mode; falling back to a governed local copy. ${dockerStatus?.detail || ''}`.trim()),
+      ...buildLocalSandboxReceipt(requested, `Docker is unavailable for auto mode; falling back to a governed local copy. ${dockerEngineStatus?.detail || ''}`.trim()),
       fallbackFrom: 'container',
+      crm: input.crm,
+      docker: null,
     };
   }
 
@@ -251,45 +254,115 @@ export function buildLocalSandboxReceipt(
       hardened: false,
       detail,
       fallbackFrom: null,
+      crm: null,
       docker: null,
     };
   }
 
-export async function runDockerValidationCommand(input: {
+export async function runContainerValidationCommand(input: {
     command: string;
     parsed: ParsedSpeculativeValidationCommand;
     sandboxWorkspace: string;
     sandboxBackend: ZavorthSpeculativeSandboxBackendReceipt;
     timeoutMs: number;
-    dockerRunner: ZavorthSpeculativeDockerValidationRunner;
+    crm: IContainerRuntimeManager | null;
     signal?: AbortSignal | null;
   }): Promise<ZavorthSpeculativeValidationResult> {
-    const image = input.sandboxBackend.docker?.image || config.dockerSandboxJavascriptImage;
-    const dockerArgs = buildDockerValidationArgs({
-      image,
-      parsed: input.parsed,
-      sandboxWorkspace: input.sandboxWorkspace,
-    });
-    return input.dockerRunner({
-      command: config.dockerCliPath,
-      args: dockerArgs,
-      timeoutMs: input.timeoutMs,
-      originalCommand: input.command,
-      signal: input.signal,
-    });
+    if (!input.crm) {
+      return {
+        command: redactSensitiveText(input.command, 1200),
+        status: 'failed',
+        exitCode: null,
+        stdout: '',
+        stderr: 'CRM not available for container execution.',
+        durationMs: 0,
+      };
+    }
+
+    const startedAt = Date.now();
+
+    try {
+      const handle = await input.crm.create({
+        image: input.sandboxBackend.docker?.image || config.dockerSandboxJavascriptImage,
+        command: ['sh', '-lc', input.command],
+        args: input.parsed.args,
+        env: {
+          ...input.parsed.env,
+          CI: 'true',
+          NODE_ENV: 'production',
+        },
+        workingDir: input.sandboxWorkspace,
+        network: { type: 'none' },
+        resources: {
+          cpus: 1,
+          memory: '256m',
+          pids: 64,
+        },
+        security: {
+          capDropAll: true,
+          noNewPrivileges: true,
+          readOnlyRootfs: true,
+        },
+        ttlMs: input.timeoutMs,
+      });
+
+      const result = await input.crm.exec(handle, {
+        command: input.parsed.executable,
+        args: input.parsed.args,
+        timeoutMs: input.timeoutMs,
+      });
+
+      await input.crm.remove(handle).catch(() => undefined);
+
+      return {
+        command: redactSensitiveText(input.command, 1200),
+        status: result.exitCode === 0 ? 'passed' : 'failed',
+        exitCode: result.exitCode,
+        stdout: redactSensitiveText(result.stdout),
+        stderr: redactSensitiveText(result.stderr),
+        durationMs: result.durationMs,
+      };
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      return {
+        command: redactSensitiveText(input.command, 1200),
+        status: 'failed',
+        exitCode: null,
+        stdout: '',
+        stderr: redactSensitiveText(err.message || stderr),
+        durationMs: Date.now() - startedAt,
+      };
+    }
   }
 
-export function canUseDockerForSpeculativeValidation(status: DockerSandboxStatus): boolean {
-    return Boolean(status.enabled && status.daemonReachable && (status.canRun || status.autoPullEnabled));
+export function canUseDockerForSpeculativeValidation(status: { canRun?: boolean; daemonReachable?: boolean; autoPullEnabled?: boolean } | null): boolean {
+    return Boolean(status?.canRun && status?.daemonReachable && (status?.canRun || status?.autoPullEnabled));
   }
 
-export function safeDockerStatus(dockerRuntime: Pick<DockerSandboxRuntime, 'getStatus'> | null): DockerSandboxStatus | null {
-    if (!dockerRuntime) {
+export function safeDockerStatus(crm: IContainerRuntimeManager | null): { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; detail: string } | null {
+    if (!crm) {
       return null;
     }
     try {
-      return dockerRuntime.getStatus('javascript');
-    } catch (error: unknown) {return null;
+      const engines = crm.listEngines();
+      const dockerEngine = engines.find((e) => e.name === 'docker');
+      if (!dockerEngine) {
+        return {
+          canRun: false,
+          daemonReachable: false,
+          imagePresent: false,
+          detail: 'Docker engine not registered in CRM.',
+        };
+      }
+      return {
+        canRun: dockerEngine.available,
+        daemonReachable: dockerEngine.available,
+        imagePresent: dockerEngine.available,
+        sandboxRuntime: 'runc',
+        detail: dockerEngine.available ? 'Docker engine available via CRM.' : 'Docker engine not available via CRM.',
+      };
+    } catch (error: unknown) {
+      return null;
     }
   }
 
@@ -315,7 +388,6 @@ export function defaultCommandRunner(
     let stdout = '';
     let stderr = '';
     let settled = false;
-    let timedOut = false;
     const child = spawn(resolveExecutableForPlatform(parsed.executable), parsed.args, {
       cwd: input.cwd,
       env: input.env || process.env,

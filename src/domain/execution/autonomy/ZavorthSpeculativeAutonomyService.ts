@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
 import { redactSecretValue } from '../../../domain/security/SecretRedactionService.js';
+import type { IContainerRuntimeManager } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 import { config } from '../../../shared/config/index.js';
 import type { ZavorthMutationPlan, ZavorthReadinessGate } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
@@ -174,6 +175,7 @@ export type ZavorthSpeculativeSandboxBackendReceipt = {
   hardened: boolean;
   detail: string;
   fallbackFrom?: 'container' | 'microvm' | null;
+  crm: IContainerRuntimeManager | null;
   docker?: {
     image: string;
     sandboxRuntime: string;
@@ -353,6 +355,7 @@ type SpeculativeAutonomyRuntime = {
   mutationPlane?: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   commandRunner?: ZavorthSpeculativeCommandRunner;
   dockerRunner?: ZavorthSpeculativeDockerValidationRunner;
+  crm?: IContainerRuntimeManager | null;
   dockerRuntime?: Pick<DockerSandboxRuntime, 'getStatus'> | null;
   sandboxIsolation?: ZavorthSpeculativeSandboxIsolation | null;
   workspaceIsolation?: 'copy' | 'worktree' | 'auto' | null;
@@ -393,6 +396,7 @@ export class ZavorthSpeculativeAutonomyService {
   private readonly mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   private readonly commandRunner: ZavorthSpeculativeCommandRunner;
   private readonly dockerRunner: ZavorthSpeculativeDockerValidationRunner;
+  private readonly crm: IContainerRuntimeManager | null;
   private readonly dockerRuntime: Pick<DockerSandboxRuntime, 'getStatus'> | null;
   private readonly sandboxIsolation: ZavorthSpeculativeSandboxIsolation;
   private readonly maxCopyFiles: number;
@@ -417,6 +421,7 @@ export class ZavorthSpeculativeAutonomyService {
       : runtime.mutationPlane || new ZavorthMutationPlaneService();
     this.commandRunner = runtime.commandRunner || defaultCommandRunner;
     this.dockerRunner = runtime.dockerRunner || defaultDockerValidationRunner;
+    this.crm = runtime.crm ?? null;
     this.dockerRuntime = runtime.dockerRuntime === null
       ? null
       : runtime.dockerRuntime || new DockerSandboxRuntime();
@@ -1049,7 +1054,7 @@ export class ZavorthSpeculativeAutonomyService {
     sandboxBackend?: ZavorthSpeculativeSandboxBackendReceipt;
   }): ZavorthSpeculativeAttempt {
     const attemptId = `${input.id}-round-${input.round + 1}`;
-    const sandboxBackend = input.sandboxBackend || this.buildLocalSandboxReceipt('local-copy', 'Rehearsal blocked before selecting a stronger backend.');
+    const sandboxBackend = input.sandboxBackend || this.buildLocalSandboxReceipt('local-copy', 'Rehearsal blocked before selecting a stronger backend.', this.crm);
     const astGraph = this.buildAstContextGraph({
       workspaceRoot: input.workspaceRoot,
       entryFiles: [],
@@ -1318,7 +1323,7 @@ export class ZavorthSpeculativeAutonomyService {
   }): ZavorthSpeculativeSandboxBackendReceipt {
     return resolveSandboxBackend({
       ...input,
-      dockerRuntime: this.dockerRuntime,
+      crm: this.crm,
     });
   }
 
@@ -1326,7 +1331,7 @@ export class ZavorthSpeculativeAutonomyService {
     requested: ZavorthSpeculativeSandboxIsolation,
     detail: string,
   ): ZavorthSpeculativeSandboxBackendReceipt {
-    return buildLocalSandboxReceipt(requested, detail);
+    return buildLocalSandboxReceipt(requested, detail, this.crm);
   }
 
   private async runDockerValidationCommand(input: {
@@ -1346,8 +1351,8 @@ export class ZavorthSpeculativeAutonomyService {
     return canUseDockerForSpeculativeValidation(status);
   }
 
-  private safeDockerStatus(): DockerSandboxStatus | null {
-    return safeDockerStatus(this.dockerRuntime);
+  private safeDockerStatus(): { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; detail: string } | null {
+    return safeDockerStatus(this.crm);
   }
 
   private inspectSourceFile(input: {
