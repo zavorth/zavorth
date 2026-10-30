@@ -36,6 +36,7 @@ import {
   type ZavorthSpeculativeAutonomyResult,
   ZavorthSpeculativeAutonomyService,
 } from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
+import { DecisionCausalityService } from '../../../../memory/application/DecisionCausalityService.js';
 
 import { AgentRunExecutorPipeline } from './AgentRunExecutorPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';
@@ -72,6 +73,7 @@ export type AgentRunLlmRuntimeExecutorRuntime = {
   toolRuntime?: UniversalAgentToolRuntime | null;
   hallucinationMitigationService?: Pick<ZavorthHallucinationMitigationService, 'reviewResponse' | 'buildInstruction'>;
   speculativeAutonomyService?: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
+  causalityService?: Pick<DecisionCausalityService, 'recordDecision'> | null;
   mutationPlaneService?: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   canvasSessionService?: CanvasSpeculativeAutonomySyncService | null;
   steeringStream?: Pick<AgentRunSteeringStream, 'snapshot' | 'waitForNewerThan'> | null;
@@ -143,6 +145,7 @@ export class AgentRunLlmRuntimeExecutor {
   private readonly toolRuntime: UniversalAgentToolRuntime | null;
   private readonly hallucinationMitigation: Pick<ZavorthHallucinationMitigationService, 'reviewResponse' | 'buildInstruction'>;
   private readonly speculativeAutonomy: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
+  private readonly causality: Pick<DecisionCausalityService, 'recordDecision'> | null;
   private readonly mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   private readonly canvasSessions: CanvasSpeculativeAutonomySyncService | null;
   private readonly requestBuilder: AgentRunLlmRequestBuilder;
@@ -164,6 +167,9 @@ export class AgentRunLlmRuntimeExecutor {
     this.speculativeAutonomy = runtime.speculativeAutonomyService === null
       ? null
       : runtime.speculativeAutonomyService || new ZavorthSpeculativeAutonomyService();
+    this.causality = runtime.causalityService === null
+      ? null
+      : runtime.causalityService || new DecisionCausalityService();
     this.mutationPlane = runtime.mutationPlaneService === null
       ? null
       : runtime.mutationPlaneService || new ZavorthMutationPlaneService();
@@ -189,6 +195,7 @@ export class AgentRunLlmRuntimeExecutor {
       requestBuilder: this.requestBuilder,
       mutationPlaneService: this.mutationPlane,
       speculativeAutonomyService: this.speculativeAutonomy,
+      causalityService: this.causality,
       canvasSessionService: this.canvasSessions,
     });
   }

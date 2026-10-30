@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Agent run service runtime contracts.
  *
  * Public runtime dependency bag (AgentRunServiceRuntime), runtime event bus
@@ -16,6 +16,7 @@ import type {
 } from './flows/AgentRunEvidencePipeline.js';
 import type { AgentRunIntelligenceFabricMode } from './flows/AgentRunIntelligenceFabricCanary.js';
 import type { ArchitecturalGuardianService } from '../../application/ArchitecturalGuardianService.js';
+import type { DecisionCausalityService } from '../../../memory/application/DecisionCausalityService.js';
 import type { FailureSemanticsRegistry } from './flows/FailureSemanticsRegistry.js';
 import type { RunBudgetPolicy } from './flows/RunBudgetPolicy.js';
 import type { ToolExposurePolicy } from './ToolExposurePolicy.js';
@@ -108,6 +109,7 @@ export type AgentRunServiceRuntime = {
   replyPipeline?: ReplyPipeline;
   contextAssembler?: CanonicalSessionContextAssembler | null;
   guardian?: Pick<ArchitecturalGuardianService, 'inspectRun' | 'describePending'> | null;
+  causality?: Pick<DecisionCausalityService, 'recordDecision'> | null;
   runProfileClassifier?: LightweightRunProfileClassifier | null;
   learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
   riskHooks?: AgentRunRiskHooks | null;

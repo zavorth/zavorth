@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Agent run service facade.
  *
  * Composition root of the universal agent run: wires the canonical runtimes
@@ -29,6 +29,7 @@ import {
 } from './flows/AgentRunSteeringStream.js';
 import { AgentRunCorePipeline } from './flows/AgentRunCorePipeline.js';
 import type { ArchitecturalGuardianService } from '../../application/ArchitecturalGuardianService.js';
+import type { DecisionCausalityService } from '../../../memory/application/DecisionCausalityService.js';
 import {
   AgentRunEvidencePipeline,
   type AgentRunEvidenceCollectorId,
@@ -287,6 +288,7 @@ export class AgentRunService {
   public readonly failureResultBuilder: AgentRunFailureResultBuilder;
   readonly intelligenceFabricCanary: AgentRunIntelligenceFabricCanary;
   private readonly architecturalGuardian: Pick<ArchitecturalGuardianService, 'inspectRun'> | null;
+  private readonly decisionCausality: Pick<DecisionCausalityService, 'recordDecision'> | null;
   public readonly executionEscalationPolicy: ExecutionEscalationPolicy;
   readonly replyPipeline: ReplyPipeline;
   readonly evidencePipeline: AgentRunEvidencePipeline;
@@ -355,7 +357,9 @@ export class AgentRunService {
       publishRuntimeEvent: (run, type, payload) => this.publishRuntimeEvent(run, type, payload),
       runtimeEventStreamingEnabled: true,
       memoryPlaneService: runtime.memoryPlaneService || null,
+      causalityService: runtime.causality ?? null,
     });
+    this.decisionCausality = runtime.causality ?? null;
     this.swarmHierarchyService = runtime.swarmHierarchyService || null;
     this.swarmScalePlaneService = runtime.swarmScalePlaneService || new SwarmScalePlaneService({
       llmRuntime: this.toSwarmScaleLlmRuntimePort(runtime.llmRuntime),
@@ -382,6 +386,7 @@ export class AgentRunService {
       runProfileClassifier: runtime.runProfileClassifier,
       learnedKnowledgePlaneService: runtime.learnedKnowledgePlaneService,
       guardian: runtime.guardian ?? null,
+      causality: runtime.causality ?? null,
     });
     this.architecturalGuardian = runtime.guardian ?? null;
     this.riskHooks = runtime.riskHooks || new AgentRunRiskHooks();

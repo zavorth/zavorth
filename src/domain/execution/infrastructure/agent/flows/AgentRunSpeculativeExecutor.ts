@@ -19,6 +19,7 @@ import {
   type CanvasSpeculativeAutonomySyncSnapshot,
 } from '../../../../surface/application/CanvasRuntimeSyncService.js';
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
+import type { DecisionCausalityService } from '../../../../memory/application/DecisionCausalityService.js';
 import { normalizeText } from './AgentRunNativeToolLoopUtils.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
@@ -53,6 +54,7 @@ export class AgentRunSpeculativeExecutor {
   private readonly terminalBackends: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
   private readonly continuityKernel: OperatorContinuityKernel;
   private readonly toolRuntime: UniversalAgentToolRuntime | null;
+  private readonly causality: Pick<DecisionCausalityService, 'recordDecision'> | null;
 
   constructor(options: {
     mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
@@ -61,12 +63,14 @@ export class AgentRunSpeculativeExecutor {
     terminalBackends: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
     continuityKernel: OperatorContinuityKernel;
     toolRuntime: UniversalAgentToolRuntime | null;
+    causality?: Pick<DecisionCausalityService, 'recordDecision'> | null;
   }) {
     this.mutationPlane = options.mutationPlane;
     this.speculativeAutonomy = options.speculativeAutonomy;
     this.canvasSessions = options.canvasSessions;
     this.terminalBackends = options.terminalBackends;
     this.continuityKernel = options.continuityKernel;
+    this.causality = options.causality ?? null;
     this.toolRuntime = options.toolRuntime;
   }
 
@@ -223,8 +227,18 @@ export class AgentRunSpeculativeExecutor {
       },
     };
 
+    const plan = this.mutationPlane.createPlan(planInput);
+    this.causality?.recordDecision({
+      planId: plan.id,
+      premise: input.mapping.analysis.summary,
+      intent: planInput.summary,
+      artifacts: workspaceWrites.map((write) => write.path),
+      riskLevel: input.mapping.decision.risk === 'danger' ? 'high' : 'medium',
+      sessionId: typeof input.run.sessionId === 'string' ? input.run.sessionId : null,
+    });
+
     return {
-      mutationPlan: this.mutationPlane.createPlan(planInput),
+      mutationPlan: plan,
       speculativeAutonomy,
       zCanvasSession,
       terminalBackendPlan,

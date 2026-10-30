@@ -22,6 +22,7 @@ import {
 } from '../../../../shared/infrastructure/memory/SemanticRuleRegistryAdapter.js';
 import { KnowledgeGraphFactStoreAdapter } from '../../../../shared/infrastructure/memory/KnowledgeGraphFactStoreAdapter.js';
 import { toSafeNodeId } from '../../../../shared/infrastructure/memory/graphNodeId.js';
+import type { DecisionCausalityService } from '../../application/DecisionCausalityService.js';
 
 export type SemanticRelationRule = DomainSemanticRelationRule;
 
@@ -218,14 +219,17 @@ export interface MemoryGraphConsolidatorOptions {
   readonly extractor?: ISemanticFactExtractor;
   readonly ruleRegistry?: SemanticRelationRuleRegistry;
   readonly llmEngine?: LlmFactExtractorEngine;
+  readonly causalCascade?: Pick<DecisionCausalityService, 'onPremiseInvalidated'> | null;
 }
 
 export class MemoryGraphConsolidator {
   private readonly store: KnowledgeGraphStore;
   private readonly extractor: ISemanticFactExtractor;
+  private readonly causalCascade: Pick<DecisionCausalityService, 'onPremiseInvalidated'> | null;
 
   constructor(store: KnowledgeGraphStore, options: MemoryGraphConsolidatorOptions = {}) {
     this.store = store;
+    this.causalCascade = options.causalCascade ?? null;
     const ruleFallback = new RuleBasedSemanticFactExtractor(
       options.ruleRegistry || defaultSemanticRelationRegistry,
     );
@@ -235,6 +239,24 @@ export class MemoryGraphConsolidator {
       this.extractor = new LlmSemanticFactExtractor(options.llmEngine, ruleFallback);
     } else {
       this.extractor = ruleFallback;
+    }
+  }
+
+  /**
+   * A premise just stopped holding: ask the causality service which recorded
+   * decisions depended on it. Only fires when the service is wired and
+   * notifications are enabled.
+   */
+  private notifyCausalInvalidation(fact: ExtractedFact): void {
+    if (!this.causalCascade) return;
+    try {
+      this.causalCascade.onPremiseInvalidated({
+        premiseLabel: fact.object,
+        invalidatedBy: fact.subject,
+        reason: fact.description,
+      });
+    } catch (err: unknown) {
+      logger.debug(`[GraphConsolidator] Causal cascade skipped: ${asErrorLike(err).message}`);
     }
   }
 
@@ -301,6 +323,10 @@ export class MemoryGraphConsolidator {
 
       const resEdge = this.store.upsertEdge(safeSubjId, safeObjId, fact.relation, undefined, fact.weight || 1);
       if (resEdge.isNew) edgesAdded++; else edgesUpdated++;
+
+      if (fact.relation === 'invalidates') {
+        this.notifyCausalInvalidation(fact);
+      }
     }
 
     return {

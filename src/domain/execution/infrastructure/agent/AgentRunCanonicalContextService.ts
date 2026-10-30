@@ -1,4 +1,4 @@
-import { withAgentGatewayTraceMetadata } from './AgentGatewayTelemetry.js';
+﻿import { withAgentGatewayTraceMetadata } from './AgentGatewayTelemetry.js';
 import {
   CanonicalSessionContextAssembler,
   LightweightRunProfileClassifier,
@@ -17,12 +17,14 @@ import {
 import { logger } from '../../../../logger.js';
 import { config } from '../../../../shared/config/index.js';
 import type { ArchitecturalGuardianService } from '../../application/ArchitecturalGuardianService.js';
+import type { DecisionCausalityService } from '../../../memory/application/DecisionCausalityService.js';
 
 export type AgentRunCanonicalContextRuntime = {
   contextAssembler?: CanonicalSessionContextAssembler | null;
   runProfileClassifier?: LightweightRunProfileClassifier | null;
   learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
   guardian?: Pick<ArchitecturalGuardianService, 'describePending'> | null;
+  causality?: Pick<DecisionCausalityService, 'describePendingNotices'> | null;
 };
 
 export type AgentRunCanonicalContextCorrelation = {
@@ -51,12 +53,30 @@ export class AgentRunCanonicalContextService {
   private readonly runProfileClassifier: LightweightRunProfileClassifier;
   private readonly learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
   private readonly guardian?: Pick<ArchitecturalGuardianService, 'describePending'> | null;
+  private readonly causality?: Pick<DecisionCausalityService, 'describePendingNotices'> | null;
 
   constructor(runtime: AgentRunCanonicalContextRuntime = {}) {
     this.contextAssembler = runtime.contextAssembler || new CanonicalSessionContextAssembler();
     this.runProfileClassifier = runtime.runProfileClassifier || new LightweightRunProfileClassifier();
     this.learnedKnowledgePlaneService = runtime.learnedKnowledgePlaneService ?? null;
     this.guardian = runtime.guardian ?? null;
+    this.causality = runtime.causality ?? null;
+  }
+
+  /**
+   * Next-turn causal guidance: invalidated premises whose recorded decisions
+   * may be stale. Null while notices are disabled or nothing is queued.
+   */
+  public readCausalityPrompt(correlation: AgentRunCanonicalContextCorrelation): string | null {
+    if (!this.causality) return null;
+    try {
+      return this.causality.describePendingNotices(correlation.sessionId);
+    } catch (err: unknown) {
+      logger.warn('[AgentRunCanonicalContextService] Causality prompt read skipped', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    }
   }
 
   /**
@@ -139,13 +159,15 @@ export class AgentRunCanonicalContextService {
     hot: CanonicalHotContextInput,
     correlation: AgentRunCanonicalContextCorrelation,
   ): CanonicalHotContextInput {
-    const guardianPrompt = this.readGuardianPrompt(correlation);
-    if (!guardianPrompt) return hot;
-    const existing = normalizeText(hot.canonicalSessionPrompt);
-    return {
-      ...hot,
-      canonicalSessionPrompt: existing ? `${existing}\n\n${guardianPrompt}` : guardianPrompt,
-    };
+    const blocks = [
+      normalizeText(hot.canonicalSessionPrompt),
+      this.readGuardianPrompt(correlation),
+      this.readCausalityPrompt(correlation),
+    ].filter((block): block is string => Boolean(block));
+    if (blocks.length === 1 && blocks[0] === normalizeText(hot.canonicalSessionPrompt)) {
+      return hot;
+    }
+    return { ...hot, canonicalSessionPrompt: blocks.join('\n\n') };
   }
 
   public mergeMetadata(

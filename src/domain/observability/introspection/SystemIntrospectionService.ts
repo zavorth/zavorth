@@ -31,6 +31,11 @@ import {
   loadGuardianSettings,
   summarizeGuardianSettings,
 } from '../../../shared/config/guardianGate.js';
+import {
+  causalityIsInert,
+  loadCausalitySettings,
+  summarizeCausalitySettings,
+} from '../../../shared/config/causalityGate.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -496,6 +501,55 @@ export class SystemIntrospectionService {
       });
     } catch (err: unknown) {
       logger.warn('[SystemIntrospectionService] Failed to introspect guardian', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 11. Inspect the decision causality timeline (recording is inert memory;
+    // notices are opt-in, like every other guidance switch).
+    try {
+      const causalitySettings = loadCausalitySettings(this.projectRoot);
+      const causalityInert = causalityIsInert(causalitySettings);
+      const noticePath = path.join(this.projectRoot, 'data', 'causal-notices.json');
+      let pendingNotices = 0;
+      if (fs.existsSync(noticePath)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(noticePath, 'utf8'));
+          pendingNotices = Array.isArray(parsed?.notices) ? parsed.notices.length : 0;
+        } catch {
+          pendingNotices = 0;
+        }
+      }
+      resources.push({
+        id: 'causality.decision-timeline',
+        category: 'subsystem',
+        readiness: causalityInert ? 'disabled_by_policy' : causalitySettings.notifyEnabled ? 'operational' : 'partial_stub',
+        summary: summarizeCausalitySettings(causalitySettings),
+        missingRequirements: causalitySettings.notifyEnabled
+          ? []
+          : ['Enable notices with causality.notifyEnabled in zavorth.yml (chat-first, on user request).'],
+        configSchema: {
+          type: 'object',
+          properties: {
+            recordEnabled: { type: 'boolean', default: true },
+            notifyEnabled: { type: 'boolean', default: false },
+            minRiskLevel: { type: 'string', enum: ['low', 'medium', 'high'], default: 'medium' },
+            noticeTtlHours: { type: 'integer', minimum: 1, default: 24 },
+            maxNotices: { type: 'integer', minimum: 1, default: 5 },
+          },
+        },
+        sourceFiles: [
+          'src/shared/config/causalityGate.ts',
+          'src/domain/memory/application/DecisionCausalityService.ts',
+        ],
+        metadata: {
+          pendingNotices,
+          noticePath: 'data/causal-notices.json',
+          graphStorage: '.zavorth/memory',
+        },
+      });
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect causality', {
         error: asErrorLike(err).message,
       });
     }

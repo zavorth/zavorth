@@ -2,6 +2,7 @@ import { AgentRunToolCallRepair, ACTIVATE_CAPABILITIES_TOOL_NAME, COMPACT_TOOL_C
 import { getSharedComposedCapabilitySearchAdapter } from '../../../../ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolResolver.js';
 import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
+import { DecisionCausalityService } from '../../../../memory/application/DecisionCausalityService.js';
 import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ContextCompactionService } from '../../../../../application/services/ContextCompactionService.js';
 import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
@@ -196,6 +197,7 @@ type Runtime = {
   requestBuilder: AgentRunLlmRequestBuilder;
   mutationPlaneService?: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   speculativeAutonomyService?: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
+  causalityService?: Pick<DecisionCausalityService, 'recordDecision'> | null;
   canvasSessionService?: CanvasSpeculativeAutonomySyncService | null;
   terminalBackendsService?: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
   continuityKernel?: OperatorContinuityKernel;
@@ -248,6 +250,7 @@ export class AgentRunNativeToolLoopService {
   private readonly requestBuilder: AgentRunLlmRequestBuilder;
   private readonly mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   private readonly speculativeAutonomy: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
+  private readonly causality: Pick<DecisionCausalityService, 'recordDecision'> | null;
   private readonly canvasSessions: CanvasSpeculativeAutonomySyncService | null;
   private readonly terminalBackends: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
   private readonly continuityKernel: OperatorContinuityKernel;
@@ -270,6 +273,10 @@ export class AgentRunNativeToolLoopService {
       runtime.speculativeAutonomyService === null
         ? null
         : runtime.speculativeAutonomyService || new ZavorthSpeculativeAutonomyService();
+    this.causality =
+      runtime.causalityService === null
+        ? null
+        : runtime.causalityService || new DecisionCausalityService();
     this.canvasSessions =
       runtime.canvasSessionService === null
         ? null
@@ -297,6 +304,7 @@ export class AgentRunNativeToolLoopService {
     this.speculativeExecutor = new AgentRunSpeculativeExecutor({
       mutationPlane: this.mutationPlane,
       speculativeAutonomy: this.speculativeAutonomy,
+      causality: this.causality,
       canvasSessions: this.canvasSessions,
       terminalBackends: this.terminalBackends,
       continuityKernel: this.continuityKernel,

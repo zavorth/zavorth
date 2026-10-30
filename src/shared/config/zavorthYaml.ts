@@ -243,6 +243,16 @@ export const ZavorthYamlSchema = z
       })
       .partial()
       .default({}),
+    causality: z
+      .object({
+        recordEnabled: z.boolean().optional(),
+        notifyEnabled: z.boolean().optional(),
+        minRiskLevel: z.enum(['low', 'medium', 'high']).optional(),
+        noticeTtlHours: z.number().int().positive().optional(),
+        maxNotices: z.number().int().positive().optional(),
+      })
+      .partial()
+      .default({}),
     guardian: z
       .object({
         inspectEnabled: z.boolean().optional(),
