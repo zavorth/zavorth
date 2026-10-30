@@ -26,6 +26,11 @@ import {
   summarizeIntelligenceRoutingPolicy,
   type IntelligenceRoutingPolicySettings,
 } from '../../../shared/config/intelligenceRoutingGate.js';
+import {
+  guardianIsInert,
+  loadGuardianSettings,
+  summarizeGuardianSettings,
+} from '../../../shared/config/guardianGate.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -442,6 +447,55 @@ export class SystemIntrospectionService {
       });
     } catch (err: unknown) {
       logger.warn('[SystemIntrospectionService] Failed to introspect routing policy', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 10. Inspect the architectural guardian so its existence, switches and
+    // queue are visible to the operator and to the agent itself.
+    try {
+      const guardianSettings = loadGuardianSettings(this.projectRoot);
+      const guardianInert = guardianIsInert(guardianSettings);
+      const queuePath = path.join(this.projectRoot, 'data', 'guardian-findings.json');
+      let queuedFindings = 0;
+      if (fs.existsSync(queuePath)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(queuePath, 'utf8'));
+          queuedFindings = Array.isArray(parsed?.findings) ? parsed.findings.length : 0;
+        } catch {
+          queuedFindings = 0;
+        }
+      }
+      resources.push({
+        id: 'guardian.architectural',
+        category: 'subsystem',
+        readiness: guardianInert ? 'disabled_by_policy' : 'operational',
+        summary: summarizeGuardianSettings(guardianSettings),
+        missingRequirements: guardianInert
+          ? ['Enable with guardian.inspectEnabled / guardian.injectEnabled in zavorth.yml (chat-first, on user request).']
+          : [],
+        configSchema: {
+          type: 'object',
+          properties: {
+            inspectEnabled: { type: 'boolean', default: false },
+            injectEnabled: { type: 'boolean', default: false },
+            scorecardCooldownHours: { type: 'integer', minimum: 1, default: 6 },
+            findingTtlHours: { type: 'integer', minimum: 1, default: 24 },
+            maxFindings: { type: 'integer', minimum: 1, default: 5 },
+          },
+        },
+        sourceFiles: [
+          'src/shared/config/guardianGate.ts',
+          'src/domain/execution/application/ArchitecturalGuardianService.ts',
+        ],
+        metadata: {
+          queuedFindings,
+          queuePath: 'data/guardian-findings.json',
+          mirrorsCriticalTo: 'ZavorthSentinelDaemon violations ledger',
+        },
+      });
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect guardian', {
         error: asErrorLike(err).message,
       });
     }

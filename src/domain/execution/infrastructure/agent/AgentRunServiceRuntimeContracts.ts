@@ -15,6 +15,7 @@ import type {
   AgentRunEvidenceWorker,
 } from './flows/AgentRunEvidencePipeline.js';
 import type { AgentRunIntelligenceFabricMode } from './flows/AgentRunIntelligenceFabricCanary.js';
+import type { ArchitecturalGuardianService } from '../../application/ArchitecturalGuardianService.js';
 import type { FailureSemanticsRegistry } from './flows/FailureSemanticsRegistry.js';
 import type { RunBudgetPolicy } from './flows/RunBudgetPolicy.js';
 import type { ToolExposurePolicy } from './ToolExposurePolicy.js';
@@ -106,6 +107,7 @@ export type AgentRunServiceRuntime = {
   executionEscalationPolicy?: ExecutionEscalationPolicy | null;
   replyPipeline?: ReplyPipeline;
   contextAssembler?: CanonicalSessionContextAssembler | null;
+  guardian?: Pick<ArchitecturalGuardianService, 'inspectRun' | 'describePending'> | null;
   runProfileClassifier?: LightweightRunProfileClassifier | null;
   learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
   riskHooks?: AgentRunRiskHooks | null;

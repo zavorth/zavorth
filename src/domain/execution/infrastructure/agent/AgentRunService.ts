@@ -28,6 +28,7 @@ import {
   type AgentRunSteeringStreamAction,
 } from './flows/AgentRunSteeringStream.js';
 import { AgentRunCorePipeline } from './flows/AgentRunCorePipeline.js';
+import type { ArchitecturalGuardianService } from '../../application/ArchitecturalGuardianService.js';
 import {
   AgentRunEvidencePipeline,
   type AgentRunEvidenceCollectorId,
@@ -285,6 +286,7 @@ export class AgentRunService {
   public readonly policyKernel: AgentRunPolicyKernel;
   public readonly failureResultBuilder: AgentRunFailureResultBuilder;
   readonly intelligenceFabricCanary: AgentRunIntelligenceFabricCanary;
+  private readonly architecturalGuardian: Pick<ArchitecturalGuardianService, 'inspectRun'> | null;
   public readonly executionEscalationPolicy: ExecutionEscalationPolicy;
   readonly replyPipeline: ReplyPipeline;
   readonly evidencePipeline: AgentRunEvidencePipeline;
@@ -379,7 +381,9 @@ export class AgentRunService {
       contextAssembler: runtime.contextAssembler,
       runProfileClassifier: runtime.runProfileClassifier,
       learnedKnowledgePlaneService: runtime.learnedKnowledgePlaneService,
+      guardian: runtime.guardian ?? null,
     });
+    this.architecturalGuardian = runtime.guardian ?? null;
     this.riskHooks = runtime.riskHooks || new AgentRunRiskHooks();
     this.auditHooks = runtime.auditHooks || new AgentRunAuditHooks();
     this.safetyNarrative = runtime.safetyNarrative || new SafetyNarrativeService({
@@ -651,6 +655,7 @@ export class AgentRunService {
       timeStage: (run, baseline, name, action) => this.metadataEvidenceHelpers.timeCoreDietStage(run, baseline, name, action),
       policyKernel: this.policyKernel,
       evidencePipeline: this.evidencePipeline,
+      guardian: this.architecturalGuardian,
       publishRuntimeEvent: (run, type, payload) => this.publishRuntimeEvent(run, type, payload),
       finishBaseline: (run, baseline) => this.finishCoreDietBaseline(run, baseline),
       applyMetadataDiet: (run) => this.applyMetadataDiet(run),

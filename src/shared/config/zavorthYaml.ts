@@ -243,6 +243,16 @@ export const ZavorthYamlSchema = z
       })
       .partial()
       .default({}),
+    guardian: z
+      .object({
+        inspectEnabled: z.boolean().optional(),
+        injectEnabled: z.boolean().optional(),
+        scorecardCooldownHours: z.number().int().positive().optional(),
+        findingTtlHours: z.number().int().positive().optional(),
+        maxFindings: z.number().int().positive().optional(),
+      })
+      .partial()
+      .default({}),
     intelligence: z
       .object({
         routingPolicy: z

@@ -1,5 +1,6 @@
 import type { AgentRunEvidencePipeline } from './AgentRunEvidencePipeline.js';
 import type { AgentRunPolicyKernel } from './AgentRunPolicyKernel.js';
+import type { ArchitecturalGuardianService } from '../../../application/ArchitecturalGuardianService.js';
 import type { RunBudgetPolicyDecision } from './RunBudgetPolicy.js';
 import type {
   UniversalAgentRequest,
@@ -24,6 +25,7 @@ export type AgentRunCorePipelineOptions<TBaseline> = {
   ) => T;
   policyKernel: AgentRunPolicyKernel;
   evidencePipeline: AgentRunEvidencePipeline;
+  guardian?: Pick<ArchitecturalGuardianService, 'inspectRun'> | null;
   publishRuntimeEvent: (
     run: UniversalAgentRun,
     type: AgentRunCorePipelineEventType,
@@ -152,6 +154,14 @@ export class AgentRunCorePipeline<TBaseline> {
       summary: run.summary,
       metadataBytes: this.readCoreDietMetadataBytes(run),
     });
+
+    // Asynchronous architectural guardian: detached from the response path,
+    // inert while disabled, and it can never fail the run that produced it.
+    if (this.options.guardian) {
+      void Promise.resolve(this.options.guardian.inspectRun({ run })).catch((err: unknown) => {
+        logger.debug(`Architectural guardian inspection skipped: ${asErrorLike(err).message}`);
+      });
+    }
   }
 
   private appendReceipt(run: UniversalAgentRun, phase: string): void {

@@ -16,11 +16,13 @@ import {
 } from '../../../../domain/memory/learned-knowledge/index.js';
 import { logger } from '../../../../logger.js';
 import { config } from '../../../../shared/config/index.js';
+import type { ArchitecturalGuardianService } from '../../application/ArchitecturalGuardianService.js';
 
 export type AgentRunCanonicalContextRuntime = {
   contextAssembler?: CanonicalSessionContextAssembler | null;
   runProfileClassifier?: LightweightRunProfileClassifier | null;
   learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
+  guardian?: Pick<ArchitecturalGuardianService, 'describePending'> | null;
 };
 
 export type AgentRunCanonicalContextCorrelation = {
@@ -48,11 +50,29 @@ export class AgentRunCanonicalContextService {
   private readonly contextAssembler: CanonicalSessionContextAssembler;
   private readonly runProfileClassifier: LightweightRunProfileClassifier;
   private readonly learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
+  private readonly guardian?: Pick<ArchitecturalGuardianService, 'describePending'> | null;
 
   constructor(runtime: AgentRunCanonicalContextRuntime = {}) {
     this.contextAssembler = runtime.contextAssembler || new CanonicalSessionContextAssembler();
     this.runProfileClassifier = runtime.runProfileClassifier || new LightweightRunProfileClassifier();
     this.learnedKnowledgePlaneService = runtime.learnedKnowledgePlaneService ?? null;
+    this.guardian = runtime.guardian ?? null;
+  }
+
+  /**
+   * Next-turn guardian guidance. Returns null while injection is disabled or
+   * the queue is empty; never invents instructions.
+   */
+  public readGuardianPrompt(correlation: AgentRunCanonicalContextCorrelation): string | null {
+    if (!this.guardian) return null;
+    try {
+      return this.guardian.describePending(correlation.sessionId);
+    } catch (err: unknown) {
+      logger.warn('[AgentRunCanonicalContextService] Guardian prompt read skipped', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    }
   }
 
   public buildMetadata(
@@ -104,7 +124,7 @@ export class AgentRunCanonicalContextService {
       traceId: correlation.traceId,
       workspace: input.workspace,
       profile,
-      hot,
+      hot: this.withGuardianPrompt(hot, correlation),
       warm,
       cold,
       metadata: {
@@ -113,6 +133,19 @@ export class AgentRunCanonicalContextService {
         requestedTools: input.requestedTools || [],
       },
     });
+  }
+
+  private withGuardianPrompt(
+    hot: CanonicalHotContextInput,
+    correlation: AgentRunCanonicalContextCorrelation,
+  ): CanonicalHotContextInput {
+    const guardianPrompt = this.readGuardianPrompt(correlation);
+    if (!guardianPrompt) return hot;
+    const existing = normalizeText(hot.canonicalSessionPrompt);
+    return {
+      ...hot,
+      canonicalSessionPrompt: existing ? `${existing}\n\n${guardianPrompt}` : guardianPrompt,
+    };
   }
 
   public mergeMetadata(
