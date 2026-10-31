@@ -822,7 +822,11 @@ export function ZavorthControlChatSurface({
         {Object.keys(internalGeneratedWidgets).length > 0 ? (
           <div className="zv-generated-widgets" data-testid="zv-generated-widgets">
             {Object.values(internalGeneratedWidgets).map((widget) => (
-              <GeneratedWidgetFrame key={widget.widgetId} widget={widget} />
+              <GeneratedWidgetFrame
+                key={widget.widgetId}
+                widget={widget}
+                onPrompt={(promptText) => onSend?.(promptText)}
+              />
             ))}
           </div>
         ) : null}

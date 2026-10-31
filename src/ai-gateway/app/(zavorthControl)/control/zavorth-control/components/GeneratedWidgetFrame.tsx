@@ -1,8 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { buildGeneratedWidgetFrame } from '../../../../../../contracts/surface/GeneratedWidgetFrame.js';
 import type { GeneratedWidgetStreamEvent } from './generatedWidgetStream.js';
 
 const DEFAULT_HEIGHT = 320;
+
+export interface GeneratedWidgetFrameProps {
+  widget: GeneratedWidgetStreamEvent;
+  onPrompt?: (text: string) => void;
+  onAction?: (action: string, payload: unknown) => void;
+}
 
 /**
  * Paints one generated surface: the sandboxed frame for interactive surfaces,
@@ -11,9 +17,11 @@ const DEFAULT_HEIGHT = 320;
  */
 export function GeneratedWidgetFrame({
   widget,
-}: {
-  widget: GeneratedWidgetStreamEvent;
-}): React.ReactElement {
+  onPrompt,
+  onAction,
+}: GeneratedWidgetFrameProps): React.ReactElement {
+  const [height, setHeight] = useState<number>(widget.initialHeight ?? DEFAULT_HEIGHT);
+
   const frame = useMemo(
     () =>
       buildGeneratedWidgetFrame({
@@ -38,6 +46,31 @@ export function GeneratedWidgetFrame({
     [widget],
   );
 
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+
+      // 1. Dynamic content height auto-resize
+      if (data.type === 'zavorth:widget-size' && typeof data.height === 'number') {
+        const nextH = Math.min(Math.max(data.height, 60), 4000);
+        setHeight(nextH);
+      }
+
+      // 2. Intent dispatch back to chat composer
+      if (data.type === 'zavorth:prompt' && typeof data.text === 'string') {
+        onPrompt?.(data.text);
+      } else if (data.channel === 'zavorth.prism.state' && data.type === 'prompt' && typeof data.text === 'string') {
+        onPrompt?.(data.text);
+      } else if (data.channel === 'zavorth.prism.state' && data.type === 'action' && typeof data.action === 'string') {
+        onAction?.(data.action, data.payload);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [onPrompt, onAction]);
+
   if (widget.mode === 'text') {
     return (
       <div className="zv-generated-widget zv-generated-widget--text">
@@ -59,6 +92,7 @@ export function GeneratedWidgetFrame({
         sandbox="allow-scripts allow-popups allow-forms"
         referrerPolicy="no-referrer"
         srcDoc={frame}
+        style={{ height: `${height}px` }}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 /**
- * Generated widget frame — pure builder for the sandboxed document that
+ * Generated widget frame â€” pure builder for the sandboxed document that
  * paints a generated surface.
  *
  * This module is deliberately dependency-free (strings only) so the engine,
@@ -77,6 +77,32 @@ export function buildGeneratedWidgetFrame(input: GeneratedWidgetFrameInput): str
     .map((url) => `<script src="${escapeAttribute(url)}"></script>`)
     .join('\n');
 
+  const clientBridgeScript = `<script>
+(function() {
+  function notifyHeight() {
+    var b = document.body, h = document.documentElement;
+    var height = Math.max(b ? b.scrollHeight : 0, b ? b.offsetHeight : 0, h ? h.clientHeight : 0, h ? h.scrollHeight : 0);
+    if (height > 30) parent.postMessage({ type: 'zavorth:widget-size', height: Math.min(Math.max(height, 60), 4000) }, '*');
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(notifyHeight).observe(document.documentElement);
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+
+  function send(p) {
+    if (typeof p !== 'string' || !p.trim()) return false;
+    if (p.trim().indexOf('/') === 0) return false;
+    parent.postMessage({ type: 'zavorth:prompt', text: p.slice(0, 500) }, '*');
+    parent.postMessage({ channel: 'zavorth.prism.state', type: 'prompt', text: p.slice(0, 500), userActivation: true }, '*');
+    return true;
+  }
+  window.zavorth = { send: send, prompt: { send: send } };
+  window.addEventListener('click', function(e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-zavorth-send]') : null;
+    if (el) send(el.getAttribute('data-zavorth-send') || '');
+  }, true);
+})();
+</script>`;
+
   return [
     '<!DOCTYPE html>',
     '<html lang="en">',
@@ -90,6 +116,7 @@ export function buildGeneratedWidgetFrame(input: GeneratedWidgetFrameInput): str
     '</head>',
     '<body>',
     `<div id="zavorth-generated-root"${rootAttributes}>${input.html}</div>`,
+    clientBridgeScript,
     input.jsFunctions ? `<script>${input.jsFunctions}</script>` : '',
     input.jsExpressions ? `<script>${input.jsExpressions}</script>` : '',
     externalScripts,
