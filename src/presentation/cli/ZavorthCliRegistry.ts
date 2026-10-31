@@ -62,7 +62,6 @@ import { handleZavorthCliRegistryTasksCommand } from './ZavorthCliRegistryTasks.
 import { handleZavorthCliRegistrySupervisorCommand } from './ZavorthCliRegistrySupervisor.js';
 import { handleZavorthCliRegistryHealCommand } from './ZavorthCliRegistryHeal.js';
 import { handleZavorthCliRegistrySelfmodCommand } from './ZavorthCliRegistrySelfmod.js';
-import { handleZavorthCliRegistryMetaCommand } from './ZavorthCliRegistryMeta.js';
 import { handleZavorthCliRegistryReleaseCommand } from './ZavorthCliRegistryRelease.js';
 import { handleZavorthCliRegistryWorkspaceCommand } from './ZavorthCliRegistryWorkspace.js';
 import { handleZavorthCliRegistryExperienceCommand } from './ZavorthCliRegistryExperience.js';
@@ -752,11 +751,6 @@ async function executeZavorthCliCommandInner(params: {
   const selfmodResult = await handleZavorthCliRegistrySelfmodCommand(sharedParams);
   if (selfmodResult) {
     return selfmodResult;
-  }
-
-  const metaResult = await handleZavorthCliRegistryMetaCommand(sharedParams);
-  if (metaResult) {
-    return metaResult;
   }
 
   const releaseResult = await handleZavorthCliRegistryReleaseCommand(sharedParams);

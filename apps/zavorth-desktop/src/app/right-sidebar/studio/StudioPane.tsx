@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
 import { translateNow, useI18n } from '@/i18n'
-import { StudioActivityMasterSection } from './StudioActivityMasterSection'
 import {
   captureIframePreview,
   decodeDesignExportPayload,
@@ -402,21 +401,6 @@ export function StudioPane() {
           type="button"
           className={cn(
             'border-b-2 py-1 font-medium transition-colors flex items-center gap-1.5',
-            activeTab === 'activity'
-              ? 'border-ui-blue text-(--ui-text-primary)'
-              : 'border-transparent text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
-          )}
-          onClick={() => $studioActiveTab.set('activity')}
-        >
-          <span>Activity</span>
-          <span className="rounded bg-ui-blue/10 px-1 py-0.2 text-[9px] text-ui-blue font-mono">
-            Master
-          </span>
-        </button>
-        <button
-          type="button"
-          className={cn(
-            'border-b-2 py-1 font-medium transition-colors flex items-center gap-1.5',
             activeTab === 'review'
               ? 'border-ui-blue text-(--ui-text-primary)'
               : 'border-transparent text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
@@ -472,10 +456,6 @@ export function StudioPane() {
               )}
             />
           </div>
-        )}
-
-        {activeTab === 'activity' && (
-          <StudioActivityMasterSection />
         )}
 
         {activeTab === 'review' && (
