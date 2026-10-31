@@ -25,7 +25,6 @@ export interface MiddlewareInput {
 export interface ActorSecurityContext {
   isPaired: boolean;
   isOperator: boolean;
-  role: 'operator' | 'participant' | 'guest';
 }
 
 export interface MiddlewareResult {
@@ -105,10 +104,6 @@ export class ZavorthChannelMessageMiddleware {
       }
     }
 
-    const role: ActorSecurityContext['role'] = isOperator
-      ? 'operator'
-      : (isPaired ? 'participant' : 'guest');
-
     return {
       handled: false,
       response: null,
@@ -120,7 +115,6 @@ export class ZavorthChannelMessageMiddleware {
       securityContext: {
         isPaired,
         isOperator,
-        role,
       },
     };
   }

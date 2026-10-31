@@ -57,7 +57,7 @@ describe('ZavorthChannelMessageMiddleware', () => {
       expect(result.normalizedActorId).toBe('whatsapp:customer_unknown');
       expect(result.securityContext).toBeDefined();
       expect(result.securityContext?.isOperator).toBe(false);
-      expect(result.securityContext?.role).toBe('guest');
+      expect(result.securityContext?.isPaired).toBe(false);
     });
   });
 
