@@ -85,13 +85,13 @@ describe('UserModelContextInjectionService', () => {
     });
 
     const block = await service.buildInjectionContext('test-user');
-    expect(block).toContain('<user_model_facts>');
+    expect(block).toContain('actor_identity_facts');
     expect(block).toContain('- [preference] language: Always format output in English');
     expect(block).not.toContain('Draft fact not yet confirmed');
-    expect(block).toContain('</user_model_facts>');
+    expect(block).toContain('</actor_identity_facts>');
 
     const blockSync = service.buildInjectionContextSync('test-user');
-    expect(blockSync).toContain('<user_model_facts>');
+    expect(blockSync).toContain('actor_identity_facts');
     expect(blockSync).toContain('- [preference] language: Always format output in English');
   });
 
@@ -133,7 +133,7 @@ describe('UserModelContextInjectionService', () => {
     }
 
     const block = service.buildInjectionContextSync('budget-user');
-    expect(block).toContain('<user_model_facts>');
+    expect(block).toContain('actor_identity_facts');
     expect(block).toContain('cat_0');
     // Must not include all 5 facts due to token limit
     expect(block).not.toContain('cat_4');

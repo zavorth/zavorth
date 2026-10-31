@@ -49,9 +49,11 @@ export class UserModelContextInjectionService {
       return '';
     }
 
+    const isOperator = userId === 'local-user' || userId === 'owner';
+    const tag = isOperator ? 'user_model_facts' : 'actor_identity_facts';
     const maxChars = this.config.maxInjectionTokens * 4;
-    const lines: string[] = ['<user_model_facts>'];
-    let currentLength = lines[0].length + '</user_model_facts>'.length + 2;
+    const lines: string[] = [`<${tag} actor="${userId}">`];
+    let currentLength = lines[0].length + `</${tag}>`.length + 2;
 
     for (const { fact } of scoredFacts) {
       const line = `- [${fact.kind}] ${fact.category}: ${fact.content}`;
@@ -66,7 +68,7 @@ export class UserModelContextInjectionService {
       return '';
     }
 
-    lines.push('</user_model_facts>');
+    lines.push(`</${tag}>`);
     return lines.join('\n');
   }
 
@@ -94,9 +96,11 @@ export class UserModelContextInjectionService {
       return '';
     }
 
+    const isOperator = userId === 'local-user' || userId === 'owner';
+    const tag = isOperator ? 'user_model_facts' : 'actor_identity_facts';
     const maxChars = this.config.maxInjectionTokens * 4;
-    const lines: string[] = ['<user_model_facts>'];
-    let currentLength = lines[0].length + '</user_model_facts>'.length + 2;
+    const lines: string[] = [`<${tag} actor="${userId}">`];
+    let currentLength = lines[0].length + `</${tag}>`.length + 2;
 
     for (const { fact } of scoredFacts) {
       const line = `- [${fact.kind}] ${fact.category}: ${fact.content}`;
@@ -111,7 +115,7 @@ export class UserModelContextInjectionService {
       return '';
     }
 
-    lines.push('</user_model_facts>');
+    lines.push(`</${tag}>`);
     return lines.join('\n');
   }
 }
