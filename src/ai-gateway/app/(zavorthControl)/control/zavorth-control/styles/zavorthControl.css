@@ -2222,3 +2222,206 @@
     animation: none;
   }
 }
+
+/* --- Universal Citation Pills & Sources Drawer --- */
+.zv-citation-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  margin: 0 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--zv-text, #f0f0f2);
+  font-size: 11px;
+  font-weight: 500;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.zv-citation-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.zv-citation-pill__icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  object-fit: contain;
+  opacity: 0.85;
+}
+
+.zv-citation-pill__fallback {
+  opacity: 0.8;
+}
+
+.zv-citation-pill__label {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zv-sources-cluster {
+  display: inline-flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.zv-sources-cluster__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--zv-border, rgba(255, 255, 255, 0.1));
+  color: var(--zv-muted, #9ca3af);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zv-sources-cluster__trigger:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--zv-text, #f0f0f2);
+  border-color: var(--zv-accent, #3b82f6);
+}
+
+.zv-sources-cluster__icons {
+  display: inline-flex;
+  align-items: center;
+}
+
+.zv-sources-cluster__icon-wrap {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--zv-surface, #1e1e24);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.zv-sources-cluster__mini-icon {
+  width: 10px;
+  height: 10px;
+  object-fit: contain;
+}
+
+.zv-sources-cluster__drawer {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 280px;
+  background: var(--zv-surface, #1a1a20);
+  border: 1px solid var(--zv-border, rgba(255, 255, 255, 0.15));
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  padding: 8px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: zv-fade-in 0.2s ease;
+}
+
+.zv-sources-cluster__drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.zv-sources-cluster__drawer-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--zv-text, #f0f0f2);
+}
+
+.zv-sources-cluster__drawer-close {
+  background: transparent;
+  border: none;
+  font-size: 10px;
+  color: var(--zv-muted, #9ca3af);
+  cursor: pointer;
+}
+
+.zv-sources-cluster__drawer-close:hover {
+  color: var(--zv-text, #f0f0f2);
+}
+
+.zv-sources-cluster__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.zv-sources-cluster__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zv-sources-cluster__item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.zv-sources-cluster__item-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zv-sources-cluster__item-img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.zv-sources-cluster__item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.zv-sources-cluster__item-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--zv-text, #f0f0f2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zv-sources-cluster__item-domain {
+  font-size: 10px;
+  color: var(--zv-muted, #9ca3af);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zv-sources-cluster__item-external {
+  color: var(--zv-muted, #9ca3af);
+  flex-shrink: 0;
+}

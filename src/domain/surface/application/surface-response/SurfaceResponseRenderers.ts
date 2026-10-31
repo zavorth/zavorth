@@ -12,6 +12,7 @@ import {
 } from './SurfaceResponseUtils.js';
 import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
+import { UniversalCitationFormatterService } from '../../citations/application/UniversalCitationFormatterService.js';
 
 export type TelegramInlineKeyboardButton = {
   text: string;
@@ -49,14 +50,17 @@ export function renderPlainSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
 ): SurfaceRenderedResponse<null> {
+  const profile = resolveSurfaceProfileForChannel('plain');
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 1,
     ...options,
   });
+  const citationResult = UniversalCitationFormatterService.getInstance().formatForSurface(profile, core.text);
+
   return {
     target: 'plain',
     format: 'plain',
-    text: core.text,
+    text: citationResult.text,
     actions: core.actionRows,
     native: null,
   };
@@ -66,6 +70,7 @@ export function renderCliSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
 ): SurfaceRenderedResponse<null> {
+  const profile = resolveSurfaceProfileForChannel('cli');
   const core = renderSurfaceResponseCore(response, options);
   const title = compactSurfaceLine(response.title);
   const divider = '-'.repeat(Math.max(12, Math.min(title.length, 72)));
@@ -75,10 +80,13 @@ export function renderCliSurfaceResponse(
     core.text.split('\n').slice(1).join('\n').trim(),
   ].filter(Boolean).join('\n');
 
+  const citationResult = UniversalCitationFormatterService.getInstance().formatForSurface(profile, text);
+  const finalText = citationResult.text;
+
   return {
     target: 'cli',
     format: 'cli',
-    text: options.maxTextLength ? truncateSurfaceText(text, options.maxTextLength) : text,
+    text: options.maxTextLength ? truncateSurfaceText(finalText, options.maxTextLength) : finalText,
     actions: core.actionRows,
     native: null,
   };
@@ -89,11 +97,15 @@ export function renderTelegramSurfaceResponse(
   options: SurfaceRenderOptions = {},
   target: SurfaceRenderTarget = 'telegram',
 ): SurfaceRenderedResponse<TelegramSurfaceNativePayload> {
+  const profile = resolveSurfaceProfileForChannel(target);
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 2,
     maxTextLength: 4096,
     ...options,
   });
+
+  const citationResult = UniversalCitationFormatterService.getInstance().formatForSurface(profile, core.text);
+
   const inlineKeyboard = core.actionRows
     .map((row) => row.actions.filter((action) => !action.confirmationRequired).map((action): TelegramInlineKeyboardButton => {
       const text = truncateSurfaceText(action.label, 64) || action.id;
@@ -108,10 +120,20 @@ export function renderTelegramSurfaceResponse(
     }))
     .filter((row) => row.length > 0);
 
+  if (citationResult.sourceButtons && citationResult.sourceButtons.length > 0) {
+    const citationButtons: TelegramInlineKeyboardButton[] = citationResult.sourceButtons.map((btn) => ({
+      text: truncateSurfaceText(btn.label, 64),
+      url: btn.url,
+    }));
+    for (let i = 0; i < citationButtons.length; i += 2) {
+      inlineKeyboard.push(citationButtons.slice(i, i + 2));
+    }
+  }
+
   return {
     target,
     format: 'telegram-text',
-    text: core.text,
+    text: citationResult.text,
     actions: core.actionRows,
     native: {
       parseMode: null,
@@ -125,11 +147,15 @@ export function renderDiscordSurfaceResponse(
   options: SurfaceRenderOptions = {},
   target: SurfaceRenderTarget = 'discord',
 ): SurfaceRenderedResponse<DiscordSurfaceNativePayload> {
+  const profile = resolveSurfaceProfileForChannel(target);
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 5,
     maxTextLength: 2000,
     ...options,
   });
+
+  const citationResult = UniversalCitationFormatterService.getInstance().formatForSurface(profile, core.text);
+
   const components = core.actionRows
     .map((row): DiscordActionRowComponent => ({
       type: 1,
@@ -155,10 +181,25 @@ export function renderDiscordSurfaceResponse(
     }))
     .filter((row) => row.components.length > 0);
 
+  if (citationResult.sourceButtons && citationResult.sourceButtons.length > 0) {
+    const citationBtns: DiscordButtonComponent[] = citationResult.sourceButtons.map((btn) => ({
+      type: 2,
+      style: 5,
+      label: truncateSurfaceText(btn.label, 80),
+      url: btn.url,
+    }));
+    for (let i = 0; i < citationBtns.length; i += 5) {
+      components.push({
+        type: 1,
+        components: citationBtns.slice(i, i + 5),
+      });
+    }
+  }
+
   return {
     target,
     format: 'discord-markdown',
-    text: escapeDiscordMentions(core.text),
+    text: escapeDiscordMentions(citationResult.text),
     actions: core.actionRows,
     native: {
       allowedMentions: { parse: [] },
@@ -172,16 +213,19 @@ export function renderFallbackMessagingSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
 ): SurfaceRenderedResponse<null> {
+  const profile = resolveSurfaceProfileForChannel(target);
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 1,
     maxTextLength: options.maxTextLength ?? 2000,
     ...options,
   });
 
+  const citationResult = UniversalCitationFormatterService.getInstance().formatForSurface(profile, core.text);
+
   return {
     target,
     format: 'plain',
-    text: core.text,
+    text: citationResult.text,
     actions: core.actionRows,
     native: null,
   };

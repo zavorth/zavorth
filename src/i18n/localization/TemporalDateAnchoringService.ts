@@ -138,13 +138,40 @@ export class TemporalDateAnchoringService implements ITemporalDateAnchoringServi
       }
     }
 
-    // Fallback to English if not English already
-    if (locale !== 'en') {
-      const fallback = this.loadPatternsForLocale('en');
-      this.catalogs.set(locale, fallback);
-      return fallback;
-    }
+    // Embedded locale-specific patterns - enables zero-config operation
+    const localePatterns: Record<string, readonly RelativeDatePatternDefinition[]> = {
+      en: [
+        { id: 'yesterday', regex: '\\byesterday\\b', type: 'fixed_offset', offsetDays: -1, format: '{date}' },
+        { id: 'today', regex: '\\btoday\\b', type: 'fixed_offset', offsetDays: 0, format: '{date}' },
+        { id: 'tomorrow', regex: '\\btomorrow\\b', type: 'fixed_offset', offsetDays: 1, format: '{date}' },
+        { id: 'days_ago', regex: '\\b(\\d+)\\s*days?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
+        { id: 'day_ago', regex: '\\b(\\d+)\\s*day\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
+        { id: 'weeks_ago', regex: '\\b(\\d+)\\s*weeks?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
+        { id: 'months_ago', regex: '\\b(\\d+)\\s*months?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
+        { id: 'years_ago', regex: '\\b(\\d+)\\s*years?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
+      ],
+      pt: [
+        { id: 'ontem', regex: '\\bontem\\b', type: 'fixed_offset', offsetDays: -1, format: '{date}' },
+        { id: 'hoje', regex: '\\bhoje\\b', type: 'fixed_offset', offsetDays: 0, format: '{date}' },
+        { id: 'amanha', regex: '\\bamanh[ãa]\\b', type: 'fixed_offset', offsetDays: 1, format: '{date}' },
+        { id: 'dias_atras', regex: '\\b(\\d+)\\s*dias?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
+        { id: 'semanas_atras', regex: '\\b(\\d+)\\s*semanas?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
+        { id: 'meses_atras', regex: '\\b(\\d+)\\s*meses?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
+        { id: 'anos_atras', regex: '\\b(\\d+)\\s*anos?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
+      ],
+      es: [
+        { id: 'ayer', regex: '\\bayer\\b', type: 'fixed_offset', offsetDays: -1, format: '{date}' },
+        { id: 'hoy', regex: '\\bhoy\\b', type: 'fixed_offset', offsetDays: 0, format: '{date}' },
+        { id: 'manana', regex: '\\bmañana\\b', type: 'fixed_offset', offsetDays: 1, format: '{date}' },
+        { id: 'dias_atras', regex: '\\b(\\d+)\\s*días?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
+        { id: 'semanas_atras', regex: '\\b(\\d+)\\s*semanas?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
+        { id: 'meses_atras', regex: '\\b(\\d+)\\s*meses?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
+        { id: 'anos_atras', regex: '\\b(\\d+)\\s*años?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
+      ],
+    };
 
-    return [];
+    const patterns = localePatterns[locale] || localePatterns.en;
+    this.catalogs.set(locale, patterns);
+    return patterns;
   }
 }

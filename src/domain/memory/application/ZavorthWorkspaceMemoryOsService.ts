@@ -92,6 +92,7 @@ export type ZavorthWorkspaceMemoryOsSnapshot = {
   generatedAt: string;
   gate: 'workspace-memory-os';
   surface: 'workspace-memory-os';
+  phase: 'workspace-memory-os';
   workspaceProfile: ZavorthWorkspaceProfileSnapshot;
   recentTaskResolver: ZavorthRecentTaskResolution;
   conversationSummary: ZavorthConversationSummary;
@@ -297,6 +298,7 @@ export class ZavorthWorkspaceMemoryOsService {
       generatedAt,
       gate: 'workspace-memory-os',
       surface: 'workspace-memory-os',
+      phase: 'workspace-memory-os',
       workspaceProfile,
       recentTaskResolver,
       conversationSummary,

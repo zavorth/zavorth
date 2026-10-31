@@ -48,6 +48,8 @@ import {
   parseConnectionCardBlock,
   type DesignConnectionCardPayload,
 } from '../../../../../../domain/ecosystem/application/contracts/DesignConnectionCatalog.js';
+import { renderTextWithCitations } from './ZavorthControlCitationPill.js';
+import { ZavorthControlSourcesCluster } from './ZavorthControlSourcesCluster.js';
 
 export interface ZavorthControlChatContextStripProps {
   viewModel?: Record<string, unknown>;
@@ -729,7 +731,7 @@ export function ZavorthControlChatSurface({
                     }
                     return (
                       <span key={segIdx} className="zv-message__text-chunk">
-                        {segment.content}
+                        {renderTextWithCitations(segment.content)}
                         {message.isStreaming && segIdx === parsedSegments.length - 1 ? (
                           <span className="zv-streaming-cursor" />
                         ) : null}
@@ -796,8 +798,9 @@ export function ZavorthControlChatSurface({
                   />
                 ) : null}
 
-                {/* Turn Actions: Fork, IconCopy */}
+                {/* Turn Actions: Sources Cluster, Fork, IconCopy */}
                 <footer className="zv-message__actions">
+                  <ZavorthControlSourcesCluster text={messageText} />
                   <button
                     type="button"
                     className="zv-action-btn zv-action-btn--fork"

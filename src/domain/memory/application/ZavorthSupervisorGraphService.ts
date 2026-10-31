@@ -80,6 +80,7 @@ export type ZavorthSupervisorGraphSnapshot = {
   generatedAt: string;
   gate: 'supervisor-graph';
   surface: 'supervisor-graph';
+  phase: 'supervisor-graph';
   objective: {
     preview: string;
     digest: string;
@@ -316,6 +317,7 @@ export class ZavorthSupervisorGraphService {
       generatedAt,
       gate: 'supervisor-graph',
       surface: 'supervisor-graph',
+      phase: 'supervisor-graph',
       objective: {
         preview: objectivePreview,
         digest: inputDigest,

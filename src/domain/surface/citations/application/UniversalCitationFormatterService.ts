@@ -10,6 +10,7 @@ import type {
   CitationSource,
   FormattedCitationResult,
 } from '../contracts/CitationContracts.js';
+import { EntityAssetResolverService } from './EntityAssetResolverService.js';
 
 const CITATION_DIRECTIVE_RE = /::citation\{([^}]+)\}/gi;
 const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -41,6 +42,7 @@ const BRAND_KEY_MAP: Readonly<Record<string, string>> = {
 
 export class UniversalCitationFormatterService {
   private static instance: UniversalCitationFormatterService | null = null;
+  private readonly assetResolver = EntityAssetResolverService.getInstance();
 
   public static getInstance(): UniversalCitationFormatterService {
     if (!UniversalCitationFormatterService.instance) {
@@ -103,15 +105,20 @@ export class UniversalCitationFormatterService {
       for (const meta of metadataCitations) {
         if (!meta.url) continue;
         const brandInfo = this.resolveBrandKey(meta.url);
+        const asset = this.assetResolver.resolveAsset(meta.url);
         const id = meta.id || String(idCounter++);
+        const domain = meta.domain || brandInfo.domain;
+        const brandKey = meta.brandKey || brandInfo.brandKey;
+        const faviconUrl = meta.faviconUrl || asset.highResFaviconUrl;
+
         sourcesMap.set(meta.url, {
           id,
           url: meta.url,
-          title: meta.title || brandInfo.domain,
-          domain: meta.domain || brandInfo.domain,
-          brandKey: meta.brandKey || brandInfo.brandKey,
+          title: meta.title || domain,
+          domain,
+          brandKey,
           snippet: meta.snippet,
-          faviconUrl: meta.faviconUrl,
+          faviconUrl,
         });
       }
     }
@@ -123,21 +130,26 @@ export class UniversalCitationFormatterService {
       if (!url) return fullMatch;
 
       const brandInfo = this.resolveBrandKey(url);
+      const asset = this.assetResolver.resolveAsset(url);
       const existing = sourcesMap.get(url);
       const id = existing?.id || attrs.id || String(idCounter++);
       const title = attrs.title || existing?.title || brandInfo.domain;
+      const domain = attrs.domain || existing?.domain || brandInfo.domain;
+      const brandKey = attrs.brand || attrs.brandkey || existing?.brandKey || brandInfo.brandKey;
+      const faviconUrl = attrs.favicon || existing?.faviconUrl || asset.highResFaviconUrl;
+      const snippet = attrs.snippet || existing?.snippet;
 
       sourcesMap.set(url, {
         id,
         url,
         title,
-        domain: attrs.domain || existing?.domain || brandInfo.domain,
-        brandKey: attrs.brand || attrs.brandkey || existing?.brandKey || brandInfo.brandKey,
-        snippet: attrs.snippet || existing?.snippet,
-        faviconUrl: attrs.favicon || existing?.faviconUrl,
+        domain,
+        brandKey,
+        snippet,
+        faviconUrl,
       });
 
-      return `::citation{id="${id}" url="${url}" title="${title}" brand="${brandInfo.brandKey}"}`;
+      return `::citation{id="${id}" url="${url}" title="${title}" brand="${brandKey}" favicon="${faviconUrl}"}`;
     });
 
     return {

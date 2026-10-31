@@ -145,8 +145,9 @@ describe('Zavorth dynamic mission harness and Mnemos dream cycle', () => {
 
   it('consolidates memory into a separate candidate store without mutating the source store', () => {
     const service = new MnemosDreamCycleService({ now });
-    const input = {
+    const input: MnemosDreamCycleInput = {
       storeId: 'mnemos-main',
+      locale: 'pt',
       existingMemories: [
         {
           id: 'mem-old',
@@ -168,6 +169,14 @@ describe('Zavorth dynamic mission harness and Mnemos dream cycle', () => {
               kind: 'preference',
               text: 'Usuario prefere resumos com 3 bullets.',
               evidenceRefs: ['turn-2'],
+              updatedAt: '2026-06-05T09:10:00.000Z',
+              confidence: 0.86,
+            },
+            {
+              id: 'obs-date',
+              kind: 'project-fact',
+              text: 'A tarefa de amanha deve ser concluida.',
+              evidenceRefs: ['turn-date'],
               updatedAt: '2026-06-05T09:10:00.000Z',
               confidence: 0.86,
             },
