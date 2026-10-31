@@ -101,7 +101,7 @@ function isSecretLike(text: string): boolean {
 function cleanUserId(userId?: string | null): string {
   const raw = String(userId || '').trim();
   if (!raw) return 'local-user';
-  const allowed = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._@+-';
+  const allowed = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._@+-:';
   let out = '';
   for (let i = 0; i < raw.length; i++) {
     const char = raw[i];
