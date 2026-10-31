@@ -28,6 +28,7 @@ export interface PeerCertificateLike {
   readonly pubkey?: Buffer;
   readonly raw?: Buffer;
   readonly fingerprint256?: string;
+  readonly issuerCertificate?: PeerCertificateLike;
 }
 
 /**
@@ -53,7 +54,8 @@ const DEFAULT_PROVIDER_PINS: Record<string, string[]> = {
   ],
   'generativelanguage.googleapis.com': [
     'hxqRlPTuQioFx/RvptOc58dNMqmhtPrjg5CwNx1ZfPw=',
-    '47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=',
+    'bdouggzEk3O21WBi61OTd1tj2wtxNIm60rW1CoqTGUA=',
+    'YSoUL4CBzo5aJ/ES9gSZTsavsgtHsiLLnTG+BKUdork=',
   ],
   'api.groq.com': [
     '8Rw90Ej3Ttt8RRKEgQS9ERUOI3i69zYXgc9521iNUCQ=',
@@ -68,6 +70,12 @@ const DEFAULT_PROVIDER_PINS: Record<string, string[]> = {
     '0H1w/s16hCq6xM7VvW2g4N+FpG0/iE+E7mJv4M0zQ1Y=',
   ],
 };
+
+/**
+ * Maximum peer certificates inspected when a pinned host presents a chain.
+ * Protects the registry from cyclic or unexpectedly deep issuer links.
+ */
+const MAX_PINNED_CERTIFICATE_CHAIN_DEPTH = 5;
 
 export class ProviderCertificatePinRegistry {
   private static instance: ProviderCertificatePinRegistry | null = null;
@@ -135,6 +143,28 @@ export class ProviderCertificatePinRegistry {
   }
 
   /**
+   * Computes the SPKI fingerprints of the peer certificate and its issuer
+   * chain. Leaf certificates rotate more often than the issuing intermediates,
+   * so a pinned issuer is valid evidence for the presented leaf.
+   */
+  private collectPresentedFingerprints(cert: PeerCertificateLike): Array<{ base64: string; hex: string }> {
+    const fingerprints: Array<{ base64: string; hex: string }> = [];
+    const visited = new Set<PeerCertificateLike>();
+
+    let current: PeerCertificateLike | undefined = cert;
+    while (current && !visited.has(current) && fingerprints.length < MAX_PINNED_CERTIFICATE_CHAIN_DEPTH) {
+      visited.add(current);
+      const fingerprint = this.computeSpkiFingerprint(current);
+      if (fingerprint) {
+        fingerprints.push(fingerprint);
+      }
+      current = current.issuerCertificate;
+    }
+
+    return fingerprints;
+  }
+
+  /**
    * Verifies the certificate presented by the remote peer against registered pins.
    * Returns undefined if verification passes, or an Error if verification fails.
    */
@@ -146,23 +176,26 @@ export class ProviderCertificatePinRegistry {
       return undefined;
     }
 
-    // 2. Compute peer SPKI digest
-    const fingerprints = this.computeSpkiFingerprint(cert);
-    if (!fingerprints) {
+    // 2. Compute peer SPKI digests for the presented certificate chain
+    const fingerprints = this.collectPresentedFingerprints(cert);
+    const leafFingerprint = fingerprints[0];
+    if (!leafFingerprint) {
       return new Error(`[TLS Pinning] Unable to extract public key or certificate fingerprint for ${hostname}`);
     }
 
     // 3. Match against static pins if configured for host
     const expectedPins = this.staticPins.get(normalizedHost);
     if (expectedPins && expectedPins.length > 0) {
-      const matches = expectedPins.some(
-        (pin) =>
-          pin === fingerprints.base64 ||
-          pin.toLowerCase() === fingerprints.hex.toLowerCase(),
+      const matches = expectedPins.some((pin) =>
+        fingerprints.some(
+          (fingerprint) =>
+            pin === fingerprint.base64 ||
+            pin.toLowerCase() === fingerprint.hex.toLowerCase(),
+        ),
       );
       if (!matches) {
         return new Error(
-          `[TLS Pinning Violation] Certificate presented by ${hostname} does not match any registered SPKI pin (presented: ${fingerprints.base64})`,
+          `[TLS Pinning Violation] Certificate presented by ${hostname} does not match any registered SPKI pin (presented: ${leafFingerprint.base64})`,
         );
       }
       return undefined;
@@ -175,7 +208,7 @@ export class ProviderCertificatePinRegistry {
     if (!existingTofu) {
       this.observedTofuPins.set(normalizedHost, {
         host: normalizedHost,
-        spkiSha256: fingerprints.base64,
+        spkiSha256: leafFingerprint.base64,
         firstObservedAt: now,
         lastVerifiedAt: now,
       });
@@ -185,12 +218,12 @@ export class ProviderCertificatePinRegistry {
     const maxAgeMs = 90 * 24 * 60 * 60 * 1000;
     const isExpired = now - existingTofu.firstObservedAt > maxAgeMs;
 
-    if (existingTofu.spkiSha256 !== fingerprints.base64) {
+    if (existingTofu.spkiSha256 !== leafFingerprint.base64) {
       if (isExpired) {
         // Renewal allowed after audited expiration window
         this.observedTofuPins.set(normalizedHost, {
           host: normalizedHost,
-          spkiSha256: fingerprints.base64,
+          spkiSha256: leafFingerprint.base64,
           firstObservedAt: now,
           lastVerifiedAt: now,
         });
