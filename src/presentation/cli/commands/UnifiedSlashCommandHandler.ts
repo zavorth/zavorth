@@ -1093,7 +1093,8 @@ export class UnifiedSlashCommandHandler {
           if (!hasActiveProvider) {
             const providerId = result.manifest.name.toLowerCase();
             const envService = new EnvFileService();
-            const envPath = path.resolve(process.cwd(), '.env');
+            const envDir = process.env.ZAVORTH_HOME || process.cwd();
+            const envPath = path.resolve(envDir, '.env');
             envService.upsertEntries(envPath, [
               { key: 'LLM_PROVIDER', value: providerId, overwrite: true },
             ]);
