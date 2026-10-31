@@ -793,10 +793,10 @@ function uniqueStrings(values: Array<string | null>): string[] {
 
 function isConcreteProviderLabel(value: unknown): boolean {
   const provider = String(value || '').trim().toLowerCase();
-  return Boolean(provider && !['zavorth', 'provider not informed', 'provider not informed'].includes(provider));
+  return Boolean(provider && !['zavorth', 'provider not informed', 'provider not configured'].includes(provider));
 }
 
 function isConcreteModelLabel(value: unknown): boolean {
   const model = String(value || '').trim().toLowerCase();
-  return Boolean(model && !['current model', 'model not informed', 'model not informed'].includes(model));
+  return Boolean(model && !['current model', 'model not informed', 'model not configured'].includes(model));
 }

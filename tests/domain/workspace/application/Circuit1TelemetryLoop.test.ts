@@ -28,7 +28,7 @@ describe('Circuit 1 — Telemetry Loop and Scoreboard Integration', () => {
       source: 'canary',
       taskEval: {
         taskId: 'task-1',
-        taskKind: 'coding',
+        taskKind: 'research',
         complexity: 'easy',
         riskLevel: 1,
         modelUsed: modelId,
@@ -57,7 +57,7 @@ describe('Circuit 1 — Telemetry Loop and Scoreboard Integration', () => {
     });
   }
 
-  it('connects historical performance ledger to canary model selection and fallback order', () => {
+  it('connects historical performance ledger to canary model selection and fallback order for safe tasks', () => {
     // 1. Seed telemetry ledger with historical evidence:
     // model-champion: 25 runs, 100% success, 400ms latency
     // model-struggling: 25 runs, 40% success, 1200ms latency
@@ -89,13 +89,20 @@ describe('Circuit 1 — Telemetry Loop and Scoreboard Integration', () => {
     const fabricService = new ZavorthIntelligenceFabricService({
       now: () => new Date(),
       routingPolicy,
+      aiFirstRoutePlan: {
+        normalize: () => ({
+          normalized: {
+            intent: { primary: 'research' },
+          },
+        }),
+      } as never,
       modelPicker: {
         buildPicker: () => ({
           schemaVersion: 1,
           generatedAt: new Date().toISOString(),
           contract: null,
           selected: {
-            familyId: 'coding',
+            familyId: 'research',
             routeId: 'route:model-struggling',
             modelId: 'model-struggling',
             providerId: 'provider-mesh',
@@ -104,14 +111,14 @@ describe('Circuit 1 — Telemetry Loop and Scoreboard Integration', () => {
           },
           families: [
             {
-              familyId: 'coding',
+              familyId: 'research',
               primaryRouteId: 'route:model-struggling',
               vendorId: 'provider-mesh',
               defaultModelName: 'model-struggling',
               ready: true,
             },
             {
-              familyId: 'coding',
+              familyId: 'research',
               primaryRouteId: 'route:model-champion',
               vendorId: 'provider-mesh',
               defaultModelName: 'model-champion',
@@ -157,9 +164,9 @@ describe('Circuit 1 — Telemetry Loop and Scoreboard Integration', () => {
       runId: 'test-run-1',
       userId: 'user-1',
       channel: 'test-surface',
-      text: 'please write typescript code to implement this feature and modify workspace files',
+      text: 'please analyze and summarize project documentation and architectural patterns',
       metadata: {
-        universalIntent: 'coding',
+        universalIntent: 'research',
       },
       timestamp: new Date(),
     };
@@ -169,10 +176,6 @@ describe('Circuit 1 — Telemetry Loop and Scoreboard Integration', () => {
       request: mockRequest,
       canOrientModel: true,
     });
-
-    console.log('TEST DEBUG: taskKind =', metadata.fabric.taskKind);
-    console.log('TEST DEBUG: fabric.model =', metadata.fabric.model);
-    console.log('TEST DEBUG: run.modelProfile =', mockRun.modelProfile);
 
     // Verify Circuit 1:
     // 1. Snapshot picked champion based on scoreboard evidence despite struggling being first
@@ -188,5 +191,112 @@ describe('Circuit 1 — Telemetry Loop and Scoreboard Integration', () => {
 
     // 4. Selection explanation transparently includes the scoreboard rationale
     expect(mockRun.modelProfile.selectionExplanation?.some((e) => e.toLowerCase().includes('scoreboard'))).toBe(true);
+  });
+
+  it('preserves current runtime model on Risk 3 requests and provides draft guidance only', () => {
+    const records: string[] = [];
+    for (let i = 0; i < 25; i++) {
+      records.push(createSampleRecord('model-champion', true, 400));
+    }
+    fs.writeFileSync(ledgerPath, records.map((r) => `${r}\n`).join(''), 'utf8');
+
+    const learningService = new ZavorthIntelligenceFabricLearningService({
+      now: () => new Date(),
+      ledgerPath,
+    });
+
+    const routingPolicy = new IntelligenceRoutingPolicyService({
+      settings: {
+        tieBreakEnabled: true,
+        fallbackOrderEnabled: true,
+        autoSelectEnabled: true,
+        minSamples: 20,
+        recencyDays: 30,
+        securityIssueRateLimit: 0.2,
+      },
+      performance: ({ taskKind }) =>
+        learningService.buildModelPerformanceLedger().filter((e) => e.taskKind === taskKind),
+    });
+
+    const fabricService = new ZavorthIntelligenceFabricService({
+      now: () => new Date(),
+      routingPolicy,
+      aiFirstRoutePlan: {
+        normalize: () => ({
+          normalized: {
+            intent: { primary: 'coding' },
+          },
+        }),
+      } as never,
+      modelPicker: {
+        buildPicker: () => ({
+          schemaVersion: 1,
+          generatedAt: new Date().toISOString(),
+          contract: null,
+          selected: {
+            familyId: 'coding',
+            routeId: 'route:model-champion',
+            modelId: 'model-champion',
+            providerId: 'provider-mesh',
+            ready: true,
+            explanation: ['champion pick'],
+          },
+          families: [],
+          explanation: [],
+        } as never),
+      },
+    });
+
+    const canary = new AgentRunIntelligenceFabricCanary({
+      now: () => new Date(),
+      fabric: fabricService,
+      learning: learningService,
+      defaultMode: 'canary',
+    });
+
+    const mockRun: UniversalAgentRun = {
+      id: 'test-run-risk3',
+      userId: 'user-1',
+      sessionIndex: 1,
+      runIndex: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      mode: 'agent',
+      status: 'pending',
+      modelProfile: {
+        providerLabel: 'provider not configured',
+        modelLabel: 'model not configured',
+        routeId: null,
+        familyId: null,
+        routingPolicy: null,
+        ready: false,
+        fallbackOrder: [],
+        selectionExplanation: [],
+      },
+      metadata: {},
+    };
+
+    const mockRequest: UniversalAgentRequest = {
+      id: 'req-risk3',
+      runId: 'test-run-risk3',
+      userId: 'user-1',
+      channel: 'test-surface',
+      text: 'please write typescript code to implement this feature and modify workspace files',
+      metadata: {
+        universalIntent: 'coding',
+      },
+      timestamp: new Date(),
+    };
+
+    const metadata = canary.apply({
+      run: mockRun,
+      request: mockRequest,
+      canOrientModel: true,
+    });
+
+    expect(metadata.orientation.scope).toBe('risk-3-draft-guidance');
+    expect(metadata.orientation.modelSelectionApplied).toBe(false);
+    expect(mockRun.modelProfile.modelLabel).toBe('model not configured');
+    expect(mockRun.metadata.intelligenceFabricDraftGuidance).toBeDefined();
   });
 });
