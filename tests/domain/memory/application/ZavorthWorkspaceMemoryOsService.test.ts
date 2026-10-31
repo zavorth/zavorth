@@ -44,7 +44,7 @@ function memoryEntry(input: Partial<MemoryEntry>): MemoryEntry {
     user_id: input.user_id || 'alice',
     key: input.key || 'idioma_preferido',
     value: input.value || 'portugues',
-    category: input.category || 'preferencia',
+    category: input.category || 'preference',
     embedding: null,
     created_at: input.created_at || '2026-04-24T12:00:00.000Z',
     updated_at: input.updated_at || '2026-04-24T12:30:00.000Z',
@@ -54,8 +54,8 @@ function memoryEntry(input: Partial<MemoryEntry>): MemoryEntry {
 describe('ZavorthWorkspaceMemoryOsService', () => {
   function createService(workspace = createWorkspace()) {
     const preferences = [
-      memoryEntry({ key: 'idioma_preferido', value: 'portugues direto', category: 'preferencia' }),
-      memoryEntry({ key: 'deploy_token', value: 'token=sk-secret123456789', category: 'preferencia' }),
+      memoryEntry({ key: 'idioma_preferido', value: 'portugues direto', category: 'preference' }),
+      memoryEntry({ key: 'deploy_token', value: 'token=sk-secret123456789', category: 'preference' }),
     ];
     const memoryService = {
       listAll: jest.fn(async () => preferences),
@@ -221,9 +221,9 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
   it('resolves short follow-ups to the right task, artifact and workspace', async () => {
     const { service, workspace } = createService();
 
-    const resume = await service.resolveFollowUp('continua', { userId: 'alice' });
-    const resend = await service.resolveFollowUp('me manda de novo', { userId: 'alice' });
-    const sameFolder = await service.resolveFollowUp('faz na mesma pasta', { userId: 'alice' });
+    const resume = await service.resolveFollowUp('intent:continue_task', { userId: 'alice' });
+    const resend = await service.resolveFollowUp('intent:redeliver_artifact', { userId: 'alice' });
+    const sameFolder = await service.resolveFollowUp('intent:same_workspace', { userId: 'alice' });
 
     expect(resume.intent).toBe('continue_task');
     expect(resume.target.taskId).toBe('task-29');
@@ -258,7 +258,7 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
     expect(forgot.ok).toBe(true);
     expect(memoryService.forget).toHaveBeenCalledWith('alice', 'idioma_preferido');
     expect(corrected.ok).toBe(true);
-    expect(memoryService.remember).toHaveBeenCalledWith('alice', 'idioma_preferido', 'responda em portugues direto', 'preferencia');
+    expect(memoryService.remember).toHaveBeenCalledWith('alice', 'idioma_preferido', 'responda em portugues direto', 'preference');
     expect(blocked.ok).toBe(false);
     expect(blocked.summary).toContain('secret');
   });
