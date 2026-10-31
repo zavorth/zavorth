@@ -71,6 +71,8 @@ import type { WidgetRenderTranscript } from '../domain/surface/application/servi
 import type { IWidgetSandboxPort } from '../domain/surface/contracts/DynamicWidgetContract.js';
 import type { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
 import type { PrismUIReliabilityService } from '../domain/surface/application/services/PrismUIReliabilityService.js';
+import type { PrismSpeculativeUiService } from '../domain/surface/application/services/PrismSpeculativeUiService.js';
+import type { PrismMorphicSurfaceBridge } from '../domain/surface/application/services/PrismMorphicSurfaceBridge.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
@@ -389,6 +391,14 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.PrismUIReliabilityService'),
     description: 'PrismUIReliabilityService',
   } as ServiceToken<PrismUIReliabilityService>,
+  PrismSpeculativeUiService: {
+    id: Symbol.for('zavorth.PrismSpeculativeUiService'),
+    description: 'PrismSpeculativeUiService',
+  } as ServiceToken<PrismSpeculativeUiService>,
+  PrismMorphicSurfaceBridge: {
+    id: Symbol.for('zavorth.PrismMorphicSurfaceBridge'),
+    description: 'PrismMorphicSurfaceBridge',
+  } as ServiceToken<PrismMorphicSurfaceBridge>,
   ZavorthRuntimeStateBusService: {
     id: Symbol.for('zavorth.ZavorthRuntimeStateBusService'),
     description: 'ZavorthRuntimeStateBusService',

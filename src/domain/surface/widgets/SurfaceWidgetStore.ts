@@ -113,6 +113,8 @@ interface SqliteWidgetStateRow {
 export class SurfaceWidgetStore {
   private readonly db: BetterSqlite3.Database;
   private readonly clock: () => Date;
+  private readonly inMemoryStateFallback = new Map<string, WidgetStateRecord>();
+  private spilloverActive = false;
 
   constructor(options: SurfaceWidgetStoreOptions = {}) {
     this.clock = options.clock ?? (() => new Date());
@@ -338,33 +340,184 @@ export class SurfaceWidgetStore {
     };
   }
 
+  public isSpillover(): boolean {
+    return this.spilloverActive;
+  }
+
+  public activateSpillover(): void {
+    this.spilloverActive = true;
+  }
+
+  private buildFallbackKey(widgetId: string, sessionId: string, tenantId: string): string {
+    return `${tenantId}:${sessionId}:${widgetId}`;
+  }
+
+  private setWidgetStateInMemory(
+    input: SetWidgetStateInput,
+    tenantId: string,
+    nowIso: string,
+    expiresAtIso: string | null,
+  ): WidgetStateRecord {
+    const key = this.buildFallbackKey(input.widgetId, input.sessionId, tenantId);
+    const existing = this.inMemoryStateFallback.get(key);
+
+    if (existing) {
+      if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+        throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+      }
+      const record: WidgetStateRecord = {
+        widgetId: input.widgetId,
+        sessionId: input.sessionId,
+        tenantId,
+        state: input.state,
+        version: existing.version + 1,
+        updatedAt: nowIso,
+        expiresAt: expiresAtIso,
+      };
+      this.inMemoryStateFallback.set(key, record);
+      return record;
+    }
+
+    if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
+      throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
+    }
+    const record: WidgetStateRecord = {
+      widgetId: input.widgetId,
+      sessionId: input.sessionId,
+      tenantId,
+      state: input.state,
+      version: 1,
+      updatedAt: nowIso,
+      expiresAt: expiresAtIso,
+    };
+    this.inMemoryStateFallback.set(key, record);
+    return record;
+  }
+
+  private patchWidgetStateInMemory(
+    input: PatchWidgetStateInput,
+    tenantId: string,
+    nowIso: string,
+  ): WidgetStateRecord {
+    const key = this.buildFallbackKey(input.widgetId, input.sessionId, tenantId);
+    const existing = this.inMemoryStateFallback.get(key);
+
+    let currentState: Record<string, unknown> = {};
+    let nextVersion = 1;
+    let expiresAtIso: string | null = null;
+
+    if (existing) {
+      if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+        throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+      }
+      currentState = existing.state;
+      nextVersion = existing.version + 1;
+      expiresAtIso =
+        typeof input.ttlMs === 'number' && input.ttlMs > 0
+          ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+          : (existing.expiresAt ?? null);
+    } else {
+      if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
+        throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
+      }
+      nextVersion = 1;
+      expiresAtIso =
+        typeof input.ttlMs === 'number' && input.ttlMs > 0
+          ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+          : null;
+    }
+
+    const mergedState = { ...currentState, ...input.patch };
+    const serialized = JSON.stringify(mergedState);
+    const byteSize = Buffer.byteLength(serialized, 'utf8');
+
+    if (byteSize > MAX_WIDGET_STATE_BYTES) {
+      throw new WidgetStatePayloadTooLargeError(input.widgetId, byteSize, MAX_WIDGET_STATE_BYTES);
+    }
+
+    const record: WidgetStateRecord = {
+      widgetId: input.widgetId,
+      sessionId: input.sessionId,
+      tenantId,
+      state: mergedState,
+      version: nextVersion,
+      updatedAt: nowIso,
+      expiresAt: expiresAtIso,
+    };
+    this.inMemoryStateFallback.set(key, record);
+    return record;
+  }
+
+  private getWidgetStateFromMemory(
+    widgetId: string,
+    sessionId: string,
+    tenantId: string,
+  ): WidgetStateRecord | null {
+    const key = this.buildFallbackKey(widgetId, sessionId, tenantId);
+    const record = this.inMemoryStateFallback.get(key);
+    if (!record) return null;
+
+    if (record.expiresAt && new Date(record.expiresAt).getTime() <= this.clock().getTime()) {
+      this.inMemoryStateFallback.delete(key);
+      return null;
+    }
+    return record;
+  }
+
+  private deleteSessionStatesFromMemory(sessionId: string, tenantId: string): number {
+    let deleted = 0;
+    for (const [key, record] of this.inMemoryStateFallback.entries()) {
+      if (record.sessionId === sessionId && record.tenantId === tenantId) {
+        this.inMemoryStateFallback.delete(key);
+        deleted += 1;
+      }
+    }
+    return deleted;
+  }
+
   public async getWidgetState(
     widgetId: string,
     sessionId: string,
     tenantId = 'default',
   ): Promise<WidgetStateRecord | null> {
-    const row = this.db
-      .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
-      .get(widgetId, sessionId, tenantId) as SqliteWidgetStateRow | undefined;
-
-    if (!row) return null;
-
-    if (row.expires_at && new Date(row.expires_at).getTime() <= this.clock().getTime()) {
-      this.db
-        .prepare('DELETE FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
-        .run(widgetId, sessionId, tenantId);
-      return null;
+    if (this.spilloverActive) {
+      return this.getWidgetStateFromMemory(widgetId, sessionId, tenantId);
     }
 
-    return this.mapRowToWidgetState(row);
+    try {
+      const row = this.db
+        .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+        .get(widgetId, sessionId, tenantId) as SqliteWidgetStateRow | undefined;
+
+      if (!row) {
+        return this.getWidgetStateFromMemory(widgetId, sessionId, tenantId);
+      }
+
+      if (row.expires_at && new Date(row.expires_at).getTime() <= this.clock().getTime()) {
+        this.db
+          .prepare('DELETE FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+          .run(widgetId, sessionId, tenantId);
+        return null;
+      }
+
+      return this.mapRowToWidgetState(row);
+    } catch (err: unknown) {
+      logger.warn('[SurfaceWidgetStore] SQLite error during getWidgetState, reading from in-memory spillover', {
+        widgetId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      this.spilloverActive = true;
+      return this.getWidgetStateFromMemory(widgetId, sessionId, tenantId);
+    }
   }
 
   public async setWidgetState(input: SetWidgetStateInput): Promise<WidgetStateRecord> {
     const tenantId = input.tenantId?.trim() || 'default';
     const nowIso = this.clock().toISOString();
-    const expiresAtIso = typeof input.ttlMs === 'number' && input.ttlMs > 0
-      ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
-      : null;
+    const expiresAtIso =
+      typeof input.ttlMs === 'number' && input.ttlMs > 0
+        ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+        : null;
     const serialized = JSON.stringify(input.state);
     const byteSize = Buffer.byteLength(serialized, 'utf8');
 
@@ -372,127 +525,167 @@ export class SurfaceWidgetStore {
       throw new WidgetStatePayloadTooLargeError(input.widgetId, byteSize, MAX_WIDGET_STATE_BYTES);
     }
 
-    const runTx = this.db.transaction(() => {
-      const existing = this.db
-        .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
-        .get(input.widgetId, input.sessionId, tenantId) as SqliteWidgetStateRow | undefined;
+    if (this.spilloverActive) {
+      return this.setWidgetStateInMemory(input, tenantId, nowIso, expiresAtIso);
+    }
 
-      if (existing) {
-        if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
-          throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+    try {
+      const runTx = this.db.transaction(() => {
+        const existing = this.db
+          .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+          .get(input.widgetId, input.sessionId, tenantId) as SqliteWidgetStateRow | undefined;
+
+        if (existing) {
+          if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+            throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+          }
+          const nextVersion = existing.version + 1;
+          this.db
+            .prepare(
+              'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ?, expires_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
+            )
+            .run(serialized, nextVersion, nowIso, expiresAtIso, input.widgetId, input.sessionId, tenantId);
+
+          return {
+            widgetId: input.widgetId,
+            sessionId: input.sessionId,
+            tenantId,
+            state: input.state,
+            version: nextVersion,
+            updatedAt: nowIso,
+            expiresAt: expiresAtIso,
+          };
+        } else {
+          if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
+            throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
+          }
+          const initialVersion = 1;
+          this.db
+            .prepare(
+              'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            )
+            .run(input.widgetId, input.sessionId, tenantId, serialized, initialVersion, nowIso, expiresAtIso);
+
+          return {
+            widgetId: input.widgetId,
+            sessionId: input.sessionId,
+            tenantId,
+            state: input.state,
+            version: initialVersion,
+            updatedAt: nowIso,
+            expiresAt: expiresAtIso,
+          };
         }
-        const nextVersion = existing.version + 1;
-        this.db
-          .prepare(
-            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ?, expires_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
-          )
-          .run(serialized, nextVersion, nowIso, expiresAtIso, input.widgetId, input.sessionId, tenantId);
+      });
 
-        return {
-          widgetId: input.widgetId,
-          sessionId: input.sessionId,
-          tenantId,
-          state: input.state,
-          version: nextVersion,
-          updatedAt: nowIso,
-          expiresAt: expiresAtIso,
-        };
-      } else {
-        if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
-          throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
-        }
-        const initialVersion = 1;
-        this.db
-          .prepare(
-            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          )
-          .run(input.widgetId, input.sessionId, tenantId, serialized, initialVersion, nowIso, expiresAtIso);
-
-        return {
-          widgetId: input.widgetId,
-          sessionId: input.sessionId,
-          tenantId,
-          state: input.state,
-          version: initialVersion,
-          updatedAt: nowIso,
-          expiresAt: expiresAtIso,
-        };
+      return runTx();
+    } catch (err: unknown) {
+      if (
+        err instanceof WidgetStateVersionConflictError ||
+        err instanceof WidgetStatePayloadTooLargeError
+      ) {
+        throw err;
       }
-    });
-
-    return runTx();
+      logger.warn('[SurfaceWidgetStore] SQLite error during setWidgetState, activating in-memory spillover', {
+        widgetId: input.widgetId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      this.spilloverActive = true;
+      return this.setWidgetStateInMemory(input, tenantId, nowIso, expiresAtIso);
+    }
   }
 
   public async patchWidgetState(input: PatchWidgetStateInput): Promise<WidgetStateRecord> {
     const tenantId = input.tenantId?.trim() || 'default';
     const nowIso = this.clock().toISOString();
 
-    const runTx = this.db.transaction(() => {
-      const existing = this.db
-        .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
-        .get(input.widgetId, input.sessionId, tenantId) as SqliteWidgetStateRow | undefined;
+    if (this.spilloverActive) {
+      return this.patchWidgetStateInMemory(input, tenantId, nowIso);
+    }
 
-      let currentState: Record<string, unknown> = {};
-      let nextVersion = 1;
-      let expiresAtIso: string | null = null;
+    try {
+      const runTx = this.db.transaction(() => {
+        const existing = this.db
+          .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+          .get(input.widgetId, input.sessionId, tenantId) as SqliteWidgetStateRow | undefined;
 
-      if (existing) {
-        if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
-          throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+        let currentState: Record<string, unknown> = {};
+        let nextVersion = 1;
+        let expiresAtIso: string | null = null;
+
+        if (existing) {
+          if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+            throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+          }
+          try {
+            currentState = JSON.parse(existing.state_json) as Record<string, unknown>;
+          } catch {
+            currentState = {};
+          }
+          nextVersion = existing.version + 1;
+          expiresAtIso =
+            typeof input.ttlMs === 'number' && input.ttlMs > 0
+              ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+              : (existing.expires_at ?? null);
+        } else {
+          if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
+            throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
+          }
+          nextVersion = 1;
+          expiresAtIso =
+            typeof input.ttlMs === 'number' && input.ttlMs > 0
+              ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+              : null;
         }
-        try {
-          currentState = JSON.parse(existing.state_json) as Record<string, unknown>;
-        } catch {
-          currentState = {};
+
+        const mergedState = { ...currentState, ...input.patch };
+        const serialized = JSON.stringify(mergedState);
+        const byteSize = Buffer.byteLength(serialized, 'utf8');
+
+        if (byteSize > MAX_WIDGET_STATE_BYTES) {
+          throw new WidgetStatePayloadTooLargeError(input.widgetId, byteSize, MAX_WIDGET_STATE_BYTES);
         }
-        nextVersion = existing.version + 1;
-        expiresAtIso = typeof input.ttlMs === 'number' && input.ttlMs > 0
-          ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
-          : (existing.expires_at ?? null);
-      } else {
-        if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
-          throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
+
+        if (existing) {
+          this.db
+            .prepare(
+              'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ?, expires_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
+            )
+            .run(serialized, nextVersion, nowIso, expiresAtIso, input.widgetId, input.sessionId, tenantId);
+        } else {
+          this.db
+            .prepare(
+              'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            )
+            .run(input.widgetId, input.sessionId, tenantId, serialized, nextVersion, nowIso, expiresAtIso);
         }
-        nextVersion = 1;
-        expiresAtIso = typeof input.ttlMs === 'number' && input.ttlMs > 0
-          ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
-          : null;
+
+        return {
+          widgetId: input.widgetId,
+          sessionId: input.sessionId,
+          tenantId,
+          state: mergedState,
+          version: nextVersion,
+          updatedAt: nowIso,
+          expiresAt: expiresAtIso,
+        };
+      });
+
+      return runTx();
+    } catch (err: unknown) {
+      if (
+        err instanceof WidgetStateVersionConflictError ||
+        err instanceof WidgetStatePayloadTooLargeError
+      ) {
+        throw err;
       }
-
-      const mergedState = { ...currentState, ...input.patch };
-      const serialized = JSON.stringify(mergedState);
-      const byteSize = Buffer.byteLength(serialized, 'utf8');
-
-      if (byteSize > MAX_WIDGET_STATE_BYTES) {
-        throw new WidgetStatePayloadTooLargeError(input.widgetId, byteSize, MAX_WIDGET_STATE_BYTES);
-      }
-
-      if (existing) {
-        this.db
-          .prepare(
-            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ?, expires_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
-          )
-          .run(serialized, nextVersion, nowIso, expiresAtIso, input.widgetId, input.sessionId, tenantId);
-      } else {
-        this.db
-          .prepare(
-            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          )
-          .run(input.widgetId, input.sessionId, tenantId, serialized, nextVersion, nowIso, expiresAtIso);
-      }
-
-      return {
+      logger.warn('[SurfaceWidgetStore] SQLite error during patchWidgetState, activating in-memory spillover', {
         widgetId: input.widgetId,
-        sessionId: input.sessionId,
-        tenantId,
-        state: mergedState,
-        version: nextVersion,
-        updatedAt: nowIso,
-        expiresAt: expiresAtIso,
-      };
-    });
-
-    return runTx();
+        error: err instanceof Error ? err.message : String(err),
+      });
+      this.spilloverActive = true;
+      return this.patchWidgetStateInMemory(input, tenantId, nowIso);
+    }
   }
 
   public async deleteWidgetState(
@@ -500,22 +693,46 @@ export class SurfaceWidgetStore {
     sessionId: string,
     tenantId = 'default',
   ): Promise<boolean> {
-    const info = this.db
-      .prepare('DELETE FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
-      .run(widgetId, sessionId, tenantId);
+    const key = this.buildFallbackKey(widgetId, sessionId, tenantId);
+    this.inMemoryStateFallback.delete(key);
 
-    return info.changes > 0;
+    try {
+      const info = this.db
+        .prepare('DELETE FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+        .run(widgetId, sessionId, tenantId);
+
+      return info.changes > 0;
+    } catch (err: unknown) {
+      logger.warn('[SurfaceWidgetStore] SQLite error during deleteWidgetState, falling back to memory delete', {
+        widgetId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      this.spilloverActive = true;
+      return true;
+    }
   }
 
   public async deleteSessionStates(
     sessionId: string,
     tenantId = 'default',
   ): Promise<number> {
-    const info = this.db
-      .prepare('DELETE FROM zavorth_widget_state WHERE session_id = ? AND tenant_id = ?')
-      .run(sessionId, tenantId);
+    let deletedCount = this.deleteSessionStatesFromMemory(sessionId, tenantId);
 
-    return info.changes;
+    try {
+      const info = this.db
+        .prepare('DELETE FROM zavorth_widget_state WHERE session_id = ? AND tenant_id = ?')
+        .run(sessionId, tenantId);
+
+      deletedCount += info.changes;
+    } catch (err: unknown) {
+      logger.warn('[SurfaceWidgetStore] SQLite error during deleteSessionStates, falling back to memory delete', {
+        sessionId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      this.spilloverActive = true;
+    }
+
+    return deletedCount;
   }
 
   public async listWidgetStates(
@@ -541,6 +758,7 @@ export class SurfaceWidgetStore {
   }
 
   public close(): void {
+    this.inMemoryStateFallback.clear();
     try {
       this.db.close();
     } catch (error: unknown) {

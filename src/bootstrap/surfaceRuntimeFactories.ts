@@ -43,6 +43,9 @@ import {
 } from '../domain/surface/application/services/PrismStateService.js';
 import { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
 import { PrismUIReliabilityService } from '../domain/surface/application/services/PrismUIReliabilityService.js';
+import { PrismSpeculativeUiService } from '../domain/surface/application/services/PrismSpeculativeUiService.js';
+import { PrismMorphicSurfaceBridge } from '../domain/surface/application/services/PrismMorphicSurfaceBridge.js';
+import { ShowWidgetTool } from '../domain/ecosystem/tools/ShowWidgetTool.js';
 import {
   WidgetStreamRenderService,
   type WidgetStreamChunk,
@@ -148,6 +151,10 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     (resolver) => resolver.get(ServiceTokens.GenerativeUIReliabilityService) as unknown as PrismUIReliabilityService,
   );
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => new PrismTemplateCatalog());
+  ServiceRegistry.registerOnce(
+    ServiceTokens.PrismSpeculativeUiService,
+    () => new PrismSpeculativeUiService(new ShowWidgetTool()),
+  );
   // One record per run of what each generated surface degraded to, so the
   // run's own reply can carry it to every channel.
   ServiceRegistry.registerOnce(ServiceTokens.WidgetRenderTranscript, () => new WidgetRenderTranscript());
@@ -214,15 +221,23 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       }
     };
 
+    const reliabilityService = resolver.has(ServiceTokens.GenerativeUIReliabilityService)
+      ? resolver.get(ServiceTokens.GenerativeUIReliabilityService)
+      : undefined;
+
     return new PrismStateService({
       eventBus,
       stateBusDispatcher,
       onPrompt,
       onAction,
+      reliabilityService,
     });
   });
   ServiceRegistry.registerOnce(ServiceTokens.WidgetStateBridgeService, (resolver) => {
     return resolver.get(ServiceTokens.PrismStateService);
+  });
+  ServiceRegistry.registerOnce(ServiceTokens.PrismMorphicSurfaceBridge, (resolver) => {
+    return new PrismMorphicSurfaceBridge(resolver.get(ServiceTokens.PrismStateService));
   });
   // The render mile: streamed widget chunks are assembled into renderable
   // payloads and announced as `agent.widget.render`, where a surface paints

@@ -96,6 +96,19 @@ export const PrismInboundResourceSchema = z.object({
   uri: z.string().min(1),
 });
 
+export const PrismInboundClientErrorSchema = z.object({
+  channel: z.literal(PRISM_STATE_CHANNEL),
+  type: z.literal('client_error'),
+  widgetId: z.string().min(1),
+  sessionId: z.string().min(1),
+  tenantId: z.string().optional(),
+  errorType: z.enum(['render_error', 'runtime_error', 'unhandled_rejection']),
+  message: z.string().min(1),
+  stack: z.string().optional(),
+  line: z.number().int().optional(),
+  column: z.number().int().optional(),
+});
+
 export const PrismInboundMessageSchema = z.discriminatedUnion('type', [
   PrismInboundGetSchema,
   PrismInboundSetSchema,
@@ -105,6 +118,7 @@ export const PrismInboundMessageSchema = z.discriminatedUnion('type', [
   PrismInboundActionSchema,
   PrismInboundPromptSchema,
   PrismInboundResourceSchema,
+  PrismInboundClientErrorSchema,
 ]);
 
 export type PrismInboundMessage = z.infer<typeof PrismInboundMessageSchema>;
@@ -160,12 +174,24 @@ export const PrismOutboundResourceResponseSchema = z.object({
   error: z.string().optional(),
 });
 
+export const PrismOutboundSelfHealingSchema = z.object({
+  channel: z.literal(PRISM_STATE_CHANNEL),
+  type: z.literal('self_healing'),
+  widgetId: z.string(),
+  sessionId: z.string(),
+  action: z.enum(['morph_template', 'patch_state', 'reload']),
+  suggestedTemplate: z.string().optional(),
+  patch: z.record(z.string(), z.unknown()).optional(),
+  message: z.string().optional(),
+});
+
 export const PrismOutboundMessageSchema = z.discriminatedUnion('type', [
   PrismOutboundStateUpdateSchema,
   PrismOutboundStateErrorSchema,
   PrismOutboundActionAckSchema,
   PrismOutboundPromptAckSchema,
   PrismOutboundResourceResponseSchema,
+  PrismOutboundSelfHealingSchema,
 ]);
 
 export type PrismOutboundMessage = z.infer<typeof PrismOutboundMessageSchema>;

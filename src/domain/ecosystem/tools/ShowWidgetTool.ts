@@ -545,8 +545,14 @@ export class ShowWidgetTool extends BaseTool {
                 ...syntaxCheck.details,
                 template,
                 widgetId,
+                astFragment: syntaxCheck.details?.snippet ?? '',
               },
               recoveryHint: `Fix the syntax error on line ${syntaxCheck.details?.line ?? 'unknown'}: ${syntaxCheck.details?.cause ?? 'syntax error'}. Check that your <script> tags contain valid JavaScript.`,
+              surgicalPatchGuidance:
+                'Do not regenerate the entire widget. Supply a targeted patch replacing only the faulty script block or function.',
+              suggestedTemplate:
+                report ? (template !== 'html5-micro' ? template : 'metric-card') : undefined,
+              actionRequired: 'surgical_code_patch',
             });
           }
         }

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { logger } from '../../../../logger.js';
 import type { AgentRunRuntimeEventBus } from '../../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import type { GenerativeUIReliabilityService } from './GenerativeUIReliabilityService.js';
 import {
   PRISM_STATE_CHANNEL,
   PRISM_MAX_PAYLOAD_BYTES,
@@ -44,6 +45,7 @@ export interface PrismStateServiceOptions {
   readonly onPrompt?: (text: string, widgetId: string, sessionId: string) => void | Promise<void>;
   readonly onAction?: (action: string, payload: unknown, widgetId: string, sessionId: string) => void | Promise<unknown>;
   readonly sentinelValidator?: (action: string, payload: unknown, widgetId: string) => boolean | Promise<boolean>;
+  readonly reliabilityService?: GenerativeUIReliabilityService;
   readonly maxMutationsPerWindow?: number;
   readonly rateLimitWindowMs?: number;
 }
@@ -63,6 +65,7 @@ export class PrismStateService implements IPrismStateService {
   private readonly onPrompt?: (text: string, widgetId: string, sessionId: string) => void | Promise<void>;
   private readonly onAction?: (action: string, payload: unknown, widgetId: string, sessionId: string) => void | Promise<unknown>;
   private readonly sentinelValidator?: (action: string, payload: unknown, widgetId: string) => boolean | Promise<boolean>;
+  private readonly reliabilityService?: GenerativeUIReliabilityService;
 
   private readonly subscribers = new Map<string, Set<WidgetSubscriber>>();
   private readonly remoteSubscribers = new Map<string, Set<PrismMessageSender>>();
@@ -78,6 +81,7 @@ export class PrismStateService implements IPrismStateService {
     this.onPrompt = options.onPrompt;
     this.onAction = options.onAction;
     this.sentinelValidator = options.sentinelValidator;
+    this.reliabilityService = options.reliabilityService;
     this.maxMutationsPerWindow = options.maxMutationsPerWindow ?? 30;
     this.rateLimitWindowMs = options.rateLimitWindowMs ?? 10_000;
   }
@@ -699,6 +703,75 @@ export class PrismStateService implements IPrismStateService {
           };
           if (sender) sender.postMessage(response, '*');
           return { success: false, code: 'RESOURCE_NOT_AVAILABLE', response };
+        }
+
+        case 'client_error': {
+          logger.warn('[PrismStateService] Client runtime error reported from widget sandbox', {
+            widgetId: message.widgetId,
+            sessionId: message.sessionId,
+            errorType: message.errorType,
+            message: message.message,
+            line: message.line,
+            column: message.column,
+          });
+
+          // 1. Record in reliability telemetry
+          if (this.reliabilityService) {
+            this.reliabilityService.recordRender({
+              widgetId: message.widgetId,
+              template: 'custom',
+              success: false,
+              errorType: 'render_error',
+              errorMessage: `[Client ${message.errorType}] ${message.message}`,
+            });
+          }
+
+          // 2. Dispatch event on AgentRunRuntimeEventBus
+          if (this.eventBus) {
+            try {
+              await this.eventBus.emit('agent.widget.error' as any, {
+                widgetId: message.widgetId,
+                sessionId: message.sessionId,
+                tenantId: message.tenantId ?? 'default',
+                errorType: message.errorType,
+                message: message.message,
+                stack: message.stack,
+                line: message.line,
+                column: message.column,
+              });
+            } catch (busErr) {
+              logger.warn('[PrismStateService] Failed to emit agent.widget.error event', busErr);
+            }
+          }
+
+          // 3. Proactive Self-Healing: Check if widget has stored report data for zero-token fallback
+          const record = await this.getState(
+            message.widgetId,
+            message.sessionId,
+            message.tenantId ?? 'default',
+          );
+          let selfHealingAction: 'morph_template' | 'reload' = 'reload';
+          let suggestedTemplate: string | undefined;
+
+          if (record && record.state && typeof record.state === 'object') {
+            if (record.state.report || record.state.data) {
+              selfHealingAction = 'morph_template';
+              suggestedTemplate = 'card-view';
+            }
+          }
+
+          const response: PrismOutboundMessage = {
+            channel: PRISM_STATE_CHANNEL,
+            type: 'self_healing',
+            widgetId: message.widgetId,
+            sessionId: message.sessionId,
+            action: selfHealingAction,
+            suggestedTemplate,
+            message: `Runtime error captured: ${message.message}. Self-healing recommended: ${selfHealingAction}.`,
+          };
+
+          if (sender) sender.postMessage(response, '*');
+          return { success: true, code: 'CLIENT_ERROR_HANDLED', response };
         }
 
         default:
