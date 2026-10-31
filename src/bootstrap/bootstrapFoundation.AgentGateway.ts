@@ -11,6 +11,8 @@ import { ChannelProgressRuntimeBridgeService } from '../domain/channels/applicat
 import { ChatStreamRuntimeBridgeService } from '../domain/surface/infrastructure/adapters/ChatStreamRuntimeBridgeService.js';
 import { LearnedKnowledgePlaneService } from '../domain/memory/learned-knowledge/index.js';
 import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';
+import { ArchitecturalGuardianService } from '../domain/execution/application/ArchitecturalGuardianService.js';
+import { loadGuardianSettings } from '../shared/config/guardianGate.js';
 
 /**
  * The Zavorth agent gateway: provider/model labels resolved from config,
@@ -34,6 +36,12 @@ function resolveDefaultTextModelLabel(): string {
 }
 
 export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): ZavorthAgentGateway {
+  const guardianSettings = loadGuardianSettings(config.projectRoot);
+  const guardian = new ArchitecturalGuardianService({
+    settings: guardianSettings,
+    workspaceRoot: config.projectRoot,
+  });
+
   const agentGateway = new ZavorthAgentGateway({
     defaultProviderLabel: config.llmProvider || 'Zavorth',
     defaultModelLabel:
@@ -42,6 +50,7 @@ export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): Z
     modelPickerContractService: new ModelPickerContractService(),
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
     toolRuntime,
+    guardian,
     runStore: createDefaultAgentRunStore(),
     workflowQueueStore: createDefaultAgentWorkflowQueueStore(),
     learnedKnowledgePlaneService: new LearnedKnowledgePlaneService({ projectRoot: config.projectRoot }),

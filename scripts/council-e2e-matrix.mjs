@@ -110,12 +110,24 @@ async function askEngine(baseUrl, token, entry) {
   }
 }
 
+function parseResponseBody(bodyText) {
+  try {
+    return JSON.parse(bodyText);
+  } catch {
+    return null;
+  }
+}
+
 function analyze(entry, result) {
   const findings = [];
   const warnings = [];
   const corpus = result.bodyText;
+  const json = parseResponseBody(result.bodyText);
 
   if (result.status !== 200) findings.push(`unexpected status ${result.status}`);
+  if (json && json.ok === false) {
+    findings.push(`engine reported not ok: ${JSON.stringify(json.error ?? json.message ?? 'unknown')}`);
+  }
   if (entry.council && result.status === 200) {
     if (!corpus.includes('Council control snapshot for zavorth_show_widget:')) {
       findings.push('phase A: control snapshot JSON block missing from council output');
@@ -143,7 +155,7 @@ async function main() {
   let already = 0;
   for (const entry of MATRIX) {
     const previous = resume ? report.results.find((row) => row.id === entry.id) : undefined;
-    if (previous && previous.status === 200) {
+    if (previous && previous.status === 200 && previous.ok) {
       already += 1;
       continue;
     }

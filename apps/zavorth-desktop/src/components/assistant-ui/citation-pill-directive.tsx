@@ -1,7 +1,7 @@
 'use client'
 
 import type { FC, KeyboardEvent, MouseEvent } from 'react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { resolveBrandIcon } from '@/lib/brand-icon'
 import { openLink } from '@/lib/external-link'
@@ -14,6 +14,7 @@ export interface ParsedCitationData {
   readonly title: string
   readonly domain: string
   readonly brandKey?: string
+  readonly faviconUrl?: string
 }
 
 export function resolveCitationData(attrs: Readonly<Record<string, string>>): ParsedCitationData | null {
@@ -35,13 +36,15 @@ export function resolveCitationData(attrs: Readonly<Record<string, string>>): Pa
   const title = rawTitle && rawTitle.length > 0 ? rawTitle : domain || 'Source'
   const id = attrs.id?.trim() || '1'
   const brandKey = attrs.brand?.trim() || attrs.brandkey?.trim()
+  const faviconUrl = attrs.favicon?.trim() || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`
 
   return {
     id,
     url,
     title,
     domain,
-    brandKey
+    brandKey,
+    faviconUrl
   }
 }
 
@@ -49,6 +52,7 @@ export const CitationPillDirective: FC<{
   attrs: Readonly<Record<string, string>>
 }> = ({ attrs }) => {
   const data = useMemo(() => resolveCitationData(attrs), [attrs])
+  const [imageError, setImageError] = useState(false)
 
   if (!data) {
     return null
@@ -86,6 +90,15 @@ export const CitationPillDirective: FC<{
     >
       {BrandIcon ? (
         <BrandIcon aria-hidden className="size-3 opacity-80 group-hover/citation:opacity-100 transition-opacity" />
+      ) : !imageError && data.faviconUrl ? (
+        <img
+          alt=""
+          aria-hidden="true"
+          className="size-3 rounded-xs object-contain opacity-80 group-hover/citation:opacity-100 transition-opacity"
+          loading="lazy"
+          onError={() => setImageError(true)}
+          src={data.faviconUrl}
+        />
       ) : (
         <Globe aria-hidden className="size-3 opacity-70 group-hover/citation:opacity-100 transition-opacity" />
       )}
