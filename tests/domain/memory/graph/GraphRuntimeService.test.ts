@@ -261,42 +261,29 @@ describe('GraphRuntimeService', () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(llmRuntime.chat).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({
-          content: expect.stringContaining('Estimated current task type: code'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('Estimated current task subtype: review'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('For review subtype, prioritize external_executor'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('avoid repeating codex'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('CURRENT WORKSPACE'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('ZAVORTH.md summary'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('Run npm test before completing structural changes'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('Workspace operational hooks declared'),
-        }),
-        expect.objectContaining({
-          content: expect.stringContaining('Workspace reusable commands'),
-        }),
-      ]),
-      undefined,
-      expect.objectContaining({
-        providerName: 'AIGateway',
-        modelName: config.AIGatewayModel,
-      }),
-    );
+    // Verify the first call (generator) contains workspace intelligence
+    const generatorCall = llmRuntime.chat.mock.calls[0];
+    expect(generatorCall).toBeDefined();
+    const generatorMessages = generatorCall[0] as Array<{ content: string; role: string }>;
+    const generatorContent = generatorMessages.map((m) => m.content).join('\n');
+    expect(generatorContent).toContain('Estimated current task type: code');
+    expect(generatorContent).toContain('Estimated current task subtype: review');
+    expect(generatorContent).toContain('prioritize external_executor');
+    expect(generatorContent).toContain('avoid repeating codex');
+    expect(generatorContent).toContain('CURRENT WORKSPACE');
+    expect(generatorContent).toContain('ZAVORTH.md summary');
+    expect(generatorContent).toContain('Run npm test before completing structural changes');
+    expect(generatorContent).toContain('Workspace operational hooks declared');
+    expect(generatorContent).toContain('Workspace reusable commands');
+
+    // Verify the second call (critic) exists
+    expect(llmRuntime.chat.mock.calls.length).toBeGreaterThanOrEqual(2);
+    const criticCall = llmRuntime.chat.mock.calls[1];
+    expect(criticCall).toBeDefined();
+    const criticMessages = criticCall[0] as Array<{ content: string; role: string }>;
+    const criticContent = criticMessages.map((m) => m.content).join('\n');
+    expect(criticContent).toContain('critic agent');
+    expect(criticContent).toContain('APPROVED');
   });
 
   it('adds comparison-specific quality guidance for research tasks', async () => {

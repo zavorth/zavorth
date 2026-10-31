@@ -20,6 +20,14 @@ import {
   type PatchWidgetStateInput,
 } from '../../widgets/SurfaceWidgetStore.js';
 
+export class WidgetStateRateLimitError extends Error {
+  public readonly code = 'RATE_LIMIT_EXCEEDED';
+  public constructor(message: string) {
+    super(message);
+    this.name = 'WidgetStateRateLimitError';
+  }
+}
+
 export interface PrismRuntimeStateBusDispatcher {
   dispatch(action: {
     readonly domain: string;
@@ -119,7 +127,7 @@ export class PrismStateService implements IPrismStateService {
 
   public async setState(input: SetWidgetStateInput): Promise<WidgetStateRecord> {
     if (!this.checkRateLimit(input.widgetId)) {
-      throw new Error(`Rate limit exceeded for widget '${input.widgetId}'`);
+      throw new WidgetStateRateLimitError(`Rate limit exceeded for widget '${input.widgetId}'`);
     }
 
     const record = await this.widgetStore.setWidgetState(input);
@@ -129,7 +137,7 @@ export class PrismStateService implements IPrismStateService {
 
   public async patchState(input: PatchWidgetStateInput): Promise<WidgetStateRecord> {
     if (!this.checkRateLimit(input.widgetId)) {
-      throw new Error(`Rate limit exceeded for widget '${input.widgetId}'`);
+      throw new WidgetStateRateLimitError(`Rate limit exceeded for widget '${input.widgetId}'`);
     }
 
     const record = await this.widgetStore.patchWidgetState(input);
@@ -704,6 +712,11 @@ export class PrismStateService implements IPrismStateService {
         code = err.code;
       } else if (err instanceof WidgetStatePayloadTooLargeError) {
         code = err.code;
+      } else if (
+        err instanceof WidgetStateRateLimitError ||
+        (err instanceof Error && err.message.includes('Rate limit exceeded'))
+      ) {
+        code = 'RATE_LIMIT_EXCEEDED';
       }
 
       const response: PrismOutboundMessage = {
