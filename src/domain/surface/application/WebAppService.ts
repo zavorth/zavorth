@@ -56,7 +56,7 @@ export class WebAppService {
     this.glassBoxTrace,
   );
 
-  constructor(private auth: ZavorthControlAuthService, options: WebAppServiceOptions = {}) {
+  constructor(private auth: ZavorthControlAuthService, private options: WebAppServiceOptions = {}) {
     this.composition = createWebAppServiceComposition({
       auth: this.auth,
       operations: this.operations,
