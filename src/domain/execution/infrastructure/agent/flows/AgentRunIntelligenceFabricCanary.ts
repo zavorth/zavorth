@@ -521,8 +521,11 @@ export class AgentRunIntelligenceFabricCanary {
     }
     const fallbackOrder = uniqueStrings([
       providerName,
+      ...arrayOfStrings(snapshot.modelRouting.scoreboardFallbackOrder),
       ...arrayOfStrings(existingSelection.fallbackOrder),
     ]);
+    const policyExplanations = arrayOfStrings(snapshot.modelRouting.explanation)
+      .filter((exp) => exp.toLowerCase().includes('scoreboard'));
     run.metadata = {
       ...run.metadata,
       modelPickerSelection: {
@@ -553,6 +556,7 @@ export class AgentRunIntelligenceFabricCanary {
       selectionExplanation: [
         ...(run.modelProfile.selectionExplanation || []),
         `Intelligence Fabric ${mode} selected route for ${snapshot.classification.taskKind} risk ${snapshot.classification.riskLevel}.`,
+        ...policyExplanations,
       ],
     };
     return true;
