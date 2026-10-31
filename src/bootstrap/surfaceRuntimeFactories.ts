@@ -123,11 +123,26 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     const runtime = getRuntimeCompositionRoot('surface-runtime').getAgentLLMRuntime();
     return new ZavorthTransactionModelIntentExtractor(runtime);
   });
-  ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
-  ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
-  ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
-  ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => GenerativeUIReliabilityService.getInstance());
-  ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
+  ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, (resolver) => {
+    const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+    return new ChatWidgetStreamingService(eventBus);
+  });
+  ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, (resolver) => {
+    const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+    return new IdleCompactionService({}, eventBus);
+  });
+  ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, (resolver) => {
+    const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+    return new NestedSessionReporter(eventBus);
+  });
+  ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => new GenerativeUIReliabilityService());
+  ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => new PrismTemplateCatalog());
   // One record per run of what each generated surface degraded to, so the
   // run's own reply can carry it to every channel.
   ServiceRegistry.registerOnce(ServiceTokens.WidgetRenderTranscript, () => new WidgetRenderTranscript());

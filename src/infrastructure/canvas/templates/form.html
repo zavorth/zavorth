@@ -1,0 +1,12 @@
+<div class="prism-container prism-form-container">
+  <div class="prism-form-header">
+    <div class="prism-form-title">{{title}}</div>
+    {{#if description}}<div class="prism-form-description">{{description}}</div>{{/if}}
+  </div>
+  <form id="prismForm" class="prism-form-body">
+    {{fields}}
+    <div class="prism-form-actions">
+      <button type="submit" class="prism-btn prism-btn-primary" id="prismSubmitBtn">{{submitLabel}}</button>
+    </div>
+  </form>
+</div>

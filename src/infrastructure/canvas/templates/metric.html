@@ -1,0 +1,16 @@
+<div class="prism-container prism-metric-container">
+  <div class="prism-metric-top">
+    <span class="prism-metric-label">{{label}}</span>
+    {{#if badge}}<span class="prism-badge prism-badge-{{status}}">{{badge}}</span>{{/if}}
+  </div>
+  <div class="prism-metric-value-row">
+    <div class="prism-metric-value">{{value}}</div>
+    {{#if trend}}
+    <div class="prism-metric-trend prism-trend-{{trendDirection}}">
+      <span class="prism-trend-arrow">{{trendArrow}}</span>
+      <span>{{trend}}</span>
+    </div>
+    {{/if}}
+  </div>
+  {{#if subtitle}}<div class="prism-metric-subtitle">{{subtitle}}</div>{{/if}}
+</div>

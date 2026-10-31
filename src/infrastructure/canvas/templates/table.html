@@ -1,0 +1,31 @@
+<div class="prism-container prism-table-container">
+  <div class="prism-table-header">
+    <div class="prism-table-title">{{title}}</div>
+    {{#if searchable}}
+    <div class="prism-table-search-box">
+      <input type="text" id="tableSearch" class="prism-input prism-search-input" placeholder="Search table..." />
+    </div>
+    {{/if}}
+  </div>
+  <div class="prism-table-wrapper">
+    <table id="dataTable" class="prism-data-table">
+      <thead>
+        <tr>
+          {{headers}}
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        {{rows}}
+      </tbody>
+    </table>
+  </div>
+  {{#if pagination}}
+  <div class="prism-table-pagination" id="tablePagination">
+    <span class="prism-page-info" id="pageInfo">Page 1</span>
+    <div class="prism-pagination-buttons">
+      <button class="prism-btn prism-btn-sm" id="prevPageBtn" disabled>Previous</button>
+      <button class="prism-btn prism-btn-sm" id="nextPageBtn">Next</button>
+    </div>
+  </div>
+  {{/if}}
+</div>

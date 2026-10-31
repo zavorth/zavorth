@@ -46,12 +46,14 @@ export interface WidgetStreamPayload {
 export class ChatWidgetStreamingService {
   private static instance: ChatWidgetStreamingService | null = null;
 
+  public constructor(private readonly eventBus: AgentRunRuntimeEventBus | null = null) {}
+
   /**
    * @deprecated Prefer resolving ChatWidgetStreamingService via ServiceRegistry or direct constructor injection.
    */
-  public static getInstance(): ChatWidgetStreamingService {
+  public static getInstance(eventBus?: AgentRunRuntimeEventBus): ChatWidgetStreamingService {
     if (!ChatWidgetStreamingService.instance) {
-      ChatWidgetStreamingService.instance = new ChatWidgetStreamingService();
+      ChatWidgetStreamingService.instance = new ChatWidgetStreamingService(eventBus ?? null);
     }
     return ChatWidgetStreamingService.instance;
   }
@@ -371,11 +373,22 @@ export class ChatWidgetStreamingService {
 
   /**
    * Publishes ordered chunks to the canonical AgentRunRuntimeEventBus.
+   * If an event bus was provided via IoC constructor injection, payload can be passed directly.
    */
   public async emitStream(
-    bus: AgentRunRuntimeEventBus,
-    payload: WidgetStreamPayload,
+    busOrPayload: AgentRunRuntimeEventBus | WidgetStreamPayload,
+    maybePayload?: WidgetStreamPayload,
   ): Promise<void> {
+    const bus = maybePayload ? (busOrPayload as AgentRunRuntimeEventBus) : this.eventBus;
+    const payload = maybePayload ?? (busOrPayload as WidgetStreamPayload);
+
+    if (!bus) {
+      logger.warn('[ChatWidgetStreamingService] emitStream called without an event bus available', {
+        widgetId: payload?.widgetId,
+      });
+      return;
+    }
+
     const chunks = this.buildOrderedChunks(payload);
     for (const chunk of chunks) {
       try {

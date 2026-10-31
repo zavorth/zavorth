@@ -1,0 +1,14 @@
+<div class="prism-container prism-card-container">
+  <div class="prism-card-header">
+    <div class="prism-card-title-group">
+      {{#if icon}}<span class="prism-card-icon">{{icon}}</span>{{/if}}
+      <h3 class="prism-card-title">{{title}}</h3>
+    </div>
+    {{#if badge}}<span class="prism-badge prism-badge-{{status}}">{{badge}}</span>{{/if}}
+  </div>
+  {{#if description}}<p class="prism-card-description">{{description}}</p>{{/if}}
+  <div class="prism-card-body">
+    {{content}}
+  </div>
+  {{#if footer}}<div class="prism-card-footer">{{footer}}</div>{{/if}}
+</div>
