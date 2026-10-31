@@ -4,7 +4,7 @@ import path from 'path';
 import { ZavorthKnowledgeDistillerService } from '../../../../src/domain/memory/application/ZavorthKnowledgeDistillerService.js';
 import { ExternalAiRelayService } from '../../../../src/application/services/ExternalAiRelayService.js';
 
-jest.mock('../../src/application/services/ExternalAiRelayService.js');
+jest.mock('../../../../src/application/services/ExternalAiRelayService.js');
 
 describe('ZavorthKnowledgeDistillerService', () => {
   let tempDir = '';

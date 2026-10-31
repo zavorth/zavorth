@@ -13,13 +13,14 @@ describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
       contractVersion: ZAVORTH_SESSION_MEMORY_CONTINUATION_CONTRACT_VERSION,
       status: 'session-memory-continuation-ready',
       planId: 'Zavorth External Runtime Integration',
-      stage: 'sessions-memory-continuation',
+      gate: 'sessions-memory-continuation',
       previousChannelMessagingStatus: 'channel-messaging-bridge-ready',
     }));
     expect(snapshot.summary).toEqual(expect.objectContaining({
       transcriptItemsReceived: 5,
       publicContextItems: 2,
       privateRestrictedSecretItemsFiltered: 3,
+      redactionsApplied: 0,
       memorySignals: 2,
       provenanceBackedSignals: 2,
       replayHandoffSnapshots: 1,
@@ -28,7 +29,7 @@ describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
       hiddenMemoryAuthorityCreated: false,
       sourceRuntimeCodeExecuted: false,
     }));
-    expect(snapshot.commands.nextStage).toBe('291 Surface controls - Delegated Workers');
+    expect(snapshot.commands.nextAction).toBe('Surface controls - Delegated Workers');
   });
 
   it('bridges source session history without making the source canonical', () => {
@@ -86,7 +87,7 @@ describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
     expect(receipt.signals).toHaveLength(1);
     expect(receipt.signals[0]).toEqual(expect.objectContaining({
       sessionId: 'zavorth.session.test',
-      kind: 'procedural',
+      kind: 'context',
       advisoryOnly: true,
       writePerformed: false,
       provenance: expect.objectContaining({
@@ -161,7 +162,7 @@ describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
   it('projects session memory continuation state for Dashboard', () => {
     const snapshot = createService().buildSnapshot();
 
-    expect(snapshot.dashboardProjection).toEqual(expect.objectContaining({
+    expect(snapshot.zavorthControlProjection).toEqual(expect.objectContaining({
       title: 'Session Memory Continuation',
       status: 'session-memory-continuation-ready',
       tone: 'ready',
@@ -173,9 +174,9 @@ describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
         'no memory write',
         'ZavorthAgentGateway continuation',
       ]),
-      nextSafeAction: 'Proceed to 291 Surface controls - Delegated Workers.',
+      nextSafeAction: 'Proceed to Surface controls - Delegated Workers.',
     }));
-    expect(snapshot.dashboardProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
+    expect(snapshot.zavorthControlProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
       'history',
       'filtered',
       'context',
@@ -191,7 +192,7 @@ describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
 
     expect(snapshot.status).toBe('blocked');
     expect(snapshot.previousChannelMessagingStatus).toBe('blocked');
-    expect(snapshot.acceptanceMatrix.find((entry) => entry.requirementId === 'checkpoint-5-channels-and-messaging-ready')).toEqual(expect.objectContaining({
+    expect(snapshot.acceptanceMatrix.find((entry) => entry.requirementId === 'gate-5-channels-and-messaging-ready')).toEqual(expect.objectContaining({
       status: 'failed',
     }));
   });
@@ -205,7 +206,7 @@ describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
     expect(text).toContain('Filtered private/restricted/secret items: 3');
     expect(text).toContain('Memory writes performed: false');
     expect(text).toContain('Hidden memory authority created: false');
-    expect(text).toContain('Next: 291 Surface controls - Delegated Workers');
+    expect(text).toContain('Next: Surface controls - Delegated Workers');
   });
 });
 

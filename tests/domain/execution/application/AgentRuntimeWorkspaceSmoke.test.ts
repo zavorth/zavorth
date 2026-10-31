@@ -21,8 +21,8 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/domain/providers/application/services/ModelSelectionService');
-jest.mock('../../src/shared/infrastructure/storage/Database', () => ({
+jest.mock('../../../../src/domain/providers/application/services/ModelSelectionService');
+jest.mock('../../../../src/shared/infrastructure/storage/Database', () => ({
   Database: {
     getInstance: jest.fn().mockResolvedValue({
       get: jest.fn().mockReturnValue(null),
@@ -31,7 +31,7 @@ jest.mock('../../src/shared/infrastructure/storage/Database', () => ({
     })
   }
 }));
-jest.mock('../../src/domain/providers/application/services/ProviderConfigService', () => ({
+jest.mock('../../../../src/domain/providers/application/services/ProviderConfigService', () => ({
   ProviderConfigService: {
     getInstance: jest.fn().mockReturnValue({
       getProviders: jest.fn().mockResolvedValue([]),
