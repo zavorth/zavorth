@@ -7,6 +7,7 @@ All notable changes to Zavorth will be documented in this file.
 ### review-council-verification
 
 - Conversational provider selection now honors the explicit operator pair (`ZAVORTH_LLM_PROVIDER` with `ZAVORTH_MODEL_ID`), falls back to the provider manifest default for the requested provider, and fails closed with `ProviderModelRequiredError` instead of returning the legacy `auto` sentinel — a Gemini request no longer resolves to a media model and burns the real model quota
+- Universal provider construction now reads a missing configured model as “no default” through `findModelForProvider`, so provider bootstrap degrades to its own loud “has no default model” failure instead of surfacing a model-resolution error for unrelated providers
 - The agent-callable `review_council` is exposed in every built-in profile manifest, so the council can run from natural language without being hidden by a profile allow-list; a test locks the exposure contract across the built-in profiles
 - The Council E2E matrix is resumable and now persists each full response (including transport failure cause), closes its HTTP connection per prompt, and treats an engine `ok:false` response as a failure instead of a false-positive pass
 

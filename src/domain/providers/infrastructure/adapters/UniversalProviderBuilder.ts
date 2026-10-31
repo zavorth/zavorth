@@ -16,7 +16,7 @@ import { resolveModelCapabilities, type ModelCapabilities } from '../protocols/M
 import { resolveVisionSync } from '../catalog/ModelCapabilitiesSource.js';
 import type { ProviderPluginCapabilities } from '../plugin/ProviderPluginSeam.js';
 import { resolveImageInputMode } from '../vision/ImageInputRouter.js';
-import { getModelForProvider } from '../../../../shared/config/sections/modelsConfig.js';
+import { findModelForProvider } from '../../../../shared/config/sections/modelsConfig.js';
 import '../protocols/index.js';
 
 export type UniversalProviderBuildInput = {
@@ -108,7 +108,7 @@ export function resolveUniversalDefaultModel(
     requestedModelName
     || declaredDefaultModel
     || entry?.defaultModel
-    || getModelForProvider(providerId)
+    || findModelForProvider(providerId)
     || ''
   );
 }

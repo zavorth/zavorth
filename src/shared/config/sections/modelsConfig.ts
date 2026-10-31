@@ -161,6 +161,17 @@ export function getModelForProvider(providerId: string, modelType: 'default' | '
   return result.winner.modelId;
 }
 
+export function findModelForProvider(providerId: string, modelType: 'default' | 'transcription' | 'voice' | 'vision' = 'default'): string | null {
+  try {
+    return getModelForProvider(providerId, modelType);
+  } catch (error) {
+    if (error instanceof ProviderModelRequiredError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 export function getLiveProviderDefaults(family: string): LiveProviderDefaults {
   const normalized = String(family || '').trim().toLowerCase();
   const upper = normalized.toUpperCase();
