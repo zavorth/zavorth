@@ -128,6 +128,60 @@ export class GenerativeUIReliabilityService {
     }
   }
 
+  public recordCspViolation(details: {
+    readonly widgetId: string;
+    readonly directive?: string;
+    readonly blockedUri?: string;
+    readonly message?: string;
+  }): void {
+    const errorMsg =
+      details.message ??
+      `CSP violation for directive '${details.directive ?? 'unknown'}' (blocked: ${details.blockedUri ?? 'unknown'})`;
+    this.recordRender({
+      widgetId: details.widgetId,
+      template: 'custom',
+      success: false,
+      errorType: 'csp_violation',
+      errorMessage: errorMsg,
+    });
+  }
+
+  public recordTimeout(details: {
+    readonly widgetId: string;
+    readonly template?: string;
+    readonly durationMs?: number;
+    readonly message?: string;
+  }): void {
+    const errorMsg = details.message ?? `Widget execution timed out after ${details.durationMs ?? 0}ms`;
+    this.recordRender({
+      widgetId: details.widgetId,
+      template: details.template ?? 'custom',
+      success: false,
+      errorType: 'timeout',
+      errorMessage: errorMsg,
+      durationMs: details.durationMs,
+    });
+  }
+
+  public recordAstSyntaxError(details: {
+    readonly widgetId: string;
+    readonly template?: string;
+    readonly line?: number;
+    readonly cause?: string;
+    readonly message?: string;
+  }): void {
+    const errorMsg =
+      details.message ??
+      `AST syntax error on line ${details.line ?? 'unknown'}: ${details.cause ?? 'invalid syntax'}`;
+    this.recordRender({
+      widgetId: details.widgetId,
+      template: details.template ?? 'custom',
+      success: false,
+      errorType: 'ast_syntax',
+      errorMessage: errorMsg,
+    });
+  }
+
   public recordError(
     errorType: GenerativeUIErrorType,
     details?: { widgetId?: string; template?: string; message?: string },
@@ -152,9 +206,10 @@ export class GenerativeUIReliabilityService {
       }
     }
 
-    const healthScorePercentage = windowSlice.length === 0
-      ? 100
-      : Math.round((windowSuccessCount / windowSlice.length) * 1000) / 10;
+    const healthScorePercentage =
+      windowSlice.length === 0
+        ? 100
+        : Math.round((windowSuccessCount / windowSlice.length) * 1000) / 10;
 
     let status: 'healthy' | 'degraded' | 'unhealthy' = 'healthy';
     if (healthScorePercentage < 70) {

@@ -70,6 +70,7 @@ import type { ChannelWidgetRenderBridgeService } from '../domain/surface/infrast
 import type { WidgetRenderTranscript } from '../domain/surface/application/services/WidgetRenderTranscript.js';
 import type { IWidgetSandboxPort } from '../domain/surface/contracts/DynamicWidgetContract.js';
 import type { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
+import type { PrismUIReliabilityService } from '../domain/surface/application/services/PrismUIReliabilityService.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
@@ -384,6 +385,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.GenerativeUIReliabilityService'),
     description: 'GenerativeUIReliabilityService',
   } as ServiceToken<GenerativeUIReliabilityService>,
+  PrismUIReliabilityService: {
+    id: Symbol.for('zavorth.PrismUIReliabilityService'),
+    description: 'PrismUIReliabilityService',
+  } as ServiceToken<PrismUIReliabilityService>,
   ZavorthRuntimeStateBusService: {
     id: Symbol.for('zavorth.ZavorthRuntimeStateBusService'),
     description: 'ZavorthRuntimeStateBusService',

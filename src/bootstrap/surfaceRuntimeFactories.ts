@@ -42,6 +42,7 @@ import {
   type PrismRuntimeStateBusDispatcher,
 } from '../domain/surface/application/services/PrismStateService.js';
 import { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
+import { PrismUIReliabilityService } from '../domain/surface/application/services/PrismUIReliabilityService.js';
 import {
   WidgetStreamRenderService,
   type WidgetStreamChunk,
@@ -142,6 +143,10 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     return new NestedSessionReporter(eventBus);
   });
   ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => new GenerativeUIReliabilityService());
+  ServiceRegistry.registerOnce(
+    ServiceTokens.PrismUIReliabilityService,
+    (resolver) => resolver.get(ServiceTokens.GenerativeUIReliabilityService) as unknown as PrismUIReliabilityService,
+  );
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => new PrismTemplateCatalog());
   // One record per run of what each generated surface degraded to, so the
   // run's own reply can carry it to every channel.
