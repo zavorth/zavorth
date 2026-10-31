@@ -58,6 +58,10 @@ export class CentralChannelDeliveryService {
     const isDegradedOutbox = readiness?.mode === 'degraded' || (readiness && !readiness.ready && readiness.reason?.includes('file-outbox'));
     const isLive = !isDegradedOutbox && (readiness ? readiness.ready : true);
 
+    const transport = isLive
+      ? (descriptor?.transportType || (normalizedChannel === 'web' ? 'web-realtime' : 'native-api'))
+      : 'local-outbox';
+
     defaultChannelDeliveryLedgerService.record({
       messageId: response.responseId,
       channel: normalizedChannel,
@@ -65,7 +69,7 @@ export class CentralChannelDeliveryService {
       target: session.chatId,
       status: isLive ? 'sent' : 'pending',
       reason: isLive ? null : 'bridge-missing',
-      transport: isLive ? (descriptor?.transportType || 'native-api') : 'local-outbox',
+      transport,
       confirmedDelivery: isLive,
       timestamp,
       payload: { sessionAffinity: session.sessionAffinity || session.sessionId },
@@ -77,7 +81,7 @@ export class CentralChannelDeliveryService {
       channelId: session.channelId,
       status: isLive ? 'delivered' : 'pending',
       reason: isLive ? null : 'bridge-missing',
-      transport: isLive ? (descriptor?.transportType || 'native-api') : 'local-outbox',
+      transport,
       confirmedDelivery: isLive,
       timestamp,
     };

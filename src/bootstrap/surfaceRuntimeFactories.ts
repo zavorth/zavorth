@@ -557,20 +557,40 @@ function centralChannelRuntimeDeps(
     // same motor every automation consumer shares, never a parallel engine.
     schedulerTickSource: resolveSchedulerEngineOnce(),
     orchestrator: {
-      processMessage: async (context: { channelId?: string; userId: string; sessionId: string; text: string }) => {
+      processMessage: async (context: {
+        channelId?: string;
+        userId: string;
+        sessionId: string;
+        text: string;
+        attachments?: readonly { mimeType: string; data: string; fileName?: string | null }[];
+        metadata?: Readonly<Record<string, unknown>>;
+        signal?: AbortSignal;
+      }) => {
         let replyText = '';
+        let surfaceResponse: SurfaceResponse | null = null;
+        let actions: string[] = [];
         await coreOrchestrator.processMessage({
           platform: (context.channelId || 'cli') as MessageChannel,
           userId: context.userId,
           chatId: context.sessionId,
           isGroup: false,
           rawText: context.text,
-          reply: async (text: string) => {
+          inlineData: context.attachments?.map((a) => ({ mimeType: a.mimeType, data: a.data })),
+          locale: typeof context.metadata?.locale === 'string' ? context.metadata.locale : undefined,
+          reply: async (text: string, options?: Record<string, unknown>) => {
             replyText = text;
+            if (options && typeof options === 'object') {
+              if ('surfaceResponse' in options && options.surfaceResponse) {
+                surfaceResponse = options.surfaceResponse as SurfaceResponse;
+              }
+              if ('actions' in options && Array.isArray(options.actions)) {
+                actions = options.actions as string[];
+              }
+            }
           },
           editMessage: async () => {},
         });
-        return { text: replyText || 'Message processed.' };
+        return { text: replyText || 'Message processed.', surfaceResponse, actions };
       },
     },
     decisionSpine: {

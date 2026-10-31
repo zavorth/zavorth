@@ -69,6 +69,13 @@ import {
   resolveComposerEffortLevel,
   resolveExecutionEngineTargetPath,
 } from './services/web-app-conversation-helpers/WebAppConversationPureHelpers.js';
+import type {
+  CentralChannelRuntimeContract,
+  CanonicalChannelEvent,
+  CanonicalChannelMediaAttachment,
+} from '../../channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import { randomUUID } from 'node:crypto';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type RuntimeRecord = Record<string, unknown>;
 type ComposerCatalogOptions = NonNullable<ConstructorParameters<typeof ComposerCatalogService>[0]>;
@@ -88,6 +95,8 @@ type WebAppConversationDeps = {
   executionEngineRouter?: Pick<ExecutionEngineRouterService, 'decide'> | null;
   /** Central proof ledger for turn receipts; defaults to the container singleton. */
   proofLedger?: Pick<ProofLedgerService, 'append'> | null;
+  /** Central unified channel runtime contract (shared by all surfaces: Web, Telegram, WhatsApp, Discord, Slack, CLI). */
+  centralChannelRuntime?: CentralChannelRuntimeContract | null;
 };
 
 export class WebAppConversationService {
@@ -103,8 +112,10 @@ private readonly audioTranscription = new AudioTranscriptionService({
   private readonly effortControl = new ZavorthEffortControlService();
   private readonly surfaceOperationalIntentService: Pick<SurfaceOperationalIntentService, 'decideResponse'>;
   private readonly responseRenderer = new ZavorthUserResponseRendererService();
+  private readonly centralChannelRuntime: CentralChannelRuntimeContract | null;
 
   constructor(private readonly deps: WebAppConversationDeps) {
+    this.centralChannelRuntime = deps.centralChannelRuntime ?? null;
     this.mediaSupport = new WebAppConversationMediaSupport({
       audioTranscription: this.audioTranscription,
       mediaUnderstanding: this.mediaUnderstanding,
@@ -209,7 +220,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
 
     const personalizationService = new FirstRunPersonalizationService({ projectRoot: this.deps.runtime.projectRoot });
     const personalizationStatus =
-      process.env.JEST_WORKER_ID && !this.deps.runtime.projectRoot
+      Boolean((process.env.JEST_WORKER_ID || process.env.NODE_ENV === 'test') && !this.deps.runtime.projectRoot)
         ? { pending: false }
         : personalizationService.getStatus();
     if (personalizationStatus.pending) {
@@ -298,39 +309,6 @@ private readonly audioTranscription = new AudioTranscriptionService({
       };
     }
 
-    if (this.maybeHandleUnsupportedAttachmentPayload(sessionId, normalizedComposerPayload)) {
-      return {
-        sessionId,
-        taskId: null,
-        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
-        resourceImpact,
-        modeEscalation: this.deps.modeEscalation?.buildSnapshot(sessionId) || null,
-        responseDecision: null,
-      };
-    }
-
-    if (await this.maybeHandleMediaAttachmentConversation(sessionId, message, normalizedComposerPayload)) {
-      return {
-        sessionId,
-        taskId: null,
-        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
-        resourceImpact,
-        modeEscalation: this.deps.modeEscalation?.buildSnapshot(sessionId) || null,
-        responseDecision: null,
-      };
-    }
-
-    if (await this.maybeHandleTextAttachmentConversation(sessionId, message, normalizedComposerPayload)) {
-      return {
-        sessionId,
-        taskId: null,
-        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
-        resourceImpact,
-        modeEscalation: this.deps.modeEscalation?.buildSnapshot(sessionId) || null,
-        responseDecision: null,
-      };
-    }
-
     const modeEscalation = this.deps.modeEscalation
       ? this.deps.modeEscalation.evaluateChatRequest({
           sessionId,
@@ -371,6 +349,61 @@ private readonly audioTranscription = new AudioTranscriptionService({
       selectedSkills: normalizedComposerPayload.selectedSkills,
       resourceImpact,
     });
+
+    // Central Channel Runtime Ingress:
+    // Every surface (Web, Telegram, WhatsApp, Discord, Slack, CLI) routes through
+    // CentralChannelRuntimeContract.receiveCanonicalEvent as the single canonical source of truth.
+    if (this.centralChannelRuntime) {
+      const canonicalResult = await this.maybeHandleCentralChannelRuntimeIngress({
+        sessionId,
+        message,
+        body,
+        normalizedComposerPayload,
+        providerRouteOverride,
+        composerRuntimeHints,
+        resourceImpact,
+        modeEscalation: modeEscalation?.snapshot || null,
+        executionEngineDecision,
+        responseDecision,
+      });
+      if (canonicalResult) {
+        return canonicalResult;
+      }
+    }
+
+    // Legacy fallback paths if central channel runtime did not handle
+    if (this.maybeHandleUnsupportedAttachmentPayload(sessionId, normalizedComposerPayload)) {
+      return {
+        sessionId,
+        taskId: null,
+        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
+        resourceImpact,
+        modeEscalation: this.deps.modeEscalation?.buildSnapshot(sessionId) || null,
+        responseDecision: null,
+      };
+    }
+
+    if (await this.maybeHandleMediaAttachmentConversation(sessionId, message, normalizedComposerPayload)) {
+      return {
+        sessionId,
+        taskId: null,
+        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
+        resourceImpact,
+        modeEscalation: this.deps.modeEscalation?.buildSnapshot(sessionId) || null,
+        responseDecision: null,
+      };
+    }
+
+    if (await this.maybeHandleTextAttachmentConversation(sessionId, message, normalizedComposerPayload)) {
+      return {
+        sessionId,
+        taskId: null,
+        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
+        resourceImpact,
+        modeEscalation: this.deps.modeEscalation?.buildSnapshot(sessionId) || null,
+        responseDecision: null,
+      };
+    }
 
     // agent-first: free text never steals to local-inspector via keyword NLU.
     // File inspection is model-owned (agent tools) or explicit slash/composer actions.
@@ -495,6 +528,140 @@ private readonly audioTranscription = new AudioTranscriptionService({
       responseDecision,
       executionEngineDecision,
     };
+  }
+
+  private async maybeHandleCentralChannelRuntimeIngress(input: {
+    sessionId: string;
+    message: string;
+    body: RuntimeRecord;
+    normalizedComposerPayload: NormalizedComposerPayload;
+    providerRouteOverride: RuntimeRecord;
+    composerRuntimeHints: RuntimeRecord;
+    resourceImpact: TaskResourceImpact | null;
+    modeEscalation: ModeEscalationSnapshot | null;
+    executionEngineDecision: ExecutionEngineDecision | null;
+    responseDecision: ZavorthResponseDecision;
+  }): Promise<{
+    sessionId: string;
+    taskId: string | null;
+    snapshot: Awaited<ReturnType<WebRealtimeService['getResolvedSnapshot']>>;
+    resourceImpact: TaskResourceImpact | null;
+    modeEscalation: ModeEscalationSnapshot | null;
+    responseDecision: ZavorthResponseDecision;
+    executionEngineDecision?: ExecutionEngineDecision | null;
+  } | null> {
+    if (!this.centralChannelRuntime) {
+      return null;
+    }
+
+    try {
+      const canonicalAttachments: CanonicalChannelMediaAttachment[] = (
+        input.normalizedComposerPayload.attachments || []
+      ).map((att) => ({
+        mimeType: String(att.media?.mimeType || att.type || 'application/octet-stream'),
+        data: String(att.content || att.text || ''),
+        fileName: att.name || null,
+      }));
+
+      const canonicalEvent: CanonicalChannelEvent = {
+        eventId: `web-evt-${randomUUID()}`,
+        channelId: 'web',
+        surface: 'web',
+        chatId: input.sessionId,
+        sessionAffinity: input.sessionId,
+        profileId: 'default',
+        actor: {
+          actorId: this.deps.runtime.webUserId || 'web-operator',
+          channelUserId: this.deps.runtime.webUserId || 'web-operator',
+          surface: 'web',
+          roles: ['operator', 'admin', 'user'],
+        },
+        message: {
+          text: input.message,
+          attachments: canonicalAttachments.length > 0 ? canonicalAttachments : undefined,
+        },
+        timestamp: new Date().toISOString(),
+        metadata: {
+          ...input.body,
+          sessionId: input.sessionId,
+          locale: String(input.body.locale || input.body.deviceLocale || '').trim() || null,
+          mentions: input.normalizedComposerPayload.mentions,
+          selectedSkills: input.normalizedComposerPayload.selectedSkills,
+          voice: input.normalizedComposerPayload.voice,
+          isGroup: false,
+          ...input.providerRouteOverride,
+          ...input.composerRuntimeHints,
+        },
+      };
+
+      const dispatchResult = await this.centralChannelRuntime.receiveCanonicalEvent(canonicalEvent);
+
+      if (!dispatchResult.handled) {
+        return null;
+      }
+
+      if (dispatchResult.status === 'success') {
+        const assistantText = dispatchResult.response?.text || '';
+        const surfaceResponse = dispatchResult.response?.surfaceResponse || null;
+
+        if (assistantText.trim().length > 0) {
+          this.deps.realtime.recordAssistantMessage(
+            input.sessionId,
+            assistantText,
+            null,
+            'reply',
+            input.normalizedComposerPayload.mentions,
+          );
+        }
+
+        if (surfaceResponse) {
+          this.deps.realtime.recordAgentRuntimeEvent(input.sessionId, 'surface_response', {
+            surfaceResponse,
+          });
+        }
+
+        await this.deps.realtime.captureBaseline(input.sessionId);
+
+        return {
+          sessionId: input.sessionId,
+          taskId: null,
+          snapshot: await this.deps.realtime.getResolvedSnapshot(input.sessionId),
+          resourceImpact: input.resourceImpact,
+          modeEscalation: input.modeEscalation,
+          responseDecision: {
+            ...input.responseDecision,
+            responsePath: 'central-channel-runtime' as unknown as ZavorthResponseDecision['responsePath'],
+          },
+          executionEngineDecision: input.executionEngineDecision,
+        };
+      }
+
+      if (dispatchResult.status === 'error') {
+        const errorMsg = dispatchResult.error || 'Central channel runtime failed to dispatch message.';
+        logger.error(`[WebAppConversationService] CentralChannelRuntime error: ${errorMsg}`);
+        this.deps.realtime.recordAssistantMessage(
+          input.sessionId,
+          `Error: ${errorMsg}`,
+          null,
+          'error',
+        );
+        return {
+          sessionId: input.sessionId,
+          taskId: null,
+          snapshot: await this.deps.realtime.getResolvedSnapshot(input.sessionId),
+          resourceImpact: input.resourceImpact,
+          modeEscalation: input.modeEscalation,
+          responseDecision: input.responseDecision,
+          executionEngineDecision: input.executionEngineDecision,
+        };
+      }
+
+      return null;
+    } catch (err: unknown) {
+      const error = asErrorLike(err);
+      logger.warn('[WebAppConversationService] CentralChannelRuntime exception, falling back:', error);
+      return null;
+    }
   }
 
   private decideExecutionEngine(input: {

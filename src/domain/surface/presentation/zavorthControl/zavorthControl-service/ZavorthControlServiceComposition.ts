@@ -1,6 +1,7 @@
 import { config } from './ZavorthControlServiceDependencies.js';
 import { resolveCanonicalActorUserId } from '../../../../actors/CanonicalActorResolver.js';
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../../bootstrap/ServiceTokens.js';
 import { ExecutionApprovalTokens } from '../../../../../bootstrap/executionApprovalTokens.js';
 import { PendingExecutionStoreService } from '../../../../execution/infrastructure/PendingExecutionStoreService.js';
 import { resolveEchoRuntimeFile } from '../../../../execution/application/ZavorthToolRuntimeServiceSupport.js';
@@ -268,6 +269,9 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
     skillMcpSidecar: service.skillMcpSidecar,
     skillLibraryPresentation: service.skillLibraryPresentation,
     skillInstallPlanPresentation: service.skillInstallPlanPresentation,
+    centralChannelRuntime: ServiceRegistry.has(ServiceTokens.CentralChannelRuntime)
+      ? ServiceRegistry.get(ServiceTokens.CentralChannelRuntime)
+      : null,
   });
   service.classicAccess = new ZavorthControlClassicAccessService();
   service.classicAssets = new ZavorthControlClassicAssetService();

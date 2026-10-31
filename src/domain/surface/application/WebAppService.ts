@@ -36,6 +36,7 @@ export type WebAppServiceOptions = {
   skillMcpSidecar?: import('../../providers/application/SkillMcpSidecarService.js').SkillMcpSidecarService | null;
   skillLibraryPresentation?: import('./SkillLibraryPresentationService.js').SkillLibraryPresentationService | null;
   skillInstallPlanPresentation?: import('./SkillInstallPlanPresentationService.js').SkillInstallPlanPresentationService | null;
+  centralChannelRuntime?: import('../../channels/infrastructure/channel-core/CentralChannelRuntimeContract.js').CentralChannelRuntimeContract | null;
 };
 
 export class WebAppService {
@@ -134,6 +135,7 @@ export class WebAppService {
       agentGateway: this.composition.agentGateway,
       executionEngineRouter: this.executionEngineRouter,
       proofLedger: resolveProofLedgerOnce(),
+      centralChannelRuntime: this.options.centralChannelRuntime || null,
     });
   }
 
