@@ -269,7 +269,8 @@ export class AboutYouService {
       });
     }
 
-    const userMdFacts = this.readUserMdFacts();
+    const isLocalOrOwner = uid === 'local-user' || uid === 'owner';
+    const userMdFacts = isLocalOrOwner ? this.readUserMdFacts() : [];
     const dialecticFacts: AboutYouFact[] = Object.entries(dProfile.userTraits || {}).map(([key, value]) => ({
       id: `dialectic-${key}`,
       key: `dialectic.${key}`,
