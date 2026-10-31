@@ -6,6 +6,7 @@ import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILan
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../logger.js';
+import { UniversalDocumentGeneratorService } from '../../documents/application/UniversalDocumentGeneratorService.js';
 
 interface ExtractionResult {
   success: boolean;
@@ -342,6 +343,21 @@ export class ZavorthDocumentExtractorTool extends BaseTool {
     base: ExtractionResult,
     _options: unknown,
   ): Promise<ExtractionResult> {
+    try {
+      const buffer = fs.readFileSync(filePath);
+      const parsed = await UniversalDocumentGeneratorService.getInstance().parseDocument(buffer, 'docx', path.basename(filePath));
+      if (parsed.text && parsed.text.trim().length > 0) {
+        return {
+          ...base,
+          success: true,
+          extracted_text: parsed.text.trim(),
+          metadata: { tool: 'native-docx-zip-parse' },
+        };
+      }
+    } catch {
+      // Fall through to external parser fallback
+    }
+
     const { execFileSync } = await import('child_process');
     try {
       const script = `import zipfile, xml.etree.ElementTree as ET
@@ -384,6 +400,21 @@ print('\\n'.join(texts))`;
     base: ExtractionResult,
     _options: unknown,
   ): Promise<ExtractionResult> {
+    try {
+      const buffer = fs.readFileSync(filePath);
+      const parsed = await UniversalDocumentGeneratorService.getInstance().parseDocument(buffer, 'xlsx', path.basename(filePath));
+      if (parsed.text && parsed.text.trim().length > 0) {
+        return {
+          ...base,
+          success: true,
+          extracted_text: parsed.text.trim(),
+          metadata: { tool: 'native-xlsx-zip-parse' },
+        };
+      }
+    } catch {
+      // Fall through to external parser fallback
+    }
+
     const { execFileSync } = await import('child_process');
     try {
       const script = `import zipfile, xml.etree.ElementTree as ET
@@ -440,6 +471,21 @@ for name, spath in sheets:
     base: ExtractionResult,
     _options: unknown,
   ): Promise<ExtractionResult> {
+    try {
+      const buffer = fs.readFileSync(filePath);
+      const parsed = await UniversalDocumentGeneratorService.getInstance().parseDocument(buffer, 'pptx', path.basename(filePath));
+      if (parsed.text && parsed.text.trim().length > 0) {
+        return {
+          ...base,
+          success: true,
+          extracted_text: parsed.text.trim(),
+          metadata: { tool: 'native-pptx-zip-parse' },
+        };
+      }
+    } catch {
+      // Fall through to external parser fallback
+    }
+
     const { execFileSync } = await import('child_process');
     try {
       const script = `import zipfile, xml.etree.ElementTree as ET
