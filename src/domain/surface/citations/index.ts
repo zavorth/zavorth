@@ -7,3 +7,8 @@ export type {
 export {
   UniversalCitationFormatterService,
 } from './application/UniversalCitationFormatterService.js';
+
+export {
+  EntityAssetResolverService,
+  type ResolvedEntityAsset,
+} from './application/EntityAssetResolverService.js';
