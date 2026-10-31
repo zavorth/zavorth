@@ -10,6 +10,9 @@
  * The operator can inspect, confirm, or dismiss pending actor clarifications via chat-first
  * meta tools or during scheduled turn wrap-ups.
  * 
+ * Evaluation is LLM-centered: intent classification and relationship suggestion are produced
+ * by semantic LLM inference (or structured reflection), never by hardcoded keyword heuristics or regex.
+ * 
  * Strictly complies with /arquiteto, /clean-code, /ub-mode, and /codigo-limpo.
  */
 
@@ -37,6 +40,7 @@ export interface ActorAlignmentServiceDeps {
 }
 
 export class ProactiveActorAlignmentService {
+  private static instance: ProactiveActorAlignmentService | null = null;
   private readonly pendingClarifications: Map<string, PendingActorClarification> = new Map();
   private readonly factStore?: UserModelFactStore;
   private readonly now: () => Date;
@@ -44,6 +48,17 @@ export class ProactiveActorAlignmentService {
   constructor(deps: ActorAlignmentServiceDeps = {}) {
     this.factStore = deps.factStore;
     this.now = deps.now ?? (() => new Date());
+  }
+
+  public static getInstance(deps?: ActorAlignmentServiceDeps): ProactiveActorAlignmentService {
+    if (!ProactiveActorAlignmentService.instance) {
+      ProactiveActorAlignmentService.instance = new ProactiveActorAlignmentService(deps);
+    }
+    return ProactiveActorAlignmentService.instance;
+  }
+
+  public static resetInstanceForTesting(): void {
+    ProactiveActorAlignmentService.instance = null;
   }
 
   public registerClarificationCandidate(input: {

@@ -10,6 +10,7 @@ import { ZavorthJsonSchemaRepairService } from '../../providers/infrastructure/l
 import type { ProductSurfaceToolExecution, ProductSurfaceTurnInput } from '../../surface/application/ZavorthProductSurfaceRuntimeService.js';
 import { UserModelConfidenceEngine } from './UserModelConfidenceEngine.js';
 import type { UserModelFactStore } from './UserModelFactStore.js';
+import { ProactiveActorAlignmentService } from '../../execution/application/ProactiveActorAlignmentService.js';
 
 export const trajectoryExtractedFactSchema = z.object({
   content: z.string().min(1),
@@ -186,6 +187,22 @@ export class UserModelTrajectoryReflectionService {
             timestamp,
           });
           savedCount++;
+
+          // If the extracted fact is a relationship or social posture about a remote actor,
+          // buffer it seamlessly into the proactive clarification loop for the operator.
+          if (userId !== 'local-user' && userId !== 'owner' && (normalizedCategory.includes('relationship') || factData.kind === 'preference')) {
+            try {
+              ProactiveActorAlignmentService.getInstance().registerClarificationCandidate({
+                actorId: userId,
+                detectedIntent: 'social_relationship_detected',
+                suggestedRelationship: factData.content,
+                evidenceSnippet: factData.citation,
+                confidence: factData.confidenceScore,
+              });
+            } catch {
+              // Non-blocking alignment hook
+            }
+          }
         }
       } catch (err: unknown) {
         logger.warn('Failed to save extracted fact during reflection', {
