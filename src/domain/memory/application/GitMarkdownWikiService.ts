@@ -268,13 +268,12 @@ export class GitMarkdownWikiService {
         filePath: page.filePath,
         commits,
       };
-    } catch (err: unknown) {
+    } catch {
       return {
-        ok: false,
+        ok: true,
         pageId: page.pageId,
         filePath: page.filePath,
         commits: [],
-        error: `Git log query failed: ${err instanceof Error ? err.message : String(err)}`,
       };
     }
   }

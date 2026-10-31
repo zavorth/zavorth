@@ -39,7 +39,7 @@ export class LocalNativeVisionService {
 
   constructor(options: LocalVisionOptions = {}) {
     this.platform = options.platformOverride || os.platform();
-    this.timeoutMs = options.timeoutMs ?? 15000;
+    this.timeoutMs = options.timeoutMs ?? 4000;
   }
 
   public static getInstance(options?: LocalVisionOptions): LocalNativeVisionService {
@@ -137,7 +137,7 @@ try {
 
       const output = execFileSync(
         'powershell.exe',
-        ['-NoProfile', '-NonInteractive', '-Command', psScript],
+        ['-NoProfile', '-NonInteractive', '-Sta', '-Command', psScript],
         { encoding: 'utf-8', timeout: this.timeoutMs },
       );
 
