@@ -13,7 +13,7 @@ import {
 describe('ProfileManifestService', () => {
   it('loads the built-in declarative profiles as neutral runtime bundles', () => {
     const service = new ProfileManifestService({
-      profileDir: path.resolve(__dirname, '..', '..', 'config', 'profile-manifests'),
+      profileDir: path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests'),
     });
 
     const bundles = service.compileAll();
@@ -149,9 +149,22 @@ describe('ProfileManifestService', () => {
     expect(bundle?.checksum).toMatch(/^[a-f0-9]{64}$/);
   });
 
+  it('keeps the agent-callable review council exposed in every built-in profile', () => {
+    const service = new ProfileManifestService({
+      profileDir: path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests'),
+    });
+
+    const bundles = service.compileAll();
+
+    expect(bundles.length).toBeGreaterThan(0);
+    for (const bundle of bundles) {
+      expect(bundle.runtimePolicyBundle.allow).toContain('review_council');
+    }
+  });
+
   it('returns the three compiled profile bundles independently', () => {
     const service = new ProfileManifestService({
-      profileDir: path.resolve(__dirname, '..', '..', 'config', 'profile-manifests'),
+      profileDir: path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests'),
     });
 
     const compiled = service.compileBundlesById('operator');

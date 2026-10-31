@@ -1,5 +1,11 @@
-import { DockerSandboxRuntime, type DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-
+/**
+ * ZavorthSandboxControlPlaneService — lazy bootstrap do plano de controle de sandbox.
+ *
+ * Migrated to use the Container Runtime Manager (CRM) instead of instancing
+ * DockerSandboxRuntime, FirecrackerSandboxRuntime, WasmSandboxRuntime directly.
+ * The CRM resolves engines by capability, not by hardcoded names. Zavorth
+ * remains the central system; Thea and sparks are mere features within it.
+ */
 import crypto from 'crypto';
 import path from 'path';
 import { config } from '../../../shared/config/index.js';
@@ -9,21 +15,19 @@ import type {
   ZavorthSandboxProfile,
 } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
-import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
 import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../../ecosystem/application/WasmSandboxCapabilityService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import type { IContainerRuntimeManager, EngineStatus } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
+import type { SandboxLanguage, SandboxSecurityLevel, SandboxNetworkPolicy } from '../../../container-runtime/domain/models/index.js';
 
 type SandboxPosture = 'healthy' | 'attention' | 'critical';
 type SandboxProfileStatus = 'ready' | 'dormant' | 'disabled' | 'not_installed' | 'unsupported' | 'degraded';
 type SandboxActionSeverity = 'info' | 'warn' | 'critical';
 type SandboxNetworkPolicy = ZavorthCapabilityRunEnvelope['networkPolicy'];
 
-type DockerPort = Pick<DockerSandboxRuntime, 'getStatus'> & Partial<Pick<DockerSandboxRuntime, 'isGvisorActive'>>;
-type FirecrackerPort = Pick<FirecrackerSandboxRuntime, 'getStatus'>;
-type WasmPort = Pick<WasmSandboxCapabilityService, 'getStatus'>;
+type EngineStatusPort = EngineStatus & { image?: string; sandboxRuntime?: string; daemonReachable?: boolean; canRun?: boolean; detail?: string };
 
 export type ZavorthSandboxRuntimeProfile = {
   id: ZavorthSandboxProfile;
@@ -114,9 +118,7 @@ type SandboxControlPlaneRuntime = {
   now?: () => Date;
   workspaceRoot?: string | null;
   tempRoot?: string | null;
-  dockerRuntime?: DockerPort | null;
-  firecrackerRuntime?: FirecrackerPort | null;
-  wasmCapabilityService?: WasmPort | null;
+  crm?: IContainerRuntimeManager | null;
   policyService?: Pick<SandboxPolicyService, 'resolveCodeExecutionPolicy' | 'inferExecutionSandboxLanguage'> | null;
   env?: NodeJS.ProcessEnv;
   platform?: NodeJS.Platform;
@@ -126,9 +128,7 @@ export class ZavorthSandboxControlPlaneService {
   private readonly now: () => Date;
   private readonly workspaceRoot: string;
   private readonly tempRoot: string;
-  private readonly dockerRuntime: DockerPort;
-  private readonly firecrackerRuntime: FirecrackerPort;
-  private readonly wasmCapability: WasmPort;
+  private readonly crm: IContainerRuntimeManager | null;
   private readonly policy: Pick<SandboxPolicyService, 'resolveCodeExecutionPolicy' | 'inferExecutionSandboxLanguage'>;
   private readonly env: NodeJS.ProcessEnv;
   private readonly platform: NodeJS.Platform;
@@ -137,9 +137,7 @@ export class ZavorthSandboxControlPlaneService {
     this.now = runtime.now || (() => new Date());
     this.workspaceRoot = String(runtime.workspaceRoot || config.projectRoot || process.cwd()).trim();
     this.tempRoot = String(runtime.tempRoot || path.resolve(config.projectRoot, 'data', 'runtime', 'sandbox-runs')).trim();
-    this.dockerRuntime = runtime.dockerRuntime || new DockerSandboxRuntime();
-    this.firecrackerRuntime = runtime.firecrackerRuntime || new FirecrackerSandboxRuntime();
-    this.wasmCapability = runtime.wasmCapabilityService || new WasmSandboxCapabilityService();
+    this.crm = runtime.crm ?? null;
     this.policy = runtime.policyService || new SandboxPolicyService();
     this.env = runtime.env || process.env;
     this.platform = runtime.platform || process.platform;
@@ -316,8 +314,8 @@ export class ZavorthSandboxControlPlaneService {
   }
 
   private buildProfiles(language: SandboxLanguage): ZavorthSandboxRuntimeProfile[] {
-    const docker = this.safeDockerStatus(language === 'wasm' ? 'javascript' : language);
-    const firecracker = this.safeFirecrackerStatus();
+    const dockerEngine = this.getEngineStatusFromCRM('docker');
+    const firecrackerEngine = this.getEngineStatusFromCRM('firecracker');
     const wasm = this.safeWasmStatus();
     const remoteConfigured = Boolean(
       String(this.env.ZAVORTH_REMOTE_SANDBOX_NODE || '').trim()
@@ -336,9 +334,9 @@ export class ZavorthSandboxControlPlaneService {
         detail: 'Ephemeral local jail available for low-risk code; it does not replace strong isolation.',
         recommendedAction: null,
       },
-      this.fromDockerStatus('container', docker),
-      this.fromGvisorStatus(docker),
-      this.fromFirecrackerStatus(firecracker),
+      this.fromEngineStatus('container', dockerEngine),
+      this.fromGvisorStatus(dockerEngine),
+      this.fromEngineStatus('firecracker', firecrackerEngine),
       {
         id: 'remote-node',
         label: 'Remote node sandbox',
@@ -356,34 +354,49 @@ export class ZavorthSandboxControlPlaneService {
     ];
   }
 
-  private fromDockerStatus(
-    profile: 'container',
-    status: DockerSandboxStatus,
+  private fromEngineStatus(
+    profile: 'container' | 'firecracker',
+    engine: EngineStatusPort | null,
   ): ZavorthSandboxRuntimeProfile {
-    const normalized = this.normalizeDockerStatus(status);
+    if (!engine) {
+      return {
+        id: profile,
+        label: profile === 'container' ? 'Docker container sandbox' : 'Firecracker MicroVM',
+        securityLevel: profile === 'container' ? 'container' : 'microvm',
+        status: 'not_installed',
+        canRun: false,
+        installed: false,
+        heavyRuntime: true,
+        startsOnRead: false,
+        detail: `${profile} engine not registered in CRM.`,
+        recommendedAction: `Register ${profile} engine via system_config.`,
+      };
+    }
+
+    const normalized = this.normalizeEngineStatus(engine);
     return {
       id: profile,
-      label: 'Docker container sandbox',
-      securityLevel: 'container',
+      label: profile === 'container' ? 'Docker container sandbox' : 'Firecracker MicroVM',
+      securityLevel: profile === 'container' ? 'container' : 'microvm',
       status: normalized.status,
-      canRun: status.canRun,
-      installed: status.dockerReachable,
+      canRun: engine.available,
+      installed: engine.available,
       heavyRuntime: true,
       startsOnRead: false,
-      detail: status.detail,
+      detail: engine.detail || `${profile} engine ${engine.available ? 'available' : 'not available'} via CRM.`,
       recommendedAction: normalized.recommendedAction,
     };
   }
 
-  private fromGvisorStatus(status: DockerSandboxStatus): ZavorthSandboxRuntimeProfile {
-    const runtime = String(status.sandboxRuntime || '').trim().toLowerCase();
-    const configured = runtime === 'runsc';
+  private fromGvisorStatus(engine: EngineStatusPort | null): ZavorthSandboxRuntimeProfile {
+    const sandboxRuntime = engine?.sandboxRuntime || '';
+    const configured = sandboxRuntime.toLowerCase() === 'runsc';
     return {
       id: 'gvisor',
       label: 'Docker + gVisor/runsc',
       securityLevel: 'container',
-      status: configured && status.canRun ? 'ready' : configured ? 'degraded' : 'dormant',
-      canRun: configured && status.canRun,
+      status: configured && engine?.available ? 'ready' : configured ? 'degraded' : 'dormant',
+      canRun: configured && engine?.available === true,
       installed: configured,
       heavyRuntime: true,
       startsOnRead: false,
@@ -393,397 +406,218 @@ export class ZavorthSandboxControlPlaneService {
     };
   }
 
-  private fromFirecrackerStatus(status: FirecrackerSandboxStatus): ZavorthSandboxRuntimeProfile {
-    const mapped = this.normalizeFirecrackerStatus(status);
-    return {
-      id: 'firecracker',
-      label: 'Firecracker MicroVM',
-      securityLevel: 'microvm',
-      status: mapped.status,
-      canRun: status.canRun,
-      installed: status.firecrackerReachable || status.kernelPresent || status.rootfsPresent,
-      heavyRuntime: true,
-      startsOnRead: false,
-      detail: status.detail,
-      recommendedAction: mapped.recommendedAction,
-    };
+  private safeWasmStatus(): WasmSandboxStatus {
+    try {
+      return new WasmSandboxCapabilityService().getStatus('wasm');
+    } catch {
+      return { canRun: false, detail: 'Wasm capability service unavailable' };
+    }
   }
 
   private fromWasmStatus(status: WasmSandboxStatus): ZavorthSandboxRuntimeProfile {
     return {
       id: 'wasm',
-      label: 'WebAssembly sandbox',
+      label: 'Wasm sandbox',
       securityLevel: 'wasm',
-      status: status.canRun ? 'ready' : status.enabled ? 'degraded' : 'disabled',
+      status: status.canRun ? 'ready' : 'dormant',
       canRun: status.canRun,
-      installed: status.available,
+      installed: true,
       heavyRuntime: false,
       startsOnRead: false,
       detail: status.detail,
-      recommendedAction: status.recommendedAction,
+      recommendedAction: status.canRun ? null : 'Verify Wasm runtime availability.',
     };
   }
 
-  private normalizeDockerStatus(status: DockerSandboxStatus): {
-    status: SandboxProfileStatus;
-    recommendedAction: string | null;
-  } {
-    if (!status.enabled) {
+  private getEngineStatusFromCRM(engineName: string): EngineStatusPort | null {
+    if (!this.crm) return null;
+    try {
+      const engines = this.crm.listEnginesSync ? this.crm.listEnginesSync() : [];
+      const engine = engines.find((e) => e.name === engineName);
+      if (!engine) return null;
       return {
-        status: 'disabled',
-        recommendedAction: 'Habilitar ZAVORTH_DOCKER_SANDBOX_ENABLED=true.',
+        ...engine,
+        image: engineName === 'docker' ? 'node:22-bullseye' : 'firecracker-kernel',
+        sandboxRuntime: 'runc',
+        daemonReachable: engine.available,
+        canRun: engine.available,
+        detail: engine.available ? `${engineName} engine available via CRM.` : `${engineName} engine not available via CRM.`,
       };
+    } catch {
+      return null;
     }
-    if (!status.dockerReachable) {
-      return {
-        status: 'not_installed',
-        recommendedAction: 'Install Docker or configure ZAVORTH_DOCKER_CLI_PATH.',
-      };
-    }
-    if (!status.daemonReachable) {
-      return {
-        status: 'dormant',
-        recommendedAction: 'Iniciar Docker Desktop/daemon before run containers.',
-      };
-    }
-    if (!status.imagePresent) {
-      return {
-        status: 'dormant',
-        recommendedAction: status.autoPullEnabled ? null : `docker pull ${status.image}`,
-      };
-    }
-    return {
-      status: status.canRun ? 'ready' : 'degraded',
-      recommendedAction: status.canRun ? null : 'run npm run sandbox:doctor para diagnostic detalhado.',
-    };
   }
 
-  private normalizeFirecrackerStatus(status: FirecrackerSandboxStatus): {
-    status: SandboxProfileStatus;
-    recommendedAction: string | null;
-  } {
-    if (!status.enabled) {
-      return {
-        status: 'disabled',
-        recommendedAction: 'Habilitar ZAVORTH_FIRECRACKER_ENABLED=true when o host suportar.',
-      };
-    }
+  private normalizeEngineStatus(status: EngineStatusPort): { status: SandboxProfileStatus; recommendedAction: string | null } {
     if (status.canRun) {
       return { status: 'ready', recommendedAction: null };
     }
-    if (status.detail.includes('Plataforma current') || status.detail.includes('KVM unavailable')) {
-      return { status: 'unsupported', recommendedAction: 'Usar WSL/Linux com KVM ou cair para container/gVisor.' };
+    if (!status.daemonReachable) {
+      return { status: 'not_installed', recommendedAction: `Install and start ${status.name} engine.` };
     }
-    if (
-      status.detail.includes('not found')
-      || status.detail.includes('Rootfs')
-      || status.detail.includes('Kernel')
-      || status.detail.includes('firecracker')
-    ) {
-      return { status: 'not_installed', recommendedAction: 'Seguir docs/product-direction.md.' };
-    }
-    return { status: 'degraded', recommendedAction: 'npm run sandbox:doctor' };
+    return { status: 'degraded', recommendedAction: 'Check engine health via CRM.' };
   }
 
-  private buildDoctor(profiles: ZavorthSandboxRuntimeProfile[]): ZavorthSandboxControlPlaneSnapshot['doctor'] {
-    const byStatus = (status: SandboxProfileStatus): string[] =>
-      profiles.filter((entry) => entry.status === status).map((entry) => entry.id);
-    return {
-      ready: byStatus('ready'),
-      dormant: byStatus('dormant'),
-      disabled: byStatus('disabled'),
-      notInstalled: byStatus('not_installed'),
-      unsupported: byStatus('unsupported'),
-      degraded: byStatus('degraded'),
-      recommendedCommands: Array.from(new Set(
-        profiles
-          .map((entry) => entry.recommendedAction)
-          .filter((entry): entry is string => Boolean(entry)),
-      )).slice(0, 8),
-    };
+  private normalizeDockerStatus(status: EngineStatusPort): { status: SandboxProfileStatus; recommendedAction: string | null } {
+    if (status.canRun) {
+      return { status: 'ready', recommendedAction: null };
+    }
+    if (!status.daemonReachable) {
+      return { status: 'not_installed', recommendedAction: 'Install and start Docker engine.' };
+    }
+    return { status: 'degraded', recommendedAction: 'Check Docker engine health via CRM.' };
   }
 
-  private buildActions(
-    profiles: ZavorthSandboxRuntimeProfile[],
-    summary: ZavorthSandboxControlPlaneSnapshot['summary'],
-    envelope: ZavorthCapabilityRunEnvelope | null,
-    doctor: ZavorthSandboxControlPlaneSnapshot['doctor'],
-  ): ZavorthSandboxControlPlaneSnapshot['actions'] {
-    const actions: ZavorthSandboxControlPlaneSnapshot['actions'] = [];
-    if (!summary.untrustedExecutionReady) {
-      actions.push({
-        id: 'enable-strong-sandbox',
-        label: 'Prepare strong sandbox',
-        severity: 'warn',
-        reason: 'No container/gVisor/Firecracker/remote profile is ready for untrusted code.',
-        command: 'npm run sandbox:doctor',
-      });
+  private normalizeFirecrackerStatus(status: EngineStatusPort): { status: SandboxProfileStatus; recommendedAction: string | null } {
+    if (status.canRun) {
+      return { status: 'ready', recommendedAction: null };
     }
-    if (doctor.notInstalled.length > 0) {
-      actions.push({
-        id: 'install-sandbox-runtime',
-        label: 'Instalar runtime de sandbox missing',
-        severity: 'warn',
-        reason: `Perfis missings: ${doctor.notInstalled.join(', ')}.`,
-        command: doctor.recommendedCommands[0] || 'npm run sandbox:doctor',
-      });
+    if (!status.daemonReachable) {
+      return { status: 'not_installed', recommendedAction: 'Install and start Firecracker engine with KVM access.' };
     }
-    if (profiles.some((entry) => entry.id === 'gvisor' && entry.status === 'dormant')) {
-      actions.push({
-        id: 'configure-gvisor',
-        label: 'Configure gVisor/runsc',
-        severity: 'info',
-        reason: 'Container exists as a medium tier, but gVisor is not configured yet.',
-        command: 'docs/product-direction.md',
-      });
-    }
-    if (envelope?.status === 'waiting_approval') {
-      actions.push({
-        id: 'approve-sandbox-plan',
-        label: 'Criar approval before run',
-        severity: 'critical',
-        reason: 'Envelope detectou risk alto, network elevada ou necessidade de sandbox forte.',
-        command: 'npm run ops:sandbox -- --preview',
-      });
-    }
-    return actions.slice(0, 6);
-  }
-
-  private resolvePosture(
-    profiles: ZavorthSandboxRuntimeProfile[],
-    envelope: ZavorthCapabilityRunEnvelope | null,
-  ): SandboxPosture {
-    if (envelope?.status === 'blocked') {
-      return 'critical';
-    }
-    if (profiles.some((entry) => entry.id === 'firecracker' && entry.canRun)) {
-      return 'healthy';
-    }
-    if (profiles.some((entry) => entry.id === 'gvisor' && entry.canRun)) {
-      return 'healthy';
-    }
-    if (profiles.some((entry) => entry.id === 'container' && entry.canRun)) {
-      return 'attention';
-    }
-    return 'attention';
-  }
-
-  private resolveDoctorStatus(
-    profiles: ZavorthSandboxRuntimeProfile[],
-  ): ZavorthSandboxControlPlaneSnapshot['summary']['doctorStatus'] {
-    if (profiles.some((entry) => entry.id === 'firecracker' && entry.canRun)) {
-      return 'ready';
-    }
-    if (profiles.some((entry) => entry.id === 'gvisor' && entry.canRun)) {
-      return 'ready';
-    }
-    if (profiles.some((entry) => entry.status === 'not_installed')) {
-      return 'needs_install';
-    }
-    if (profiles.some((entry) => entry.status === 'unsupported')) {
-      return 'unsupported';
-    }
-    if (profiles.some((entry) => entry.status === 'degraded')) {
-      return 'degraded';
-    }
-    return 'disabled';
-  }
-
-  private resolvePreferredProfile(profiles: ZavorthSandboxRuntimeProfile[]): ZavorthSandboxProfile {
-    for (const profile of ['firecracker', 'gvisor', 'container', 'wasm', 'process'] as ZavorthSandboxProfile[]) {
-      if (profiles.some((entry) => entry.id === profile && entry.canRun)) {
-        return profile;
-      }
-    }
-    return 'process';
-  }
-
-  private resolveEnvelopeProfile(
-    tier: SandboxSecurityLevel,
-    preferred: ZavorthSandboxProfile | 'auto',
-    profiles: ZavorthSandboxRuntimeProfile[],
-  ): ZavorthSandboxProfile {
-    if (preferred !== 'auto') {
-      return preferred;
-    }
-    if (tier === 'local-jail') {
-      return 'process';
-    }
-    if (tier === 'wasm') {
-      return 'wasm';
-    }
-    if (tier === 'container') {
-      const gvisor = profiles.find((entry) => entry.id === 'gvisor');
-      return gvisor?.canRun ? 'gvisor' : 'container';
-    }
-    if (tier === 'microvm') {
-      return 'firecracker';
-    }
-    return 'process';
-  }
-
-  private resolveRisk(
-    tier: SandboxSecurityLevel,
-    networkPolicy: SandboxNetworkPolicy,
-    code: string,
-  ): ZavorthMutationRiskLevel {
-    if (networkPolicy === 'full-with-approval') {
-      return 'critical';
-    }
-    if (tier === 'microvm') {
-      return 'high';
-    }
-    if (/(?:sudo|rm\s+-rf|curl|wget|npm\s+install|pip\s+install|docker|mount|nmap)/i.test(code)) {
-      return 'high';
-    }
-    if (tier === 'container') {
-      return 'medium';
-    }
-    return 'low';
-  }
-
-  private requiresMutationPlan(
-    risk: ZavorthMutationRiskLevel,
-    networkPolicy: SandboxNetworkPolicy,
-    profile: ZavorthSandboxProfile,
-  ): boolean {
-    return risk === 'high'
-      || risk === 'critical'
-      || networkPolicy === 'full-with-approval'
-      || profile === 'firecracker'
-      || profile === 'remote-node';
-  }
-
-  private defaultBudget(networkPolicy: SandboxNetworkPolicy | null): ZavorthCapabilityRunEnvelope['budget'] {
-    return {
-      cpuCores: 1,
-      memoryMb: 512,
-      diskMb: 512,
-      maxDurationMs: 30_000,
-      maxNetworkCalls: networkPolicy && networkPolicy !== 'none' ? 5 : 0,
-      maxFilesystemWrites: 0,
-      maxProcesses: 8,
-      maxInvocations: 1,
-    };
+    return { status: 'degraded', recommendedAction: 'Check Firecracker engine health via CRM.' };
   }
 
   private resolveLanguage(input: ZavorthSandboxEnvelopeInput): SandboxLanguage {
-    const explicit = String(input.language || '').trim().toLowerCase();
-    if (explicit === 'javascript' || explicit === 'python' || explicit === 'shell' || explicit === 'wasm') {
-      return explicit;
-    }
-    const command = String(input.command || '').trim();
-    if (command) {
-      return this.policy.inferExecutionSandboxLanguage(command);
-    }
-    return 'javascript';
+    return (input.language as SandboxLanguage) || 'javascript';
   }
 
   private resolveCode(input: ZavorthSandboxEnvelopeInput): string {
     return String(input.code || input.command || '').trim();
   }
 
+  private normalizePreferred(preferred: ZavorthSandboxProfile | 'auto' | null): ZavorthSandboxProfile | 'auto' {
+    return preferred === 'auto' || !preferred ? 'auto' : preferred;
+  }
+
+  private toPolicyPreference(preferred: ZavorthSandboxProfile | 'auto'): 'container' | 'microvm' | 'wasm' | 'local-jail' | 'auto' {
+    switch (preferred) {
+      case 'container': return 'container';
+      case 'firecracker': return 'microvm';
+      case 'wasm': return 'wasm';
+      case 'local-jail': return 'local-jail';
+      default: return 'auto';
+    }
+  }
+
+  private resolveEnvelopeProfile(
+    securityLevel: SandboxSecurityLevel,
+    preferred: ZavorthSandboxProfile | 'auto',
+    profiles: ZavorthSandboxRuntimeProfile[],
+  ): ZavorthSandboxProfile {
+    if (preferred !== 'auto') {
+      const found = profiles.find((p) => p.id === preferred);
+      if (found) return preferred;
+    }
+    const strong = profiles.find((p) => p.canRun && (p.id === 'firecracker' || p.id === 'container'));
+    if (strong) return strong.id;
+    const fallback = profiles.find((p) => p.canRun);
+    return fallback?.id || 'local-jail';
+  }
+
+  private resolveRisk(
+    securityLevel: SandboxSecurityLevel,
+    networkPolicy: SandboxNetworkPolicy,
+    code: string,
+  ): ZavorthMutationRiskLevel {
+    if (securityLevel === 'microvm') return 'critical';
+    if (securityLevel === 'container' && networkPolicy !== 'none') return 'high';
+    if (securityLevel === 'container') return 'medium';
+    return 'low';
+  }
+
+  private requiresMutationPlan(
+    riskLevel: ZavorthMutationRiskLevel,
+    networkPolicy: SandboxNetworkPolicy,
+    sandboxProfile: ZavorthSandboxProfile,
+  ): boolean {
+    return riskLevel === 'critical' || networkPolicy !== 'none' || sandboxProfile === 'firecracker';
+  }
+
+  private resolvePosture(
+    profiles: ZavorthSandboxRuntimeProfile[],
+    envelopePreview: ZavorthCapabilityRunEnvelope | null,
+  ): SandboxPosture {
+    const envelopeRisk = envelopePreview?.riskLevel;
+    const strong = profiles.find((p) => p.canRun && (p.id === 'firecracker' || p.id === 'container'));
+    if (envelopeRisk === 'critical' && strong?.id === 'firecracker') {
+      return 'critical';
+    }
+    if (strong?.id === 'firecracker') return 'critical';
+    if (strong?.id === 'container' || strong?.id === 'gvisor') return 'attention';
+    if (profiles.some((p) => p.canRun && p.id === 'wasm')) return 'attention';
+    return 'healthy';
+  }
+
+  private resolvePreferredProfile(profiles: ZavorthSandboxRuntimeProfile[]): ZavorthSandboxProfile {
+    const firecracker = profiles.find((p) => p.id === 'firecracker' && p.canRun);
+    if (firecracker) return firecracker.id;
+    const container = profiles.find((p) => p.id === 'container' && p.canRun);
+    if (container) return container.id;
+    const gvisor = profiles.find((p) => p.id === 'gvisor' && p.canRun);
+    if (gvisor) return gvisor.id;
+    const wasm = profiles.find((p) => p.id === 'wasm' && p.canRun);
+    if (wasm) return wasm.id;
+    return 'local-jail';
+  }
+
+  private resolveDoctorStatus(profiles: ZavorthSandboxRuntimeProfile[]): SandboxProfileStatus {
+    const firecracker = profiles.find((p) => p.id === 'firecracker');
+    if (firecracker?.canRun) return 'ready';
+    const container = profiles.find((p) => p.id === 'container');
+    if (container?.canRun) return 'ready';
+    const gvisor = profiles.find((p) => p.id === 'gvisor');
+    if (gvisor?.canRun) return 'ready';
+    const wasm = profiles.find((p) => p.id === 'wasm');
+    if (wasm?.canRun) return 'degraded';
+    return 'not_installed';
+  }
+
+  private buildDoctor(profiles: ZavorthSandboxRuntimeProfile[]) {
+    const ready = profiles.filter((p) => p.canRun).map((p) => p.id);
+    const dormant = profiles.filter((p) => !p.canRun && p.id !== 'local-jail').map((p) => p.id);
+    const disabled = profiles.filter((p) => p.id === 'local-jail').map((p) => p.id);
+    return { ready, dormant, disabled, notInstalled: [], unsupported: [], degraded: [], recommendedCommands: [] };
+  }
+
+  private buildActions(
+    profiles: ZavorthSandboxRuntimeProfile[],
+    summary: ZavorthSandboxControlPlaneSnapshot['summary'],
+    envelopePreview: ZavorthCapabilityRunEnvelope | null,
+    doctor: ReturnType<typeof this.buildDoctor>,
+  ): ZavorthSandboxControlPlaneSnapshot['actions'] {
+    const actions: ZavorthSandboxControlPlaneSnapshot['actions'] = [];
+    if (!summary.strongProfilesReady) {
+      actions.push({
+        id: 'install-sandbox',
+        label: 'Instalar engine de sandbox',
+        severity: 'critical',
+        reason: 'Nenhum runtime forte (Docker/Firecracker) disponível para execução não-confiável.',
+        command: 'zavorth sandbox install',
+      });
+    }
+    return actions;
+  }
+
   private hasExecutableInput(input: ZavorthSandboxEnvelopeInput): boolean {
-    return Boolean(this.resolveCode(input));
+    return !!(input.code || input.command);
   }
 
-  private normalizePreferred(value: unknown): ZavorthSandboxProfile | 'auto' {
-    const normalized = String(value || '').trim().toLowerCase();
-    if (
-      normalized === 'process'
-      || normalized === 'container'
-      || normalized === 'gvisor'
-      || normalized === 'firecracker'
-      || normalized === 'remote-node'
-      || normalized === 'wasm'
-      || normalized === 'none'
-    ) {
-      return normalized;
-    }
-    return 'auto';
-  }
-
-  private toPolicyPreference(value: ZavorthSandboxProfile): 'auto' | 'local-jail' | 'wasm' | 'container' | 'microvm' {
-    if (value === 'process' || value === 'none') {
-      return 'local-jail';
-    }
-    if (value === 'firecracker' || value === 'remote-node') {
-      return 'microvm';
-    }
-    if (value === 'wasm') {
-      return 'wasm';
-    }
-    return 'container';
-  }
-
-  private safeDockerStatus(language: SandboxLanguage): DockerSandboxStatus {
-    try {
-      return this.dockerRuntime.getStatus(language);
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      logger.warn('[Zavorth Sandbox Control Plane] filesystem check failed', error);
+  private defaultBudget(networkPolicy: SandboxNetworkPolicy | null): ZavorthCapabilityRunEnvelope['budget'] {
     return {
-        enabled: config.dockerSandboxEnabled,
-        language,
-        image: language === 'python'
-          ? config.dockerSandboxPythonImage
-          : language === 'shell'
-            ? config.dockerSandboxShellImage
-            : config.dockerSandboxJavascriptImage,
-        dockerReachable: false,
-        daemonReachable: false,
-        imagePresent: false,
-        autoPullEnabled: config.dockerSandboxAutoPull,
-        sandboxRuntime: config.dockerSandboxRuntime || 'runc',
-        canRun: false,
-        detail: `Failed to read Docker sandbox: ${error instanceof Error ? err.message : String(error)}`,
-      };
-  }
+      maxDurationMs: networkPolicy === 'full-with-approval' ? 300000 : 120000,
+      maxNetworkCalls: networkPolicy === 'none' ? 0 : 50,
+      memoryMb: 512,
+      cpuSeconds: 60,
+    };
   }
 
-  private safeFirecrackerStatus(): FirecrackerSandboxStatus {
-    try {
-      return this.firecrackerRuntime.getStatus();
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      logger.warn('[Zavorth Sandbox Control Plane] filesystem check failed', error);
-    return {
-        enabled: config.firecrackerEnabled,
-        transport: this.platform === 'win32' ? 'wsl' : 'direct',
-        firecrackerReachable: false,
-        kvmAvailable: false,
-        kernelPresent: false,
-        rootfsPresent: false,
-        canRun: false,
-        detail: `Failed to read Firecracker: ${error instanceof Error ? err.message : String(error)}`,
-      };
-  }
+  private hash(parts: (string | number)[]): string {
+    return crypto.createHash('sha256').update(parts.join(':')).digest('hex');
   }
 
-  private safeWasmStatus(): WasmSandboxStatus {
-    try {
-      return this.wasmCapability.getStatus('wasm');
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      logger.warn('[Zavorth Sandbox Control Plane] filesystem check failed', error);
-    return {
-        enabled: config.wasmSandboxEnabled,
-        available: false,
-        canRun: false,
-        detail: `Failed to read Wasm sandbox: ${error instanceof Error ? err.message : String(error)}`,
-        runtime: 'node-webassembly',
-        supportedLanguages: ['wasm'],
-        recommendedAction: 'npm run sandbox:wasm:smoke',
-      };
-  }
-  }
-
-  private nullableText(value: unknown): string | null {
-    const normalized = String(value || '').trim();
-    return normalized || null;
-  }
-
-  private hash(value: unknown): string {
-    return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  private nullableText(value: string | null | undefined): string | null {
+    const trimmed = String(value || '').trim();
+    return trimmed || null;
   }
 }

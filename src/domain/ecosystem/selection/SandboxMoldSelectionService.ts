@@ -14,9 +14,8 @@ import {
   isGrantActive,
   type GovernedGrant,
 } from '../../governance/grants/GrantKernel.js';
-import { DockerSandboxRuntime } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 import { logger } from '../../../logger.js';
+import type { IContainerRuntimeManager, EngineStatus } from '../../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 /**
  * SandboxMoldSelectionService (P8/S8 — LLM-decide-o-sandbox).
@@ -93,6 +92,7 @@ export interface SandboxMoldSelectionPorts {
 export interface SandboxMoldSelectionOptions {
   readonly ports?: Partial<SandboxMoldSelectionPorts>;
   readonly catalog?: readonly SandboxMold[];
+  readonly crm?: IContainerRuntimeManager | null;
 }
 
 const GOVERNED_PROVISIONING_FIX =
@@ -102,11 +102,13 @@ const GOVERNED_PROVISIONING_FIX =
 export class SandboxMoldSelectionService {
   private readonly catalog: readonly SandboxMold[];
   private readonly ports: SandboxMoldSelectionPorts;
+  private readonly crm: IContainerRuntimeManager | null;
 
   constructor(options: SandboxMoldSelectionOptions = {}) {
     this.catalog = options.catalog ?? BUILTIN_SANDBOX_MOLDS;
+    this.crm = options.crm ?? null;
     this.ports = {
-      isAvailable: options.ports?.isAvailable ?? defaultAvailabilityProbe,
+      isAvailable: options.ports?.isAvailable ?? ((mold) => defaultAvailabilityProbe(mold, this.crm)),
       now: options.ports?.now ?? (() => new Date()),
     };
   }
@@ -215,48 +217,61 @@ export class SandboxMoldSelectionService {
   }
 }
 
-/** Default availability probe: local runtimes are ready; container tiers consult the docker status (S7 seam). */
-function defaultAvailabilityProbe(mold: SandboxMold): SandboxMoldAvailability {
+/** Default availability probe: local runtimes are ready; container tiers consult the CRM engine status. */
+function defaultAvailabilityProbe(mold: SandboxMold, crm?: IContainerRuntimeManager | null): SandboxMoldAvailability {
   if (mold.metadata.capabilityId === 'sandbox.docker' || mold.metadata.capabilityId === 'sandbox.gvisor') {
-    try {
-      const runtime = new DockerSandboxRuntime();
-      const language = mold.hints.languages.includes('javascript') ? 'javascript' : mold.hints.languages[0];
-      const status = runtime.getStatus(language);
-      const gvisorMissing = mold.metadata.capabilityId === 'sandbox.gvisor' && !runtime.isGvisorActive();
-      if (status.canRun && !gvisorMissing) {
-        return { moldId: mold.metadata.capabilityId, available: true, detail: status.detail };
-      }
-      if (!status.daemonReachable) {
-        return {
-          moldId: mold.metadata.capabilityId,
-          available: false,
-          detail: `container host unreachable: ${status.detail}`,
-        };
-      }
+    if (!crm) {
       return {
         moldId: mold.metadata.capabilityId,
         available: false,
-        detail: gvisorMissing ? 'gVisor (runsc) is not active on this host' : status.detail,
-        governedFix: GOVERNED_PROVISIONING_FIX,
-      };
-    } catch (error: unknown) {
-      return {
-        moldId: mold.metadata.capabilityId,
-        available: false,
-        detail: `container status probe failed: ${error instanceof Error ? error.message : String(error)}`,
+        detail: 'CRM not available for engine status check.',
+        governedFix: 'Register Docker engine via system_config.',
       };
     }
+    const engines = crm.listEnginesSync ? crm.listEnginesSync() : [];
+    const dockerEngine = engines.find((e) => e.name === 'docker');
+    if (!dockerEngine) {
+      return {
+        moldId: mold.metadata.capabilityId,
+        available: false,
+        detail: 'Docker engine not registered in CRM.',
+        governedFix: 'Governed provisioning via system_config can install/start the required engine.',
+      };
+    }
+    if (!dockerEngine.available) {
+      return {
+        moldId: mold.metadata.capabilityId,
+        available: false,
+        detail: 'Docker engine not available via CRM.',
+        governedFix: 'Governed provisioning via system_config can install/start the required engine.',
+      };
+    }
+    const gvisorMissing = mold.metadata.capabilityId === 'sandbox.gvisor' && dockerEngine.sandboxRuntime !== 'runsc';
+    if (gvisorMissing) {
+      return {
+        moldId: mold.metadata.capabilityId,
+        available: false,
+        detail: 'gVisor (runsc) is not active on this host',
+        governedFix: 'Configure ZAVORTH_DOCKER_SANDBOX_RUNTIME=runsc.',
+      };
+    }
+    return { moldId: mold.metadata.capabilityId, available: true, detail: 'Docker engine available via CRM.' };
   }
   if (mold.metadata.capabilityId === 'sandbox.firecracker') {
-    try {
-      const runtime = new FirecrackerSandboxRuntime();
-      if (runtime.isAvailable()) {
-        return { moldId: mold.metadata.capabilityId, available: true, detail: 'Firecracker + /dev/kvm ready' };
-      }
-      return { moldId: mold.metadata.capabilityId, available: false, detail: 'Firecracker or /dev/kvm unavailable on this host' };
-    } catch {
-      return { moldId: mold.metadata.capabilityId, available: false, detail: 'Firecracker runtime not present on this host' };
+    if (!crm) {
+      return {
+        moldId: mold.metadata.capabilityId,
+        available: false,
+        detail: 'CRM not available for engine status check.',
+        governedFix: 'Register Firecracker engine via system_config.',
+      };
     }
+    const engines = crm.listEnginesSync ? crm.listEnginesSync() : [];
+    const firecrackerEngine = engines.find((e) => e.name === 'firecracker');
+    if (firecrackerEngine?.available) {
+      return { moldId: mold.metadata.capabilityId, available: true, detail: 'Firecracker engine available via CRM.' };
+    }
+    return { moldId: mold.metadata.capabilityId, available: false, detail: 'Firecracker engine not available via CRM.' };
   }
   // wasm and local-jail are local runtimes — always assemblable.
   return { moldId: mold.metadata.capabilityId, available: true, detail: 'local runtime ready' };

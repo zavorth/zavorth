@@ -5,20 +5,19 @@ import { LogRepository } from '../../../shared/infrastructure/storage/LogReposit
 import { OperationalSecurityService, type OperationalSecuritySnapshot } from '../../security/application/OperationalSecurityService.js';
 import { SidecarStatusService, type SidecarStatusSummary } from '../../../application/services/SidecarStatusService.js';
 import { SandboxExecutionService } from '../../execution/application/SandboxExecutionService.js';
-import type { DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 import { TenantRegistryService, type TenantRegistrySummary } from '../../../application/services/TenantRegistryService.js';
 import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../../ecosystem/application/WasmSandboxCapabilityService.js';
 import { OperationsHealthSnapshotService } from '../operations-health/OperationsHealthSnapshotService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
-ChannelsSnapshot,
+  ChannelsSnapshot,
   NodeMeshSmokeSnapshot,
   ChannelProviderDoctorSnapshot,
   RemoteTransportDoctorSnapshot,
   ZavorthBridgeMobileAccessSnapshot,
   SecuritySnapshot,
 } from '../operations-health/OperationsHealthSnapshotTypes.js';
+import type { IContainerRuntimeManager, EngineStatus } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 type StorageHotspot = {
   id: string;
@@ -75,6 +74,39 @@ type MaintenanceAutomationSnapshot = {
   lastReportStepCount: number;
 };
 
+type DockerEngineStatus = {
+  enabled: boolean;
+  required: boolean;
+  available: boolean;
+  canRun: boolean;
+  detail: string;
+  sandboxRuntime: string;
+  gvisorActive: boolean;
+  hardeningActive: boolean;
+  recommendedAction: string | null;
+  languages: Record<
+    'javascript' | 'python' | 'shell',
+    {
+      canRun: boolean;
+      detail: string;
+      image: string;
+    }
+  >;
+};
+
+type FirecrackerEngineStatus = {
+  enabled: boolean;
+  available: boolean;
+  canRun: boolean;
+  detail: string;
+  transport: 'direct' | 'wsl' | 'unknown';
+  bridgeReady: boolean;
+  kvmAvailable: boolean;
+  kernelPresent: boolean;
+  rootfsPresent: boolean;
+  recommendedAction: string | null;
+};
+
 export type OperationsHealthSnapshot = {
   generatedAt: string;
   sidecars: SidecarStatusSummary;
@@ -82,37 +114,8 @@ export type OperationsHealthSnapshot = {
   tenants: TenantRegistrySummary & {
     file: string;
   };
-  docker: {
-    enabled: boolean;
-    required: boolean;
-    available: boolean;
-    canRun: boolean;
-    detail: string;
-    sandboxRuntime: string;
-    gvisorActive: boolean;
-    hardeningActive: boolean;
-    recommendedAction: string | null;
-    languages: Record<
-      'javascript' | 'python' | 'shell',
-      {
-        canRun: boolean;
-        detail: string;
-        image: string;
-      }
-    >;
-  };
-  firecracker: {
-    enabled: boolean;
-    available: boolean;
-    canRun: boolean;
-    detail: string;
-    transport: 'direct' | 'wsl' | 'unknown';
-    bridgeReady: boolean;
-    kvmAvailable: boolean;
-    kernelPresent: boolean;
-    rootfsPresent: boolean;
-    recommendedAction: string | null;
-  };
+  docker: DockerEngineStatus;
+  firecracker: FirecrackerEngineStatus;
   nodeMeshSmoke: NodeMeshSmokeSnapshot;
   channelProviderDoctor?: ChannelProviderDoctorSnapshot;
   remoteTransportDoctor: RemoteTransportDoctorSnapshot;
@@ -285,16 +288,16 @@ export class OperationsHealthService {
     const cachedSnapshot = this.getLatestCachedSnapshot() || fallbackSnapshot;
     const liveProbe = mode === 'live';
     const dockerJavascript = liveProbe
-      ? this.sandbox.getDockerStatus('javascript')
+      ? await this.sandbox.getDockerStatus('javascript')
       : this.buildEstimatedDockerStatus('javascript', cachedSnapshot?.docker);
     const dockerPython = liveProbe
-      ? this.sandbox.getDockerStatus('python')
+      ? await this.sandbox.getDockerStatus('python')
       : this.buildEstimatedDockerStatus('python', cachedSnapshot?.docker);
     const dockerShell = liveProbe
-      ? this.sandbox.getDockerStatus('shell')
+      ? await this.sandbox.getDockerStatus('shell')
       : this.buildEstimatedDockerStatus('shell', cachedSnapshot?.docker);
     const firecrackerStatus = liveProbe
-      ? this.sandbox.getFirecrackerStatus()
+      ? await this.sandbox.getFirecrackerStatus()
       : this.buildEstimatedFirecrackerStatus(cachedSnapshot?.firecracker);
     const wasmStatus = !liveProbe && cachedSnapshot?.wasm
       ? cachedSnapshot.wasm
@@ -454,7 +457,7 @@ export class OperationsHealthService {
   private buildEstimatedDockerStatus(
     language: 'javascript' | 'python' | 'shell',
     cachedDocker?: OperationsHealthSnapshot['docker'],
-  ): DockerSandboxStatus {
+  ): DockerEngineStatus {
     const image = this.sandbox.getDockerImageForLanguage(language);
     const sandboxRuntime = cachedDocker?.sandboxRuntime || config.dockerSandboxRuntime || 'runc';
     const cachedLanguage = cachedDocker?.languages?.[language];
@@ -464,73 +467,96 @@ export class OperationsHealthService {
     if (!config.dockerSandboxEnabled) {
       return {
         enabled: false,
-        language,
-        image,
-        dockerReachable: false,
-        daemonReachable: false,
-        imagePresent: false,
-        autoPullEnabled: config.dockerSandboxAutoPull,
-        sandboxRuntime,
+        required: config.dockerSandboxRequired,
+        available: false,
         canRun: false,
         detail: 'docker sandbox disabled by configuration.',
+        sandboxRuntime,
+        gvisorActive: false,
+        hardeningActive: false,
+        recommendedAction: null,
+        languages: {
+          javascript: { canRun: false, detail: 'disabled', image: 'node:22-bullseye' },
+          python: { canRun: false, detail: 'disabled', image: 'python:3.11-slim' },
+          shell: { canRun: false, detail: 'disabled', image: 'alpine:latest' },
+        },
       };
     }
 
     return {
       enabled: true,
-      language,
-      image,
-      dockerReachable: cachedAvailable,
-      daemonReachable: cachedAvailable,
-      imagePresent: cachedCanRun,
-      autoPullEnabled: config.dockerSandboxAutoPull,
-      sandboxRuntime,
+      required: config.dockerSandboxRequired,
+      available: cachedAvailable,
       canRun: cachedCanRun,
       detail:
         cachedLanguage?.detail
         || (cachedAvailable ? `Fast snapshot reutilizou o latest status conhecido do Docker (${sandboxRuntime}). Use --live para renew o probe.`
           : 'Fast snapshot without probe ao vivo do Docker. Use --live para validate daemon, runtime e imagens agora.'),
+      sandboxRuntime,
+      gvisorActive: sandboxRuntime === 'runsc' && cachedCanRun,
+      hardeningActive:
+        config.dockerSandboxReadOnly
+        && config.dockerSandboxCapDropAll
+        && config.dockerSandboxNoNewPrivileges
+        && config.dockerSandboxPidsLimit > 0,
+      recommendedAction: !cachedAvailable
+        ? 'npm run sandbox:doctor'
+        : (sandboxRuntime === 'runsc' ? 'npm run sandbox:doctor:smoke' : 'npm run sandbox:doctor'),
+      languages: {
+        javascript: {
+          canRun: cachedCanRun,
+          detail: cachedLanguage?.detail || 'cached',
+          image,
+        },
+        python: {
+          canRun: cachedCanRun,
+          detail: cachedLanguage?.detail || 'cached',
+          image: 'python:3.11-slim',
+        },
+        shell: {
+          canRun: cachedCanRun,
+          detail: cachedLanguage?.detail || 'cached',
+          image: 'alpine:latest',
+        },
+      },
     };
   }
 
   private buildEstimatedFirecrackerStatus(
     cachedFirecracker?: OperationsHealthSnapshot['firecracker'],
-  ): FirecrackerSandboxStatus {
+  ): FirecrackerEngineStatus {
     if (!config.firecrackerEnabled) {
       return {
         enabled: false,
-        transport: cachedFirecracker?.transport === 'direct' || cachedFirecracker?.transport === 'wsl'
-          ? cachedFirecracker.transport
-          : undefined,
+        available: false,
+        canRun: false,
+        detail: 'Firecracker MicroVM disabled by configuration (ZAVORTH_FIRECRACKER_ENABLED).',
+        transport: 'unknown',
         bridgeReady: false,
-        firecrackerReachable: false,
         kvmAvailable: false,
         kernelPresent: false,
         rootfsPresent: false,
-        canRun: false,
-        detail: 'Firecracker MicroVM disabled by configuration (ZAVORTH_FIRECRACKER_ENABLED).',
+        recommendedAction: null,
       };
     }
 
     return {
       enabled: true,
-      transport: cachedFirecracker?.transport === 'direct' || cachedFirecracker?.transport === 'wsl'
-        ? cachedFirecracker.transport
-        : undefined,
-      bridgeReady: cachedFirecracker?.bridgeReady === true,
-      firecrackerReachable: cachedFirecracker?.available === true,
-      kvmAvailable: cachedFirecracker?.kvmAvailable === true,
-      kernelPresent: cachedFirecracker?.kernelPresent === true,
-      rootfsPresent: cachedFirecracker?.rootfsPresent === true,
+      available: cachedFirecracker?.available === true,
       canRun: cachedFirecracker?.canRun === true,
       detail:
         cachedFirecracker?.detail
         || 'Fast snapshot without probe ao vivo do Firecracker. Use --live para validate a MicroVM agora.',
+      transport: cachedFirecracker?.transport || 'unknown',
+      bridgeReady: cachedFirecracker?.bridgeReady === true,
+      kvmAvailable: cachedFirecracker?.kvmAvailable === true,
+      kernelPresent: cachedFirecracker?.kernelPresent === true,
+      rootfsPresent: cachedFirecracker?.rootfsPresent === true,
+      recommendedAction: cachedFirecracker?.canRun ? 'npm run sandbox:firecracker:smoke' : null,
     };
   }
 
   private safeDirectorySize(targetPath: string): number {
     return this.snapshotService.safeDirectorySize(targetPath);
   }
-
 }

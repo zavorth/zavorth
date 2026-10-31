@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ScreenViewerConnection } from './BrowserScreenService.js';
-import type { DesktopSessionHandle } from '../../../../governance/infrastructure/sandbox/ISandboxRuntime.js';
+import type { DesktopSessionHandle } from '../../../../container-runtime/domain/models/index.js';
 
 /** Single-use admission ticket minted by `screen.observe`. */
 export const screenTicketSchema = z.object({

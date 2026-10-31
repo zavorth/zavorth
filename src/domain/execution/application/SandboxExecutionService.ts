@@ -1,15 +1,9 @@
 import { ExecutionRequest } from '../../../contracts/runtime/ExecutionContract.js';
 import type { ZavorthCapabilityRunEnvelope } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { DockerSandboxRuntime } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import type { DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
-import type { SandboxResult } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
-import { LocalJailSandboxRuntime } from '../../governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
+import type { IContainerRuntimeManager } from '../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
-import { WasmSandboxRuntime } from '../../governance/infrastructure/sandbox/WasmSandboxRuntime.js';
 import { SecurityOrchestratorEngine } from '../../governance/infrastructure/sandbox/SecurityOrchestratorEngine.js';
+import type { SandboxLanguage, SandboxSecurityLevel, SandboxResult } from '../../container-runtime/domain/models/index.js';
 
 export type SandboxTierDecision = {
   tier: SandboxSecurityLevel;
@@ -30,49 +24,84 @@ export type SandboxEnvelopeExecutionReport = SandboxResult & {
   };
 };
 
+/**
+ * SandboxExecutionService — executes sandboxed code via the Container Runtime Manager (CRM).
+ *
+ * Migrated from direct DockerSandboxRuntime, FirecrackerSandboxRuntime, LocalJailSandboxRuntime,
+ * WasmSandboxRuntime instantiation to using the CRM which resolves engines by capability.
+ * Zavorth remains the central system; Thea and sparks are mere features within it.
+ */
 export class SandboxExecutionService {
-  private readonly dockerRuntime = new DockerSandboxRuntime();
-  private readonly firecrackerRuntime = new FirecrackerSandboxRuntime();
-  private readonly localJailRuntime = new LocalJailSandboxRuntime();
-  private readonly wasmRuntime = new WasmSandboxRuntime();
+  private readonly crm: IContainerRuntimeManager | null;
   private readonly policy = new SandboxPolicyService();
-  private readonly securityEngine = new SecurityOrchestratorEngine({
-    getDockerRuntime: () => this.dockerRuntime,
-    getFirecrackerRuntime: () => this.firecrackerRuntime,
-    getLocalJailRuntime: () => this.localJailRuntime,
-    getWasmRuntime: () => this.wasmRuntime,
-  });
+  private readonly securityEngine: SecurityOrchestratorEngine;
+
+  constructor(options?: { crm?: IContainerRuntimeManager }) {
+    this.crm = options?.crm ?? null;
+    this.securityEngine = new SecurityOrchestratorEngine({ crm: this.crm });
+  }
 
   // Availability
 
-  public isDockerAvailable(): boolean {
-    return this.dockerRuntime.isAvailable();
+  public async isDockerAvailable(): Promise<boolean> {
+    if (!this.crm) return false;
+    const engines = await this.crm.listEngines();
+    return engines.some(e => e.name === 'docker' && e.available);
   }
 
-  public isFirecrackerAvailable(): boolean {
-    return this.firecrackerRuntime.isAvailable();
+  public async isFirecrackerAvailable(): Promise<boolean> {
+    if (!this.crm) return false;
+    const engines = await this.crm.listEngines();
+    return engines.some(e => e.name === 'firecracker' && e.available && e.capabilities.snapshot);
   }
 
   // Status
 
-  public getDockerStatus(language: SandboxLanguage = 'javascript'): DockerSandboxStatus {
-    return this.dockerRuntime.getStatus(language);
+  public async getDockerStatus(language: SandboxLanguage = 'javascript'): Promise<{ canRun: boolean; daemonReachable: boolean; detail: string }> {
+    if (!this.crm) {
+      return { canRun: false, daemonReachable: false, detail: 'CRM not available' };
+    }
+    const engines = await this.crm.listEngines();
+    const docker = engines.find(e => e.name === 'docker');
+    if (!docker) {
+      return { canRun: false, daemonReachable: false, detail: 'Docker engine not registered in CRM' };
+    }
+    return {
+      canRun: docker.available,
+      daemonReachable: docker.available,
+      detail: docker.available ? 'Docker engine available via CRM' : 'Docker engine not available via CRM',
+    };
   }
 
   public getDockerImageForLanguage(language: SandboxLanguage = 'javascript'): string {
-    return this.dockerRuntime.getImageForLanguage(language);
+    switch (language) {
+      case 'python':
+        return 'python:3.11-slim';
+      case 'shell':
+        return 'alpine:latest';
+      case 'javascript':
+      default:
+        return 'node:22-bullseye';
+    }
   }
 
-  public getFirecrackerStatus(): FirecrackerSandboxStatus {
-    return this.firecrackerRuntime.getStatus();
+  public async getFirecrackerStatus(): Promise<{ canRun: boolean; detail: string }> {
+    if (!this.crm) {
+      return { canRun: false, detail: 'CRM not available' };
+    }
+    const engines = await this.crm.listEngines();
+    const firecracker = engines.find(e => e.name === 'firecracker');
+    if (!firecracker) {
+      return { canRun: false, detail: 'Firecracker engine not registered in CRM' };
+    }
+    return {
+      canRun: firecracker.available,
+      detail: firecracker.available ? 'Firecracker engine available via CRM' : 'Firecracker engine not available via CRM',
+    };
   }
 
   // Policy — 3-tier decision
 
-  /**
-   * Decides whether the request needs sandbox and at which layer.
-   * Returns null when no sandbox is necessary.
-   */
   public resolveSandboxTier(request: ExecutionRequest): SandboxTierDecision | null {
     // MicroVM required...
     if (this.policy.requiresMicrovmForExecution(request)) {
@@ -93,78 +122,35 @@ export class SandboxExecutionService {
     return null;
   }
 
-  /**
-   * Backward-compatible alias: returns true when any sandbox level is necessary.
-   */
   public shouldSandbox(request: ExecutionRequest): boolean {
     return this.resolveSandboxTier(request) !== null;
   }
 
-  /**
-   * Returns true when the request specifically requires MicroVM (Firecracker).
-   */
   public shouldUseMicrovm(request: ExecutionRequest): boolean {
     const tier = this.resolveSandboxTier(request);
     return tier?.tier === 'microvm';
   }
 
-  // Command builders (Docker path)
+  // Execution via CRM
 
-  public buildSandboxCommand(command: string, workspace: string): string {
-    const language = this.policy.inferExecutionSandboxLanguage(command);
-    return this.dockerRuntime.buildWrappedCommand(command, workspace, language);
-  }
+  public async executeCode(input: {
+    code: string;
+    language: SandboxLanguage;
+    preferredLevel?: 'auto' | 'local-jail' | 'wasm' | 'container' | 'microvm';
+    timeoutMs?: number;
+    env?: Record<string, string>;
+    allowTrustedLocalJail?: boolean;
+  }): Promise<SandboxResult> {
+    if (!this.crm) {
+      throw new Error('SandboxExecutionService: CRM not available for execution');
+    }
 
-  public buildSandboxInvocation(
-    command: string,
-    workspace: string,
-  ): { command: string; args: string[]; displayCommand: string } {
-    const language = this.policy.inferExecutionSandboxLanguage(command);
-    const invocation = this.dockerRuntime.buildWrappedInvocation(command, workspace, language);
-    return {
-      ...invocation,
-      displayCommand: this.dockerRuntime.buildWrappedCommand(command, workspace, language),
-    };
-  }
-
-  // Execution (Firecracker path)
-
-  public async executeCodeInMicrovm(
-    code: string,
-    language: SandboxLanguage,
-    timeoutMs?: number,
-  ) {
-    return this.firecrackerRuntime.execute({
-      language,
-      code,
-      timeoutMs,
-    });
-  }
-
-  public async executeCommandInMicrovm(command: string, timeoutMs?: number) {
-    const script = [
-      "const { spawnSync } = require('child_process');",
-      `const command = ${JSON.stringify(command)};`,
-      "const result = spawnSync('/bin/bash', ['-lc', command], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });",
-      "if (result.stdout) process.stdout.write(result.stdout);",
-      "if (result.stderr) process.stderr.write(result.stderr);",
-      "process.exitCode = typeof result.status === 'number' ? result.status : 1;",
-    ].join('\n');
-    return this.executeCodeInMicrovm(script, 'javascript', timeoutMs);
-  }
-
-  public async executeModuleInWasm(
-    moduleBase64: string,
-    exportName?: string | null,
-    args?: number[],
-    timeoutMs?: number,
-  ) {
-    return this.wasmRuntime.execute({
-      moduleBase64,
-      exportName,
-      args,
-      timeoutMs,
-    });
+    return this.securityEngine.executeSecurely({
+      code: input.code,
+      language: input.language,
+      timeoutMs: input.timeoutMs,
+      env: input.env,
+    }, input.preferredLevel || 'auto');
   }
 
   public async executeEnvelope(
@@ -179,7 +165,7 @@ export class SandboxExecutionService {
       throw new Error(`Envelope ${envelope.id} is not ready for execution: ${envelope.status}.`);
     }
     if (envelope.mode !== 'apply' && envelope.mode !== 'dry-run' && envelope.mode !== 'verify') {
-      throw new Error(`Envelope ${envelope.id} is em modo ${envelope.mode}; use preview/approval before do apply.`);
+      throw new Error(`Envelope ${envelope.id} is in mode ${envelope.mode}; use preview/approval before apply.`);
     }
     if (envelope.networkPolicy !== 'none') {
       throw new Error(`Network policy ${envelope.networkPolicy} does not have an isolated executor at this step yet.`);
@@ -223,22 +209,6 @@ export class SandboxExecutionService {
         completed: true,
       },
     };
-  }
-
-  public async executeCode(input: {
-    code: string;
-    language: SandboxLanguage;
-    preferredLevel?: 'auto' | 'local-jail' | 'wasm' | 'container' | 'microvm';
-    timeoutMs?: number;
-    env?: Record<string, string>;
-    allowTrustedLocalJail?: boolean;
-  }): Promise<SandboxResult> {
-    return this.securityEngine.executeSecurely({
-      code: input.code,
-      language: input.language,
-      timeoutMs: input.timeoutMs,
-      env: input.env,
-    }, input.preferredLevel || 'auto');
   }
 
   private profileToPreferredLevel(

@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { SandboxExecutionService } from '../../execution/application/SandboxExecutionService.js';
 import { SidecarExecutionReceiptService } from '../../execution/application/SidecarExecutionReceiptService.js';
 import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
-import type { SandboxResult, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
+import type { SandboxResult, SandboxSecurityLevel } from '../../container-runtime/domain/models/index.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type { IContainerRuntimeManager } from '../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
@@ -248,7 +248,7 @@ export class RuntimeIsolatedShellSidecarService {
         action: this.describeCommand(input.command, input.auditId),
         status: message.includes('blocked') ? 'blocked' : 'failed',
         auditId: input.auditId,
-        runtime: input.policyLevel === 'microvm' ? 'FirecrackerSandboxRuntime' : 'DockerSandboxRuntime',
+        runtime: input.policyLevel === 'microvm' ? 'firecracker' : 'docker',
         isolationLevel: input.policyLevel,
         durationMs: Date.now() - input.startedAt,
         exitCode: null,

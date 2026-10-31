@@ -6,7 +6,7 @@ import { DailyReturnContinuityService } from '../../../../src/domain/sessions/ap
 
 
 describe('AgentSmartnessService', () => {
-  const profileDir = path.resolve(__dirname, '..', '..', '..', 'config', 'profile-manifests');
+  const profileDir = path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests');
 
   it('runs hermetic smartness missions without simulation', async () => {
     const report = await new AgentSmartnessService({

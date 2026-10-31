@@ -335,11 +335,34 @@ export async function runContainerValidationCommand(input: {
     }
   }
 
-export function canUseDockerForSpeculativeValidation(status: { canRun?: boolean; daemonReachable?: boolean; autoPullEnabled?: boolean } | null): boolean {
+function getEngineStatusFromCRM(crm: IContainerRuntimeManager | null, engineName: string): { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; sandboxRuntime: string; detail: string; image: string } | null {
+    if (!crm) return null;
+    try {
+      const engines = crm.listEnginesSync ? crm.listEnginesSync() : [];
+      const engine = engines.find((e) => e.name === engineName);
+      if (!engine) return null;
+      return {
+        canRun: engine.available,
+        daemonReachable: engine.available,
+        imagePresent: engine.available,
+        sandboxRuntime: 'runc',
+        detail: engine.available ? `${engineName} engine available via CRM.` : `${engineName} engine not available via CRM.`,
+        image: engineName === 'docker' ? 'node:22-bullseye' : 'firecracker-kernel',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function dockerStatusUsable(status: { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; sandboxRuntime: string; detail: string; image: string } | null): boolean {
+    return Boolean(status?.canRun && status?.daemonReachable);
+  }
+
+  export function canUseDockerForSpeculativeValidation(status: { canRun?: boolean; daemonReachable?: boolean; autoPullEnabled?: boolean } | null): boolean {
     return Boolean(status?.canRun && status?.daemonReachable && (status?.canRun || status?.autoPullEnabled));
   }
 
-export function safeDockerStatus(crm: IContainerRuntimeManager | null): { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; detail: string } | null {
+  export function safeDockerStatus(crm: IContainerRuntimeManager | null): { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; detail: string } | null {
     if (!crm) {
       return null;
     }

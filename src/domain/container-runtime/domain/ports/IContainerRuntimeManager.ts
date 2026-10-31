@@ -3,6 +3,7 @@ import type {
   ContainerSpec,
   ExecRequest,
   ExecResult,
+  EngineCapabilities,
 } from '../models/index.js';
 import type { IContainerEngine } from './IContainerEngine.js';
 

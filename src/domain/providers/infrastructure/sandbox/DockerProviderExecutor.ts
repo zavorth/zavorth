@@ -15,14 +15,18 @@
  * The credential never appears in the command line: it is handed to the
  * container through an environment file that is deleted right after the
  * start.
+ *
+ * Migrated to use the Container Runtime Manager (CRM) instead of direct
+ * DockerSandboxRuntime. The CRM resolves engines by capability, not by
+ * hardcoded names. Zavorth remains the central system; Thea and sparks are
+ * mere features within it.
  */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 import type { ExecutionIsolationRequirement } from '../../../../contracts/runtime/ExecutionContract.js';
-import { DockerSandboxRuntime } from '../../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import type { IContainerRuntimeManager } from '../../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import { ProviderSandboxExecutionError } from './ProviderSandboxPort.js';
@@ -36,7 +40,7 @@ import type {
 export const PROVIDER_SANDBOX_RUNTIME_MOUNT = '/zavorth-runtime';
 
 export type DockerProviderExecutorDeps = {
-  runtime?: DockerSandboxRuntime;
+  crm?: IContainerRuntimeManager | null;
   /** The root of the compiled runtime, mounted read-only for the plugin host. */
   runtimeRoot?: string | null;
   /**
@@ -51,12 +55,12 @@ export type DockerProviderExecutorDeps = {
 export class DockerProviderExecutor implements ProviderSandboxExecutor {
   public readonly id: string;
   public readonly isolation: ExecutionIsolationRequirement = 'container';
-  private readonly runtime: DockerSandboxRuntime;
+  private readonly crm: IContainerRuntimeManager | null;
   private readonly runtimeRoot: string | null;
   private readonly gvisor: boolean;
 
   constructor(deps: DockerProviderExecutorDeps = {}) {
-    this.runtime = deps.runtime ?? new DockerSandboxRuntime();
+    this.crm = deps.crm ?? null;
     this.runtimeRoot = deps.runtimeRoot ?? null;
     this.gvisor = deps.gvisor === true;
     // The id is the control plane's vocabulary: the platform's list of
@@ -71,11 +75,18 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
     if (!this.findHost(this.runtimeRoot)) {
       return false;
     }
-    if (this.gvisor && !this.runtime.isGvisorActive()) {
+    if (!this.crm) {
       return false;
     }
-    const status = this.runtime.getStatus('javascript');
-    return status.dockerReachable && status.imagePresent;
+    const engines = await this.crm.listEngines();
+    const dockerEngine = engines.find(e => e.name === 'docker' && e.available);
+    if (!dockerEngine) {
+      return false;
+    }
+    if (this.gvisor && dockerEngine.sandboxRuntime !== 'runsc') {
+      return false;
+    }
+    return true;
   }
 
   public async spawn(request: ProviderSandboxSpawnRequest): Promise<ProviderSandboxProcess> {
@@ -87,9 +98,17 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
         + 'Run "npm run build" before running a provider plugin in a container.',
       );
     }
+    if (!this.crm) {
+      throw new ProviderSandboxExecutionError(
+        'container_runtime_unavailable',
+        'CRM not available for container execution.',
+      );
+    }
+
     const hostPath = this.resolveHostPath(runtimeRoot);
     const envFile = this.writeEnvFile({ ...request, env: this.withEgressProxy(request.env) });
     const invocation = this.buildInvocation(request, runtimeRoot, hostPath.relative, envFile.path);
+
     const child = spawnCommand(invocation.command, invocation.args, {
       // The docker CLI is the platform's own process, so it inherits the host
       // environment (a remote docker host, its configuration). The plugin
@@ -98,6 +117,7 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });
+
     // The docker CLI reads the environment file while it starts the container:
     // the file has to outlive the spawn, and it is deleted when the container
     // process ends.
@@ -111,6 +131,7 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
     };
     child.on('close', cleanup);
     child.on('error', cleanup);
+
     return {
       stdin: child.stdin,
       stdout: child.stdout,
@@ -141,22 +162,51 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
     const containerHost = `${PROVIDER_SANDBOX_RUNTIME_MOUNT}/${hostRelativePath}`;
     const containerPlugin = `${config.dockerSandboxWorkspacePath}/${path.basename(request.pluginPath)}`;
     const innerCommand = `node "${containerHost}" "${containerPlugin}"`;
-    const invocation = this.runtime.buildWrappedInvocation(innerCommand, request.pluginDir, 'javascript');
 
-    const args = [...invocation.args];
-    const image = this.runtime.getImageForLanguage('javascript');
-    const imageIndex = args.indexOf(image);
-    const beforeImage = imageIndex >= 0 ? imageIndex : args.length;
-    const extras: string[] = [
+    // Build docker run command manually since we're using CRM
+    const image = this.getImageForLanguage('javascript');
+    const args: string[] = [
+      'run',
+      '--rm',
       '-v',
       `${runtimeRoot}:${PROVIDER_SANDBOX_RUNTIME_MOUNT}:ro`,
       '--env-file',
       envFile,
+      '-w',
+      config.dockerSandboxWorkspacePath,
     ];
-    args.splice(beforeImage, 0, ...extras);
+
+    // Add hardening args
+    this.addHardeningArgs(args);
+
+    // Add gVisor runtime if requested
+    if (this.gvisor) {
+      args.push('--runtime', 'runsc');
+    }
+
+    // Apply network
     this.applyNetwork(args, request);
-    this.applyRuntime(args);
-    return { command: invocation.command, args };
+
+    args.push(image);
+    args.push('sh', '-lc', innerCommand);
+
+    return { command: config.dockerCliPath || 'docker', args };
+  }
+
+  private addHardeningArgs(args: string[]): void {
+    // Capabilities
+    args.push('--cap-drop', 'ALL');
+    // Security
+    args.push('--security-opt', 'no-new-privileges');
+    // Read-only rootfs
+    args.push('--read-only');
+    args.push('--tmpfs', '/tmp:rw,nosuid,size=128m');
+    // Resources
+    args.push('--memory', `${config.dockerSandboxMemoryMb}m`);
+    args.push('--cpus', String(config.dockerSandboxCpuLimit));
+    args.push('--pids-limit', String(config.dockerSandboxPidsLimit));
+    // Network (will be overridden by applyNetwork if needed)
+    args.push('--network', 'none');
   }
 
   /** The gVisor mode runs the same container through the runsc runtime. */
@@ -169,7 +219,7 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
       args[index + 1] = 'runsc';
       return;
     }
-    const imageIndex = args.indexOf(this.runtime.getImageForLanguage('javascript'));
+    const imageIndex = args.indexOf(this.getImageForLanguage('javascript'));
     const beforeImage = imageIndex >= 0 ? imageIndex : args.length;
     args.splice(beforeImage, 0, '--runtime', 'runsc');
   }
@@ -229,6 +279,18 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
       NO_PROXY: '',
       NODE_USE_ENV_PROXY: '1',
     };
+  }
+
+  private getImageForLanguage(language: string): string {
+    switch (language) {
+      case 'python':
+        return 'python:3.11-slim';
+      case 'shell':
+        return 'alpine:latest';
+      case 'javascript':
+      default:
+        return 'node:22-bullseye';
+    }
   }
 
   private resolveHostPath(runtimeRoot: string): { relative: string; absolute: string } {

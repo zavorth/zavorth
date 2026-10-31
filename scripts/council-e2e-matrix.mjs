@@ -90,7 +90,11 @@ async function askEngine(baseUrl, token, entry) {
   try {
     const response = await fetch(`${baseUrl}/api/experience/ask`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        'content-type': 'application/json',
+        connection: 'close',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify({
         text: entry.text,
         intent: 'ask',
@@ -104,7 +108,18 @@ async function askEngine(baseUrl, token, entry) {
     fs.writeFileSync(path.join(OUT_DIR, `full-${entry.id}.json`), bodyText);
     return { status: response.status, bodyText };
   } catch (error) {
-    return { status: 0, bodyText: String(error?.message || error) };
+    const errorCause = error && typeof error === 'object' && 'cause' in error ? error.cause : undefined;
+    const bodyText = JSON.stringify(
+      {
+        transportFailure: true,
+        error: String(error?.message || error),
+        cause: errorCause instanceof Error ? errorCause.message : String(errorCause ?? ''),
+      },
+      null,
+      2,
+    );
+    fs.writeFileSync(path.join(OUT_DIR, `full-${entry.id}.json`), bodyText);
+    return { status: 0, bodyText };
   } finally {
     clearTimeout(timer);
   }
