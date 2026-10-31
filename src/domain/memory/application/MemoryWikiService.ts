@@ -5,106 +5,41 @@ import type {
   MemoryWikiUpsertRequest,
   MemoryWikiUpsertResult,
 } from '../../../contracts/memory/HybridMemoryContract.js';
-import { HYBRID_MEMORY_CONTRACT_VERSION } from '../../../contracts/memory/HybridMemoryContract.js';
+import type { WikiPageRecord } from '../contracts/GitMarkdownWikiContracts.js';
+import { GitMarkdownWikiService } from './GitMarkdownWikiService.js';
 
-type MemoryWikiServiceRuntime = {
+export interface MemoryWikiServiceRuntime {
   now?: () => Date;
-  pages?: MemoryWikiPageRecord[];
-};
-
-type MemoryWikiPageRecord = MemoryWikiPageRef & {
-  body: string;
-  tags: string[];
-  sourceArtifactIds: string[];
-};
+  storageDir?: string;
+}
 
 export class MemoryWikiService {
-  private readonly now: () => Date;
-  private readonly pages: Map<string, MemoryWikiPageRecord>;
+  private readonly gitWiki: GitMarkdownWikiService;
 
   constructor(runtime: MemoryWikiServiceRuntime = {}) {
-    this.now = runtime.now || (() => new Date());
-    this.pages = new Map((runtime.pages || []).map((page) => [page.pageId, { ...page }]));
+    this.gitWiki = new GitMarkdownWikiService({
+      now: runtime.now,
+      storageDir: runtime.storageDir,
+    });
   }
 
   public upsertPage(request: MemoryWikiUpsertRequest): MemoryWikiUpsertResult {
-    const title = String(request.title || '').trim();
-    const body = String(request.body || '').trim();
-    const processedAt = this.now().toISOString();
-    if (!title || !body) {
-      return {
-        ok: false,
-        contractVersion: HYBRID_MEMORY_CONTRACT_VERSION,
-        page: null,
-        receiptId: this.receiptId('upsert', 'invalid'),
-        processedAt,
-        error: 'title and body are required',
-      };
-    }
-    const pageId = this.slugify(title);
-    const page: MemoryWikiPageRecord = {
-      pageId,
-      title,
-      slug: pageId,
-      status: 'published',
-      updatedAt: processedAt,
-      body,
-      tags: request.tags || [],
-      sourceArtifactIds: request.sourceArtifactIds || [],
-    };
-    this.pages.set(pageId, page);
-    return {
-      ok: true,
-      contractVersion: HYBRID_MEMORY_CONTRACT_VERSION,
-      page: this.toRef(page),
-      receiptId: this.receiptId('upsert', pageId),
-      processedAt,
-      error: null,
-    };
+    return this.gitWiki.upsertPage(request);
   }
 
   public searchPages(request: MemoryWikiSearchRequest): MemoryWikiSearchResult {
-    const query = String(request.query || '').trim().toLowerCase();
-    const limit = Math.max(1, Math.min(Number(request.limit || 10), 25));
-    const pages = Array.from(this.pages.values())
-      .filter((page) =>
-        !query
-        || page.title.toLowerCase().includes(query)
-        || page.body.toLowerCase().includes(query)
-        || page.tags.some((tag) => tag.toLowerCase().includes(query)),
-      )
-      .slice(0, limit)
-      .map((page) => this.toRef(page));
-    return {
-      ok: true,
-      contractVersion: HYBRID_MEMORY_CONTRACT_VERSION,
-      pages,
-      receiptId: this.receiptId('search', this.slugify(query || 'all')),
-      processedAt: this.now().toISOString(),
-    };
+    return this.gitWiki.searchPages(request);
   }
 
-  private toRef(page: MemoryWikiPageRecord): MemoryWikiPageRef {
-    return {
-      pageId: page.pageId,
-      title: page.title,
-      slug: page.slug,
-      status: page.status,
-      updatedAt: page.updatedAt,
-    };
+  public getPage(pageId: string): WikiPageRecord | null {
+    return this.gitWiki.getPage(pageId);
   }
 
-  private receiptId(action: string, value: string): string {
-    return `memory.wiki.${action}.${value}.receipt`;
+  public listPages(): readonly WikiPageRecord[] {
+    return this.gitWiki.listPages();
   }
 
-  private slugify(value: string): string {
-    return String(value || 'wiki')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '')
-      || 'wiki';
+  public deletePage(pageId: string): boolean {
+    return this.gitWiki.deletePage(pageId);
   }
 }

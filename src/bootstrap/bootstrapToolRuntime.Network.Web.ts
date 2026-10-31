@@ -3,6 +3,7 @@ import { ZavorthStealthBrowseTool } from '../domain/ecosystem/tools/ZavorthSteal
 import { ZavorthChannelSendTool } from '../domain/ecosystem/tools/ZavorthChannelSendTool.js';
 import { ZavorthDocumentExtractorTool } from '../domain/ecosystem/tools/ZavorthDocumentExtractorTool.js';
 import { DocumentGenerateTool } from '../domain/ecosystem/tools/DocumentGenerateTool.js';
+import { WikiTool } from '../domain/ecosystem/tools/WikiTool.js';
 import { ZavorthReceiptSearchTool } from '../domain/ecosystem/tools/ZavorthReceiptSearchTool.js';
 import { ZavorthPolicyEnforcerTool } from '../domain/ecosystem/tools/ZavorthPolicyEnforcerTool.js';
 import { ZavorthApiClientTool } from '../domain/ecosystem/tools/ZavorthApiClientTool.js';
@@ -14,6 +15,7 @@ export function registerNetworkWebTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthChannelSendTool());
   toolRegistry.register(new ZavorthDocumentExtractorTool());
   toolRegistry.register(new DocumentGenerateTool());
+  toolRegistry.register(new WikiTool());
   toolRegistry.register(new ZavorthReceiptSearchTool());
   toolRegistry.register(new ZavorthPolicyEnforcerTool());
   toolRegistry.register(new ZavorthApiClientTool());
