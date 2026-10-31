@@ -21,5 +21,10 @@ export function registerContainerEngineSubsystem(
   crm: IContainerRuntimeManager | null,
   engineRegistry: IEngineRegistry | null,
 ): void {
-  subsystemRegistry.register(new ContainerEngineSubsystem(crm, engineRegistry));
+  const subsystem = new ContainerEngineSubsystem(crm, engineRegistry);
+  if (subsystemRegistry.get(subsystem.id)) {
+    return;
+  }
+
+  subsystemRegistry.register(subsystem);
 }
