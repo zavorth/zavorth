@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
+import { prefersReducedMotion } from '@/hooks/use-media-query'
 import { capitalize, normalize } from '@/lib/text'
+import { cn } from '@/lib/utils'
 
 import introCopyJsonl from './intro-copy.jsonl?raw'
 import { Wordmark } from './wordmark'
@@ -160,16 +162,80 @@ function resolveCopy(personality?: string, seed?: number): IntroCopy {
 export function Intro({ personality, seed }: IntroProps) {
   const [mountSeed] = useState(() => Math.floor(Math.random() * 100000))
   const copy = resolveCopy(personality, mountSeed + (seed ?? 0))
+  const reduce = prefersReducedMotion()
 
   return (
     <div
-      className="pointer-events-none flex w-full min-w-0 flex-col items-center justify-center px-0.5 py-6 text-center text-muted-foreground sm:px-6 lg:px-8"
+      className="pointer-events-none relative flex w-full min-w-0 flex-col items-center justify-center px-4 py-8 text-center text-muted-foreground select-none sm:px-6 lg:px-8"
       data-slot="aui_intro"
     >
-      <div className="w-full min-w-0">
-        <Wordmark className="mb-1" text={WORDMARK} />
+      <style>{`
+        @keyframes zavorth-intro-halo {
+          0%, 100% {
+            transform: scale(0.94);
+            opacity: 0.18;
+          }
+          50% {
+            transform: scale(1.06);
+            opacity: 0.42;
+          }
+        }
+        @keyframes zavorth-intro-shimmer {
+          0% {
+            background-position: -200% 0;
+          }
+          100% {
+            background-position: 200% 0;
+          }
+        }
+      `}</style>
 
-        <p className="m-0 text-center leading-normal tracking-tight">{copy.body}</p>
+      {/* Atmospheric Ambient Glow behind Wordmark */}
+      <div
+        className="pointer-events-none absolute -top-12 h-64 w-96 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,232,143,0.12)_0%,transparent_70%)] blur-2xl"
+        style={{ animation: reduce ? 'none' : 'zavorth-intro-halo 4s ease-in-out infinite' }}
+      />
+
+      <div className="relative z-10 w-full max-w-4xl min-w-0">
+        {/* Subtle Cybernetic Pill Accent */}
+        <div className="mb-4 inline-flex items-center space-x-2 rounded-full border border-(--theme-primary)/25 bg-(--theme-primary)/5 px-3 py-1 shadow-sm backdrop-blur-md">
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-(--theme-primary) opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-(--theme-primary)" />
+          </span>
+          <span className="font-mono text-[0.68rem] font-medium tracking-[0.25em] text-(--theme-primary) uppercase">
+            Autonomous Sovereign Core
+          </span>
+        </div>
+
+        {/* Wordmark with refined luminescence and letter fit */}
+        <Wordmark
+          className={cn(
+            'mb-3 drop-shadow-[0_2px_24px_rgba(0,232,143,0.15)] transition duration-300'
+          )}
+          text={WORDMARK}
+        />
+
+        {/* Narrative / Context Subtitle */}
+        <p className="mx-auto max-w-xl text-center text-sm leading-relaxed tracking-tight text-muted-foreground/90">
+          {copy.body}
+        </p>
+
+        {/* Micro Telemetry Rail */}
+        <div className="mt-6 flex items-center justify-center space-x-6 font-mono text-[0.62rem] tracking-wider text-muted-foreground/60 uppercase">
+          <span className="flex items-center space-x-1.5">
+            <span className="size-1 rounded-full bg-(--theme-primary)" />
+            <span>Circuits 1 · 2 · 3 Active</span>
+          </span>
+          <span className="hidden sm:inline">|</span>
+          <span className="hidden sm:flex items-center space-x-1.5">
+            <span>Zero-Downtime Telemetry</span>
+          </span>
+          <span className="hidden sm:inline">|</span>
+          <span className="hidden sm:flex items-center space-x-1.5">
+            <span>Local Mesh Ready</span>
+          </span>
+        </div>
       </div>
     </div>
   )
