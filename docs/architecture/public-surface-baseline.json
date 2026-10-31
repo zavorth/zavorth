@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-28T03:01:15.665Z",
+  "generatedAt": "2026-10-31T00:07:07.328Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -1575,9 +1575,17 @@
       "PlatformTransport",
       "TASK_SOURCES",
       "TaskSource",
+      "clearDynamicPlatformKeys",
+      "getAllPlatformKeys",
+      "isMessageChannel",
       "isPlatformKey",
       "isTaskSource",
-      "normalizePlatformKey"
+      "normalizeMessageChannel",
+      "normalizePlatformKey",
+      "normalizeTaskSource",
+      "registerDynamicPlatformKey",
+      "setDynamicPlatformKeyValidator",
+      "unregisterDynamicPlatformKey"
     ],
     "src/contracts/core/PluginManifestContract.ts": [
       "ZAVORTH_PLUGIN_OS_API_VERSION",
@@ -3109,6 +3117,7 @@
       "IntelligenceFabricInput",
       "IntelligenceFabricSnapshot",
       "IntelligenceLegacyTrustMode",
+      "IntelligenceModelPerformanceEntry",
       "IntelligenceModelRoutingDecision",
       "IntelligenceModelRoutingInput",
       "IntelligenceProposedAction",
@@ -5807,6 +5816,16 @@
       "motionTokenSchema",
       "resolveMotionIntent"
     ],
+    "src/contracts/surface/PrismBridgeContract.ts": [
+      "PRISM_CHANNELS",
+      "PrismBridgeMessage",
+      "PrismChannelType",
+      "PrismEventMessage",
+      "PrismIntentMessage",
+      "PrismResizeMessage",
+      "PrismStateSyncMessage",
+      "PrismThemeMessage"
+    ],
     "src/contracts/surface/SurfaceAffordanceContract.ts": [
       "RegisterSurfaceProfileInput",
       "SURFACE_AFFORDANCE_CONTRACT_VERSION",
@@ -6439,6 +6458,12 @@
       "proceduralRiskSchema",
       "proceduralRuleKindSchema"
     ],
+    "src/contracts/vendor/VendorAssetContract.ts": [
+      "IVendorAssetRepository",
+      "IVendorAssetResolver",
+      "VendorAssetItem",
+      "VendorManifest"
+    ],
     "src/contracts/voice/VoicePreferenceContract.ts": [
       "VOICE_S2S_CONFIGURE_HINT",
       "VOICE_STT_CONFIGURE_HINT",
@@ -6571,6 +6596,73 @@
       "WeixinGateway",
       "YuanbaoGateway",
       "ZaloGateway"
+    ],
+    "src/domain/channels/plugins/zulip/index.ts": [
+      "ZulipChannelGateway",
+      "ZulipGatewayOptions",
+      "ZulipRepairPolicy",
+      "commandSurface",
+      "hooks",
+      "module",
+      "repairPolicy"
+    ],
+    "src/domain/container-runtime/application/index.ts": [
+      "ContainerEngineConfigService",
+      "ContainerEngineSubsystem",
+      "ContainerRuntimeManager",
+      "EngineRegistryService",
+      "HealthMonitorService",
+      "VncCredentialGenerator",
+      "VncCredentialOptions",
+      "VncCredentials"
+    ],
+    "src/domain/container-runtime/domain/models/index.ts": [
+      "ContainerHandle",
+      "ContainerSpec",
+      "ContainerStatus",
+      "EngineCapabilities",
+      "ExecRequest",
+      "ExecResult",
+      "GPUSpec",
+      "HealthCheckSpec",
+      "NetworkType",
+      "PortMapping",
+      "ResourceLimits",
+      "RestartPolicy",
+      "SecuritySpec",
+      "SnapshotHandle",
+      "VolumeSpec"
+    ],
+    "src/domain/container-runtime/domain/ports/index.ts": [
+      "EnginePreferences",
+      "EngineStatus",
+      "HealthCheckResult",
+      "IContainerEngine",
+      "IContainerRuntimeManager",
+      "IEngineRegistry",
+      "IEngineSelector",
+      "IHealthMonitor",
+      "IVncCredentialGenerator",
+      "ManagerHealth",
+      "VncCredentialOptions",
+      "VncCredentials"
+    ],
+    "src/domain/container-runtime/domain/services/index.ts": [
+      "EngineSelector",
+      "FallbackPolicy",
+      "FallbackPolicyOptions"
+    ],
+    "src/domain/container-runtime/infrastructure/engines/index.ts": [
+      "DesktopEngine",
+      "DesktopSessionUnavailableError",
+      "DockerEngine",
+      "FirecrackerEngine",
+      "LocalJailEngine",
+      "PodmanEngine",
+      "RemoteSshEngine",
+      "RemoteSshEngineOptions",
+      "WasmEngine",
+      "registerAllContainerEngines"
     ],
     "src/domain/ecosystem/domain/external-agents/index.ts": [
       "AcpSessionReceiptLike",
@@ -7907,6 +7999,9 @@
       "resolveSurfaceProfileForChannel",
       "snapshotBuiltinProfile",
       "supportsAnimatedEntrance",
+      "supportsCitationDrawer",
+      "supportsCitationPills",
+      "supportsUrlButton",
       "surfaceProfileToLegacySupport"
     ],
     "src/domain/surface/canvas/index.ts": [
@@ -8005,6 +8100,12 @@
       "parsePartialCanvasDocument",
       "requestEditorCodeHeal",
       "requestRuntimeAutoHeal"
+    ],
+    "src/domain/surface/citations/index.ts": [
+      "CitationPresentationMode",
+      "CitationSource",
+      "FormattedCitationResult",
+      "UniversalCitationFormatterService"
     ],
     "src/domain/surface/domain/interaction/index.ts": [
       "INQUIRY_DECISION_STATUS_VALUES",
