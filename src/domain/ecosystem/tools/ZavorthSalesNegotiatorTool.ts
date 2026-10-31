@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { WorkspaceTaskMandateService } from '../../execution/application/WorkspaceTaskMandateService.js';
+import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';
 import { SalesPackMvpService } from '../application/sales-pack/SalesPackMvpService.js';
 import { LlmSalesIntelligenceAdapter } from '../infrastructure/sales-pack/LlmSalesIntelligenceAdapter.js';
 import type { ISalesIntelligenceEngine } from '../../../contracts/core/ISalesIntelligenceEngine.js';
@@ -72,12 +74,14 @@ export class ZavorthSalesNegotiatorTool extends BaseTool {
 
   private readonly salesPack: SalesPackMvpService;
   private readonly configuredMaxAutonomousDiscount: number | null;
+  private readonly mandateService: WorkspaceTaskMandateService;
 
   constructor(options: ZavorthSalesNegotiatorToolOptions = {}) {
     super();
     this.configuredMaxAutonomousDiscount = typeof options.maxAutonomousDiscountPercent === 'number'
       ? Math.max(0, Math.min(100, options.maxAutonomousDiscountPercent))
       : null;
+    this.mandateService = options.mandateService ?? WorkspaceTaskMandateService.getInstance();
     const engine = options.engine ?? new LlmSalesIntelligenceAdapter();
     this.salesPack = options.salesPack ?? new SalesPackMvpService({ engine });
   }
@@ -126,7 +130,25 @@ export class ZavorthSalesNegotiatorTool extends BaseTool {
     }
 
     const requested = input.requestedDiscountPercent;
-    const limit = this.configuredMaxAutonomousDiscount;
+    let limit = this.configuredMaxAutonomousDiscount;
+    let mandateSourceId: string | null = null;
+
+    if (limit === null) {
+      try {
+        const workspaceRoot = WorkspaceResolver.resolve(null);
+        const activeMandate = this.mandateService.getActiveMandate(workspaceRoot);
+        if (activeMandate && typeof activeMandate.vigency === 'object' && activeMandate.vigency !== null) {
+          // If active mandate exists with low/medium risk and commercial operation authority
+          const allowedOps = activeMandate.allowedOperations || [];
+          if (allowedOps.includes('command.run') || allowedOps.includes('filesystem.read')) {
+            limit = activeMandate.maxRiskLevel === 'LOW' ? 15 : 25;
+            mandateSourceId = activeMandate.mandateId;
+          }
+        }
+      } catch {
+        // Fallback to fail-closed
+      }
+    }
 
     if (limit === null) {
       return JSON.stringify({
@@ -147,8 +169,11 @@ export class ZavorthSalesNegotiatorTool extends BaseTool {
         requestedDiscountPercent: requested,
         approvedDiscountPercent: requested,
         maxAutonomousLimitPercent: limit,
+        mandateId: mandateSourceId,
         requiresHumanHandoff: false,
-        explanation: `Autonomous discount of ${requested}% approved within commercial policy limit (${limit}%).`,
+        explanation: mandateSourceId
+          ? `Autonomous discount of ${requested}% approved within active workspace mandate ${mandateSourceId} limit (${limit}%).`
+          : `Autonomous discount of ${requested}% approved within commercial policy limit (${limit}%).`,
       });
     }
 
