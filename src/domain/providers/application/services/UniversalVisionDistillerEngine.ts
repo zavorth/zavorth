@@ -16,6 +16,7 @@ import type {
 } from '../../domain/ports/IVisionDistillerEngine.js';
 import { DefaultVisionModelAdapter } from '../../infrastructure/adapters/media/DefaultVisionModelAdapter.js';
 import { FfmpegVideoFrameExtractor } from '../../infrastructure/adapters/media/FfmpegVideoFrameExtractor.js';
+import { LocalNativeVisionService } from './LocalNativeVisionService.js';
 
 interface CacheEntry {
   readonly result: MediaDistillationResult;
@@ -80,11 +81,15 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
         description = await this.visionAdapter.describeImage(request.data, request.mimeType, prompt);
         source = `vision_adapter:${this.visionAdapter.id}`;
       } catch (adapterError: unknown) {
-        logger.warn('[VisionDistiller] Vision adapter call failed, falling back to structural descriptor', adapterError);
-        description = this.buildFallbackImageDescription(request.mimeType, estimatedKb, fullPayloadHash);
+        logger.warn('[VisionDistiller] Vision adapter call failed, falling back to local native vision', adapterError);
+        const localPerception = await LocalNativeVisionService.getInstance().perceiveImage(request);
+        description = localPerception.structuredNarrative;
+        source = `local_native_vision:${localPerception.engine}`;
       }
     } else {
-      description = this.buildFallbackImageDescription(request.mimeType, estimatedKb, fullPayloadHash);
+      const localPerception = await LocalNativeVisionService.getInstance().perceiveImage(request);
+      description = localPerception.structuredNarrative;
+      source = `local_native_vision:${localPerception.engine}`;
     }
 
     const result: MediaDistillationResult = {

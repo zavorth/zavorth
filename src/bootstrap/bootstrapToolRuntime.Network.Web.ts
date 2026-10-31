@@ -4,6 +4,8 @@ import { ZavorthChannelSendTool } from '../domain/ecosystem/tools/ZavorthChannel
 import { ZavorthDocumentExtractorTool } from '../domain/ecosystem/tools/ZavorthDocumentExtractorTool.js';
 import { DocumentGenerateTool } from '../domain/ecosystem/tools/DocumentGenerateTool.js';
 import { WikiTool } from '../domain/ecosystem/tools/WikiTool.js';
+import { LocalVisionInspectTool } from '../domain/ecosystem/tools/LocalVisionInspectTool.js';
+import { DesktopIslandControlTool } from '../domain/ecosystem/tools/DesktopIslandControlTool.js';
 import { ZavorthReceiptSearchTool } from '../domain/ecosystem/tools/ZavorthReceiptSearchTool.js';
 import { ZavorthPolicyEnforcerTool } from '../domain/ecosystem/tools/ZavorthPolicyEnforcerTool.js';
 import { ZavorthApiClientTool } from '../domain/ecosystem/tools/ZavorthApiClientTool.js';
@@ -16,6 +18,8 @@ export function registerNetworkWebTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthDocumentExtractorTool());
   toolRegistry.register(new DocumentGenerateTool());
   toolRegistry.register(new WikiTool());
+  toolRegistry.register(new LocalVisionInspectTool());
+  toolRegistry.register(new DesktopIslandControlTool());
   toolRegistry.register(new ZavorthReceiptSearchTool());
   toolRegistry.register(new ZavorthPolicyEnforcerTool());
   toolRegistry.register(new ZavorthApiClientTool());
