@@ -16,6 +16,7 @@ export interface ExtractedSourceItem {
   readonly title: string
   readonly domain: string
   readonly brandKey?: string
+  readonly faviconUrl?: string
   readonly snippet?: string
 }
 
@@ -59,6 +60,7 @@ export function extractSourcesFromText(text: string): ExtractedSourceItem[] {
     const title = rawTitle && rawTitle.length > 0 ? rawTitle : domain || 'Source'
     const id = attrs.id?.trim() || String(byUrl.size + 1)
     const brandKey = attrs.brand?.trim() || attrs.brandkey?.trim()
+    const faviconUrl = attrs.favicon?.trim() || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`
     const snippet = attrs.snippet?.trim()
 
     if (!byUrl.has(url)) {
@@ -68,6 +70,7 @@ export function extractSourcesFromText(text: string): ExtractedSourceItem[] {
         title,
         domain,
         brandKey,
+        faviconUrl,
         snippet
       })
     }
@@ -130,6 +133,17 @@ export const SourcesClusterDrawer: FC<SourcesClusterDrawerProps> = ({ text, clas
               >
                 {Icon ? (
                   <Icon aria-hidden className="size-2.5 opacity-85" />
+                ) : s.faviconUrl ? (
+                  <img
+                    alt=""
+                    aria-hidden="true"
+                    className="size-2.5 object-contain opacity-80"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                    src={s.faviconUrl}
+                  />
                 ) : (
                   <Globe aria-hidden className="size-2.5 opacity-70" />
                 )}
@@ -187,9 +201,20 @@ export const SourcesClusterDrawer: FC<SourcesClusterDrawerProps> = ({ text, clas
                   role="button"
                   tabIndex={0}
                 >
-                  <div className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-muted/80 border border-border/40">
+                  <div className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-muted/80 border border-border/40 overflow-hidden">
                     {Icon ? (
                       <Icon aria-hidden className="size-3.5 opacity-90" />
+                    ) : s.faviconUrl ? (
+                      <img
+                        alt=""
+                        aria-hidden="true"
+                        className="size-3.5 object-contain opacity-85"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                        src={s.faviconUrl}
+                      />
                     ) : (
                       <Globe aria-hidden className="size-3.5 opacity-75" />
                     )}
