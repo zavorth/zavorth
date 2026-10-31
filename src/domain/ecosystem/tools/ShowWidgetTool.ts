@@ -242,6 +242,21 @@ export class ShowWidgetTool extends BaseTool {
   public validateScriptSyntax(widgetCode: string): AstSyntaxCheckResult {
     if (!widgetCode) return { valid: true };
 
+    const openScriptCount = (widgetCode.match(/<script\b[^>]*>/gi) || []).length;
+    const closeScriptCount = (widgetCode.match(/<\/script>/gi) || []).length;
+    if (openScriptCount > closeScriptCount) {
+      const lines = widgetCode.split('\n');
+      return {
+        valid: false,
+        error: `SyntaxError: Unclosed <script> tag detected in widget markup (${openScriptCount} open vs ${closeScriptCount} closed)`,
+        details: {
+          line: lines.length,
+          cause: 'Unclosed <script> tag',
+          snippet: lines[lines.length - 1]?.trim() ?? '',
+        },
+      };
+    }
+
     const scriptRegex = /<script[^>]*>([\s\S]*?)<\/script>/gi;
     let match: RegExpExecArray | null;
 
