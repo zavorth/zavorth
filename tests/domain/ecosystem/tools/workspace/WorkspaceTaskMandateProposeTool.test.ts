@@ -85,4 +85,38 @@ describe('WorkspaceTaskMandateProposeTool allowedOperations boundary', () => {
     const [, mandateData] = proposeMandate.mock.calls[0] as [string, { allowedOperations: string[] }];
     expect(mandateData.allowedOperations).toEqual([]);
   });
+
+  it('passes vigency parameters (duration, timestamp, until_revoked) through to the mandate service', async () => {
+    const proposeMandate = jest.fn().mockReturnValue(createMandateFixture({
+      vigency: { kind: 'duration', ms: 3600000 },
+    }));
+    const tool = new WorkspaceTaskMandateProposeTool(createStubService(proposeMandate));
+
+    const raw = await tool.execute(createBaseArgs({
+      durationMs: 3600000,
+    }));
+
+    const parsed = JSON.parse(raw) as { success: boolean; mandate?: { vigency: { kind: string; ms?: number } } };
+    expect(parsed.success).toBe(true);
+    expect(parsed.mandate?.vigency).toEqual({ kind: 'duration', ms: 3600000 });
+    const [, mandateData] = proposeMandate.mock.calls[0] as [string, { vigency?: { kind: string; ms?: number } }];
+    expect(mandateData.vigency).toEqual({ kind: 'duration', ms: 3600000 });
+  });
+
+  it('passes until_revoked vigency through when requested', async () => {
+    const proposeMandate = jest.fn().mockReturnValue(createMandateFixture({
+      vigency: { kind: 'until_revoked' },
+    }));
+    const tool = new WorkspaceTaskMandateProposeTool(createStubService(proposeMandate));
+
+    const raw = await tool.execute(createBaseArgs({
+      untilRevoked: true,
+    }));
+
+    const parsed = JSON.parse(raw) as { success: boolean; mandate?: { vigency: { kind: string } } };
+    expect(parsed.success).toBe(true);
+    expect(parsed.mandate?.vigency).toEqual({ kind: 'until_revoked' });
+    const [, mandateData] = proposeMandate.mock.calls[0] as [string, { vigency?: { kind: string } }];
+    expect(mandateData.vigency).toEqual({ kind: 'until_revoked' });
+  });
 });

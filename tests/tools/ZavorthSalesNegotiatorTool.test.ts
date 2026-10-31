@@ -98,6 +98,23 @@ describe('ZavorthSalesNegotiatorTool', () => {
       expect(parsed.ok).toBe(false);
       expect(parsed.error).toContain('requestedDiscountPercent is required');
     });
+
+    it('requires human approval when no autonomous discount limit is configured', async () => {
+      const tool = new ZavorthSalesNegotiatorTool({ engine: mockEngine });
+      const response = await tool.execute({
+        action: 'negotiate_discount',
+        requestedDiscountPercent: 5,
+        customerId: 'lead-dynamic',
+      });
+      const parsed = JSON.parse(response);
+
+      expect(parsed.ok).toBe(true);
+      expect(parsed.status).toBe('requires_approval');
+      expect(parsed.approvedDiscountPercent).toBe(0);
+      expect(parsed.maxAutonomousLimitPercent).toBeNull();
+      expect(parsed.requiresHumanHandoff).toBe(true);
+      expect(parsed.explanation).toContain('No autonomous discount limit is configured');
+    });
   });
 
   describe('process_message action', () => {

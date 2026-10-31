@@ -32,6 +32,7 @@ export interface MiddlewareResult {
   confidence: number;
   requiresApproval: boolean;
   locale: string;
+  normalizedActorId?: string;
   error?: string;
 }
 
@@ -111,6 +112,11 @@ export class ZavorthChannelMessageMiddleware {
       }
     }
 
+    const rawActor = String(input.userId || input.chatId || '').trim();
+    const normalizedActorId = rawActor
+      ? (rawActor.includes(':') ? rawActor : [input.channelId, rawActor].join(':'))
+      : undefined;
+
     return {
       handled: false,
       response: null,
@@ -118,6 +124,7 @@ export class ZavorthChannelMessageMiddleware {
       confidence: 0,
       requiresApproval: false,
       locale,
+      normalizedActorId,
     };
   }
 

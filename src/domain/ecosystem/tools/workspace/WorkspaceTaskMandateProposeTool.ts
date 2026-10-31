@@ -6,6 +6,7 @@ import { WorkspacePathGuard } from '../../mcp/workspace/WorkspacePathGuard.js';
 import {
   WorkspaceTaskMandateService,
   type WorkspaceTaskMandate,
+  type MandateVigency,
 } from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { logger } from '../../../../logger.js';
 
@@ -61,7 +62,7 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
       },
       allowPackageInstall: {
         type: 'boolean',
-        description: 'Se permite instalar pacotes (npm install).'
+        description: 'Whether installing packages via package managers is allowed.'
       },
       allowNetwork: {
         type: 'boolean',
@@ -70,6 +71,18 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
       taskId: {
         type: 'string',
         description: 'Optional current task ID linked to the mandate.'
+      },
+      durationMs: {
+        type: 'number',
+        description: 'Optional validity duration in milliseconds. Clamped to risk ceilings.'
+      },
+      validUntilEpoch: {
+        type: 'number',
+        description: 'Optional exact epoch millisecond timestamp until which the mandate is active.'
+      },
+      untilRevoked: {
+        type: 'boolean',
+        description: 'Set to true for mandates that remain active until explicitly revoked.'
       }
     },
     required: [
@@ -103,6 +116,15 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
       const allowPackageInstall = !!args.allowPackageInstall;
       const allowNetwork = !!args.allowNetwork;
       const taskId = args.taskId as string | undefined;
+
+      let vigency: MandateVigency | undefined;
+      if (args.untilRevoked === true) {
+        vigency = { kind: 'until_revoked' };
+      } else if (typeof args.validUntilEpoch === 'number' && Number.isFinite(args.validUntilEpoch)) {
+        vigency = { kind: 'timestamp', at: args.validUntilEpoch };
+      } else if (typeof args.durationMs === 'number' && Number.isFinite(args.durationMs) && args.durationMs > 0) {
+        vigency = { kind: 'duration', ms: args.durationMs };
+      }
 
       // Tool args are an external boundary: narrow each operation against the
       // mandate contract before it can enter a security grant.
@@ -142,7 +164,8 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
         allowedBinaries,
         maxRiskLevel,
         allowPackageInstall,
-        allowNetwork
+        allowNetwork,
+        ...(vigency ? { vigency } : {})
       });
 
       // Sanitization: Convert absolute targetDirectories to relative paths for LLM/UI payload response
@@ -164,6 +187,7 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
           maxRiskLevel: proposed.maxRiskLevel,
           allowPackageInstall: proposed.allowPackageInstall,
           allowNetwork: proposed.allowNetwork,
+          vigency: proposed.vigency ?? null,
           createdAt: proposed.createdAt
         }
       });

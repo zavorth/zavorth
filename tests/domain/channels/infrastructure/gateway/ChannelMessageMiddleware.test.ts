@@ -32,6 +32,17 @@ describe('ZavorthChannelMessageMiddleware', () => {
       expect(result.handled).toBe(false);
       expect(result.action).toBe('agent_first');
     });
+
+    it('attaches normalizedActorId when userId or chatId is provided', async () => {
+      const result = await middleware.processIncoming({
+        text: 'status check',
+        channelId: 'cli',
+        userId: 'user_999',
+      });
+
+      expect(result.handled).toBe(false);
+      expect(result.normalizedActorId).toBe('cli:user_999');
+    });
   });
 
   describe('isCommand', () => {

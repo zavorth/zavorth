@@ -1093,7 +1093,8 @@ const hallucinationSignals = classifyHallucinationTurn({
         dataDir: path.join(process.cwd(), 'data', 'runtime', 'user-model'),
       });
       const contextInjection = new UserModelContextInjectionService({ factStore });
-      const userModelBlock = contextInjection.buildInjectionContextSync(options?.userId || 'local-user');
+      const targetUserId = String(options?.userId || '').trim() || 'local-user';
+      const userModelBlock = contextInjection.buildInjectionContextSync(targetUserId);
       if (userModelBlock) {
         next = `${next}\n\n${userModelBlock}`;
       }

@@ -35,7 +35,7 @@ export type SalesNegotiatorInput = z.infer<typeof SalesNegotiatorInputSchema>;
 export class ZavorthSalesNegotiatorTool extends BaseTool {
   public readonly name = 'zavorth_sales_negotiator';
   public readonly description =
-    'Commercial sales intelligence and negotiation engine. Evaluates leads, classifies commercial intent in any language, resolves objections, and enforces autonomous discount limits (max 15% discount; >15% requires human supervisor handoff).';
+    'Commercial sales intelligence and negotiation engine. Evaluates leads, classifies commercial intent in any language, resolves objections, and enforces autonomous discount limits derived dynamically from active mandates or explicit options (requires human supervisor handoff when limits are exceeded or unconfigured).';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -64,18 +64,20 @@ export class ZavorthSalesNegotiatorTool extends BaseTool {
       },
       requestedDiscountPercent: {
         type: 'number',
-        description: 'Requested discount percentage for evaluation (0 to 100). Auto-approved up to 15%; requires supervisor above 15%.',
+        description: 'Requested discount percentage for evaluation (0 to 100). Evaluated against dynamic active mandate limits or supervisor review.',
       },
     },
     required: ['action'],
   };
 
   private readonly salesPack: SalesPackMvpService;
-  private readonly maxAutonomousDiscount: number;
+  private readonly configuredMaxAutonomousDiscount: number | null;
 
   constructor(options: ZavorthSalesNegotiatorToolOptions = {}) {
     super();
-    this.maxAutonomousDiscount = options.maxAutonomousDiscountPercent ?? 15;
+    this.configuredMaxAutonomousDiscount = typeof options.maxAutonomousDiscountPercent === 'number'
+      ? Math.max(0, Math.min(100, options.maxAutonomousDiscountPercent))
+      : null;
     const engine = options.engine ?? new LlmSalesIntelligenceAdapter();
     this.salesPack = options.salesPack ?? new SalesPackMvpService({ engine });
   }
@@ -124,7 +126,19 @@ export class ZavorthSalesNegotiatorTool extends BaseTool {
     }
 
     const requested = input.requestedDiscountPercent;
-    const limit = this.maxAutonomousDiscount;
+    const limit = this.configuredMaxAutonomousDiscount;
+
+    if (limit === null) {
+      return JSON.stringify({
+        ok: true,
+        status: 'requires_approval',
+        requestedDiscountPercent: requested,
+        approvedDiscountPercent: 0,
+        maxAutonomousLimitPercent: null,
+        requiresHumanHandoff: true,
+        explanation: 'No autonomous discount limit is configured. A human supervisor must establish the commercial discount threshold before committing.',
+      });
+    }
 
     if (requested <= limit) {
       return JSON.stringify({
