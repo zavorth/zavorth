@@ -5,6 +5,7 @@ import { ProvidersConfigSubsystem } from './subsystems/ProvidersConfigSubsystem.
 import { ChannelsConfigSubsystem } from './subsystems/ChannelsConfigSubsystem.js';
 import { EcosystemExtensionsSubsystem } from './subsystems/EcosystemExtensionsSubsystem.js';
 import { RuntimeGovernanceSubsystem } from './subsystems/RuntimeGovernanceSubsystem.js';
+import { ChannelTransportSubsystem } from '../../../../channels/application/transport/ChannelTransportSubsystem.js';
 import type { TaskRouteService } from '../../../providers/infrastructure/llm/TaskRouteService.js';
 
 export function createDefaultSubsystemRegistry(options?: {
@@ -17,6 +18,7 @@ export function createDefaultSubsystemRegistry(options?: {
   registry.register(new TrustSubsystem(options?.trustOptions || {}));
   registry.register(new ProvidersConfigSubsystem());
   registry.register(new ChannelsConfigSubsystem());
+  registry.register(new ChannelTransportSubsystem());
   registry.register(new EcosystemExtensionsSubsystem());
   registry.register(new RuntimeGovernanceSubsystem());
   return registry;

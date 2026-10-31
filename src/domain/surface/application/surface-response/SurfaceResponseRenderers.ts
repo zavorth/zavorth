@@ -13,6 +13,7 @@ import {
 import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
 import { UniversalCitationFormatterService } from '../../citations/application/UniversalCitationFormatterService.js';
+import { UniversalChannelTransportService } from '../../../channels/application/transport/UniversalChannelTransportService.js';
 
 export type TelegramInlineKeyboardButton = {
   text: string;
@@ -98,9 +99,10 @@ export function renderTelegramSurfaceResponse(
   target: SurfaceRenderTarget = 'telegram',
 ): SurfaceRenderedResponse<TelegramSurfaceNativePayload> {
   const profile = resolveSurfaceProfileForChannel(target);
+  const transportLimits = UniversalChannelTransportService.getInstance().getChannelLimits(target);
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 2,
-    maxTextLength: 4096,
+    maxTextLength: transportLimits.maxChunkLength,
     ...options,
   });
 
@@ -138,9 +140,10 @@ export function renderDiscordSurfaceResponse(
   target: SurfaceRenderTarget = 'discord',
 ): SurfaceRenderedResponse<DiscordSurfaceNativePayload> {
   const profile = resolveSurfaceProfileForChannel(target);
+  const transportLimits = UniversalChannelTransportService.getInstance().getChannelLimits(target);
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 5,
-    maxTextLength: 2000,
+    maxTextLength: transportLimits.maxChunkLength,
     ...options,
   });
 
@@ -189,9 +192,10 @@ export function renderFallbackMessagingSurfaceResponse(
   options: SurfaceRenderOptions = {},
 ): SurfaceRenderedResponse<null> {
   const profile = resolveSurfaceProfileForChannel(target);
+  const transportLimits = UniversalChannelTransportService.getInstance().getChannelLimits(target);
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 1,
-    maxTextLength: options.maxTextLength ?? 2000,
+    maxTextLength: options.maxTextLength ?? transportLimits.maxChunkLength,
     ...options,
   });
 
@@ -242,8 +246,9 @@ export function renderSurfaceResponseForTarget(
   // Channel-agnostic: the profile (descriptor data) declares the native mode;
   // the renderer never compares a channel name.
   const profile = resolveSurfaceProfileForChannel(target);
-  const declaredLimit = profile.limits?.maxTextLength;
-  const maxTextLength = declaredLimit && declaredLimit > 0 ? declaredLimit : 2000;
+  const transportLimits = UniversalChannelTransportService.getInstance().getChannelLimits(target);
+  const declaredLimit = profile.limits?.maxTextLength ?? transportLimits.maxChunkLength;
+  const maxTextLength = declaredLimit && declaredLimit > 0 ? declaredLimit : transportLimits.maxChunkLength;
   return renderSurfaceResponseForMode(target, profile.nativeMode, response, {
     maxTextLength,
     ...options,
