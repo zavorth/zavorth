@@ -209,7 +209,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       }
     };
 
-    return PrismStateService.getInstance({
+    return new PrismStateService({
       eventBus,
       stateBusDispatcher,
       onPrompt,

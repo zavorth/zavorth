@@ -297,6 +297,46 @@ export class ShowWidgetTool extends BaseTool {
     return { valid: true };
   }
 
+  /**
+   * Deterministically repairs simple structural syntax omissions (e.g. unclosed tags or trailing braces)
+   * without calling any LLM. Returns repaired markup only if it passes full AST validation.
+   */
+  public attemptDeterministicRepair(widgetCode: string, syntaxError: AstSyntaxCheckResult): string | null {
+    if (!widgetCode || syntaxError.valid) return null;
+
+    let candidate = widgetCode.trim();
+
+    // 1. Unclosed script tag
+    const openScriptCount = (candidate.match(/<script\b[^>]*>/gi) || []).length;
+    const closeScriptCount = (candidate.match(/<\/script>/gi) || []).length;
+    if (openScriptCount > closeScriptCount) {
+      const repaired = candidate + '\n</script>'.repeat(openScriptCount - closeScriptCount);
+      if (this.validateScriptSyntax(repaired).valid) {
+        return repaired;
+      }
+    }
+
+    // 2. Missing closing braces or parens at end of script
+    const scriptBlocks = candidate.match(/<script[^>]*>([\s\S]*?)<\/script>/gi);
+    if (scriptBlocks && scriptBlocks.length > 0) {
+      for (const block of scriptBlocks) {
+        const innerCode = block.replace(/<script[^>]*>/i, '').replace(/<\/script>/i, '');
+        const openBraces = (innerCode.match(/\{/g) || []).length;
+        const closeBraces = (innerCode.match(/\}/g) || []).length;
+        if (openBraces > closeBraces) {
+          const addedBraces = '}'.repeat(openBraces - closeBraces);
+          const repairedBlock = block.replace(/<\/script>/i, `\n${addedBraces}\n</script>`);
+          const testCandidate = candidate.replace(block, repairedBlock);
+          if (this.validateScriptSyntax(testCandidate).valid) {
+            return testCandidate;
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
   public async execute(args: Record<string, unknown>): Promise<string> {
     if (args.action !== 'get_state' && (!args.title || typeof args.title !== 'string' || !args.title.trim())) {
       return JSON.stringify({
@@ -456,28 +496,34 @@ export class ShowWidgetTool extends BaseTool {
       if (widgetCode) {
         const syntaxCheck = this.validateScriptSyntax(widgetCode);
         if (!syntaxCheck.valid) {
-          logger.warn('[ShowWidgetTool] AST Syntax Validation Failed', { error: syntaxCheck.error, details: syntaxCheck.details });
-          this.reliabilityService.recordRender({
-            widgetId,
-            template,
-            success: false,
-            isMacroTemplate: false,
-            errorType: 'ast_syntax',
-            errorMessage: syntaxCheck.error,
-          });
-          return JSON.stringify({
-            status: 'error',
-            code: 'AST_SYNTAX_ERROR',
-            error: syntaxCheck.error,
-            message: syntaxCheck.error,
-            hint: 'Fix the syntax error in your JavaScript before rendering.',
-            details: {
-              ...syntaxCheck.details,
-              template,
+          const repairedCode = this.attemptDeterministicRepair(widgetCode, syntaxCheck);
+          if (repairedCode) {
+            logger.info('[ShowWidgetTool] Local deterministic AST repair succeeded', { widgetId });
+            widgetCode = repairedCode;
+          } else {
+            logger.warn('[ShowWidgetTool] AST Syntax Validation Failed', { error: syntaxCheck.error, details: syntaxCheck.details });
+            this.reliabilityService.recordRender({
               widgetId,
-            },
-            recoveryHint: `Fix the syntax error on line ${syntaxCheck.details?.line ?? 'unknown'}: ${syntaxCheck.details?.cause ?? 'syntax error'}. Check that your <script> tags contain valid JavaScript.`,
-          });
+              template,
+              success: false,
+              isMacroTemplate: false,
+              errorType: 'ast_syntax',
+              errorMessage: syntaxCheck.error,
+            });
+            return JSON.stringify({
+              status: 'error',
+              code: 'AST_SYNTAX_ERROR',
+              error: syntaxCheck.error,
+              message: syntaxCheck.error,
+              hint: 'Fix the syntax error in your JavaScript before rendering.',
+              details: {
+                ...syntaxCheck.details,
+                template,
+                widgetId,
+              },
+              recoveryHint: `Fix the syntax error on line ${syntaxCheck.details?.line ?? 'unknown'}: ${syntaxCheck.details?.cause ?? 'syntax error'}. Check that your <script> tags contain valid JavaScript.`,
+            });
+          }
         }
       }
 
