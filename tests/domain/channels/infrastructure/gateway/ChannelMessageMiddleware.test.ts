@@ -43,6 +43,22 @@ describe('ZavorthChannelMessageMiddleware', () => {
       expect(result.handled).toBe(false);
       expect(result.normalizedActorId).toBe('cli:user_999');
     });
+
+    it('attaches securityContext without blocking remote unauthenticated actors', async () => {
+      const result = await middleware.processIncoming({
+        text: 'hello from whatsapp customer',
+        channelId: 'whatsapp',
+        userId: 'customer_unknown',
+      });
+
+      // Free text is NEVER hijacked with static "Access Denied" strings
+      expect(result.handled).toBe(false);
+      expect(result.action).toBe('agent_first');
+      expect(result.normalizedActorId).toBe('whatsapp:customer_unknown');
+      expect(result.securityContext).toBeDefined();
+      expect(result.securityContext?.isOperator).toBe(false);
+      expect(result.securityContext?.role).toBe('guest');
+    });
   });
 
   describe('isCommand', () => {

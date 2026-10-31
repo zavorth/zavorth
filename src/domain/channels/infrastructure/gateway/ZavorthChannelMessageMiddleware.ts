@@ -22,6 +22,12 @@ export interface MiddlewareInput {
   adapter?: GatewayChannelAdapter;
 }
 
+export interface ActorSecurityContext {
+  isPaired: boolean;
+  isOperator: boolean;
+  role: 'operator' | 'participant' | 'guest';
+}
+
 export interface MiddlewareResult {
   handled: boolean;
   response: {
@@ -33,6 +39,7 @@ export interface MiddlewareResult {
   requiresApproval: boolean;
   locale: string;
   normalizedActorId?: string;
+  securityContext?: ActorSecurityContext;
   error?: string;
 }
 
@@ -81,50 +88,40 @@ export class ZavorthChannelMessageMiddleware {
       };
     }
 
-    const isLocalChannel = input.channelId === 'cli' || input.channelId === 'web';
-    if (!isLocalChannel && input.userId) {
-      const pairingService = getChannelPairingService();
-      if (!pairingService.isUserPaired(input.channelId, input.userId)) {
-        const potentialCode = input.text.trim().toUpperCase();
-        const success = pairingService.pairUser(input.channelId, input.userId, potentialCode);
-        if (success) {
-          return {
-            handled: true,
-            response: {
-              text: '✅ Channel paired successfully! Welcome to Zavorth.',
-            },
-            action: 'pairing_success',
-            confidence: 1.0,
-            requiresApproval: false,
-            locale,
-          };
-        }
-        return {
-          handled: true,
-          response: {
-            text: '🔒 Access Denied. To link this channel with Zavorth, please enter the single-use pairing code shown in your server console.',
-          },
-          action: 'pairing_required',
-          confidence: 1.0,
-          requiresApproval: false,
-          locale,
-        };
-      }
-    }
-
     const rawActor = String(input.userId || input.chatId || '').trim();
     const normalizedActorId = rawActor
       ? (rawActor.includes(':') ? rawActor : [input.channelId, rawActor].join(':'))
       : undefined;
 
+    const pairingService = getChannelPairingService();
+    const isPaired = Boolean(input.userId && pairingService.isUserPaired(input.channelId, input.userId));
+    const isLocalChannel = input.channelId === 'cli' || input.channelId === 'web';
+    const isOperator = isLocalChannel || isPaired;
+
+    if (!isOperator && input.userId) {
+      const potentialCode = input.text.trim().toUpperCase();
+      if (potentialCode.length >= 4 && potentialCode.length <= 12) {
+        pairingService.pairUser(input.channelId, input.userId, potentialCode);
+      }
+    }
+
+    const role: ActorSecurityContext['role'] = isOperator
+      ? 'operator'
+      : (isPaired ? 'participant' : 'guest');
+
     return {
       handled: false,
       response: null,
       action: 'agent_first',
-      confidence: 0,
+      confidence: 1.0,
       requiresApproval: false,
       locale,
       normalizedActorId,
+      securityContext: {
+        isPaired,
+        isOperator,
+        role,
+      },
     };
   }
 
