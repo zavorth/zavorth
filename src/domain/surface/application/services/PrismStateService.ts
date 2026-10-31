@@ -35,6 +35,7 @@ export interface PrismStateServiceOptions {
   readonly stateBusDispatcher?: PrismRuntimeStateBusDispatcher | null;
   readonly onPrompt?: (text: string, widgetId: string, sessionId: string) => void | Promise<void>;
   readonly onAction?: (action: string, payload: unknown, widgetId: string, sessionId: string) => void | Promise<unknown>;
+  readonly sentinelValidator?: (action: string, payload: unknown, widgetId: string) => boolean | Promise<boolean>;
   readonly maxMutationsPerWindow?: number;
   readonly rateLimitWindowMs?: number;
 }
@@ -53,6 +54,7 @@ export class PrismStateService implements IPrismStateService {
   private readonly stateBusDispatcher: PrismRuntimeStateBusDispatcher | null;
   private readonly onPrompt?: (text: string, widgetId: string, sessionId: string) => void | Promise<void>;
   private readonly onAction?: (action: string, payload: unknown, widgetId: string, sessionId: string) => void | Promise<unknown>;
+  private readonly sentinelValidator?: (action: string, payload: unknown, widgetId: string) => boolean | Promise<boolean>;
 
   private readonly subscribers = new Map<string, Set<WidgetSubscriber>>();
   private readonly remoteSubscribers = new Map<string, Set<PrismMessageSender>>();
@@ -67,6 +69,7 @@ export class PrismStateService implements IPrismStateService {
     this.stateBusDispatcher = options.stateBusDispatcher ?? null;
     this.onPrompt = options.onPrompt;
     this.onAction = options.onAction;
+    this.sentinelValidator = options.sentinelValidator;
     this.maxMutationsPerWindow = options.maxMutationsPerWindow ?? 30;
     this.rateLimitWindowMs = options.rateLimitWindowMs ?? 10_000;
   }
@@ -551,6 +554,31 @@ export class PrismStateService implements IPrismStateService {
             };
           }
 
+          // Anti-exploit: Sentinel security policy enforcement
+          if (this.sentinelValidator) {
+            const sentinelAllowed = await Promise.resolve(
+              this.sentinelValidator('prompt', message.text.trim(), message.widgetId),
+            );
+            if (!sentinelAllowed) {
+              const errorMsg = 'Widget prompt blocked by Sentinel security policy.';
+              const response: PrismOutboundMessage = {
+                channel: PRISM_STATE_CHANNEL,
+                type: 'prompt_ack',
+                widgetId: message.widgetId,
+                promptId: crypto.randomUUID(),
+                status: 'rejected',
+                error: errorMsg,
+              };
+              if (sender) sender.postMessage(response, '*');
+              return {
+                success: false,
+                code: 'SECURITY_SENTINEL_POLICY_VIOLATION',
+                error: errorMsg,
+                response,
+              };
+            }
+          }
+
           const promptId = crypto.randomUUID();
           if (this.onPrompt) {
             await this.onPrompt(message.text.trim(), message.widgetId, message.sessionId);
@@ -609,6 +637,31 @@ export class PrismStateService implements IPrismStateService {
               error: errorMsg,
               response,
             };
+          }
+
+          // Anti-exploit: Sentinel security policy enforcement
+          if (this.sentinelValidator) {
+            const sentinelAllowed = await Promise.resolve(
+              this.sentinelValidator(message.action.trim(), message.payload, message.widgetId),
+            );
+            if (!sentinelAllowed) {
+              const errorMsg = 'Widget action blocked by Sentinel security policy.';
+              const response: PrismOutboundMessage = {
+                channel: PRISM_STATE_CHANNEL,
+                type: 'action_ack',
+                widgetId: message.widgetId,
+                actionId: crypto.randomUUID(),
+                status: 'rejected',
+                error: errorMsg,
+              };
+              if (sender) sender.postMessage(response, '*');
+              return {
+                success: false,
+                code: 'SECURITY_SENTINEL_POLICY_VIOLATION',
+                error: errorMsg,
+                response,
+              };
+            }
           }
 
           const actionId = crypto.randomUUID();
