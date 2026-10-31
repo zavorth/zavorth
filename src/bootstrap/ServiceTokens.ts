@@ -419,6 +419,14 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.ExternalAgentGateway'),
     description: 'ZavorthExternalAgentGatewayService',
   } as ServiceToken<import('../domain/execution/application/ZavorthExternalAgentGatewayService.js').ZavorthExternalAgentGatewayService>,
+  ContentNegotiationInterceptor: {
+    id: Symbol.for('zavorth.ContentNegotiationInterceptor'),
+    description: 'Canonical LLM pipeline interceptor for content negotiation, streaming document extraction and optimistic rollback',
+  } as ServiceToken<import('../domain/providers/application/interceptors/ContentNegotiationInterceptor.js').ContentNegotiationInterceptor>,
+  UniversalDocumentExtractionAdapter: {
+    id: Symbol.for('zavorth.UniversalDocumentExtractionAdapter'),
+    description: 'Universal document extraction adapter with O(1) streaming chunking and tabular normalization',
+  } as ServiceToken<import('../adapters/documents/UniversalDocumentExtractionAdapter.js').UniversalDocumentExtractionAdapter>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

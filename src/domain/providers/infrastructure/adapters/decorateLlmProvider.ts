@@ -1,12 +1,15 @@
 /**
  * Single decoration path for every provider client the runtime hands out:
- * egress guard first, then the emulated-tool-calling decorator. Both
- * ProviderFactory and EnhancedProviderFactory route through this helper so
- * no creation path can skip either guarantee.
+ * egress guard first, then the emulated-tool-calling decorator, and finally
+ * the content negotiation interceptor for native vs streaming text document
+ * reasoning with optimistic HTTP 400 rollback. Both ProviderFactory and
+ * EnhancedProviderFactory route through this helper so no creation path can
+ * skip these guarantees.
  */
 
 import { wrapLlmProviderWithEgressGuard } from '../../../../domain/security/LlmEgressGuard.js';
 import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
+import { ContentNegotiationInterceptor } from '../../application/interceptors/ContentNegotiationInterceptor.js';
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
 import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
@@ -23,11 +26,14 @@ export function decorateLlmProvider(
   options: LlmProviderDecorationOptions,
 ): ILlmProvider {
   const guarded = wrapLlmProviderWithEgressGuard(provider);
-  return new EmulatedToolCallingProviderDecorator(guarded, {
+  const emulated = new EmulatedToolCallingProviderDecorator(guarded, {
     providerType: options.providerType,
     protocolFamily: options.protocolFamily ?? providerCatalogRegistry.get(options.providerType)?.protocol,
     compressContext: options.compressContext ?? process.env.ZAVORTH_COMPRESS_CONTEXT === '1',
     modelResolver: (modelName?: string) =>
       DynamicModelCatalogService.getModel(modelName || '', options.providerType),
+  });
+  return new ContentNegotiationInterceptor(emulated, {
+    providerType: options.providerType,
   });
 }
