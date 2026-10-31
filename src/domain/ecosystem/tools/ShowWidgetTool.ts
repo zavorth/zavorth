@@ -362,7 +362,17 @@ export class ShowWidgetTool extends BaseTool {
       });
     }
 
-    const parseResult = showWidgetSchema.safeParse(args);
+    const rawArgs = {
+      ...args,
+      widget_code:
+        typeof args.widget_code === 'string'
+          ? args.widget_code
+          : typeof args.code === 'string'
+            ? args.code
+            : args.widget_code,
+    };
+
+    const parseResult = showWidgetSchema.safeParse(rawArgs);
     if (!parseResult.success) {
       return JSON.stringify({
         status: 'error',
