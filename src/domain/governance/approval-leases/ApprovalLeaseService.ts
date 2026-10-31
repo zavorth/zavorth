@@ -15,7 +15,14 @@ export class ApprovalLeaseService {
   private readonly auditSink: ApprovalLeaseAuditSink;
   private readonly policy: ApprovalLeasePolicy;
   private readonly policyConfig: ApprovalLeasePolicyConfig;
-  private readonly store: IGrantVaultStore;
+  private resolvedStore?: IGrantVaultStore;
+
+  private get store(): IGrantVaultStore {
+    if (!this.resolvedStore) {
+      this.resolvedStore = (this.policyConfig as { grantStore?: IGrantVaultStore })?.grantStore ?? GrantVaultSqliteStore.getDefaultStore();
+    }
+    return this.resolvedStore;
+  }
 
   constructor(
     auditSink: ApprovalLeaseAuditSink,
@@ -27,7 +34,9 @@ export class ApprovalLeaseService {
     this.auditSink = auditSink;
     this.policyConfig = policyConfig || {};
     this.policy = new ApprovalLeasePolicy(this.policyConfig);
-    this.store = policyConfig?.grantStore ?? GrantVaultSqliteStore.getDefaultStore();
+    if (policyConfig?.grantStore) {
+      this.resolvedStore = policyConfig.grantStore;
+    }
   }
 
   public grantLease(params: {

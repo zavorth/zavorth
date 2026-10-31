@@ -29,7 +29,7 @@ export class SessionApprovalLeaseCoordinator {
   private readonly store: IGrantVaultStore;
 
   constructor(auditSink: ApprovalLeaseAuditSink = defaultAuditSink, grantStore?: IGrantVaultStore) {
-    this.store = grantStore ?? GrantVaultSqliteStore.getDefaultStore();
+    this.store = grantStore ?? (typeof GrantVaultSqliteStore !== 'undefined' && GrantVaultSqliteStore ? GrantVaultSqliteStore.getDefaultStore() : undefined as unknown as IGrantVaultStore);
     this.leaseService = new ApprovalLeaseService(auditSink, { highRiskAllowed: true, grantStore: this.store });
   }
 
