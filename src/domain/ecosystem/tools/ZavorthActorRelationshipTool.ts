@@ -15,6 +15,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { UserModelFactStore } from '../../memory/user-model/UserModelFactStore.js';
 import { getChannelPairingService } from '../../channels/infrastructure/security/ZavorthChannelPairingService.js';
+import { ProactiveActorAlignmentService } from '../../execution/application/ProactiveActorAlignmentService.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 const ActorRelationshipInputSchema = z.object({
@@ -25,6 +26,9 @@ const ActorRelationshipInputSchema = z.object({
     'create_operator_invite',
     'revoke_operator_access',
     'resolve_recent_actor',
+    'list_pending_clarifications',
+    'confirm_actor_clarification',
+    'dismiss_actor_clarification',
   ]).describe('Action to perform on actor identity or relationship'),
   actorId: z.string().optional()
     .describe('Normalized actor identifier (e.g. whatsapp:+5511999999999, telegram:123456789)'),
@@ -46,12 +50,15 @@ const ActorRelationshipInputSchema = z.object({
     .describe('Vague search query or context description to match in recent history (e.g. "deploy", "car", "freelance")'),
   durationMs: z.number().positive().optional().default(300000)
     .describe('Validity duration for pairing invitation in milliseconds (default 5 minutes)'),
+  clarificationId: z.string().optional()
+    .describe('Identifier of pending actor clarification candidate to confirm or dismiss'),
 });
 
 export type ActorRelationshipInput = z.infer<typeof ActorRelationshipInputSchema>;
 
 export interface ZavorthActorRelationshipToolOptions {
   factStore?: UserModelFactStore;
+  alignmentService?: ProactiveActorAlignmentService;
 }
 
 export class ZavorthActorRelationshipTool extends BaseTool {
@@ -81,6 +88,9 @@ export class ZavorthActorRelationshipTool extends BaseTool {
           'create_operator_invite',
           'revoke_operator_access',
           'resolve_recent_actor',
+          'list_pending_clarifications',
+          'confirm_actor_clarification',
+          'dismiss_actor_clarification',
         ],
       },
       actorId: {
@@ -108,15 +118,21 @@ export class ZavorthActorRelationshipTool extends BaseTool {
         type: 'number',
         description: 'Validity duration for operator pairing invitation code in milliseconds.',
       },
+      clarificationId: {
+        type: 'string',
+        description: 'Identifier of pending actor clarification candidate to confirm or dismiss.',
+      },
     },
     required: ['action'],
   };
 
   private readonly factStore: UserModelFactStore;
+  private readonly alignmentService: ProactiveActorAlignmentService;
 
   constructor(options: ZavorthActorRelationshipToolOptions = {}) {
     super();
     this.factStore = options.factStore ?? new UserModelFactStore();
+    this.alignmentService = options.alignmentService ?? new ProactiveActorAlignmentService({ factStore: this.factStore });
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -150,6 +166,15 @@ export class ZavorthActorRelationshipTool extends BaseTool {
 
         case 'resolve_recent_actor':
           return await this.handleResolveRecentActor(input);
+
+        case 'list_pending_clarifications':
+          return this.handleListPendingClarifications();
+
+        case 'confirm_actor_clarification':
+          return await this.handleConfirmClarification(input);
+
+        case 'dismiss_actor_clarification':
+          return this.handleDismissClarification(input);
 
         default:
           return JSON.stringify({ ok: false, error: `Unsupported action: ${input.action}` });
@@ -301,6 +326,46 @@ export class ZavorthActorRelationshipTool extends BaseTool {
       matchType: 'none_found',
       message: `No active actor matches found for query '${input.vagueSearchTerm}'.`,
       actors: [],
+    });
+  }
+
+  private handleListPendingClarifications(): string {
+    const list = this.alignmentService.listPendingClarifications();
+    return JSON.stringify({
+      ok: true,
+      totalPending: list.length,
+      clarifications: list,
+    });
+  }
+
+  private async handleConfirmClarification(input: ActorRelationshipInput): Promise<string> {
+    if (!input.clarificationId) {
+      return JSON.stringify({ ok: false, error: 'clarificationId is required for confirm_actor_clarification.' });
+    }
+
+    const confirmed = await this.alignmentService.confirmClarification(input.clarificationId, input.fact);
+    if (!confirmed) {
+      return JSON.stringify({ ok: false, error: `Clarification not found or already processed: ${input.clarificationId}` });
+    }
+
+    return JSON.stringify({
+      ok: true,
+      message: 'Actor clarification confirmed and committed to fact store.',
+      clarification: confirmed,
+    });
+  }
+
+  private handleDismissClarification(input: ActorRelationshipInput): string {
+    if (!input.clarificationId) {
+      return JSON.stringify({ ok: false, error: 'clarificationId is required for dismiss_actor_clarification.' });
+    }
+
+    const success = this.alignmentService.dismissClarification(input.clarificationId);
+    return JSON.stringify({
+      ok: success,
+      message: success
+        ? `Clarification ${input.clarificationId} dismissed.`
+        : `Clarification not found: ${input.clarificationId}`,
     });
   }
 }

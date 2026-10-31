@@ -4,24 +4,27 @@ import * as path from 'node:path';
 import { describe, expect, it, beforeEach, afterEach } from '@jest/globals';
 import { ZavorthActorRelationshipTool } from '../../src/domain/ecosystem/tools/ZavorthActorRelationshipTool.js';
 import { UserModelFactStore } from '../../src/domain/memory/user-model/UserModelFactStore.js';
+import { ProactiveActorAlignmentService } from '../../src/domain/execution/application/ProactiveActorAlignmentService.js';
 import { getChannelPairingService } from '../../src/domain/channels/infrastructure/security/ZavorthChannelPairingService.js';
 
-describe('ZavorthActorRelationshipTool', () => {
+describe('ZavorthActorRelationshipTool & ProactiveActorAlignment', () => {
   let tempDir: string;
   let factStore: UserModelFactStore;
+  let alignmentService: ProactiveActorAlignmentService;
   let tool: ZavorthActorRelationshipTool;
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-actor-tool-'));
     factStore = new UserModelFactStore({ dataDir: tempDir });
-    tool = new ZavorthActorRelationshipTool({ factStore });
+    alignmentService = new ProactiveActorAlignmentService({ factStore });
+    tool = new ZavorthActorRelationshipTool({ factStore, alignmentService });
   });
 
   afterEach(() => {
     try {
       fs.rmSync(tempDir, { recursive: true, force: true });
     } catch {
-      // cleanup safe
+      // safe cleanup
     }
   });
 
@@ -85,5 +88,44 @@ describe('ZavorthActorRelationshipTool', () => {
     expect(revokeResult.ok).toBe(true);
     expect(revokeResult.revoked).toBe(true);
     expect(pairing.isUserPaired('telegram', 'colleague_123')).toBe(false);
+  });
+
+  it('supports non-invasive proactive alignment: lists candidates, confirms and commits facts to store', async () => {
+    // 1. Ingress detects an unknown actor calling the user "filho" (kinship signal)
+    const candidate = alignmentService.registerClarificationCandidate({
+      actorId: 'whatsapp:+5511888888888',
+      detectedIntent: 'kinship_greeting',
+      suggestedRelationship: 'Mother of user (called user "filho")',
+      evidenceSnippet: 'Oi meu filho, tudo bem com você?',
+      confidence: 0.95,
+    });
+
+    expect(candidate.status).toBe('pending');
+
+    // 2. The operator checks pending clarifications via chat-first tool
+    const listResultRaw = await tool.execute({
+      action: 'list_pending_clarifications',
+    });
+    const listResult = JSON.parse(listResultRaw);
+
+    expect(listResult.ok).toBe(true);
+    expect(listResult.totalPending).toBe(1);
+    expect(listResult.clarifications[0].clarificationId).toBe(candidate.clarificationId);
+
+    // 3. The operator confirms and provides custom behavioral guidance
+    const confirmResultRaw = await tool.execute({
+      action: 'confirm_actor_clarification',
+      clarificationId: candidate.clarificationId,
+      fact: 'Mother of the user. Always reply warmly and notify the operator immediately.',
+    });
+    const confirmResult = JSON.parse(confirmResultRaw);
+
+    expect(confirmResult.ok).toBe(true);
+    expect(confirmResult.clarification.status).toBe('confirmed');
+
+    // 4. Verify the confirmed relationship is now an active permanent fact in UserModelFactStore
+    const storedFacts = await factStore.listFactsByUserId('whatsapp:+5511888888888');
+    expect(storedFacts.length).toBe(1);
+    expect(storedFacts[0].content).toContain('Always reply warmly and notify the operator immediately.');
   });
 });
