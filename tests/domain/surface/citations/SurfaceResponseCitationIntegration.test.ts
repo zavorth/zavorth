@@ -17,27 +17,22 @@ describe('SurfaceResponse citation integration', () => {
     actions: [],
   };
 
-  it('renders Telegram responses with markdown links and inline keyboard URL buttons', () => {
+  it('renders Telegram responses with clean markdown links without polluting inline keyboard with source buttons', () => {
     const rendered = renderTelegramSurfaceResponse(sampleResponse);
     expect(rendered.format).toBe('telegram-text');
     expect(rendered.text).toContain('[[1] Google Contacts](https://google.com/contacts)');
     expect(rendered.text).toContain('[[2] GitHub](https://github.com)');
-    expect(rendered.native?.replyMarkup?.inline_keyboard).toBeDefined();
-
-    const flatButtons = rendered.native!.replyMarkup!.inline_keyboard.flat();
-    expect(flatButtons.some((b) => b.url === 'https://google.com/contacts')).toBe(true);
-    expect(flatButtons.some((b) => b.url === 'https://github.com')).toBe(true);
+    // Sources must NOT become buttons in inline_keyboard
+    expect(rendered.native?.replyMarkup?.inline_keyboard).toBeUndefined();
   });
 
-  it('renders Discord responses with markdown links and link button components', () => {
+  it('renders Discord responses with clean markdown links without polluting component rows with source buttons', () => {
     const rendered = renderDiscordSurfaceResponse(sampleResponse);
     expect(rendered.format).toBe('discord-markdown');
     expect(rendered.text).toContain('[[1] Google Contacts](https://google.com/contacts)');
     expect(rendered.text).toContain('[[2] GitHub](https://github.com)');
-
-    const flatButtons = rendered.native.components.flatMap((c) => c.components);
-    expect(flatButtons.some((b) => b.url === 'https://google.com/contacts' && b.type === 2 && b.style === 5)).toBe(true);
-    expect(flatButtons.some((b) => b.url === 'https://github.com' && b.type === 2 && b.style === 5)).toBe(true);
+    // Sources must NOT become button components
+    expect(rendered.native.components).toHaveLength(0);
   });
 
   it('renders CLI responses with numbered brackets and sources appendix', () => {

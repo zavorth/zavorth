@@ -35,15 +35,14 @@ describe('UniversalCitationFormatterService', () => {
     expect(result.sources).toHaveLength(1);
   });
 
-  it('formats markdown links and url buttons for Telegram', () => {
+  it('formats clean markdown links without button clutter for Telegram and chat surfaces', () => {
     const telegramProfile = resolveSurfaceProfileForChannel('telegram');
     const input = 'Step 5: Export to .VCF ::citation{url="https://support.google.com/contacts" title="Contacts Help"}';
 
     const result = service.formatForSurface(telegramProfile, input);
     expect(result.presentationMode).toBe('markdown_links');
     expect(result.text).toContain('[[1] Contacts Help](https://support.google.com/contacts)');
-    expect(result.sourceButtons).toBeDefined();
-    expect(result.sourceButtons?.[0].url).toBe('https://support.google.com/contacts');
+    expect(result.sourceButtons).toBeUndefined();
   });
 
   it('formats clean footnotes for CLI and WhatsApp text surfaces', () => {

@@ -120,16 +120,6 @@ export function renderTelegramSurfaceResponse(
     }))
     .filter((row) => row.length > 0);
 
-  if (citationResult.sourceButtons && citationResult.sourceButtons.length > 0) {
-    const citationButtons: TelegramInlineKeyboardButton[] = citationResult.sourceButtons.map((btn) => ({
-      text: truncateSurfaceText(btn.label, 64),
-      url: btn.url,
-    }));
-    for (let i = 0; i < citationButtons.length; i += 2) {
-      inlineKeyboard.push(citationButtons.slice(i, i + 2));
-    }
-  }
-
   return {
     target,
     format: 'telegram-text',
@@ -180,21 +170,6 @@ export function renderDiscordSurfaceResponse(
       }),
     }))
     .filter((row) => row.components.length > 0);
-
-  if (citationResult.sourceButtons && citationResult.sourceButtons.length > 0) {
-    const citationBtns: DiscordButtonComponent[] = citationResult.sourceButtons.map((btn) => ({
-      type: 2,
-      style: 5,
-      label: truncateSurfaceText(btn.label, 80),
-      url: btn.url,
-    }));
-    for (let i = 0; i < citationBtns.length; i += 5) {
-      components.push({
-        type: 1,
-        components: citationBtns.slice(i, i + 5),
-      });
-    }
-  }
 
   return {
     target,

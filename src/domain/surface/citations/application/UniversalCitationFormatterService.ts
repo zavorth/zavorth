@@ -199,18 +199,10 @@ export class UniversalCitationFormatterService {
         return attrs.url ? `[Link](${attrs.url})` : '';
       });
 
-      const buttons = supportsUrlButton(profile)
-        ? sources.map((s) => ({
-            label: `[${s.id}] ${s.title}`,
-            url: s.url,
-          }))
-        : undefined;
-
       return {
         text: markdownText,
         sources,
         presentationMode: 'markdown_links',
-        sourceButtons: buttons,
       };
     }
 
