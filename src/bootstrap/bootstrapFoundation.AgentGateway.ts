@@ -13,6 +13,8 @@ import { LearnedKnowledgePlaneService } from '../domain/memory/learned-knowledge
 import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import { ArchitecturalGuardianService } from '../domain/execution/application/ArchitecturalGuardianService.js';
 import { loadGuardianSettings } from '../shared/config/guardianGate.js';
+import { DecisionCausalityService } from '../domain/memory/application/DecisionCausalityService.js';
+import { loadCausalitySettings } from '../shared/config/causalityGate.js';
 
 /**
  * The Zavorth agent gateway: provider/model labels resolved from config,
@@ -42,6 +44,12 @@ export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): Z
     workspaceRoot: config.projectRoot,
   });
 
+  const causalitySettings = loadCausalitySettings(config.projectRoot);
+  const causality = new DecisionCausalityService({
+    settings: causalitySettings,
+    workspaceRoot: config.projectRoot,
+  });
+
   const agentGateway = new ZavorthAgentGateway({
     defaultProviderLabel: config.llmProvider || 'Zavorth',
     defaultModelLabel:
@@ -51,6 +59,7 @@ export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): Z
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
     toolRuntime,
     guardian,
+    causality,
     runStore: createDefaultAgentRunStore(),
     workflowQueueStore: createDefaultAgentWorkflowQueueStore(),
     learnedKnowledgePlaneService: new LearnedKnowledgePlaneService({ projectRoot: config.projectRoot }),
