@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 
 export type SourceType =
   | 'git-repo'
@@ -38,15 +39,23 @@ const SOURCE_PATTERNS: Array<{ pattern: RegExp; type: SourceType }> = [
 export function detectSource(input: string): DetectedSource {
   const trimmed = input.trim();
 
-  if (trimmed.startsWith('/') || trimmed.match(/^[A-Z]:\\/i) || trimmed.startsWith('~')) {
+  const isExplicitPath =
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('\\') ||
+    trimmed.startsWith('.') ||
+    trimmed.startsWith('~') ||
+    /^[A-Z]:[\\/]/i.test(trimmed);
+
+  if (isExplicitPath || fs.existsSync(trimmed)) {
     try {
-      const stat = fs.statSync(trimmed);
+      const resolved = path.resolve(trimmed);
+      const stat = fs.statSync(resolved);
       if (stat.isFile()) {
-        return { type: 'local-file', original: trimmed, resolved: trimmed, metadata: {} };
+        return { type: 'local-file', original: trimmed, resolved, metadata: {} };
       }
-      return { type: 'local-path', original: trimmed, resolved: trimmed, metadata: {} };
+      return { type: 'local-path', original: trimmed, resolved, metadata: {} };
     } catch {
-      return { type: 'local-path', original: trimmed, resolved: trimmed, metadata: {} };
+      return { type: 'local-path', original: trimmed, resolved: path.resolve(trimmed), metadata: {} };
     }
   }
 

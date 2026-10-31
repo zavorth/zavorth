@@ -70,16 +70,29 @@ export function setActiveSessionId(id: string): void {
 export function splitSlashCommandTokens(rawCommandBody: string): string[] {
   const tokens: string[] = [];
   let currentToken = '';
-  for (const character of rawCommandBody) {
-    const isWhitespace =
-      character === ' ' || character === '\t' || character === '\n' || character === '\r';
-    if (isWhitespace) {
-      if (currentToken.length > 0) {
-        tokens.push(currentToken);
-        currentToken = '';
+  let inQuote: '"' | "'" | null = null;
+
+  for (let i = 0; i < rawCommandBody.length; i++) {
+    const character = rawCommandBody[i];
+    if (inQuote) {
+      if (character === inQuote) {
+        inQuote = null;
+      } else {
+        currentToken += character;
       }
+    } else if (character === '"' || character === "'") {
+      inQuote = character;
     } else {
-      currentToken += character;
+      const isWhitespace =
+        character === ' ' || character === '\t' || character === '\n' || character === '\r';
+      if (isWhitespace) {
+        if (currentToken.length > 0) {
+          tokens.push(currentToken);
+          currentToken = '';
+        }
+      } else {
+        currentToken += character;
+      }
     }
   }
   if (currentToken.length > 0) {
@@ -1040,7 +1053,7 @@ export class UnifiedSlashCommandHandler {
     const isInstallAction = isDirectAdd || subAction === 'install' || subAction === 'add';
 
     if (isInstallAction) {
-      const targetIdentifier = isDirectAdd ? args[0] : args[1];
+      const targetIdentifier = (isDirectAdd ? args.join(' ') : args.slice(1).join(' ')).trim();
       if (!targetIdentifier) {
         const usageMsg = [
           'Usage: /plugin install <name | git-url | local-path | zip-url>',

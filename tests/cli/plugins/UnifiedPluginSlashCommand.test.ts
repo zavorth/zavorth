@@ -172,4 +172,65 @@ describe('UnifiedSlashCommandHandler - /plugin and /add (Phases 8 & 9)', () => {
     expect(lines.join('\n')).toContain('plugin-alpha');
     expect(lines.join('\n')).toContain('plugin-beta');
   });
+
+  it('installs a plugin from paths containing spaces or forward slashes', async () => {
+    // 1. Create directory with spaces and forward slashes
+    const folderWithSpaces = path.join(tempDir, 'DEV WORKSPACE', 'custom llm 22220');
+    fs.mkdirSync(folderWithSpaces, { recursive: true });
+    fs.writeFileSync(
+      path.join(folderWithSpaces, 'plugin.json'),
+      JSON.stringify({
+        name: 'custom-llm-22220',
+        version: '1.0.0',
+        description: 'Testing path with spaces and slashes',
+        main: 'index.js',
+        capabilities: ['tools'],
+        permissions: [],
+      }),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(folderWithSpaces, 'index.js'), 'module.exports = {};', 'utf8');
+
+    // 2. Use forward slash format with quotes: "/plugin install \"...\""
+    const forwardSlashPath = folderWithSpaces.replace(/\\/g, '/');
+    const result = await UnifiedSlashCommandHandler.handle(
+      `/plugin install "${forwardSlashPath}"`,
+      dummyRuntime,
+      dummyFlags,
+      writer,
+    );
+
+    expect(result?.handled).toBe(true);
+    expect(result?.ok).toBe(true);
+    expect(lines.join('\n')).toContain('Plugin "custom llm 22220" installed successfully');
+
+    // 3. Also verify unquoted path with spaces using /add
+    const unquotedFolder = path.join(tempDir, 'My Downloads', 'Unquoted Plugin');
+    fs.mkdirSync(unquotedFolder, { recursive: true });
+    fs.writeFileSync(
+      path.join(unquotedFolder, 'plugin.json'),
+      JSON.stringify({
+        name: 'unquoted-plugin',
+        version: '1.0.0',
+        description: 'Testing unquoted space path',
+        main: 'index.js',
+        capabilities: ['tools'],
+        permissions: [],
+      }),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(unquotedFolder, 'index.js'), 'module.exports = {};', 'utf8');
+
+    writer.clear();
+    const addResult = await UnifiedSlashCommandHandler.handle(
+      `/add ${unquotedFolder}`,
+      dummyRuntime,
+      dummyFlags,
+      writer,
+    );
+
+    expect(addResult?.handled).toBe(true);
+    expect(addResult?.ok).toBe(true);
+    expect(lines.join('\n')).toContain('Plugin "Unquoted Plugin" installed successfully');
+  });
 });
