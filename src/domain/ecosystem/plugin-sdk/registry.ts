@@ -19,6 +19,12 @@ import {
   PermissivePluginGovernanceAdapter,
   type PluginGovernancePort,
 } from './PluginGovernanceContract.js';
+import type { ILlmProvider } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import {
+  ProviderPluginSeam,
+  type ProviderPlugin,
+  type ProviderPluginMetadata,
+} from '../../providers/infrastructure/plugin/ProviderPluginSeam.js';
 
 export interface InstalledPluginRecord {
   id: string;
@@ -206,6 +212,48 @@ export class PluginSdkRegistry {
           tier: 'plugin',
           handler: input.handler,
         });
+      },
+      registerProvider: (
+        provider: ProviderPlugin | ILlmProvider,
+        metaOverride?: Partial<ProviderPluginMetadata>,
+      ) => {
+        let pluginDescriptor: ProviderPlugin;
+        if ('metadata' in provider && typeof (provider as ProviderPlugin).createProvider === 'function') {
+          pluginDescriptor = provider as ProviderPlugin;
+        } else {
+          const llm = provider as ILlmProvider;
+          const providerId = (metaOverride?.id || llm.name || pluginId).toLowerCase();
+          pluginDescriptor = {
+            metadata: {
+              id: providerId,
+              label: metaOverride?.label || llm.name || pluginId,
+              protocol: metaOverride?.protocol || 'openai_compatible',
+              baseUrl: metaOverride?.baseUrl ?? null,
+              credentialEnv: metaOverride?.credentialEnv ?? null,
+              defaultModel: metaOverride?.defaultModel || 'default',
+              ...metaOverride,
+            },
+            createProvider: () => llm,
+            isAvailable: () => true,
+          };
+        }
+        ProviderPluginSeam.register(pluginDescriptor);
+        scopedLogger.info(`Registered dynamic LLM provider: "${pluginDescriptor.metadata.id}"`);
+        const removeProvider = () => {
+          ProviderPluginSeam.unregister(pluginDescriptor.metadata.id);
+        };
+        disposers.push(removeProvider);
+        this.dispatchEvent('plugin:provider_registered', {
+          pluginId,
+          providerId: pluginDescriptor.metadata.id,
+        });
+        return () => {
+          const idx = disposers.indexOf(removeProvider);
+          if (idx >= 0) {
+            disposers.splice(idx, 1);
+          }
+          removeProvider();
+        };
       },
     };
 

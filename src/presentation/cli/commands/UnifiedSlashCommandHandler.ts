@@ -3,6 +3,8 @@
  * Fast-path execution for /models, /variants, /thinking, /sessions, /resume, /fork, /todo, /config, /skills, /doctor, and /clear.
  */
 
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { ModelPickerModal } from '../presentation/ModelPickerModal.js';
 import { VariantPickerModal } from '../presentation/VariantPickerModal.js';
 import { SessionPickerModal } from '../presentation/SessionPickerModal.js';
@@ -28,6 +30,10 @@ import { getDefaultInterruptSteeringController } from '../../../domain/channels/
 import { bindSatelliteSteering } from '../../../domain/channels/infrastructure/channel-core/SatelliteInterruptBridge.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../../domain/execution/infrastructure/commands/index.js';
 import type { ZavorthCliRuntime, ZavorthCliFlags, CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
+import { PluginInstallService, type PluginSpec } from '../../../domain/ecosystem/plugins/PluginInstallService.js';
+import { detectSource } from '../../../domain/ecosystem/skills/marketplace/SkillSourceDetector.js';
+import { EnvFileService } from '../../../domain/workspace/application/EnvFileService.js';
+import { config } from '../../../shared/config/index.js';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();
 const globalInterruptSteeringController = getDefaultInterruptSteeringController();
@@ -108,6 +114,7 @@ export class UnifiedSlashCommandHandler {
       'lsp',
       'config',
       'skills', 'tools',
+      'plugins', 'plugin', 'add',
       'undo', 'checkpoint',
       'timeline', 'diagram', 'mermaid',
       'companion', 'pair', 'watchdog',
@@ -138,11 +145,6 @@ export class UnifiedSlashCommandHandler {
     const currentSessionId = flags.sessionId || globalActiveSessionId;
 
     initializeBuiltinCommands();
-    if (globalCommandRegistry.hasAlias(command)) {
-      return await UnifiedSlashCommandHandler.dispatchRegistryCommand(
-        command, args, currentSessionId, writer,
-      );
-    }
 
     switch (command) {
       case 'models':
@@ -922,6 +924,12 @@ export class UnifiedSlashCommandHandler {
         return { ok: true, handled: true, output: [output], error: null };
       }
 
+      case 'plugins':
+      case 'plugin':
+      case 'add': {
+        return await UnifiedSlashCommandHandler.handlePluginCommand(args, runtime, flags, writer, command);
+      }
+
       case 'doctor': {
         const lines: string[] = [];
         lines.push(TerminalTheme.colors.primary('=== Zavorth System Health & Readiness ==='));
@@ -960,6 +968,11 @@ export class UnifiedSlashCommandHandler {
       }
 
       default:
+        if (globalCommandRegistry.hasAlias(command)) {
+          return await UnifiedSlashCommandHandler.dispatchRegistryCommand(
+            command, args, currentSessionId, writer,
+          );
+        }
         return null;
     }
   }
@@ -1014,4 +1027,123 @@ export class UnifiedSlashCommandHandler {
       return { ok: false, handled: true, output: [err], error: err };
     }
   }
+
+  public static async handlePluginCommand(
+    args: string[],
+    runtime: ZavorthCliRuntime,
+    flags: ZavorthCliFlags,
+    writer: CliWriter,
+    invokedAs: string,
+  ): Promise<CliExecutionResult> {
+    const subAction = (args[0] || '').toLowerCase();
+    const isDirectAdd = invokedAs === 'add';
+    const isInstallAction = isDirectAdd || subAction === 'install' || subAction === 'add';
+
+    if (isInstallAction) {
+      const targetIdentifier = isDirectAdd ? args[0] : args[1];
+      if (!targetIdentifier) {
+        const usageMsg = [
+          'Usage: /plugin install <name | git-url | local-path | zip-url>',
+          'Examples:',
+          '  /plugin install sales-pack',
+          '  /plugin install https://github.com/org/custom-ai-provider.git',
+          '  /plugin install ./my-local-plugin',
+          '  /add ./my-local-plugin',
+        ].join('\n');
+        writer.line(usageMsg);
+        return { ok: false, handled: true, output: [usageMsg], error: 'Missing target identifier' };
+      }
+
+      writer.line(`Installing plugin "${targetIdentifier}"...`);
+      const installer = new PluginInstallService();
+
+      let spec: PluginSpec;
+      const detected = detectSource(targetIdentifier);
+      if (detected.type === 'local-path' || detected.type === 'local-file') {
+        spec = { kind: 'local', path: targetIdentifier };
+      } else if (
+        detected.type === 'git-repo' ||
+        detected.type === 'git-url' ||
+        targetIdentifier.includes('http://') ||
+        targetIdentifier.includes('https://') ||
+        targetIdentifier.includes('.git')
+      ) {
+        spec = { kind: 'github', repo: targetIdentifier };
+      } else {
+        spec = { kind: 'catalog', id: targetIdentifier };
+      }
+
+      try {
+        const result = await installer.install(spec, { consent: true });
+        if (!result.ok) {
+          const errMsg = `Failed to install plugin "${targetIdentifier}": ${result.warnings.join('; ') || 'unknown error'}`;
+          writer.error(errMsg);
+          return { ok: false, handled: true, output: [errMsg], error: errMsg };
+        }
+
+        const successLines: string[] = [
+          `Plugin "${result.name}" installed successfully.`,
+          `Path: ${result.installedPath || '(catalog managed)'}`,
+        ];
+
+        // Day Zero Auto-Activation: If plugin declares llm_provider and no active provider is set
+        if (result.manifest?.capabilities?.includes('llm_provider')) {
+          successLines.push('Detected capability: llm_provider');
+          const hasActiveProvider = Boolean(process.env.LLM_PROVIDER && process.env.LLM_PROVIDER !== 'default');
+          if (!hasActiveProvider) {
+            const providerId = result.manifest.name.toLowerCase();
+            const envService = new EnvFileService();
+            const envPath = path.resolve(process.cwd(), '.env');
+            envService.upsertEntries(envPath, [
+              { key: 'LLM_PROVIDER', value: providerId, overwrite: true },
+            ]);
+            process.env.LLM_PROVIDER = providerId;
+            (config as unknown as Record<string, unknown>).llmProvider = providerId;
+            successLines.push(`[Day Zero Bootstrap] Configured "${providerId}" as active LLM_PROVIDER in .env.`);
+          }
+        }
+
+        for (const note of result.notes) {
+          successLines.push(`Note: ${note}`);
+        }
+
+        const out = successLines.join('\n');
+        writer.line(out);
+        return { ok: true, handled: true, output: [out], error: null };
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        const errMsg = `Installation error for "${targetIdentifier}": ${message}`;
+        writer.error(errMsg);
+        return { ok: false, handled: true, output: [errMsg], error: message };
+      }
+    }
+
+    if (subAction === 'list') {
+      const home = process.env.ZAVORTH_HOME || process.env.USERPROFILE || process.cwd();
+      const pluginsDir = path.join(home, '.zavorth', 'plugins');
+      const lines: string[] = ['Installed Plugins:'];
+      if (fs.existsSync(pluginsDir)) {
+        const entries = fs.readdirSync(pluginsDir);
+        for (const entry of entries) {
+          lines.push(`  - ${entry}`);
+        }
+      }
+      if (lines.length === 1) {
+        lines.push('  (no external plugins installed)');
+      }
+      const out = lines.join('\n');
+      writer.line(out);
+      return { ok: true, handled: true, output: [out], error: null };
+    }
+
+    const defaultMsg = [
+      'Plugin management commands:',
+      '  /plugin install <name | url | path>  Install a plugin',
+      '  /add <name | url | path>             Quick-install alias',
+      '  /plugin list                         List installed plugins',
+    ].join('\n');
+    writer.line(defaultMsg);
+    return { ok: true, handled: true, output: [defaultMsg], error: null };
+  }
+
 }

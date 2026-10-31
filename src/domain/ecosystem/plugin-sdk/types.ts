@@ -7,6 +7,8 @@ import type { BaseTool } from '../tools/BaseTool.js';
 import type { MiddlewareHandler } from '../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import type { PluginManifest, PluginPermission } from './manifest.js';
 import type { PluginSandboxExecResult } from './sandbox.js';
+import type { ILlmProvider } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import type { ProviderPlugin, ProviderPluginMetadata } from '../../providers/infrastructure/plugin/ProviderPluginSeam.js';
 
 export interface PluginLogger {
   debug(message: string, ...args: unknown[]): void;
@@ -68,6 +70,11 @@ export interface PluginContext {
    * security, admin, or core tiers, and no tier parameter is accepted.
    */
   registerMiddleware(input: { handlerName: string; handler: MiddlewareHandler }): void;
+  /**
+   * Registers an LLM provider exposed by this plugin.
+   * Can be an ILlmProvider instance or a full ProviderPlugin with metadata.
+   */
+  registerProvider(provider: ProviderPlugin | ILlmProvider, metadata?: Partial<ProviderPluginMetadata>): () => void;
 }
 
 export interface ZavorthPlugin {
