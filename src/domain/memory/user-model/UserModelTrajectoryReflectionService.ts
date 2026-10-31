@@ -72,7 +72,7 @@ export class UserModelTrajectoryReflectionService {
     const assistantText = String(input.assistantText || '').trim();
     const toolExecutions = input.toolExecutions || [];
 
-    if (!userMessage || userMessage.length < 5) {
+    if (!userMessage || userMessage.length === 0) {
       await this.factStore.markTurnProcessed(turnId);
       return { extractedCount: 0 };
     }

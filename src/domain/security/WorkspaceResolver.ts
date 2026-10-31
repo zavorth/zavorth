@@ -92,7 +92,8 @@ export class WorkspaceResolver {
 
   public static resolve(workspaceHint: string | null | undefined): string {
     if (!workspaceHint || workspaceHint.trim().length === 0 || workspaceHint.trim().toUpperCase() === 'AUTO') {
-      return normalizePath(config.defaultWorkspace);
+      const defaultWs = config?.defaultWorkspace || process.cwd();
+      return normalizePath(defaultWs);
     }
 
     return normalizePath(this.resolveAlias(workspaceHint));
@@ -154,7 +155,7 @@ export class WorkspaceResolver {
 
   public static getAliases(): Record<string, string> {
     const workspaceRoot = normalizePath(config.workspaceRoot);
-    const defaultWorkspace = normalizePath(config.defaultWorkspace);
+    const defaultWorkspace = normalizePath(config?.defaultWorkspace || process.cwd());
     const workspaceParent = normalizePath(path.dirname(workspaceRoot));
     const allowedRoots = this.getAllowedRoots();
     const meuprojetoFallback = normalizePath(path.join(workspaceParent, 'MeuProjeto'));

@@ -1,4 +1,4 @@
-import path from "path";
+import * as path from "node:path";
 import { loadObservabilityYaml, selectRawNumber, selectRawString } from "../../shared/config/observabilityGate.js";
 
 const DEFAULT_APP_LOG_RETENTION_DAYS = 7;

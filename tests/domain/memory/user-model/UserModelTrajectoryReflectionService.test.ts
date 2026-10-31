@@ -55,7 +55,7 @@ describe('UserModelTrajectoryReflectionService', () => {
     expect(parsed.contradictions).toHaveLength(1);
   });
 
-  it('skips processing if userMessage is shorter than 5 chars', async () => {
+  it('skips processing if userMessage is blank', async () => {
     const mockLlm = { synthesize: jest.fn() };
     const service = new UserModelTrajectoryReflectionService({
       factStore,
@@ -64,15 +64,15 @@ describe('UserModelTrajectoryReflectionService', () => {
     });
 
     const result = await service.processTurn({
-      turnId: 'turn-short',
+      turnId: 'turn-blank',
       userId: 'test-user',
-      userMessage: 'hi',
+      userMessage: '   ',
       assistantText: 'hello',
     });
 
     expect(result.extractedCount).toBe(0);
     expect(mockLlm.synthesize).not.toHaveBeenCalled();
-    expect(factStore.isTurnProcessed('turn-short')).toBe(true);
+    expect(factStore.isTurnProcessed('turn-blank')).toBe(true);
   });
 
   it('reinforces existing fact when category matches and no contradiction is declared', async () => {
