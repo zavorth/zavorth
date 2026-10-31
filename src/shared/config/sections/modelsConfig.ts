@@ -6,11 +6,72 @@
  */
 
 import { resolveEnvModelPin, selectModel } from '../../../domain/providers/infrastructure/selection/index.js';
+import { CORE_PROVIDER_INTEGRATION_MANIFESTS } from '../../../domain/providers/catalog/manifests/coreProviders.js';
 
 export type LiveProviderFamily = string;
 
 export interface LiveProviderDefaults {
   model: string;
+}
+
+export class ProviderModelRequiredError extends Error {
+  public readonly code = 'MODEL_REQUIRED';
+  public readonly providerId: string;
+
+  constructor(providerId: string) {
+    super(`No conversational model is configured for provider "${providerId}".`);
+    this.name = 'ProviderModelRequiredError';
+    this.providerId = providerId;
+  }
+}
+
+function normalizeProviderToken(value: unknown): string {
+  return String(value ?? '').trim().toLowerCase();
+}
+
+function readExplicitOperatorModel(providerId: string): string | null {
+  const normalized = normalizeProviderToken(providerId);
+  if (!normalized) return null;
+
+  const configuredProvider = ['LLM_PROVIDER', 'ZAVORTH_PROVIDER', 'ZAVORTH_LLM_PROVIDER']
+    .map((key) => normalizeProviderToken(process.env[key]))
+    .find(Boolean);
+  if (!configuredProvider || configuredProvider !== normalized) return null;
+
+  return ['ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL']
+    .map((key) => String(process.env[key] ?? '').trim())
+    .find(Boolean) ?? null;
+}
+
+function providerManifestDefaultModel(providerId: string): string | null {
+  const normalized = normalizeProviderToken(providerId);
+  if (!normalized) return null;
+
+  for (const manifest of CORE_PROVIDER_INTEGRATION_MANIFESTS) {
+    const aliases = [
+      manifest.providerId,
+      manifest.providerName,
+      ...manifest.aliases,
+    ].map(normalizeProviderToken);
+    if (!aliases.includes(normalized)) continue;
+
+    for (const family of manifest.families) {
+      if (family.providerIds.map(normalizeProviderToken).includes(normalized) && family.defaultModelName) {
+        return family.defaultModelName;
+      }
+    }
+
+    for (const route of manifest.routes) {
+      const routeAliases = [route.providerId, route.providerName, ...route.aliases].map(normalizeProviderToken);
+      if (!routeAliases.includes(normalized)) continue;
+      const primaryModel = route.models.find((model) => model.primary) ?? route.models[0];
+      if (primaryModel?.modelId) {
+        return primaryModel.modelId;
+      }
+    }
+  }
+
+  return null;
 }
 
 function engineModelFor(family: string, task: string): string | null {
@@ -76,17 +137,28 @@ export function getOpenAiCompatibleRouteIds(): Set<string> {
 export function getModelForProvider(providerId: string, modelType: 'default' | 'transcription' | 'voice' | 'vision' = 'default'): string {
   const normalized = providerId.toLowerCase().trim();
   const extraKeys = modelType === 'voice' && normalized === 'openai' ? ['OPENAI_TTS_MODEL'] : [];
-  const pin = resolveEnvModelPin(modelType, normalized, process.env, extraKeys);
+  const explicitOperatorModel = modelType === 'default' ? readExplicitOperatorModel(normalized) : null;
+  const pin = explicitOperatorModel
+    ?? resolveEnvModelPin(modelType, normalized, process.env, extraKeys);
   if (pin) {
     return pin;
   }
+
+  const manifestDefault = providerManifestDefaultModel(normalized);
+  if (manifestDefault) {
+    return manifestDefault;
+  }
+
   const result = selectModel({
     task: modelType,
     providerId: normalized,
     strategy: 'cheapest',
     require: modelType === 'vision' ? { attachment: true } : undefined,
   });
-  return result.winner?.modelId || 'auto';
+  if (!result.winner?.modelId) {
+    throw new ProviderModelRequiredError(normalized);
+  }
+  return result.winner.modelId;
 }
 
 export function getLiveProviderDefaults(family: string): LiveProviderDefaults {
@@ -98,7 +170,15 @@ export function getLiveProviderDefaults(family: string): LiveProviderDefaults {
   if (pin) {
     return { model: pin };
   }
-  return { model: engineModelFor(normalized, 'default') || 'auto' };
+  const manifestDefault = providerManifestDefaultModel(normalized);
+  if (manifestDefault) {
+    return { model: manifestDefault };
+  }
+  const selected = engineModelFor(normalized, 'default');
+  if (!selected) {
+    throw new ProviderModelRequiredError(normalized);
+  }
+  return { model: selected };
 }
 
 export function getFirstClassProvidersSet(): Set<string> {

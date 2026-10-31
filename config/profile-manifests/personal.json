@@ -18,7 +18,7 @@
     "maxDeniedAttempts": 3
   },
   "capabilities": {
-    "allow": ["read_file", "list_directory", "get_datetime", "web_search", "zavorth_action"],
+    "allow": ["review_council", "read_file", "list_directory", "get_datetime", "web_search", "zavorth_action"],
     "requireApproval": ["workspace.write", "shell.exec", "write_file", "create_file", "remote_shell", "run_sandbox_code", "external.send"]
   },
   "surfaces": {

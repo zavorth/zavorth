@@ -13,7 +13,7 @@ import {
 describe('ProfileManifestService', () => {
   it('loads the built-in declarative profiles as neutral runtime bundles', () => {
     const service = new ProfileManifestService({
-      profileDir: path.resolve(__dirname, '..', '..', 'config', 'profile-manifests'),
+      profileDir: path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests'),
     });
 
     const bundles = service.compileAll();
@@ -151,7 +151,7 @@ describe('ProfileManifestService', () => {
 
   it('returns the three compiled profile bundles independently', () => {
     const service = new ProfileManifestService({
-      profileDir: path.resolve(__dirname, '..', '..', 'config', 'profile-manifests'),
+      profileDir: path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests'),
     });
 
     const compiled = service.compileBundlesById('operator');

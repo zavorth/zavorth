@@ -10,7 +10,7 @@ import { ProfileManifestService } from '../../../../src/domain/workspace/applica
 
 
 describe('ExperienceRuntimeProfileMap', () => {
-  const profileDir = path.resolve(__dirname, '..', '..', '..', 'config', 'profile-manifests');
+  const profileDir = path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests');
 
   it('maps every experience alias to a stable runtime profile id', () => {
     expect(resolveRuntimeProfileId('personal')).toBe('personal');

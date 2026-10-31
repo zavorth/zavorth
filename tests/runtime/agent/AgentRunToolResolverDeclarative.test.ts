@@ -1,5 +1,5 @@
 import { AgentRunToolResolver } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolResolver.js';
-import { ToolEffectRegistry } from '../../../src/domain/governance/evaluation/index.js';
+import { ToolEffectRegistry } from '../../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
 import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import type {
   UniversalAgentRequest,
