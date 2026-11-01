@@ -20,7 +20,7 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
   {
     toolName: 'review_council',
     surface: 'native-tool',
-    capabilities: ['network'],
+    capabilities: ['local-observation'],
     defaultRisk: 'safe',
     requiresConfirmation: false,
     description: 'Review council - runs a governed multi-model review over a target; advisory output only, no world-side effects, degrades unconfirmed model references.',
