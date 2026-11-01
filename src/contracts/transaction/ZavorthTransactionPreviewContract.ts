@@ -27,6 +27,7 @@ export type ZavorthTransactionConnectorKind =
   | 'currency-exchange'
   | 'subscription'
   | 'wallet'
+  | 'web-action'
   | 'unknown';
 
 export type ZavorthTransactionQuoteStatus = 'estimated' | 'not-required' | 'missing-limit' | 'unknown';

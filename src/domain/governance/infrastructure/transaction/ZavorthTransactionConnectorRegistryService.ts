@@ -47,6 +47,11 @@ import {
   getGlobalDynamicBankCatalogRegistry,
   type RegisterDynamicRailResult,
 } from './dynamic/DynamicBankCatalogRegistry.js';
+import {
+  WEB_ACTION_TYPED_CONNECTOR_DEFINITION,
+  ZavorthWebActionConnector,
+  getGlobalWebActionConnector,
+} from './ZavorthWebActionConnector.js';
 
 
 const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] = [
@@ -141,7 +146,8 @@ const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] 
     requiresApprovalFor: ['asset-transfer', 'asset-withdrawal'],
     notes: ['Wallet value movement remains disabled until an owner-gated future phase.'],
   },
-] as const;
+  WEB_ACTION_TYPED_CONNECTOR_DEFINITION,
+];
 
 type ConnectorRuntime = {
   connectors?: readonly ZavorthTransactionTypedConnectorDefinition[];
@@ -192,6 +198,10 @@ export class ZavorthTransactionConnectorRegistryService {
     if (fs.existsSync(defaultCatalogPath)) {
       this.dynamicCatalogRegistry.loadFromDirectory(defaultCatalogPath);
     }
+  }
+
+  public getWebActionConnector(): ZavorthWebActionConnector {
+    return getGlobalWebActionConnector();
   }
 
   public hasPaymentConnector(): boolean {
