@@ -21,6 +21,14 @@ export function applyExplicitProviderProfile(
     ...(explicit.model ? { modelLabel: explicit.model } : {}),
   };
 }
+
+/**
+ * Free text never invents broad tool affordances; it only resolves the
+ * deterministic council directive that the product already owns.
+ */
+export function resolveExperienceRequestedTools(text: string): string[] {
+  return parseReviewCouncilDirective(text).councilRequested ? ['review_council'] : [];
+}
 import { ZavorthRuntimeStateBusService } from '../../infrastructure/application/ZavorthRuntimeStateBusService.js';
 import {
   ZavorthRuntimeCapabilitiesService,
@@ -62,6 +70,7 @@ import { ExecutionGraphService } from './ExecutionGraphService.js';
 import { JourneyEngineService } from './JourneyEngineService.js';
 import { LearningOSService } from './LearningOSService.js';
 import { NaturalCommandRouterService } from './NaturalCommandRouterService.js';
+import { parseReviewCouncilDirective } from '../../execution/infrastructure/review/ReviewCouncilDirective.js';
 import { ReasoningSummaryService } from './ReasoningSummaryService.js';
 import { ResponseProfilePreferenceService } from './ResponseProfilePreferenceService.js';
 import { TrustLensService } from './TrustLensService.js';
@@ -752,6 +761,7 @@ export class ExperienceCoreService {
           text: command.text,
           workspace: command.workspace || runtimeWorkspace || null,
           modelProfile: runtimeModelProfile,
+          requestedTools: resolveExperienceRequestedTools(command.text),
           metadata: {
             ...(command.metadata || {}),
             responseProfile: command.responseProfile || undefined,
