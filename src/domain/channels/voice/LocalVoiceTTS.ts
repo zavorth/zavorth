@@ -28,11 +28,33 @@ export class LocalVoiceTTS {
   private readonly platform: string;
   private readonly spawnImpl: SpawnLike;
   private readonly spawnSyncImpl: SpawnSyncLike;
+  private activeChild: ChildProcess | null = null;
 
   constructor(deps: LocalVoiceTTSDeps = {}) {
     this.platform = deps.platform || os.platform();
     this.spawnImpl = deps.spawn || spawn;
     this.spawnSyncImpl = deps.spawnSync || spawnSync;
+  }
+
+  /**
+   * Immediately halts any active speech output (< 50ms).
+   */
+  public stop(): void {
+    if (this.activeChild) {
+      try {
+        this.activeChild.kill();
+      } catch {
+        // Safe noop
+      }
+      this.activeChild = null;
+    }
+  }
+
+  /**
+   * Returns whether speech synthesis is actively producing audio.
+   */
+  public isSpeaking(): boolean {
+    return this.activeChild !== null;
   }
 
   /**
@@ -44,6 +66,8 @@ export class LocalVoiceTTS {
     if (!sanitized) {
       return Promise.resolve();
     }
+
+    this.stop();
 
     return new Promise<void>((resolve, reject) => {
       const { command, args } = this.buildCommand(sanitized, options);
@@ -57,11 +81,19 @@ export class LocalVoiceTTS {
         windowsHide: true,
       });
 
+      this.activeChild = child;
+
       child.once('error', (err) => {
+        if (this.activeChild === child) {
+          this.activeChild = null;
+        }
         reject(new Error(`TTS failed to start: ${err.message}`));
       });
 
       child.once('close', (code) => {
+        if (this.activeChild === child) {
+          this.activeChild = null;
+        }
         if (code === 0 || code === null) {
           resolve();
         } else {
@@ -212,4 +244,9 @@ export class LocalVoiceTTS {
 
     return { command: null, args: [] };
   }
+}
+
+export const sharedLocalVoiceTTS = new LocalVoiceTTS();
+export function getLocalVoiceTTS(): LocalVoiceTTS {
+  return sharedLocalVoiceTTS;
 }

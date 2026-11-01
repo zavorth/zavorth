@@ -15,7 +15,8 @@ import type { ConversationStatus } from './hooks/use-voice-conversation'
 import { ModelPill } from './model-pill'
 import { ReasoningPill } from './reasoning-pill'
 import { StartVoiceButton } from './start-voice-button'
-import type { ChatBarState, VoiceStatus } from './types'
+import type { ChatBarState, VoiceActivityState, VoiceStatus } from './types'
+import { ComposerAudioWaveform } from './ComposerAudioWaveform'
 import { VoiceFan } from './voice-fan'
 import { VoiceMenu } from './voice-menu'
 
@@ -48,6 +49,7 @@ export function ComposerControls({
   minimal = false,
   state,
   voiceStatus,
+  voiceActivityState,
   onDictate,
   onQueue,
   onToggleAutoSpeak
@@ -65,6 +67,7 @@ export function ComposerControls({
   minimal?: boolean
   state: ChatBarState
   voiceStatus: VoiceStatus
+  voiceActivityState?: VoiceActivityState
   onDictate: () => void
   onQueue: () => void
   onToggleAutoSpeak: () => void
@@ -90,7 +93,14 @@ export function ComposerControls({
   // else, which is the one thing that must survive every width.
   const foldedVoice = hudMode || foldVoice
 
-  const voiceControls = foldedVoice ? (
+  const voiceControls = voiceStatus === 'recording' ? (
+    <ComposerAudioWaveform
+      level={voiceActivityState?.level ?? 0}
+      elapsedSeconds={voiceActivityState?.elapsedSeconds}
+      onStop={onDictate}
+      disabled={disabled}
+    />
+  ) : foldedVoice ? (
     <VoiceMenu
       autoSpeak={autoSpeak}
       disabled={disabled}

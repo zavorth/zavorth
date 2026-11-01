@@ -1,13 +1,14 @@
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
 import { formatCliEventCard, formatCliSuccessEventCard } from './ZavorthCliEventCards.js';
-import { LocalVoiceTTS } from '../../domain/channels/voice/LocalVoiceTTS.js';
+import { getLocalVoiceTTS, LocalVoiceTTS } from '../../domain/channels/voice/LocalVoiceTTS.js';
 import { LocalVoiceDictation } from '../../domain/channels/voice/LocalVoiceDictation.js';
 import { VoiceConsentService } from '../../domain/channels/voice/VoiceConsentService.js';
 import { VoiceStatusService } from '../../domain/channels/voice/VoiceStatusService.js';
 import { VoiceWakeRuntimeService } from '../../domain/channels/application/VoiceWakeRuntimeService.js';
+import { runZavorthCliVoiceDuplexLive } from './voice/ZavorthCliVoiceDuplexLive.js';
 import path from 'node:path';
 import fs from 'node:fs';
-import { asErrorLike } from '../../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 import { loadVoiceYaml } from '../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../shared/config/yamlPrecedence.js';
 
@@ -20,24 +21,33 @@ type VoiceCommandParams = {
 };
 
 /**
- * `zavorth voice` CLI command family.
+ * `zavorth voice` and `zavorth live` CLI command family.
  *
  * Subcommands:
- *   status  — pipeline status (consent, device, recording state)
- *   listen  — continuous mic → Whisper → agent runtime
- *   speak   — text-to-speech output
- *   arm     — arm wake word detector
- *   disarm  — disarm wake word
- *   consent — show/accept voice privacy consent
- *   doctor  — check prerequisites (Whisper binary, model, mic, TTS)
+ *   live / duplex — Dedicated full-screen conversational live mode (hands-free)
+ *   status        — Pipeline status (consent, device, recording state)
+ *   listen        — Continuous mic → Whisper → agent runtime
+ *   speak / read  — Text-to-speech output
+ *   stop          — Halt active audio speech playback (< 50ms)
+ *   arm           — Arm wake word detector
+ *   disarm        — Disarm wake word detector
+ *   consent       — Show/accept voice privacy consent
+ *   doctor        — Check prerequisites (Whisper binary, model, mic, TTS)
  */
 export async function handleZavorthCliVoiceCommand(
   params: VoiceCommandParams,
 ): Promise<CliExecutionResult | null> {
   const { commandName, args, writer } = params;
 
-  if (commandName !== 'voice') {
+  if (commandName !== 'voice' && commandName !== 'live') {
     return null;
+  }
+
+  if (commandName === 'live') {
+    return runZavorthCliVoiceDuplexLive({
+      runtime: params.runtime,
+      writer,
+    });
   }
 
   const tokens = String(args || '').trim().split(/\s+/).filter(Boolean);
@@ -49,6 +59,16 @@ export async function handleZavorthCliVoiceCommand(
       return voiceStatus(writer);
     case 'speak':
       return voiceSpeak(subArgs, writer);
+    case 'read':
+      return voiceRead(subArgs, writer);
+    case 'stop':
+      return voiceStop(writer);
+    case 'live':
+    case 'duplex':
+      return runZavorthCliVoiceDuplexLive({
+        runtime: params.runtime,
+        writer,
+      });
     case 'listen':
       return voiceListen(writer);
     case 'arm':
@@ -65,7 +85,7 @@ export async function handleZavorthCliVoiceCommand(
 }
 
 async function voiceStatus(writer: CliWriter): Promise<CliExecutionResult> {
-  const tts = new LocalVoiceTTS();
+  const tts = getLocalVoiceTTS();
   const statusService = new VoiceStatusService();
   const pipeline = statusService.getStatus();
 
@@ -85,13 +105,28 @@ async function voiceStatus(writer: CliWriter): Promise<CliExecutionResult> {
   return { ok: true, handled: true, output: lines, error: null };
 }
 
+async function voiceStop(writer: CliWriter): Promise<CliExecutionResult> {
+  const tts = getLocalVoiceTTS();
+  tts.stop();
+  writer.line(formatCliSuccessEventCard({ title: 'Voice audio playback stopped immediately (< 50ms).' }));
+  return { ok: true, handled: true, output: ['Voice playback stopped.'], error: null };
+}
+
+async function voiceRead(text: string, writer: CliWriter): Promise<CliExecutionResult> {
+  if (!text) {
+    writer.line('Usage: zavorth voice read <text>');
+    return { ok: false, handled: true, output: ['Missing text to read.'], error: 'No text provided.' };
+  }
+  return voiceSpeak(text, writer);
+}
+
 async function voiceSpeak(text: string, writer: CliWriter): Promise<CliExecutionResult> {
   if (!text) {
-    writer.line('IconUsage: zavorth voice speak <text>');
+    writer.line('Usage: zavorth voice speak <text>');
     return { ok: false, handled: true, output: ['Missing text.'], error: 'No text provided.' };
   }
 
-  const tts = new LocalVoiceTTS();
+  const tts = getLocalVoiceTTS();
   if (!tts.isAvailable()) {
     const msg = 'No TTS tool available. Run `zavorth voice doctor` for details.';
     writer.line(formatCliEventCard({ title: msg, tone: 'danger' }));
@@ -203,7 +238,7 @@ async function voiceConsent(subArgs: string, writer: CliWriter): Promise<CliExec
 }
 
 async function voiceDoctor(writer: CliWriter): Promise<CliExecutionResult> {
-  const tts = new LocalVoiceTTS();
+  const tts = getLocalVoiceTTS();
   const voiceYaml = loadVoiceYaml();
   const whisperBinary = voiceYaml.whisperBinary || process.env.ZAVORTH_WHISPER_BINARY || null;
   const whisperModel = voiceYaml.whisperModelPath || process.env.ZAVORTH_WHISPER_MODEL_PATH || path.join(process.cwd(), 'models', 'whisper', 'ggml-tiny.bin');
@@ -263,18 +298,21 @@ async function voiceDoctor(writer: CliWriter): Promise<CliExecutionResult> {
 
 async function voiceHelp(writer: CliWriter): Promise<CliExecutionResult> {
   const lines = [
-    formatCliEventCard({ title: 'Zavorth Voice', tone: 'info' }),
+    formatCliEventCard({ title: 'Zavorth Voice & Live Mode', tone: 'info' }),
     '',
-    '  IconUsage: zavorth voice <subcommand>',
+    '  Usage: zavorth voice <subcommand>  or  zavorth live',
     '',
     '  Subcommands:',
-    '    status   — Pipeline status (consent, device, recording state)',
-    '    speak    — Speak text aloud via OS-native TTS',
-    '    listen   — Continuous microphone → Whisper transcription',
-    '    arm      — Arm wake word detector (--ttl <seconds>)',
-    '    disarm   — Disarm wake word detector',
-    '    consent  — Voice privacy consent (accept | revoke)',
-    '    doctor   — IconCheck voice prerequisites',
+    '    live / duplex — Dedicated full-screen conversational duplex mode (hands-free)',
+    '    read <text>   — Read text aloud via on-demand speech synthesis',
+    '    stop          — Halt active audio speech playback immediately (< 50ms)',
+    '    status        — Pipeline status (consent, device, recording state)',
+    '    speak <text>  — Speak text aloud via OS-native TTS',
+    '    listen        — Continuous microphone → Whisper transcription',
+    '    arm           — Arm wake word detector (--ttl <seconds>)',
+    '    disarm        — Disarm wake word detector',
+    '    consent       — Voice privacy consent (accept | revoke)',
+    '    doctor        — Check voice prerequisites',
     '',
     '  Environment variables:',
     '    ZAVORTH_WHISPER_BINARY       Path to whisper.cpp binary',

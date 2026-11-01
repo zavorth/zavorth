@@ -88,6 +88,20 @@ export function useComposerVoice({
     onTranscribeAudio
   })
 
+  useEffect(() => {
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      const isModifier = event.ctrlKey || event.metaKey
+      if (isModifier && event.key.toLowerCase() === 'm' && !event.shiftKey && !event.altKey) {
+        event.preventDefault()
+        event.stopPropagation()
+        dictate()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown, { capture: true })
+    return () => window.removeEventListener('keydown', handleKeyDown, { capture: true })
+  }, [dictate])
+
   const surfaceId = useComposerSurfaceId()
   const capturing = voiceConversationActive || voiceStatus !== 'idle'
 

@@ -38,7 +38,7 @@ import { errorRecoveryPlan, type ErrorSurface, formatErrorDiagnostics, isOAuthRe
 import { errorCardText } from '@/lib/error-surface-copy'
 import { triggerHaptic } from '@/lib/haptics'
 import {
-  AudioLines,
+  Volume2Icon,
   GitForkIcon,
   KeyRound,
   Loader2Icon,
@@ -915,7 +915,7 @@ const ReadAloudButton: FC<{ getText: () => string; messageId: string }> = ({ get
   const isPreparing = readAloudStatus === 'preparing'
   const isSpeaking = readAloudStatus === 'speaking'
   const anyPlaybackActive = voicePlayback.status !== 'idle'
-  const Icon = isPreparing ? Loader2Icon : isSpeaking ? VolumeXIcon : AudioLines
+  const Icon = isPreparing ? Loader2Icon : isSpeaking ? VolumeXIcon : Volume2Icon
   const tooltip = isPreparing ? copy.preparingAudio : isSpeaking ? copy.stopReading : copy.readAloud
 
   const read = useCallback(async () => {

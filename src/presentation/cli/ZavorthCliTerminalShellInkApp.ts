@@ -40,6 +40,8 @@ import { TerminalWorkspaceTreePanel } from './components/TerminalWorkspaceTreeCo
 import { ZavorthEditorBridgeService } from '../../domain/surface/editor/ZavorthEditorBridgeService.js';
 import { InterruptSteeringController } from '../../domain/channels/infrastructure/channel-core/InterruptSteeringController.js';
 import { SessionEffortLadderService } from '../../domain/sessions/application/SessionEffortLadderService.js';
+import { getCliVoiceComposerService } from './voice/ZavorthCliVoiceComposerService.js';
+import { getLocalVoiceTTS } from '../../domain/channels/voice/LocalVoiceTTS.js';
 
 import { logger } from '../../logger.js';
 import { asErrorLike, errorMessage } from '../../utils/errorLike.js';
@@ -213,7 +215,7 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
 }) {
   const { ink, react, flags, runOnce, welcomeText, actionState } = props;
   const { Box, Text, useApp, useInput, useStdin } = ink;
-  const { useMemo, useRef, useState } = react;
+  const { useEffect, useMemo, useRef, useState } = react;
   const app = useApp();
   const stdin = useStdin();
   const canUseInput = Boolean((props.force || (process.stdin?.isTTY && process.stdout?.isTTY)) && stdin.isRawModeSupported);
@@ -227,6 +229,18 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
     historyIndex: null,
   }));
   const [busy, setBusy] = useState(false);
+  const voiceComposer = useMemo(() => getCliVoiceComposerService(), []);
+  const voiceTts = useMemo(() => getLocalVoiceTTS(), []);
+  const [voiceRecording, setVoiceRecording] = useState(false);
+  const [voiceWaveform, setVoiceWaveform] = useState('');
+  const [ttsSpeaking, setTtsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return voiceComposer.subscribe((state) => {
+      setVoiceRecording(state.status === 'recording');
+      setVoiceWaveform(state.waveform);
+    });
+  }, [voiceComposer]);
   const [focusState, setFocusState] = useState<TerminalShellFocusState>({
     mode: 'daily',
     sectionId: 'chat',
@@ -557,6 +571,48 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       app.exit();
       return;
     }
+    if (key.ctrl && input === 'm') {
+      if (voiceRecording) {
+        void (async () => {
+          setNotice('Finalizing voice transcription...');
+          const transcript = await voiceComposer.stopAndCommit();
+          if (transcript) {
+            setInputState((state) => reduceTerminalShellInput(state, { type: 'insertText', text: transcript }));
+            setNotice(`Transcribed: "${transcript}"`);
+          } else {
+            setNotice('Voice dictation ended (no speech detected).');
+          }
+        })();
+      } else {
+        void voiceComposer.startRecording();
+        setNotice('Voice dictation active. Speak now... (Ctrl+M commit, Esc stop)');
+      }
+      return;
+    }
+    if (voiceRecording && key.escape) {
+      voiceComposer.cancel();
+      setNotice('Voice dictation cancelled.');
+      return;
+    }
+    if (key.ctrl && input === 'p') {
+      if (voiceTts.isSpeaking()) {
+        voiceTts.stop();
+        setTtsSpeaking(false);
+        setNotice('Audio read-aloud stopped.');
+      } else {
+        const lastAssistantMsg = [...shell.messages].reverse().find((m) => m.role === 'assistant' && !m.text.startsWith('[stream] '));
+        if (lastAssistantMsg?.text) {
+          setTtsSpeaking(true);
+          setNotice('Playing read-aloud... (Ctrl+P to stop)');
+          void voiceTts.speak(lastAssistantMsg.text).finally(() => {
+            setTtsSpeaking(false);
+          });
+        } else {
+          setNotice('No assistant message available to read aloud.');
+        }
+      }
+      return;
+    }
     if (key.ctrl && input === 'k') {
       if (commandPaletteOpen) {
         setCommandPaletteOpen(false);
@@ -803,11 +859,14 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       section.id === focusState.sectionId ? `[${section.shortcut}:${section.title}]` : `${section.shortcut}:${section.title}`
     )).join('  ')),
     createElement(Box, { key: 'conversation', flexDirection: 'column', borderStyle: 'round', borderColor: COLORS.panel, paddingX: 1, marginTop: 1 }, [
-      createElement(Text, { key: 'label', color: focusState.target === 'timeline' ? COLORS.brand : COLORS.muted }, 'Conversation'),
+      createElement(Box, { key: 'conversation-header', justifyContent: 'space-between' }, [
+        createElement(Text, { key: 'label', color: focusState.target === 'timeline' ? COLORS.brand : COLORS.muted }, 'Conversation'),
+        createElement(Text, { key: 'tts-badge', color: ttsSpeaking ? '#22c55e' : COLORS.dim }, ttsSpeaking ? '[🔊 Speaking... Ctrl+P: stop]' : '[🔊 Ctrl+P: read aloud]'),
+      ]),
       ...shell.messages.slice(-5).map((message, index) => createElement(Text, {
         key: `message-${index}`,
         color: message.role === 'user' ? COLORS.brand : message.role === 'system' ? COLORS.warning : COLORS.text,
-      }, `${message.role}: ${message.text}`)),
+      }, `${message.role}: ${message.text}${message.role === 'assistant' ? '  🔊' : ''}`)),
     ]),
     createElement(Box, { key: 'cards', flexDirection: 'column', marginTop: 1 }, [
       createElement(Text, { key: 'cards-label', color: focusState.target === 'cards' ? COLORS.brand : COLORS.muted }, shell.mode === 'ops' ? 'Inline cards' : 'Activity'),
@@ -851,8 +910,15 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       ]),
     ] : []),
     createElement(Box, { key: 'composer', flexDirection: 'column', borderStyle: 'round', borderColor: focusState.target === 'composer' ? COLORS.brand : COLORS.panel, paddingX: 1, marginTop: 1 }, [
+      ...(voiceRecording ? [
+        createElement(Box, { key: 'voice-active', flexDirection: 'row', alignItems: 'center' }, [
+          createElement(Text, { key: 'rec-badge', color: COLORS.danger, bold: true }, '[● REC] '),
+          createElement(Text, { key: 'waveform' }, voiceWaveform),
+          createElement(Text, { key: 'rec-help', color: '#22c55e' }, ' Listening... (Ctrl+M to commit, Esc to cancel)'),
+        ]),
+      ] : []),
       createElement(Text, { key: 'input', color: inputState.value ? COLORS.text : COLORS.muted }, `> ${renderEditorWithCursor(inputState.value, inputState.cursor, shell.composer.placeholder)}`),
-      createElement(Text, { key: 'hint', color: COLORS.muted }, `${notice} ${shell.composer.voiceArmed ? 'voice: armed' : 'voice: off'} history:${inputState.history?.length || 0}`),
+      createElement(Text, { key: 'hint', color: COLORS.muted }, `${notice} ${shell.composer.voiceArmed ? 'voice: armed' : 'voice: off'} [Ctrl+M: dictation] history:${inputState.history?.length || 0}`),
     ]),
     ...(treeOpen ? [
       createElement(TerminalWorkspaceTreePanel, {
@@ -895,7 +961,7 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       activeRun: busy,
       // eslint-disable-next-line no-control-regex
     })).replace(/\u001b\[[0-9;]*m/g, '')),
-    createElement(Text, { key: 'footer', color: COLORS.dim }, canUseInput ? 'Tab focus. 1-7 sections. o daily/ops. Ctrl+K palette. Ctrl+A animations. Ctrl+T tree. Enter send. Ctrl+C interrupt/exit.' : props.initialText || formatTerminalShellScreen(shell)),
+    createElement(Text, { key: 'footer', color: COLORS.dim }, canUseInput ? 'Tab focus. 1-7 sections. Ctrl+K palette. Ctrl+M dictation. Ctrl+P read aloud. Ctrl+A animations. Ctrl+T tree. Enter send. Ctrl+C interrupt/exit.' : props.initialText || formatTerminalShellScreen(shell)),
   ]);
 }
 
