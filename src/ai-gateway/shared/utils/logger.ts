@@ -1,4 +1,5 @@
 import { asErrorLike } from '../../../utils/errorLike';
+
 /**
  * Structured Logger — Pino-based logger for ZavorthGateway
  *
@@ -20,6 +21,7 @@ import { getLogConfig, initLogRotation } from "../../lib/logRotation";
 import { getAppLogLevel } from "../../lib/logEnv";
 
 const isDev = process.env.NODE_ENV !== "production";
+const isTest = process.env.NODE_ENV === "test" || !!process.env.JEST_WORKER_ID;
 
 const baseConfig: pino.LoggerOptions = {
   level: getAppLogLevel(isDev ? "debug" : "info"),
@@ -40,17 +42,23 @@ function getTransportCompatibleConfig(): pino.LoggerOptions {
   return Object.keys(safeFormatters).length > 0 ? { ...rest, formatters: safeFormatters } : rest;
 }
 
+let loggerInstance: pino.Logger | null = null;
+let shutdownFn: (() => Promise<void>) | null = null;
+
 /**
  * Build the logger with optional file transport.
  * Uses pino transport targets for all destinations.
  */
-function buildLogger(): pino.Logger {
+function buildLogger(): { logger: pino.Logger; shutdown: () => Promise<void> } {
   const logConfig = getLogConfig();
   const logLevel = (baseConfig.level as string) || "info";
   const transportConfig = getTransportCompatibleConfig();
 
+  // In test environment, use console-only logging to avoid worker thread leaks
+  const useFileLogging = logConfig.logToFile && !isTest;
+
   // If file logging is enabled, set up dual transport (stdout + file)
-  if (logConfig.logToFile) {
+  if (useFileLogging) {
     try {
       // Initialize log directory and rotation
       initLogRotation();
@@ -60,7 +68,7 @@ function buildLogger(): pino.Logger {
 
       if (isDev) {
         // Dev: pino-pretty → stderr (stdout is reserved for command payloads), JSON → file
-        return pino({
+        const logger = pino({
           ...transportConfig,
           transport: {
             targets: [
@@ -83,10 +91,18 @@ function buildLogger(): pino.Logger {
             ],
           },
         });
+
+        return {
+          logger,
+          shutdown: () => new Promise<void>((resolve) => {
+            logger.flush?.();
+            setImmediate(resolve);
+          }),
+        };
       }
 
       // Production: JSON → stdout + JSON → file
-      return pino({
+      const logger = pino({
         ...transportConfig,
         transport: {
           targets: [
@@ -103,13 +119,21 @@ function buildLogger(): pino.Logger {
           ],
         },
       });
+
+      return {
+        logger,
+        shutdown: () => new Promise<void>((resolve) => {
+          logger.flush?.();
+          setImmediate(resolve);
+        }),
+      };
     } catch (error: unknown) { const err = asErrorLike(error);
       // Log the actual error for diagnostics (issue #165)
       try {
         process.stderr.write(
           `[logger] Failed to set up file transport, attempting sync fallback: ${(err as Error)?.message || err}\n`
         );
-      } catch (error: unknown) { const err = asErrorLike(error); logger.warn("[auto-fix] Empty catch block", err); }
+      } catch (error: unknown) { const err = asErrorLike(error); }
 
       // Fallback: use sync pino.destination() instead of worker-thread transport
       // pino.transport() uses worker threads which can fail in Next.js production bundles
@@ -118,25 +142,34 @@ function buildLogger(): pino.Logger {
         const fileDestination = pino.destination({ dest: absLogPath, mkdir: true, sync: true });
 
         // Production fallback: JSON to both stdout and file via multistream
-        return pino(
+        const logger = pino(
           baseConfig,
           pino.multistream([
             { stream: process.stdout, level: logLevel as pino.Level },
             { stream: fileDestination, level: logLevel as pino.Level },
           ])
         );
-      } catch (fallbackErr: unknown) {try {
+
+        return {
+          logger,
+          shutdown: () => new Promise<void>((resolve) => {
+            fileDestination.flush?.();
+            setImmediate(resolve);
+          }),
+        };
+      } catch (fallbackErr: unknown) {
+        try {
           process.stderr.write(
             `[logger] Sync fallback also failed, falling back to console only: ${(fallbackErr as Error)?.message || fallbackErr}\n`
           );
-        } catch (error: unknown) { const err = asErrorLike(error); logger.warn("[auto-fix] Empty catch block", err); }
+        } catch (error: unknown) { const err = asErrorLike(error); }
       }
     }
   }
 
   // Console-only (no file logging)
-  if (isDev) {
-    return pino({
+  if (isDev && !isTest) {
+    const logger = pino({
       ...baseConfig,
       transport: {
         target: "pino-pretty",
@@ -149,12 +182,55 @@ function buildLogger(): pino.Logger {
         },
       },
     });
+
+    return {
+      logger,
+      shutdown: () => new Promise<void>((resolve) => {
+        logger.flush?.();
+        setImmediate(resolve);
+      }),
+    };
   }
 
-  return pino(baseConfig);
+  // Test mode or production without file logging: plain pino, no worker threads
+  const logger = pino(baseConfig);
+  return {
+    logger,
+    shutdown: () => Promise.resolve(),
+  };
 }
 
-export const logger = buildLogger();
+function getLogger(): pino.Logger {
+  if (!loggerInstance) {
+    const { logger, shutdown } = buildLogger();
+    loggerInstance = logger;
+    shutdownFn = shutdown;
+  }
+  return loggerInstance;
+}
+
+export const logger = new Proxy({} as pino.Logger, {
+  get(_target, prop, receiver) {
+    const l = getLogger();
+    const value = Reflect.get(l, prop, receiver);
+    if (typeof value === "function") {
+      return value.bind(l);
+    }
+    return value;
+  },
+});
+
+/**
+ * Shutdown the logger and flush any pending writes.
+ * Call this in test teardown or process exit handlers.
+ */
+export async function shutdownLogger(): Promise<void> {
+  if (shutdownFn) {
+    await shutdownFn();
+    shutdownFn = null;
+  }
+  loggerInstance = null;
+}
 
 /**
  * Create a child logger with a module tag.
@@ -162,7 +238,7 @@ export const logger = buildLogger();
  * @returns {pino.Logger}
  */
 export function createLogger(module: string) {
-  return logger.child({ module });
+  return getLogger().child({ module });
 }
 
 export default logger;
