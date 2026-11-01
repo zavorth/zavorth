@@ -66,6 +66,60 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
           }
         </script>
       `
+    } else if (spec.template === '3d-model' || spec.template === 'threejs') {
+      customContent = `
+        <div style="display:flex; flex-direction:column; height:100%; padding:16px;">
+          <div style="font-size:0.875rem; font-weight:600; color:#e4e4e7; margin-bottom:8px;">${title} (3D Viewport)</div>
+          <canvas id="three-canvas" style="flex:1; width:100%; min-height:200px; background:rgba(0,0,0,0.4); border-radius:8px; border:1px solid rgba(255,255,255,0.08);"></canvas>
+        </div>
+        <script>
+          (function() {
+            var canvas = document.getElementById('three-canvas');
+            var ctx = canvas.getContext('2d');
+            var angle = 0;
+            function resize() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+            resize();
+            window.addEventListener('resize', resize);
+            function render() {
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              var cx = canvas.width / 2; var cy = canvas.height / 2;
+              var size = Math.min(cx, cy) * 0.65;
+              ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.5;
+              for (var i = 0; i < 12; i++) {
+                var theta = (i / 12) * Math.PI * 2 + angle;
+                var r = size * (0.8 + 0.2 * Math.sin(theta * 3 + angle));
+                var x = r * Math.cos(theta); var y = (r * 0.5) * Math.sin(theta);
+                if (i === 0) ctx.beginPath();
+                ctx.lineTo(x, y);
+              }
+              ctx.closePath(); ctx.stroke(); ctx.restore();
+              angle += 0.015; requestAnimationFrame(render);
+            }
+            render();
+          })();
+        </script>
+      `;
+    } else if (spec.template === 'canvas-studio') {
+      customContent = `
+        <div style="display:flex; flex-direction:column; height:100%; padding:16px;">
+          <div style="font-size:0.875rem; font-weight:600; color:#e4e4e7; margin-bottom:8px;">${title} (Canvas Studio)</div>
+          <div style="position:relative; flex:1; min-height:220px; background:radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px); background-size:16px 16px; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:16px;">
+            <div style="display:flex; gap:12px;">
+              <div style="padding:8px 12px; background:rgba(24,24,27,0.9); border:1px solid #10b981; border-radius:6px; color:#fff; font-size:12px;">Node: Gateway</div>
+              <div style="padding:8px 12px; background:rgba(24,24,27,0.9); border:1px solid #10b981; border-radius:6px; color:#fff; font-size:12px;">Node: Agent Fabric</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (spec.template === 'streaming-chart') {
+      customContent = `
+        <div style="display:flex; flex-direction:column; height:100%; padding:16px;">
+          <div style="font-size:0.875rem; font-weight:600; color:#e4e4e7; margin-bottom:8px;">${title} (Live Stream)</div>
+          <div style="flex:1; min-height:160px; background:rgba(0,0,0,0.3); border-radius:6px; border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; color:#10b981; font-family:monospace;">
+            STREAMING ACTIVE
+          </div>
+        </div>
+      `;
     } else {
       customContent = `
         <div style="padding: 20px; font-family: inherit;">
