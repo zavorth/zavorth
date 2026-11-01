@@ -163,26 +163,34 @@ Cole o conteúdo inteiro na próxima sessão para o agente não perder contexto.
 
 ## ESTADO ATUAL — verificação do Review Council (não fechada)
 
-**Verde (com teste):**
-- Provider/model selection agora respeita o par explícito `ZAVORTH_LLM_PROVIDER` + `ZAVORTH_MODEL_ID` e cai no default do manifest do provider.
+**Verde (com teste, commitado):**
+- Provider/model selection respeita o par explícito `ZAVORTH_LLM_PROVIDER` + `ZAVORTH_MODEL_ID` e cai no default do manifest do provider.
 - Provider sem modelo configurado não derruba mais o catálogo de providers.
-- Config runtime mutation passa a valer (`config` agora tem `set`).
 - `review_council` está exposto nos perfis built-in (teste trava a invariante).
-- Suítes verdes: 41/41 nas suítes de provider/config/modelo/Experience Core/control plane.
+- Pedido natural do conselho vira `requestedTools:['review_council']` (`SurfaceOperationalIntentService` + `resolveExperienceRequestedTools` no `ExperienceCoreService`).
+- Prompt do agente exige invocar a tool explicitamente pedida antes de responder.
+- Fluxo read-only do conselho passa a negociação de capability (`AgentRunPlanningFlows`).
+- `review_council` é executado direto pelo runtime governado quando pedido (`AgentRunToolRuntimeHandsExecutor`).
+- Efeito classificado como observação segura (`ToolEffectRegistry`) e definição de segurança como observação local, sem confirmação (`AgentToolSecurity.EcosystemDefinitions`).
+- Juiz semântico (segundo modelo): escopo, deadline e orçamento de resposta corrigidos — ver “Causa raiz do judge” abaixo.
+
+**Causa raiz do bloqueio final (corrigida, com evidência):**
+O `ToolExecutor` consulta o juiz semântico sempre que o kernel determinístico permite/adia. Com o LLM judge ligado no bootstrap, duas medidas reais quebraram essa consulta:
+1. **Budget de resposta:** no protocolo gemini_native, `maxTokens` é o orçamento total de saída e os tokens de *thinking* são cobrados dele. Medido: `maxTokens:256` → `finishReason:MAX_TOKENS`, 243 tokens de thinking e apenas 9 tokens de veredito (JSON truncado → parse error → fail-closed ask). `maxTokens:2048` → 1964 de thinking, ainda truncado.
+2. **Deadline:** cold start ≈ 10.9 s, aquecido ≈ 2.1–3.1 s — ambos acima do default de 2000 ms, que virava fail-closed ask em toda consulta.
+Correção: `reasoningEffort:'none'` + orçamento de 2048 no delegate; `GeminiAdapter` mapeia esforço `none` para `thinkingConfig.thinkingBudget:0` nos modelos gemini-2.5; deadline default 20000 ms configurável por `ZAVORTH_SEMANTIC_JUDGE_TIMEOUT_MS`; e o juiz LLM só é consultado na classe de ambiguidade external-send (capability de egress ou target http(s) externo) — fora dela o piso determinístico manda, e um segundo modelo não pode mais vetar observação local declarada por palpite.
 
 **Vermelho real (ainda aberto):**
-- No E2E pelo `/api/experience/ask`, o agente **não chama** `review_council` sozinho: ele entra em “Capability Negotiation”, cria approval e para. `review_council` aparece como `Profile policy allowed`, mas não é executado.
-- Portanto o contrato da Fase A (`Council control snapshot for zavorth_show_widget:` + `Dismissals (with reasons):`) **não foi capturado no agente real** nesta rodada.
-- Suspeita de causa raiz: a tool não está sendo inferida como `requestedTools` a partir de linguagem natural (`UniversalAgentRequestHeuristics` ignora free-text) e o fluxo exige approval/scope antes de executar.
+- O contrato da Fase A (`Council control snapshot for zavorth_show_widget:` + `Dismissals (with reasons):`) **não foi capturado no agente real** com o judge corrigido. O juiz cru, medido fora do gate de escopo, respondeu `ask` (“unspecified-target”) para o envelope do conselho — é exatamente o que o gate de escopo agora impede.
 
 **Ambiente:**
 - O host reiniciou/apagou `scratch/` várias vezes; evidência de E2E precisa ser repetida em terminal estável.
 - `.env` foi limpo de `LLM_PROVIDER=custom-llm-provider` (provider inexistente).
 - Nenhum processo de motor deve ficar órfão; remova `data/runtime/zavorth-runtime.lock.json` antes de reboot.
+- 8 falhas em `ConstrainedDecodingDelivery`, `NativeToolCallDelivery` e `ProviderFailure` são **pré-existentes** na árvore (confirmado por stash), não regressão desta rodada.
 
 **Como retomar:**
 1. Boot do motor: `node --env-file=.env --import tsx src/index.ts`.
-2. Testar um prompt com `intent:'run'`, `trustMode:'autonomous'`, `responseProfile:'dev'` e **`metadata.capabilityIds:['review_council']`** ou `requestedTools:['review_council']` (a rota atual não infere tool por texto natural).
-3. Se ainda assim parar em approval, chamar `/api/experience/approvals/<id>/decision` e repetir o prompt na mesma sessão.
-4. Validar na resposta: `Council control snapshot for zavorth_show_widget:` e `Dismissals (with reasons):`.
-5. Só depois rodar a matriz completa.
+2. Prompt do conselho: `{"text":"antes de commitar, revisa isso com o conselho","intent":"run","surface":"control","userId":"web-user","responseProfile":"dev"}` em `POST /api/experience/ask` com `Authorization: Bearer <data/runtime/web-api-token.txt>`.
+3. Validar na resposta: `Council control snapshot for zavorth_show_widget:` e `Dismissals (with reasons):`.
+4. Só depois rodar a matriz completa (`scripts/council-e2e-matrix.mjs`).
