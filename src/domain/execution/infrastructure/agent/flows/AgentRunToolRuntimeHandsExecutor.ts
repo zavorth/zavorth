@@ -38,7 +38,7 @@ export class AgentRunToolRuntimeHandsExecutor {
     request: UniversalAgentRequest,
     toolRuntime: UniversalAgentToolRuntime | null,
   ): boolean {
-    if (!hasRequestedTool(request, 'echo_hands')) {
+    if (!hasRequestedTool(request, 'echo_hands') && !hasRequestedTool(request, 'review_council')) {
       return false;
     }
     return this.isRuntimeAvailable(toolRuntime);
@@ -49,6 +49,10 @@ export class AgentRunToolRuntimeHandsExecutor {
     request: UniversalAgentRequest,
     toolRuntime: UniversalAgentToolRuntime | null,
   ): Promise<UniversalAgentExecutorResult | null> {
+    if (hasRequestedTool(request, 'review_council')) {
+      return this.executeReviewCouncil(run, request, toolRuntime);
+    }
+
     const echoTool = run.toolExposure.tools.find((tool) => tool.id === 'echo_hands')
       || (hasRequestedTool(request, 'echo_hands') ? { id: 'echo_hands' } : null);
     if (!echoTool) {
@@ -109,14 +113,121 @@ export class AgentRunToolRuntimeHandsExecutor {
     }
   }
 
-  private isRuntimeAvailable(toolRuntime: UniversalAgentToolRuntime | null): boolean {
+  private async executeReviewCouncil(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+    toolRuntime: UniversalAgentToolRuntime | null,
+  ): Promise<UniversalAgentExecutorResult | null> {
+    if (!this.isRuntimeAvailable(toolRuntime, 'review_council')) {
+      return this.buildCouncilDegradedResult('Review Council unavailable in the tool runtime for this execution.', {
+        reason: 'review-council-unavailable',
+        toolRuntimeAvailable: false,
+      });
+    }
+
+    try {
+      const result = await toolRuntime!.executeTool('review_council', this.resolveCouncilArgs(request, run));
+      return {
+        status: 'completed',
+        summary: 'Review Council executed via governed tool runtime.',
+        replyText: result,
+        events: [
+          {
+            kind: 'tool',
+            title: 'review_council',
+            detail: result,
+            status: 'done',
+            metadata: {
+              source: 'ToolRuntimeService',
+              toolId: 'review_council',
+              governedBy: 'ToolExposurePolicy',
+            },
+          },
+        ],
+        metadata: {
+          reviewCouncil: {
+            source: 'AgentRunService',
+            executed: true,
+            toolRuntimeAvailable: true,
+            governedBy: 'ToolExposurePolicy',
+          },
+        },
+      };
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      const message = normalizeText(error instanceof Error ? err.message : String(error), 'Review Council failed in the tool runtime.');
+      return this.buildCouncilDegradedResult(`Review Council not executed: ${message}`, {
+        reason: 'review-council-execution-failed',
+        toolRuntimeAvailable: true,
+        error: message,
+      });
+    }
+  }
+
+  private resolveCouncilArgs(
+    request: UniversalAgentRequest,
+    run: UniversalAgentRun,
+  ): Record<string, unknown> {
+    const metadata = request.metadata || {};
+    const toolArgs = recordOrNull(metadata.toolArgs);
+    const toolArguments = recordOrNull(metadata.toolArguments);
+    const args = recordOrNull(metadata.reviewCouncilArgs)
+      || recordOrNull(toolArgs?.review_council)
+      || recordOrNull(toolArguments?.review_council)
+      || {};
+
+    return {
+      ...args,
+      request: normalizeText(args.request, request.text || run.input),
+      target: normalizeText(args.target, 'workspace'),
+      runId: normalizeText(args.runId, run.id),
+    };
+  }
+
+  private buildCouncilDegradedResult(
+    message: string,
+    metadata: Record<string, unknown>,
+  ): UniversalAgentExecutorResult {
+    return {
+      status: 'completed',
+      summary: message,
+      replyText: message,
+      events: [
+        {
+          kind: 'tool',
+          title: 'review_council',
+          detail: message,
+          status: 'failed',
+          metadata: {
+            source: 'AgentRunService',
+            toolId: 'review_council',
+            governedBy: 'ToolExposurePolicy',
+            ...metadata,
+          },
+        },
+      ],
+      metadata: {
+        reviewCouncil: {
+          source: 'AgentRunService',
+          executed: false,
+          governedBy: 'ToolExposurePolicy',
+          ...metadata,
+        },
+      },
+    };
+  }
+
+  private isRuntimeAvailable(
+    toolRuntime: UniversalAgentToolRuntime | null,
+    toolName: 'echo_hands' | 'review_council' = 'echo_hands',
+  ): boolean {
     if (!toolRuntime) {
       return false;
     }
     if (toolRuntime.isAvailable && !toolRuntime.isAvailable()) {
       return false;
     }
-    if (toolRuntime.hasTool && !toolRuntime.hasTool('echo_hands')) {
+    if (toolRuntime.hasTool && !toolRuntime.hasTool(toolName)) {
       return false;
     }
     return true;
