@@ -332,6 +332,11 @@ export class ReviewCouncilTool extends BaseTool {
         objective: request,
         reviewers: loadReviewerRegistry(process.cwd()),
         councilConfig: { resolvedModels: confirmed },
+        // The catalog the tool already owns is also the council's
+        // deterministic default: without it every reviewer the caller did
+        // not pin stays unresolved and the whole run degrades to a
+        // reviewer-less council.
+        councilCatalog: catalog,
         workspace: process.cwd(),
         targetRef: String(args.target || 'workspace') === 'pr' ? 'github-pr' : 'provided',
         actions: { prTarget: args.pr ? String(args.pr) : null },
