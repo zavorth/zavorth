@@ -11,6 +11,11 @@ import {
   type ReviewCouncilSwarmPlanePort,
   type ReviewCouncilZavorthControlSnapshot,
 } from '../../execution/infrastructure/review/index.js';
+import {
+  ReviewCouncilLiveRunner,
+  type ReviewCouncilLiveResult,
+} from '../../execution/infrastructure/review/ReviewCouncilLiveRunner.js';
+import { collectGitWorkspaceReviewContext } from '../../execution/infrastructure/review/GitReviewWorkspaceContextCollector.js';
 import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
 import { ShowWidgetTool } from './ShowWidgetTool.js';
 import { PrismTemplateCatalog } from '../../surface/infrastructure/templates/PrismTemplateCatalog.js';
@@ -34,6 +39,8 @@ export interface ReviewCouncilToolRuntime {
   transcript?: WidgetRenderTranscript | null;
   eventBus?: AgentRunRuntimeEventBus | null;
   runId?: string | null;
+  /** Live review path: the reviewers actually run through the swarm plane. */
+  liveRunner?: ReviewCouncilLiveRunner | null;
 }
 
 function parseModelReferences(value: unknown): { resolved: Record<string, ModelReference>; unknown: string[] } {
@@ -70,6 +77,7 @@ function parseModelReferences(value: unknown): { resolved: Record<string, ModelR
  * channels, and any future surface that speaks the tool protocol.
  */
 export class ReviewCouncilTool extends BaseTool {
+  private readonly liveRunner: ReviewCouncilLiveRunner | null;
   public readonly name = 'review_council';
 
   public readonly description =
@@ -120,6 +128,7 @@ export class ReviewCouncilTool extends BaseTool {
 
   constructor(runtime: ReviewCouncilToolRuntime = {}) {
     super();
+    this.liveRunner = runtime.liveRunner ?? null;
     this.catalog = runtime.catalog ?? {
       listProviders: () => DynamicModelCatalogService.getAllProviders().map((provider) => ({
         id: provider.id,
@@ -286,7 +295,38 @@ export class ReviewCouncilTool extends BaseTool {
    * without any caller wiring the port explicitly.
    */
   private async resolveDefaultService(): Promise<ReviewCouncilService | { run: (input: Record<string, unknown>) => Promise<ReviewCouncilResult> | ReviewCouncilResult }> {
-    let swarmPlane: ReviewCouncilSwarmPlanePort | null = null;
+    const swarmPlane = await this.resolveSwarmPlane();
+    return new ReviewCouncilService({ swarmPlane });
+  }
+
+  /**
+   * Resolves the live review path with the central swarm plane, the governed
+   * approval harness and the read-only git context collector. Returns null
+   * only when nothing can be wired, so the caller can say so instead of
+   * running a reviewer-less council and calling it a review.
+   */
+  private async resolveLiveRunner(): Promise<ReviewCouncilLiveRunner | null> {
+    const swarmPlane = await this.resolveSwarmPlane();
+    if (!swarmPlane) {
+      return null;
+    }
+    let approvalHarness: ConstructorParameters<typeof ReviewCouncilLiveRunner>[0]['approvalHarness'] = null;
+    try {
+      const { getUnifiedApprovalHarness } = await import('../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js');
+      approvalHarness = getUnifiedApprovalHarness();
+    } catch (error: unknown) {
+      logger.warn('[ReviewCouncil] approval harness unavailable; live reviewers stay unlaunched', error);
+    }
+    return new ReviewCouncilLiveRunner({
+      swarmPlane,
+      approvalHarness,
+      workspaceContext: {
+        collect: (input) => collectGitWorkspaceReviewContext(input),
+      },
+    });
+  }
+
+  private async resolveSwarmPlane(): Promise<ReviewCouncilSwarmPlanePort | null> {
     try {
       const { getRuntimeCompositionRoot } = await import('../../execution/infrastructure/agent/RuntimeCompositionRoot.js');
       const { SwarmScalePlaneService } = await import('../../execution/infrastructure/SwarmScalePlaneService.js');
@@ -294,11 +334,11 @@ export class ReviewCouncilTool extends BaseTool {
         llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService() as unknown as NonNullable<ConstructorParameters<typeof SwarmScalePlaneService>[0]>['llmRuntime'],
         stateFilePath: null,
       });
-      swarmPlane = plane as unknown as ReviewCouncilSwarmPlanePort;
+      return plane as unknown as ReviewCouncilSwarmPlanePort;
     } catch (error: unknown) {
-      logger.warn('[ReviewCouncil] swarm plane unavailable; using the governed subagent gateway', error);
+      logger.warn('[ReviewCouncil] swarm plane unavailable; the council cannot run reviewers', error);
+      return null;
     }
-    return new ReviewCouncilService({ swarmPlane });
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -328,7 +368,8 @@ export class ReviewCouncilTool extends BaseTool {
       }
 
       const service = this.service ?? await this.resolveDefaultService();
-      const result = await service.run({
+      const liveRunner = this.liveRunner ?? await this.resolveLiveRunner();
+      const councilRunInput = {
         objective: request,
         reviewers: loadReviewerRegistry(process.cwd()),
         councilConfig: { resolvedModels: confirmed },
@@ -341,7 +382,14 @@ export class ReviewCouncilTool extends BaseTool {
         targetRef: String(args.target || 'workspace') === 'pr' ? 'github-pr' : 'provided',
         actions: { prTarget: args.pr ? String(args.pr) : null },
         fixRound: args.fix === true ? { round: 1, previousSurvivingSeverities: null, approvalAvailable: true } : null,
-      });
+      };
+      const result: ReviewCouncilResult | ReviewCouncilLiveResult = liveRunner
+        ? await liveRunner.run({
+          ...councilRunInput,
+          sessionId: this.runId,
+          approvalId: typeof args.approvalId === 'string' ? args.approvalId : null,
+        })
+        : await service.run(councilRunInput);
 
       const snapshot = buildReviewCouncilZavorthControlSnapshot(result);
       const effectiveRunId = String(args.runId || this.runId || result.reviewId || 'review-council');
@@ -360,20 +408,45 @@ export class ReviewCouncilTool extends BaseTool {
 }
 
 function formatCouncilReport(
-  result: ReviewCouncilResult,
+  result: ReviewCouncilResult | ReviewCouncilLiveResult,
   options: { unknownReferences: string[]; includeFixBrief: boolean },
 ): string {
+  const live = 'live' in result ? result.live : null;
   const lines: string[] = [
     'Review Council',
     `Verdict: ${result.verdict} (round ${result.round})`,
     `Next: ${result.fix.action} — ${result.fix.reason}`,
     '',
+    `Context: ${live ? `${live.contextFileCount} context file(s)${live.collectedFromGit ? ' from git' : ''}` : 'none collected'}`,
+    ...(live?.swarmRunId ? [`Swarm run: ${live.swarmRunId}`] : []),
+    ...(live?.approvalId ? [`Review launch approved by: ${live.approvalId}`] : []),
+    '',
     'Reviewers:',
     ...result.plan.reviewers.map((reviewer) =>
       `- ${reviewer.role.label}: ${reviewer.model.modelId ? `${reviewer.model.providerId}/${reviewer.model.modelId}` : 'unresolved'} [${reviewer.model.resolution}]${reviewer.receivesIntentBriefing ? '' : ' blind'}`),
     '',
-    'Findings:',
   ];
+
+  if (!live) {
+    lines.push(
+      'Reviewers executed: none — no governed live review path was available, so this is a review plan only, not a review.',
+      '',
+    );
+  } else {
+    const executed = live.reviewers.filter((entry) => entry.parseStatus !== 'not-run').length;
+    lines.push(
+      `Reviewers executed: ${executed}/${result.plan.reviewers.length}${live.status === 'approval-required' ? ` (approval is required: ${live.approvalReason ?? 'no mandate authorizes the read-only launch'})` : ''}`,
+    );
+    for (const entry of live.reviewers) {
+      const parsed = entry.parseStatus === 'not-run'
+        ? `not executed — ${entry.detail}`
+        : `${entry.parseStatus} — ${entry.detail}`;
+      lines.push(`- ${entry.label}: ${parsed}`);
+    }
+    lines.push('');
+  }
+
+  lines.push('Findings:');
 
   if (result.reconciliation.groups.length === 0) {
     lines.push('- No findings survived verification.');

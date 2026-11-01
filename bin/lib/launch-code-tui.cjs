@@ -525,8 +525,60 @@ function launchCodeTui(userArgs, options) {
   if (shouldExit) process.exit(1);
 }
 
+/**
+ * Check if Code TUI is locally resolvable without launching.
+ * Returns true if either source tree (packages/code/cli/src/index.ts) or
+ * prebuilt binary exists in the given projectRoot or ZAVORTH_CODE_ROOT.
+ * Does NOT fall back to the monorepo root - only checks explicit locations.
+ * Does not check for Bun availability.
+ * @param {string} projectRoot
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {boolean}
+ */
+function isCodeTuiResolvable(projectRoot, env) {
+  // Check source tree
+  const roots = [];
+  if (typeof env.ZAVORTH_CODE_ROOT === 'string' && env.ZAVORTH_CODE_ROOT.trim()) {
+    roots.push(path.resolve(env.ZAVORTH_CODE_ROOT.trim()));
+  }
+  roots.push(path.join(projectRoot, 'packages', 'code'));
+
+  for (const codeRoot of roots) {
+    const entry = path.join(codeRoot, 'cli', 'src', 'index.ts');
+    if (fs.existsSync(entry)) return true;
+  }
+
+  // Check prebuilt binary
+  const osName =
+    process.platform === 'win32'
+      ? 'windows'
+      : process.platform === 'darwin'
+        ? 'darwin'
+        : process.platform === 'linux'
+          ? 'linux'
+          : process.platform;
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
+  const names = [
+    `zavorth-${osName}-${arch}`,
+    `zavorth-${osName}-${arch}-baseline`,
+  ];
+  const binNames = process.platform === 'win32' ? ['zavorth.exe', 'zavorth'] : ['zavorth'];
+
+  for (const codeRoot of roots) {
+    for (const name of names) {
+      for (const bin of binNames) {
+        const candidate = path.join(codeRoot, 'cli', 'dist', name, 'bin', bin);
+        if (fs.existsSync(candidate)) return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 module.exports = {
   launchCodeTui,
+  isCodeTuiResolvable,
   buildHostedTuiEnv,
   resolveCodeTree,
   resolveCompiledCodeBinary,

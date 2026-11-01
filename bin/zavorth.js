@@ -4,7 +4,7 @@
 /**
  * Sole public product entry: `zavorth` (ZAVORTH_PUBLIC_CLI -> dist/src/zavorth-cli.js).
  *
- *   zavorth                  → product home (offline; no Code ensure)
+ *   zavorth                  → Code TUI (if locally resolvable); otherwise actionable guidance
  *   zavorth <capability> …   → product capability layer (native / hybrid / delegated)
  *   zavorth code …           → Code TUI (packages/code; may ensure binary)
  *   zavorth __agent …        → internal agent runtime (maintainer only)
@@ -30,17 +30,37 @@ const {
  * Offline first-contact: bare invoke, --help/-h/help, --version/-V
  * must never ensure/download Code TUI binaries.
  * @param {string[]} argv
- * @returns {'home'|'help'|'version'|null}
+ * @returns {'help'|'version'|null}
  */
 function offlineFirstContact(argv) {
   const args = Array.isArray(argv) ? argv : [];
-  if (args.length === 0) return 'home';
+  if (args.length === 0) return null; // Let resolver handle bare invocation
   const first = String(args[0] || '').trim().toLowerCase();
   if (first === '--version' || first === '-v' || first === '-V' || first === 'version') {
     return 'version';
   }
   if (first === '--help' || first === '-h' || first === 'help') return 'help';
   return null;
+}
+
+/**
+ * Print a single actionable line when Code TUI is not locally resolvable.
+ * @param {{ projectRoot: string, env: NodeJS.ProcessEnv }} ctx
+ */
+function printCodeTuiGuidance(ctx) {
+  const { projectRoot, env } = ctx;
+  const lines = [
+    'Code TUI not found locally.',
+    '',
+    'To enable it, run one of:',
+    '  npm run code:ensure          # downloads prebuilt binary (recommended)',
+    '  npm run code:build           # builds from source (requires Bun)',
+    '',
+    'Or install a full release that includes the Code binary.',
+    '',
+    'Public entry: zavorth  (Code TUI + product capabilities)',
+  ];
+  console.log(lines.join('\n'));
 }
 
 const firstContact = offlineFirstContact(userArgs);
@@ -64,33 +84,45 @@ if (firstContact === 'version') {
     .catch(() => {
       printProductHelp({ projectRoot, env: process.env, kind: 'help' });
     });
-} else if (firstContact === 'home') {
-  process.exitCode = printProductHelp({
-    projectRoot,
-    env: process.env,
-    kind: 'home',
-  });
 } else {
-  const { resolveEntryMode } = require('./lib/resolve-zavorth-entry.cjs');
-  const resolved = resolveEntryMode(userArgs, process.env);
-
-  if (resolved.mode === 'agent' || resolved.mode === 'legacy') {
-    const { launchAgentRuntime } = require('./lib/launch-agent-runtime.cjs');
-    launchAgentRuntime(resolved.args, { projectRoot, env: process.env });
+  // Check capabilities FIRST (native/hybrid/delegated) before TUI routing
+  const cap = resolveCapability(userArgs);
+  if (cap.hit) {
+    void executeCapability(cap.def, cap.rest, {
+      projectRoot,
+      env: process.env,
+    }).catch((err) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`Capability failed: ${msg}\n`);
+      process.exit(1);
+    });
   } else {
-    const cap = resolveCapability(resolved.args);
-    if (cap.hit) {
-      void executeCapability(cap.def, cap.rest, {
-        projectRoot,
-        env: process.env,
-      }).catch((err) => {
-        const msg = err instanceof Error ? err.message : String(err);
-        process.stderr.write(`Capability failed: ${msg}\n`);
-        process.exit(1);
-      });
+    // Not a capability → check for agent hatch or TUI
+    const { resolveEntryMode } = require('./lib/resolve-zavorth-entry.cjs');
+    const resolved = resolveEntryMode(userArgs, process.env);
+
+    if (resolved.mode === 'agent' || resolved.mode === 'legacy') {
+      const { launchAgentRuntime } = require('./lib/launch-agent-runtime.cjs');
+      launchAgentRuntime(resolved.args, { projectRoot, env: process.env });
+    } else if (resolved.mode === 'tui') {
+      // Bare `zavorth` or `zavorth code` → Code TUI
+      const { isCodeTuiResolvable, launchCodeTui } = require('./lib/launch-code-tui.cjs');
+      if (isCodeTuiResolvable(projectRoot, process.env)) {
+        launchCodeTui(resolved.args, { projectRoot, env: process.env });
+      } else {
+        // Offline-first: single actionable line, not help wall
+        printCodeTuiGuidance({ projectRoot, env: process.env });
+        process.exitCode = 0;
+      }
     } else {
-      const { launchCodeTui } = require('./lib/launch-code-tui.cjs');
-      launchCodeTui(resolved.args, { projectRoot, env: process.env });
+      // Fallback: TUI
+      const { isCodeTuiResolvable, launchCodeTui } = require('./lib/launch-code-tui.cjs');
+      if (isCodeTuiResolvable(projectRoot, process.env)) {
+        launchCodeTui(resolved.args, { projectRoot, env: process.env });
+      } else {
+        printCodeTuiGuidance({ projectRoot, env: process.env });
+        process.exitCode = 0;
+      }
     }
   }
 }

@@ -1,0 +1,242 @@
+import {
+  ReviewCouncilLiveRunner,
+  type CouncilApprovalPort,
+  type ReviewWorkspaceContextPort,
+  type SwarmScalePlanePort,
+} from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilLiveRunner.js';
+import { REVIEW_COUNCIL_DEFAULT_REGISTRY } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilRegistry.js';
+
+const catalog = {
+  listProviders: () => [
+    { id: 'alpha', models: [{ id: 'alpha-reasoner', reasoning: true }] },
+  ],
+};
+
+function workspaceContext(overrides: Partial<{ files: unknown[]; diffText: string }> = {}): ReviewWorkspaceContextPort {
+  return {
+    collect: async () => ({
+      files: (overrides.files ?? [{ path: 'src/auth.ts', status: 'modified', additions: 4, deletions: 1 }]) as never,
+      diffText: overrides.diffText ?? 'diff --git a/src/auth.ts b/src/auth.ts\n+if (!token) return;',
+      collectedFromGit: true,
+    }),
+  };
+}
+
+function approvingHarness(): CouncilApprovalPort {
+  return {
+    evaluateAutoApproval: () => ({ autoApproved: true, reason: 'read-only mandate active', receipt: { id: 'apr_council_1' } }),
+  };
+}
+
+function refusingHarness(): CouncilApprovalPort {
+  return {
+    evaluateAutoApproval: () => ({ autoApproved: false, reason: 'no active workspace mandate covers the council launch' }),
+  };
+}
+
+const CRITICAL_FINDING = JSON.stringify({
+  findings: [{
+    title: 'Missing authorization guard',
+    severity: 'critical',
+    confidence: 92,
+    file: 'src/auth.ts',
+    line: 42,
+    evidence: ['src/auth.ts:42 calls refreshToken without a guard'],
+    recommendation: 'Require the guard before refreshToken runs.',
+  }],
+});
+
+const SPECULATIVE_FINDING = JSON.stringify({
+  findings: [{
+    title: 'Possible speculative cache miss',
+    severity: 'info',
+    confidence: 10,
+  }],
+});
+
+const PROSE = 'I looked at the change and it seems fine to me.';
+
+function plane(outputs: Record<string, string>): { launch: jest.Mock } {
+  const launch = jest.fn(async () => ({
+    runId: 'swarm-scale:council-1',
+    status: 'completed',
+    agents: Object.entries(outputs).map(([agentId, output]) => ({
+      agentId,
+      status: 'completed',
+      output,
+      summary: output.slice(0, 40),
+    })),
+  }));
+  return { launch };
+}
+
+function runner(input: {
+  swarmPlane: SwarmScalePlanePort;
+  approvalHarness?: CouncilApprovalPort | null;
+  context?: ReviewWorkspaceContextPort | null;
+}) {
+  return new ReviewCouncilLiveRunner({
+    swarmPlane: input.swarmPlane,
+    approvalHarness: input.approvalHarness === undefined ? approvingHarness() : input.approvalHarness,
+    workspaceContext: input.context === undefined ? workspaceContext() : input.context,
+  });
+}
+
+function request() {
+  return {
+    objective: 'review the auth hardening before commit',
+    workspace: 'C:/repo',
+    reviewers: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers,
+    councilCatalog: catalog,
+    sessionId: 'session-council-live',
+  };
+}
+
+describe('ReviewCouncilLiveRunner', () => {
+  it('launches every reviewer through the plane with its own model and a findings instruction', async () => {
+    const { launch } = plane({
+      'council-correctness': CRITICAL_FINDING,
+      'council-security': SPECULATIVE_FINDING,
+      'council-regression': JSON.stringify({ findings: [], reason: 'no caller breaks' }),
+      'council-policy': PROSE,
+      'council-robustness': CRITICAL_FINDING,
+    });
+
+    const result = await runner({ swarmPlane: { launch } }).run(request());
+
+    expect(launch).toHaveBeenCalledTimes(1);
+    const input = launch.mock.calls[0][0];
+    expect(input.agents).toHaveLength(5);
+    expect(input.agents.every((agent: { providerName: string; modelName: string }) =>
+      agent.providerName === 'alpha' && agent.modelName === 'alpha-reasoner')).toBe(true);
+    expect(input.allowMutatingTools).toBe(false);
+    expect(input.executionMode).toBe('llm-live');
+    expect(input.approvalId).toBe('apr_council_1');
+    expect(input.agents.every((agent: { instruction: string }) =>
+      agent.instruction.includes('ONE JSON object'))).toBe(true);
+
+    expect(result.live.status).toBe('executed');
+    expect(result.live.contextFileCount).toBe(1);
+    expect(result.review.context.files).toHaveLength(1);
+    // Findings from three reviewers, one of which answered in prose.
+    expect(result.review.verification.acceptedFindingCount).toBeGreaterThan(0);
+    expect(result.live.reviewers.find((entry) => entry.reviewerId === 'policy')?.parseStatus).toBe('unparseable');
+    expect(result.receipts.some((receipt) => receipt.kind === 'council-reviewer-executed')).toBe(true);
+  });
+
+  it('produces verifier dismissals from real reviewer output', async () => {
+    const { launch } = plane({
+      'council-correctness': SPECULATIVE_FINDING,
+      'council-security': SPECULATIVE_FINDING,
+      'council-regression': SPECULATIVE_FINDING,
+      'council-policy': SPECULATIVE_FINDING,
+      'council-robustness': SPECULATIVE_FINDING,
+    });
+
+    const result = await runner({ swarmPlane: { launch } }).run(request());
+
+    expect(result.reconciliation.dismissed.length).toBeGreaterThan(0);
+    expect(result.reconciliation.dismissed[0]?.reason).toBeTruthy();
+    expect(result.verdict).toBe('approved');
+  });
+
+  it('reconciles an agreement between two reviewers', async () => {
+    const { launch } = plane({
+      'council-correctness': CRITICAL_FINDING,
+      'council-security': CRITICAL_FINDING,
+      'council-regression': JSON.stringify({ findings: [], reason: 'no caller breaks' }),
+      'council-policy': JSON.stringify({ findings: [], reason: 'policy respected' }),
+      'council-robustness': JSON.stringify({ findings: [], reason: 'no edge case found' }),
+    });
+
+    const result = await runner({ swarmPlane: { launch } }).run(request());
+
+    expect(result.verdict).toBe('revise');
+    expect(result.reconciliation.groups[0]?.agreementCount).toBe(2);
+    // Fixes stay approval-gated: the brief only exists when the operator
+    // asked for fixes with approval available.
+    expect(result.fix.action).toBe('stop');
+    expect(result.fixBrief).toHaveLength(0);
+  });
+
+  it('hands a fix brief when the operator asked for fixes with approval available', async () => {
+    const { launch } = plane({
+      'council-correctness': CRITICAL_FINDING,
+      'council-security': CRITICAL_FINDING,
+      'council-regression': JSON.stringify({ findings: [], reason: 'no caller breaks' }),
+      'council-policy': JSON.stringify({ findings: [], reason: 'policy respected' }),
+      'council-robustness': JSON.stringify({ findings: [], reason: 'no edge case found' }),
+    });
+
+    const result = await runner({ swarmPlane: { launch } }).run({
+      ...request(),
+      fixRound: { round: 1, previousSurvivingSeverities: null, approvalAvailable: true },
+    });
+
+    expect(result.fix.action).toBe('request-fixes');
+    expect(result.fixBrief[0]?.title).toContain('authorization');
+  });
+
+  it('does not launch any reviewer when the approval harness grants nothing', async () => {
+    const { launch } = plane({ 'council-correctness': CRITICAL_FINDING });
+
+    const result = await runner({ swarmPlane: { launch }, approvalHarness: refusingHarness() }).run(request());
+
+    expect(launch).not.toHaveBeenCalled();
+    expect(result.live.status).toBe('approval-required');
+    expect(result.live.approvalReason).toContain('mandate');
+    expect(result.live.reviewers.every((entry) => entry.parseStatus === 'not-run')).toBe(true);
+    expect(result.review.findings).toHaveLength(0);
+  });
+
+  it('accepts an operator approval id when the harness grants none', async () => {
+    const { launch } = plane({ 'council-correctness': CRITICAL_FINDING });
+
+    const result = await runner({ swarmPlane: { launch }, approvalHarness: refusingHarness() })
+      .run({ ...request(), approvalId: 'apr_operator_1' });
+
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(launch.mock.calls[0][0].approvalId).toBe('apr_operator_1');
+    expect(result.live.status).toBe('executed');
+  });
+
+  it('reports an empty context instead of inventing review material', async () => {
+    const { launch } = plane({
+      'council-correctness': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-security': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-regression': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-policy': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-robustness': JSON.stringify({ findings: [], reason: 'no change under review' }),
+    });
+    const emptyContext: ReviewWorkspaceContextPort = {
+      collect: async () => ({ files: [], diffText: '', collectedFromGit: false }),
+    };
+
+    const result = await runner({ swarmPlane: { launch }, context: emptyContext }).run(request());
+
+    expect(result.live.collectedFromGit).toBe(false);
+    expect(result.live.contextFileCount).toBe(0);
+    expect(result.review.context.diffSummary).toContain('No diff summary');
+    expect(result.review.execution.summary).toBeTruthy();
+  });
+
+  it('records a failed reviewer instead of silently dropping it', async () => {
+    const launch = jest.fn(async () => ({
+      runId: 'swarm-scale:council-2',
+      status: 'completed',
+      agents: [
+        { agentId: 'council-correctness', status: 'completed', output: CRITICAL_FINDING },
+        { agentId: 'council-security', status: 'failed', output: null, error: 'provider unavailable' },
+        { agentId: 'council-regression', status: 'completed', output: SPECULATIVE_FINDING },
+        { agentId: 'council-policy', status: 'completed', output: SPECULATIVE_FINDING },
+        { agentId: 'council-robustness', status: 'completed', output: SPECULATIVE_FINDING },
+      ],
+    }));
+
+    const result = await runner({ swarmPlane: { launch } }).run(request());
+
+    const security = result.live.reviewers.find((entry) => entry.reviewerId === 'security');
+    expect(security?.parseStatus).toBe('not-run');
+    expect(security?.detail).toContain('provider unavailable');
+  });
+});
