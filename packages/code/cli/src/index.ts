@@ -25,6 +25,7 @@ import { ImportCommand } from "./cli/cmd/import"
 import { AttachCommand } from "./cli/cmd/tui/attach"
 import { TuiThreadCommand } from "./cli/cmd/tui/thread"
 import { AcpCommand } from "./cli/cmd/acp"
+import { ReadyCommand } from "./cli/cmd/ready"
 import { EOL } from "os"
 // Web command temporarily disabled
 // import { WebCommand } from "./cli/cmd/web"
@@ -192,6 +193,7 @@ const cli = yargs(args)
   .command(SessionCommand)
   .command(PluginCommand)
   .command(DbCommand)
+  .command(ReadyCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

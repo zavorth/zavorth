@@ -1,1 +1,0 @@
-[zavorth] Launching Code TUI via Bun+sources (monorepo/dev fallback). Run npm run code:ensure for a permanent binary — then Bun is not required.
