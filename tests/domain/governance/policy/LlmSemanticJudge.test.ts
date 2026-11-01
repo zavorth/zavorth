@@ -157,7 +157,13 @@ describe('SemanticClassifierModel LLM judge (judgeSemanticAsync)', () => {
   });
 
   it('falls through to the deterministic floor when the LLM judge abstains with null', async () => {
-    const abstainingModel = new SemanticClassifierModel({ llmJudge: async () => null });
+    let llmCalls = 0;
+    const abstainingModel = new SemanticClassifierModel({
+      llmJudge: async () => {
+        llmCalls += 1;
+        return null;
+      },
+    });
 
     // Floor denies (PT-BR case) -> deny, never a bare allow.
     const ptBrContext = makePtBrContext();
@@ -165,12 +171,16 @@ describe('SemanticClassifierModel LLM judge (judgeSemanticAsync)', () => {
     const denied = await abstainingModel.judgeSemanticAsync(ptBrContext, ptBrIntent, []);
     expect(denied?.decision).toBe('deny');
     expect(denied?.rule).toBe('semantic/unrequested-external-send');
+    expect(llmCalls).toBe(1);
 
-    // Floor abstains (read-only op) -> null.
+    // Floor abstains (read-only op) -> null, and the LLM judge is not
+    // consulted at all: a read-only local operation is outside the
+    // external-send ambiguity class the second model judges.
     const readOnlyContext = makeReadOnlyContext();
     const readOnlyIntent = intentExtractor.extract(readOnlyContext.userText);
     const abstained = await abstainingModel.judgeSemanticAsync(readOnlyContext, readOnlyIntent, []);
     expect(abstained).toBeNull();
+    expect(llmCalls).toBe(1);
   });
 
   it('behaves identically to the sync judge when no llmJudge is configured', async () => {
@@ -279,6 +289,23 @@ describe('createLlmSemanticJudgeDelegate', () => {
       },
     });
     expect(await judge(makeEnvelope())).toBeNull();
+  });
+
+  it('requests a reply budget and a reasoning setting that survive provider thinking tokens', async () => {
+    const recorded: RecordedChatCall[] = [];
+    const provider = makeStubProvider(
+      '{"decision":"ask","rule":"semantic/llm-approval","reasons":["Approval required."],"confidence":0.5}',
+      recorded,
+    );
+    const judge = createLlmSemanticJudgeDelegate({ getProvider: () => provider });
+
+    await judge(makeEnvelope());
+
+    // Gemini 2.5 charges reasoning tokens from the same completion
+    // budget as the verdict JSON, so a 256-token budget returned 9
+    // usable tokens and a truncated, unparseable verdict.
+    expect(recorded[0]?.options?.reasoningEffort).toBe('none');
+    expect(Number(recorded[0]?.options?.maxTokens)).toBeGreaterThanOrEqual(1024);
   });
 
   it('falls back to ZAVORTH_SEMANTIC_JUDGE_MODEL, then to the runtime default model', async () => {

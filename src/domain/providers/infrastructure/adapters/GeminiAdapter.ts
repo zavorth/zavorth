@@ -45,8 +45,21 @@ interface GeminiRequest {
     maxOutputTokens?: number;
     responseMimeType?: string;
     responseSchema?: Record<string, unknown>;
+    thinkingConfig?: { thinkingBudget: number };
   };
   [key: string]: unknown;
+}
+
+/**
+ * Models whose generation config accepts a thinking budget. Gemini 2.0
+ * and older families have no thinking control, so sending it there would
+ * be an invalid argument.
+ */
+const GEMINI_THINKING_CONTROL_MODELS = ['gemini-2.5'];
+
+export function supportsGeminiThinkingControl(modelId: string | undefined): boolean {
+  const base = String(modelId || '').split('/').pop() ?? '';
+  return GEMINI_THINKING_CONTROL_MODELS.some((prefix) => base.startsWith(prefix));
 }
 
 interface GeminiResponsePart {
@@ -121,6 +134,17 @@ export class GeminiAdapter implements ProtocolAdapter {
     }
     if (options?.maxTokens !== undefined) {
       body.generationConfig.maxOutputTokens = options.maxTokens;
+    }
+    // Reasoning effort "none" disables thinking on models that expose a
+    // thinking budget. Thinking tokens are charged from the same
+    // maxOutputTokens budget as the visible reply, so a structured-output
+    // call that leaves thinking on can burn its whole budget before the
+    // answer starts. Models without thinking control are left untouched.
+    if (
+      options?.reasoningEffort === 'none'
+      && supportsGeminiThinkingControl(options.modelName ?? config.defaultModel)
+    ) {
+      body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
     if (config.extra) {
       const { headers: _headers, ...rest } = config.extra;

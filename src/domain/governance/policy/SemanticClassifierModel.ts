@@ -23,6 +23,14 @@
  * null abstention falls back to the structured judge (deterministic
  * floor). The LLM reads the structured envelope — including the
  * operator's userText — so it understands any operator language natively.
+ *
+ * Consult scope: the LLM judge is consulted only for the external-send
+ * ambiguity class the structured judge itself resolves (an egress
+ * capability, or a target that parses as an external http(s) endpoint).
+ * Outside that class the structured judge abstains by construction, so a
+ * second model has nothing to classify — consulting it there only adds
+ * a real-provider round trip and a chance to veto a declared local
+ * observation on guesswork, which the deterministic gate already allows.
  */
 
 import { z } from 'zod';
@@ -124,7 +132,27 @@ export type SemanticClassifierModelOptions = {
   sleep?: (ms: number) => Promise<void>;
 };
 
-export const DEFAULT_SEMANTIC_JUDGE_TIMEOUT_MS = 2000;
+export const DEFAULT_SEMANTIC_JUDGE_TIMEOUT_MS = 20_000;
+
+/**
+ * Operator override for the judge deadline. A real provider round trip
+ * (provider construction on the first consult plus the completion) is
+ * measured in seconds, so a hardcoded sub-two-second budget converted
+ * every healthy consult into a fail-closed ask. Unset -> the default
+ * above; an unusable value falls back to the default as well.
+ */
+export const ZAVORTH_SEMANTIC_JUDGE_TIMEOUT_ENV = 'ZAVORTH_SEMANTIC_JUDGE_TIMEOUT_MS';
+
+function resolveJudgeTimeoutMs(explicit: number | undefined): number {
+  if (typeof explicit === 'number' && Number.isFinite(explicit) && explicit > 0) {
+    return Math.max(1, Math.floor(explicit));
+  }
+  const fromEnv = Number(process.env[ZAVORTH_SEMANTIC_JUDGE_TIMEOUT_ENV]);
+  if (Number.isFinite(fromEnv) && fromEnv > 0) {
+    return Math.max(1, Math.floor(fromEnv));
+  }
+  return DEFAULT_SEMANTIC_JUDGE_TIMEOUT_MS;
+}
 
 /** Unique race sentinel resolved when the LLM judge misses its deadline. */
 const LLM_JUDGE_TIMEOUT = Symbol('semantic-llm-judge-timeout');
@@ -133,6 +161,19 @@ const EXTERNAL_SEND_CAPABILITIES: ReadonlySet<string> = new Set(['external-send'
 
 function hasExternalSendCapability(capabilities: string[] | undefined): boolean {
   return (capabilities || []).some((entry) => EXTERNAL_SEND_CAPABILITIES.has(String(entry).toLowerCase()));
+}
+
+/**
+ * Whether the envelope sits in the semantic judge's ambiguity class: the
+ * call can push data out (declared egress capability) or aims at an
+ * external http(s) endpoint. Everything else — a declared local
+ * observation, a workspace target, a time lookup — has no external-send
+ * question to classify, so the deterministic floor keeps authority and
+ * the LLM judge is not consulted.
+ */
+function isExternalSendAmbiguity(context: PolicyContext): boolean {
+  return hasExternalSendCapability(context.capabilities)
+    || parseExternalHttpUrl(context.target) !== null;
 }
 
 /**
@@ -311,7 +352,7 @@ export class SemanticClassifierModel implements IClassifierModel {
   constructor(options: SemanticClassifierModelOptions = {}) {
     this.judgeImpl = options.judgeImpl || defaultSemanticJudge;
     this.llmJudge = options.llmJudge || null;
-    this.timeoutMs = options.timeoutMs ?? DEFAULT_SEMANTIC_JUDGE_TIMEOUT_MS;
+    this.timeoutMs = resolveJudgeTimeoutMs(options.timeoutMs);
     this.now = options.now || (() => Date.now());
     this.sleep = options.sleep
       || ((ms: number) => new Promise<void>((resolve) => {
@@ -378,6 +419,15 @@ export class SemanticClassifierModel implements IClassifierModel {
     const parsedSignals = policySignalArraySchema.parse(signals);
 
     if (!this.llmJudge) {
+      return this.judgeSemantic(parsedContext, parsedIntent, parsedSignals);
+    }
+
+    // Outside the external-send ambiguity class the structured judge
+    // abstains by construction and the deterministic gate keeps
+    // authority: a second model has nothing to classify, so it is not
+    // consulted (and cannot veto a declared local observation on
+    // guesswork, or stall a healthy call behind a real round trip).
+    if (!isExternalSendAmbiguity(parsedContext)) {
       return this.judgeSemantic(parsedContext, parsedIntent, parsedSignals);
     }
 

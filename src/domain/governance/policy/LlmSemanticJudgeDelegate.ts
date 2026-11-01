@@ -94,7 +94,13 @@ export interface LlmSemanticJudgeDelegateDeps {
   readonly maxTokens?: number;
 }
 
-const DEFAULT_SEMANTIC_JUDGE_MAX_TOKENS = 256;
+/**
+ * Judge reply budget. It must cover the verdict JSON *and* any provider
+ * reasoning tokens charged against the same completion budget: 256
+ * tokens left a Gemini 2.5 judge with 9 usable tokens (243 burned on
+ * thinking) and a truncated, unparseable reply.
+ */
+const DEFAULT_SEMANTIC_JUDGE_MAX_TOKENS = 2048;
 
 function resolveJudgeModelId(pin: string | undefined): string | undefined {
   const pinned = String(pin || '').trim()
@@ -107,7 +113,13 @@ function toErrorSample(content: string | null, maxChars: number): string {
   if (!content) {
     return '<empty reply>';
   }
-  const cleaned = content.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  const cleaned = Array.from(content)
+    .filter((char) => {
+      const code = char.codePointAt(0) ?? 0;
+      return code >= 0x20 && code !== 0x7f;
+    })
+    .join('')
+    .trim();
   return cleaned.length > maxChars ? `${cleaned.slice(0, maxChars)}…` : cleaned;
 }
 
@@ -191,6 +203,12 @@ export function createLlmSemanticJudgeDelegate(deps: LlmSemanticJudgeDelegateDep
       ...(modelId ? { modelName: modelId } : {}),
       maxTokens,
       temperature: 0,
+      // This is a structured-output call, not a reasoning task: on
+      // thinking-capable providers the reasoning tokens are billed from
+      // the same completion budget as the verdict JSON, so a small
+      // budget spent on reasoning returns a truncated, unparseable
+      // verdict. Reasoning is disabled where the provider supports it.
+      reasoningEffort: 'none',
     });
     return parseSemanticJudgeReply(response.content);
   };
