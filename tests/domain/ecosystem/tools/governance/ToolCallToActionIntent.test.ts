@@ -1,9 +1,7 @@
 import { actionIntentToDraftEffect } from '../../../../../src/shared/runtime/effects/EffectAlgebra';
-import { inferEffectRisk } from '../../../../../src/shared/runtime/effects/EffectRisk';;
-import {
-  toolCallToActionIntent,
-  ToolEffectRegistry,
-} from '../../../../../src/domain/governance/evaluation/index.js';
+import { inferEffectRisk } from '../../../../../src/shared/runtime/effects/EffectRisk';
+import { toolCallToActionIntent } from '../../../../../src/domain/ecosystem/tools/governance/ToolCallToActionIntent.js';
+import { ToolEffectRegistry } from '../../../../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
 
 describe('ToolCallToActionIntent', () => {
   it('maps get_datetime tool calls to safe observation intent and effect', () => {

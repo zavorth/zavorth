@@ -1,8 +1,6 @@
-import {
-  descriptorRequiresGovernance,
-  isSafeObservationTool,
-  ToolEffectRegistry,
-} from '../../../../../src/domain/governance/evaluation/index.js';
+import { ToolEffectRegistry } from '../../../../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
+import { isSafeObservationTool } from '../../../../../src/domain/ecosystem/tools/governance/SafeObservationTools.js';
+import { descriptorRequiresGovernance } from '../../../../../src/domain/ecosystem/tools/governance/ToolEffectDescriptor.js';
 
 describe('ToolEffectRegistry', () => {
   it('classifies datetime and workspace reads as safe observations', () => {
@@ -21,6 +19,18 @@ describe('ToolEffectRegistry', () => {
       safeObservation: true,
     }));
     expect(isSafeObservationTool('workspace.read', registry)).toBe(true);
+  });
+
+  it('classifies the review council as a safe observation', () => {
+    const registry = new ToolEffectRegistry();
+
+    expect(registry.resolve('review_council')).toEqual(expect.objectContaining({
+      level: 'observation',
+      intentKind: 'tool_call',
+      safeObservation: true,
+      requiresEffectBoundary: false,
+    }));
+    expect(isSafeObservationTool('review_council', registry)).toBe(true);
   });
 
   it('classifies write, shell and send tools as governed effects', () => {

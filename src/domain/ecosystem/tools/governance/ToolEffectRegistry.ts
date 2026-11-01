@@ -140,6 +140,7 @@ export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
       { drawer: true, artifactKinds: ['chart', 'table', 'form_approval', 'code_preview', 'document'] },
     ),
     descriptor('get_datetime', 'observation', 'read current date/time', 'time', 'Current time lookup.'),
+    descriptor('review_council', 'observation', 'run the multi-reviewer council', 'workspace', 'Runs the read-only multi-reviewer council and returns the verdict, findings, challenges and dismissals; fixes stay approval-gated outside the tool.'),
     descriptor('read_file', 'observation', 'read file', 'workspace', 'Workspace file read.'),
     descriptor('list_directory', 'observation', 'list directory', 'workspace', 'Workspace directory listing.'),
     descriptor('workspace.read', 'observation', 'read workspace', 'workspace', 'Workspace read.'),
