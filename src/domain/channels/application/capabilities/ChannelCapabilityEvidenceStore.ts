@@ -564,7 +564,7 @@ export class ChannelCapabilityEvidenceStore {
     }
     try {
       const ops = resolveChannelSurfaceOps();
-      const profile = ops.findProfileForChannel(channelId);
+      const profile = ops.resolveProfileForChannel(channelId);
       if (profile) {
         return {
           available: ops.isAffordanceEnabled(profile, affordanceId),
