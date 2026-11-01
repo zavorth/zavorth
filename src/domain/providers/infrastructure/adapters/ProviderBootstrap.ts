@@ -30,7 +30,7 @@ import { ApiKeyAuth } from '../auth/ApiKeyAuth.js';
 import { OAuthAuth } from '../auth/OAuthAuth.js';
 import { AwsSdkAuth } from '../auth/AwsSdkAuth.js';
 import { VertexAuth } from '../auth/VertexAuth.js';
-import { getModelForProvider } from '../../../../shared/config/sections/modelsConfig.js';
+import { findModelForProvider } from '../../../../shared/config/sections/modelsConfig.js';
 
 export interface ResolvedProvider {
   name: string;
@@ -58,7 +58,7 @@ const DEFAULT_BASE_URLS: Record<string, string> = {
 };
 
 function bootstrapDefaultModel(providerId: string): string | null {
-  const model = getModelForProvider(providerId, 'default');
+  const model = findModelForProvider(providerId, 'default');
   return model && model !== 'auto' ? model : null;
 }
 

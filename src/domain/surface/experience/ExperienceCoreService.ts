@@ -810,6 +810,10 @@ export class ExperienceCoreService {
       });
     } catch (error: unknown) {
       const snapshot = this.buildHome(command);
+      logger.error('[ExperienceCore] executeCommand failed', {
+        message: errorMessage(error, 'unknown error'),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
       const message = `Experience Core failed: ${errorMessage(error, 'unknown error')}.`;
       return this.finalizeCommandResult(command, {
         ok: false,
