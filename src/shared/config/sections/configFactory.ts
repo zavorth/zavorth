@@ -31,6 +31,10 @@ export const config = new Proxy({} as ReturnType<typeof buildZavorthConfig>, {
   get(_target, prop) {
     return (getZavorthConfig() as Record<string | symbol, unknown>)[prop];
   },
+  set(_target, prop, value) {
+    (getZavorthConfig() as Record<string | symbol, unknown>)[prop] = value;
+    return true;
+  },
   has(_target, prop) {
     return prop in getZavorthConfig();
   },

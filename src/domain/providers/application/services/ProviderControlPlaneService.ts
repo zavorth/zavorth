@@ -9,6 +9,7 @@ import {
   readProviderRuntimeModel,
   type ProviderRuntimeConfigPort,
 } from '../../domain/ports/ProviderRuntimeConfigPort.js';
+import { ProviderModelRequiredError } from '../../../../shared/config/sections/modelsConfig.js';
 import {
   readProviderControlPlaneOps,
   type AIGatewayProxyStatus,
@@ -934,19 +935,30 @@ export class ProviderControlPlaneService {
     };
   }
 
+  private getOptionalCurrentModelForProvider(providerName: string): string | null {
+    try {
+      return this.getCurrentModelForProvider(providerName);
+    } catch (error: unknown) {
+      if (error instanceof ProviderModelRequiredError) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   private buildCurrentModelMap(): Record<string, string | null> {
     return {
-      gemini: this.getCurrentModelForProvider('gemini'),
+      gemini: this.getOptionalCurrentModelForProvider('gemini'),
       gemma: String(readProviderRuntimeConfig().gemmaModel || 'gemma-2-27b-it').trim() || null,
-      deepseek: this.getCurrentModelForProvider('deepseek'),
-      openai: this.getCurrentModelForProvider('openai'),
-      minimax: this.getCurrentModelForProvider('minimax'),
-      AIGateway: this.getCurrentModelForProvider('AIGateway'),
-      aigateway: this.getCurrentModelForProvider('AIGateway'),
-      qwen: this.getCurrentModelForProvider('qwen'),
-      puter: this.getCurrentModelForProvider('qwen'),
-      openrouter: this.getCurrentModelForProvider('openrouter'),
-      opencode: this.getCurrentModelForProvider('opencode'),
+      deepseek: this.getOptionalCurrentModelForProvider('deepseek'),
+      openai: this.getOptionalCurrentModelForProvider('openai'),
+      minimax: this.getOptionalCurrentModelForProvider('minimax'),
+      AIGateway: this.getOptionalCurrentModelForProvider('AIGateway'),
+      aigateway: this.getOptionalCurrentModelForProvider('AIGateway'),
+      qwen: this.getOptionalCurrentModelForProvider('qwen'),
+      puter: this.getOptionalCurrentModelForProvider('qwen'),
+      openrouter: this.getOptionalCurrentModelForProvider('openrouter'),
+      opencode: this.getOptionalCurrentModelForProvider('opencode'),
     };
   }
 

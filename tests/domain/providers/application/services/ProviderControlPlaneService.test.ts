@@ -21,7 +21,20 @@ describe('ProviderControlPlaneService', () => {
   const originalModelSelectionFamilyId = config.modelSelectionFamilyId;
   const originalModelSelectionRouteId = config.modelSelectionRouteId;
   const originalModelSelectionModelId = config.modelSelectionModelId;
+  const envKeyNames = [
+    'OPENAI_API_KEY',
+    'MINIMAX_API_KEY',
+    'GEMINI_API_KEY',
+    'GOOGLE_API_KEY',
+  ] as const;
+  const savedEnv = new Map<string, string | undefined>(envKeyNames.map((name) => [name, process.env[name]]));
   const tempDirs: string[] = [];
+
+  beforeEach(() => {
+    for (const name of envKeyNames) {
+      delete process.env[name];
+    }
+  });
 
   afterEach(() => {
     config.llmProvider = originalProvider;
@@ -39,6 +52,13 @@ describe('ProviderControlPlaneService', () => {
     config.modelSelectionFamilyId = originalModelSelectionFamilyId;
     config.modelSelectionRouteId = originalModelSelectionRouteId;
     config.modelSelectionModelId = originalModelSelectionModelId;
+    for (const [name, value] of savedEnv) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
     while (tempDirs.length > 0) {
       const target = tempDirs.pop();
       if (target && fs.existsSync(target)) {
@@ -79,6 +99,7 @@ describe('ProviderControlPlaneService', () => {
   it('recommends the coding profile for code review flows', () => {
     config.llmProvider = 'openai';
     config.openaiApiKey = 'test-openai-key';
+    process.env.OPENAI_API_KEY = 'test-openai-key';
     config.AIGatewayBaseUrl = '';
     config.zavorthAIGatewayGatewayEnabled = false;
     const service = new ProviderControlPlaneService({
@@ -98,6 +119,7 @@ describe('ProviderControlPlaneService', () => {
 
   it('resolves SelectedModelProfile from explicit family, route and model config', () => {
     config.openaiApiKey = 'test-openai-key';
+    process.env.OPENAI_API_KEY = 'test-openai-key';
     config.modelSelectionFamilyId = 'openai';
     config.modelSelectionRouteId = 'openai';
     config.modelSelectionModelId = 'gpt-4o';
@@ -156,6 +178,7 @@ describe('ProviderControlPlaneService', () => {
   it('lists MiniMax as a ready optional provider when MINIMAX_API_KEY exists', () => {
     config.minimaxApiKey = 'minimax-key';
     config.minimaxModel = 'MiniMax-M2.7';
+    process.env.MINIMAX_API_KEY = 'minimax-key';
     const service = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),
     });
@@ -177,6 +200,7 @@ describe('ProviderControlPlaneService', () => {
     config.llmProvider = 'gemini';
     config.geminiApiKeys = ['gemini-key'];
     config.openaiApiKey = 'test-openai-key';
+    process.env.OPENAI_API_KEY = 'test-openai-key';
     config.AIGatewayBaseUrl = '';
     config.zavorthAIGatewayGatewayEnabled = false;
     const clearProviderCache = jest.fn();
