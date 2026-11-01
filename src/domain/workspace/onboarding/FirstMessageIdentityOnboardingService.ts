@@ -1,6 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import type { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
+import { getOnboardingRitualCatalog } from '../../../i18n/catalogs/onboardingRitualCatalogs.js';
+import { interpolate } from '../../../i18n/interpolation.js';
+import { resolveLocale } from '../../../i18n/localeDetector.js';
+import type { LocaleSource } from '../../../i18n/types.js';
 
 export type FirstMessageIdentitySurface = 'telegram' | 'cli' | 'web' | 'desktop' | string;
 
@@ -8,6 +12,8 @@ export interface FirstMessageIdentityOnboardingServiceOptions {
   projectRoot: string;
   personalization: FirstRunPersonalizationService;
   stateDir?: string;
+  localeSource?: LocaleSource;
+  locale?: string;
 }
 
 export interface FirstMessageIdentityScopeInput {
@@ -20,6 +26,7 @@ export interface FirstMessageIdentityTurnInput {
   scopeKey: string;
   message: string;
   surface: FirstMessageIdentitySurface;
+  locale?: string;
 }
 
 export interface FirstMessageIdentityTurnResult {
@@ -34,6 +41,7 @@ interface RitualState {
   scopeKey: string;
   surface: string;
   step: RitualStep;
+  locale?: string;
   agentName?: string;
   userName?: string;
   preferredTone?: string;
@@ -45,12 +53,26 @@ const CURRENT_USER_MESSAGE_MARKER = 'CURRENT USER MESSAGE:';
 const TONE_CHOICES: Record<string, string> = {
   '1': 'casual',
   casual: 'casual',
+  kaswal: 'casual',
   '2': 'professional',
   professional: 'professional',
+  profissional: 'professional',
+  profesional: 'professional',
+  professionnel: 'professional',
+  professionell: 'professional',
   '3': 'friendly',
   friendly: 'friendly',
+  amigavel: 'friendly',
+  amigável: 'friendly',
+  amigable: 'friendly',
+  amical: 'friendly',
+  freundlich: 'friendly',
   '4': 'technical',
   technical: 'technical',
+  tecnico: 'technical',
+  técnico: 'technical',
+  technique: 'technical',
+  technisch: 'technical',
 };
 
 export function extractUserFacingText(raw: string): string {
@@ -66,6 +88,8 @@ export class FirstMessageIdentityOnboardingService {
   private readonly projectRoot: string;
   private readonly personalization: FirstRunPersonalizationService;
   private readonly stateDir: string;
+  private readonly localeSource: LocaleSource;
+  private readonly defaultLocale: string;
 
   constructor(options: FirstMessageIdentityOnboardingServiceOptions) {
     this.projectRoot = options.projectRoot;
@@ -73,6 +97,8 @@ export class FirstMessageIdentityOnboardingService {
     this.stateDir =
       options.stateDir ||
       path.join(this.projectRoot, '.zavorth', 'onboarding', 'first-message-identity');
+    this.localeSource = options.localeSource || { env: process.env };
+    this.defaultLocale = options.locale || '';
   }
 
   public resolveScopeKey(input: FirstMessageIdentityScopeInput): string {
@@ -91,18 +117,26 @@ export class FirstMessageIdentityOnboardingService {
     const cleanMessage = extractUserFacingText(input.message);
     const state = this.readState(input.scopeKey);
 
+    const activeLocale =
+      input.locale ||
+      state?.locale ||
+      this.defaultLocale ||
+      resolveLocale(this.localeSource, 'en');
+
+    const catalog = getOnboardingRitualCatalog(activeLocale);
+
     if (!state) {
       this.writeState({
         scopeKey: input.scopeKey,
         surface: String(input.surface || 'default'),
         step: 'awaiting_agent_name',
+        locale: activeLocale,
         updatedAt: new Date().toISOString(),
       });
       return {
         handled: true,
         finished: false,
-        reply:
-          'Welcome to Zavorth! Before we begin, what would you like to call me (your agent name)?',
+        reply: catalog.welcomeAgentName,
       };
     }
 
@@ -112,12 +146,13 @@ export class FirstMessageIdentityOnboardingService {
         ...state,
         step: 'awaiting_user_name',
         agentName,
+        locale: activeLocale,
         updatedAt: new Date().toISOString(),
       });
       return {
         handled: true,
         finished: false,
-        reply: `Great, I will go by ${agentName}. What should I call you?`,
+        reply: interpolate(catalog.ackAgentNameAskUserName, { agentName }),
       };
     }
 
@@ -127,18 +162,13 @@ export class FirstMessageIdentityOnboardingService {
         ...state,
         step: 'awaiting_tone',
         userName,
+        locale: activeLocale,
         updatedAt: new Date().toISOString(),
       });
       return {
         handled: true,
         finished: false,
-        reply: [
-          `Nice to meet you, ${userName}. Which tone should I use by default?`,
-          '1. Casual',
-          '2. Professional',
-          '3. Friendly',
-          '4. Technical',
-        ].join('\n'),
+        reply: interpolate(catalog.askTone, { userName }),
       };
     }
 
@@ -147,6 +177,7 @@ export class FirstMessageIdentityOnboardingService {
       const preferredTone = TONE_CHOICES[normalizedChoice] || normalizedChoice || 'friendly';
       const agentName = state.agentName || 'Zavorth';
       const userName = state.userName || 'Operator';
+      const localizedTone = catalog.tones[preferredTone as keyof typeof catalog.tones] || preferredTone;
 
       this.personalization.applyAnswers(
         {
@@ -154,6 +185,7 @@ export class FirstMessageIdentityOnboardingService {
           userName,
           preferredAddress: userName,
           preferredTone,
+          primaryLanguage: activeLocale,
         },
         { completeBootstrap: true },
       );
@@ -162,13 +194,18 @@ export class FirstMessageIdentityOnboardingService {
         ...state,
         step: 'completed',
         preferredTone,
+        locale: activeLocale,
         updatedAt: new Date().toISOString(),
       });
 
       return {
         handled: true,
         finished: true,
-        reply: `Identity set! I am ${agentName}, addressing you as ${userName} with a ${preferredTone} tone.`,
+        reply: interpolate(catalog.identitySet, {
+          agentName,
+          userName,
+          preferredTone: localizedTone,
+        }),
       };
     }
 

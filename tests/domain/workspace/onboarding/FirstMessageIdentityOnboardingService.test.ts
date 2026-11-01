@@ -74,6 +74,49 @@ describe('FirstMessageIdentityOnboardingService', () => {
     expect(after.handled).toBe(false);
   });
 
+  test('runs offline multilingual onboarding in Portuguese when detected', () => {
+    const root = createPendingWorkspace();
+    const personalization = new FirstRunPersonalizationService({ projectRoot: root });
+    expect(personalization.getStatus().pending).toBe(true);
+
+    const service = new FirstMessageIdentityOnboardingService({
+      projectRoot: root,
+      personalization,
+      stateDir: path.join(root, '.zavorth', 'onboarding', 'first-message-identity'),
+      locale: 'pt',
+    });
+    const scopeKey = service.resolveScopeKey({ surface: 'cli', userId: 'u2' });
+
+    const intro = service.handleTurn({ scopeKey, message: 'olá', surface: 'cli' });
+    expect(intro.handled).toBe(true);
+    expect(intro.reply).toContain('Bem-vindo ao Zavorth!');
+    expect(intro.reply).toContain('nome do seu agente');
+
+    const agent = service.handleTurn({ scopeKey, message: 'Atlas', surface: 'cli' });
+    expect(agent.handled).toBe(true);
+    expect(agent.reply).toContain('Ótimo, eu me chamarei Atlas.');
+    expect(agent.reply).toContain('Como devo chamar você?');
+
+    const user = service.handleTurn({ scopeKey, message: 'Ermeson', surface: 'cli' });
+    expect(user.handled).toBe(true);
+    expect(user.reply).toContain('Prazer em conhecer você, Ermeson.');
+    expect(user.reply).toContain('Qual tom devo usar por padrão?');
+    expect(user.reply).toContain('1. Casual');
+    expect(user.reply).toContain('4. Técnico');
+
+    const done = service.handleTurn({ scopeKey, message: '4', surface: 'cli' });
+    expect(done.handled).toBe(true);
+    expect(done.finished).toBe(true);
+    expect(done.reply).toContain('Identidade definida!');
+    expect(done.reply).toContain('Eu sou Atlas, chamando você de Ermeson com tom técnico.');
+
+    expect(personalization.getStatus().pending).toBe(false);
+    expect(fs.existsSync(path.join(root, 'BOOTSTRAP.md'))).toBe(false);
+
+    const userContent = fs.readFileSync(path.join(root, 'USER.md'), 'utf8');
+    expect(userContent).toContain('- **Primary language:** pt');
+  });
+
   test('does not intercept when personalization already complete', () => {
     const root = createPendingWorkspace();
     const personalization = new FirstRunPersonalizationService({ projectRoot: root });
