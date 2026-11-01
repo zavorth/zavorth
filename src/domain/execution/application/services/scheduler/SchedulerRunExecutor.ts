@@ -17,6 +17,7 @@ import { SystemPowerWakeLockService } from '../../../infrastructure/system/Syste
 import { ScheduledRunDeliveryDispatcher } from '../../../infrastructure/scheduler/ScheduledRunDeliveryDispatcher.js';
 import { extractErrorMessage } from './SchedulerComputation.js';
 import { SchedulerRunTimeoutError } from './SchedulerErrors.js';
+import { getHandoffStateSynthesizer } from './HandoffStateSynthesizerService.js';
 
 /** The narrow slice of the delivery service the run paths actually use. */
 export type SchedulerRunDelivery = Pick<ZavorthAutomationDeliveryService, 'deliver'>
@@ -232,7 +233,16 @@ export async function executeScheduledTickRun(
       output,
       error: null,
     });
+    const handoff = getHandoffStateSynthesizer().synthesize({
+      taskId: task.id,
+      command: task.command,
+      lastOutput: output,
+      lastStatus: 'completed',
+      sessionId,
+      activeMandate: task.intent_text || task.command,
+    });
     ports.repo.updateLastRun(task.id, {
+      handoffTransition: handoff.transitionSummary,
       lastRun: facts.now.toISOString(),
       nextRun: facts.nextRun,
       lastStatus: 'completed',

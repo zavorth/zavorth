@@ -34,6 +34,7 @@ import { PluginInstallService, type PluginSpec } from '../../../domain/ecosystem
 import { detectSource } from '../../../domain/ecosystem/skills/marketplace/SkillSourceDetector.js';
 import { EnvFileService } from '../../../domain/workspace/application/EnvFileService.js';
 import { config } from '../../../shared/config/index.js';
+import { getUnifiedDoctorService } from '../../../domain/governance/application/ZavorthUnifiedDoctorService.js';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();
 const globalInterruptSteeringController = getDefaultInterruptSteeringController();
@@ -944,23 +945,33 @@ export class UnifiedSlashCommandHandler {
       }
 
       case 'doctor': {
+        const fix = tokens.includes('--fix') || tokens.includes('-f');
+        const report = await getUnifiedDoctorService().runAudit({ fix });
         const lines: string[] = [];
-        lines.push(TerminalTheme.colors.primary('=== Zavorth System Health & Readiness ==='));
+        lines.push(TerminalTheme.colors.primary(`=== Zavorth Unified Doctor [${report.overallStatus.toUpperCase()}] ===`));
         lines.push('');
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Configuration Engine')}: 7-Layer TOML Active`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Provider Registry')}: Ready`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Swarm Coordinator')}: Ready (Stack-Aware & Self-Healing)`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Project Evolution Memory')}: Active (${ProjectEvolutionMemoryService.listRules().length} rules)`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('LSP Diagnostics Engine')}: In-Memory Active (<50ms)`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Session Engine')}: Persistence Active (${currentSessionId})`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Tool Runtime')}: Operational`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Reasoning Variant')}: ${globalActiveVariant}`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Thinking Visibility')}: ${globalThinkingExpanded ? 'Expanded' : 'Collapsed'}`);
-        lines.push(`  ${TerminalTheme.symbols.check} ${TerminalTheme.colors.success('Workspace Root')}: ${process.cwd()}`);
-
+        for (const cat of report.categories) {
+          const catColor = cat.status === 'ok' ? TerminalTheme.colors.success : cat.status === 'warning' ? TerminalTheme.colors.warning : TerminalTheme.colors.danger;
+          lines.push(catColor(`■ ${cat.title}`));
+          for (const check of cat.checks) {
+            const sym = check.status === 'ok' ? TerminalTheme.symbols.check : check.status === 'warning' ? '⚠' : '✖';
+            const checkColor = check.status === 'ok' ? TerminalTheme.colors.success : check.status === 'warning' ? TerminalTheme.colors.warning : TerminalTheme.colors.danger;
+            lines.push(`  ${sym} ${checkColor(check.name)}: ${check.message}`);
+            if (check.repaired) {
+              lines.push(`    ↳ ${TerminalTheme.colors.success('✔ Auto-repaired by Doctor')}`);
+            } else if (check.remediation && check.status !== 'ok') {
+              lines.push(`    ↳ ${TerminalTheme.colors.dim(`Remediation: ${check.remediation}`)}`);
+            }
+          }
+          lines.push('');
+        }
+        lines.push(TerminalTheme.colors.dim(`Summary: ${report.summary.passed} passed, ${report.summary.warnings} warnings, ${report.summary.failures} failures${report.summary.autoRepaired > 0 ? `, ${report.summary.autoRepaired} auto-repaired` : ''}`));
+        if (report.summary.warnings > 0 || report.summary.failures > 0) {
+          lines.push(TerminalTheme.colors.dim('Run "/doctor --fix" to automatically repair actionable items.'));
+        }
         const output = lines.join('\n');
         writer.line(output);
-        return { ok: true, handled: true, output: [output], error: null };
+        return { ok: report.overallStatus !== 'critical', handled: true, output: [output], error: null };
       }
 
       case 'new':

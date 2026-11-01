@@ -17,6 +17,25 @@ import { buildWebRuntimeConfig } from './webRuntimeConfig';
 import { buildLocaleConfig } from './localeConfig';
 import { buildInstanceConfig } from './instanceConfig';
 
+// Singleton config instance
+let _config: ReturnType<typeof buildZavorthConfig> | null = null;
+
+export function getZavorthConfig() {
+  if (!_config) {
+    _config = buildZavorthConfig();
+  }
+  return _config;
+}
+
+export const config = new Proxy({} as ReturnType<typeof buildZavorthConfig>, {
+  get(_target, prop) {
+    return (getZavorthConfig() as Record<string | symbol, unknown>)[prop];
+  },
+  has(_target, prop) {
+    return prop in getZavorthConfig();
+  },
+});
+
 export function buildZavorthConfig() {
   const projectRoot = findProjectRoot();
   const publicTunnelStateFileFallback = path.resolve(
