@@ -160,3 +160,29 @@ Cole o conteúdo inteiro na próxima sessão para o agente não perder contexto.
 ---
 
 **Próximo passo imediato:** executar o `docs/prompts/council-visual-verification.md` com o app rodando — a costura (3a) está commitada em `277b8c4d7`. SEM commit durante o E2E (regra do próprio prompt); consertar o mínimo que falhar e reportar com prints.
+
+## ESTADO ATUAL — verificação do Review Council (não fechada)
+
+**Verde (com teste):**
+- Provider/model selection agora respeita o par explícito `ZAVORTH_LLM_PROVIDER` + `ZAVORTH_MODEL_ID` e cai no default do manifest do provider.
+- Provider sem modelo configurado não derruba mais o catálogo de providers.
+- Config runtime mutation passa a valer (`config` agora tem `set`).
+- `review_council` está exposto nos perfis built-in (teste trava a invariante).
+- Suítes verdes: 41/41 nas suítes de provider/config/modelo/Experience Core/control plane.
+
+**Vermelho real (ainda aberto):**
+- No E2E pelo `/api/experience/ask`, o agente **não chama** `review_council` sozinho: ele entra em “Capability Negotiation”, cria approval e para. `review_council` aparece como `Profile policy allowed`, mas não é executado.
+- Portanto o contrato da Fase A (`Council control snapshot for zavorth_show_widget:` + `Dismissals (with reasons):`) **não foi capturado no agente real** nesta rodada.
+- Suspeita de causa raiz: a tool não está sendo inferida como `requestedTools` a partir de linguagem natural (`UniversalAgentRequestHeuristics` ignora free-text) e o fluxo exige approval/scope antes de executar.
+
+**Ambiente:**
+- O host reiniciou/apagou `scratch/` várias vezes; evidência de E2E precisa ser repetida em terminal estável.
+- `.env` foi limpo de `LLM_PROVIDER=custom-llm-provider` (provider inexistente).
+- Nenhum processo de motor deve ficar órfão; remova `data/runtime/zavorth-runtime.lock.json` antes de reboot.
+
+**Como retomar:**
+1. Boot do motor: `node --env-file=.env --import tsx src/index.ts`.
+2. Testar um prompt com `intent:'run'`, `trustMode:'autonomous'`, `responseProfile:'dev'` e **`metadata.capabilityIds:['review_council']`** ou `requestedTools:['review_council']` (a rota atual não infere tool por texto natural).
+3. Se ainda assim parar em approval, chamar `/api/experience/approvals/<id>/decision` e repetir o prompt na mesma sessão.
+4. Validar na resposta: `Council control snapshot for zavorth_show_widget:` e `Dismissals (with reasons):`.
+5. Só depois rodar a matriz completa.

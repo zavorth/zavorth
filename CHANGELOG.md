@@ -4,6 +4,12 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### runtime-provider-selection-integrity
+
+- The shared config proxy now writes through to the underlying configuration, so runtime provider/model mutations are no longer silently dropped and provider selection stops falling back to the wrong provider
+- Provider catalog construction treats a provider without a configured conversational model as “no current model”, instead of failing every provider listing with a model-resolution error
+- Provider control plane mutations and missing-model resolution are covered by tests: 41/41 green across provider config, model resolution, universal provider defaults, Experience Core, and provider control plane
+
 ### review-council-verification
 
 - Conversational provider selection now honors the explicit operator pair (`ZAVORTH_LLM_PROVIDER` with `ZAVORTH_MODEL_ID`), falls back to the provider manifest default for the requested provider, and fails closed with `ProviderModelRequiredError` instead of returning the legacy `auto` sentinel — a Gemini request no longer resolves to a media model and burns the real model quota
