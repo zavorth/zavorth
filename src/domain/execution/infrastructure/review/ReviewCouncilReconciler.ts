@@ -103,7 +103,9 @@ export function reconcileCouncilFindings(input: {
       line: members[0].line ?? null,
       title: members[0].title,
       severity,
-      confidence: baseConfidence + boost,
+      // Confidence is a 0-100 scale everywhere in the pipeline; the
+      // agreement boost must not push a group past the top of the scale.
+      confidence: Math.min(100, baseConfidence + boost),
       reviewerIds,
       agreementCount,
       findings: members,

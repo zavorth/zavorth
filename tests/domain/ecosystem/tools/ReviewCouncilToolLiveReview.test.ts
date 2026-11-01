@@ -1,5 +1,6 @@
 import { ReviewCouncilTool } from '../../../../src/domain/ecosystem/tools/ReviewCouncilTool.js';
 import { ReviewCouncilLiveRunner } from '../../../../src/domain/execution/infrastructure/review/ReviewCouncilLiveRunner.js';
+import { ReviewCouncilService } from '../../../../src/domain/execution/infrastructure/review/ReviewCouncilService.js';
 import { REVIEW_COUNCIL_DEFAULT_REGISTRY } from '../../../../src/domain/execution/infrastructure/review/ReviewCouncilRegistry.js';
 
 const catalog = {
@@ -71,6 +72,10 @@ describe('ReviewCouncilTool live review', () => {
     expect(text).toContain('Correctness Reviewer: alpha/alpha-reasoner');
     expect(text).toContain('Regression Reviewer: no-findings');
     expect(text).toContain('Fix brief:');
+    // Confidence is a 0-100 scale; the agreement boost must not exceed it.
+    const confidence = /Confidence: (\d+)/.exec(text);
+    expect(confidence).not.toBeNull();
+    expect(Number(confidence![1])).toBeLessThanOrEqual(100);
   });
 
   it('says the reviewers did not run instead of reporting a green verdict', async () => {
@@ -105,11 +110,14 @@ describe('ReviewCouncilTool live review', () => {
 
     expect(text).toContain('unparseable');
     expect(text).toContain('Security Reviewer');
-    expect(text).toContain('Reviewers executed: 4/5');
+    // A reviewer that answered in prose still ran; it simply contributed no
+    // findings, and the report says so instead of dropping it quietly.
+    expect(text).toContain('Reviewers executed: 5/5');
   });
 
   it('keeps the planning-only path working with an explicit note when nothing live is wired', async () => {
-    const run = jest.fn((input) => new (require('../../../../src/domain/execution/infrastructure/review/ReviewCouncilService.js').ReviewCouncilService)().run({
+    const planningService = new ReviewCouncilService();
+    const run = jest.fn((input) => planningService.run({
       ...input,
       reviewers: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers,
       rawFindings: [{

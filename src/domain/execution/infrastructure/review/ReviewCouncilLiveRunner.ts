@@ -182,7 +182,7 @@ export class ReviewCouncilLiveRunner {
       authorModel: input.councilConfig?.author ?? null,
     });
 
-    const live = this.emptyReport(plan);
+    const live = this.emptyReport();
     if (plan.reviewers.length === 0) {
       live.status = 'no-reviewers';
       return this.withReview(input, plan, [], live, []);
@@ -484,7 +484,7 @@ export class ReviewCouncilLiveRunner {
     };
   }
 
-  private emptyReport(plan: ReviewCouncilPlan): ReviewCouncilLiveReport {
+  private emptyReport(): ReviewCouncilLiveReport {
     return {
       contractVersion: COUNCIL_LIVE_REVIEW_CONTRACT_VERSION,
       status: 'executed',

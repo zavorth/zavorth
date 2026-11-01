@@ -368,7 +368,10 @@ export class ReviewCouncilTool extends BaseTool {
       }
 
       const service = this.service ?? await this.resolveDefaultService();
-      const liveRunner = this.liveRunner ?? await this.resolveLiveRunner();
+      // An explicitly injected runner wins; otherwise the live path is the
+      // default, unless this composition already carries a review service —
+      // then that service stays in charge instead of silently replacing it.
+      const liveRunner = this.liveRunner ?? (this.service ? null : await this.resolveLiveRunner());
       const councilRunInput = {
         objective: request,
         reviewers: loadReviewerRegistry(process.cwd()),
