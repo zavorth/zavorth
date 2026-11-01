@@ -526,6 +526,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       this.shouldProposeSwarmEscalation(input, run) ||
       Boolean(this.resolveWatchModeVisualRequest(input, run)) ||
       this.hasResolvedTool(input, 'echo_hands', run) ||
+      this.hasResolvedTool(input, 'review_council', run) ||
       this.shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(run, input)
     );
   };

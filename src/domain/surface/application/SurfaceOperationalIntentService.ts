@@ -10,6 +10,7 @@ import type {
 } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 
 import { inferUniversalAgentRequestedTools } from '../../execution/infrastructure/agent/UniversalAgentRequestHeuristics.js';
+import { parseReviewCouncilDirective } from '../../execution/infrastructure/review/ReviewCouncilDirective.js';
 import { UniversalIntentService, type UniversalIntentDecision } from '../../../shared/runtime/uni/UniversalIntentService.js';
 
 import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
@@ -95,6 +96,9 @@ export class SurfaceOperationalIntentService {
       capabilityIds: resourceCapabilityIds,
       fallbackTool: null,
     });
+    if (parseReviewCouncilDirective(text).councilRequested) {
+      requestedTools.push('review_council');
+    }
     const uxIntent =
       this.uxIntentRouter?.decide({
         text,

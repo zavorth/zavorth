@@ -1,4 +1,5 @@
 import { SurfaceOperationalIntentService } from '../../../../src/domain/surface/application/SurfaceOperationalIntentService.js';
+import { parseReviewCouncilDirective } from '../../../../src/domain/execution/infrastructure/review/ReviewCouncilDirective.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -69,6 +70,19 @@ describe('SurfaceOperationalIntentService', () => {
     expect(decision.shouldExecute).toBe(true);
     expect(decision.reason).toBe('tool-affordance-detected');
     expect(decision.requestedTools).toEqual(expect.arrayContaining(['read_file']));
+  });
+
+  it('routes a natural-language council request to review_council without needing capability IDs', () => {
+    const decision = surfaceOperationalIntentService.classify({
+      surface: 'web',
+      text: 'antes de commitar, revisa isso com o conselho',
+    });
+
+    expect(parseReviewCouncilDirective('antes de commitar, revisa isso com o conselho')).toEqual({
+      councilRequested: true,
+    });
+    expect(decision.shouldExecute).toBe(true);
+    expect(decision.requestedTools).toEqual(expect.arrayContaining(['review_council']));
   });
 
   it('routes natural capability requests that historically required slash commands', async () => {
