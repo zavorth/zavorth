@@ -58,18 +58,17 @@ export interface SparkExecutionContext {
 function isolationModeToPreferences(isolationMode: string): EnginePreferences {
     const mode = isolationMode.trim().toLowerCase();
 
-    const prefs: EnginePreferences = {};
+    let prefs: EnginePreferences = {};
 
     switch (mode) {
         case 'desktop':
             // Desktop needs graphical capability (VNC/X11)
-            prefs.preferDesktop = true;
+            prefs = { ...prefs, preferDesktop: true };
             break;
         case 'direct':
         case 'local-jail':
             // Direct execution: rootless, no daemon preferred
-            prefs.preferRootless = true;
-            prefs.preferNoDaemon = true;
+            prefs = { ...prefs, preferRootless: true, preferNoDaemon: true };
             break;
         case 'docker':
         case 'wsl':
@@ -79,12 +78,11 @@ function isolationModeToPreferences(isolationMode: string): EnginePreferences {
         case 'microvm':
         case 'firecracker':
             // MicroVM: rootless preferred
-            prefs.preferRootless = true;
+            prefs = { ...prefs, preferRootless: true };
             break;
         case 'wasm':
             // Wasm: rootless, no daemon
-            prefs.preferRootless = true;
-            prefs.preferNoDaemon = true;
+            prefs = { ...prefs, preferRootless: true, preferNoDaemon: true };
             break;
         default:
             // Unknown mode: no preferences, fail-closed at CRM level

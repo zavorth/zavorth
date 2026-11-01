@@ -11,7 +11,7 @@ const STUDIO_DESIGN_MODE_KEY = 'zavorth.studio.design_mode'
 
 export type StudioViewportDevice = 'iphone-17-pro' | 'ipad-air' | 'desktop'
 export type StudioDesignMode = 'draft' | 'review' | 'publish'
-export type StudioTab = 'preview' | 'variants' | 'inspector' | 'review'
+export type StudioTab = 'preview' | 'activity' | 'variants' | 'inspector' | 'review'
 
 export const $studioOpen = persistentAtom(STUDIO_OPEN_KEY, false, Codecs.bool)
 

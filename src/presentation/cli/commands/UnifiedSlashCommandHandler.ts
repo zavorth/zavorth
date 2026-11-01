@@ -945,17 +945,17 @@ export class UnifiedSlashCommandHandler {
       }
 
       case 'doctor': {
-        const fix = tokens.includes('--fix') || tokens.includes('-f');
+        const fix = args.includes('--fix') || args.includes('-f');
         const report = await getUnifiedDoctorService().runAudit({ fix });
         const lines: string[] = [];
         lines.push(TerminalTheme.colors.primary(`=== Zavorth Unified Doctor [${report.overallStatus.toUpperCase()}] ===`));
         lines.push('');
         for (const cat of report.categories) {
-          const catColor = cat.status === 'ok' ? TerminalTheme.colors.success : cat.status === 'warning' ? TerminalTheme.colors.warning : TerminalTheme.colors.danger;
+          const catColor = cat.status === 'ok' ? TerminalTheme.colors.success : cat.status === 'warning' ? TerminalTheme.colors.warning : TerminalTheme.colors.error;
           lines.push(catColor(`■ ${cat.title}`));
           for (const check of cat.checks) {
             const sym = check.status === 'ok' ? TerminalTheme.symbols.check : check.status === 'warning' ? '⚠' : '✖';
-            const checkColor = check.status === 'ok' ? TerminalTheme.colors.success : check.status === 'warning' ? TerminalTheme.colors.warning : TerminalTheme.colors.danger;
+            const checkColor = check.status === 'ok' ? TerminalTheme.colors.success : check.status === 'warning' ? TerminalTheme.colors.warning : TerminalTheme.colors.error;
             lines.push(`  ${sym} ${checkColor(check.name)}: ${check.message}`);
             if (check.repaired) {
               lines.push(`    ↳ ${TerminalTheme.colors.success('✔ Auto-repaired by Doctor')}`);

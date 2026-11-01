@@ -67,7 +67,7 @@ export class MarkdownToCanonicalParser {
         sheets.push({
           name: currentSection.heading || `Table ${sheets.length + 1}`,
           headers,
-          rows,
+          rows: rows as (string | number | boolean | null)[][],
         });
       }
 

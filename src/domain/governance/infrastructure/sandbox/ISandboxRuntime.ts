@@ -15,6 +15,7 @@ export interface SandboxResult {
   stderr: string;
   exitCode: number | null;
   executionTimeMs: number;
+  durationMs: number;
   securityLevel: SandboxSecurityLevel;
   runtime: string;
 }

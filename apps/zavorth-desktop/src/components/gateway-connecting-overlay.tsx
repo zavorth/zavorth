@@ -1,24 +1,21 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useRef, useState } from 'react'
 
-import { DecodeText } from '@/components/ui/decode-text'
+import { AegisOrbBot } from '../../../../packages/mascot-engine/src/index'
 import { prefersReducedMotion } from '@/hooks/use-media-query'
+import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { $desktopBoot } from '@/store/boot'
 import { $gatewaySwitching } from '@/store/gateway-switch'
 import { guidedOnboardingActive } from '@/store/onboarding-gate'
 import { $gatewayState } from '@/store/session'
 
-// Decode mechanics live in the shared <DecodeText> primitive
-// (components/ui/decode-text.tsx). "CONN" stays legible via prefix={4}.
-const TEXT = 'CONNECTING'
-
 // Exit choreography (ms): text fades down + out, hold, then the overlay fades.
 const TEXT_OUT_MS = 360
 const POST_TEXT_HOLD_MS = 300
 const OVERLAY_OUT_MS = 520
 // Preview-only: how long to "connect" for, and the pause before replaying.
-const PREVIEW_CONNECT_MS = 2600
+const PREVIEW_CONNECT_MS = 5200
 const PREVIEW_REPLAY_MS = 1100
 
 type Phase = 'live' | 'text-out' | 'overlay-out' | 'gone'
@@ -38,42 +35,157 @@ function forcedPreview(): boolean {
 }
 
 export function GatewayConnectingOverlay() {
+  const { t } = useI18n()
+
   const gatewayState = useStore($gatewayState)
   const boot = useStore($desktopBoot)
   const gatewaySwitching = useStore($gatewaySwitching)
   const [previewing] = useState(forcedPreview)
   const reduce = prefersReducedMotion()
-  // Under reduced motion, skip the multi-phase exit choreography (text-out →
-  // hold → overlay fade) and jump straight to gone so the overlay unmounts
-  // the instant the gateway opens. E2E screenshots rely on this to avoid
-  // catching the overlay mid-fade.
   const [phase, setPhase] = useState<Phase>('live')
-  // Once cold boot has completed once, never resurrect the fullscreen overlay
-  // — soft gateway switches keep the shell and reskeleton the sidebar instead.
+  const [simulatedStep, setSimulatedStep] = useState<0 | 1 | 2>(0)
   const coldBootDoneRef = useRef(false)
+
+  const orbCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const orbEngineRef = useRef<AegisOrbBot | null>(null)
 
   if (!boot.running && boot.progress >= 100 && !boot.error) {
     coldBootDoneRef.current = true
   }
 
-  // The full-screen connecting overlay is for initial boot only. After a
-  // healthy boot, flaky networks / sleep-wake can drop the socket and flip the
-  // gateway state back to closed/error while the app reconnects. Do not cover
-  // the chat then — users should still be able to type drafts, open settings,
-  // and recover instead of staring at a modal CONNECTING screen.
   const initialBootActive = boot.visible || boot.running || boot.progress < 100
 
   const connecting =
     !coldBootDoneRef.current && !gatewaySwitching && gatewayState !== 'open' && !boot.error && initialBootActive
 
-  // Latches once we've actually shown the overlay, so the brief frame where
-  // gatewayState flips to "open" (connecting -> false) before the exit phase
-  // kicks in doesn't unmount us and cause a flash.
   const shownRef = useRef(false)
 
   if (previewing || connecting) {
     shownRef.current = true
   }
+
+  // Driven by canonical desktop i18n catalogs across all 37+ locales:
+  // Step progression smoothly updates localized status when boot messages are idle.
+  useEffect(() => {
+    if (phase !== 'live') {
+      return
+    }
+
+    const start = Date.now()
+    const interval = window.setInterval(() => {
+      const elapsed = (Date.now() - start) / 1000
+      if (elapsed < 2.0) {
+        setSimulatedStep(0)
+      } else if (elapsed < 4.2) {
+        setSimulatedStep(1)
+      } else {
+        setSimulatedStep(2)
+      }
+    }, 300)
+
+    return () => window.clearInterval(interval)
+  }, [phase])
+
+  // Resolve status string 100% through the unified desktop i18n system:
+  // 1. If boot.message has real live progress from Electron/renderer boot, display it.
+  // 2. Otherwise, step through canonical boot steps: starting -> connecting -> loading settings.
+  // 3. Upon connection completion, display ready.
+  const resolvedStatusMessage = (() => {
+    if (phase !== 'live') {
+      return t.boot.ready
+    }
+    if (boot.message && boot.message !== t.boot.ready) {
+      return boot.message
+    }
+    switch (simulatedStep) {
+      case 0:
+        return t.boot.steps.startingZavorthDesktop
+      case 1:
+        return t.boot.steps.connectingGateway
+      case 2:
+      default:
+        return t.boot.steps.loadingSettings
+    }
+  })()
+
+  // Headline dynamically localized to all 37+ supported languages
+  const headline = (t.common.connecting || 'Connecting').toUpperCase()
+
+  // Initialize and drive the pristine Aegis Orb Sentinel living motion
+  useEffect(() => {
+    if (!orbCanvasRef.current) return
+
+    const canvas = orbCanvasRef.current
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const size = 200
+    canvas.width = size * dpr
+    canvas.height = size * dpr
+
+    // studioWhite renders a luxury ceramic 3D sphere with lumina cyan eyes
+    const engine = new AegisOrbBot(canvas, 'studioWhite')
+    orbEngineRef.current = engine
+    engine.setState('idle')
+    engine.badge = null
+    // Disable noisy scanlines and technical diagnostic wireframes
+    engine.opticScanEnabled = false
+    engine.cfg.scans = false
+
+    let animId: number
+    const startTime = performance.now()
+
+    const renderLoop = (now: number) => {
+      const elapsed = (now - startTime) / 1000
+
+      // Natural conscious gaze tracking:
+      // The companion surveys the environment gracefully without jerky jumps
+      const cycle = elapsed % 6.0
+      let targetLookX = 0
+      let targetLookY = 0
+      let targetEyeScale = 1.0
+
+      if (cycle < 2.4) {
+        // Look gently up and right (attentive, curious)
+        targetLookX = 0.22
+        targetLookY = -0.12
+        targetEyeScale = 1.0
+      } else if (cycle < 4.8) {
+        // Look gently toward left
+        targetLookX = -0.2
+        targetLookY = -0.06
+        targetEyeScale = 1.01
+      } else {
+        // Look warmly and directly at user
+        targetLookX = 0
+        targetLookY = 0.02
+        targetEyeScale = 1.04
+      }
+
+      // Smooth cinematic ease on gaze tracking
+      engine.look.x += (targetLookX - engine.look.x) * 0.04
+      engine.look.y += (targetLookY - engine.look.y) * 0.04
+
+      // Gentle living zero-G levitation
+      engine.s.oy = Math.sin(elapsed * 1.5) * 0.03
+      engine.s.pitch = Math.sin(elapsed * 1.1) * 0.015
+      engine.s.roll = Math.sin(elapsed * 0.8) * 0.01
+
+      // Subtle breathing pulse on the eye visor
+      engine.s.es = targetEyeScale + Math.sin(elapsed * 2.4) * 0.02
+
+      // Render pristine 3D sphere body and eyes
+      engine.tick()
+      engine.draw()
+
+      animId = requestAnimationFrame(renderLoop)
+    }
+
+    animId = requestAnimationFrame(renderLoop)
+
+    return () => {
+      cancelAnimationFrame(animId)
+      orbEngineRef.current = null
+    }
+  }, [])
 
   // Kick off the exit when connected: real connect, or a faked timer in preview.
   useEffect(() => {
@@ -82,9 +194,10 @@ export function GatewayConnectingOverlay() {
     }
 
     if (previewing) {
-      const id = window.setTimeout(() => setPhase('text-out'), PREVIEW_CONNECT_MS)
-
-      return () => window.clearTimeout(id)
+      const connectTimer = window.setTimeout(() => {
+        setPhase(reduce ? 'gone' : 'text-out')
+      }, PREVIEW_CONNECT_MS)
+      return () => window.clearTimeout(connectTimer)
     }
 
     if (gatewayState === 'open' && shownRef.current) {
@@ -92,40 +205,35 @@ export function GatewayConnectingOverlay() {
     }
   }, [phase, previewing, gatewayState, reduce])
 
-  // Advance the exit choreography: text-out -> overlay-out -> gone.
+  // Step through the exit phases once triggered.
   useEffect(() => {
     if (phase === 'text-out') {
-      const id = window.setTimeout(() => setPhase('overlay-out'), TEXT_OUT_MS + POST_TEXT_HOLD_MS)
-
-      return () => window.clearTimeout(id)
+      const holdTimer = window.setTimeout(() => {
+        setPhase('overlay-out')
+      }, TEXT_OUT_MS + POST_TEXT_HOLD_MS)
+      return () => window.clearTimeout(holdTimer)
     }
 
     if (phase === 'overlay-out') {
-      const id = window.setTimeout(() => setPhase('gone'), OVERLAY_OUT_MS)
-
-      return () => window.clearTimeout(id)
+      const goneTimer = window.setTimeout(() => {
+        setPhase('gone')
+      }, OVERLAY_OUT_MS)
+      return () => window.clearTimeout(goneTimer)
     }
 
-    // Preview replays so we can keep watching the transition.
     if (phase === 'gone' && previewing) {
-      const id = window.setTimeout(() => setPhase('live'), PREVIEW_REPLAY_MS)
-
-      return () => window.clearTimeout(id)
+      const replayTimer = window.setTimeout(() => {
+        setPhase('live')
+      }, PREVIEW_REPLAY_MS)
+      return () => window.clearTimeout(replayTimer)
     }
   }, [phase, previewing])
 
-  // Boot failed — BootFailureOverlay owns the screen; don't linger behind it.
-  if (boot.error && !previewing) {
+  if (!shownRef.current) {
     return null
   }
 
-  // Real connect: once the fade finishes, get out of the way for good.
   if (phase === 'gone' && !previewing) {
-    return null
-  }
-
-  // Never showed (e.g. gateway already up on a warm reload) — stay out.
-  if (!previewing && !connecting && !shownRef.current) {
     return null
   }
 
@@ -139,129 +247,122 @@ export function GatewayConnectingOverlay() {
   return (
     <div
       className={cn(
-        'fixed inset-0 z-(--z-connecting) flex flex-col items-center justify-center bg-(--ui-chat-surface-background) select-none overflow-hidden transition-opacity duration-500 ease-out',
+        'fixed inset-0 z-(--z-connecting) flex flex-col items-center justify-center bg-(--ui-chat-surface-background)/95 backdrop-blur-3xl select-none overflow-hidden transition-opacity duration-500 ease-out',
         overlayHidden ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
       data-glass-opaque=""
     >
       <style>{`
-        @keyframes zavorth-ring-pulse {
+        @keyframes zavorth-luxury-shimmer {
+          0% {
+            background-position: -200% 0;
+          }
+          100% {
+            background-position: 200% 0;
+          }
+        }
+        @keyframes zavorth-progress-glide {
+          0% {
+            transform: translateX(-120%);
+          }
+          100% {
+            transform: translateX(360%);
+          }
+        }
+        @keyframes zavorth-ambient-breathe {
           0%, 100% {
-            transform: scale(0.92);
-            opacity: 0.15;
+            transform: scale(0.94);
+            opacity: 0.35;
           }
           50% {
-            transform: scale(1.08);
-            opacity: 0.45;
+            transform: scale(1.06);
+            opacity: 0.65;
           }
         }
-        @keyframes zavorth-spin-slow {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
+        .zavorth-luxury-shimmer {
+          background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.45) 0%,
+            rgba(255, 255, 255, 0.95) 45%,
+            #00e88f 70%,
+            rgba(255, 255, 255, 0.45) 100%
+          );
+          background-size: 200% 100%;
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          animation: zavorth-luxury-shimmer 3.2s ease-in-out infinite;
         }
-        @keyframes zavorth-radar-spin {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(-360deg);
-          }
+        .zavorth-progress-glide {
+          animation: zavorth-progress-glide 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         }
-        @keyframes zavorth-glow-breathe {
-          0%, 100% {
-            opacity: 0.25;
-            filter: drop-shadow(0 0 12px rgba(0, 232, 143, 0.2));
-          }
-          50% {
-            opacity: 0.8;
-            filter: drop-shadow(0 0 28px rgba(0, 232, 143, 0.55));
-          }
+        .zavorth-ambient-breathe {
+          animation: zavorth-ambient-breathe 4s ease-in-out infinite;
         }
       `}</style>
 
-      {/* Atmospheric Ambient Glow Background */}
+      {/* Atmospheric Soft Lighting */}
       <div
         className={cn(
-          'pointer-events-none absolute -inset-24 bg-[radial-gradient(ellipse_at_center,rgba(0,232,143,0.08)_0%,transparent_65%)] transition-opacity duration-700 ease-out',
+          'pointer-events-none absolute -inset-32 bg-[radial-gradient(ellipse_at_center,rgba(0,232,143,0.05)_0%,transparent_60%)] transition-opacity duration-700 ease-out',
           leaving ? 'opacity-0' : 'opacity-100'
         )}
       />
 
-      {/* Motion Nexus Card */}
+      {/* Centerpiece Stage */}
       <div
         className={cn(
           'relative flex flex-col items-center justify-center p-8 transition duration-500 ease-out',
           leaving ? 'translate-y-3 scale-95 opacity-0' : 'translate-y-0 scale-100 opacity-100'
         )}
       >
-        {/* Animated Cybernetic Orbital Rings */}
-        <div className="relative mb-6 flex size-28 items-center justify-center">
-          {/* Outer Breathing Halo */}
+        {/* Aegis 3D Sphere Mascot Presentation */}
+        <div className="relative mb-6 flex size-52 items-center justify-center">
+          {/* Soft Living Radial Glow */}
           <div
-            className="absolute inset-0 rounded-full border border-(--theme-primary)/20"
-            style={{ animation: reduce ? 'none' : 'zavorth-ring-pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}
+            className={cn(
+              'pointer-events-none absolute inset-2 rounded-full bg-[radial-gradient(circle,rgba(0,232,143,0.18)_0%,rgba(0,232,143,0.03)_50%,transparent_75%)] blur-xl',
+              !reduce && 'zavorth-ambient-breathe'
+            )}
           />
 
-          {/* Dotted Tactical Ring */}
-          <div
-            className="absolute -inset-2 rounded-full border border-dashed border-(--theme-primary)/35"
-            style={{ animation: reduce ? 'none' : 'zavorth-radar-spin 16s linear infinite' }}
-          />
+          {/* Soft 3D Floor Shadow */}
+          <div className="pointer-events-none absolute bottom-3 h-4 w-32 rounded-full bg-black/40 blur-md" />
 
-          {/* Segmented Orbit Ring */}
-          <div
-            className="absolute inset-2 rounded-full border-t-2 border-r-2 border-(--theme-primary) opacity-70"
-            style={{ animation: reduce ? 'none' : 'zavorth-spin-slow 4s linear infinite' }}
+          {/* 3D Aegis Canvas Viewport */}
+          <canvas
+            ref={orbCanvasRef}
+            className="relative z-10 size-48 select-none"
+            style={{ width: '192px', height: '192px' }}
           />
-
-          {/* Centerpiece Icon: Sovereign Mascot with Bioluminescent Pulse */}
-          <div
-            className="relative z-10 flex size-14 items-center justify-center rounded-2xl bg-[#060809]/80 p-2.5 shadow-2xl backdrop-blur-md ring-1 ring-(--theme-primary)/30"
-            style={{ animation: reduce ? 'none' : 'zavorth-glow-breathe 2.4s ease-in-out infinite' }}
-          >
-            <svg
-              aria-label="Zavorth"
-              className="size-full"
-              role="img"
-              viewBox="0 0 64 64"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <rect fill="#00e88f" height="50" opacity=".18" rx="15" width="50" x="7" y="7" />
-              <path
-                d="M19 19h28L24 45h28"
-                fill="none"
-                stroke="#00e88f"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="7"
-              />
-              <circle cx="46" cy="18" fill="#00e88f" r="4" />
-            </svg>
-          </div>
         </div>
 
-        {/* Dynamic Telemetry Decode Header */}
-        <div className="flex flex-col items-center space-y-1.5 text-center">
-          <div className="flex items-center space-x-2">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-(--theme-primary) opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-(--theme-primary)" />
-            </span>
-            <DecodeText
-              active={phase === 'live' && (previewing || connecting)}
-              className="text-(--theme-primary) text-[0.72rem] tracking-[0.45em]"
-              cursor
-              prefix={4}
-              text={TEXT}
+        {/* Clean, Refined Typography & Status strictly through i18n */}
+        <div className="flex flex-col items-center space-y-2.5 text-center">
+          {/* Shimmering Headline (localized in 37+ languages) */}
+          <h2
+            aria-label={headline}
+            className={cn(
+              'select-none text-xs font-semibold tracking-[0.24em] uppercase text-foreground/90',
+              !reduce && 'zavorth-luxury-shimmer'
+            )}
+          >
+            {headline}
+          </h2>
+
+          {/* Ultra-thin Minimalist Progress Track */}
+          <div className="relative h-[2px] w-28 overflow-hidden rounded-full bg-foreground/10">
+            <div
+              className={cn(
+                'zavorth-progress-glide absolute inset-y-0 w-1/3 rounded-full bg-gradient-to-r from-transparent via-[#00e88f] to-transparent',
+                reduce && 'w-full'
+              )}
             />
           </div>
 
-          <p className="font-mono text-[0.62rem] tracking-[0.25em] text-(--ui-text-quaternary) uppercase">
-            Sovereign Agent Fabric
+          {/* Canonical i18n Subtitle Status */}
+          <p className="select-none text-xs font-normal tracking-tight text-muted-foreground/75 transition-all duration-300">
+            {resolvedStatusMessage}
           </p>
         </div>
       </div>

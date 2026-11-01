@@ -21,6 +21,8 @@ export {}
 declare global {
   interface Window {
     zavorthDesktop: {
+      getAccentColor?: () => Promise<string | null>
+      onAccentColorChanged?: (callback: (color: string) => void) => () => void
       // Resolve a backend connection. Omit `profile` (or pass the primary) for
       // the window's backend; pass a named profile to lazily spawn/reuse that
       // profile's backend from the pool.

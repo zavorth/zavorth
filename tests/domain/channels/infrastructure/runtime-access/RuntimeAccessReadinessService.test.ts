@@ -4,6 +4,38 @@ import os from 'os';
 import path from 'path';
 import { RuntimeAccessReadinessService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 
+function createMockDiscordRepairPolicy() {
+  return {
+    inspect: (bridge: Record<string, unknown>) => {
+      const mode = bridge.mode as string | undefined;
+      const enabled = bridge.enabled as boolean | undefined;
+      const started = bridge.started as boolean | undefined;
+      const lastError = bridge.lastError as string | undefined;
+
+      if (mode === 'native' && enabled === true && started === true) {
+        return { status: 'healthy', summary: 'Native Discord gateway is ready.', recommendedActions: [], nextStep: null };
+      }
+      if (enabled === true && started === false) {
+        if (mode === 'native') {
+          return {
+            status: 'attention',
+            summary: 'Native Discord degraded; gateway has not entered ready state yet.',
+            recommendedActions: [],
+            nextStep: 'Use /autorepair or /reload to reconcile the native Discord gateway before opening the remote channel.',
+          };
+        }
+        return {
+          status: 'attention',
+          summary: 'Local Discord bridge degraded; relay has not entered ready state yet.',
+          recommendedActions: [],
+          nextStep: 'Use /autorepair or /reload to reconcile the local Discord relay before opening the remote channel.',
+        };
+      }
+      return { status: 'not_applicable', summary: 'Discord not loaded in this runtime.', recommendedActions: [], nextStep: null };
+    },
+  } as { inspect: (bridge: Record<string, unknown>) => { status: string; summary: string; recommendedActions: unknown[]; nextStep: string | null } };
+}
+
 function createProviderSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     activeProviderName: 'gemini',
@@ -278,6 +310,7 @@ describe('RuntimeAccessReadinessService', () => {
           throw error;
         }
       },
+      discordRepairPolicy: createMockDiscordRepairPolicy(),
     });
 
     const report = service.inspect({
@@ -518,6 +551,7 @@ describe('RuntimeAccessReadinessService', () => {
       publicBaseUrl: '',
       capabilityLifecycleStateFile,
       discordRequiredOnBoot: true,
+      discordRepairPolicy: createMockDiscordRepairPolicy(),
       kill: (pid: number) => {
         if (pid === 4201) {
           return;
@@ -1777,6 +1811,7 @@ describe('RuntimeAccessReadinessService', () => {
       webAuthToken: 'runtime-token',
       capabilityLifecycleStateFile,
       discordRequiredOnBoot: true,
+      discordRepairPolicy: createMockDiscordRepairPolicy(),
     });
 
     const report = service.inspect({

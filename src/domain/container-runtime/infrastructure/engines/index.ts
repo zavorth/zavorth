@@ -1,6 +1,6 @@
 export { DockerEngine } from './docker/DockerEngine.js';
 export { PodmanEngine } from './podman/PodmanEngine.js';
-export { FirecrackerEngine } from './firecracker/FirecrackerEngine.ts';
+export { FirecrackerEngine } from './firecracker/FirecrackerEngine.js';
 export { LocalJailEngine } from './local-jail/LocalJailEngine.js';
 export { WasmEngine } from './wasm/WasmEngine.js';
 export { DesktopEngine, type DesktopSessionUnavailableError } from './desktop/DesktopEngine.js';

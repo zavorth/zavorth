@@ -83,7 +83,7 @@ export class DockerEngine implements IContainerEngine {
     const id = `docker-${this.shortId()}`;
     const args = this.buildRunArgs(spec, id);
 
-    const result = this.runAsync(
+    const result = await this.runAsync(
       String(config.dockerCliPath || 'docker'),
       args,
       spec.timeoutMsFromSpec ?? 30_000,

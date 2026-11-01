@@ -57,6 +57,7 @@ export function buildExecutionHostConfig(
     dockerSandboxEnabled: (process.env.ZAVORTH_DOCKER_SANDBOX_ENABLED || 'true').toLowerCase() !== 'false',
     dockerSandboxRequired: (process.env.ZAVORTH_DOCKER_SANDBOX_REQUIRED || 'false').toLowerCase() === 'true',
     dockerCliPath: process.env.DOCKER_CLI_PATH || 'docker',
+    podmanCliPath: process.env.PODMAN_CLI_PATH || 'podman',
     dockerSandboxImage: process.env.ZAVORTH_DOCKER_SANDBOX_IMAGE || 'node:22-bullseye',
     dockerSandboxJavascriptImage:
       process.env.ZAVORTH_DOCKER_SANDBOX_JAVASCRIPT_IMAGE ||

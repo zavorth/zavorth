@@ -78,17 +78,19 @@ export class DesktopIslandSubsystem implements SelfConfigSubsystem {
       errors.push('autoInspectScreen must be a boolean.');
     }
 
-    return {
-      ok: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-    };
+    if (errors.length > 0) {
+      return { ok: false, errors };
+    }
+    return { ok: true };
   }
 
-  public async apply(change: Record<string, unknown>): Promise<void> {
+  public async apply(change: Record<string, unknown>): Promise<Record<string, unknown>> {
     const validation = this.validate(change);
     if (!validation.ok) {
       throw new Error(`Invalid desktop-island configuration: ${validation.errors?.join('; ')}`);
     }
+
+    const applied: Record<string, unknown> = {};
 
     if (typeof change.visible === 'boolean') {
       if (change.visible) {
@@ -96,23 +98,29 @@ export class DesktopIslandSubsystem implements SelfConfigSubsystem {
       } else {
         this.service.hide();
       }
+      applied.visible = change.visible;
     }
 
     if (typeof change.mode === 'string') {
       this.service.setMode(change.mode.toLowerCase() as DesktopIslandMode);
+      applied.mode = change.mode.toLowerCase();
     }
 
     if (typeof change.hotkey === 'string' && change.hotkey.trim()) {
       this.service.setHotkey(change.hotkey.trim());
+      applied.hotkey = change.hotkey.trim();
     }
 
     if (typeof change.autoListenMic === 'boolean') {
       this.service.setAutoListenMic(change.autoListenMic);
+      applied.autoListenMic = change.autoListenMic;
     }
 
     if (typeof change.autoInspectScreen === 'boolean') {
       this.service.setAutoInspectScreen(change.autoInspectScreen);
+      applied.autoInspectScreen = change.autoInspectScreen;
     }
+    return applied;
   }
 
   public snapshot(): Record<string, unknown> {

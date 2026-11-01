@@ -48,6 +48,7 @@ export interface SecuritySpec {
   readonly selinux?: string;
   readonly readOnlyRootfs?: boolean;
   readonly noNewPrivileges?: boolean;
+  readonly capDropAll?: boolean;
 }
 
 export interface ContainerSpec {
@@ -74,4 +75,5 @@ export interface ContainerSpec {
   readonly ttlMs?: number; // auto-destroy after this
   readonly healthCheck?: HealthCheckSpec;
   readonly restartPolicy?: RestartPolicy;
+  readonly timeoutMsFromSpec?: number; // custom timeout from spec
 }

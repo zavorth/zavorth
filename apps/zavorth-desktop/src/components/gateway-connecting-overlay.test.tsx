@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { I18nProvider } from '@/i18n'
 import { $desktopBoot } from '@/store/boot'
 import { $gatewaySwitching } from '@/store/gateway-switch'
 import { $desktopOnboarding } from '@/store/onboarding'
@@ -196,5 +197,42 @@ describe('connecting overlay vs recovery surface', () => {
     expect(isRecoveryShown()).toBe(true)
     expect(screen.getByRole('button', { name: /gateway settings/i })).toBeTruthy()
     expect(isConnectingShown()).toBe(false)
+  })
+
+  it('renders localized headline and status when switching between locales', async () => {
+    // Initial boot in progress without error
+    setGatewayState('idle')
+    $desktopBoot.set({
+      ...$desktopBoot.get(),
+      running: true,
+      visible: true,
+      progress: 10,
+      error: null
+    })
+
+    const { rerender } = render(
+      <I18nProvider key="pt" configClient={null} initialLocale="pt">
+        <GatewayConnectingOverlay />
+      </I18nProvider>
+    )
+
+    // In Portuguese, headline is CONECTANDO and status is localized
+    expect(screen.getByRole('heading', { name: /CONECTANDO/i })).toBeTruthy()
+
+    // Switch to Japanese
+    rerender(
+      <I18nProvider key="ja" configClient={null} initialLocale="ja">
+        <GatewayConnectingOverlay />
+      </I18nProvider>
+    )
+    expect(screen.getByRole('heading', { name: /接続中/i })).toBeTruthy()
+
+    // Switch to English
+    rerender(
+      <I18nProvider key="en" configClient={null} initialLocale="en">
+        <GatewayConnectingOverlay />
+      </I18nProvider>
+    )
+    expect(screen.getByRole('heading', { name: /CONNECTING/i })).toBeTruthy()
   })
 })

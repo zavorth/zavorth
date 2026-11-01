@@ -1,6 +1,20 @@
 import { defineLocale } from './define-locale'
 
 export const pt = defineLocale({
+  common: {
+    connecting: 'Conectando'
+  },
+  boot: {
+    ready: 'Pronto',
+    steps: {
+      startingZavorthDesktop: 'Iniciando o Zavorth Desktop.',
+      startingDesktopConnection: 'Iniciando conexão',
+      connectingGateway: 'Conectando ao gateway',
+      loadingSettings: 'Carregando configurações do Zavorth',
+      loadingSessions: 'Carregando sessões recentes',
+      retryingRemoteBackend: 'Reconectando ao backend remoto do Zavorth.'
+    }
+  },
   botScreen: {
     paneTitle: 'Visão ao vivo',
     offline: 'O agente não tem nenhum navegador aberto agora.',

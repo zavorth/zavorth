@@ -22,6 +22,7 @@ import type {
   ZavorthSpeculativeCommandRunner,
   ZavorthSpeculativeDockerValidationRunner,
 } from './ZavorthSpeculativeAutonomyService.js';
+import { normalizeSandboxIsolation } from './ZavorthSpeculativeAutonomyService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 const MAX_VALIDATION_COMMANDS = 3;
@@ -125,7 +126,19 @@ export async function runValidationCommands(input: {
         continue;
       }
 
-      const result = input.sandboxBackend.validationExecution === 'container'
+      const result = input.sandboxBackend.validationExecution === 'container' && input.dockerRunner
+        ? await input.dockerRunner({
+            command,
+            originalCommand: command,
+            args: buildSpeculativeDockerValidationArgs({
+              image: input.sandboxBackend.docker?.image || config.dockerSandboxJavascriptImage,
+              parsed,
+              sandboxWorkspace: input.sandboxWorkspace,
+            }),
+            timeoutMs: input.timeoutMs,
+            signal: input.signal,
+          })
+        : input.sandboxBackend.validationExecution === 'container'
         ? await runContainerValidationCommand({
             command,
             parsed,
@@ -157,6 +170,31 @@ export function buildValidationEnv(originalWorkspace: string): NodeJS.ProcessEnv
       PATH: [nodeBin, process.env.PATH].filter(Boolean).join(path.delimiter),
     };
 }
+
+function getEngineStatusFromCRM(crm: IContainerRuntimeManager | null, engineName: string): { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; sandboxRuntime: string; detail: string; image: string } | null {
+    if (!crm) return null;
+    try {
+      const engines = crm.listEnginesSync ? crm.listEnginesSync() : [];
+      const engine = engines.find((e) => e.name === engineName);
+      if (!engine) return null;
+      // An engine is "available" if it has exec capability and is registered
+      const available = engine.capabilities.exec === true;
+      return {
+        canRun: available,
+        daemonReachable: available,
+        imagePresent: available,
+        sandboxRuntime: 'runc',
+        detail: available ? `${engineName} engine available via CRM.` : `${engineName} engine not available via CRM.`,
+        image: engineName === 'docker' ? 'node:22-bullseye' : 'firecracker-kernel',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function dockerStatusUsable(status: { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; sandboxRuntime: string; detail: string; image: string } | null): status is { canRun: true; daemonReachable: true; imagePresent: boolean; sandboxRuntime: string; detail: string; image: string } {
+    return Boolean(status?.canRun && status?.daemonReachable);
+  }
 
 export function resolveSandboxBackend(input: {
     requested: ZavorthSpeculativeSandboxIsolation;
@@ -191,20 +229,21 @@ export function resolveSandboxBackend(input: {
 
     const dockerEngineStatus = getEngineStatusFromCRM(input.crm, 'docker');
     if (dockerStatusUsable(dockerEngineStatus)) {
+      const des = dockerEngineStatus; // narrowed
       return {
         kind: 'container',
         requested,
         validationExecution: 'container',
         runtime: 'DockerSpeculativeSandboxBackend',
         hardened: true,
-        detail: `Speculative validation will run in a hardened Docker container (${dockerEngineStatus.sandboxRuntime || 'runc'}), without network access, with a temporary workspace mounted rw.`,
+        detail: `Speculative validation will run in a hardened Docker container (${des.sandboxRuntime || 'runc'}), without network access, with a temporary workspace mounted rw.`,
         fallbackFrom: null,
         crm: input.crm,
         docker: {
-          image: dockerEngineStatus.image,
-          sandboxRuntime: dockerEngineStatus.sandboxRuntime || 'runc',
-          daemonReachable: dockerEngineStatus.daemonReachable,
-          canRun: dockerEngineStatus.canRun,
+          image: des.image,
+          sandboxRuntime: des.sandboxRuntime || 'runc',
+          daemonReachable: des.daemonReachable,
+          canRun: des.canRun,
           network: 'none',
           readOnlyRootfs: config.dockerSandboxReadOnly,
         },
@@ -287,7 +326,6 @@ export async function runContainerValidationCommand(input: {
         command: ['sh', '-lc', input.command],
         args: input.parsed.args,
         env: {
-          ...input.parsed.env,
           CI: 'true',
           NODE_ENV: 'production',
         },
@@ -329,7 +367,7 @@ export async function runContainerValidationCommand(input: {
         status: 'failed',
         exitCode: null,
         stdout: '',
-        stderr: redactSensitiveText(err.message || stderr),
+        stderr: redactSensitiveText(err.message),
         durationMs: Date.now() - startedAt,
       };
     }
@@ -344,7 +382,7 @@ export function safeDockerStatus(crm: IContainerRuntimeManager | null): { canRun
       return null;
     }
     try {
-      const engines = crm.listEngines();
+      const engines = crm.listEnginesSync ? crm.listEnginesSync() : [];
       const dockerEngine = engines.find((e) => e.name === 'docker');
       if (!dockerEngine) {
         return {
@@ -354,12 +392,12 @@ export function safeDockerStatus(crm: IContainerRuntimeManager | null): { canRun
           detail: 'Docker engine not registered in CRM.',
         };
       }
+      const available = dockerEngine.capabilities.exec === true;
       return {
-        canRun: dockerEngine.available,
-        daemonReachable: dockerEngine.available,
-        imagePresent: dockerEngine.available,
-        sandboxRuntime: 'runc',
-        detail: dockerEngine.available ? 'Docker engine available via CRM.' : 'Docker engine not available via CRM.',
+        canRun: available,
+        daemonReachable: available,
+        imagePresent: available,
+        detail: available ? 'Docker engine available via CRM.' : 'Docker engine not available via CRM.',
       };
     } catch (error: unknown) {
       return null;
@@ -388,6 +426,7 @@ export function defaultCommandRunner(
     let stdout = '';
     let stderr = '';
     let settled = false;
+    let timedOut = false;
     const child = spawn(resolveExecutableForPlatform(parsed.executable), parsed.args, {
       cwd: input.cwd,
       env: input.env || process.env,

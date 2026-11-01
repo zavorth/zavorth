@@ -117,7 +117,7 @@ describe('OperationsHealthService', () => {
     }
   });
 
-  it('includes channel health snapshots in the operations snapshot', () => {
+  it('includes channel health snapshots in the operations snapshot', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ops-health-'));
     tempDirs.push(root);
     const discordBridgeStatusFile = path.join(root, 'discord-bridge-status.json');
@@ -342,7 +342,7 @@ describe('OperationsHealthService', () => {
       },
     );
 
-    const snapshot = service.readSnapshot();
+    const snapshot = await service.readSnapshot();
 
     expect(snapshot.channels?.discordBridge).toEqual(
       expect.objectContaining({
@@ -444,7 +444,7 @@ describe('OperationsHealthService', () => {
       }),
     );
   });
-  it('skips recursive hotspot scans when using the fast snapshot path', () => {
+  it('skips recursive hotspot scans when using the fast snapshot path', async () => {
     const logRepo = asPartial({
       getRecentLogs: jest.fn(() => []),
     });
@@ -459,14 +459,14 @@ describe('OperationsHealthService', () => {
     });
     const safeDirectorySizeSpy = jest.spyOn(asPartial(service), 'safeDirectorySize');
 
-    const snapshot = service.readSnapshotFast();
+    const snapshot = await service.readSnapshotFast();
 
     expect(snapshot.storage.hotspots).toEqual([]);
     expect(snapshot.storage.freePercent).toBe(50);
     expect(safeDirectorySizeSpy).not.toHaveBeenCalled();
   });
 
-  it('reuses cached sandbox status between live and fast snapshots without reprobing', () => {
+  it('reuses cached sandbox status between live and fast snapshots without reprobing', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ops-health-cache-'));
     tempDirs.push(root);
     const operationsSnapshotCacheFile = path.join(root, 'operations-health-fast.json');
@@ -480,14 +480,14 @@ describe('OperationsHealthService', () => {
       },
     );
 
-    service.readSnapshotLive();
+    await service.readSnapshotLive();
     expect(dockerSpy).toHaveBeenCalledTimes(3);
     expect(firecrackerSpy).toHaveBeenCalledTimes(1);
 
     dockerSpy.mockClear();
     firecrackerSpy.mockClear();
 
-    const fastSnapshot = service.readSnapshotFast();
+    const fastSnapshot = await service.readSnapshotFast();
 
     expect(fastSnapshot.generatedAt).toBeTruthy();
     expect(dockerSpy).not.toHaveBeenCalled();
@@ -495,7 +495,7 @@ describe('OperationsHealthService', () => {
     expect(fs.existsSync(operationsSnapshotCacheFile)).toBe(true);
   });
 
-  it('reuses the persisted fast snapshot cache across process-like service instances', () => {
+  it('reuses the persisted fast snapshot cache across process-like service instances', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ops-health-persisted-'));
     tempDirs.push(root);
     const operationsSnapshotCacheFile = path.join(root, 'operations-health-fast.json');
@@ -507,7 +507,7 @@ describe('OperationsHealthService', () => {
         now: () => new Date('2026-04-01T12:00:00.000Z'),
       },
     );
-    firstService.readSnapshotFast();
+    await firstService.readSnapshotFast();
 
     const dockerSpy = jest.spyOn(SandboxExecutionService.prototype, 'getDockerStatus');
     const firecrackerSpy = jest.spyOn(SandboxExecutionService.prototype, 'getFirecrackerStatus');
@@ -520,7 +520,7 @@ describe('OperationsHealthService', () => {
       },
     );
 
-    const snapshot = secondService.readSnapshotFast();
+    const snapshot = await secondService.readSnapshotFast();
 
     expect(snapshot.generatedAt).toBe('2026-04-01T12:00:00.000Z');
     expect(dockerSpy).not.toHaveBeenCalled();

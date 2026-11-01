@@ -50,6 +50,7 @@ import { PoolLimitsSetting } from './pool-limits-setting'
 import { EmptyState, ListRow, SettingsContent, SettingsSkeleton, ToggleRow } from './primitives'
 import { SettingsProfileScope } from './profile-scope'
 import { QuickEntrySettings } from './quick-entry-settings'
+import { ExecutionNodeSettings } from './execution-node-settings'
 
 export function ConfigSettings({
   activeSectionId,
@@ -395,6 +396,7 @@ function ConfigSettingsInner({
           power-user, this-computer-only knobs. */}
       {activeSectionId === 'advanced' && (
         <>
+          <ExecutionNodeSettings />
           <ToggleRow
             checked={keepAwake}
             description={c.keepAwakeDesc}

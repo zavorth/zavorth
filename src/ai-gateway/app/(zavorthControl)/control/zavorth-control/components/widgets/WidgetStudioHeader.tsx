@@ -38,6 +38,8 @@ import {
   ChevronDownIcon,
   CopyIcon,
   TerminalIcon,
+  DownloadIcon,
+  PanelRightIcon,
 } from './canvasStudioIcons.js';
 import type * as React from 'react';
 import type {
@@ -218,7 +220,7 @@ export function WidgetStudioHeader({
               aria-label={t('studio.viewport.desktop', 'Desktop 1440px')}
               title={t('studio.viewport.desktop', 'Desktop 1440px')}
             >
-              <Monitor size={14} />
+              <DesktopIcon size={14} />
               <span className="zv-viewport-label">Desktop (1440px)</span>
             </button>
             <button
@@ -229,7 +231,7 @@ export function WidgetStudioHeader({
               aria-label={t('studio.viewport.tablet', 'Tablet 768px')}
               title={t('studio.viewport.tablet', 'Tablet 768px')}
             >
-              <Tablet size={14} />
+              <TabletIcon size={14} />
               <span className="zv-viewport-label">Tablet (768px)</span>
             </button>
             <button
@@ -244,7 +246,7 @@ export function WidgetStudioHeader({
               aria-label={t('studio.viewport.mobile', 'Mobile 375px')}
               title={t('studio.viewport.mobile', 'Mobile 375px')}
             >
-              <Smartphone size={14} />
+              <MobileIcon size={14} />
               <span className="zv-viewport-label">Mobile (375px)</span>
             </button>
           </div>
@@ -445,7 +447,7 @@ export function WidgetStudioHeader({
             title="Share Prototype Link"
             aria-label="Share Prototype Link"
           >
-            <Share2 size={13} />
+            <ShareLinkIcon size={13} />
             <span>Share Link</span>
           </button>
           <button
@@ -457,7 +459,7 @@ export function WidgetStudioHeader({
             aria-expanded={isExportMenuOpen}
             data-testid="zv-canvas-export-trigger"
           >
-            <Download size={13} />
+            <DownloadIcon size={13} />
             <span>Export</span>
           </button>
           {isExportMenuOpen && (
@@ -477,7 +479,7 @@ export function WidgetStudioHeader({
                 }}
                 title="Export the current file as plain text"
               >
-                <Download size={13} />
+                <DownloadIcon size={13} />
                 <span>Current file (.txt)</span>
               </button>
               {designExportFormats.map((entry) => {
@@ -498,10 +500,10 @@ export function WidgetStudioHeader({
                       onDesignExport(entry.format);
                     }}
                   >
-                    <Download size={13} />
+                    <DownloadIcon size={13} />
                     <span>{entry.label}</span>
                     {isConnected ? (
-                      <Check
+                      <CheckIcon
                         size={13}
                         data-testid={`zv-canvas-export-connected-${entry.format}`}
                         aria-label="Connected"
@@ -536,7 +538,7 @@ export function WidgetStudioHeader({
             aria-expanded={isRightSidebarOpen}
             data-testid="zv-toggle-sidebar-button"
           >
-            <PanelRight size={13} />
+            <PanelRightIcon size={13} />
             <span>{t('studio.drawers.studioTools', 'Studio Tools')}</span>
           </button>
 

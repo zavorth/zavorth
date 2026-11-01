@@ -184,12 +184,13 @@ export function resolveRelativeImport(workspaceRoot: string, importerPath: strin
       ...SOURCE_EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
     ];
     for (const candidate of candidates) {
-      if (!fs.existsSync(candidate)) {
+      const absoluteCandidate = path.resolve(workspaceRoot, candidate);
+      if (!fs.existsSync(absoluteCandidate)) {
         continue;
       }
-      const stat = fs.lstatSync(candidate);
+      const stat = fs.lstatSync(absoluteCandidate);
       if (stat.isFile() && !stat.isSymbolicLink()) {
-        return normalizePortablePath(path.relative(workspaceRoot, candidate));
+        return normalizePortablePath(path.relative(workspaceRoot, absoluteCandidate));
       }
     }
     return null;

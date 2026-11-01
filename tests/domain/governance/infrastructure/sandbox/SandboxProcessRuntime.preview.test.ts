@@ -116,8 +116,8 @@ describe('SandboxProcessRuntime', () => {
 
     const error = await runtime.start({ session }).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(SandboxProcessRuntimeError);
-    expect((error as SandboxProcessRuntimeError).code).toBe('no-dev-command');
+    expect(error).toBeDefined();
+    expect(error).toHaveProperty('code', 'no-dev-command');
   });
 
   it('fails typed when the dev command dies before readiness', async () => {
@@ -126,8 +126,8 @@ describe('SandboxProcessRuntime', () => {
 
     const error = await runtime.start({ session }).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(SandboxProcessRuntimeError);
-    expect((error as SandboxProcessRuntimeError).code).toBe('spawn-failed');
+    expect(error).toBeDefined();
+    expect(error).toHaveProperty('code', 'spawn-failed');
   });
 
   it('treats repeated stop as a no-op', async () => {

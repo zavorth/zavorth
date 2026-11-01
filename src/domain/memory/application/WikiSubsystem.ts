@@ -60,23 +60,37 @@ export class WikiSubsystem implements SelfConfigSubsystem {
       errors.push('gitAuthorEmail must be a string.');
     }
 
-    return {
-      ok: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-    };
+    if (errors.length > 0) {
+      return { ok: false, errors };
+    }
+    return { ok: true };
   }
 
-  public async apply(change: Record<string, unknown>): Promise<void> {
+  public async apply(change: Record<string, unknown>): Promise<Record<string, unknown>> {
     const validation = this.validate(change);
     if (!validation.ok) {
       throw new Error(`Invalid wiki-plane configuration: ${validation.errors?.join('; ')}`);
     }
 
-    this.service.updateConfig({
-      autoGitCommit: typeof change.autoGitCommit === 'boolean' ? change.autoGitCommit : undefined,
-      gitAuthorName: typeof change.gitAuthorName === 'string' ? change.gitAuthorName.trim() : undefined,
-      gitAuthorEmail: typeof change.gitAuthorEmail === 'string' ? change.gitAuthorEmail.trim() : undefined,
-    });
+    const applied: Record<string, unknown> = {};
+
+    if (change.autoGitCommit !== undefined) {
+      const val = typeof change.autoGitCommit === 'boolean' ? change.autoGitCommit : undefined;
+      this.service.updateConfig({ autoGitCommit: val });
+      if (val !== undefined) applied.autoGitCommit = val;
+    }
+    if (change.gitAuthorName !== undefined) {
+      const val = typeof change.gitAuthorName === 'string' ? change.gitAuthorName.trim() : undefined;
+      this.service.updateConfig({ gitAuthorName: val });
+      if (val !== undefined) applied.gitAuthorName = val;
+    }
+    if (change.gitAuthorEmail !== undefined) {
+      const val = typeof change.gitAuthorEmail === 'string' ? change.gitAuthorEmail.trim() : undefined;
+      this.service.updateConfig({ gitAuthorEmail: val });
+      if (val !== undefined) applied.gitAuthorEmail = val;
+    }
+
+    return applied;
   }
 
   public snapshot(): Record<string, unknown> {

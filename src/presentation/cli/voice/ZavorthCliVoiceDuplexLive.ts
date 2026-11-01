@@ -165,7 +165,6 @@ export async function runZavorthCliVoiceDuplexLive(
       };
 
       process.stdin.on('keypress', onKeypress);
-    }
 
     // Keep the live session open until operator exits or terminal closes
     await new Promise<void>((resolve) => {

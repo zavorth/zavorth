@@ -7,11 +7,11 @@ import type {
 import { SandboxExecutionService } from '../../domain/execution/application/SandboxExecutionService.js';
 
 type RequirementGapServiceOptions = {
-  sandboxExecutionService?: Pick<SandboxExecutionService, 'isDockerAvailable' | 'getDockerImageForLanguage'>;
+  sandboxExecutionService?: Pick<SandboxExecutionService, 'isDockerAvailable'>;
 };
 
 export class RequirementGapService {
-  private readonly sandboxExecutionService: Pick<SandboxExecutionService, 'isDockerAvailable' | 'getDockerImageForLanguage'>;
+  private readonly sandboxExecutionService: Pick<SandboxExecutionService, 'isDockerAvailable'>;
 
   constructor(options: RequirementGapServiceOptions = {}) {
     this.sandboxExecutionService = options.sandboxExecutionService || new SandboxExecutionService();

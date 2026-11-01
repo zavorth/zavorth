@@ -5,20 +5,30 @@ import { LogRepository } from '../../../shared/infrastructure/storage/LogReposit
 import { OperationalSecurityService, type OperationalSecuritySnapshot } from '../../security/application/OperationalSecurityService.js';
 import { SidecarStatusService, type SidecarStatusSummary } from '../../../application/services/SidecarStatusService.js';
 import { SandboxExecutionService } from '../../execution/application/SandboxExecutionService.js';
-import type { DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 import { TenantRegistryService, type TenantRegistrySummary } from '../../../application/services/TenantRegistryService.js';
 import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../../ecosystem/application/WasmSandboxCapabilityService.js';
 import { OperationsHealthSnapshotService } from '../operations-health/OperationsHealthSnapshotService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
-ChannelsSnapshot,
+  ChannelsSnapshot,
   NodeMeshSmokeSnapshot,
   ChannelProviderDoctorSnapshot,
   RemoteTransportDoctorSnapshot,
   ZavorthBridgeMobileAccessSnapshot,
   SecuritySnapshot,
 } from '../operations-health/OperationsHealthSnapshotTypes.js';
+
+interface FirecrackerSandboxStatus {
+  enabled: boolean;
+  transport?: 'direct' | 'wsl' | 'unknown';
+  bridgeReady: boolean;
+  firecrackerReachable: boolean;
+  kvmAvailable: boolean;
+  kernelPresent: boolean;
+  rootfsPresent: boolean;
+  canRun: boolean;
+  detail: string;
+}
 
 type StorageHotspot = {
   id: string;
@@ -244,11 +254,11 @@ export class OperationsHealthService {
     });
   }
 
-  public readSnapshot(): OperationsHealthSnapshot {
+  public async readSnapshot(): Promise<OperationsHealthSnapshot> {
     return this.readSnapshotLive();
   }
 
-  public readSnapshotFast(): OperationsHealthSnapshot {
+  public async readSnapshotFast(): Promise<OperationsHealthSnapshot> {
     const nowMs = this.now().getTime();
     if (
       this.fastSnapshotCache
@@ -267,35 +277,40 @@ export class OperationsHealthService {
     }
 
     const fallbackSnapshot = this.readPersistedFastSnapshot(nowMs, true);
-    const snapshot = this.readSnapshotCore('fast', fallbackSnapshot);
+    const snapshot = await this.readSnapshotCore('fast', fallbackSnapshot);
     this.cacheSnapshot(snapshot, { persist: true });
     return snapshot;
   }
 
-  public readSnapshotLive(): OperationsHealthSnapshot {
-    const snapshot = this.readSnapshotCore('live');
+  public async readSnapshotLive(): Promise<OperationsHealthSnapshot> {
+    const snapshot = await this.readSnapshotCore('live');
     this.cacheSnapshot(snapshot, { persist: true });
     return snapshot;
   }
 
-  private readSnapshotCore(
+  private async readSnapshotCore(
     mode: 'fast' | 'live',
     fallbackSnapshot: OperationsHealthSnapshot | null = null,
-  ): OperationsHealthSnapshot {
+  ): Promise<OperationsHealthSnapshot> {
     const cachedSnapshot = this.getLatestCachedSnapshot() || fallbackSnapshot;
     const liveProbe = mode === 'live';
+
+    // Fetch Docker status for each language (async now)
     const dockerJavascript = liveProbe
-      ? this.sandbox.getDockerStatus('javascript')
+      ? await this.sandbox.getDockerStatus()
       : this.buildEstimatedDockerStatus('javascript', cachedSnapshot?.docker);
     const dockerPython = liveProbe
-      ? this.sandbox.getDockerStatus('python')
+      ? await this.sandbox.getDockerStatus()
       : this.buildEstimatedDockerStatus('python', cachedSnapshot?.docker);
     const dockerShell = liveProbe
-      ? this.sandbox.getDockerStatus('shell')
+      ? await this.sandbox.getDockerStatus()
       : this.buildEstimatedDockerStatus('shell', cachedSnapshot?.docker);
+
+    // Fetch Firecracker status (async now)
     const firecrackerStatus = liveProbe
-      ? this.sandbox.getFirecrackerStatus()
+      ? await this.sandbox.getFirecrackerStatus()
       : this.buildEstimatedFirecrackerStatus(cachedSnapshot?.firecracker);
+
     const wasmStatus = !liveProbe && cachedSnapshot?.wasm
       ? cachedSnapshot.wasm
       : this.wasm.getStatus('wasm');
@@ -306,6 +321,53 @@ export class OperationsHealthService {
       ? this.snapshotService.buildEstimatedErrors(cachedSnapshot?.errors)
       : this.snapshotService.readRecentErrors();
 
+    // Map Docker status to the expected shape (new API returns different shape)
+    const mapDockerStatus = (status: { canRun: boolean; daemonReachable: boolean; imagePresent: boolean; detail: string } | null) => ({
+      enabled: true,
+      required: config.dockerSandboxRequired,
+      available: (status?.daemonReachable && status?.canRun) ?? false,
+      canRun: status?.canRun ?? false,
+      detail: status?.detail ?? 'Unknown',
+      sandboxRuntime: config.dockerSandboxRuntime || 'runc',
+      gvisorActive: (config.dockerSandboxRuntime === 'runsc') && (status?.canRun ?? false),
+      hardeningActive:
+        config.dockerSandboxReadOnly
+        && config.dockerSandboxCapDropAll
+        && config.dockerSandboxNoNewPrivileges
+        && config.dockerSandboxPidsLimit > 0,
+      recommendedAction: !status?.canRun ? 'npm run sandbox:doctor' : (config.dockerSandboxRuntime === 'runsc' ? 'npm run sandbox:doctor:smoke' : 'npm run sandbox:doctor'),
+      languages: {
+        javascript: {
+          canRun: status?.canRun ?? false,
+          detail: status?.detail ?? 'Unknown',
+          image: config.dockerSandboxJavascriptImage || 'node:22-bullseye',
+        },
+        python: {
+          canRun: status?.canRun ?? false,
+          detail: status?.detail ?? 'Unknown',
+          image: config.dockerSandboxPythonImage || 'python:3.11-slim',
+        },
+        shell: {
+          canRun: status?.canRun ?? false,
+          detail: status?.detail ?? 'Unknown',
+          image: config.dockerSandboxShellImage || 'bash:latest',
+        },
+      },
+    });
+
+    const mapFirecrackerStatus = (status: { canRun: boolean; detail: string; firecrackerReachable: boolean } | null) => ({
+      enabled: true,
+      available: status?.firecrackerReachable ?? false,
+      canRun: status?.canRun ?? false,
+      detail: status?.detail ?? 'Unknown',
+      transport: (config as any).firecrackerTransport || 'direct',
+      bridgeReady: (config as any).firecrackerBridgeReady ?? false,
+      kvmAvailable: (config as any).firecrackerKvmAvailable ?? false,
+      kernelPresent: (config as any).firecrackerKernelPresent ?? false,
+      rootfsPresent: (config as any).firecrackerRootfsPresent ?? false,
+      recommendedAction: true ? 'npm run sandbox:firecracker:smoke' : null,
+    });
+
     return {
       generatedAt: this.now().toISOString(),
       sidecars: this.sidecars.readSummary(),
@@ -314,53 +376,8 @@ export class OperationsHealthService {
         ...this.tenantRegistry.summarize(),
         file: this.tenantRegistryFile,
       },
-      docker: {
-        enabled: dockerJavascript.enabled,
-        required: config.dockerSandboxRequired,
-        available: dockerJavascript.dockerReachable && dockerJavascript.daemonReachable,
-        canRun: dockerJavascript.canRun,
-        detail: dockerJavascript.detail,
-        sandboxRuntime: dockerJavascript.sandboxRuntime,
-        gvisorActive: dockerJavascript.sandboxRuntime === 'runsc' && dockerJavascript.canRun,
-        hardeningActive:
-          config.dockerSandboxReadOnly
-          && config.dockerSandboxCapDropAll
-          && config.dockerSandboxNoNewPrivileges
-          && config.dockerSandboxPidsLimit > 0,
-        recommendedAction: !dockerJavascript.enabled
-          ? null
-          : (!dockerJavascript.canRun ? 'npm run sandbox:doctor'
-            : (dockerJavascript.sandboxRuntime === 'runsc' ? 'npm run sandbox:doctor:smoke' : 'npm run sandbox:doctor')),
-        languages: {
-          javascript: {
-            canRun: dockerJavascript.canRun,
-            detail: dockerJavascript.detail,
-            image: dockerJavascript.image,
-          },
-          python: {
-            canRun: dockerPython.canRun,
-            detail: dockerPython.detail,
-            image: dockerPython.image,
-          },
-          shell: {
-            canRun: dockerShell.canRun,
-            detail: dockerShell.detail,
-            image: dockerShell.image,
-          },
-        },
-      },
-      firecracker: {
-        enabled: firecrackerStatus.enabled,
-        available: firecrackerStatus.firecrackerReachable,
-        canRun: firecrackerStatus.canRun,
-        detail: firecrackerStatus.detail,
-        transport: firecrackerStatus.transport || 'unknown',
-        bridgeReady: firecrackerStatus.bridgeReady === true,
-        kvmAvailable: firecrackerStatus.kvmAvailable,
-        kernelPresent: firecrackerStatus.kernelPresent,
-        rootfsPresent: firecrackerStatus.rootfsPresent,
-        recommendedAction: firecrackerStatus.enabled ? 'npm run sandbox:firecracker:smoke' : null,
-      },
+      docker: mapDockerStatus(dockerJavascript),
+      firecracker: mapFirecrackerStatus(firecrackerStatus),
       nodeMeshSmoke: this.snapshotService.readNodeMeshSmokeSnapshot(),
       channelProviderDoctor: this.snapshotService.readChannelProviderDoctorSnapshot(),
       remoteTransportDoctor: this.snapshotService.readRemoteTransportDoctorSnapshot(),
@@ -454,8 +471,24 @@ export class OperationsHealthService {
   private buildEstimatedDockerStatus(
     language: 'javascript' | 'python' | 'shell',
     cachedDocker?: OperationsHealthSnapshot['docker'],
-  ): DockerSandboxStatus {
-    const image = this.sandbox.getDockerImageForLanguage(language);
+  ): {
+    enabled: boolean;
+    language: 'javascript' | 'python' | 'shell';
+    image: string;
+    dockerReachable: boolean;
+    daemonReachable: boolean;
+    imagePresent: boolean;
+    autoPullEnabled: boolean;
+    sandboxRuntime: string;
+    canRun: boolean;
+    detail: string;
+  } {
+    const imageMap = {
+      javascript: config.dockerSandboxJavascriptImage || 'node:22-bullseye',
+      python: config.dockerSandboxPythonImage || 'python:3.11-slim',
+      shell: config.dockerSandboxShellImage || 'bash:latest',
+    };
+    const image = imageMap[language];
     const sandboxRuntime = cachedDocker?.sandboxRuntime || config.dockerSandboxRuntime || 'runc';
     const cachedLanguage = cachedDocker?.languages?.[language];
     const cachedAvailable = cachedDocker?.available === true;

@@ -68,3 +68,14 @@ export class SandboxProcessTerminationException extends ZavorthPublicError {
     this.pid = pid;
   }
 }
+
+export class SandboxProcessRuntimeError extends Error {
+  public readonly code: string;
+
+  public constructor(code: string, message: string) {
+    super(message);
+    this.name = 'SandboxProcessRuntimeError';
+    this.code = code;
+    Object.setPrototypeOf(this, SandboxProcessRuntimeError.prototype);
+  }
+}

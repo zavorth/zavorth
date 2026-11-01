@@ -1,14 +1,27 @@
-import { SandboxProvisioningSubsystem } from '../../../../../src/domain/governance/infrastructure/self-modification/subsystems/SandboxProvisioningSubsystem.js';
-import type { SandboxProvisioningPorts } from '../../../../../src/domain/governance/infrastructure/self-modification/subsystems/SandboxProvisioningSubsystem.js';
+import { SandboxProvisioningSubsystem } from '../../../../../src/domain/governance/infrastructure/self-modification/subsystems/SandboxProvisioningSubsystem.ts';
+import { SandboxProvisioningPorts } from '../../../../../src/domain/governance/infrastructure/self-modification/subsystems/SandboxProvisioningSubsystem.ts';
 import {
   SandboxProvisioningLedger,
-  type SandboxProvisioningReceipt,
-} from '../../../../../src/domain/governance/infrastructure/sandbox/SandboxProvisioningLedger.js';
-import type { SandboxProvisioningLedgerStore } from '../../../../../src/domain/governance/infrastructure/sandbox/SandboxProvisioningLedger.js';
-import type { DockerSandboxStatus } from '../../../../../src/domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+  SandboxProvisioningReceipt,
+} from '../../../../../src/domain/governance/infrastructure/sandbox/SandboxProvisioningLedger.ts';
+import { SandboxProvisioningLedgerStore } from '../../../../../src/domain/governance/infrastructure/sandbox/SandboxProvisioningLedger.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+
+// Local test type replacing the removed DockerSandboxStatus
+interface DockerSandboxStatus {
+  enabled: boolean;
+  language: string;
+  image: string;
+  dockerReachable: boolean;
+  daemonReachable: boolean;
+  imagePresent: boolean;
+  autoPullEnabled: boolean;
+  sandboxRuntime: string;
+  canRun: boolean;
+  detail: string;
+}
 
 /**
  * P8/S7: governed chat-first provisioning of the sandbox sibling boxes.

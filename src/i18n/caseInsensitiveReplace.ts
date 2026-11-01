@@ -24,5 +24,5 @@ export function collapseWhitespace(input: string, separator = ' '): string {
 }
 
 export function collapseWhitespaceUnicode(input: string, separator = ' '): string {
-  return input.split(/\s+/u).join(separator);
+  return input.replace(/\s+/gu, separator);
 }

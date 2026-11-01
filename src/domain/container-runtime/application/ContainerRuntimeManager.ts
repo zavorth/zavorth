@@ -9,6 +9,7 @@ import type {
   ExecRequest,
   ExecResult,
   EngineStatus,
+  EngineCapabilities,
   EnginePreferences,
   ManagerHealth,
   HealthCheckResult,
@@ -58,7 +59,6 @@ export class ContainerRuntimeManager implements IContainerRuntimeManager {
     // Determine required capabilities from spec
     const requiredDesktop =
       spec.network?.type === 'vnc' ||
-      spec.security?.desktop === true ||
       Boolean(spec.volumes?.some((v) => v.type === 'secret'));
 
     const chain = this.fallback.computeChain(requiredDesktop, {

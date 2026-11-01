@@ -49,7 +49,7 @@ export interface CanonicalSlide {
 export interface CanonicalSheet {
   readonly name: string;
   readonly headers?: readonly string[];
-  readonly rows: readonly (readonly (string | number | boolean | null))[];
+  readonly rows: readonly (string | number | boolean | null)[][];
 }
 
 export interface CanonicalDocumentDefinition {

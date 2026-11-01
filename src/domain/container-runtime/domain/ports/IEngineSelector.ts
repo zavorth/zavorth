@@ -8,13 +8,13 @@ import type { EngineCapabilities } from '../models/index.js';
 export interface IEngineSelector {
   pickBestFor(
     required: Partial<EngineCapabilities>,
+    available: readonly IContainerEngine[],
     preferences?: {
       readonly preferDesktop?: boolean;
       readonly preferRootless?: boolean;
       readonly preferNoDaemon?: boolean;
       readonly exclude?: readonly string[];
     },
-    available: readonly IContainerEngine[],
   ): IContainerEngine | null;
 
   rankByCapabilities(

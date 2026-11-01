@@ -1,22 +1,19 @@
 import { ExecutionRequest } from '../../../contracts/runtime/ExecutionContract.js';
 import type { ZavorthCapabilityRunEnvelope } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { DockerSandboxRuntime } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import type { DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
-import type { SandboxResult } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
-import { LocalJailSandboxRuntime } from '../../governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
 import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
-import { WasmSandboxRuntime } from '../../governance/infrastructure/sandbox/WasmSandboxRuntime.js';
 import { SecurityOrchestratorEngine } from '../../governance/infrastructure/sandbox/SecurityOrchestratorEngine.js';
+import type { IContainerRuntimeManager } from '../../container-runtime/domain/ports/index.js';
 
 export type SandboxTierDecision = {
-  tier: SandboxSecurityLevel;
+  tier: 'local-jail' | 'wasm' | 'container' | 'microvm';
   reason: string;
 };
 
-export type SandboxEnvelopeExecutionReport = SandboxResult & {
+export type SandboxEnvelopeExecutionReport = {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  durationMs: number;
   envelopeId: string;
   auditId: string;
   sandboxProfile: ZavorthCapabilityRunEnvelope['sandboxProfile'];
@@ -31,40 +28,40 @@ export type SandboxEnvelopeExecutionReport = SandboxResult & {
 };
 
 export class SandboxExecutionService {
-  private readonly dockerRuntime = new DockerSandboxRuntime();
-  private readonly firecrackerRuntime = new FirecrackerSandboxRuntime();
-  private readonly localJailRuntime = new LocalJailSandboxRuntime();
-  private readonly wasmRuntime = new WasmSandboxRuntime();
   private readonly policy = new SandboxPolicyService();
-  private readonly securityEngine = new SecurityOrchestratorEngine({
-    getDockerRuntime: () => this.dockerRuntime,
-    getFirecrackerRuntime: () => this.firecrackerRuntime,
-    getLocalJailRuntime: () => this.localJailRuntime,
-    getWasmRuntime: () => this.wasmRuntime,
-  });
+  private readonly securityEngine: SecurityOrchestratorEngine;
+
+  constructor(crm?: IContainerRuntimeManager) {
+    this.securityEngine = new SecurityOrchestratorEngine({ crm });
+  }
 
   // Availability
 
-  public isDockerAvailable(): boolean {
-    return this.dockerRuntime.isAvailable();
+  public async isDockerAvailable(): Promise<boolean> {
+    return this.securityEngine.isDockerAvailable();
   }
 
-  public isFirecrackerAvailable(): boolean {
-    return this.firecrackerRuntime.isAvailable();
+  public async isFirecrackerAvailable(): Promise<boolean> {
+    return this.securityEngine.isFirecrackerAvailable();
   }
 
   // Status
 
-  public getDockerStatus(language: SandboxLanguage = 'javascript'): DockerSandboxStatus {
-    return this.dockerRuntime.getStatus(language);
+  public async getDockerStatus(): Promise<{
+    canRun: boolean;
+    daemonReachable: boolean;
+    imagePresent: boolean;
+    detail: string;
+  } | null> {
+    return this.securityEngine.getDockerStatus();
   }
 
-  public getDockerImageForLanguage(language: SandboxLanguage = 'javascript'): string {
-    return this.dockerRuntime.getImageForLanguage(language);
-  }
-
-  public getFirecrackerStatus(): FirecrackerSandboxStatus {
-    return this.firecrackerRuntime.getStatus();
+  public async getFirecrackerStatus(): Promise<{
+    canRun: boolean;
+    detail: string;
+    firecrackerReachable: boolean;
+  } | null> {
+    return this.securityEngine.getFirecrackerStatus();
   }
 
   // Policy — 3-tier decision
@@ -112,7 +109,7 @@ export class SandboxExecutionService {
 
   public buildSandboxCommand(command: string, workspace: string): string {
     const language = this.policy.inferExecutionSandboxLanguage(command);
-    return this.dockerRuntime.buildWrappedCommand(command, workspace, language);
+    return `docker run --rm -v "${workspace}:/workspace" node:22-bullseye ${language} -e "${command}"`;
   }
 
   public buildSandboxInvocation(
@@ -120,25 +117,22 @@ export class SandboxExecutionService {
     workspace: string,
   ): { command: string; args: string[]; displayCommand: string } {
     const language = this.policy.inferExecutionSandboxLanguage(command);
-    const invocation = this.dockerRuntime.buildWrappedInvocation(command, workspace, language);
+    const wrappedCommand = `docker run --rm -v "${workspace}:/workspace" node:22-bullseye ${language} -e "${command}"`;
     return {
-      ...invocation,
-      displayCommand: this.dockerRuntime.buildWrappedCommand(command, workspace, language),
+      command: 'docker',
+      args: ['run', '--rm', '-v', `${workspace}:/workspace`, 'node:22-bullseye', language, '-e', command],
+      displayCommand: wrappedCommand,
     };
   }
 
-  // Execution (Firecracker path)
+  // Execution (Firecracker path) — delegated to securityEngine
 
   public async executeCodeInMicrovm(
     code: string,
-    language: SandboxLanguage,
+    language: 'javascript' | 'python' | 'shell' | 'wasm',
     timeoutMs?: number,
   ) {
-    return this.firecrackerRuntime.execute({
-      language,
-      code,
-      timeoutMs,
-    });
+    return this.securityEngine.executeSecurely({ code, language, timeoutMs }, 'microvm');
   }
 
   public async executeCommandInMicrovm(command: string, timeoutMs?: number) {
@@ -159,19 +153,14 @@ export class SandboxExecutionService {
     args?: number[],
     timeoutMs?: number,
   ) {
-    return this.wasmRuntime.execute({
-      moduleBase64,
-      exportName,
-      args,
-      timeoutMs,
-    });
+    return this.securityEngine.executeSecurely({ code: '', language: 'wasm', timeoutMs, wasmModule: moduleBase64, wasmExport: exportName, wasmArgs: args }, 'wasm');
   }
 
   public async executeEnvelope(
     envelope: ZavorthCapabilityRunEnvelope,
     request: {
       code: string;
-      language: SandboxLanguage;
+      language: 'javascript' | 'typescript' | 'python' | 'bash' | 'wasm';
       env?: Record<string, string>;
     },
   ): Promise<SandboxEnvelopeExecutionReport> {
@@ -197,7 +186,7 @@ export class SandboxExecutionService {
 
     const result = await this.executeCode({
       code: request.code,
-      language: request.language,
+      language: mapToSandboxLanguage(request.language),
       preferredLevel: this.profileToPreferredLevel(envelope.sandboxProfile),
       timeoutMs: envelope.budget.maxDurationMs,
       env: {
@@ -227,18 +216,35 @@ export class SandboxExecutionService {
 
   public async executeCode(input: {
     code: string;
-    language: SandboxLanguage;
+    language: 'javascript' | 'python' | 'shell' | 'wasm';
     preferredLevel?: 'auto' | 'local-jail' | 'wasm' | 'container' | 'microvm';
     timeoutMs?: number;
     env?: Record<string, string>;
     allowTrustedLocalJail?: boolean;
-  }): Promise<SandboxResult> {
-    return this.securityEngine.executeSecurely({
-      code: input.code,
-      language: input.language,
-      timeoutMs: input.timeoutMs,
-      env: input.env,
-    }, input.preferredLevel || 'auto');
+    wasmModule?: string;
+    wasmExport?: string | null;
+    wasmArgs?: number[];
+  }): Promise<{
+    stdout: string;
+    stderr: string;
+    exitCode: number | null;
+    durationMs: number;
+    executionTimeMs: number;
+    securityLevel: string;
+    runtime: string;
+  }> {
+    return this.securityEngine.executeSecurely(
+      {
+        code: input.code,
+        language: input.language,
+        timeoutMs: input.timeoutMs,
+        env: input.env,
+        wasmModule: input.wasmModule,
+        wasmExport: input.wasmExport,
+        wasmArgs: input.wasmArgs,
+      },
+      input.preferredLevel || 'auto'
+    );
   }
 
   private profileToPreferredLevel(
@@ -255,4 +261,13 @@ export class SandboxExecutionService {
     }
     return 'container';
   }
+}
+
+function mapToSandboxLanguage(
+  lang: 'javascript' | 'typescript' | 'python' | 'bash' | 'wasm',
+): 'javascript' | 'python' | 'shell' | 'wasm' {
+  if (lang === 'typescript' || lang === 'bash') {
+    return 'shell';
+  }
+  return lang as 'javascript' | 'python' | 'shell' | 'wasm';
 }

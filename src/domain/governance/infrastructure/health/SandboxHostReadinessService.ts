@@ -88,7 +88,7 @@ export type SandboxHostReadinessOptions = {
   osRelease?: string;
   config?: Partial<ZavorthConfig>;
   crm?: IContainerRuntimeManager;
-  sandboxExecutionService?: { executeCodeInMicrovm?: (code: string, language: string, timeout: number) => Promise<{ stdout: string; stderr: string; exitCode: number | null }> };
+  sandboxExecutionService?: SandboxExecutionService | { executeCodeInMicrovm?: (code: string, language: string, timeoutMs?: number) => Promise<{ stdout: string; stderr: string; exitCode: number | null }> };
   existsSync?: (targetPath: string) => boolean;
   accessSync?: (targetPath: string, mode?: number) => void;
   now?: () => Date;
@@ -106,7 +106,7 @@ export class SandboxHostReadinessService {
   private readonly osRelease: string;
   private readonly config: ZavorthConfig;
   private readonly crm: IContainerRuntimeManager | null;
-  private readonly sandboxExecutionService: { executeCodeInMicrovm?: (code: string, language: string, timeout: number) => Promise<{ stdout: string; stderr: string; exitCode: number | null }> };
+  private readonly sandboxExecutionService: SandboxExecutionService | { executeCodeInMicrovm?: (code: string, language: string, timeoutMs?: number) => Promise<{ stdout: string; stderr: string; exitCode: number | null }> };
   private readonly existsSync: (targetPath: string) => boolean;
   private readonly accessSync: (targetPath: string, mode?: number) => void;
   private readonly now: () => Date;
@@ -243,13 +243,14 @@ export class SandboxHostReadinessService {
   private inspectContainerEngine(): SandboxHostTierReadiness {
     const engines = this.crm?.listEnginesSync() ?? [];
     const dockerEngine = engines.find((e) => e.name === 'docker');
+    const available = dockerEngine?.capabilities.exec === true;
     const status = dockerEngine ? {
       enabled: true,
-      dockerReachable: dockerEngine.capabilities.exec,
-      daemonReachable: dockerEngine.available,
-      imagePresent: dockerEngine.available,
-      canRun: dockerEngine.available,
-      detail: dockerEngine.available ? 'Docker engine available via CRM.' : 'Docker engine not available.',
+      dockerReachable: available,
+      daemonReachable: available,
+      imagePresent: available,
+      canRun: available,
+      detail: available ? 'Docker engine available via CRM.' : 'Docker engine not available.',
       sandboxRuntime: 'runc',
     } : {
       enabled: false,
@@ -320,10 +321,11 @@ export class SandboxHostReadinessService {
 
   private inspectFirecracker(): SandboxHostTierReadiness {
     const firecrackerEngine = this.crm?.listEnginesSync().find((e) => e.name === 'firecracker');
+    const available = firecrackerEngine?.capabilities.exec === true;
     const status = firecrackerEngine ? {
-      canRun: firecrackerEngine.available,
-      detail: firecrackerEngine.available ? 'Firecracker engine available via CRM.' : 'Firecracker engine not available.',
-      firecrackerReachable: firecrackerEngine.available,
+      canRun: available,
+      detail: available ? 'Firecracker engine available via CRM.' : 'Firecracker engine not available.',
+      firecrackerReachable: available,
     } : {
       canRun: false,
       detail: 'Firecracker engine not registered in CRM.',
@@ -465,7 +467,7 @@ export class SandboxHostReadinessService {
       return this.resultToSmoke(
         'local-jail:e2e',
         result,
-        result.stdout.includes('zavorth-local-jail-ok') ? 'local-jail executed ephemeral code and cleaned up the temporary workspace.'
+        result?.stdout.includes('zavorth-local-jail-ok') ? 'local-jail executed ephemeral code and cleaned up the temporary workspace.'
           : 'local-jail executed, but the expected output did not appear.',
       );
     } catch (error: unknown) {logger.warn('[Sandbox Host Readiness] process execution failed', error);
@@ -487,7 +489,7 @@ export class SandboxHostReadinessService {
       return this.resultToSmoke(
         'firecracker:e2e',
         result,
-        result.stdout.includes('zavorth-microvm-ok') ? 'MicroVM executed code and returned the expected output.'
+        result?.stdout.includes('zavorth-microvm-ok') ? 'MicroVM executed code and returned the expected output.'
           : 'MicroVM executed, but the expected output did not appear.',
       );
     } catch (error: unknown) {logger.warn('[Sandbox Host Readiness] process execution failed', error);

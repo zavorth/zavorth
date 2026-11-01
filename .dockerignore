@@ -12,21 +12,23 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 package-lock.json
+pnpm-lock.yaml
 
 # Distribuição e artefatos de build
 dist/
+dist-ops/
 build/
 *.tsbuildinfo
 
 # TypeScript
-tsconfig.json
-tsconfig.*.json
+tsconfig*.json
 
 # Testes (não necessários no container de produção)
 tests/
 *.test.ts
 *.spec.ts
 __tests__/
+__mocks__/
 
 # IDE e editor
 .vscode/
@@ -44,11 +46,14 @@ logs/
 *.log
 data/
 .zavorth/
+.tmp/
+tmp/
+tmp-*/
 
 # Ambiente e secrets (não commitar no container)
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
 # CI/CD
 .github/
@@ -60,6 +65,7 @@ README.md
 CHANGELOG.md
 LICENSE
 docs/
+documentation/
 
 # Scripts (não necessários em runtime; o container roda bootstrapRuntime diretamente)
 scripts/
@@ -67,3 +73,51 @@ scripts/
 # Worktrees de desenvolvimento
 .slim/
 .worktrees/
+.githooks/
+
+# Apps desktop (não necessário no agent container)
+apps/
+assets/
+agent/
+bin/
+config/
+deploy/
+devtools/
+examples/
+infra/
+install/
+ops/
+packages/
+packaging/
+plugin-catalog/
+plugins/
+qa/
+runtime/
+scratch/
+sdk/
+skill-library/
+skills/
+tools/
+zavorth-bridge-extension/
+
+# Misc
+*.md
+!README.md
+*.json
+!package.json
+*.yaml
+*.yml
+*.toml
+*.mjs
+*.cjs
+*.log
+*.lock
+*.bak
+*.json.bak
+
+# Next.js cache (huge)
+.next/
+.turbo/
+
+# Turbopack cache
+.turbopack/

@@ -39,7 +39,7 @@ export class XlsxDocumentGenerator implements IDocumentFormatGenerator {
             sheets.push({
               name: sheets.some((s) => s.name === name) ? `${name}_${i + 1}` : name,
               headers: tbl.headers,
-              rows: tbl.rows,
+              rows: tbl.rows as (string | number | boolean | null)[][],
             });
           }
         }
@@ -253,7 +253,7 @@ function buildWorksheetXml(sheet: CanonicalSheet): string {
   // Data rows
   for (const row of sheet.rows) {
     const cellsXml = row
-      .map((val, colIdx) => {
+      .map((val: string | number | boolean | null, colIdx: number) => {
         const cellRef = `${columnToLetter(colIdx)}${rowIndex}`;
         if (val === null || val === undefined) {
           return '';

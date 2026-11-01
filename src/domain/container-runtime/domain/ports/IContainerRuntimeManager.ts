@@ -3,19 +3,14 @@ import type {
   ContainerSpec,
   ExecRequest,
   ExecResult,
+  EngineCapabilities,
 } from '../models/index.js';
 import type { IContainerEngine } from './IContainerEngine.js';
 
 export interface EngineStatus {
   readonly name: string;
   readonly available: boolean;
-  readonly capabilities: {
-    readonly exec: boolean;
-    readonly attach: boolean;
-    readonly snapshot: boolean;
-    readonly desktop: boolean;
-    readonly rootless: boolean;
-  };
+  readonly capabilities: EngineCapabilities;
 }
 
 export interface EnginePreferences {

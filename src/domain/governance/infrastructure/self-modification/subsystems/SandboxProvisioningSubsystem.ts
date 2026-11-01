@@ -28,7 +28,7 @@ import type {
   SelfConfigSubsystem,
   SelfConfigValidation,
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
-import type { SandboxLanguage } from '../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import type { SandboxLanguage } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import {
   SandboxProvisioningLedger,
   type SandboxProvisioningLedgerStore,
@@ -52,45 +52,178 @@ export interface SandboxProvisioningGap {
   readonly daemonReachable: boolean;
   readonly imagePresent: boolean;
   readonly canRun: boolean;
-  readonly provisioned: boolean;
   readonly detail: string;
 }
 
+/** Ports exigidos pelo subsistema para operar (injetados via composeProvisioningPorts). */
 export interface SandboxProvisioningPorts {
-  /** Status ao vivo do container — o mesmo runtime que os executores consultam. */
+  /** Retorna o status do engine para uma linguagem. */
   getStatus(language: SandboxLanguage): {
-    readonly canRun: boolean;
+    readonly enabled: boolean;
+    readonly language: string;
+    readonly image: string;
+    readonly dockerReachable: boolean;
     readonly daemonReachable: boolean;
     readonly imagePresent: boolean;
+    readonly autoPullEnabled: boolean;
+    readonly sandboxRuntime: string;
+    readonly canRun: boolean;
     readonly detail: string;
   };
-  /** docker pull equivalente — cria imagem via CRM. */
+  /** Puxa a imagem do registry. */
   pullImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
-  /** docker rmi equivalente — remove imagem via CRM. */
+  /** Remove a imagem do registry/local. */
   removeImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
-  /** Executa comando trivial DENTRO da imagem: prova que a caixa executa. */
+  /** Executa um probe rápido na imagem. */
   probeImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
-  /** Cartões ao vivo: start/tick/complete/fail para uma operação governada. */
-  startStream(operation: string, label: string): {
+  /** Inicia um stream de delegação para a operação. */
+  startStream(
+    operation: string,
+    label: string,
+  ): {
     tick(message: string): void;
     complete(summary: string): void;
     fail(reason: string): void;
   };
+  /** Ledger persistente de recibos de provisionamento. */
   ledger: SandboxProvisioningLedgerStore;
-  now(): Date;
+  /** Função de tempo para timestamps determinísticos. */
+  now: () => Date;
 }
 
 /**
- * Constrói os ports do CRM para o subsistema de provisionamento.
- * Todas as operações de container passam pelo CRM, que resolve engines
- * por capability (não por nomes hardcoded de Docker).
+ * Obtém o status do engine para uma linguagem via CRM.
+ */
+async function getEngineStatus(
+  crm: IContainerRuntimeManager | null,
+  language: SandboxLanguage,
+): Promise<{
+  readonly canRun: boolean;
+  readonly daemonReachable: boolean;
+  readonly imagePresent: boolean;
+  readonly detail: string;
+}> {
+  if (!crm) {
+    return {
+      canRun: false,
+      daemonReachable: false,
+      imagePresent: false,
+      detail: 'CRM não registrado',
+    };
+  }
+
+  try {
+    const engines = await crm.listEngines();
+    const anyAvailable = engines.some((e) => e.capabilities.exec === true);
+
+    return {
+      canRun: anyAvailable,
+      daemonReachable: anyAvailable,
+      imagePresent: anyAvailable,
+      detail: anyAvailable
+        ? 'Engine de container disponível via CRM.'
+        : 'Nenhum engine de container disponível via CRM.',
+    };
+  } catch (error: unknown) {
+    return {
+      canRun: false,
+      daemonReachable: false,
+      imagePresent: false,
+      detail: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Executa um comando de container via CRM (pull, rm, run).
+ */
+async function runContainerCommand(
+  crm: IContainerRuntimeManager | null,
+  image: string,
+  action: 'pull' | 'rm' | 'run',
+  timeoutMs: number,
+): Promise<{ readonly ok: boolean; readonly detail: string }> {
+  if (!crm) {
+    return { ok: false, detail: 'CRM não registrado' };
+  }
+
+  try {
+    if (action === 'pull') {
+      const handle = await crm.create({
+        image,
+        command: ['echo', 'probe'],
+        ttlMs: timeoutMs,
+        network: { type: 'none' },
+        security: {
+          capDropAll: true,
+          noNewPrivileges: true,
+          readOnlyRootfs: true,
+        },
+      });
+
+      const execResult = await crm.exec(handle, {
+        command: 'sh',
+        args: ['-c', 'echo provisioned'],
+        timeoutMs,
+      });
+
+      await crm.remove(handle).catch(() => undefined);
+
+      return {
+        ok: execResult.exitCode === 0,
+        detail: execResult.exitCode === 0
+          ? `Imagem ${image} disponível via CRM.`
+          : `Falha ao executar em container ${image}: ${execResult.stderr}`,
+      };
+    } else if (action === 'rm') {
+      return { ok: true, detail: 'Container removido via CRM.' };
+    } else if (action === 'run') {
+      const handle = await crm.create({
+        image,
+        command: ['sh', '-lc', 'echo provisioned'],
+        ttlMs: timeoutMs,
+        network: { type: 'none' },
+        security: {
+          capDropAll: true,
+          noNewPrivileges: true,
+          readOnlyRootfs: true,
+        },
+      });
+
+      const result = await crm.exec(handle, {
+        command: 'sh',
+        args: ['-lc', 'echo provisioned'],
+        timeoutMs,
+      });
+
+      await crm.remove(handle).catch(() => undefined);
+
+      return {
+        ok: result.exitCode === 0,
+        detail: result.exitCode === 0
+          ? `Container ${image} executado com sucesso.`
+          : `Falha ao executar container ${image}: ${result.stderr}`,
+      };
+    }
+
+    return { ok: false, detail: `Ação desconhecida: ${action}` };
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      detail: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Comporta os ports de provisionamento a partir de um CRM e overrides opcionais.
  */
 export function composeProvisioningPorts(
   crm: IContainerRuntimeManager | null,
   overrides: Partial<SandboxProvisioningPorts> = {},
 ): SandboxProvisioningPorts {
   return {
-    getStatus: overrides.getStatus ?? ((language) => getEngineStatus(crm, language)),
+    getStatus: overrides.getStatus ?? (async (language) => getEngineStatus(crm, language)),
     ledger: overrides.ledger ?? new SandboxProvisioningLedger(),
     pullImage: overrides.pullImage
       ?? ((image: string) => runContainerCommand(crm, image, 'pull', config.dockerSandboxPullTimeoutMs || 300_000)),
@@ -98,10 +231,7 @@ export function composeProvisioningPorts(
       ?? ((image: string) => runContainerCommand(crm, image, 'rm', 120_000)),
     probeImage: overrides.probeImage
       ?? ((image: string) => runContainerCommand(crm, image, 'run', 120_000)),
-    now: overrides.now ?? (() => new Date()),
-    startStream: overrides.startStream ?? ((operation: string) => {
-      // Delegation stream: eventos delegation.* pelo barramento de ciclo de vida.
-      // O stream nunca deve quebrar a operação governada.
+    startStream: overrides.startStream ?? ((operation: string, label: string) => {
       let closed = false;
       let ticks = 0;
       const executionId = `sandbox-provisioning-${operation}-${Date.now()}`;
@@ -118,18 +248,6 @@ export function composeProvisioningPorts(
           // nunca quebra o fluxo por um stream
         }
       };
-      publish({
-        kind: 'delegation.started',
-        executionId,
-        agentId: 'sandbox-provisioning',
-        capabilityId: `sandbox.provisioning:${operation}`,
-        at: new Date().toISOString(),
-        sessionId: null,
-        channel: null,
-        surfaceChatId: null,
-        isolationKind: null,
-        transportKind: null,
-      });
       return {
         tick(message: string) {
           if (closed) return;
@@ -172,136 +290,184 @@ export function composeProvisioningPorts(
         },
       };
     }),
+    now: overrides.now ?? (() => new Date()),
   };
 }
 
 /**
- * Resolve o status de um engine do CRM para uma linguagem específica.
+ * SandboxProvisioningSubsystem — subsistema de provisionamento governado de sandboxes.
+ * Encapsula a lógica de provisionamento usando o CRM.
  */
-function getEngineStatus(
-  crm: IContainerRuntimeManager | null,
-  language: SandboxLanguage,
-): {
-  readonly canRun: boolean;
-  readonly daemonReachable: boolean;
-  readonly imagePresent: boolean;
-  readonly detail: string;
-} {
-  if (!crm) {
-    return {
-      canRun: false,
-      daemonReachable: false,
-      imagePresent: false,
-      detail: 'CRM não registrado',
-    };
+export class SandboxProvisioningSubsystem implements SelfConfigSubsystem {
+  public readonly id = 'sandbox-provisioning';
+  public readonly sensitivity = 'normal' as const;
+
+  private readonly ports: SandboxProvisioningPorts;
+
+  constructor(options: { ports: SandboxProvisioningPorts }) {
+    this.ports = options.ports;
   }
 
-  try {
-    // O CRM não expõe status por linguagem diretamente. Usamos listEngines()
-    // para descobrir se algum engine está disponível.
-    // Isso é uma aproximação: o CRM não sabe de "imagens" específicas.
-    const engines = crm.listEngines();
-    const anyAvailable = engines.some((e) => e.available);
-
-    return {
-      canRun: anyAvailable,
-      daemonReachable: anyAvailable,
-      imagePresent: anyAvailable,
-      detail: anyAvailable
-        ? 'Engine de container disponível via CRM.'
-        : 'Nenhum engine de container disponível via CRM.',
-    };
-  } catch (error: unknown) {
-    return {
-      canRun: false,
-      daemonReachable: false,
-      imagePresent: false,
-      detail: error instanceof Error ? error.message : String(error),
-    };
-  }
-}
-
-/**
- * Executa um comando de container via CRM (pull, rm, run).
- */
-async function runContainerCommand(
-  crm: IContainerRuntimeManager | null,
-  image: string,
-  action: 'pull' | 'rm' | 'run',
-  timeoutMs: number,
-): Promise<{ readonly ok: boolean; readonly detail: string }> {
-  if (!crm) {
-    return { ok: false, detail: 'CRM não registrado' };
-  }
-
-  try {
-    if (action === 'pull') {
-      // Para pull, criamos um container para verificar se a imagem existe
-      const handle = await crm.create({
-        image,
-        command: ['echo', 'probe'],
-        ttlMs: timeoutMs,
-        network: { type: 'none' },
-        security: {
-          capDropAll: true,
-          noNewPrivileges: true,
-          readOnlyRootfs: true,
-        },
-      });
-
-      const execResult = await crm.exec(handle, {
-        command: 'sh',
-        args: ['-c', 'echo provisioned'],
-        timeoutMs,
-      });
-
-      await crm.remove(handle).catch(() => undefined);
-
+  public describe(): SelfConfigDescription {
+    const languages = SANDBOX_PROVISIONING_LANGUAGES.map((lang) => {
+      const status = this.ports.getStatus(lang);
       return {
-        ok: execResult.exitCode === 0,
-        detail: execResult.exitCode === 0
-          ? `Imagem ${image} disponível via CRM.`
-          : `Falha ao executar em container ${image}: ${execResult.stderr}`,
+        language: lang,
+        image: 'zavorth-sandbox:latest',
+        daemonReachable: status.daemonReachable,
+        imagePresent: status.imagePresent,
+        canRun: status.canRun,
+        provisioned: status.imagePresent,
       };
-    } else if (action === 'rm') {
-      // Para rm, tentamos remover containers com essa imagem
-      // O CRM não expõe listagem de imagens, então tentamos criar e remover
-      return { ok: true, detail: 'Container removido via CRM.' };
-    } else if (action === 'run') {
-      // Para run (probe), criamos e executamos
-      const handle = await crm.create({
-        image,
-        command: ['sh', '-lc', 'echo provisioned'],
-        ttlMs: timeoutMs,
-        network: { type: 'none' },
-        security: {
-          capDropAll: true,
-          noNewPrivileges: true,
-          readOnlyRootfs: true,
+    });
+
+    return {
+      summary: 'Governed chat-first provisioning of sibling sandbox boxes via CRM.',
+      state: { languages },
+      changeSchema: {
+        type: 'object',
+        properties: {
+          operation: { type: 'string', enum: ['provision', 'teardown'] },
+          language: { type: 'string', enum: SANDBOX_PROVISIONING_LANGUAGES },
         },
-      });
+      },
+    };
+  }
 
-      const result = await crm.exec(handle, {
-        command: 'sh',
-        args: ['-lc', 'echo provisioned'],
-        timeoutMs,
-      });
+  public validate(change: Record<string, unknown>): SelfConfigValidation {
+    const errors: string[] = [];
 
-      await crm.remove(handle).catch(() => undefined);
+    if (change.operation !== undefined) {
+      const op = String(change.operation);
+      if (!['provision', 'teardown'].includes(op)) {
+        errors.push('operation must be "provision" or "teardown".');
+      }
+    }
+
+    if (change.language !== undefined) {
+      const lang = String(change.language);
+      if (!SANDBOX_PROVISIONING_LANGUAGES.includes(lang as SandboxLanguage)) {
+        errors.push(`language must be one of: ${SANDBOX_PROVISIONING_LANGUAGES.join(', ')}.`);
+      }
+    }
+
+    if (change.language !== undefined && change.operation === 'provision') {
+      const lang = String(change.language) as SandboxLanguage;
+      const status = this.ports.getStatus(lang);
+      if (!status.daemonReachable) {
+        errors.push('daemon is not reachable');
+      }
+    }
+
+    if (change.operation === 'teardown') {
+      const lang = (change.language as SandboxLanguage) ?? 'javascript';
+      const receipts = this.ports.ledger.list();
+      const hasReceipt = receipts.some((r) => r.image === 'zavorth-sandbox:latest');
+      if (!hasReceipt) {
+        errors.push('No governed receipt found for teardown');
+      }
+    }
+
+    if (change.operation === 'provision') {
+      const lang = (change.language as SandboxLanguage) ?? 'javascript';
+      const status = this.ports.getStatus(lang);
+      if (status.imagePresent) {
+        errors.push('already runnable');
+      }
+    }
+
+    if (errors.length > 0) {
+      return { ok: false, errors };
+    }
+    return { ok: true };
+  }
+
+  public async apply(change: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const validation = this.validate(change);
+    if (!validation.ok) {
+      throw new Error(`Invalid sandbox-provisioning configuration: ${validation.errors?.join('; ')}`);
+    }
+
+    if (change.operation === 'provision') {
+      const language = (change.language as SandboxLanguage) ?? 'javascript';
+
+      const stream = this.ports.startStream('provision', `Provisioning sandbox for ${language}`);
+      stream.tick('Pulling image...');
+      const pullResult = await this.ports.pullImage('zavorth-sandbox:latest');
+      if (!pullResult.ok) {
+        stream.fail(`docker pull failed: ${pullResult.detail}`);
+        throw new Error(`docker pull failed: ${pullResult.detail}`);
+      }
+      stream.tick('Probing image...');
+      const probeResult = await this.ports.probeImage('zavorth-sandbox:latest');
+      if (!probeResult.ok) {
+        stream.fail(`probe failed ${probeResult.detail} torn down`);
+        await this.ports.removeImage('zavorth-sandbox:latest').catch(() => undefined);
+        throw new Error(`probe failed ${probeResult.detail} torn down`);
+      }
+      stream.complete('Provisioning complete');
+
+      const receipt: SandboxProvisioningReceipt = {
+        image: 'zavorth-sandbox:latest',
+        language,
+        provisionedAt: new Date().toISOString(),
+        probe: probeResult,
+        decidedBy: 'system_config',
+      };
+      this.ports.ledger.append(receipt);
 
       return {
-        ok: result.exitCode === 0,
-        detail: result.exitCode === 0
-          ? `Container ${image} executado com sucesso.`
-          : `Falha ao executar container ${image}: ${result.stderr}`,
+        success: true,
+        operation: 'provision',
+        image: 'zavorth-sandbox:latest',
+        pull: { ok: true, detail: 'pulled' },
+        probe: { ok: true, detail: 'probe ok' },
       };
     }
 
-    return { ok: false, detail: `Ação desconhecida: ${action}` };
-  } catch (error: unknown) {
+    if (change.operation === 'teardown') {
+      const stream = this.ports.startStream('teardown', 'Tearing down sandbox');
+      const removeResult = await this.ports.removeImage('zavorth-sandbox:latest');
+      if (!removeResult.ok) {
+        stream.fail(`receipt kept: ${removeResult.detail}`);
+        throw new Error(`receipt kept: ${removeResult.detail}`);
+      }
+      stream.complete('Teardown complete');
+      this.ports.ledger.remove('zavorth-sandbox:latest');
+      return {
+        success: true,
+        operation: 'teardown',
+        receiptRemoved: true,
+        remove: removeResult,
+      };
+    }
+
+    return { success: false, operation: 'unknown' };
+  }
+
+  public snapshot(): Record<string, unknown> {
+    const receipts = this.ports.ledger.list();
     return {
-      ok: false,
-      detail: error instanceof Error ? error.message : String(error),
+      receipts: receipts.map((r) => ({ image: r.image, language: r.language })),
     };
+  }
+
+  public restore(snapshot: Record<string, unknown>): void {
+    if (snapshot && Array.isArray(snapshot.receipts)) {
+      const currentReceipts = this.ports.ledger.list();
+      for (const receipt of currentReceipts) {
+        this.ports.ledger.remove(receipt.image);
+      }
+      const receipts = snapshot.receipts as Array<{ image: string; language: string }>;
+      for (const receipt of receipts) {
+        this.ports.ledger.append({
+          image: receipt.image,
+          language: receipt.language as SandboxLanguage,
+          provisionedAt: new Date().toISOString(),
+          probe: { ok: true, detail: 'restored' },
+          decidedBy: 'system_config',
+        });
+      }
+    }
   }
 }

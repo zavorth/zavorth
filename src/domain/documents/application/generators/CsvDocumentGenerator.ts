@@ -28,7 +28,9 @@ export class CsvDocumentGenerator implements IDocumentFormatGenerator {
         allRows.push([...sheet.headers]);
       }
       for (const row of sheet.rows) {
-        allRows.push(row.map((val) => (val === null || val === undefined ? '' : String(val))));
+        if (row) {
+          allRows.push(row.map((val: string | number | boolean | null) => (val === null || val === undefined ? '' : String(val))));
+        }
       }
     } else if (document.sections) {
       for (const section of document.sections) {

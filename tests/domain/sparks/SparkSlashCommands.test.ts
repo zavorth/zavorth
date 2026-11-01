@@ -7,11 +7,17 @@ import { SparkCommandDescriptor, defaultSparkCommandDescriptor } from '../../../
 import { UnifiedSlashCommandHandler } from '../../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
 import type { CliWriter, ZavorthCliRuntime, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
+import { registerCrmServices, resolveContainerRuntimeManager } from '../../../src/bootstrap/sparkComposition.js';
 
 describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {
   let tempDir: string;
   let registry: SparkRegistryService;
   let descriptor: SparkCommandDescriptor;
+
+  beforeAll(() => {
+    // Register CRM services so SparkExecutor can resolve ContainerRuntimeManager
+    registerCrmServices();
+  });
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparks-slash-test-'));

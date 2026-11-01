@@ -17424,6 +17424,31 @@ app.on('will-quit', () => {
 // Answered synchronously so preload can publish the verdict before the
 // renderer's first script — see the note there on why it cannot decide this
 // itself. Registered at module scope, which runs long before any window.
+ipcMain.handle('zavorth:os:accent-color', () => {
+  try {
+    if (typeof systemPreferences.getAccentColor === 'function') {
+      const hex = systemPreferences.getAccentColor()
+      return hex ? (hex.startsWith('#') ? hex : `#${hex.slice(0, 6)}`) : null
+    }
+  } catch {
+    return null
+  }
+  return null
+})
+
+if (process.platform === 'win32' || process.platform === 'darwin') {
+  systemPreferences.on?.('accent-color-changed', (_event: unknown, hex: string) => {
+    const formatted = hex ? (hex.startsWith('#') ? hex : `#${hex.slice(0, 6)}`) : null
+    if (formatted) {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send('zavorth:os:accent-color-changed', formatted)
+        }
+      }
+    }
+  })
+}
+
 ipcMain.on('zavorth:translucency:support', event => {
   event.returnValue = { glass: GLASS_SUPPORTED, translucency: TRANSLUCENCY_SUPPORTED }
 })

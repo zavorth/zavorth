@@ -51,16 +51,16 @@ export class DeepSandboxIsolationService {
     this.now = options.now || (() => new Date());
   }
 
-  public buildSnapshot(input: {
+  public async buildSnapshot(input: {
     aggressiveOptIn?: boolean;
     language?: 'javascript' | 'python' | 'shell' | 'wasm';
-  } = {}): DeepSandboxSnapshot {
+  } = {}): Promise<DeepSandboxSnapshot> {
     const aggressiveOptIn = input.aggressiveOptIn === true;
     const language = input.language || 'javascript';
     const now = this.now().toISOString();
 
     // Gather engine statuses from the CRM (capability-based, no hardcoded names).
-    const engines: readonly EngineStatus[] = this.crm ? this.crm.listEngines() : [];
+    const engines: readonly EngineStatus[] = this.crm ? await this.crm.listEngines() : [];
 
     // Determine capabilities from engine statuses.
     const dockerEngine = engines.find((e) => e.name === 'docker');
@@ -207,8 +207,7 @@ export class DeepSandboxIsolationService {
         : 'Container engine reachable for supervised container executions.';
     }
     if (posture === 'wasm-only') {
-      const wasmEngine = engines.find((e) => e.name === 'wasm');
-      return wasmEngine?.detail ?? 'Wasm engine available for controlled modules.';
+      return 'Wasm engine available for controlled modules.';
     }
     return 'without operable container/Firecracker engine; only local jail is available.';
   }

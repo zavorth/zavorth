@@ -73,27 +73,33 @@ export class DocumentSubsystem implements SelfConfigSubsystem {
       errors.push('defaultOutputDir must be a string.');
     }
 
-    return {
-      ok: errors.length === 0,
-      errors: errors.length > 0 ? errors : undefined,
-    };
+    if (errors.length > 0) {
+      return { ok: false, errors };
+    }
+    return { ok: true };
   }
 
-  public async apply(change: Record<string, unknown>): Promise<void> {
+  public async apply(change: Record<string, unknown>): Promise<Record<string, unknown>> {
     const validation = this.validate(change);
     if (!validation.ok) {
       throw new Error(`Invalid document-plane configuration: ${validation.errors?.join('; ')}`);
     }
 
+    const applied: Record<string, unknown> = {};
+
     if (change.defaultFormat !== undefined) {
       this.config.defaultFormat = String(change.defaultFormat).toLowerCase() as DocumentFormat;
+      applied.defaultFormat = this.config.defaultFormat;
     }
     if (change.defaultAuthor !== undefined) {
       this.config.defaultAuthor = String(change.defaultAuthor).trim();
+      applied.defaultAuthor = this.config.defaultAuthor;
     }
     if (change.defaultOutputDir !== undefined) {
       this.config.defaultOutputDir = String(change.defaultOutputDir).trim();
+      applied.defaultOutputDir = this.config.defaultOutputDir;
     }
+    return applied;
   }
 
   public snapshot(): Record<string, unknown> {

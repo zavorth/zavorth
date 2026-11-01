@@ -5,3 +5,6 @@ export type { IEngineSelector } from './IEngineSelector.js';
 export type { IHealthMonitor, HealthCheckResult } from './IHealthMonitor.js';
 export type { IVncCredentialGenerator } from './IVncCredentialGenerator.js';
 export type { VncCredentials, VncCredentialOptions } from './IVncCredentialGenerator.js';
+
+// Re-export model types
+export type { ContainerSpec, ContainerHandle, ContainerStatus, EngineCapabilities, ExecRequest, ExecResult, SnapshotHandle, NetworkType, RestartPolicy, VolumeSpec, PortMapping, HealthCheckSpec, ResourceLimits, GPUSpec, SecuritySpec } from '../models/index.js';

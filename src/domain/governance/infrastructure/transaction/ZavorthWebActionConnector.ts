@@ -6,6 +6,7 @@ import type {
   ZavorthTransactionTypedConnectorDefinition,
 } from '../../../../contracts/transaction/ZavorthTransactionConnectorContract.js';
 import { ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION } from '../../../../contracts/transaction/ZavorthTransactionConnectorContract.js';
+import { getConnectorRegistryWrapper } from '../../../../core/ConnectorRegistryWrapper.js';
 
 export type WebActionFieldType =
   | 'text'
@@ -353,6 +354,81 @@ export class ZavorthWebActionConnector {
   }
 
   public runConnector(input: ZavorthTransactionConnectorRunInput): ZavorthTransactionConnectorRunResult {
+    const now = input.now ?? new Date();
+    const mode = input.mode ?? 'dry-run';
+    const preview = input.preview;
+    const connectorId = input.connectorId;
+
+    // Use new registry if connectorId is specified
+    if (connectorId) {
+      return this.runWithRegistry(input, connectorId);
+    }
+
+    // Fallback to legacy behavior for backward compatibility
+    return this.runLegacy(input);
+  }
+
+  private runWithRegistry(input: ZavorthTransactionConnectorRunInput, connectorId: string): ZavorthTransactionConnectorRunResult {
+    const now = input.now ?? new Date();
+    const mode = input.mode ?? 'dry-run';
+    const preview = input.preview;
+
+    const registry = getConnectorRegistryWrapper();
+    const connector = registry.getRegistry().get(connectorId);
+
+    if (!connector) {
+      const now = new Date();
+      return {
+        version: ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION,
+        id: `run_${createHash('sha256').update(`${preview.id}:${now.toISOString()}`).digest('hex').slice(0, 16)}`,
+        createdAt: now.toISOString(),
+        status: 'blocked',
+        mode: input.mode ?? 'dry-run',
+        connector: WEB_ACTION_TYPED_CONNECTOR_DEFINITION,
+        previewId: preview.id,
+        approvalId: preview.approval?.approvalId,
+        approvalEntryId: input.approvalEntry?.id,
+        actionKind: preview.actionKind,
+        targetLabel: preview.target?.label ?? '',
+        connectorKind: 'web-action',
+        payload: {
+          method: 'POST',
+          operation: preview.actionKind,
+          target: { kind: 'web-portal', label: preview.target?.label ?? '' },
+          conditions: preview.conditions?.map(c => c.summary) ?? [],
+          idempotencyKey: `idem_${createHash('sha256').update(preview.id).digest('hex').slice(0, 12)}`,
+          redacted: true,
+          rawSecretPresent: false,
+        },
+        policy: {
+          policyStatus: 'review-required',
+          riskLevel: preview.risk,
+          approvalStatus: 'pending',
+          approvalRequired: true,
+          trustedConnectorRequired: true,
+          typedConnectorRequired: true,
+          requiredControls: ['hitl-human-approval', 'form-field-dry-run-inspection'],
+          blockers: (input.mode ?? 'dry-run') === 'live' ? ['Live web action requires signed human approval'] : [],
+        },
+        blockers: (input.mode ?? 'dry-run') === 'live' ? ['Live web action requires signed human approval'] : [],
+        receipts: [],
+        externalSideEffects: false,
+        liveActionApplied: false,
+        liveExecutionAuthorized: false,
+        executableNow: false,
+        nextSteps: [
+          'Perform dry-run inspection of portal form fields',
+          'Request human approval card if sensitive data or financial values are present',
+          'Execute only after dual-key authorization',
+        ],
+      };
+    }
+
+    // For now, fall back to legacy for web-action connectors
+    return this.runLegacy(input);
+  }
+
+  private runLegacy(input: ZavorthTransactionConnectorRunInput): ZavorthTransactionConnectorRunResult {
     const now = input.now ?? new Date();
     const mode = input.mode ?? 'dry-run';
     const preview = input.preview;

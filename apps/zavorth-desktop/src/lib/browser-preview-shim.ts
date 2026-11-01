@@ -7,6 +7,42 @@
  * with the "Desktop IPC bridge is unavailable" error overlay.
  */
 
+if (typeof globalThis !== 'undefined' && !(globalThis as any).process) {
+  (globalThis as any).process = {
+    env: { NODE_ENV: 'development' },
+    platform: 'win32',
+    versions: { node: '22.0.0', chrome: '120.0.0', electron: '30.0.0' },
+    cwd: () => 'C:\\DEV WORKSPACE'
+  }
+}
+
+if (typeof globalThis !== 'undefined' && !(globalThis as any).Buffer) {
+  (globalThis as any).Buffer = {
+    isBuffer: (val: any) => val instanceof Uint8Array,
+    from: (val: any) => (typeof val === 'string' ? new TextEncoder().encode(val) : new Uint8Array(val)),
+    alloc: (size: number) => new Uint8Array(size),
+    concat: (list: Uint8Array[]) => {
+      const totalLen = list.reduce((acc, curr) => acc + curr.length, 0)
+      const res = new Uint8Array(totalLen)
+      let offset = 0
+      for (const item of list) {
+        res.set(item, offset)
+        offset += item.length
+      }
+      return res
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  setTimeout(async () => {
+    try {
+      const { setGatewayState } = await import('../store/session')
+      setGatewayState('open')
+    } catch {}
+  }, 300)
+}
+
 if (typeof window !== 'undefined' && !window.zavorthDesktop) {
   const dummyUnsubscribe = () => () => {}
 
@@ -17,6 +53,8 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
   const rawBridge: Record<string, any> = {
     glassSupported: false,
     translucencySupported: false,
+    getAccentColor: async () => '#0078D4',
+    onAccentColorChanged: () => () => {},
     localModelsEnabled: true,
     guestOnboardingEnabled: false,
     skipIntro: true,
@@ -311,7 +349,7 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
       constructor(url: string | URL, protocols?: string | string[]) {
         super()
         this.url = String(url)
-        if (this.url.includes('mock-gateway') || this.url.includes('5174')) {
+        if (this.url.includes('mock-gateway') || this.url.includes('5174') || this.url.includes('4174') || this.url.startsWith('ws:')) {
           this.readyState = 0
           setTimeout(() => {
             this.readyState = 1

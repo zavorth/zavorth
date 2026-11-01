@@ -112,7 +112,7 @@ export function spawnShellCommand(commandLine: string, options: SpawnOptions = {
   });
 }
 
-export function execCommandSync(command: string, args: string[], options: ExecFileSyncOptions = {}): string | Buffer {
+export function execCommandSync(command: string, args: readonly string[], options: ExecFileSyncOptions = {}): string | Buffer {
   if (process.platform !== 'win32') {
     return execFileSync(command, args, {
       ...options,
@@ -134,7 +134,7 @@ export function execCommandSync(command: string, args: string[], options: ExecFi
 
 export function execNativeCommandSync(
   command: string,
-  args: string[],
+  args: readonly string[],
   options: ExecFileSyncOptions = {},
 ): string | Buffer {
   return execFileSync(command, args, {

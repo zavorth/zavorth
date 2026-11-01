@@ -50,7 +50,7 @@ export type ChannelDeliveryStatus = 'sent' | 'pending' | 'failed' | 'queued';
 /**
  * Underlying transport mechanism executing message delivery.
  */
-export type ChannelTransportType = 'native-api' | 'bridge-http' | 'webhook' | 'local-outbox';
+export type ChannelTransportType = 'native-api' | 'bridge-http' | 'webhook' | 'local-outbox' | 'web-realtime';
 
 /**
  * Canonical ledger record for channel message delivery.

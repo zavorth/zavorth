@@ -461,7 +461,8 @@
     "lru-cache": "5.1.1"
   },
   "repository": {
-    "type": "git",
+    "type": "module",
     "url": "https://github.com/zavorth/zavorth.git"
   }
 }
+

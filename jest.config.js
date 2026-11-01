@@ -100,6 +100,7 @@ module.exports = {
     '^\\.\\./\\.\\./\\.\\./\\.\\./\\.\\./contracts/public/errors\\.js$': '<rootDir>/src/contracts/public/errors.ts',
     '^\\.\\./\\.\\./\\.\\./\\.\\./domain/governance/infrastructure/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
     '^\\.\\./\\.\\./\\.\\./\\.\\./governance/infrastructure/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
+    '^\\.\\./\\.\\./domain/governance/infrastructure/transaction/ZavorthWebActionConnector\\.js$': '<rootDir>/src/domain/governance/infrastructure/transaction/ZavorthWebActionConnector.ts',
     '^(\\..*/.*?)\\.js$': '$1', // Mapeamento para imports relativos com extensao .js no TypeScript
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
@@ -113,11 +114,6 @@ module.exports = {
         useESM: false,
         diagnostics: false,
         tsconfig: {
-          // Jest classifies every .ts as CommonJS; the emission must match.
-          // module: NodeNext would emit ESM for files under "type":"module"
-          // packages (packages/code/shared) while jest requires them as CJS
-          // — the named-export lexer then dies on the ESM statements. Forcing
-          // commonjs aligns emission with classification for the whole tree.
           module: 'commonjs',
           jsx: 'react-jsx',
         },

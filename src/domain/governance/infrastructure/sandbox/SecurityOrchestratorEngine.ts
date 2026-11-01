@@ -10,11 +10,33 @@
  * rodando — apenas consulta o CRM e delega.
  */
 import crypto from 'crypto';
-import type { SandboxRequest, SandboxResult, SandboxSecurityLevel } from './ISandboxRuntime.js';
 import { SandboxPolicyService } from './SandboxPolicyService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import type { IContainerRuntimeManager } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
+import type { IContainerRuntimeManager, EngineStatus } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
+import type { SandboxLanguage, SandboxSecurityLevel } from './ISandboxRuntime.js';
+
+export interface SandboxRequest {
+  code: string;
+  language: SandboxLanguage;
+  timeoutMs?: number;
+  env?: Record<string, string>;
+  wasmModule?: string;
+  wasmExport?: string | null;
+  wasmArgs?: number[];
+}
+
+export interface SandboxResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  executionTimeMs: number;
+  durationMs: number;
+  securityLevel: string;
+  runtime: string;
+}
+
+export type SandboxSecurityLevel = 'local-jail' | 'wasm' | 'container' | 'microvm';
 
 export class SecurityOrchestratorEngine {
   private readonly policyService: SandboxPolicyService;
@@ -27,6 +49,65 @@ export class SecurityOrchestratorEngine {
     this.policyService = new SandboxPolicyService();
     this.crm = options?.crm ?? null;
     this.now = () => new Date();
+  }
+
+  public isDockerAvailable(): boolean {
+    if (!this.crm) return false;
+    const engines = this.crm.listEnginesSync();
+    return engines.some((e) => e.name === 'docker' && e.capabilities.exec);
+  }
+
+  public isFirecrackerAvailable(): boolean {
+    if (!this.crm) return false;
+    const engines = this.crm.listEnginesSync();
+    return engines.some((e) => e.name === 'firecracker' && e.capabilities.exec);
+  }
+
+  public async getDockerStatus(): Promise<{
+    canRun: boolean;
+    daemonReachable: boolean;
+    imagePresent: boolean;
+    detail: string;
+  } | null> {
+    if (!this.crm) return null;
+    const engines = await this.crm.listEngines();
+    const dockerEngine = engines.find((e) => e.name === 'docker');
+    if (!dockerEngine) {
+      return {
+        canRun: false,
+        daemonReachable: false,
+        imagePresent: false,
+        detail: 'Docker engine not registered in CRM.',
+      };
+    }
+    return {
+      canRun: dockerEngine.available,
+      daemonReachable: dockerEngine.available,
+      imagePresent: dockerEngine.available,
+      detail: dockerEngine.available ? 'Docker engine available via CRM.' : 'Docker engine not available via CRM.',
+    };
+  }
+
+  public async getFirecrackerStatus(): Promise<{
+    canRun: boolean;
+    detail: string;
+    firecrackerReachable: boolean;
+  } | null> {
+    if (!this.crm) return null;
+    const engines = await this.crm.listEngines();
+    const firecrackerEngine = engines.find((e) => e.name === 'firecracker');
+    if (!firecrackerEngine) {
+      return {
+        canRun: false,
+        detail: 'Firecracker engine not registered in CRM.',
+        firecrackerReachable: false,
+      };
+    }
+    return {
+      canRun: firecrackerEngine.available,
+      detail: firecrackerEngine.available ? 'Firecracker engine available via CRM.' : 'Firecracker engine not available via CRM.',
+      firecrackerReachable: firecrackerEngine.available,
+    };
   }
 
   /**
@@ -212,6 +293,7 @@ export class SecurityOrchestratorEngine {
       stderr: result.stderr,
       exitCode: result.exitCode,
       executionTimeMs: result.durationMs,
+      durationMs: result.durationMs,
       securityLevel: 'container',
       runtime: engineName,
     };

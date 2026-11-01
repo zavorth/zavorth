@@ -52,6 +52,13 @@ const desktopBridge = {
     return () => ipcRenderer.removeListener('zavorth:browser-popout:closed', listener)
   },
   claimAmbientCue: key => ipcRenderer.invoke('zavorth:ambient:claim', key),
+  getAccentColor: () => ipcRenderer.invoke('zavorth:os:accent-color'),
+  onAccentColorChanged: callback => {
+    const listener = (_event, color) => callback(color)
+    ipcRenderer.on('zavorth:os:accent-color-changed', listener)
+
+    return () => ipcRenderer.removeListener('zavorth:os:accent-color-changed', listener)
+  },
   wakeIndicator: {
     getState: () => ipcRenderer.invoke('zavorth:wake-indicator:get'),
     setState: state => ipcRenderer.send('zavorth:wake-indicator:set', state),

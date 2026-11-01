@@ -7,4 +7,5 @@ export interface ExecRequest {
   readonly env?: Record<string, string>;
   readonly timeoutMs?: number;
   readonly workingDir?: string;
+  readonly language?: 'javascript' | 'python' | 'shell';
 }

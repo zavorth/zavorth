@@ -278,6 +278,14 @@ const ChevronDownIcon = ({ size = 11, className }: { size?: number; className?: 
   <ChevronDown size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
 );
 
+const DownloadIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Download size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
+
+const PanelRightIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <PanelRight size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
+
 export {
   StudioBrandIcon,
   CodeIcon,
@@ -321,4 +329,6 @@ export {
   ShareLinkIcon,
   SubmitArrowIcon,
   ChevronDownIcon,
+  DownloadIcon,
+  PanelRightIcon,
 };

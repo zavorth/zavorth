@@ -289,13 +289,18 @@ describe('AgentRunService Intelligence Fabric canary', () => {
       expect.objectContaining({
         applied: true,
         scope: 'risk-0-2-safe',
-        modelSelectionApplied: false,
         contextPackAttached: true,
         executorDispatchChanged: false,
         toolExecutionChanged: false,
       }),
     );
-    expect(result.run.metadata.modelPickerSelection).toBeNull();
+    expect(result.run.metadata.modelPickerSelection).not.toBeNull();
+    expect(result.run.metadata.modelPickerSelection).toEqual(
+      expect.objectContaining({
+        providerName: 'zavorth-test-provider',
+        modelName: 'zavorth-test-model',
+      }),
+    );
   });
 
   it('keeps Fabric context orientation and explicit model fallback when ModelPicker is not ready', async () => {

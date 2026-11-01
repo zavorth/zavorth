@@ -54,6 +54,7 @@ type RuntimeAccessReadinessOptions = {
   discordRequiredOnBoot?: boolean;
   providerDoctorService?: Pick<ProviderDoctorService, 'inspect'>;
   mcpCapabilityControlPlaneService?: Pick<McpCapabilityControlPlaneService, 'buildSnapshot'>;
+  discordRepairPolicy?: ChannelRepairPolicy | null;
 };
 
 export class RuntimeAccessReadinessService {
@@ -155,7 +156,7 @@ export class RuntimeAccessReadinessService {
     this.mcpCapabilityControlPlaneService =
       options.mcpCapabilityControlPlaneService
       || new McpCapabilityControlPlaneService();
-    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord') ?? null;
+    this.discordRepairPolicy = options.discordRepairPolicy ?? getChannelPluginRegistry().resolveChannelRepairPolicy('discord') ?? null;
     this.gatewayHealthRenewalService = new GatewayHealthRenewalService();
     this.snapshotReader = new RuntimeAccessReadinessSnapshotReader({
       now: this.now,

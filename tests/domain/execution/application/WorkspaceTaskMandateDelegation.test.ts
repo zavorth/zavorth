@@ -155,7 +155,7 @@ describe('WorkspaceTaskMandateService delegation and reversibility', () => {
 
     it('always cards an invariolate capability class even with a clean history (CORRECTION D)', async () => {
       const { resetUnifiedApprovalHarness, getUnifiedApprovalHarness } = await import(
-        '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js'
+        '../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js'
       );
       resetUnifiedApprovalHarness();
       // Parent concedes the network, the child attenuates everything else away —

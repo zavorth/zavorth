@@ -16,7 +16,7 @@ describe('ZavorthSpeculativeAutonomyService', () => {
     const root = makeWorkspace({
       'src/types.ts': 'export interface User { id: string }\n',
       'src/service.ts': [
-        "import type { User } from '../../../../src/ai-gateway/domain/types';",
+        "import type { User } from './types';",
         "import fs from 'fs';",
         'export class UserService {',
         '  load(user: User) { return user.id; }',
@@ -182,19 +182,16 @@ describe('ZavorthSpeculativeAutonomyService', () => {
     const root = makeWorkspace({
       'src/a.ts': 'export const value = "old";\n',
     });
-    const dockerRuntime = {
-      getStatus: jest.fn(() => ({
-        enabled: true,
-        language: 'javascript' as const,
-        image: 'node:22-bullseye',
-        dockerReachable: true,
-        daemonReachable: true,
-        imagePresent: true,
-        autoPullEnabled: false,
-        sandboxRuntime: 'runsc',
-        canRun: true,
-        detail: 'docker ready',
-      })),
+    const mockCrm = {
+      listEnginesSync: jest.fn(() => [
+        { name: 'docker', available: true, capabilities: { exec: true, attach: false, snapshot: false, desktop: false, rootless: false } },
+      ]),
+      listEngines: jest.fn().mockResolvedValue([
+        { name: 'docker', available: true, capabilities: { exec: true, attach: false, snapshot: false, desktop: false, rootless: false } },
+      ]),
+      create: jest.fn().mockResolvedValue({ id: 'test-container', engine: 'docker', status: 'running', ports: [], urls: [], createdAt: new Date() }),
+      exec: jest.fn().mockResolvedValue({ stdout: 'container ok', stderr: '', exitCode: 0, durationMs: 5 }),
+      remove: jest.fn().mockResolvedValue(undefined),
     };
     const dockerRunner: ZavorthSpeculativeDockerValidationRunner = jest.fn(async (input) => ({
       command: input.originalCommand,
@@ -207,7 +204,7 @@ describe('ZavorthSpeculativeAutonomyService', () => {
     const service = new ZavorthSpeculativeAutonomyService({
       runRoot: path.join(root, '..', 'runs'),
       mutationPlane: null,
-      dockerRuntime,
+      crm: mockCrm,
       dockerRunner,
       sandboxIsolation: 'container',
       now: () => new Date('2026-05-21T00:00:00.000Z'),

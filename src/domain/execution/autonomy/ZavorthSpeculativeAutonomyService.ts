@@ -30,14 +30,13 @@ import {
   buildValidationEnv,
   resolveSandboxBackend,
   buildLocalSandboxReceipt,
-  runDockerValidationCommand,
+  runContainerValidationCommand,
   canUseDockerForSpeculativeValidation,
   safeDockerStatus,
   defaultCommandRunner,
   defaultDockerValidationRunner
 } from './ZavorthSpeculativeSandboxRunner.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { DockerSandboxRuntime, type DockerSandboxStatus } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import { IsolationPlane, type IsolationBackendKind } from '../../workspace/isolation/isolationPlane.js';
 import { SandboxServiceExecutionAdvisor } from '../../workspace/isolation/executionAdvisor.js';
 import { ContextPlane } from '../../memory/application/context/contextPlane.js';
@@ -356,7 +355,6 @@ type SpeculativeAutonomyRuntime = {
   commandRunner?: ZavorthSpeculativeCommandRunner;
   dockerRunner?: ZavorthSpeculativeDockerValidationRunner;
   crm?: IContainerRuntimeManager | null;
-  dockerRuntime?: Pick<DockerSandboxRuntime, 'getStatus'> | null;
   sandboxIsolation?: ZavorthSpeculativeSandboxIsolation | null;
   workspaceIsolation?: 'copy' | 'worktree' | 'auto' | null;
   condenseCorrectionLogs?: boolean | null;
@@ -397,7 +395,6 @@ export class ZavorthSpeculativeAutonomyService {
   private readonly commandRunner: ZavorthSpeculativeCommandRunner;
   private readonly dockerRunner: ZavorthSpeculativeDockerValidationRunner;
   private readonly crm: IContainerRuntimeManager | null;
-  private readonly dockerRuntime: Pick<DockerSandboxRuntime, 'getStatus'> | null;
   private readonly sandboxIsolation: ZavorthSpeculativeSandboxIsolation;
   private readonly maxCopyFiles: number;
   private readonly maxCopyBytes: number;
@@ -422,10 +419,7 @@ export class ZavorthSpeculativeAutonomyService {
     this.commandRunner = runtime.commandRunner || defaultCommandRunner;
     this.dockerRunner = runtime.dockerRunner || defaultDockerValidationRunner;
     this.crm = runtime.crm ?? null;
-    this.dockerRuntime = runtime.dockerRuntime === null
-      ? null
-      : runtime.dockerRuntime || new DockerSandboxRuntime();
-    this.sandboxIsolation = this.normalizeSandboxIsolation(
+    this.sandboxIsolation = normalizeSandboxIsolation(
       runtime.sandboxIsolation
       || (runtime.commandRunner ? 'local-copy' : null)
       || process.env.ZAVORTH_SPECULATIVE_SANDBOX_ISOLATION
@@ -446,7 +440,7 @@ export class ZavorthSpeculativeAutonomyService {
       maxCopyBytes: this.maxCopyBytes,
       executionAdvisor: new SandboxServiceExecutionAdvisor({
         isDockerAvailable: () => {
-          const status = safeDockerStatus(this.dockerRuntime);
+          const status = safeDockerStatus(this.crm);
           return status !== null && canUseDockerForSpeculativeValidation(status);
         },
         isFirecrackerAvailable: () => false,
@@ -552,7 +546,7 @@ export class ZavorthSpeculativeAutonomyService {
         candidate,
         validationCommands,
         validationMode: input.validationMode || 'auto',
-        sandboxIsolation: this.normalizeSandboxIsolation(input.sandboxIsolation || this.sandboxIsolation),
+        sandboxIsolation: normalizeSandboxIsolation(input.sandboxIsolation || this.sandboxIsolation),
         workspaceIsolation: this.normalizeWorkspaceIsolation(input.workspaceIsolation || this.workspaceIsolation),
         signal: steering.signal,
       });
@@ -1054,7 +1048,7 @@ export class ZavorthSpeculativeAutonomyService {
     sandboxBackend?: ZavorthSpeculativeSandboxBackendReceipt;
   }): ZavorthSpeculativeAttempt {
     const attemptId = `${input.id}-round-${input.round + 1}`;
-    const sandboxBackend = input.sandboxBackend || this.buildLocalSandboxReceipt('local-copy', 'Rehearsal blocked before selecting a stronger backend.', this.crm);
+    const sandboxBackend = input.sandboxBackend || this.buildLocalSandboxReceipt('local-copy', 'Rehearsal blocked before selecting a stronger backend.');
     const astGraph = this.buildAstContextGraph({
       workspaceRoot: input.workspaceRoot,
       entryFiles: [],
@@ -1099,20 +1093,6 @@ export class ZavorthSpeculativeAutonomyService {
       .replace(/^-+|-+$/g, '')
       .slice(0, 40) || 'run';
     return `${slug}-${sha256(seed).slice(0, 12)}`;
-  }
-
-  private normalizeSandboxIsolation(value: unknown): ZavorthSpeculativeSandboxIsolation {
-    const normalized = normalizeText(value, 'auto').toLowerCase().replaceAll('_', '-');
-    if (normalized === 'container' || normalized === 'docker' || normalized === 'gvisor' || normalized === 'runsc') {
-      return 'container';
-    }
-    if (normalized === 'microvm' || normalized === 'micro-vm' || normalized === 'firecracker') {
-      return 'microvm';
-    }
-    if (normalized === 'local' || normalized === 'local-copy' || normalized === 'copy') {
-      return 'local-copy';
-    }
-    return 'auto';
   }
 
   private normalizeWorkspaceIsolation(value: unknown): 'copy' | 'worktree' | 'auto' | null {
@@ -1331,7 +1311,7 @@ export class ZavorthSpeculativeAutonomyService {
     requested: ZavorthSpeculativeSandboxIsolation,
     detail: string,
   ): ZavorthSpeculativeSandboxBackendReceipt {
-    return buildLocalSandboxReceipt(requested, detail, this.crm);
+    return buildLocalSandboxReceipt(requested, detail);
   }
 
   private async runDockerValidationCommand(input: {
@@ -1340,14 +1320,15 @@ export class ZavorthSpeculativeAutonomyService {
     sandboxWorkspace: string;
     sandboxBackend: ZavorthSpeculativeSandboxBackendReceipt;
   }): Promise<ZavorthSpeculativeValidationResult> {
-    return runDockerValidationCommand({
+    return runContainerValidationCommand({
       ...input,
       timeoutMs: this.validationTimeoutMs,
-      dockerRunner: this.dockerRunner,
+      crm: this.crm,
     });
   }
 
-  private canUseDockerForSpeculativeValidation(status: DockerSandboxStatus): boolean {
+  private canUseDockerForSpeculativeValidation(): boolean {
+    const status = this.safeDockerStatus();
     return canUseDockerForSpeculativeValidation(status);
   }
 
@@ -1375,5 +1356,18 @@ export class ZavorthSpeculativeAutonomyService {
   private normalizeRelativeSourcePath(workspaceRoot: string, entry: string): string | null {
     return normalizeRelativeSourcePath(workspaceRoot, entry);
   }
+}
 
+export function normalizeSandboxIsolation(value: unknown): ZavorthSpeculativeSandboxIsolation {
+  const normalized = normalizeText(value, 'auto').toLowerCase().replaceAll('_', '-');
+  if (normalized === 'container' || normalized === 'docker' || normalized === 'gvisor' || normalized === 'runsc') {
+    return 'container';
+  }
+  if (normalized === 'microvm' || normalized === 'micro-vm' || normalized === 'firecracker') {
+    return 'microvm';
+  }
+  if (normalized === 'local' || normalized === 'local-copy' || normalized === 'copy') {
+    return 'local-copy';
+  }
+  return 'auto';
 }

@@ -4,6 +4,7 @@ import type { CSSProperties, ReactElement, PointerEvent as ReactPointerEvent } f
 
 import { SessionDraftTitle } from '@/app/chat/session-draft-title'
 import { SessionStatusDot } from '@/app/chat/session-status-dot'
+import { ObsidianVelvetBackdrop } from '@/components/backdrop/ObsidianVelvetBackdrop'
 import { PALETTE_AREA, type PaletteContribution, paletteToggle } from '@/app/command-palette/contrib'
 import { type StatusbarItem } from '@/app/shell/statusbar-controls'
 import { AskDirective } from '@/components/assistant-ui/ask-directive'
@@ -834,28 +835,35 @@ export function ContribController() {
   // is what keeps the HUD's composer the real composer.
   if (isHudWindow()) {
     return (
-      <ContribWiring>
-        <AppContextMenu />
-        <HudShell />
-      </ContribWiring>
+      <>
+        <ObsidianVelvetBackdrop />
+        <ContribWiring>
+          <AppContextMenu />
+          <HudShell />
+        </ContribWiring>
+      </>
     )
   }
 
   if (isBrowserWindow()) {
     return (
-      <ContribWiring>
-        <BrowserPopoutShell />
-      </ContribWiring>
+      <>
+        <ObsidianVelvetBackdrop />
+        <ContribWiring>
+          <BrowserPopoutShell />
+        </ContribWiring>
+      </>
     )
   }
 
   return (
     <SidebarProvider
-      className="h-screen min-h-0 flex-col bg-background"
+      className="h-screen min-h-0 flex-col bg-transparent"
       onOpenChange={setSidebarOpen}
       open={sidebarOpen}
       style={{ '--sidebar-width': '100%' } as CSSProperties}
     >
+      <ObsidianVelvetBackdrop />
       <ContribWiring>
         <AppContextMenu />
         <div

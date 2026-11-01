@@ -19,11 +19,15 @@
 #     -e ZAVORTH_HOME=/home/zavorth/.zavorth \
 #     zavorth/agent:latest
 
-FROM node:22-bookworm-slim AS base
+# =============================================================================
+# RUNTIME STAGE — imagem mínima para produção (roda TypeScript com tsx)
+# =============================================================================
+FROM node:22-bookworm-slim AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV NODE_ENV=production
 ENV ZAVORTH_HOME=/home/zavorth/.zavorth
+ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 # Instala dependências mínimas do sistema
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -37,18 +41,16 @@ RUN groupadd -r zavorth && useradd -r -g zavorth -m -d /home/zavorth zavorth
 
 WORKDIR /home/zavorth
 
-# Copia manifests de dependência primeiro (cache de camada)
+# Copia manifests e instala dependências de produção
 COPY package.json package-lock.json* ./
-
-# Instala apenas dependências de produção
-RUN npm ci --only=production --ignore-scripts && \
-    npm cache clean --force
+RUN npm ci --only=production --ignore-scripts && npm cache clean --force
 
 # Copia código fonte
 COPY src/ ./src/
-COPY tests/ ./tests/
-COPY jest.config.js ./
 COPY tsconfig.json ./
+
+# Instala tsx globalmente para rodar TypeScript diretamente
+RUN npm install -g tsx
 
 # Usuário não-root é dono da aplicação
 RUN chown -R zavorth:zavorth /home/zavorth
@@ -57,10 +59,10 @@ USER zavorth
 
 # Health check: o CRM expõe health via ContainerRuntimeManager
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD node -e "require('./src/domain/container-runtime/application/ContainerRuntimeManager.js')" || exit 1
+    CMD node -e "require('./src/bootstrap/bootstrapRuntime.js')" || exit 1
 
 # dumb-init como PID 1 para tratamento correto de sinais
 ENTRYPOINT ["/usr/bin/dumb-init", "--"]
 
-# Comando padrão: inicia o runtime do Zavorth
-CMD ["node", "src/bootstrap/bootstrapRuntime.js"]
+# Comando padrão: inicia o runtime do Zavorth com tsx (roda TypeScript direto)
+CMD ["tsx", "src/bootstrap/bootstrapRuntime.js"]
