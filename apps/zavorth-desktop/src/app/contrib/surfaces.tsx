@@ -39,6 +39,7 @@ const ArtifactsView = lazy(async () => ({ default: (await import('../artifacts')
 const MessagingView = lazy(async () => ({ default: (await import('../messaging')).MessagingView }))
 const SkillsView = lazy(async () => ({ default: (await import('../skills')).SkillsView }))
 const WorkbenchView = lazy(async () => ({ default: (await import('../workbench')).WorkbenchView }))
+const CodexView = lazy(async () => ({ default: (await import('../codex')).CodexView }))
 
 export function LegacySessionRedirect() {
   const { sessionId } = useParams()
@@ -185,6 +186,8 @@ export const ChatRoutesSurface = memo(function ChatRoutesSurface({
       <Route element={chatView} index />
       <Route element={chatView} path=":sessionId" />
       <Route element={page(<WorkbenchView />)} path="workbench" />
+      <Route element={page(<CodexView />)} path="codex" />
+      <Route element={page(<CodexView />)} path="codex/:codexId" />
       <Route element={page(<SkillsView setStatusbarItemGroup={setStatusbarItemGroup} />)} path="skills" />
       <Route element={page(<MessagingView setStatusbarItemGroup={setStatusbarItemGroup} />)} path="messaging" />
       <Route element={page(<ArtifactsView setStatusbarItemGroup={setStatusbarItemGroup} />)} path="artifacts" />

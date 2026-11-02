@@ -21,12 +21,18 @@ export const PROFILES_ROUTE = '/profiles'
 export const AGENTS_ROUTE = '/agents'
 export const STARMAP_ROUTE = '/starmap'
 export const WORKBENCH_ROUTE = '/workbench'
+export const CODEX_ROUTE = '/codex'
+
+export function codexRoute(codexId?: string): string {
+  return codexId ? `/codex/${codexId}` : CODEX_ROUTE
+}
 
 export type AppView =
   | 'session-import'
   | 'agents'
   | 'artifacts'
   | 'chat'
+  | 'codex'
   | 'command-center'
   | 'cron'
   // A contributed (plugin) full page at its own route — NOT chat. Without this
@@ -46,6 +52,7 @@ export type AppRouteId =
   | 'session-import'
   | 'agents'
   | 'artifacts'
+  | 'codex'
   | 'command-center'
   | 'cron'
   | 'messaging'
@@ -76,7 +83,8 @@ export const APP_ROUTES = [
   { id: 'profiles', path: PROFILES_ROUTE, view: 'profiles' },
   { id: 'agents', path: AGENTS_ROUTE, view: 'agents' },
   { id: 'starmap', path: STARMAP_ROUTE, view: 'starmap' },
-  { id: 'workbench', path: WORKBENCH_ROUTE, view: 'workbench' }
+  { id: 'workbench', path: WORKBENCH_ROUTE, view: 'workbench' },
+  { id: 'codex', path: CODEX_ROUTE, view: 'codex' }
 ] as const satisfies readonly AppRoute[]
 
 const APP_VIEW_BY_PATH = new Map<string, AppView>(APP_ROUTES.map(route => [route.path, route.view]))
