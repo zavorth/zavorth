@@ -114,7 +114,7 @@ export function parseReviewerFindings(input: { reviewerId: string; output: strin
   const findings: CouncilReviewerFinding[] = rawFindings.map((finding) => ({
     title: finding.title,
     severity: finding.severity,
-    confidence: finding.confidence,
+    confidence: normalizeReviewerConfidence(finding.confidence),
     ...(finding.file ? { file: finding.file } : {}),
     ...(finding.line ? { line: finding.line } : {}),
     ...(finding.evidence?.length ? { evidence: finding.evidence } : {}),
@@ -123,6 +123,20 @@ export function parseReviewerFindings(input: { reviewerId: string; output: strin
   }));
 
   return { status: 'findings', findings };
+}
+
+/**
+ * The governed pipeline speaks a 0-100 confidence scale; several models
+ * answer in a 0-1 fraction. Measured: an NVIDIA reviewer reported 0.8 for a
+ * finding it was certain of, which the verifier would have discarded as
+ * below threshold. A value at or below 1 is a fraction and is scaled up;
+ * anything above 1 is already on the governed scale.
+ */
+export function normalizeReviewerConfidence(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+  return value <= 1 ? Math.round(value * 100) : Math.min(100, Math.round(value));
 }
 
 /** Instruction that makes a reviewer answer in the contract this parser accepts. */

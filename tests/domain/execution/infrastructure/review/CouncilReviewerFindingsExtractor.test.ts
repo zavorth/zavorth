@@ -1,5 +1,6 @@
 import {
   buildReviewerFindingsInstruction,
+  normalizeReviewerConfidence,
   parseReviewerFindings,
 } from '../../../../../src/domain/execution/infrastructure/review/CouncilReviewerFindingsExtractor.js';
 
@@ -53,6 +54,28 @@ describe('CouncilReviewerFindingsExtractor', () => {
 
   it('rejects a non-array findings field', () => {
     expect(parseReviewerFindings({ reviewerId: 'r', output: '{"findings":"none"}' }).status).toBe('unparseable');
+  });
+
+  it('scales a 0-1 confidence fraction onto the governed 0-100 scale', () => {
+    // Measured against a real NVIDIA reviewer: 0.8 for a finding it was
+    // certain of. Unscaled, the verifier discards it as below threshold.
+    const result = parseReviewerFindings({
+      reviewerId: 'council-security',
+      output: '{"findings":[{"title":"Missing ownership check","severity":"high","confidence":0.8}]}',
+    });
+
+    expect(result.status).toBe('findings');
+    if (result.status !== 'findings') return;
+    expect(result.findings[0]?.confidence).toBe(80);
+  });
+
+  it('normalizes reviewer confidence at the scale boundary', () => {
+    expect(normalizeReviewerConfidence(0)).toBe(0);
+    expect(normalizeReviewerConfidence(0.35)).toBe(35);
+    expect(normalizeReviewerConfidence(1)).toBe(100);
+    expect(normalizeReviewerConfidence(50)).toBe(50);
+    expect(normalizeReviewerConfidence(100)).toBe(100);
+    expect(normalizeReviewerConfidence(150)).toBe(100);
   });
 
   it('builds a blind reviewer instruction that hides the author intent', () => {
