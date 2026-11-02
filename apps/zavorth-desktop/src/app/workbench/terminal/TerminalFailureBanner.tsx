@@ -1,4 +1,5 @@
 import { AlertTriangle, X, Zap, FileCode as FileCode2 } from '@/lib/icons'
+import { IconSparkles } from '@tabler/icons-react'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useCallback } from 'react'
 import { useStore } from '@nanostores/react'
@@ -23,7 +24,12 @@ export function TerminalFailureBanner({
   onFixError
 }: TerminalFailureBannerProps) {
   const { t } = useI18n()
-  const w = t.workbench
+  const w = t.workbench ?? {
+    terminalFailureIntercepted: 'Terminal failure intercepted',
+    autoHealing: 'Auto healing...',
+    fixErrorWithZavorth: 'Fix error with Zavorth',
+    dismissFailure: 'Dismiss failure',
+  }
 
   const storeFailure = useStore($activeTerminalFailure)
   const isAutoHealing = useStore($isAutoHealing)
@@ -93,7 +99,7 @@ export function TerminalFailureBanner({
           size="sm"
         >
           {isAutoHealing ? (
-            <Sparkles className="size-3 animate-spin text-amber-300" />
+            <IconSparkles className="size-3 animate-spin text-amber-300" />
           ) : (
             <Zap className="size-3 text-amber-400 fill-amber-400" />
           )}

@@ -6,6 +6,7 @@ import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
 import { $revealInTreeRequest, setFileBrowserOpen } from '@/store/layout'
+import { openCommandPalette } from '@/store/command-palette'
 import { closeStudio, toggleStudio } from '@/store/studio'
 import { closeBotScreen } from '@/store/bot-screen'
 import { closeReview } from '@/store/review'
@@ -183,19 +184,26 @@ export function WorkbenchView() {
     }
   }, [])
 
-  // Keyboard shortcuts: Ctrl+S (save), Ctrl+B (toggle explorer), Ctrl+` (toggle terminal), Ctrl+Shift+B (toggle right drawer)
+  // Keyboard shortcuts: Ctrl+O (open folder), Ctrl+P (quick open), Ctrl+S (save), Ctrl+B (toggle explorer), Ctrl+` (toggle terminal), Ctrl+Shift+B (toggle studio)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey) {
-        if (e.key.toLowerCase() === 's') {
-          if (activeTab && activeTab.isDirty) {
-            e.preventDefault()
+        const key = e.key.toLowerCase()
+        if (key === 'o') {
+          e.preventDefault()
+          void handleOpenFolder()
+        } else if (key === 'p') {
+          e.preventDefault()
+          openCommandPalette()
+        } else if (key === 's') {
+          e.preventDefault()
+          if (activeTab) {
             void handleSave(activeTab)
           }
-        } else if (e.key.toLowerCase() === 'b' && !e.shiftKey) {
+        } else if (key === 'b' && !e.shiftKey) {
           e.preventDefault()
           setIsExplorerOpen(prev => !prev)
-        } else if (e.key.toLowerCase() === 'b' && e.shiftKey) {
+        } else if (key === 'b' && e.shiftKey) {
           e.preventDefault()
           toggleStudio()
         } else if (e.key === '`') {
@@ -207,15 +215,15 @@ export function WorkbenchView() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeTab, handleSave])
+  }, [activeTab, handleOpenFolder, handleSave])
 
   return (
-    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-(--ui-bg-chrome) text-foreground">
+    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-[#0c0f17] text-slate-100 select-none">
       {isExplorerOpen && (
         <>
           <aside
             style={{ width: `${explorerWidth}px` }}
-            className="shrink-0 h-full min-h-0 border-r border-(--ui-border-subtle) bg-(--ui-bg-surface)/90 dark:bg-[#0c1017] overflow-hidden"
+            className="shrink-0 h-full min-h-0 border-r border-white/[0.06] bg-[#080b11] overflow-hidden"
           >
             <WorkbenchExplorer
               currentCwd={currentCwd}
@@ -243,22 +251,22 @@ export function WorkbenchView() {
               window.addEventListener('mousemove', onMouseMove)
               window.addEventListener('mouseup', onMouseUp)
             }}
-            className="group relative w-1 hover:w-1.5 shrink-0 bg-(--ui-border-subtle)/50 hover:bg-emerald-500/80 active:bg-emerald-500 cursor-col-resize transition-all z-10"
+            className="group relative w-1 hover:w-1.5 shrink-0 bg-transparent hover:bg-sky-500/80 active:bg-sky-500 cursor-col-resize transition-all z-10"
             title="Drag to resize explorer (or double click to collapse)"
           >
-            <div className="absolute inset-y-0 left-0 w-px bg-(--ui-border-subtle) group-hover:bg-emerald-400 transition-colors" />
+            <div className="absolute inset-y-0 left-0 w-px bg-white/[0.06] group-hover:bg-sky-400 transition-colors" />
           </div>
         </>
       )}
 
-      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-bg-surface)">
-        <div className="flex h-9 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) pr-2">
+      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#0c0f17]">
+        <div className="flex h-9 items-center justify-between border-b border-white/[0.06] bg-[#0a0d14]/90 pr-2 backdrop-blur-md">
           <div className="flex flex-1 min-w-0 items-center">
             {!isExplorerOpen && (
               <button
                 type="button"
                 onClick={() => setIsExplorerOpen(true)}
-                className="flex items-center justify-center px-2 py-1 ml-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                className="flex items-center justify-center px-2 py-1 ml-1 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
                 title="Show Explorer (Ctrl+B)"
               >
                 <PanelLeft className="size-4" />
@@ -279,8 +287,8 @@ export function WorkbenchView() {
               className={cn(
                 'flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors cursor-pointer',
                 isTerminalOpen
-                  ? 'bg-(--ui-green)/15 text-(--ui-green)'
-                  : 'text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground'
+                  ? 'bg-white/[0.08] text-slate-100 border border-white/10'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               )}
               title="Toggle Terminal (Ctrl+`)"
             >
@@ -291,7 +299,7 @@ export function WorkbenchView() {
             <button
               type="button"
               onClick={() => toggleStudio()}
-              className="flex items-center gap-1.5 px-2 py-1 text-xs rounded text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2 py-1 text-xs rounded text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 transition-colors cursor-pointer"
               title="Toggle Studio (Ctrl+Shift+B)"
             >
               <PanelRight className="size-3.5" />
@@ -299,13 +307,15 @@ export function WorkbenchView() {
           </div>
         </div>
 
-        <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden">
+        <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#0c0f17]">
           <WorkbenchEditor
             activeTab={activeTab}
             isSaving={isSaving}
             onContentChange={handleContentChange}
             onOpenFolder={handleOpenFolder}
+            onQuickOpen={() => openCommandPalette()}
             onSave={handleSave}
+            onToggleTerminal={() => setIsTerminalOpen(prev => !prev)}
           />
         </div>
 
