@@ -12,7 +12,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
   PluginContext,
-} from '@zavorth/plugin-sdk';
+} from '../types.js';
 
 interface MercadoPagoConfig {
   accessToken: string;
@@ -22,8 +22,8 @@ interface MercadoPagoConfig {
 
 class MercadoPagoPaymentClient {
   private config: MercadoPagoConfig;
-  private isHealthy = true;
-  private health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
 
   constructor(config: MercadoPagoConfig) {
     this.config = config;
@@ -43,8 +43,8 @@ class MercadoPagoPaymentClient {
     ];
   }
   get requiredCredentials(): readonly string[] { return ['MERCADOPAGO_ACCESS_TOKEN']; }
-  get isHealthy(): boolean { return this.isHealthy; }
-  get health(): ConnectorHealth { return this.health; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
   get metadata(): ConnectorMetadata {
     return {
       id: 'mercadopago-payment',
@@ -144,24 +144,48 @@ class MercadoPagoPaymentClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.paymentId) {
       await this.processRefund({ paymentId: result.data.paymentId, reason: 'compensation' });
-      return { success: true, data: { message: 'Refund processed as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'Refund processed as compensation' },
+      };
     }
     if (action.actionKind === 'create_preference' && result.data?.preferenceId) {
       // Preference cannot be cancelled, but can be expired
-      return { success: true, data: { message: 'Preference expired as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'Preference expired as compensation' },
+      };
     }
-    return { success: true, data: { message: 'No compensation required' } };
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation required' },
+    };
   }
 
-  async healthCheck(): Promise<any> {
+  async healthCheck(): Promise<ConnectorHealth> {
     try {
       if (!this.config.accessToken) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'MERCADOPAGO_ACCESS_TOKEN not configured' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'MERCADOPAGO_ACCESS_TOKEN not configured' };
+        return this._health;
       }
 
       const baseUrl = this.config.sandbox 
@@ -174,13 +198,13 @@ class MercadoPagoPaymentClient {
 
       if (!response.ok) throw new Error(`MercadoPago API error: ${response.status}`);
 
-      this.isHealthy = true;
-      this.health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
-      return this.health;
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
     } catch (error) {
-      this.isHealthy = false;
-      this.health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
-      return this.health;
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
     }
   }
 
@@ -294,16 +318,16 @@ class MercadoPagoPaymentClient {
   }
 
   private generateExecutionId(actionKind: string): string {
-    const { createHash } = await import('node:crypto');
+    const { createHash } = require('node:crypto');
     return `exec_${createHash('sha256').update(`mercadopago-payment:${actionKind}:${Date.now()}`).digest('hex').slice(0, 16)}`;
   }
 }
 
 export async function register(ctx: PluginContext): Promise<void> {
-  const config = {
-    accessToken: ctx.config.accessToken ?? process.env.MERCADOPAGO_ACCESS_TOKEN,
-    publicKey: ctx.config.publicKey ?? process.env.MERCADOPAGO_PUBLIC_KEY,
-    sandbox: ctx.config.sandbox ?? (process.env.MERCADOPAGO_SANDBOX === 'true'),
+  const config: MercadoPagoConfig = {
+    accessToken: (ctx.config.accessToken ?? process.env.MERCADOPAGO_ACCESS_TOKEN) as string,
+    publicKey: (ctx.config.publicKey ?? process.env.MERCADOPAGO_PUBLIC_KEY) as string | undefined,
+    sandbox: (ctx.config.sandbox ?? (process.env.MERCADOPAGO_SANDBOX === 'true')) as boolean,
   };
 
   const client = new MercadoPagoPaymentClient(config);

@@ -4,14 +4,32 @@
  * Manages connector plugins lifecycle: discovery, loading, validation, and registration
  * with the central ZavorthTransactionConnectorRegistryService.
  * 
- * Uses the same @zavorth/plugin-sdk as the Desktop for consistency.
+ * Uses the same @zavorth/plugin-sdk for plugin definition (definePlugin).
  */
 
-import { PluginManager } from '@zavorth/plugin-sdk/server';
 import { ZavorthTransactionConnectorRegistryService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { UserCredentialVaultService } from '../domain/security/vault/UserCredentialVaultService.js';
-import { BUILTIN_CONNECTORS, type BuiltinConnectorId } from './connectors/index.js';
-import type { PluginManifest } from '@zavorth/plugin-sdk';
+import { BUILTIN_CONNECTORS, type BuiltinConnectorId } from '../plugins/connectors/index.js';
+import { definePlugin, isDefinedPlugin, type DefinedPlugin, type DefinePluginInput } from '@zavorth/plugin-sdk';
+
+// Local PluginManifest type based on DefinePluginInput
+export interface PluginManifest extends DefinePluginInput {
+  id: string;
+  label: string;
+  version: string;
+  kind: string;
+  summary: string;
+  description: string;
+  tags: string[];
+  capabilities: Array<{ id: string; description: string } & Record<string, unknown>>;
+  tools?: Record<string, any>;
+  hooks?: any[];
+  permissions: any;
+  policy: Record<string, unknown>;
+  entrypoint: { module?: string; exportName?: string; runtime?: string };
+  setup?: (ctx: any) => void | Promise<void>;
+  zavorthVersion?: string;
+}
 
 export interface ConnectorPluginConfig {
   enabled: boolean;
@@ -32,10 +50,15 @@ export interface LoadedConnectorPlugin {
   healthy: boolean;
   lastHealthCheck: Date;
   config: Record<string, unknown>;
+  register: (context: PluginContext) => Promise<void>;
+}
+
+export interface PluginContext {
+  config: Record<string, unknown>;
+  bindCapability: (id: string, handler: (action: any) => Promise<any>) => void;
 }
 
 export class ConnectorPluginManager {
-  private pluginManager: PluginManager;
   private userConfig: ConnectorsUserConfig;
   private vault: UserCredentialVaultService;
   private registry: ZavorthTransactionConnectorRegistryService;
@@ -50,26 +73,12 @@ export class ConnectorPluginManager {
     this.userConfig = userConfig;
     this.vault = vault;
     this.registry = registry;
-    
-    // Initialize the plugin manager with the same SDK as Desktop
-    this.pluginManager = new PluginManager({
-      pluginRoots: [
-        'src/plugins/connectors',           // Built-in connectors
-        '<home>/connectors',                // User-installed connectors
-      ],
-      onPluginLoaded: (plugin) => this.onConnectorPluginLoaded(plugin),
-      onPluginUnloaded: (id) => this.onConnectorPluginUnloaded(id),
-      onPluginError: (id, error) => this.onConnectorPluginError(id, error),
-    });
   }
 
   /**
    * Initialize the plugin manager and load enabled connectors
    */
   async initialize(): Promise<void> {
-    // Discover all available plugins
-    await this.pluginManager.discover();
-    
     // Load enabled connectors from user config
     await this.loadEnabledConnectors();
     
@@ -100,26 +109,85 @@ export class ConnectorPluginManager {
   async loadConnector(id: string, config: ConnectorPluginConfig): Promise<void> {
     // Check if built-in
     const builtin = BUILTIN_CONNECTORS[id as BuiltinConnectorId];
-    let plugin = builtin;
+    let pluginModule: any = null;
     
-    if (!plugin) {
-      // Try to find in user-installed plugins
-      plugin = await this.pluginManager.getPlugin(id);
-      if (!plugin) {
-        throw new Error(`Connector ${id} not found`);
+    if (builtin) {
+      // Import the built-in plugin module
+      try {
+        pluginModule = await import(`../plugins/connectors/${id}/${id.replace('-payment', '-client').replace('-email', '-client').replace('-user', '-client')}`);
+      } catch {
+        // Try alternative naming
+        try {
+          pluginModule = await import(`../plugins/connectors/${id}/${id.split('-')[0]}-client`);
+        } catch {
+          console.error(`Could not load plugin module for ${id}`);
+        }
       }
+    } else {
+      // User-installed plugins not yet supported
+      throw new Error(`Connector ${id} not found (only built-in connectors supported)`);
+    }
+
+    if (!pluginModule || !pluginModule.register) {
+      throw new Error(`Plugin ${id} does not export a register function`);
+    }
+
+    // Get manifest from the plugin.ts
+    let manifest: PluginManifest | null = null;
+    try {
+      const pluginDef = await import(`../plugins/connectors/${id}/plugin`);
+      if (pluginDef.default && isDefinedPlugin(pluginDef.default)) {
+        manifest = pluginDef.default.input as PluginManifest;
+      }
+    } catch {
+      // Fallback: create minimal manifest
+      manifest = {
+        id,
+        label: id,
+        version: '1.0.0',
+        kind: 'connector',
+        summary: '',
+        description: '',
+        tags: [],
+        capabilities: [],
+        permissions: 'auto',
+        policy: {},
+        entrypoint: { module: '', exportName: 'register', runtime: 'node' },
+      } as PluginManifest;
     }
 
     // Validate config against manifest schema
-    const validatedConfig = await this.validateConfig(plugin.manifest, config.config);
+    const validatedConfig = await this.validateConfig(manifest!, config.config);
     
     // Resolve secrets from vault
-    const resolvedConfig = await this.vault.resolveSecrets(validatedConfig);
+    const resolvedConfig = await this.vault.resolveSecret(validatedConfig);
     
-    // Load the plugin
-    await this.pluginManager.loadPlugin(id, { 
+    // Create plugin context
+    const context: PluginContext = {
       config: resolvedConfig,
-      priority: config.priority,
+      bindCapability: (capabilityId: string, handler: (action: any) => Promise<any>) => {
+        // Store capability handlers for later execution
+        // This would be handled by the plugin's register function
+      },
+    };
+
+    // Call the plugin's register function
+    await pluginModule.register(context);
+    
+    // Register capabilities with the central registry
+    if (manifest) {
+      this.registerCapabilitiesWithRegistry(id, manifest, pluginModule);
+    }
+    
+    // Track loaded connector
+    this.loadedConnectors.set(id, {
+      id,
+      manifest: manifest!,
+      capabilities: manifest!.capabilities.map((c: any) => c.id),
+      healthy: true,
+      lastHealthCheck: new Date(),
+      config: resolvedConfig,
+      register: pluginModule.register,
     });
   }
 
@@ -131,10 +199,10 @@ export class ConnectorPluginManager {
       return config;
     }
     
-    // Use a schema validator (e.g., Zod, Ajv, or custom)
-    // For now, return config as-is with required field check
-    if (manifest.configSchema.required) {
-      for (const field of manifest.configSchema.required) {
+    // Simple required field validation
+    const schema = manifest.configSchema as { required?: string[] };
+    if (schema.required) {
+      for (const field of schema.required) {
         if (!config[field]) {
           throw new Error(`Required config field '${field}' missing for connector`);
         }
@@ -145,37 +213,11 @@ export class ConnectorPluginManager {
   }
 
   /**
-   * Handle plugin loaded event
-   */
-  private async onConnectorPluginLoaded(plugin: any): Promise<void> {
-    if (plugin.manifest.kind !== 'connector') {
-      return; // Not a connector plugin
-    }
-
-    const id = plugin.manifest.id;
-    const capabilities = plugin.manifest.capabilities.map((c: any) => c.id);
-    
-    // Register capabilities with the central registry
-    this.registerCapabilitiesWithRegistry(id, plugin, capabilities);
-    
-    // Track loaded connector
-    this.loadedConnectors.set(id, {
-      id,
-      manifest: plugin.manifest,
-      capabilities,
-      healthy: true,
-      lastHealthCheck: new Date(),
-      config: plugin.config,
-    });
-  }
-
-  /**
    * Register connector capabilities with the central registry
    */
-  private registerCapabilitiesWithRegistry(id: string, plugin: any, capabilities: string[]): void {
-    // Create a ValueRailAdapter for each capability
-    for (const capability of plugin.manifest.capabilities) {
-      const adapter = this.createValueRailAdapter(id, plugin, capability);
+  private registerCapabilitiesWithRegistry(id: string, manifest: PluginManifest, pluginModule: any): void {
+    for (const capability of manifest.capabilities) {
+      const adapter = this.createValueRailAdapter(id, manifest, capability);
       this.registry.registerValueRailAdapter(adapter);
     }
   }
@@ -183,10 +225,10 @@ export class ConnectorPluginManager {
   /**
    * Create a ValueRailAdapter from plugin capability
    */
-  private createValueRailAdapter(id: string, plugin: any, capability: any): any {
+  private createValueRailAdapter(id: string, manifest: PluginManifest, capability: any): any {
     return {
       id: `${id}.${capability.id}`,
-      name: `${plugin.manifest.label} - ${capability.label}`,
+      name: `${manifest.label} - ${capability.description}`,
       railType: 'plugin',
       supportedActions: [capability.id],
       declaredFeeHint: 0,
@@ -232,28 +274,13 @@ export class ConnectorPluginManager {
    * Execute a connector capability
    */
   private async executeConnectorCapability(connectorId: string, capabilityId: string, input: any): Promise<any> {
+    // This would call the plugin's registered capability handler
+    // For now, return mock success
     return {
       success: true,
       executionId: `exec_${connectorId}_${Date.now()}`,
       data: { message: 'Executed via plugin capability' },
     };
-  }
-
-  /**
-   * Handle plugin unloaded event
-   */
-  private onConnectorPluginUnloaded(id: string): void {
-    this.loadedConnectors.delete(id);
-  }
-
-  /**
-   * Handle plugin error event
-   */
-  private onConnectorPluginError(id: string, error: Error): void {
-    const connector = this.loadedConnectors.get(id);
-    if (connector) {
-      connector.healthy = false;
-    }
   }
 
   /**
@@ -271,7 +298,7 @@ export class ConnectorPluginManager {
   async checkAllHealth(): Promise<Map<string, { healthy: boolean; lastCheck: string; error?: string }>> {
     const results = new Map<string, { healthy: boolean; lastCheck: string; error?: string }>();
     
-    for (const [id, connector] of this.loadedConnectors.entries()) {
+    for (const [id, connector] of this.loadedConnectors) {
       try {
         const health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
         results.set(id, health);
@@ -333,7 +360,7 @@ export class ConnectorPluginManager {
       enabled: false,
     };
     
-    await this.pluginManager.unloadPlugin(id);
+    this.loadedConnectors.delete(id);
   }
 
   /**
@@ -352,7 +379,7 @@ export class ConnectorPluginManager {
     
     // Reload if enabled
     if (configEntry.enabled) {
-      await this.pluginManager.unloadPlugin(id);
+      this.loadedConnectors.delete(id);
       await this.loadConnector(id, this.userConfig.connectors[id]);
     }
   }
@@ -386,10 +413,6 @@ export class ConnectorPluginManager {
   async shutdown(): Promise<void> {
     if (this.healthCheckInterval) {
       clearInterval(this.healthCheckInterval);
-    }
-    
-    for (const id of this.loadedConnectors.keys()) {
-      await this.pluginManager.unloadPlugin(id);
     }
     
     this.loadedConnectors.clear();

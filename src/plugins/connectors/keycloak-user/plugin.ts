@@ -11,7 +11,6 @@ export default definePlugin({
   label: 'Keycloak User Management',
   version: '1.0.0',
   kind: 'connector',
-  moduleKind: 'identity',
   summary: 'Manages users via Keycloak Admin API',
   description: 'Manages users via Keycloak Admin API with support for user CRUD, roles, groups, and password resets.',
   
@@ -28,50 +27,6 @@ export default definePlugin({
   ],
   
   permissions: 'auto',
-  
-  configSchema: {
-    type: 'object',
-    properties: {
-      url: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Keycloak Server URL (e.g., https://keycloak.example.com)' 
-      },
-      realm: { 
-        type: 'string', 
-        description: 'Keycloak Realm' 
-      },
-      clientId: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Keycloak Client ID' 
-      },
-      clientSecret: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Keycloak Client Secret' 
-      },
-    },
-    required: ['url', 'realm', 'clientId', 'clientSecret'],
-  },
-  
-  entrypoint: { 
-    module: './keycloak-client', 
-    exportName: 'register', 
-    runtime: 'node' 
-  },
-  
-  lifecycle: {
-    actions: ['install', 'enable', 'disable', 'uninstall', 'invoke', 'doctor', 'upgrade'],
-    defaultAction: 'invoke',
-  },
-  
-  policy: {
-    defaultTrust: 'review',
-    requiresApproval: true,
-    allowNetworkByDefault: true,
-    sandboxProfile: 'networked',
-  },
   
   tags: ['keycloak', 'user', 'identity', 'role', 'sso', 'group'],
 });

@@ -12,7 +12,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
   PluginContext,
-} from '@zavorth/plugin-sdk';
+} from '../types.js';
 
 interface OpenBankingConfig {
   clientId?: string;
@@ -50,8 +50,8 @@ interface StoredExecution {
 
 class OpenBankingPaymentClient {
   private config: OpenBankingConfig;
-  private isHealthy = true;
-  private health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
   private intents = new Map<string, StoredIntent>();
   private executions = new Map<string, StoredExecution>();
 
@@ -71,8 +71,8 @@ class OpenBankingPaymentClient {
     ];
   }
   get requiredCredentials(): readonly string[] { return ['OPEN_BANKING_CLIENT_ID', 'OPEN_BANKING_CLIENT_SECRET']; }
-  get isHealthy(): boolean { return this.isHealthy; }
-  get health(): ConnectorHealth { return this.health; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
   get metadata(): ConnectorMetadata {
     return {
       id: 'openbanking-payment',
@@ -163,16 +163,24 @@ class OpenBankingPaymentClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
-    return { success: true, data: { message: 'No compensation required for Open Banking' } };
+  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation required for Open Banking' },
+    };
   }
 
   async healthCheck(): Promise<ConnectorHealth> {
     try {
       if (!this.config.clientId || !this.config.clientSecret) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Open Banking credentials not configured' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Open Banking credentials not configured' };
+        return this._health;
       }
 
       // Test API connectivity
@@ -184,13 +192,13 @@ class OpenBankingPaymentClient {
         throw new Error(`Health check failed: ${response.status}`);
       }
 
-      this.isHealthy = true;
-      this.health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
-      return this.health;
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
     } catch (error) {
-      this.isHealthy = false;
-      this.health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
-      return this.health;
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
     }
   }
 
@@ -287,12 +295,12 @@ class OpenBankingPaymentClient {
 }
 
 export async function register(ctx: PluginContext): Promise<void> {
-  const config = {
-    clientId: ctx.config.clientId ?? process.env.OPEN_BANKING_CLIENT_ID ?? process.env.OPEN_BANKING_KEY,
-    clientSecret: ctx.config.clientSecret ?? process.env.OPEN_BANKING_CLIENT_SECRET,
-    certificate: ctx.config.certificate ?? process.env.OPEN_BANKING_CERTIFICATE,
-    keyId: ctx.config.keyId ?? process.env.OPEN_BANKING_KEY_ID,
-    baseUrl: ctx.config.baseUrl ?? 'https://api.openbankingbrasil.org.br',
+  const config: OpenBankingConfig = {
+    clientId: (ctx.config.clientId ?? process.env.OPEN_BANKING_CLIENT_ID ?? process.env.OPEN_BANKING_KEY) as string | undefined,
+    clientSecret: (ctx.config.clientSecret ?? process.env.OPEN_BANKING_CLIENT_SECRET) as string | undefined,
+    certificate: (ctx.config.certificate ?? process.env.OPEN_BANKING_CERTIFICATE) as string | undefined,
+    keyId: (ctx.config.keyId ?? process.env.OPEN_BANKING_KEY_ID) as string | undefined,
+    baseUrl: (ctx.config.baseUrl ?? 'https://api.openbankingbrasil.org.br') as string,
   };
 
   const client = new OpenBankingPaymentClient(config);

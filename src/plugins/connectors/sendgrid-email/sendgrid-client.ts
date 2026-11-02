@@ -12,7 +12,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
   PluginContext,
-} from '@zavorth/plugin-sdk';
+} from '../types.js';
 
 interface SendGridConfig {
   apiKey: string;
@@ -23,8 +23,8 @@ interface SendGridConfig {
 class SendGridEmailClient {
   private sgMail: any = null;
   private config: SendGridConfig;
-  private isHealthy = true;
-  private health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
 
   constructor(config: SendGridConfig) {
     this.config = config;
@@ -44,8 +44,8 @@ class SendGridEmailClient {
     ];
   }
   get requiredCredentials(): readonly string[] { return ['SENDGRID_API_KEY']; }
-  get isHealthy(): boolean { return this.isHealthy; }
-  get health(): ConnectorHealth { return this.health; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
   get metadata(): ConnectorMetadata {
     return {
       id: 'sendgrid-email',
@@ -153,20 +153,36 @@ class SendGridEmailClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'send_email' && result.data?.messageId) {
       await this.addToSuppressionList(action.payload.to);
-      return { success: true, data: { message: 'Added recipient to suppression list as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'Added recipient to suppression list as compensation' },
+      };
     }
-    return { success: true, data: { message: 'No compensation possible for sent emails' } };
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation possible for sent emails' },
+    };
   }
 
-  async healthCheck(): Promise<any> {
+  async healthCheck(): Promise<ConnectorHealth> {
     try {
       if (!this.config.apiKey) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'SENDGRID_API_KEY not configured' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'SENDGRID_API_KEY not configured' };
+        return this._health;
       }
 
       const response = await fetch('https://api.sendgrid.com/v3/user/profile', {
@@ -177,13 +193,13 @@ class SendGridEmailClient {
         throw new Error(`SendGrid API error: ${response.status}`);
       }
 
-      this.isHealthy = true;
-      this.health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
-      return this.health;
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
     } catch (error) {
-      this.isHealthy = false;
-      this.health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
-      return this.health;
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
     }
   }
 
@@ -265,16 +281,16 @@ class SendGridEmailClient {
   }
 
   private generateExecutionId(actionKind: string): string {
-    const { createHash } = await import('node:crypto');
+    const { createHash } = require('node:crypto');
     return `exec_${createHash('sha256').update(`sendgrid-email:${actionKind}:${Date.now()}`).digest('hex').slice(0, 16)}`;
   }
 }
 
 export async function register(ctx: PluginContext): Promise<void> {
-  const config = {
-    apiKey: ctx.config.apiKey ?? process.env.SENDGRID_API_KEY,
-    fromEmail: ctx.config.fromEmail ?? process.env.SENDGRID_FROM_EMAIL ?? 'noreply@zavorth.io',
-    fromName: ctx.config.fromName ?? process.env.SENDGRID_FROM_NAME ?? 'Zavorth',
+  const config: SendGridConfig = {
+    apiKey: (ctx.config.apiKey ?? process.env.SENDGRID_API_KEY) as string,
+    fromEmail: (ctx.config.fromEmail ?? process.env.SENDGRID_FROM_EMAIL ?? 'noreply@zavorth.io') as string,
+    fromName: (ctx.config.fromName ?? process.env.SENDGRID_FROM_NAME ?? 'Zavorth') as string,
   };
 
   const client = new SendGridEmailClient(config);

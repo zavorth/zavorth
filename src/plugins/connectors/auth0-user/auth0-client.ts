@@ -12,7 +12,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
   PluginContext,
-} from '@zavorth/plugin-sdk';
+} from '../types.js';
 
 interface Auth0Config {
   domain: string;
@@ -32,8 +32,8 @@ class Auth0UserClient {
   private config: Auth0Config;
   private token: string | null = null;
   private tokenExpiry: number = 0;
-  private isHealthy = true;
-  private health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
 
   constructor(config: Auth0Config) {
     this.config = config;
@@ -55,8 +55,8 @@ class Auth0UserClient {
     ];
   }
   get requiredCredentials(): readonly string[] { return ['AUTH0_DOMAIN', 'AUTH0_CLIENT_ID', 'AUTH0_CLIENT_SECRET']; }
-  get isHealthy(): boolean { return this.isHealthy; }
-  get health(): ConnectorHealth { return this.health; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
   get metadata(): ConnectorMetadata {
     return {
       id: 'auth0-user',
@@ -176,24 +176,48 @@ class Auth0UserClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'create_user' && result.data?.userId) {
       await this.deleteUser({ userId: result.data.userId });
-      return { success: true, data: { message: 'User deleted as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'User deleted as compensation' },
+      };
     }
     if (action.actionKind === 'assign_role' && result.data?.roleId) {
       await this.removeRole({ userId: action.payload.userId, roleId: result.data.roleId });
-      return { success: true, data: { message: 'Role removed as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'Role removed as compensation' },
+      };
     }
-    return { success: true, data: { message: 'No compensation required' } };
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation required' },
+    };
   }
 
-  async healthCheck(): Promise<any> {
+  async healthCheck(): Promise<ConnectorHealth> {
     try {
       if (!this.config.domain || !this.config.clientId || !this.config.clientSecret) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Auth0 credentials not configured' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Auth0 credentials not configured' };
+        return this._health;
       }
 
       const token = await this.getAccessToken();
@@ -203,13 +227,13 @@ class Auth0UserClient {
 
       if (!response.ok) throw new Error(`Auth0 API error: ${response.status}`);
 
-      this.isHealthy = true;
-      this.health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
-      return this.health;
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
     } catch (error) {
-      this.isHealthy = false;
-      this.health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
-      return this.health;
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
     }
   }
 
@@ -351,17 +375,17 @@ class Auth0UserClient {
   }
 
   private generateExecutionId(actionKind: string): string {
-    const { createHash } = await import('node:crypto');
+    const { createHash } = require('node:crypto');
     return `exec_${createHash('sha256').update(`auth0-user:${actionKind}:${Date.now()}`).digest('hex').slice(0, 16)}`;
   }
 }
 
 export async function register(ctx: PluginContext): Promise<void> {
-  const config = {
-    domain: ctx.config.domain ?? process.env.AUTH0_DOMAIN,
-    clientId: ctx.config.clientId ?? process.env.AUTH0_CLIENT_ID,
-    clientSecret: ctx.config.clientSecret ?? process.env.AUTH0_CLIENT_SECRET,
-    audience: ctx.config.audience ?? `https://${process.env.AUTH0_DOMAIN ?? ''}/api/v2/`,
+  const config: Auth0Config = {
+    domain: (ctx.config.domain ?? process.env.AUTH0_DOMAIN) as string,
+    clientId: (ctx.config.clientId ?? process.env.AUTH0_CLIENT_ID) as string,
+    clientSecret: (ctx.config.clientSecret ?? process.env.AUTH0_CLIENT_SECRET) as string,
+    audience: (ctx.config.audience ?? `https://${process.env.AUTH0_DOMAIN ?? ''}/api/v2/`) as string,
   };
 
   const client = new Auth0UserClient(config);

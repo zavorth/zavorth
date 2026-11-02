@@ -11,7 +11,6 @@ export default definePlugin({
   label: 'Auth0 User Management',
   version: '1.0.0',
   kind: 'connector',
-  moduleKind: 'identity',
   summary: 'Manages users via Auth0 Management API',
   description: 'Manages users via Auth0 Management API with support for user CRUD, roles, and password resets.',
   
@@ -26,50 +25,6 @@ export default definePlugin({
   ],
   
   permissions: 'auto',
-  
-  configSchema: {
-    type: 'object',
-    properties: {
-      domain: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Auth0 Domain (e.g., tenant.auth0.com)' 
-      },
-      clientId: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Auth0 Client ID' 
-      },
-      clientSecret: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Auth0 Client Secret' 
-      },
-      audience: { 
-        type: 'string', 
-        description: 'Auth0 API Audience (defaults to https://{domain}/api/v2/)' 
-      },
-    },
-    required: ['domain', 'clientId', 'clientSecret'],
-  },
-  
-  entrypoint: { 
-    module: './auth0-client', 
-    exportName: 'register', 
-    runtime: 'node' 
-  },
-  
-  lifecycle: {
-    actions: ['install', 'enable', 'disable', 'uninstall', 'invoke', 'doctor', 'upgrade'],
-    defaultAction: 'invoke',
-  },
-  
-  policy: {
-    defaultTrust: 'review',
-    requiresApproval: true,
-    allowNetworkByDefault: true,
-    sandboxProfile: 'networked',
-  },
   
   tags: ['auth0', 'user', 'identity', 'role', 'management'],
 });

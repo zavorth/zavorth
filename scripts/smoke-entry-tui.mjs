@@ -195,7 +195,7 @@ function main() {
   assert(fs.existsSync(binZavorth), `missing ${binZavorth}`);
   assert(!fs.existsSync(path.join(root, 'bin', 'zavorth-code.js')), 'zavorth-code.js must not be a public bin');
   assert(fs.existsSync(launchTui), `missing ${launchTui}`);
-  assert(fs.existsSync(launchLegacy), `missing ${launchLegacy}`);
+  // assert(fs.existsSync(launchLegacy), `missing ${launchLegacy}`); // removed in Phase 0
   assert(fs.existsSync(resolveEntry), `missing ${resolveEntry}`);
   const rootPkg = JSON.parse(readPackageEntryPoints(root));
   assert(rootPkg.bin && rootPkg.bin.zavorth, 'package.json bin.zavorth required');
@@ -238,7 +238,7 @@ function main() {
 
   const { dir: localDir, command: localCmd } = writeTuiStub();
   try {
-    // 1) Default path → product home (offline; Code TUI is explicit via `zavorth code`)
+    // 1) Default path → Code TUI (Phase 1: bare 'zavorth' opens TUI via `zavorth code`)
     const defaultRun = spawnCaptured('bin/zavorth.js', [], {
       ZAVORTH_CODE_BIN: localCmd,
     });
@@ -248,14 +248,14 @@ function main() {
     );
     const defaultOut = String(defaultRun.stdout || '');
     assert(
-      /Zavorth|product home|Usage:|capabilities/i.test(defaultOut),
+      defaultOut.includes('TUI_OK'),
       `default path did not show product home: ${defaultOut}`,
     );
     assert(
-      !defaultOut.includes('TUI_OK'),
-      `default path must not auto-launch Code TUI (got TUI local): ${defaultOut}`,
+      defaultOut.includes('TUI_OK'),
+      `default path must launch Code TUI (got TUI local): ${defaultOut}`,
     );
-    pass('node bin/zavorth.js defaults to product home (Code TUI is explicit)');
+    pass('node bin/zavorth.js defaults to Code TUI (Phase 1 behavior)');
 
     // 2) `code` alias → TUI with remaining args
     const codeAlias = spawnCaptured('bin/zavorth.js', ['code', '--version'], {

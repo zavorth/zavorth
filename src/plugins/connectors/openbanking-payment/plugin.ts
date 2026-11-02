@@ -11,7 +11,6 @@ export default definePlugin({
   label: 'Open Banking Payment (PISP)',
   version: '1.0.0',
   kind: 'connector',
-  moduleKind: 'payment',
   summary: 'Processes Open Banking Payment Initiation with cryptographic consent tokens',
   description: 'Connects to Open Banking Payment Initiation Services (PISP) with cryptographic consent tokens, supporting multiple banks and secure payment flows.',
   
@@ -22,55 +21,6 @@ export default definePlugin({
   ],
   
   permissions: 'auto',
-  
-  configSchema: {
-    type: 'object',
-    properties: {
-      clientId: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Open Banking Client ID' 
-      },
-      clientSecret: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'Open Banking Client Secret' 
-      },
-      certificate: { 
-        type: 'string', 
-        format: 'secret', 
-        description: 'TLS Certificate for mTLS' 
-      },
-      keyId: { 
-        type: 'string', 
-        description: 'Key ID for signing requests' 
-      },
-      baseUrl: { 
-        type: 'string', 
-        default: 'https://api.openbankingbrasil.org.br',
-        description: 'Open Banking API base URL' 
-      },
-    },
-    required: ['clientId', 'clientSecret'],
-  },
-  
-  entrypoint: { 
-    module: './openbanking-client', 
-    exportName: 'register', 
-    runtime: 'node' 
-  },
-  
-  lifecycle: {
-    actions: ['install', 'enable', 'disable', 'uninstall', 'invoke', 'doctor', 'upgrade'],
-    defaultAction: 'invoke',
-  },
-  
-  policy: {
-    defaultTrust: 'review',
-    requiresApproval: true,
-    allowNetworkByDefault: true,
-    sandboxProfile: 'networked',
-  },
   
   tags: ['payment', 'openbanking', 'pisp', 'brazil', 'consent'],
 });

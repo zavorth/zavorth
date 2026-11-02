@@ -12,7 +12,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
   PluginContext,
-} from '@zavorth/plugin-sdk';
+} from '../types.js';
 
 interface PixConfig {
   pixKey?: string;
@@ -21,8 +21,8 @@ interface PixConfig {
 
 class PixPaymentClient {
   private config: PixConfig;
-  private isHealthy = true;
-  private health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
   private intents = new Map<string, any>();
   private executions = new Map<string, any>();
 
@@ -43,8 +43,8 @@ class PixPaymentClient {
     ];
   }
   get requiredCredentials(): readonly string[] { return ['PIX_API_KEY']; }
-  get isHealthy(): boolean { return this.isHealthy; }
-  get health(): ConnectorHealth { return this.health; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
   get metadata(): ConnectorMetadata {
     return {
       id: 'pix-payment',
@@ -135,36 +135,52 @@ class PixPaymentClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.txid) {
       await this.processRefund({ txid: result.data.txid });
-      return { success: true, data: { message: 'MED processed as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'MED processed as compensation' },
+      };
     }
-    return { success: true, data: { message: 'No compensation required' } };
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation required' },
+    };
   }
 
   async healthCheck(): Promise<ConnectorHealth> {
     try {
       if (!this.config.pixKey) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'PIX_API_KEY not configured' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'PIX_API_KEY not configured' };
+        return this._health;
       }
 
       // Test PIX key format
       if (!this.isValidPixKey(this.config.pixKey)) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Invalid PIX key format' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Invalid PIX key format' };
+        return this._health;
       }
 
-      this.isHealthy = true;
-      this.health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
-      return this.health;
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
     } catch (error) {
-      this.isHealthy = false;
-      this.health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
-      return this.health;
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
     }
   }
 
@@ -187,7 +203,7 @@ class PixPaymentClient {
   async initIntent(payload: any): Promise<any> {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 30 * 60 * 1000).toISOString();
-    const txid = `ZAV${randomUUID().replaceAll('-', '').slice(0, 25).toUpperCase()}`;
+    const txid = `ZAV${randomUUID().replace(/-/g, '').slice(0, 25).toUpperCase()}`;
     const receiptId = `rcpt-pix-intent-${createHash('sha256').update(`${payload.intentId}:${txid}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
 
     const formattedAmount = payload.amount.toFixed(2);
@@ -261,9 +277,9 @@ class PixPaymentClient {
 }
 
 export async function register(ctx: PluginContext): Promise<void> {
-  const config = {
-    pixKey: ctx.config.pixKey ?? process.env.PIX_API_KEY ?? process.env.PIX_KEY,
-    merchant: ctx.config.merchant ?? 'Zavorth Operator',
+  const config: PixConfig = {
+    pixKey: (ctx.config.pixKey ?? process.env.PIX_API_KEY ?? process.env.PIX_KEY) as string | undefined,
+    merchant: (ctx.config.merchant ?? 'Zavorth Operator') as string,
   };
 
   const client = new PixPaymentClient(config);

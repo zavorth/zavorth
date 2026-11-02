@@ -45,7 +45,9 @@
       "@zavorth/canvas/*": ["./src/canvas/*"],
       "@zavorth/mesh/*": ["./src/mesh/*"],
       "@zavorth/hardware/*": ["./src/hardware/*"],
-      "@zavorth/agents/*": ["./src/agents/*"]
+      "@zavorth/agents/*": ["./src/agents/*"],
+      "@zavorth/plugin-sdk": ["./packages/plugin-sdk/dist/index.d.ts"],
+      "@zavorth/plugin-sdk/*": ["./packages/plugin-sdk/dist/*"]
     }
   },
   "include": [
@@ -72,7 +74,6 @@
     ".zavorth/**/*",
     ".agents",
     ".agents/**/*",
-    "apps",
-    "packages"
+    "apps"
   ]
 }

@@ -12,7 +12,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
   PluginContext,
-} from '@zavorth/plugin-sdk';
+} from '../types.js';
 
 interface SESConfig {
   region: string;
@@ -25,8 +25,8 @@ interface SESConfig {
 class AWSEmailClient {
   private ses: any = null;
   private config: SESConfig;
-  private isHealthy = true;
-  private health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
 
   constructor(config: SESConfig) {
     this.config = config;
@@ -45,8 +45,8 @@ class AWSEmailClient {
     ];
   }
   get requiredCredentials(): readonly string[] { return ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY']; }
-  get isHealthy(): boolean { return this.isHealthy; }
-  get health(): ConnectorHealth { return this.health; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
   get metadata(): ConnectorMetadata {
     return {
       id: 'aws-ses-email',
@@ -171,19 +171,35 @@ class AWSEmailClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'send_email' && result.data?.messageId) {
-      return { success: true, data: { message: 'Added recipient to suppression list as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'Added recipient to suppression list as compensation' },
+      };
     }
-    return { success: true, data: { message: 'No compensation possible for sent emails' } };
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation possible for sent emails' },
+    };
   }
 
-  async healthCheck(): Promise<any> {
+  async healthCheck(): Promise<ConnectorHealth> {
     try {
       if (!this.config.accessKeyId || !this.config.secretAccessKey) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'AWS credentials not configured' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'AWS credentials not configured' };
+        return this._health;
       }
 
       const { SESClient, GetAccountCommand } = require('@aws-sdk/client-ses');
@@ -197,13 +213,13 @@ class AWSEmailClient {
 
       await ses.send(new GetAccountCommand({}));
 
-      this.isHealthy = true;
-      this.health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
-      return this.health;
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
     } catch (error) {
-      this.isHealthy = false;
-      this.health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
-      return this.health;
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
     }
   }
 
@@ -336,12 +352,12 @@ class AWSEmailClient {
 }
 
 export async function register(ctx: PluginContext): Promise<void> {
-  const config = {
-    region: ctx.config.region ?? process.env.AWS_REGION ?? 'us-east-1',
-    accessKeyId: ctx.config.accessKeyId ?? process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: ctx.config.secretAccessKey ?? process.env.AWS_SECRET_ACCESS_KEY,
-    fromEmail: ctx.config.fromEmail ?? process.env.SES_FROM_EMAIL ?? 'noreply@zavorth.io',
-    fromName: ctx.config.fromName ?? process.env.SES_FROM_NAME ?? 'Zavorth',
+  const config: SESConfig = {
+    region: (ctx.config.region ?? process.env.AWS_REGION ?? 'us-east-1') as string,
+    accessKeyId: (ctx.config.accessKeyId ?? process.env.AWS_ACCESS_KEY_ID) as string,
+    secretAccessKey: (ctx.config.secretAccessKey ?? process.env.AWS_SECRET_ACCESS_KEY) as string,
+    fromEmail: (ctx.config.fromEmail ?? process.env.SES_FROM_EMAIL ?? 'noreply@zavorth.io') as string,
+    fromName: (ctx.config.fromName ?? process.env.SES_FROM_NAME ?? 'Zavorth') as string,
   };
 
   const client = new AWSEmailClient(config);

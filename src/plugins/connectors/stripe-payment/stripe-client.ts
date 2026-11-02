@@ -13,7 +13,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
   PluginContext,
-} from '@zavorth/plugin-sdk';
+} from '../types.js';
 
 interface StripeConfig {
   secretKey: string;
@@ -32,8 +32,8 @@ interface StripePaymentIntent {
 class StripePaymentClient {
   private stripe: any = null;
   private config: StripeConfig;
-  private isHealthy = true;
-  private health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
 
   constructor(config: StripeConfig) {
     this.config = config;
@@ -53,8 +53,8 @@ class StripePaymentClient {
     ];
   }
   get requiredCredentials(): readonly string[] { return ['STRIPE_SECRET_KEY']; }
-  get isHealthy(): boolean { return this.isHealthy; }
-  get health(): ConnectorHealth { return this.health; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
   get metadata(): ConnectorMetadata {
     return {
       id: 'stripe-payment',
@@ -163,30 +163,46 @@ class StripePaymentClient {
   async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.paymentIntentId) {
       await this.processRefund({ paymentIntentId: result.data.paymentIntentId, reason: 'compensation' });
-      return { success: true, data: { message: 'Refund processed as compensation' } };
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'Refund processed as compensation' },
+      };
     }
-    return { success: true, data: { message: 'No compensation required' } };
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation required' },
+    };
   }
 
   async healthCheck(): Promise<ConnectorHealth> {
     try {
       if (!this.config.secretKey) {
-        this.isHealthy = false;
-        this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'STRIPE_SECRET_KEY not configured' };
-        return this.health;
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'STRIPE_SECRET_KEY not configured' };
+        return this._health;
       }
 
       const { Stripe } = require('stripe');
       const stripe = new Stripe(this.config.secretKey, { apiVersion: this.config.apiVersion ?? '2024-04-10' });
       await stripe.accounts.retrieve();
 
-      this.isHealthy = true;
-      this.health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
-      return this.health;
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
     } catch (error) {
-      this.isHealthy = false;
-      this.health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
-      return this.health;
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
     }
   }
 
@@ -276,10 +292,10 @@ class StripePaymentClient {
 }
 
 export async function register(ctx: PluginContext): Promise<void> {
-  const config = {
-    secretKey: ctx.config.secretKey ?? process.env.STRIPE_SECRET_KEY,
-    webhookSecret: ctx.config.webhookSecret ?? process.env.STRIPE_WEBHOOK_SECRET,
-    apiVersion: ctx.config.apiVersion ?? '2024-04-10',
+  const config: StripeConfig = {
+    secretKey: (ctx.config.secretKey ?? process.env.STRIPE_SECRET_KEY) as string,
+    webhookSecret: (ctx.config.webhookSecret ?? process.env.STRIPE_WEBHOOK_SECRET) as string | undefined,
+    apiVersion: (ctx.config.apiVersion ?? '2024-04-10') as string,
   };
 
   const client = new StripePaymentClient(config);

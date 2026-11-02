@@ -140,7 +140,7 @@ const CAPABILITY_DEFS = [
   { command: 'onboard', cluster: 'setup-health', strategy: 'hybrid', summary: 'Onboard status/interactive/apply (native); guided wizard via agent when dist present' },
   { command: 'quickstart', cluster: 'setup-health', strategy: 'hybrid', summary: 'Quickstart summary/interactive/apply (native); full flow via agent when dist present' },
   { command: 'doctor', aliases: ['check', 'diagnose'], cluster: 'setup-health', strategy: 'native', summary: 'Diagnose product terminal + runtime readiness' },
-  { command: 'ready', aliases: ['readiness', 'stay-online'], cluster: 'setup-health', strategy: 'delegated', summary: 'Runtime readiness gate — provider, memory, gateway, channels, approvals' },
+  { command: 'ready', aliases: ['readiness', 'stay-online'], cluster: 'setup-health', strategy: 'native', summary: 'Runtime readiness gate — provider, memory, gateway, channels, approvals' },
   { command: 'status', aliases: ['health'], cluster: 'setup-health', strategy: 'native', summary: 'Runtime readiness snapshot' },
   { command: 'home', cluster: 'setup-health', strategy: 'native', summary: 'Short status and next step' },
   { command: 'diagnostics', cluster: 'setup-health', strategy: 'hybrid', summary: 'Native health+inspect snapshot; deep export via agent when dist present' },
@@ -152,8 +152,8 @@ const CAPABILITY_DEFS = [
 
   // Channels / memory
   { command: 'channels', aliases: ['chanels', 'channles'], cluster: 'channels-memory', strategy: 'hybrid', summary: 'Channel inventory (config + env); subcommands use agent runtime' },
-  { command: 'memory', cluster: 'channels-memory', strategy: 'delegated', summary: 'Memory plane' },
-  { command: 'mnemos', cluster: 'channels-memory', strategy: 'delegated', summary: 'Mnemos memory controls' },
+  { command: 'memory', cluster: 'channels-memory', strategy: 'native', summary: 'Memory plane' },
+  { command: 'mnemos', cluster: 'channels-memory', strategy: 'native', summary: 'Mnemos memory controls' },
 
   // Approvals / trust
   { command: 'approve', cluster: 'approvals-trust', strategy: 'hybrid', summary: 'Pending approvals summary; interactive review via agent / Control' },
@@ -162,77 +162,77 @@ const CAPABILITY_DEFS = [
   // Operator escapes (still operator surface)
   { command: 'open', aliases: ['panel'], cluster: 'operator', strategy: 'native', summary: 'Open Zavorth Control URL' },
   { command: 'host', cluster: 'operator', strategy: 'native', summary: 'HostPresenceUnit install/start/stop/status' },
-  { command: 'start', cluster: 'operator', strategy: 'delegated', summary: 'Start or resume local runtime' },
-  { command: 'ask', cluster: 'operator', strategy: 'delegated', summary: 'One-shot governed request (agent runtime)' },
-  { command: 'chat', aliases: ['talk', 'converse'], cluster: 'operator', strategy: 'delegated', summary: 'Agent chat session (agent runtime)' },
-  { command: 'actions', cluster: 'operator', strategy: 'delegated', summary: 'Action harness' },
-  { command: 'swarm', cluster: 'operator', strategy: 'delegated', summary: 'Swarm controls' },
-  { command: 'workflows', cluster: 'operator', strategy: 'delegated', summary: 'Workflow controls' },
-  { command: 'effort', cluster: 'operator', strategy: 'delegated', summary: 'Effort level' },
-  { command: 'sandbox', cluster: 'operator', strategy: 'delegated', summary: 'Sandbox controls' },
-  { command: 'satellite', cluster: 'operator', strategy: 'delegated', summary: 'Satellite controls' },
-  { command: 'hud', cluster: 'operator', strategy: 'delegated', summary: 'HUD / operator chrome' },
-  { command: 'native', cluster: 'operator', strategy: 'delegated', summary: 'Native capability catalog' },
-  { command: 'diff', cluster: 'operator', strategy: 'delegated', summary: 'Sandbox diff before approval' },
-  { command: 'learn', cluster: 'operator', strategy: 'delegated', summary: 'Learning / narrative surfaces' },
-  { command: 'constitution', cluster: 'operator', strategy: 'delegated', summary: 'Project constitution' },
-  { command: 'disk', aliases: ['disk-gate'], cluster: 'operator', strategy: 'delegated', summary: 'Disk mutation gate' },
-  { command: 'branch', cluster: 'operator', strategy: 'delegated', summary: 'Branch helpers' },
-  { command: 'commit', cluster: 'operator', strategy: 'delegated', summary: 'Commit helpers' },
-  { command: 'review', aliases: ['code-review', 'codereview'], cluster: 'operator', strategy: 'delegated', summary: 'Governed review' },
-  { command: 'tasks', aliases: ['task'], cluster: 'operator', strategy: 'delegated', summary: 'Task plane' },
-  { command: 'curator', cluster: 'operator', strategy: 'delegated', summary: 'Curator' },
-  { command: 'instance', cluster: 'operator', strategy: 'delegated', summary: 'Instance controls' },
-  { command: 'todo', cluster: 'operator', strategy: 'delegated', summary: 'Todo / work queue' },
-  { command: 'later', cluster: 'operator', strategy: 'delegated', summary: 'Defer work' },
-  { command: 'work', cluster: 'operator', strategy: 'delegated', summary: 'Active work' },
-  { command: 'done', cluster: 'operator', strategy: 'delegated', summary: 'Complete work' },
-  { command: 'retry', cluster: 'operator', strategy: 'delegated', summary: 'Retry work' },
-  { command: 'cancel', cluster: 'operator', strategy: 'delegated', summary: 'Cancel work' },
-  { command: 'local-gateway', cluster: 'operator', strategy: 'delegated', summary: 'Mock gateway helper' },
+  { command: 'start', cluster: 'operator', strategy: 'native', summary: 'Start or resume local runtime' },
+  { command: 'ask', cluster: 'operator', strategy: 'native', summary: 'One-shot governed request (agent runtime)' },
+  { command: 'chat', aliases: ['talk', 'converse'], cluster: 'operator', strategy: 'native', summary: 'Agent chat session (agent runtime)' },
+  { command: 'actions', cluster: 'operator', strategy: 'native', summary: 'Action harness' },
+  { command: 'swarm', cluster: 'operator', strategy: 'native', summary: 'Swarm controls' },
+  { command: 'workflows', cluster: 'operator', strategy: 'native', summary: 'Workflow controls' },
+  { command: 'effort', cluster: 'operator', strategy: 'native', summary: 'Effort level' },
+  { command: 'sandbox', cluster: 'operator', strategy: 'native', summary: 'Sandbox controls' },
+  { command: 'satellite', cluster: 'operator', strategy: 'native', summary: 'Satellite controls' },
+  { command: 'hud', cluster: 'operator', strategy: 'native', summary: 'HUD / operator chrome' },
+  { command: 'native', cluster: 'operator', strategy: 'native', summary: 'Native capability catalog' },
+  { command: 'diff', cluster: 'operator', strategy: 'native', summary: 'Sandbox diff before approval' },
+  { command: 'learn', cluster: 'operator', strategy: 'native', summary: 'Learning / narrative surfaces' },
+  { command: 'constitution', cluster: 'operator', strategy: 'native', summary: 'Project constitution' },
+  { command: 'disk', aliases: ['disk-gate'], cluster: 'operator', strategy: 'native', summary: 'Disk mutation gate' },
+  { command: 'branch', cluster: 'operator', strategy: 'native', summary: 'Branch helpers' },
+  { command: 'commit', cluster: 'operator', strategy: 'native', summary: 'Commit helpers' },
+  { command: 'review', aliases: ['code-review', 'codereview'], cluster: 'operator', strategy: 'native', summary: 'Governed review' },
+  { command: 'tasks', aliases: ['task'], cluster: 'operator', strategy: 'native', summary: 'Task plane' },
+  { command: 'curator', cluster: 'operator', strategy: 'native', summary: 'Curator' },
+  { command: 'instance', cluster: 'operator', strategy: 'native', summary: 'Instance controls' },
+  { command: 'todo', cluster: 'operator', strategy: 'native', summary: 'Todo / work queue' },
+  { command: 'later', cluster: 'operator', strategy: 'native', summary: 'Defer work' },
+  { command: 'work', cluster: 'operator', strategy: 'native', summary: 'Active work' },
+  { command: 'done', cluster: 'operator', strategy: 'native', summary: 'Complete work' },
+  { command: 'retry', cluster: 'operator', strategy: 'native', summary: 'Retry work' },
+  { command: 'cancel', cluster: 'operator', strategy: 'native', summary: 'Cancel work' },
+  { command: 'local-gateway', cluster: 'operator', strategy: 'native', summary: 'Mock gateway helper' },
   // Trust Loop product commands — always delegated to agent runtime (builtin CLI),
   // never fall through to Code TUI ensure/download.
-  { command: 'proof', aliases: ['proof-ledger', 'proof-os', 'trust-loop'], cluster: 'approvals-trust', strategy: 'delegated', summary: 'Trust Loop unified receipt ledger (list/show/export)' },
+  { command: 'proof', aliases: ['proof-ledger', 'proof-os', 'trust-loop'], cluster: 'approvals-trust', strategy: 'native', summary: 'Trust Loop unified receipt ledger (list/show/export)' },
   {
     command: 'memory-privacy',
     aliases: ['memory-privacy-os', 'privacy-memory'],
     cluster: 'channels-memory',
-    strategy: 'delegated',
+    strategy: 'native',
     summary: 'Memory Privacy OS — what it remembers, why, forget with proof',
   },
   {
     command: 'absorb',
     aliases: ['capability-absorb', 'capabilities-absorb', 'fetch-capability'],
     cluster: 'operator',
-    strategy: 'delegated',
+    strategy: 'native',
     summary: 'Absorb skill/plugin/MCP under quarantine with risk report',
   },
   {
     command: 'import-workspace',
     aliases: ['workspace-import', 'universal-import'],
     cluster: 'operator',
-    strategy: 'delegated',
+    strategy: 'native',
     summary: 'Universal workspace import + optional migration profiles',
   },
   {
     command: 'risk-budget',
     aliases: ['riskbudget'],
     cluster: 'approvals-trust',
-    strategy: 'delegated',
+    strategy: 'native',
     summary: 'Risk Budget OS — observer / operator / autopilot ceilings',
   },
   {
     command: 'change-preview',
     aliases: ['preview-change', 'what-changes'],
     cluster: 'approvals-trust',
-    strategy: 'delegated',
+    strategy: 'native',
     summary: 'Counterfactual change preview before approve',
   },
   {
     command: 'approval',
     aliases: ['approval-presentation', 'approval-os'],
     cluster: 'approvals-trust',
-    strategy: 'delegated',
+    strategy: 'native',
     summary: 'Trust Loop approval presentation (list/decide)',
   },
 
@@ -319,7 +319,7 @@ const CATEGORY_TO_CLUSTER = {
       command,
       aliases,
       cluster: CATEGORY_TO_CLUSTER[String((entry && entry.category) || '')] || 'operator',
-      strategy: 'delegated',
+      strategy: 'native',
       summary: String((entry && entry.summary) || `${command} (agent runtime)`),
     });
   }
@@ -1839,6 +1839,26 @@ async function runNativeStatus(opts) {
 /**
  * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
  */
+async function runNativeReady(opts) {
+  const snap = await collectHealthSnapshot(opts);
+  const lines = [
+    snap.ready ? '✓ Ready' : '✗ Not Ready',
+    '',
+    `Provider: ${snap.checks.find(c => c.id === 'provider')?.ok ? 'configured' : 'missing'}`,
+    `Gateway: ${snap.gatewayOk ? 'up' : 'down'}`,
+    `Code TUI: ${snap.codeRuntimeOk ? 'available' : 'missing'}`,
+    `Channels: ${snap.checks.find(c => c.id === 'channel')?.ok ? 'configured' : 'missing'}`,
+    `Approvals: ${snap.checks.find(c => c.id === 'approvals')?.ok ? 'functional' : 'missing'}`,
+    '',
+    snap.ready ? 'Ready for remote use.' : 'Not ready — see details above.',
+  ];
+  printPanel('Zavorth ready', lines);
+  return snap.ready ? 0 : 1;
+}
+
+/**
+ * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
+ */
 async function runNativeHome(opts) {
   const snap = await collectHealthSnapshot(opts);
   const cmd = (name, desc) => `  ${name.padEnd(22)} ${desc}`;
@@ -3282,6 +3302,7 @@ async function executeCapability(def, rest, opts) {
     else if (def.command === 'channels') code = await runNativeChannels(rest, { projectRoot, env });
     else if (def.command === 'approve') code = await runNativeApprove(rest, { projectRoot, env });
     else if (def.command === 'trust') code = await runNativeTrust(rest, { projectRoot, env });
+    else if (def.command === 'ready') code = await runNativeReady(rest, { projectRoot, env });
     else if (def.command === 'setup' || def.command === 'onboard' || def.command === 'quickstart') {
       code = await runNativeSetup(def.command, rest, { projectRoot, env });
     } else process.stderr.write(`Unknown native capability: ${def.command}\n`);
