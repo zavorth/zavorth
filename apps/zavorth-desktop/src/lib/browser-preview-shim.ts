@@ -35,12 +35,35 @@ if (typeof globalThis !== 'undefined' && !(globalThis as any).Buffer) {
 }
 
 if (typeof window !== 'undefined') {
-  setTimeout(async () => {
+  try {
+    window.localStorage.setItem('zavorth.onboarding.completed.v1', '1')
+    window.localStorage.setItem('zavorth.onboarding.lifecycle_phase.v1', 'done')
+  } catch {}
+
+  const completeBoot = async () => {
     try {
       const { setGatewayState } = await import('../store/session')
       setGatewayState('open')
+      const { applyDesktopBootProgress } = await import('../store/boot')
+      applyDesktopBootProgress({
+        phase: 'ready',
+        progress: 100,
+        running: false,
+        error: null,
+        visible: false,
+        retryable: false
+      })
+      const { $desktopOnboarding } = await import('../store/onboarding')
+      $desktopOnboarding.set({
+        ...$desktopOnboarding.get(),
+        configured: true,
+        freeTierReady: false
+      })
     } catch {}
-  }, 300)
+  }
+  setTimeout(completeBoot, 50)
+  setTimeout(completeBoot, 400)
+  setTimeout(completeBoot, 1200)
 }
 
 if (typeof window !== 'undefined' && !window.zavorthDesktop) {
@@ -286,7 +309,120 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
     notify: async () => ({ ok: true }),
     requestMicrophoneAccess: async () => true,
     fetchLinkTitle: async () => '',
-    openExternal: async () => undefined
+    openExternal: async () => undefined,
+    selectPaths: async (options?: any) => {
+      if ((window as any).__customSelectPaths) {
+        return (window as any).__customSelectPaths(options)
+      }
+      return ['C:/DEV WORKSPACE/Projetos/Zavorth']
+    },
+    readDir: async (targetPath: string) => {
+      if ((window as any).__nodeReadDir) {
+        return (window as any).__nodeReadDir(targetPath)
+      }
+      const norm = targetPath.replace(/\\/g, '/').toLowerCase()
+      if (norm.endsWith('/apps')) {
+        return {
+          entries: [
+            { name: 'zavorth-desktop', path: `${targetPath}/zavorth-desktop`, isDirectory: true },
+            { name: 'shared', path: `${targetPath}/shared`, isDirectory: true }
+          ]
+        }
+      }
+      if (norm.endsWith('/zavorth-desktop')) {
+        return {
+          entries: [
+            { name: 'src', path: `${targetPath}/src`, isDirectory: true },
+            { name: 'package.json', path: `${targetPath}/package.json`, isDirectory: false },
+            { name: 'tsconfig.json', path: `${targetPath}/tsconfig.json`, isDirectory: false }
+          ]
+        }
+      }
+      if (norm.endsWith('/packages')) {
+        return {
+          entries: [
+            { name: 'mascot-engine', path: `${targetPath}/mascot-engine`, isDirectory: true },
+            { name: 'cognitive-core', path: `${targetPath}/cognitive-core`, isDirectory: true }
+          ]
+        }
+      }
+      if (norm.endsWith('/src')) {
+        return {
+          entries: [
+            { name: 'app', path: `${targetPath}/app`, isDirectory: true },
+            { name: 'components', path: `${targetPath}/components`, isDirectory: true },
+            { name: 'store', path: `${targetPath}/store`, isDirectory: true },
+            { name: 'workbench', path: `${targetPath}/workbench`, isDirectory: true },
+            { name: 'main.tsx', path: `${targetPath}/main.tsx`, isDirectory: false }
+          ]
+        }
+      }
+      return {
+        entries: [
+          { name: 'apps', path: `${targetPath}/apps`, isDirectory: true },
+          { name: 'config', path: `${targetPath}/config`, isDirectory: true },
+          { name: 'packages', path: `${targetPath}/packages`, isDirectory: true },
+          { name: 'scripts', path: `${targetPath}/scripts`, isDirectory: true },
+          { name: 'src', path: `${targetPath}/src`, isDirectory: true },
+          { name: 'AGENTS.md', path: `${targetPath}/AGENTS.md`, isDirectory: false },
+          { name: 'package.json', path: `${targetPath}/package.json`, isDirectory: false },
+          { name: 'README.md', path: `${targetPath}/README.md`, isDirectory: false },
+          { name: 'tsconfig.json', path: `${targetPath}/tsconfig.json`, isDirectory: false }
+        ]
+      }
+    },
+    readFileText: async (filePath: string) => {
+      if ((window as any).__nodeReadFile) {
+        return (window as any).__nodeReadFile(filePath)
+      }
+      const norm = filePath.replace(/\\/g, '/').toLowerCase()
+      if (norm.endsWith('package.json')) {
+        const text = JSON.stringify(
+          {
+            name: 'zavorth-workspace',
+            version: '2.4.0',
+            private: true,
+            description: 'Sovereign Agentic Operating System & Autonomous Cognitive Engine',
+            workspaces: ['apps/*', 'packages/*'],
+            scripts: {
+              dev: 'turbo run dev',
+              build: 'turbo run build',
+              test: 'turbo run test',
+              typecheck: 'turbo run typecheck',
+              lint: 'eslint .'
+            },
+            dependencies: {
+              react: '^19.0.0',
+              'react-dom': '^19.0.0',
+              'lucide-react': '^0.460.0',
+              nanostores: '^0.11.3',
+              '@nanostores/react': '^0.8.0',
+              tailwindcss: '^4.0.0'
+            },
+            engines: {
+              node: '>=22.0.0'
+            }
+          },
+          null,
+          2
+        )
+        return { path: filePath, text, language: 'json', byteSize: text.length }
+      }
+      if (norm.endsWith('agents.md')) {
+        const text = '# Universal Behavior, Safety, and Engineering Guidelines (AGENTS.md)\n\nStrict feature preservation, clean code, strict typing, and zero dead code.\n'
+        return { path: filePath, text, language: 'markdown', byteSize: text.length }
+      }
+      return { path: filePath, text: '// Zavorth source file\nexport const VERSION = "2.4.0";\n', language: 'typescript', byteSize: 45 }
+    },
+    readFileDataUrl: async (filePath: string) => {
+      if ((window as any).__nodeReadFile) {
+        const res = await (window as any).__nodeReadFile(filePath)
+        return 'data:text/plain;charset=utf-8,' + encodeURIComponent(res.text || '')
+      }
+      return ''
+    },
+    writeTextFile: async () => ({ ok: true }),
+    gitRoot: async () => 'C:/DEV WORKSPACE/Projetos/Zavorth'
   }
 
   const createRecursiveMock = (path = ''): any => {

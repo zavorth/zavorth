@@ -16,7 +16,12 @@ interface WorkbenchExplorerProps {
 
 export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: WorkbenchExplorerProps) {
   const { t } = useI18n()
-  const w = t.workbench
+  const w = t.workbench ?? {
+    files: 'Arquivos',
+    refresh: 'Atualizar',
+    openFolder: 'Abrir Pasta',
+    noFolderSelected: 'Nenhuma pasta selecionada'
+  }
 
   const {
     collapseNonce,
@@ -47,11 +52,11 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
   const folderName = effectiveCwd.split(/[\\/]+/).filter(Boolean).pop() ?? effectiveCwd
 
   return (
-    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden border-r border-(--ui-border-subtle) bg-(--ui-bg-sidebar)">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) px-3">
-        <div className="flex items-center gap-1.5 overflow-hidden">
+    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-bg-surface)/90 dark:bg-[#0c1017] backdrop-blur-md">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) px-3 bg-(--ui-bg-chrome)/60 backdrop-blur-sm">
+        <div className="flex items-center gap-2 overflow-hidden">
           <FolderTree className="size-3.5 shrink-0 text-emerald-400" />
-          <span className="truncate text-xs font-semibold text-(--ui-text-primary)">
+          <span className="truncate text-xs font-medium text-(--ui-text-primary)">
             {folderName || w.files}
           </span>
         </div>
@@ -74,23 +79,28 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
             size="sm"
             variant="ghost"
           >
-            <FolderOpen className="size-3" />
+            <FolderOpen className="size-3 text-emerald-400" />
           </Button>
         </div>
       </div>
 
       <div className="relative flex-1 min-h-0 min-w-0 overflow-y-auto">
         {!effectiveCwd ? (
-          <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-            <p className="text-xs text-(--ui-text-tertiary)">{w.noFolderSelected}</p>
-            <Button
-              className="mt-3 gap-1.5 border border-(--ui-border-subtle) bg-(--ui-bg-surface) text-xs text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)"
+          <div className="flex h-full flex-col items-center justify-center p-6 text-center select-none">
+            <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-b from-white/10 to-white/[0.02] border border-white/10 shadow-sm backdrop-blur-md">
+              <FolderTree className="size-5 text-emerald-400 opacity-80" />
+            </div>
+            <p className="text-xs text-(--ui-text-tertiary) max-w-[180px] leading-relaxed">
+              {w.noFolderSelected}
+            </p>
+            <button
+              type="button"
               onClick={onOpenFolder}
-              size="sm"
+              className="mt-4 group relative inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 active:bg-emerald-500/25 text-xs font-medium text-emerald-300 shadow-sm backdrop-blur-md transition-all duration-200 cursor-pointer"
             >
-              <FolderOpen className="size-3.5" />
+              <FolderOpen className="size-3.5 text-emerald-400 group-hover:scale-105 transition-transform" />
               <span>{w.openFolder}</span>
-            </Button>
+            </button>
           </div>
         ) : (
           <ProjectTree
@@ -101,6 +111,7 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
             onActivateFolder={handleActivateFolder}
             onLoadChildren={loadChildren}
             onNodeOpenChange={setNodeOpen}
+            onPreviewFile={handleActivateFile}
             openState={openState}
           />
         )}

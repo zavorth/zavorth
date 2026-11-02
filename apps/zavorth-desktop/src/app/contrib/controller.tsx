@@ -179,7 +179,7 @@ registry.registerMany([
       // (zone menu Show/Hide rows + the auto-registered ⌘K toggle below).
       hideOnly: true,
       width: `${SIDEBAR_DEFAULT_WIDTH}px`,
-      minWidth: `${SIDEBAR_DEFAULT_WIDTH}px`,
+      minWidth: '160px',
       maxWidth: `${SIDEBAR_MAX_WIDTH}px`
     },
     render: () => <WiredPane part="sidebar" />

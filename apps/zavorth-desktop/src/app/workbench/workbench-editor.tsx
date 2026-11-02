@@ -1,8 +1,6 @@
 import {
   Check,
-  Code2,
   FileCode,
-  FolderOpen,
   Save
 } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
@@ -43,7 +41,14 @@ export function WorkbenchEditor({
   onSave
 }: WorkbenchEditorProps) {
   const { t } = useI18n()
-  const w = t.workbench
+  const w = t.workbench ?? {
+    noFileOpen: 'Nenhum Arquivo Selecionado',
+    noFileDescription: 'Selecione um arquivo no explorador à esquerda para visualizar e editar seu conteúdo.',
+    lines: 'linhas',
+    openFolder: 'Abrir Pasta',
+    save: 'Salvar',
+    revert: 'Reverter'
+  }
 
   const [isDiffActive, setIsDiffActive] = useState(false)
   const [displayMode, setDisplayMode] = useState<DiffDisplayMode>('inline')
@@ -134,27 +139,25 @@ export function WorkbenchEditor({
 
   if (!activeTab) {
     return (
-      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-(--ui-bg-surface) text-center select-none">
-        <div className="absolute inset-0 bg-radial from-emerald-500/5 via-transparent to-transparent pointer-events-none" />
+      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-(--ui-bg-surface) text-center select-none overflow-hidden">
+        {/* Apple-style ethereal ambient illumination */}
+        <div className="absolute w-[420px] h-[420px] rounded-full bg-emerald-500/5 blur-3xl pointer-events-none -top-16 -left-16" />
+        <div className="absolute w-[360px] h-[360px] rounded-full bg-sky-500/5 blur-3xl pointer-events-none -bottom-16 -right-16" />
 
-        <div className="relative flex max-w-md flex-col items-center rounded-2xl border border-(--ui-border-subtle) bg-(--ui-bg-card) p-8 shadow-2xl backdrop-blur-2xl">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shadow-inner">
-            <Code2 className="size-7" />
+        {/* Refined Apple Frosted Glass Card */}
+        <div className="relative flex max-w-sm flex-col items-center rounded-3xl border border-white/10 dark:border-white/[0.08] bg-white/[0.03] dark:bg-black/30 p-8 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-2xl transition-all duration-300 hover:border-white/20">
+          {/* Subtle floating glass badge */}
+          <div className="relative mb-4 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-b from-white/10 to-white/[0.02] border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.25)]">
+            <div className="absolute inset-0 rounded-2xl bg-radial from-emerald-400/20 via-transparent to-transparent opacity-70" />
+            <FileCode className="size-6 text-(--ui-text-primary) drop-shadow-[0_2px_8px_rgba(255,255,255,0.2)]" />
           </div>
 
-          <h3 className="text-lg font-semibold tracking-tight text-(--ui-text-primary)">{w.noFileOpen}</h3>
-          <p className="mt-2 text-xs leading-relaxed text-(--ui-text-secondary)">{w.noFileDescription}</p>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button
-              className="gap-2 border border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-              onClick={onOpenFolder}
-              size="sm"
-            >
-              <FolderOpen className="size-4" />
-              <span>{w.openFolder}</span>
-            </Button>
-          </div>
+          <h3 className="text-sm font-semibold tracking-tight text-(--ui-text-primary)">
+            {w.noFileOpen}
+          </h3>
+          <p className="mt-2 text-xs leading-relaxed text-(--ui-text-tertiary) max-w-[260px]">
+            {w.noFileDescription}
+          </p>
         </div>
       </div>
     )

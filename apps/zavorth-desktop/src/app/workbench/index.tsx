@@ -11,6 +11,7 @@ import { closeBotScreen } from '@/store/bot-screen'
 import { closeReview } from '@/store/review'
 import { setTreeSideCollapsed } from '@/components/pane-shell/tree/store'
 import { $currentCwd } from '@/store/session'
+import { writeDesktopFileText } from '@/lib/desktop-fs'
 
 import type { WorkbenchTab } from './types'
 import { WorkbenchEditor } from './workbench-editor'
@@ -23,6 +24,7 @@ export function WorkbenchView() {
   const [tabs, setTabs] = useState<WorkbenchTab[]>([])
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [isTerminalOpen, setIsTerminalOpen] = useState(true)
+  const [terminalHeight, setTerminalHeight] = useState(200)
   const [isExplorerOpen, setIsExplorerOpen] = useState(true)
   const [explorerWidth, setExplorerWidth] = useState(250)
   const [isSaving, setIsSaving] = useState(false)
@@ -127,12 +129,7 @@ export function WorkbenchView() {
   const handleSave = useCallback(async (tab: WorkbenchTab) => {
     try {
       setIsSaving(true)
-      const desktop = window.zavorthDesktop
-      if (!desktop?.writeFileText) {
-        throw new Error('Direct file writing is not supported on this runtime')
-      }
-
-      await desktop.writeFileText({ path: tab.path, text: tab.content })
+      await writeDesktopFileText(tab.path, tab.content)
 
       setTabs(prev =>
         prev.map(t => {
@@ -211,7 +208,7 @@ export function WorkbenchView() {
         <>
           <aside
             style={{ width: `${explorerWidth}px` }}
-            className="shrink-0 h-full min-h-0 border-r border-(--ui-border-subtle) bg-(--ui-bg-sidebar) overflow-hidden"
+            className="shrink-0 h-full min-h-0 border-r border-(--ui-border-subtle) bg-(--ui-bg-surface)/90 dark:bg-[#0c1017] overflow-hidden"
           >
             <WorkbenchExplorer
               currentCwd={currentCwd}
@@ -229,7 +226,7 @@ export function WorkbenchView() {
               const startX = e.clientX
               const startWidth = explorerWidth
               const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
-                const nextWidth = Math.max(180, Math.min(480, startWidth + (moveEvent.clientX - startX)))
+                const nextWidth = Math.max(160, Math.min(500, startWidth + (moveEvent.clientX - startX)))
                 setExplorerWidth(nextWidth)
               }
               const onMouseUp = () => {
@@ -239,9 +236,11 @@ export function WorkbenchView() {
               window.addEventListener('mousemove', onMouseMove)
               window.addEventListener('mouseup', onMouseUp)
             }}
-            className="w-1 hover:w-1.5 shrink-0 bg-transparent hover:bg-(--ui-primary)/50 active:bg-(--ui-primary) cursor-col-resize transition-all z-10"
+            className="group relative w-1 hover:w-1.5 shrink-0 bg-(--ui-border-subtle)/50 hover:bg-emerald-500/80 active:bg-emerald-500 cursor-col-resize transition-all z-10"
             title="Drag to resize explorer (or double click to collapse)"
-          />
+          >
+            <div className="absolute inset-y-0 left-0 w-px bg-(--ui-border-subtle) group-hover:bg-emerald-400 transition-colors" />
+          </div>
         </>
       )}
 
@@ -304,7 +303,9 @@ export function WorkbenchView() {
         </div>
 
         <WorkbenchTerminal
+          height={terminalHeight}
           isOpen={isTerminalOpen}
+          onHeightChange={setTerminalHeight}
           onToggle={() => setIsTerminalOpen(prev => !prev)}
         />
       </main>
