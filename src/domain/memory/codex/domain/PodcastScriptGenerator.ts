@@ -1,138 +1,289 @@
 /**
- * Dual-Voice Podcast Script Generator
+ * Agnostic Dynamic Podcast & Audio Dialogue Generator
  *
- * Generates engaging, technically grounded conversational dialogue between two hosts:
- *   - Host A (Synthesizer / Lead Researcher): Grounded anchor explaining mechanisms and data.
- *   - Host B (Challenger / Investigative Inquirer): Curious conversationalist questioning edge cases, trade-offs, and analogies.
- *
- * Grounded in the source chunks and evidence of a Codex.
+ * Generates natural, technically grounded audio scripts for 1 to N dynamic speakers.
+ * Supports custom personas, speaking styles, conversational formats (monologue, debate,
+ * roundtable, interview), and agentic LLM-driven generation with deterministic fallbacks.
  */
 
 import crypto from 'node:crypto';
 import type { DocumentChunk } from '../../../../contracts/codex/CodexDomainContracts.js';
 import type {
+  AudioCastSpec,
   PodcastTranscriptSegment,
   PodcastVoiceProfile,
 } from '../../../../contracts/codex/CodexStudioContracts.js';
 
+export type LlmScriptPromptRunner = (systemPrompt: string, userPrompt: string) => Promise<string>;
+
 export interface GeneratePodcastScriptOptions {
   readonly codexTitle: string;
   readonly chunks: readonly DocumentChunk[];
+  readonly castSpec?: AudioCastSpec;
   readonly language?: 'pt' | 'en' | 'es' | 'auto';
   readonly length?: 'short' | 'medium' | 'deep_dive';
-  readonly hostAProfile?: Partial<PodcastVoiceProfile>;
-  readonly hostBProfile?: Partial<PodcastVoiceProfile>;
+  readonly userInstructions?: string;
+  readonly llmRunner?: LlmScriptPromptRunner;
 }
 
 export interface GeneratedPodcastScriptResult {
   readonly title: string;
-  readonly hosts: readonly [PodcastVoiceProfile, PodcastVoiceProfile];
+  readonly cast: readonly PodcastVoiceProfile[];
   readonly segments: readonly PodcastTranscriptSegment[];
   readonly totalEstimatedDurationSeconds: number;
 }
 
 export class PodcastScriptGenerator {
-  public generate(options: GeneratePodcastScriptOptions): GeneratedPodcastScriptResult {
+  public async generate(options: GeneratePodcastScriptOptions): Promise<GeneratedPodcastScriptResult> {
     const lang = options.language || 'auto';
     const isPortuguese = lang === 'pt' || (lang === 'auto' && this.detectPortuguese(options.chunks));
 
-    const hostA: PodcastVoiceProfile = {
-      voiceId: options.hostAProfile?.voiceId || (isPortuguese ? 'pt-BR-FranciscaNeural' : 'en-US-JennyNeural'),
-      name: options.hostAProfile?.name || (isPortuguese ? 'Camila' : 'Alex'),
-      role: 'synthesizer',
-      gender: options.hostAProfile?.gender || 'female',
-      pitchShift: options.hostAProfile?.pitchShift ?? 0,
-    };
+    // Resolve or dynamically synthesize the cast
+    const cast = this.resolveCast(options.castSpec, isPortuguese);
 
-    const hostB: PodcastVoiceProfile = {
-      voiceId: options.hostBProfile?.voiceId || (isPortuguese ? 'pt-BR-AntonioNeural' : 'en-US-GuyNeural'),
-      name: options.hostBProfile?.name || (isPortuguese ? 'Thiago' : 'Jordan'),
-      role: 'challenger',
-      gender: options.hostBProfile?.gender || 'male',
-      pitchShift: options.hostBProfile?.pitchShift ?? -2,
-    };
+    // If an LLM prompt runner is provided, generate an agentic organic script
+    if (options.llmRunner) {
+      try {
+        const agenticResult = await this.generateViaLlm(options, cast, isPortuguese);
+        if (agenticResult && agenticResult.segments.length > 0) {
+          return agenticResult;
+        }
+      } catch {
+        // Fall back gracefully to deterministic turn planner
+      }
+    }
 
+    return this.generateDeterministic(options, cast, isPortuguese);
+  }
+
+  private resolveCast(spec?: AudioCastSpec, isPortuguese: boolean = true): readonly PodcastVoiceProfile[] {
+    if (spec && spec.speakers && spec.speakers.length > 0) {
+      return spec.speakers;
+    }
+
+    // Default dynamic dual-host cast
+    return [
+      {
+        speakerId: 'spk_synthesizer',
+        name: isPortuguese ? 'Camila' : 'Alex',
+        role: 'lead_researcher',
+        personality: 'Data-driven, precise, structures the narrative around verified evidence.',
+        speakingStyle: 'Clear, articulate, welcoming.',
+        gender: 'female',
+        voiceId: isPortuguese ? 'pt-BR-FranciscaNeural' : 'en-US-JennyNeural',
+        pitchShift: 0,
+        speedRate: 1.0,
+      },
+      {
+        speakerId: 'spk_challenger',
+        name: isPortuguese ? 'Thiago' : 'Jordan',
+        role: 'investigative_inquirer',
+        personality: 'Curious, questions assumptions, demands real-world examples and trade-offs.',
+        speakingStyle: 'Dynamic, conversational, spontaneous.',
+        gender: 'male',
+        voiceId: isPortuguese ? 'pt-BR-AntonioNeural' : 'en-US-GuyNeural',
+        pitchShift: -2,
+        speedRate: 1.02,
+      },
+    ];
+  }
+
+  private async generateViaLlm(
+    options: GeneratePodcastScriptOptions,
+    cast: readonly PodcastVoiceProfile[],
+    isPortuguese: boolean
+  ): Promise<GeneratedPodcastScriptResult | null> {
+    const llm = options.llmRunner!;
+    const castDescription = cast
+      .map((s) => `- ${s.name} (Role: ${s.role}, Personality: ${s.personality || 'Neutral'})`)
+      .join('\n');
+
+    const sourceExcerpts = options.chunks
+      .slice(0, 8)
+      .map((c) => `[ID: ${c.id}] (Section: ${c.parentSectionTitle}) ${c.content.slice(0, 300)}`)
+      .join('\n\n');
+
+    const systemPrompt = `You are an elite podcast and audio show dialogue writer for Zavorth.
+Generate an authentic, engaging, highly natural audio discussion based strictly on the provided research sources.
+Output MUST be valid JSON adhering to this schema:
+{
+  "title": "Title of the episode",
+  "segments": [
+    {
+      "speakerId": "speaker ID from cast",
+      "speakerName": "Speaker Name",
+      "speakerRole": "Speaker Role",
+      "text": "Dialogue line spoken naturally",
+      "citationEvidenceIds": ["chunk ID if directly citing a source"]
+    }
+  ]
+}
+No Markdown wrapping or explanations. Return pure JSON only.`;
+
+    const userPrompt = `Target Language: ${isPortuguese ? 'Portuguese' : 'English'}
+Codex Title: "${options.codexTitle}"
+Additional User Guidance: ${options.userInstructions || 'None'}
+
+Cast Members:
+${castDescription}
+
+Source Documents / Chunks:
+${sourceExcerpts}
+
+Write an engaging, deep-dive discussion where the cast members interact naturally according to their distinct personalities.`;
+
+    const rawOutput = await llm(systemPrompt, userPrompt);
+    const sanitized = rawOutput.replace(/```(?:json)?/gi, '').trim();
+
+    try {
+      const parsed = JSON.parse(sanitized);
+      let currentMs = 0;
+      const segments: PodcastTranscriptSegment[] = [];
+
+      for (const seg of parsed.segments) {
+        const wordCount = String(seg.text).trim().split(/\s+/).length;
+        const durationMs = Math.max(1500, Math.round((wordCount / 2.6) * 1000));
+
+        segments.push({
+          speakerId: String(seg.speakerId || cast[0].speakerId),
+          speakerName: String(seg.speakerName || cast[0].name),
+          speakerRole: String(seg.speakerRole || cast[0].role),
+          text: String(seg.text).trim(),
+          startTimestampMs: currentMs,
+          endTimestampMs: currentMs + durationMs,
+          citationEvidenceIds: Array.isArray(seg.citationEvidenceIds) ? seg.citationEvidenceIds : [],
+        });
+        currentMs += durationMs;
+      }
+
+      return {
+        title: parsed.title || `Deep Dive: ${options.codexTitle}`,
+        cast,
+        segments,
+        totalEstimatedDurationSeconds: Math.round(currentMs / 1000),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private generateDeterministic(
+    options: GeneratePodcastScriptOptions,
+    cast: readonly PodcastVoiceProfile[],
+    isPortuguese: boolean
+  ): GeneratedPodcastScriptResult {
     const segments: PodcastTranscriptSegment[] = [];
-    const chunks = [...options.chunks].slice(0, 8); // Top representative chunks
+    const chunks = [...options.chunks].slice(0, 8);
     let currentMs = 0;
 
     const title = isPortuguese
       ? `Resumo em Áudio: ${options.codexTitle}`
-      : `Deep Dive Audio Overview: ${options.codexTitle}`;
+      : `Deep Dive Audio: ${options.codexTitle}`;
 
-    // 1. Hook & Introduction
-    const introA = isPortuguese
-      ? `Olá a todos! Sejam bem-vindos ao Deep Dive. Hoje estamos explorando os documentos de "${options.codexTitle}", analisando evidências e pontos críticos.`
-      : `Hello everyone and welcome to Deep Dive. Today we're breaking down the core research and findings in "${options.codexTitle}".`;
+    // Single Speaker Monologue
+    if (cast.length === 1) {
+      const speaker = cast[0];
+      const intro = isPortuguese
+        ? `Olá. Neste briefing executivo, apresento a análise detalhada sobre "${options.codexTitle}", fundamentada diretamente nos documentos do Codex.`
+        : `Welcome. In this executive briefing, I will present the grounded analysis for "${options.codexTitle}", drawn directly from the verified Codex sources.`;
 
-    segments.push(this.createSegment('synthesizer', hostA.name, introA, currentMs));
-    currentMs += this.estimateDurationMs(introA);
+      segments.push(this.makeSegment(speaker, intro, currentMs));
+      currentMs += this.estimateDurationMs(intro);
 
-    const introB = isPortuguese
-      ? `Com certeza! Eu li esse material e achei fascinante, mas fiquei com várias dúvidas sobre como tudo isso se conecta na prática. Por onde começamos?`
-      : `Absolutely. I've been looking over these sources and there are some fascinating takeaways, along with a few surprising contradictions. Where do we begin?`;
+      for (const chunk of chunks) {
+        const body = isPortuguese
+          ? `Na seção "${chunk.parentSectionTitle}", as evidências demonstram que: ${chunk.content.slice(0, 160)}.`
+          : `In the section "${chunk.parentSectionTitle}", the records establish that: ${chunk.content.slice(0, 160)}.`;
 
-    segments.push(this.createSegment('challenger', hostB.name, introB, currentMs));
-    currentMs += this.estimateDurationMs(introB);
+        segments.push(this.makeSegment(speaker, body, currentMs, [chunk.id]));
+        currentMs += this.estimateDurationMs(body);
+      }
 
-    // 2. Chunks exploration with dialogue turns
+      const outro = isPortuguese
+        ? `Concluímos assim o briefing de "${options.codexTitle}". Todas as evidências permanecem preservadas no cofre.`
+        : `This concludes our overview of "${options.codexTitle}". All source evidence remains preserved in the vault.`;
+
+      segments.push(this.makeSegment(speaker, outro, currentMs));
+      currentMs += this.estimateDurationMs(outro);
+
+      return {
+        title,
+        cast,
+        segments,
+        totalEstimatedDurationSeconds: Math.round(currentMs / 1000),
+      };
+    }
+
+    // Multi-Speaker Roundtable / Dialogue (2 or more speakers)
+    const speaker1 = cast[0];
+    const speaker2 = cast[1];
+    const speaker3 = cast.length > 2 ? cast[2] : null;
+
+    const intro1 = isPortuguese
+      ? `Olá a todos! Sejam bem-vindos. Hoje estamos explorando os documentos de "${options.codexTitle}".`
+      : `Welcome everyone to this session. Today we are examining the core findings of "${options.codexTitle}".`;
+    segments.push(this.makeSegment(speaker1, intro1, currentMs));
+    currentMs += this.estimateDurationMs(intro1);
+
+    const intro2 = isPortuguese
+      ? `Muito bom estar aqui! Analisei essas fontes e temos tópicos essenciais para discutir.`
+      : `Great to be here! Looking through these sources, there are several foundational points we need to dig into.`;
+    segments.push(this.makeSegment(speaker2, intro2, currentMs));
+    currentMs += this.estimateDurationMs(intro2);
+
+    if (speaker3) {
+      const intro3 = isPortuguese
+        ? `Também estou pronto para analisar os pontos de atenção e as limitações práticas.`
+        : `I will be tracking the edge cases and practical operational constraints as we go.`;
+      segments.push(this.makeSegment(speaker3, intro3, currentMs));
+      currentMs += this.estimateDurationMs(intro3);
+    }
+
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
-      const summaryText = this.cleanChunkSummary(chunk.content);
+      const speaker = cast[i % cast.length];
+      const nextSpeaker = cast[(i + 1) % cast.length];
 
-      // Synthesizer explains
       const lineA = isPortuguese
-        ? `Olhando para a seção "${chunk.parentSectionTitle}", os dados mostram que: ${summaryText}.`
-        : `Looking at the section "${chunk.parentSectionTitle}", the documentation highlights that: ${summaryText}.`;
+        ? `Em "${chunk.parentSectionTitle}", os dados apontam: ${chunk.content.slice(0, 150)}.`
+        : `Regarding "${chunk.parentSectionTitle}", the documentation specifies: ${chunk.content.slice(0, 150)}.`;
 
-      segments.push(this.createSegment('synthesizer', hostA.name, lineA, currentMs, [chunk.id]));
+      segments.push(this.makeSegment(speaker, lineA, currentMs, [chunk.id]));
       currentMs += this.estimateDurationMs(lineA);
 
-      // Challenger inquires or reacts
       const lineB = isPortuguese
-        ? `Interessante. Mas pensando no impacto real disso, qual é o maior desafio ou limitação que precisamos prestar atenção aqui?`
-        : `That is striking. But thinking about practical implications, what is the trade-off or boundary condition we need to watch out for?`;
+        ? `Qual é o impacto direto dessa evidência na arquitetura do sistema?`
+        : `What are the practical implications and trade-offs of this specific evidence?`;
 
-      segments.push(this.createSegment('challenger', hostB.name, lineB, currentMs, [chunk.id]));
+      segments.push(this.makeSegment(nextSpeaker, lineB, currentMs, [chunk.id]));
       currentMs += this.estimateDurationMs(lineB);
     }
 
-    // 3. Conclusion & Wrap-up
-    const outroA = isPortuguese
-      ? `Em resumo, as fontes comprovam uma arquitetura sólida, desde que mantida a rastreabilidade e integridade que discutimos hoje.`
-      : `In summary, the sources point to a robust and grounded architecture, provided the rigorous traceability standards we examined are preserved.`;
-
-    segments.push(this.createSegment('synthesizer', hostA.name, outroA, currentMs));
-    currentMs += this.estimateDurationMs(outroA);
-
-    const outroB = isPortuguese
-      ? `Sensacional. Essa foi uma análise cirúrgica. Muito obrigado a você que nos acompanhou e até o próximo episódio!`
-      : `Fascinating discussion. Thanks for diving in with us today, and we'll catch you on the next deep dive!`;
-
-    segments.push(this.createSegment('challenger', hostB.name, outroB, currentMs));
-    currentMs += this.estimateDurationMs(outroB);
-
-    const totalEstimatedDurationSeconds = Math.round(currentMs / 1000);
+    const outro1 = isPortuguese
+      ? `Uma análise completa e fundamentada. Obrigado a todos pela discussão!`
+      : `A rigorous and evidence-grounded review. Thank you all for joining the discussion!`;
+    segments.push(this.makeSegment(speaker1, outro1, currentMs));
+    currentMs += this.estimateDurationMs(outro1);
 
     return {
       title,
-      hosts: [hostA, hostB],
+      cast,
       segments,
-      totalEstimatedDurationSeconds,
+      totalEstimatedDurationSeconds: Math.round(currentMs / 1000),
     };
   }
 
-  private createSegment(
-    speakerRole: 'synthesizer' | 'challenger',
-    speakerName: string,
+  private makeSegment(
+    speaker: PodcastVoiceProfile,
     text: string,
     startMs: number,
     citationEvidenceIds: readonly string[] = []
   ): PodcastTranscriptSegment {
     const duration = this.estimateDurationMs(text);
     return {
-      speakerRole,
-      speakerName,
+      speakerId: speaker.speakerId,
+      speakerName: speaker.name,
+      speakerRole: speaker.role,
       text,
       startTimestampMs: startMs,
       endTimestampMs: startMs + duration,
@@ -142,19 +293,8 @@ export class PodcastScriptGenerator {
 
   private estimateDurationMs(text: string): number {
     const wordCount = text.trim().split(/\s+/).length;
-    // Standard talking speed: ~150 words per minute -> 2.5 words per second
     const seconds = Math.max(2, wordCount / 2.5);
     return Math.round(seconds * 1000);
-  }
-
-  private cleanChunkSummary(content: string): string {
-    return content
-      .replace(/```[\s\S]*?```/g, 'código estruturado')
-      .replace(/\|[\s\S]*?\|/g, 'dados tabulares')
-      .replace(/\$\$[\s\S]*?\$\$/g, 'fórmula matemática')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 180);
   }
 
   private detectPortuguese(chunks: readonly DocumentChunk[]): boolean {

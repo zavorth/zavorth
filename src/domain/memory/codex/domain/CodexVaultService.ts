@@ -3,7 +3,7 @@
  *
  * Coordinates CAS payload storage, relational metadata persistence,
  * AST chunking, multimodal ingestion, NLI citation verification,
- * dual-voice podcast rendering, and multi-format studio artifact synthesis.
+ * dynamic multi-speaker audio rendering, and LLM-centered studio artifact synthesis.
  */
 
 import crypto from 'node:crypto';
@@ -15,6 +15,7 @@ import type {
   SourceDocument,
 } from '../../../../contracts/codex/CodexDomainContracts.js';
 import type {
+  AudioCastSpec,
   AudioOverviewSpec,
   StudioArtifact,
   StudioArtifactType,
@@ -23,8 +24,12 @@ import type { ICasFileStore } from '../infrastructure/CasFileStore.js';
 import type { ISqliteCodexDb } from '../infrastructure/SqliteCodexDb.js';
 import { MultimodalIngestionService } from './MultimodalIngestionService.js';
 import { CitationAttributionGate, type CitationGateAuditResult } from './CitationAttributionGate.js';
-import { CodexStudioSynthesizer } from './CodexStudioSynthesizer.js';
-import { PodcastScriptGenerator, type GeneratePodcastScriptOptions } from './PodcastScriptGenerator.js';
+import { CodexStudioSynthesizer, type LlmStudioPromptRunner } from './CodexStudioSynthesizer.js';
+import {
+  PodcastScriptGenerator,
+  type GeneratePodcastScriptOptions,
+  type LlmScriptPromptRunner,
+} from './PodcastScriptGenerator.js';
 import {
   PodcastAudioSynthesizer,
   type IPodcastAudioEngine,
@@ -285,12 +290,13 @@ export class CodexVaultService {
     return artifact;
   }
 
-  public synthesizeArtifact(params: {
+  public async synthesizeArtifact(params: {
     readonly codexId: string;
     readonly artifactType: StudioArtifactType;
     readonly title: string;
     readonly instructions?: string;
-  }): StudioArtifact {
+    readonly llmRunner?: LlmStudioPromptRunner;
+  }): Promise<StudioArtifact> {
     const codex = this.db.getWorkspace(params.codexId);
     if (!codex) {
       throw new Error(`Codex not found: ${params.codexId}`);
@@ -302,7 +308,7 @@ export class CodexVaultService {
       chunks.push(...this.db.getChunksForSource(src.id));
     }
 
-    const draft = this.studioSynthesizer.synthesize({
+    const draft = await this.studioSynthesizer.synthesize({
       codexId: params.codexId,
       codexTitle: codex.title,
       artifactType: params.artifactType,
@@ -310,6 +316,7 @@ export class CodexVaultService {
       sources,
       chunks,
       instructions: params.instructions,
+      llmRunner: params.llmRunner,
     });
 
     const savedArtifact = this.db.createArtifact(draft);
@@ -331,6 +338,9 @@ export class CodexVaultService {
   public async synthesizePodcast(params: {
     readonly codexId: string;
     readonly title?: string;
+    readonly castSpec?: AudioCastSpec;
+    readonly userInstructions?: string;
+    readonly llmRunner?: LlmScriptPromptRunner;
     readonly options?: Partial<GeneratePodcastScriptOptions>;
   }): Promise<{ artifact: StudioArtifact; overviewSpec: AudioOverviewSpec }> {
     const codex = this.db.getWorkspace(params.codexId);
@@ -344,13 +354,14 @@ export class CodexVaultService {
       chunks.push(...this.db.getChunksForSource(src.id));
     }
 
-    const script = this.scriptGenerator.generate({
+    const script = await this.scriptGenerator.generate({
       codexTitle: codex.title,
       chunks,
+      castSpec: params.castSpec,
       language: params.options?.language || 'auto',
       length: params.options?.length || 'medium',
-      hostAProfile: params.options?.hostAProfile,
-      hostBProfile: params.options?.hostBProfile,
+      userInstructions: params.userInstructions,
+      llmRunner: params.llmRunner,
     });
 
     const overviewSpec = await this.audioSynthesizer.renderPodcast(params.codexId, script);
@@ -367,6 +378,7 @@ export class CodexVaultService {
         totalDurationSeconds: overviewSpec.totalDurationSeconds,
         audioPath: overviewSpec.audioStoragePath,
         segmentCount: overviewSpec.segments.length,
+        speakerCount: overviewSpec.cast.length,
       },
     });
 
@@ -378,6 +390,7 @@ export class CodexVaultService {
         artifactId: artifact.id,
         artifactType: 'audio_overview',
         durationSec: overviewSpec.totalDurationSeconds,
+        speakers: overviewSpec.cast.length,
       },
     });
 

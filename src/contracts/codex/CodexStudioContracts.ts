@@ -1,8 +1,9 @@
 /**
  * MNEMOS Codex Studio & Synthesis Contracts
  *
- * Defines contracts for multi-format artifact generation, audio podcast synthesis,
+ * Defines contracts for multi-format artifact generation, dynamic multi-speaker audio podcast synthesis,
  * and studio media viewer integrations.
+ * Supports 1 to N dynamic speakers, customizable personalities, and agnostic TTS rendering.
  */
 
 export type StudioArtifactType =
@@ -27,16 +28,28 @@ export interface StudioArtifact {
 }
 
 export interface PodcastVoiceProfile {
-  readonly voiceId: string;
+  readonly speakerId: string;
   readonly name: string;
-  readonly role: 'synthesizer' | 'challenger';
-  readonly gender: 'neutral' | 'female' | 'male';
-  readonly localModelId?: string;
+  readonly role: 'synthesizer' | 'challenger' | 'moderator' | 'expert' | 'inquisitor' | string;
+  readonly personality?: string;
+  readonly speakingStyle?: string;
+  readonly gender?: 'neutral' | 'female' | 'male';
+  readonly voiceId: string;
   readonly pitchShift?: number;
+  readonly speedRate?: number;
+  readonly localModelId?: string;
+}
+
+export interface AudioCastSpec {
+  readonly format: 'monologue' | 'dialogue' | 'roundtable' | 'interview' | 'custom';
+  readonly speakers: readonly PodcastVoiceProfile[];
+  readonly topicFocus?: string;
+  readonly tone?: 'casual' | 'academic' | 'provocative' | 'executive' | 'tutorial';
 }
 
 export interface PodcastTranscriptSegment {
-  readonly speakerRole: 'synthesizer' | 'challenger';
+  readonly speakerId: string;
+  readonly speakerRole: string;
   readonly speakerName: string;
   readonly text: string;
   readonly startTimestampMs: number;
@@ -48,7 +61,7 @@ export interface AudioOverviewSpec {
   readonly artifactId: string;
   readonly codexId: string;
   readonly title: string;
-  readonly hosts: readonly [PodcastVoiceProfile, PodcastVoiceProfile];
+  readonly cast: readonly PodcastVoiceProfile[];
   readonly totalDurationSeconds: number;
   readonly segments: readonly PodcastTranscriptSegment[];
   readonly audioStoragePath: string;

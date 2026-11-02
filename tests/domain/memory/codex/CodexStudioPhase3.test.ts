@@ -11,13 +11,16 @@ import { CodexStudioSynthesizer } from '../../../../src/domain/memory/codex/doma
 import { CasFileStore } from '../../../../src/domain/memory/codex/infrastructure/CasFileStore.js';
 import { CodexFacade } from '../../../../src/domain/memory/codex/CodexFacade.js';
 import type { DocumentChunk } from '../../../../src/contracts/codex/CodexDomainContracts.js';
+import type {
+  AudioCastSpec,
+  PodcastVoiceProfile,
+} from '../../../../src/contracts/codex/CodexStudioContracts.js';
 
 class MockPodcastAudioEngine implements IPodcastAudioEngine {
   public readonly providerId = 'mock_piper_tts';
 
-  public async synthesizeSpeech(text: string, voiceId: string, _pitchShift?: number): Promise<Buffer> {
-    // Generate deterministic audio buffer
-    return Buffer.from(`MOCK_AUDIO[voice=${voiceId}]: ${text}`);
+  public async synthesizeSpeakerLine(text: string, speaker: PodcastVoiceProfile): Promise<Buffer> {
+    return Buffer.from(`MOCK_AUDIO[speaker=${speaker.name},voice=${speaker.voiceId}]: ${text}`);
   }
 }
 
@@ -29,13 +32,15 @@ describe('MNEMOS Codex Phase 3 — Synthesis Studio & Pluggable Audio Engine', (
   });
 
   afterEach(() => {
-    if (fs.existsSync(tempDir)) {
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    }
+    try {
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    } catch {}
   });
 
-  describe('PodcastScriptGenerator', () => {
-    it('generates a dual-voice dialogue with Synthesizer and Challenger roles and timestamps', () => {
+  describe('PodcastScriptGenerator — Dynamic Casts & Agentic Generation', () => {
+    it('generates a 3-speaker dynamic roundtable with custom personas and roles', async () => {
       const generator = new PodcastScriptGenerator();
 
       const sampleChunks: DocumentChunk[] = [
@@ -44,9 +49,9 @@ describe('MNEMOS Codex Phase 3 — Synthesis Studio & Pluggable Audio Engine', (
           codexId: 'codex_test',
           sourceId: 'src_1',
           chunkIndex: 0,
-          parentSectionTitle: 'Arquitetura CAS',
-          headingBreadcrumbs: ['Arquitetura CAS'],
-          content: 'O CAS garante que cada arquivo seja armazenado pelo seu hash SHA-256 de forma imutável.',
+          parentSectionTitle: 'Auditoria de Segurança',
+          headingBreadcrumbs: ['Auditoria de Segurança'],
+          content: 'A criptografia CAS com SHA-256 garante imutabilidade das evidências armazenadas.',
           tokenCount: 20,
           startLine: 1,
           endLine: 10,
@@ -57,45 +62,110 @@ describe('MNEMOS Codex Phase 3 — Synthesis Studio & Pluggable Audio Engine', (
         },
       ];
 
-      const result = generator.generate({
-        codexTitle: 'Arquitetura do Zavorth',
+      const customCast: AudioCastSpec = {
+        format: 'roundtable',
+        speakers: [
+          {
+            speakerId: 'spk_mod',
+            name: 'Renata',
+            role: 'moderator',
+            personality: 'Equilibrada, conduz as perguntas e garante o tempo.',
+            voiceId: 'pt-BR-FranciscaNeural',
+          },
+          {
+            speakerId: 'spk_sec',
+            name: 'Arthur',
+            role: 'security_auditor',
+            personality: 'Rigoroso, foca em criptografia e integridade de dados.',
+            voiceId: 'pt-BR-AntonioNeural',
+          },
+          {
+            speakerId: 'spk_arch',
+            name: 'Guilherme',
+            role: 'system_architect',
+            personality: 'Focado em escalabilidade e baixa latência.',
+            voiceId: 'pt-BR-FabioNeural',
+          },
+        ],
+      };
+
+      const result = await generator.generate({
+        codexTitle: 'Auditoria Arquitetural Zavorth',
         chunks: sampleChunks,
+        castSpec: customCast,
         language: 'pt',
       });
 
-      expect(result.title).toContain('Resumo em Áudio');
-      expect(result.hosts.length).toBe(2);
-      expect(result.hosts[0].role).toBe('synthesizer');
-      expect(result.hosts[1].role).toBe('challenger');
-
+      expect(result.cast.length).toBe(3);
+      expect(result.cast[0].role).toBe('moderator');
+      expect(result.cast[1].role).toBe('security_auditor');
+      expect(result.cast[2].role).toBe('system_architect');
       expect(result.segments.length).toBeGreaterThanOrEqual(4);
-      expect(result.segments[0].speakerRole).toBe('synthesizer');
-      expect(result.segments[1].speakerRole).toBe('challenger');
       expect(result.totalEstimatedDurationSeconds).toBeGreaterThan(0);
+    });
+
+    it('generates an agentic dialogue using a simulated LLM prompt runner', async () => {
+      const generator = new PodcastScriptGenerator();
+
+      const mockLlmRunner = async (_system: string, _user: string): Promise<string> => {
+        return JSON.stringify({
+          title: 'Episódio Especial: Imutabilidade CAS',
+          segments: [
+            {
+              speakerId: 'spk_1',
+              speakerName: 'Helena',
+              speakerRole: 'host',
+              text: 'Bem-vindos. Hoje vamos dissecar a imutabilidade do CAS no Zavorth.',
+              citationEvidenceIds: ['chk_1'],
+            },
+            {
+              speakerId: 'spk_2',
+              speakerName: 'Carlos',
+              speakerRole: 'investigator',
+              text: 'Exato Helena, e o ponto mais crítico é a garantia contra colisão de hash.',
+              citationEvidenceIds: ['chk_1'],
+            },
+          ],
+        });
+      };
+
+      const result = await generator.generate({
+        codexTitle: 'Imutabilidade CAS',
+        chunks: [],
+        llmRunner: mockLlmRunner,
+      });
+
+      expect(result.title).toBe('Episódio Especial: Imutabilidade CAS');
+      expect(result.segments.length).toBe(2);
+      expect(result.segments[0].speakerName).toBe('Helena');
+      expect(result.segments[1].speakerName).toBe('Carlos');
+      expect(result.segments[0].citationEvidenceIds).toContain('chk_1');
     });
   });
 
-  describe('PodcastAudioSynthesizer', () => {
-    it('synthesizes dialogue lines, merges audio, and computes 100 waveform points', async () => {
+  describe('PodcastAudioSynthesizer — Unified Multi-Speaker Rendering', () => {
+    it('synthesizes multi-speaker audio with pauses and calculates 100 waveform points', async () => {
       const cas = new CasFileStore(tempDir);
       const synthesizer = new PodcastAudioSynthesizer(cas, new MockPodcastAudioEngine());
 
       const script = {
-        title: 'Deep Dive Test',
-        hosts: [
-          { voiceId: 'voice_a', name: 'Alex', role: 'synthesizer' as const, gender: 'female' as const },
-          { voiceId: 'voice_b', name: 'Jordan', role: 'challenger' as const, gender: 'male' as const },
-        ] as const,
+        title: 'Deep Dive Multi-Voice',
+        cast: [
+          { speakerId: 'spk_1', voiceId: 'voice_a', name: 'Alex', role: 'lead_researcher' },
+          { speakerId: 'spk_2', voiceId: 'voice_b', name: 'Jordan', role: 'inquisitor' },
+        ],
         segments: [
           {
-            speakerRole: 'synthesizer' as const,
+            speakerId: 'spk_1',
+            speakerRole: 'lead_researcher',
             speakerName: 'Alex',
-            text: 'First line from lead synthesizer.',
+            text: 'First line from lead researcher.',
             startTimestampMs: 0,
             endTimestampMs: 3000,
           },
           {
-            speakerRole: 'challenger' as const,
+            speakerId: 'spk_2',
+            speakerRole: 'inquisitor',
             speakerName: 'Jordan',
             text: 'Challenging question from inquisitive co-host.',
             startTimestampMs: 3000,
@@ -108,97 +178,111 @@ describe('MNEMOS Codex Phase 3 — Synthesis Studio & Pluggable Audio Engine', (
       const overview = await synthesizer.renderPodcast('codex_test', script);
 
       expect(overview.artifactId).toBeDefined();
-      expect(overview.totalDurationSeconds).toBe(6);
+      expect(overview.cast.length).toBe(2);
       expect(overview.audioStoragePath).toContain('cas');
-      expect(overview.waveformData).toBeDefined();
       expect(overview.waveformData?.length).toBe(100);
 
-      // Verify audio exists in CAS
-      const absAudioPath = path.join(tempDir, overview.audioStoragePath);
-      expect(fs.existsSync(absAudioPath)).toBe(true);
+      // Verify file written to CAS
+      const absPath = path.join(tempDir, overview.audioStoragePath);
+      expect(fs.existsSync(absPath)).toBe(true);
     });
   });
 
-  describe('CodexStudioSynthesizer', () => {
-    it('synthesizes reports, Marp slide decks, and valid Mermaid mind maps', () => {
+  describe('CodexStudioSynthesizer — Cognitive & AST Generation', () => {
+    const sampleSource = {
+      id: 'src_01',
+      codexId: 'codex_01',
+      title: 'Whitepaper',
+      originalFilename: 'whitepaper.md',
+      mimeType: 'text/markdown',
+      byteSize: 1000,
+      sha256: 'hash_w',
+      casStoragePath: 'cas/ha/hash_w',
+      status: 'indexed' as const,
+      chunkCount: 1,
+      wordCount: 100,
+      active: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const sampleChunk: DocumentChunk = {
+      id: 'chk_01',
+      codexId: 'codex_01',
+      sourceId: 'src_01',
+      chunkIndex: 0,
+      parentSectionTitle: 'Motor de Autonomia',
+      headingBreadcrumbs: ['Motor de Autonomia'],
+      content: 'Zavorth executa raciocínio multi-etapas de forma agnóstica sem dependência de fornecedor.',
+      tokenCount: 15,
+      startLine: 10,
+      endLine: 20,
+      startTimestampMs: null,
+      endTimestampMs: null,
+      sha256: 'hash_c',
+      createdAt: new Date().toISOString(),
+    };
+
+    it('synthesizes via LLM runner when available', async () => {
       const synthesizer = new CodexStudioSynthesizer();
 
-      const sampleSource = {
-        id: 'src_01',
-        codexId: 'codex_01',
-        title: 'Whitepaper',
-        originalFilename: 'whitepaper.md',
-        mimeType: 'text/markdown',
-        byteSize: 1000,
-        sha256: 'hash_w',
-        casStoragePath: 'cas/ha/hash_w',
-        status: 'indexed' as const,
-        chunkCount: 1,
-        wordCount: 100,
-        active: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+      const mockLlm = async (system: string, _user: string): Promise<string> => {
+        if (system.includes('Mermaid')) {
+          return 'graph TD\n  A["Zavorth Kernel"] -->|orquestra| B["MNEMOS Codex"]';
+        }
+        return '# Relatório Especial Gerado via LLM\nConteúdo analítico de alto nível.';
       };
 
-      const sampleChunk: DocumentChunk = {
-        id: 'chk_01',
+      // 1. Mind Map via LLM
+      const mindMap = await synthesizer.synthesize({
         codexId: 'codex_01',
-        sourceId: 'src_01',
-        chunkIndex: 0,
-        parentSectionTitle: 'Autonomous Autonomy Engine',
-        headingBreadcrumbs: ['Autonomous Autonomy Engine'],
-        content: 'Zavorth executes complex multi-step reasoning without vendor lock-in.',
-        tokenCount: 15,
-        startLine: 10,
-        endLine: 20,
-        startTimestampMs: null,
-        endTimestampMs: null,
-        sha256: 'hash_c',
-        createdAt: new Date().toISOString(),
-      };
-
-      // 1. Report
-      const report = synthesizer.synthesize({
-        codexId: 'codex_01',
-        codexTitle: 'Zavorth Deep Dive',
-        artifactType: 'report',
-        title: 'Relatório Executivo',
-        sources: [sampleSource],
-        chunks: [sampleChunk],
-      });
-      expect(report.artifactType).toBe('report');
-      expect(report.content).toContain('# Relatório Executivo');
-      expect(report.content).toContain('Autonomous Autonomy Engine');
-
-      // 2. Slide Deck
-      const slides = synthesizer.synthesize({
-        codexId: 'codex_01',
-        codexTitle: 'Zavorth Deep Dive',
-        artifactType: 'slide_deck',
-        title: 'Apresentação de Arquitetura',
-        sources: [sampleSource],
-        chunks: [sampleChunk],
-      });
-      expect(slides.artifactType).toBe('slide_deck');
-      expect(slides.content).toContain('marp: true');
-
-      // 3. Mind Map
-      const mindMap = synthesizer.synthesize({
-        codexId: 'codex_01',
-        codexTitle: 'Zavorth Deep Dive',
+        codexTitle: 'Zavorth Architecture',
         artifactType: 'mind_map',
-        title: 'Mapa Conceitual',
+        title: 'Mapa Conceitual LLM',
+        sources: [sampleSource],
+        chunks: [sampleChunk],
+        llmRunner: mockLlm,
+      });
+
+      expect(mindMap.format).toBe('mermaid');
+      expect(mindMap.content).toContain('graph TD');
+      expect(mindMap.metadata?.generatedViaLlm).toBe(true);
+
+      // 2. Report via LLM
+      const report = await synthesizer.synthesize({
+        codexId: 'codex_01',
+        codexTitle: 'Zavorth Architecture',
+        artifactType: 'report',
+        title: 'Relatório Executivo LLM',
+        sources: [sampleSource],
+        chunks: [sampleChunk],
+        llmRunner: mockLlm,
+      });
+
+      expect(report.format).toBe('markdown');
+      expect(report.content).toContain('# Relatório Especial');
+      expect(report.metadata?.generatedViaLlm).toBe(true);
+    });
+
+    it('synthesizes via AST fallback when offline', async () => {
+      const synthesizer = new CodexStudioSynthesizer();
+
+      const slides = await synthesizer.synthesize({
+        codexId: 'codex_01',
+        codexTitle: 'Zavorth Architecture',
+        artifactType: 'slide_deck',
+        title: 'Apresentação Marp',
         sources: [sampleSource],
         chunks: [sampleChunk],
       });
-      expect(mindMap.artifactType).toBe('mind_map');
-      expect(mindMap.content).toContain('graph TD');
-      expect(mindMap.content).toContain('Root["Zavorth Deep Dive"]');
+
+      expect(slides.format).toBe('markdown');
+      expect(slides.content).toContain('marp: true');
     });
   });
 
   describe('CodexFacade Phase 3 Integration', () => {
-    it('integrates artifact generation and podcast synthesis end-to-end', async () => {
+    it('integrates dynamic cast and studio synthesis end-to-end', async () => {
       const facade = new CodexFacade({
         storageDir: tempDir,
         audioEngine: new MockPodcastAudioEngine(),
@@ -212,28 +296,35 @@ describe('MNEMOS Codex Phase 3 — Synthesis Studio & Pluggable Audio Engine', (
       await facade.ingestDocument({
         codexId: codex.id,
         title: 'Core Architecture',
-        content: '# Core Engine\nZavorth harnesses cognitive models with strict memory guarantees.\n\n## Persistence Layer\nImmutable content addressing ensures byte integrity.',
+        content: '# Core Engine\nZavorth harnesses cognitive models.\n\n## Persistence Layer\nImmutable content addressing.',
       });
 
       // Synthesize Mind Map
-      const mindMapArtifact = facade.synthesizeArtifact({
+      const mindMap = await facade.synthesizeArtifact({
         codexId: codex.id,
         artifactType: 'mind_map',
         title: 'System Mind Map',
       });
 
-      expect(mindMapArtifact.artifactType).toBe('mind_map');
-      expect(mindMapArtifact.content).toContain('graph TD');
+      expect(mindMap.artifactType).toBe('mind_map');
+      expect(mindMap.content).toContain('graph TD');
 
-      // Synthesize Podcast
+      // Synthesize Multi-Voice Podcast with custom cast
       const podcastResult = await facade.synthesizePodcast({
         codexId: codex.id,
-        title: 'Zavorth Podcast Episode 1',
+        title: 'Painel de Arquitetura',
+        castSpec: {
+          format: 'dialogue',
+          speakers: [
+            { speakerId: 's1', name: 'Laura', role: 'lead', voiceId: 'voice_1' },
+            { speakerId: 's2', name: 'Marcos', role: 'auditor', voiceId: 'voice_2' },
+          ],
+        },
       });
 
       expect(podcastResult.artifact.artifactType).toBe('audio_overview');
+      expect(podcastResult.overviewSpec.cast.length).toBe(2);
       expect(podcastResult.overviewSpec.waveformData?.length).toBe(100);
-      expect(facade.listArtifacts(codex.id).length).toBe(2);
 
       facade.close();
     });

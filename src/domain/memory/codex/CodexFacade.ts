@@ -16,6 +16,7 @@ import type {
   SourceDocument,
 } from '../../../contracts/codex/CodexDomainContracts.js';
 import type {
+  AudioCastSpec,
   AudioOverviewSpec,
   StudioArtifact,
   StudioArtifactType,
@@ -27,7 +28,11 @@ import { MultimodalIngestionService } from './domain/MultimodalIngestionService.
 import { CitationAttributionGate, type CitationGateAuditResult } from './domain/CitationAttributionGate.js';
 import type { IMultimodalTranscriptionAdapter } from './domain/MultimodalTranscriptionAdapter.js';
 import type { IPodcastAudioEngine } from './domain/PodcastAudioSynthesizer.js';
-import type { GeneratePodcastScriptOptions } from './domain/PodcastScriptGenerator.js';
+import type {
+  GeneratePodcastScriptOptions,
+  LlmScriptPromptRunner,
+} from './domain/PodcastScriptGenerator.js';
+import type { LlmStudioPromptRunner } from './domain/CodexStudioSynthesizer.js';
 
 export interface CodexFacadeOptions {
   readonly storageDir?: string;
@@ -215,18 +220,22 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
     return this.vaultService.createArtifact(params);
   }
 
-  public synthesizeArtifact(params: {
+  public async synthesizeArtifact(params: {
     readonly codexId: string;
     readonly artifactType: StudioArtifactType;
     readonly title: string;
     readonly instructions?: string;
-  }): StudioArtifact {
+    readonly llmRunner?: LlmStudioPromptRunner;
+  }): Promise<StudioArtifact> {
     return this.vaultService.synthesizeArtifact(params);
   }
 
   public async synthesizePodcast(params: {
     readonly codexId: string;
     readonly title?: string;
+    readonly castSpec?: AudioCastSpec;
+    readonly userInstructions?: string;
+    readonly llmRunner?: LlmScriptPromptRunner;
     readonly options?: Partial<GeneratePodcastScriptOptions>;
   }): Promise<{ artifact: StudioArtifact; overviewSpec: AudioOverviewSpec }> {
     return this.vaultService.synthesizePodcast(params);
