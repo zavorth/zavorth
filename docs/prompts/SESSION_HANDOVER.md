@@ -182,11 +182,19 @@ Correção: `reasoningEffort:'none'` + orçamento de 2048 no delegate; `GeminiAd
 
 **Vermelho real (ainda aberto):**
 - **Fase A, string 1 — capturada no agente real.** Prompt `antes de commitar, revisa isso com o conselho` por `POST /api/experience/ask` retornou 200 com `Council control snapshot for zavorth_show_widget:` no reply.
-- **Fase A, string 2 — bloqueada por quota do provider, não por código.** O loop vivo está conectado e medido no motor real (ADR-016, commit `e62eb0dcb`): o conselho coleta o diff do workspace por git (`Context: 7 context file(s) from git`), lança o roster pelo swarm scale plane (`Swarm run: swarm-scale:...`), resolve os revisores no **modelo configurado do operador** (`gemini/gemini-2.5-flash [default]`) e reporta cada revisor que não rodou com o motivo. O que falta é só o modelo responder: o Gemini free retornou **429 quota exceeded** em todas as chamadas de revisor. Com quota (ou outro provider), os findings nascem, o verificador descarta e `Dismissals (with reasons):` renderiza — esse caminho está coberto por teste (12/12 no suite do runner vivo, com descarte por reason code).
-- **Aprovação do conselho:** o launch de revisores é governado. Sem mandate ativa o relatório diz `approval is required` e aprovação pendente; com mandate (concedida pelo operador via harness) o launch segue. Testado os dois caminhos.
+- **Proved with NVIDIA (commit `6a21e96b8`) — measured end to end, in process, provider `nvidia`, model `openai/gpt-oss-20b`:**
+  - modelo testado ANTES de usar (pedido do operador): `z-ai/glm-5.3` morto (410 EOL), `nemotron-3-super-120b` indisponível (404), `glm-5.3-flash` e `nemotron-lightning` respondem mas **não** devolvem o JSON estrito do extrator; `gpt-oss-20b` e `step-5-preview` passam;
+  - 5 revisores executados no modelo configurado, contexto coletado do git, swarm run real;
+  - contra um diff com defeitos plantados: 10 findings, 4 grupos, 4 desafios de refutação, veredicto `revise` com 4 blockers, fix travado por falta de aprovação (governado);
+  - contra um diff de estilo puro: 1 achado real do revisor cego, aceito, veredicto `approved` honesto.
+- **Fase A, string 2 (`Dismissals (with reasons):`) — provada em teste determinístico, não no E2E real.** O verificador descarta abaixo de 60 de confiança; os modelos NVIDIA são cuidadosos e, quando reportam, trazem evidência e confiança alta, então nada é descartável. O caminho está coberto por teste controlado (finding especulativo → `below-human-review-threshold`). Forçar um descarte real exigiria um modelo que alucine Achado fraco — não é algo que se deva construir.
+- **Aprovação do conselho:** o launch de revisores é governado. Sem mandate ativa o relatório diz `approval is required` e registra uma permission request que o operador aprova na superficie de permissões; com mandate o launch segue. Testado os dois caminhos.
 - O juiz cru do LLM, medido fora do gate de escopo, respondeu `ask` (“unspecified-target”) para o envelope do conselho — é exatamente o que o gate de escopo agora impede.
-- **Cross-lane, quebrou o workspace (não é desta fase):** `package.json` chega ao working tree sem a chave `{` de abertura e com BOM (committed em `0bd219a47`), o que derruba qualquer `node`/`tsx`/`jest` no repo principal; a reparação mecânica foi aplicada no working tree e num worktree para verificação. `src/core/` (lane nova) teve 17 erros de sintaxe (corrigidos pela lane) e um import com path um nível acima da raiz (corrigido em `d06a3abb6`).
-- **Gate determinístico de design:** `ddd-boundary` ✓, `cli-commands:check` ✓, `i18n:ratchet` ✗ — `hardcodedLocaleTags` 97/ceiling 96, todos em arquivos de outras lanes (apps/zavorth-desktop, ai-gateway, tts); os arquivos desta fase contribuem 0 tags.
+- **Cross-lane, quebrou o workspace (não é desta fase):**
+  - `node_modules` foi alterado por outra lane em 01/11 22:40 (após boots bem-sucedidos às ~19-21h) e quebrou a interop ESM de `@zavorth/plugin-sdk`: `definePlugin` vem `undefined` via `import()`, o que derruba o boot do motor. Não foi tocado.
+  - `package.json` chega ao working tree sem a chave `{` e com BOM; reparação mecânica aplicada no working tree.
+  - `src/core/` (lane nova) teve 17 erros de sintaxe (corrigidos pela lane) e um import com path um nível acima da raiz (corrigido em `d06a3abb6`).
+- **Gate determinístico de design:** `ddd-boundary` ✓, `cli-commands:check` ✓, `i18n:ratchet` ✗ — `hardcodedLocaleTags` 97/ceiling 96, todos em arquivos de outras lanes; os arquivos desta fase contribuem 0 tags.
 
 **Ambiente:**
 - O host reiniciou/apagou `scratch/` várias vezes; evidência de E2E precisa ser repetida em terminal estável.
