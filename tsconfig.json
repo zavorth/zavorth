@@ -47,7 +47,7 @@
       "@zavorth/mesh/*": ["./src/mesh/*"],
       "@zavorth/hardware/*": ["./src/hardware/*"],
       "@zavorth/agents/*": ["./src/agents/*"],
-      "@zavorth/plugin-sdk": ["./packages/plugin-sdk/dist/index.d.ts"],
+      "@zavorth/plugin-sdk":["./packages/plugin-sdk/dist/index.js"],
       "@zavorth/plugin-sdk/*": ["./packages/plugin-sdk/dist/*"]
     }
   },
