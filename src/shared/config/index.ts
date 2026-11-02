@@ -25,3 +25,5 @@ export type { ProviderSettings, ZavorthYamlConfig } from './zavorthYaml';
 
 export { getEnv, parseEnv } from './env';
 export type { ZavorthEnv } from './env';
+
+export { loadYamlFile, loadYamlFileSync } from './yamlLoader';

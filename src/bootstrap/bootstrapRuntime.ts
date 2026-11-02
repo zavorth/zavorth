@@ -1,4 +1,4 @@
-import { RuntimeArtifactMaintenanceService } from '../domain/workspace/application/RuntimeArtifactMaintenanceService.js';
+import { initializeConnectorRegistry } from '../core/ConnectorRegistryWrapper.js';
 import { RuntimeLogMaintenanceService } from '../domain/infrastructure/application/RuntimeLogMaintenanceService.js';
 import { ServiceCompositionRoot } from './ServiceCompositionRoot.js';
 import { composeOperatorSurface } from './operatorSurfaceComposition.js';
@@ -42,6 +42,10 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
       runtimeLogMaintenanceService,
     );
   registerBootstrapFoundationServices(foundation);
+  
+  // Initialize plugin-based connector system
+  await initializeConnectorRegistry();
+  
   // The always-on companion registers its services right after the
   // foundation: vigilance, board, coordinator, brief (all lazy tokens).
   registerCompanionServices();

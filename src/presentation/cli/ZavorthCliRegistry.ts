@@ -66,7 +66,7 @@ import { handleZavorthCliRegistryReleaseCommand } from './ZavorthCliRegistryRele
 import { handleZavorthCliRegistryWorkspaceCommand } from './ZavorthCliRegistryWorkspace.js';
 import { handleZavorthCliRegistryExperienceCommand } from './ZavorthCliRegistryExperience.js';
 import { handleZavorthCliRegistryControlCommand } from './ZavorthCliRegistryZavorthControl.js';
-import { handleZavorthCliRegistryConnectorsCommand } from './ZavorthCliRegistryConnectors.js';
+import { handleZavorthCliRegistryConnectorsPluginCommand } from './ZavorthCliRegistryConnectorsPlugin.js';
 import { handleZavorthCliRegistryScaffoldCommand } from './ZavorthCliRegistryScaffold.js';
 import { handleZavorthCliRegistrySkillsCommand } from './ZavorthCliRegistrySkills.js';
 import { handleZavorthCliCapabilityCommand } from './capability/ZavorthCliCapabilityNamespace.js';
@@ -417,7 +417,7 @@ async function executeZavorthCliCommandInner(params: {
     return { ok: code === 0, handled: true, output: [], error: code !== 0 ? 'Locale command failed' : null };
   }
 
-  const connectorsResult = await handleZavorthCliRegistryConnectorsCommand({
+  const connectorsResult = await handleZavorthCliRegistryConnectorsPluginCommand({
     runtime: undefined as unknown as ZavorthCliRuntime,
     effectiveFlags,
     commandName,

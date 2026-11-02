@@ -40,6 +40,9 @@ import { ClaudeImport } from "./session/claude-import"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
 import { Heap } from "./cli/heap"
+import { ChatCommand } from "./cli/cmd/chat"
+import { TaskCommand } from "./cli/cmd/task"
+import { getCLICommands } from "@zavorth/shared/command-registry"
 import { drizzle } from "drizzle-orm/bun-sqlite"
 import { ensureProcessMetadata } from "./util/zavorth-process"
 
@@ -194,6 +197,8 @@ const cli = yargs(args)
   .command(PluginCommand)
   .command(DbCommand)
   .command(ReadyCommand)
+  .command(ChatCommand)
+  .command(TaskCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

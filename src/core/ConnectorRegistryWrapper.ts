@@ -16,12 +16,9 @@ import type {
 } from '../../contracts/transaction/ZavorthTransactionConnectorContract.js';
 import { ZavorthWebActionConnector } from '../domain/governance/infrastructure/transaction/ZavorthWebActionConnector.js';
 import { getConnectorRegistry } from '../core/ConnectorRegistry.js';
-import { StripePaymentConnector } from './connectors/StripePaymentConnector.js';
-import { SendGridEmailConnector } from './connectors/SendGridEmailConnector.js';
-import { Auth0UserConnector } from './connectors/Auth0UserConnector.js';
-import { AWSESEmailConnector } from './connectors/AWSESEmailConnector.js';
-import { MercadoPagoPaymentConnector } from './connectors/MercadoPagoPaymentConnector.js';
-import { KeycloakUserConnector } from './connectors/KeycloakUserConnector.js';
+import { ConnectorPluginManager } from './ConnectorPluginManager.js';
+import { loadYamlFile } from '../shared/config/index.js';
+import { UserCredentialVaultService } from '../domain/security/vault/UserCredentialVaultService.js';
 import { createHash } from 'node:crypto';
 
 /**
@@ -32,6 +29,7 @@ export class ConnectorRegistryWrapper {
   private readonly registry: ReturnType<typeof getConnectorRegistry>;
   private readonly legacyConnector: ZavorthWebActionConnector;
   private _connectorsRegistered = false;
+  private pluginManager: ConnectorPluginManager | null = null;
 
   constructor() {
     this.registry = getConnectorRegistry();
@@ -39,23 +37,36 @@ export class ConnectorRegistryWrapper {
   }
 
   /**
+   * Initialize the plugin-based connector system
+   */
+  async initializePluginSystem(): Promise<void> {
+    if (this.pluginManager) return;
+
+    // Load user config
+    const userConfig = await loadYamlFile<{ connectors: Record<string, any> }>('config/connectors.yaml');
+    
+    // Initialize vault
+    const vault = UserCredentialVaultService.getInstance();
+    
+    // Create and initialize plugin manager
+    this.pluginManager = new ConnectorPluginManager(
+      userConfig ?? { connectors: {} },
+      vault,
+      this.registry
+    );
+    
+    await this.pluginManager.initialize();
+  }
+
+  /**
    * Registers all core connectors with the registry (lazy initialization)
+   * @deprecated Use initializePluginSystem() instead
    */
   private registerCoreConnectors(): void {
     if (this._connectorsRegistered) return;
 
-    // Payment connectors
-    this.registry.register(new StripePaymentConnector());
-    this.registry.register(new MercadoPagoPaymentConnector());
-
-    // Email connectors
-    this.registry.register(new SendGridEmailConnector());
-    this.registry.register(new AWSESEmailConnector());
-
-    // Identity connectors
-    this.registry.register(new Auth0UserConnector());
-    this.registry.register(new KeycloakUserConnector());
-
+    // This is now handled by the plugin system
+    // Kept for backward compatibility
     this._connectorsRegistered = true;
   }
 
@@ -172,6 +183,13 @@ export class ConnectorRegistryWrapper {
   getLegacyConnector() {
     return this.legacyConnector;
   }
+
+  /**
+   * Gets the plugin manager instance
+   */
+  getPluginManager(): ConnectorPluginManager | null {
+    return this.pluginManager;
+  }
 }
 
 /**
@@ -204,10 +222,11 @@ export function resetConnectorRegistryWrapper(): void {
 }
 
 /**
- * Auto-initializes the connector registry with all core connectors
+ * Initializes the connector registry with plugin system
  * Call this during application bootstrap
  */
 export async function initializeConnectorRegistry(): Promise<void> {
   const wrapper = getConnectorRegistryWrapper();
+  await wrapper.initializePluginSystem();
   await wrapper.getRegistry().checkAllHealth();
 }

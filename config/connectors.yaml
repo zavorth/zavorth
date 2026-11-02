@@ -1,0 +1,85 @@
+# Zavorth Connectors Configuration
+# 
+# This file controls which connectors are enabled and their configuration.
+# Secrets are resolved via the vault using !vault references.
+# 
+# Run `zavorth connectors doctor <id>` to check connector health.
+# Run `zavorth connectors enable <id>` to enable a connector.
+
+connectors:
+  # Payment Connectors
+  stripe-payment:
+    enabled: true
+    priority: 1
+    config:
+      secretKey: !vault stripe/secret-key
+      webhookSecret: !vault stripe/webhook-secret
+      apiVersion: '2024-04-10'
+    allowedActions: ['pay', 'refund', 'partial_refund']
+  
+  pix-payment:
+    enabled: true
+    priority: 2
+    config:
+      pixKey: !vault pix/api-key
+      merchant: 'Zavorth Operator'
+    allowedActions: ['pay', 'refund', 'webhook']
+  
+  openbanking-payment:
+    enabled: false
+    priority: 10
+    config:
+      clientId: !vault openbanking/client-id
+      clientSecret: !vault openbanking/client-secret
+      baseUrl: 'https://api.openbankingbrasil.org.br'
+    allowedActions: ['pay', 'consent', 'webhook']
+  
+  mercadopago-payment:
+    enabled: false
+    priority: 10
+    config:
+      accessToken: !vault mercadopago/access-token
+      publicKey: !vault mercadopago/public-key
+      sandbox: false
+    allowedActions: ['pay', 'refund', 'partial_refund', 'create_preference']
+
+  # Email Connectors
+  sendgrid-email:
+    enabled: true
+    priority: 1
+    config:
+      apiKey: !vault sendgrid/api-key
+      fromEmail: 'noreply@zavorth.io'
+      fromName: 'Zavorth'
+    allowedActions: ['send_email', 'send_template', 'send_batch']
+  
+  aws-ses-email:
+    enabled: false
+    priority: 2
+    config:
+      region: 'us-east-1'
+      accessKeyId: !vault aws/access-key-id
+      secretAccessKey: !vault aws/secret-access-key
+      fromEmail: 'noreply@zavorth.io'
+      fromName: 'Zavorth'
+    allowedActions: ['send_email', 'send_template', 'send_batch', 'verify_email']
+
+  # Identity Connectors
+  auth0-user:
+    enabled: false
+    priority: 1
+    config:
+      domain: !vault auth0/domain
+      clientId: !vault auth0/client-id
+      clientSecret: !vault auth0/client-secret
+    allowedActions: ['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'password_reset']
+  
+  keycloak-user:
+    enabled: false
+    priority: 2
+    config:
+      url: !vault keycloak/url
+      realm: !vault keycloak/realm
+      clientId: !vault keycloak/client-id
+      clientSecret: !vault keycloak/client-secret
+    allowedActions: ['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'assign_group', 'remove_group', 'password_reset']

@@ -21,7 +21,8 @@
     "./reconnect-backoff": "./src/reconnect-backoff.ts",
     "./skin": "./src/skin.ts",
     "./slash": "./src/slash.ts",
-    "./theme-presets": "./src/theme-presets.ts"
+    "./theme-presets": "./src/theme-presets.ts",
+    "./command-registry": "./src/command-registry.ts"
   },
   "types": "./src/index.ts",
   "scripts": {
