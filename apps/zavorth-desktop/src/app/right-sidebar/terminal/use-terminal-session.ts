@@ -603,12 +603,12 @@ export function useTerminalSession({
       }
 
       cwdProbeAt = Date.now()
-      void terminalApi
-        .cwd(sessionId)
-        .then(recordCwd)
-        .catch(() => {
+      const p = terminalApi.cwd?.(sessionId)
+      if (p && typeof p.then === 'function') {
+        void p.then(recordCwd).catch(() => {
           // Best-effort: no cwd probe on this platform (e.g. Windows).
         })
+      }
     }
 
     // Capture the buffer on a leading-edge throttle and persist synchronously via
@@ -848,21 +848,19 @@ export function useTerminalSession({
       return false
     })
 
-    const startSession = () =>
-      void terminalApi
-        // Prefer the prior session's last cwd so a reopened tab lands where the
-        // user last `cd`'d; the main side falls back to the launch cwd (then
-        // home) if that dir no longer exists.
-        .start({ cols: term.cols, cwd: initialRestoreCwdRef.current || cwd, rows: term.rows })
-        .then(async session => {
-          if (disposed) {
-            void terminalApi.dispose(session.id)
-
-            return
-          }
-
-          sessionIdRef.current = session.id
-          lastSentSize = { cols: term.cols, rows: term.rows }
+    const startSession = () => {
+      const startPromise = terminalApi?.start?.({ cols: term.cols, cwd: initialRestoreCwdRef.current || cwd, rows: term.rows })
+      if (!startPromise || typeof startPromise.then !== 'function') {
+        return
+      }
+      void startPromise.then(async session => {
+        if (!session) return
+        if (disposed) {
+          void terminalApi.dispose?.(session.id)
+          return
+        }
+        sessionIdRef.current = session.id
+        lastSentSize = { cols: term.cols, rows: term.rows }
           shellNameRef.current = session.shell || 'shell'
           setShellName(session.shell || 'shell')
           onShellRef.current?.(session.shell || 'shell')
@@ -906,6 +904,7 @@ export function useTerminalSession({
           setStatus('closed')
           term.write(`Terminal failed to start: ${error instanceof Error ? error.message : String(error)}\r\n`)
         })
+    }
 
     // Open + fit + start only once webfonts settle. Fitting with fallback metrics
     // picks the wrong row count, the shell boots at that size, then the real font

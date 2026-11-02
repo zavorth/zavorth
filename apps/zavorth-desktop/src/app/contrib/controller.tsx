@@ -45,7 +45,7 @@ import { registry } from '@/contrib/registry'
 import { discoverRuntimePlugins } from '@/contrib/runtime-loader'
 import { translateNow } from '@/i18n'
 import { NEW_SESSION_TITLE, sessionTitle as storedSessionTitle } from '@/lib/chat-runtime'
-import { Download, FileText, LayoutDashboard, PanelBottom, PanelTop, Terminal, Upload, Users, Zap } from '@/lib/icons'
+import { Download, FileText, LayoutDashboard, Monitor, PanelBottom, PanelTop, Terminal, Upload, Users, Zap } from '@/lib/icons'
 import { type KeybindContribution, KEYBINDS_AREA } from '@/lib/keybinds/actions'
 import { isOnboardingEnabled } from '@/lib/onboarding-enabled'
 import { TRANSCRIPT_DIRECTIVE_AREA, type TranscriptDirectiveContribution } from '@/lib/transcript-directives'
@@ -99,7 +99,8 @@ import { $workspaceIsPage } from '../routes'
 import { DEFAULT_TREE, registerLayoutPresets } from './layout-presets'
 import { BotScreenPane } from '@/app/bot-screen'
 import { FilesPane, LogsPane, ReviewPaneContent, StudioPaneContent } from './panes'
-import { $studioOpen, toggleStudio } from '@/store/studio'
+import { $studioOpen, closeStudio, openStudio, toggleStudio } from '@/store/studio'
+import { $botScreenOpen, closeBotScreen, openBotScreen, toggleBotScreen } from '@/store/bot-screen'
 import { ContribWiring, WiredPane } from './wiring'
 
 /**
@@ -227,6 +228,7 @@ registry.registerMany([
     data: {
       placement: 'right',
       collapsible: true,
+      defaultCollapsed: true,
       dock: { pane: 'workspace', pos: 'right' },
       revealAliases: ['file-browser'],
       width: FILE_BROWSER_DEFAULT_WIDTH,
@@ -259,7 +261,7 @@ registry.registerMany([
     data: {
       placement: 'right',
       collapsible: true,
-      dock: { pane: 'workspace', pos: 'right' },
+      defaultCollapsed: true,
       revealAliases: ['studio', 'zavorth-studio', 'canvas'],
       width: 520,
       minWidth: 360,
@@ -277,7 +279,7 @@ registry.registerMany([
     data: {
       placement: 'right',
       collapsible: true,
-      dock: { pane: 'workspace', pos: 'right' },
+      defaultCollapsed: true,
       revealAliases: ['bot-screen', 'screen', 'live-view'],
       width: 520,
       minWidth: 360,
@@ -643,6 +645,20 @@ bindPaneVisibility(
   closeReview,
   () => openReview($reviewScopeCwd.get(), $reviewScopeTarget.get())
 )
+// Studio living design canvas pane binding
+bindPaneVisibility(
+  'studio',
+  $studioOpen,
+  closeStudio,
+  openStudio
+)
+// Bot screen live agent browser binding
+bindPaneVisibility(
+  'bot-screen',
+  $botScreenOpen,
+  closeBotScreen,
+  openBotScreen
+)
 // ⌃` / statusbar toggle — the terminal COLLAPSES to a rail (tab stays), not
 // hides; PTYs stay alive while collapsed (see PersistentTerminal).
 bindToolPaneCollapse(
@@ -822,6 +838,8 @@ registerPaneCloser('sessions', () =>
 registerPaneCloser('files', () =>
   paneRootSide('files') === 'right' ? setFileBrowserOpen(false) : dismissTreePane('files')
 )
+registerPaneCloser('studio', closeStudio)
+registerPaneCloser('bot-screen', closeBotScreen)
 
 // ---------------------------------------------------------------------------
 

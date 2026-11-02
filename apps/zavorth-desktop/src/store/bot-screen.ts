@@ -15,7 +15,31 @@
 
 import { atom, computed } from 'nanostores'
 
+import { revealTreePane } from '@/components/pane-shell/tree/store'
+import { Codecs, persistentAtom } from '@/lib/persisted'
 import type { ScreenLeaseHolder, ScreenStatusResult } from '@/lib/bot-screen-types'
+
+export const BOT_SCREEN_PANE_ID = 'bot-screen'
+const BOT_SCREEN_OPEN_KEY = 'zavorth.bot_screen.open'
+
+export const $botScreenOpen = persistentAtom(BOT_SCREEN_OPEN_KEY, false, Codecs.bool)
+
+export function openBotScreen(): void {
+  $botScreenOpen.set(true)
+  revealTreePane(BOT_SCREEN_PANE_ID)
+}
+
+export function closeBotScreen(): void {
+  $botScreenOpen.set(false)
+}
+
+export function toggleBotScreen(): void {
+  const next = !$botScreenOpen.get()
+  $botScreenOpen.set(next)
+  if (next) {
+    revealTreePane(BOT_SCREEN_PANE_ID)
+  }
+}
 
 /** What the viewer is doing right now. */
 export type ScreenViewerPhase =

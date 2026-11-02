@@ -5,7 +5,11 @@ import { PanelLeft, PanelRight, Terminal as TerminalIcon } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
-import { setPaneOpen, togglePane } from '@/store/panes'
+import { setFileBrowserOpen } from '@/store/layout'
+import { closeStudio, toggleStudio } from '@/store/studio'
+import { closeBotScreen } from '@/store/bot-screen'
+import { closeReview } from '@/store/review'
+import { setTreeSideCollapsed } from '@/components/pane-shell/tree/store'
 import { $currentCwd } from '@/store/session'
 
 import type { WorkbenchTab } from './types'
@@ -23,9 +27,13 @@ export function WorkbenchView() {
   const [explorerWidth, setExplorerWidth] = useState(250)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Collapse the heavy right drawer when entering workbench
+  // Collapse auxiliary chat panels and side rails when entering workbench so IDE has full width
   useEffect(() => {
-    setPaneOpen('studio', false)
+    setFileBrowserOpen(false)
+    closeStudio()
+    closeBotScreen()
+    closeReview()
+    setTreeSideCollapsed('right', true)
   }, [])
 
   const activeTab = tabs.find(tab => tab.id === activeTabId) ?? null
@@ -185,7 +193,7 @@ export function WorkbenchView() {
           setIsExplorerOpen(prev => !prev)
         } else if (e.key.toLowerCase() === 'b' && e.shiftKey) {
           e.preventDefault()
-          togglePane('studio')
+          toggleStudio()
         } else if (e.key === '`') {
           e.preventDefault()
           setIsTerminalOpen(prev => !prev)
@@ -276,7 +284,7 @@ export function WorkbenchView() {
 
             <button
               type="button"
-              onClick={() => togglePane('studio')}
+              onClick={() => toggleStudio()}
               className="flex items-center gap-1.5 px-2 py-1 text-xs rounded text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground transition-colors cursor-pointer"
               title="Toggle Studio (Ctrl+Shift+B)"
             >
