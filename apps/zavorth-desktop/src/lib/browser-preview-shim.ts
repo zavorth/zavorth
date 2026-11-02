@@ -122,7 +122,12 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
       unsupportedPlatform: null
     }),
     getVersion: async () => '2.0.0-preview',
-    getMachineProfile: async () => ({ platform: 'windows', arch: 'x64', cpus: 8 }),
+    getMachineProfile: async () => ({
+      platform: 'windows',
+      arch: 'x64',
+      cpus: 8,
+      locale: typeof navigator !== 'undefined' ? navigator.language : undefined
+    }),
     getRemoteDisplayReason: async () => null,
     getOnBattery: async () => false,
 

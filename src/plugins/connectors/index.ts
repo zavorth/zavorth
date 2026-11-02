@@ -4,14 +4,25 @@
  * Exports all built-in connector plugins.
  */
 
-export { default as stripePayment } from './stripe-payment/plugin.js';
-export { default as pixPayment } from './pix-payment/plugin.js';
-export { default as openbankingPayment } from './openbanking-payment/plugin.js';
-export { default as sendgridEmail } from './sendgrid-email/plugin.js';
-export { default as awsSesEmail } from './aws-ses-email/plugin.js';
-export { default as auth0User } from './auth0-user/plugin.js';
-export { default as keycloakUser } from './keycloak-user/plugin.js';
-export { default as mercadopagoPayment } from './mercadopago-payment/plugin.js';
+import stripePayment from './stripe-payment/plugin.js';
+import pixPayment from './pix-payment/plugin.js';
+import openbankingPayment from './openbanking-payment/plugin.js';
+import sendgridEmail from './sendgrid-email/plugin.js';
+import awsSesEmail from './aws-ses-email/plugin.js';
+import auth0User from './auth0-user/plugin.js';
+import keycloakUser from './keycloak-user/plugin.js';
+import mercadopagoPayment from './mercadopago-payment/plugin.js';
+
+export {
+  stripePayment,
+  pixPayment,
+  openbankingPayment,
+  sendgridEmail,
+  awsSesEmail,
+  auth0User,
+  keycloakUser,
+  mercadopagoPayment,
+};
 
 export const BUILTIN_CONNECTORS = {
   'stripe-payment': stripePayment,

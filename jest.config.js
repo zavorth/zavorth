@@ -28,6 +28,11 @@ module.exports = {
     '^@/types/(.*)$': '<rootDir>/src/ai-gateway/types/$1',
     '^@/(.*)\\.js$': '<rootDir>/src/ai-gateway/$1',
     '^@/(.*)$': '<rootDir>/src/ai-gateway/$1',
+    '^@zavorth/shared/(.*)\\.js$': '<rootDir>/apps/shared/src/$1',
+    '^@zavorth/shared/(.*)$': '<rootDir>/apps/shared/src/$1',
+    '^@zavorth/shared$': '<rootDir>/apps/shared/src/index',
+    '^@zavorth/plugin-sdk$': '<rootDir>/packages/plugin-sdk/dist/index.js',
+    '^@zavorth/plugin-sdk/(.*)$': '<rootDir>/packages/plugin-sdk/dist/$1',
     '^@zavorth/(.*)\\.js$': '<rootDir>/src/$1',
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':

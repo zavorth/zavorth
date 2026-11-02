@@ -87,14 +87,14 @@ export function GatewayConnectingOverlay() {
   }, [phase])
 
   // Resolve status string 100% through the unified desktop i18n system:
-  // 1. If boot.message has real live progress from Electron/renderer boot, display it.
-  // 2. Otherwise, step through canonical boot steps: starting -> connecting -> loading settings.
+  // 1. If boot.message has real live progress from Electron/renderer boot (past initial static phase), display it.
+  // 2. Otherwise, step through canonical boot steps localized in the active language: starting -> connecting -> loading settings.
   // 3. Upon connection completion, display ready.
   const resolvedStatusMessage = (() => {
     if (phase !== 'live') {
       return t.boot.ready
     }
-    if (boot.message && boot.message !== t.boot.ready) {
+    if (boot.message && boot.message !== t.boot.ready && boot.phase !== 'renderer.init') {
       return boot.message
     }
     switch (simulatedStep) {

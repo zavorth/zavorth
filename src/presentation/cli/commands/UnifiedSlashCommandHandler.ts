@@ -35,6 +35,8 @@ import { detectSource } from '../../../domain/ecosystem/skills/marketplace/Skill
 import { EnvFileService } from '../../../domain/workspace/application/EnvFileService.js';
 import { config } from '../../../shared/config/index.js';
 import { getUnifiedDoctorService } from '../../../domain/governance/application/ZavorthUnifiedDoctorService.js';
+import { getGlobalAgentOutputStyleService, type OutputStyleId } from '../../../domain/surface/experience/AgentOutputStyleService.js';
+import { getGlobalExecutiveBriefService } from '../../../domain/channels/companion/application/services/SovereignExecutiveBriefService.js';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();
 const globalInterruptSteeringController = getDefaultInterruptSteeringController();
@@ -136,6 +138,7 @@ export class UnifiedSlashCommandHandler {
     flags: ZavorthCliFlags,
     writer: CliWriter
   ): Promise<CliExecutionResult | null> {
+    const command = cmdDef.name;
     // Map registry commands to legacy handler methods
     const handlerMap: Record<string, (args: string[], sessionId: string, flags: ZavorthCliFlags, writer: CliWriter) => Promise<CliExecutionResult | null>> = {
       // Chat/Agent
@@ -192,15 +195,20 @@ export class UnifiedSlashCommandHandler {
       'config': (a) => this.handleConfig(a),
 
       // Doctor
-      'doctor': (a) => this.handleDoctor(a),
+      'doctor': (a, s, f, w) => this.handleDoctor(a, w),
+
+      // Output Style
+      'output_style': (a, s, f, w) => this.handleOutputStyle(a, s, w),
+      'output-style': (a, s, f, w) => this.handleOutputStyle(a, s, w),
+
+      // Executive Brief
+      'brief': (a, s, f, w) => this.handleBrief(a, w),
+      'morning_brief': (a, s, f, w) => this.handleBrief(a, w),
 
       // Plugins
       'plugins': (a) => this.handlePlugin(a),
       'plugin': (a) => this.handlePlugin(a),
       'add': (a) => this.handlePlugin(a),
-
-      // Doctor
-      'doctor': (a) => this.handleDoctor(a),
 
       // Checkpoint
       'undo': (a) => this.handleUndo(a),
@@ -937,7 +945,7 @@ export class UnifiedSlashCommandHandler {
     return { ok: true, handled: true, output: [msg], error: null };
   }
 
-  private static async handleDoctor(args: string[]): Promise<CliExecutionResult | null> {
+  private static async handleDoctor(args: string[], writer?: CliWriter): Promise<CliExecutionResult | null> {
     const fix = args.includes('--fix') || args.includes('-f');
     const report = await getUnifiedDoctorService().runAudit({ fix });
     const lines: string[] = [];
@@ -963,8 +971,68 @@ export class UnifiedSlashCommandHandler {
       lines.push(TerminalTheme.colors.dim('Run "/doctor --fix" to automatically repair actionable items.'));
     }
     const output = lines.join('\n');
-    writer.line(output);
+    writer?.line(output);
     return { ok: report.overallStatus !== 'critical', handled: true, output: [output], error: null };
+  }
+
+  private static async handleOutputStyle(
+    args: string[],
+    sessionId: string,
+    writer?: CliWriter
+  ): Promise<CliExecutionResult | null> {
+    const service = getGlobalAgentOutputStyleService();
+    const sub = (args[0] || '').toLowerCase().trim();
+
+    if (!sub || sub === 'list' || sub === 'show') {
+      const activeStyle = service.getActiveStyle(sessionId);
+      const allStyles = service.listAvailableStyles();
+      const lines: string[] = [];
+      lines.push(TerminalTheme.colors.primary('=== Zavorth Output Styles ==='));
+      lines.push('');
+      for (const st of allStyles) {
+        const isCurrent = st.id === activeStyle.id;
+        const mark = isCurrent ? TerminalTheme.colors.success('● [ACTIVE]') : TerminalTheme.colors.dim('○');
+        lines.push(`  ${mark} ${TerminalTheme.colors.bold(st.name)} (${st.id})`);
+        lines.push(`    ${TerminalTheme.colors.dim(st.description)}`);
+      }
+      lines.push('');
+      lines.push(TerminalTheme.colors.dim('Usage: /output_style <concise | explanatory | learning | code_only | executive | custom>'));
+      const output = lines.join('\n');
+      writer?.line(output);
+      return { ok: true, handled: true, output: [output], error: null };
+    }
+
+    const availableIds = service.listAvailableStyles().map(s => s.id);
+    if (!availableIds.includes(sub as OutputStyleId)) {
+      const err = `Invalid output style "${sub}". Available styles: ${availableIds.join(', ')}`;
+      writer?.error?.(err);
+      return { ok: false, handled: true, output: [err], error: err };
+    }
+
+    const updated = service.setActiveStyle(sub as OutputStyleId, sessionId);
+    const msg = `${TerminalTheme.symbols.check} Output style updated to: ${TerminalTheme.colors.bold(updated.name)} (${updated.id}) for session ${sessionId}`;
+    writer?.line(msg);
+    return { ok: true, handled: true, output: [msg], error: null };
+  }
+
+  private static async handleBrief(
+    args: string[],
+    writer?: CliWriter
+  ): Promise<CliExecutionResult | null> {
+    const briefService = getGlobalExecutiveBriefService();
+    const brief = await briefService.generateBrief();
+    const lines: string[] = [];
+    lines.push(TerminalTheme.colors.primary('=== Zavorth Sovereign Morning Executive Brief ==='));
+    lines.push(TerminalTheme.colors.dim(`Timestamp: ${brief.generatedAt} | Posture: ${brief.posture.toUpperCase()}`));
+    lines.push('');
+    lines.push(brief.formattedSummary);
+    if (args.includes('--voice') || args.includes('-v')) {
+      lines.push('');
+      lines.push(TerminalTheme.colors.success(`[🔊 Natural Voice Synthesis Ready — Script (${brief.ttsVoiceScript.length} chars)]`));
+    }
+    const output = lines.join('\n');
+    writer?.line(output);
+    return { ok: true, handled: true, output: [output], error: null };
   }
 
   private static async handlePlugin(args: string[]): Promise<CliExecutionResult | null> {

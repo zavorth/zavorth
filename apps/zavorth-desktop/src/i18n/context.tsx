@@ -92,7 +92,15 @@ export interface I18nProviderProps {
 }
 
 export function I18nProvider({ children, configClient = defaultConfigClient, initialLocale }: I18nProviderProps) {
-  const [locale, setLocaleState] = useState<Locale>(() => normalizeLocale(initialLocale))
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    if (initialLocale) {
+      return normalizeLocale(initialLocale)
+    }
+    if (typeof navigator !== 'undefined' && navigator.language) {
+      return resolveInitialLocale(undefined, navigator.language)
+    }
+    return DEFAULT_LOCALE
+  })
   const [isLoadingConfig, setIsLoadingConfig] = useState(false)
   const [isSavingLocale, setIsSavingLocale] = useState(false)
   const [configLoadError, setConfigLoadError] = useState<Error | null>(null)
@@ -176,12 +184,13 @@ export function I18nProvider({ children, configClient = defaultConfigClient, ini
             return
           }
 
-          // Keep inference unsaved so OS language changes apply on the next boot
+          // Keep inference unsaved so OS/browser language changes apply on the next boot
           // until the user explicitly picks a language.
           const machineProfile = await window.zavorthDesktop?.getMachineProfile?.().catch(() => null)
+          const systemLocale = machineProfile?.locale || (typeof navigator !== 'undefined' ? navigator.language : undefined)
 
           if (!cancelled && !userLocaleRef.current) {
-            setLocaleState(resolveInitialLocale(undefined, machineProfile?.locale))
+            setLocaleState(resolveInitialLocale(undefined, systemLocale))
           }
         })
         .catch(error => {

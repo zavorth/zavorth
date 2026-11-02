@@ -135,6 +135,28 @@ export const COMMAND_REGISTRY: readonly CommandMetadata[] = [
       { name: 'json', description: 'JSON output', builder: (y: any) => y.option('json', { type: 'boolean' }), handlerToken: 'doctor.json' },
     ],
   },
+  {
+    name: 'output_style',
+    description: 'Configure adaptive response output style for the session',
+    aliases: ['output-style'],
+    slashAlias: '/output_style',
+    category: 'system',
+    isNative: true,
+    domainServiceToken: 'AgentOutputStyleService',
+    handlerToken: 'output_style',
+    surfaces: ['cli', 'tui', 'desktop', 'web', 'channel', 'acp'],
+  },
+  {
+    name: 'brief',
+    description: 'Compose and read sovereign executive morning brief',
+    aliases: ['morning_brief', 'morning-brief'],
+    slashAlias: '/brief',
+    category: 'system',
+    isNative: true,
+    domainServiceToken: 'SovereignExecutiveBriefService',
+    handlerToken: 'brief',
+    surfaces: ['cli', 'tui', 'desktop', 'web', 'channel', 'acp'],
+  },
   // ===== DELEGATED → NATIVE MIGRATION TARGETS =====
   // Quick wins - already have domain services
   {

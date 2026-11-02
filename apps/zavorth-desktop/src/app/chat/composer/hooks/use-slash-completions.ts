@@ -98,7 +98,7 @@ export function useSlashCompletions(options: {
           display: entry.display,
           meta: entry.meta,
           group: 'Output Styles'
-        })
+        }))
         return { items, query }
       }
 
@@ -109,7 +109,7 @@ export function useSlashCompletions(options: {
           display: entry.display,
           meta: entry.meta,
           group: 'Themes'
-        })
+        }))
         return { items, query }
       }
 
@@ -134,7 +134,7 @@ export function useSlashCompletions(options: {
           display: sessionTitle(session),
           meta: (session.preview ?? '').trim(),
           group: 'Sessions'
-        })
+        }))
         items.push({
           text: '/resume',
           display: 'Browse all sessions…',
@@ -181,33 +181,35 @@ export function useSlashCompletions(options: {
                 catalog.pairs.push([cmd, def.description])
               }
             }
-            if (!catalog.categories?.some(c => c.name === 'Commands')) {
-              catalog.categories = catalog.categories ?? []
-              catalog.categories.unshift({ name: 'Commands', pairs: localSlashCommands.map(cmd => [cmd, getCommand(cmd.slice(1))?.description ?? '']) })
-            }
-
-            const sections = catalog.categories?.length ? catalog.categories : [{ name: '', pairs: catalog.pairs ?? [] }]
-            const items = sections.flatMap<CompletionEntry>(section =>
-              section.pairs.map(([command, meta]) => ({
-                text: command,
-                display: command,
-                group: section.name || undefined,
-                meta
-              })
-            )
-
-            const categorized = new Set(items.map(item => item.text.toLowerCase()))
-            const skillRows: CompletionEntry[] = []
-
-            for (const [command, meta] of catalog.pairs ?? []) {
-              if (!categorized.has(command.toLowerCase()) && isDesktopSlashExtensionCommand(command)) {
-                skillRows.push({ text: command, display: command, group: 'Skills', meta })
-              }
-            }
-
-            items.push(...rankSkillCommands(skillRows, catalog.skills, { pruneUnusedBuiltins: true }))
-            return { items, query }
           }
+
+          if (!catalog.categories?.some(c => c.name === 'Commands')) {
+            catalog.categories = catalog.categories ?? []
+            catalog.categories.unshift({ name: 'Commands', pairs: localSlashCommands.map(cmd => [cmd, getCommand(cmd.slice(1))?.description ?? '']) })
+          }
+
+          const sections = catalog.categories?.length ? catalog.categories : [{ name: '', pairs: catalog.pairs ?? [] }]
+          const items = sections.flatMap<CompletionEntry>(section =>
+            section.pairs.map(([command, meta]) => ({
+              text: command,
+              display: command,
+              group: section.name || undefined,
+              meta
+            }))
+          )
+
+          const categorized = new Set(items.map(item => item.text.toLowerCase()))
+          const skillRows: CompletionEntry[] = []
+
+          for (const [command, meta] of catalog.pairs ?? []) {
+            if (!categorized.has(command.toLowerCase()) && isDesktopSlashExtensionCommand(command)) {
+              skillRows.push({ text: command, display: command, group: 'Skills', meta })
+            }
+          }
+
+          items.push(...rankSkillCommands(skillRows, catalog.skills, { pruneUnusedBuiltins: true }))
+          return { items, query }
+        }
 
         const result = await cachedSlashCompletion(`slash:${text.toLowerCase()}`, () =>
           gateway.request<{ items?: CompletionEntry[]; replace_from?: number }>('complete.slash', { text })
@@ -228,7 +230,7 @@ export function useSlashCompletions(options: {
             ...item,
             group: isArgCompletion ? 'Options' : slashCompletionGroup(item.text, item.kind),
             meta: isArgCompletion ? textValue(item.meta) : desktopSlashDescription(item.text, textValue(item.meta))
-          ))
+          }))
 
         const groupOrder = ['Commands', 'Skills', 'Options']
         if (isArgCompletion) return { items: decorated, query }
@@ -251,7 +253,7 @@ export function useSlashCompletions(options: {
             meta: def?.description ?? '',
             group: def?.category ?? 'Commands'
           }
-        )
+        })
         return { items, query }
       }
     },
