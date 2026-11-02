@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const ga = defineLocale({
+  common: {
+    connecting: 'Ag ceangal'
+  },
+  boot: {
+    ready: 'Réidh',
+    steps: {
+      startingZavorthDesktop: 'Ag tosú Zavorth Desktop.',
+      startingDesktopConnection: 'Ag tosú nasc deisce',
+      connectingGateway: 'Ag ceangal leis an ngeata',
+      loadingSettings: 'Socruithe Zavorth á lódáil',
+      loadingSessions: 'Seisiúin le déanaí á lódáil'
+    }
+  },
   connectors: {
     title: 'Ceangail d’aipeanna',
     connect: 'Ceangail',

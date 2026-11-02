@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const phi = defineLocale({
+  common: {
+    connecting: 'Kumokonekta'
+  },
+  boot: {
+    ready: 'Handa',
+    steps: {
+      startingZavorthDesktop: 'Sinisimulan ang Zavorth Desktop.',
+      startingDesktopConnection: 'Sinisimulan ang koneksyon sa desktop',
+      connectingGateway: 'Kumokonekta sa gateway',
+      loadingSettings: 'Niloload ang mga setting ng Zavorth',
+      loadingSessions: 'Niloload ang kamakailang mga session'
+    }
+  },
   connectors: {
     title: 'Iugnay ang iyong mga app',
     connect: 'Iugnay',

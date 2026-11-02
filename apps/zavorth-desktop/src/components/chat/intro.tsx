@@ -169,10 +169,10 @@ export function Intro({ personality, seed }: IntroProps) {
       <div className="w-full min-w-0 max-w-4xl">
         <Wordmark
           className="mb-4"
-          fitMin="4rem"
-          fitMax="6.5rem"
+          fitMin="5rem"
+          fitMax="8.5rem"
           text={WORDMARK}
-          width="min(100%, 720px)"
+          width="min(100%, 820px)"
         />
 
         <p className="mx-auto max-w-xl text-center text-sm leading-relaxed tracking-tight text-muted-foreground/80">

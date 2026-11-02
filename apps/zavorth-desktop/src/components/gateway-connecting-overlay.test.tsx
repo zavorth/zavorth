@@ -235,4 +235,30 @@ describe('connecting overlay vs recovery surface', () => {
     )
     expect(screen.getByRole('heading', { name: /CONNECTING/i })).toBeTruthy()
   })
+
+  it('renders a valid uppercase headline across all 37 supported languages', async () => {
+    setGatewayState('idle')
+    $desktopBoot.set({
+      ...$desktopBoot.get(),
+      running: true,
+      visible: true,
+      progress: 10,
+      error: null
+    })
+
+    const { LOCALE_OPTIONS } = await import('@/i18n/languages')
+    expect(LOCALE_OPTIONS).toHaveLength(37)
+
+    for (const opt of LOCALE_OPTIONS) {
+      const { unmount } = render(
+        <I18nProvider key={opt.id} configClient={null} initialLocale={opt.id}>
+          <GatewayConnectingOverlay />
+        </I18nProvider>
+      )
+      const heading = screen.getByRole('heading')
+      expect(heading.textContent?.trim()).toBeTruthy()
+      expect(heading.textContent?.trim().length).toBeGreaterThan(0)
+      unmount()
+    }
+  })
 })

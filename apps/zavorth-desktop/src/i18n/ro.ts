@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const ro = defineLocale({
+  common: {
+    connecting: 'Conectare'
+  },
+  boot: {
+    ready: 'Gata',
+    steps: {
+      startingZavorthDesktop: 'Se pornește Zavorth Desktop.',
+      startingDesktopConnection: 'Pornire conexiune desktop',
+      connectingGateway: 'Conectare la gateway',
+      loadingSettings: 'Se încarcă setările Zavorth',
+      loadingSessions: 'Se încarcă sesiunile recente'
+    }
+  },
   connectors: {
     title: 'Conectează-ți aplicațiile',
     connect: 'Conectează',

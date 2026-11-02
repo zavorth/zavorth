@@ -43,6 +43,8 @@ export function GatewayConnectingOverlay() {
   const [previewing] = useState(forcedPreview)
   const reduce = prefersReducedMotion()
   const [phase, setPhase] = useState<Phase>('live')
+  const phaseRef = useRef<Phase>(phase)
+  phaseRef.current = phase
   const [simulatedStep, setSimulatedStep] = useState<0 | 1 | 2>(0)
   const coldBootDoneRef = useRef(false)
 
@@ -143,7 +145,12 @@ export function GatewayConnectingOverlay() {
       let targetLookY = 0
       let targetEyeScale = 1.0
 
-      if (cycle < 2.4) {
+      // Conscious gaze tracking: surveys environment, then locks warm attention when ready
+      if (phaseRef.current !== 'live') {
+        targetLookX = 0
+        targetLookY = -0.04
+        targetEyeScale = 1.05
+      } else if (cycle < 2.4) {
         // Look gently up and right (attentive, curious)
         targetLookX = 0.22
         targetLookY = -0.12
@@ -208,6 +215,10 @@ export function GatewayConnectingOverlay() {
   // Step through the exit phases once triggered.
   useEffect(() => {
     if (phase === 'text-out') {
+      // Friendly acknowledgment of successful connection:
+      // Aegis blinks in celebration and aligns gaze directly with the user
+      orbEngineRef.current?.blink()
+
       const holdTimer = window.setTimeout(() => {
         setPhase('overlay-out')
       }, TEXT_OUT_MS + POST_TEXT_HOLD_MS)

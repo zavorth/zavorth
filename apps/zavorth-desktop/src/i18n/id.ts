@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const id = defineLocale({
+  common: {
+    connecting: 'Menghubungkan'
+  },
+  boot: {
+    ready: 'Siap',
+    steps: {
+      startingZavorthDesktop: 'Memulai Zavorth Desktop.',
+      startingDesktopConnection: 'Memulai koneksi desktop',
+      connectingGateway: 'Menghubungkan ke gateway',
+      loadingSettings: 'Memuat pengaturan Zavorth',
+      loadingSessions: 'Memuat sesi terkini'
+    }
+  },
   connectors: {
     title: 'Hubungkan aplikasi Anda',
     connect: 'Hubungkan',

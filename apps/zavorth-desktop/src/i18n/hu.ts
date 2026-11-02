@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const hu = defineLocale({
+  common: {
+    connecting: 'Csatlakozás'
+  },
+  boot: {
+    ready: 'Kész',
+    steps: {
+      startingZavorthDesktop: 'A Zavorth Desktop indítása.',
+      startingDesktopConnection: 'Asztali kapcsolat indítása',
+      connectingGateway: 'Csatlakozás az átjáróhoz',
+      loadingSettings: 'Zavorth beállítások betöltése',
+      loadingSessions: 'Legutóbbi munkamenetek betöltése'
+    }
+  },
   connectors: {
     title: 'Csatlakoztasd az alkalmazásaidat',
     connect: 'Csatlakozás',

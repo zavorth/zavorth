@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const vi = defineLocale({
+  common: {
+    connecting: 'Đang kết nối'
+  },
+  boot: {
+    ready: 'Sẵn sàng',
+    steps: {
+      startingZavorthDesktop: 'Đang khởi động Zavorth Desktop.',
+      startingDesktopConnection: 'Bắt đầu kết nối máy tính để bàn',
+      connectingGateway: 'Đang kết nối với cổng gateway',
+      loadingSettings: 'Đang tải cài đặt Zavorth',
+      loadingSessions: 'Đang tải các phiên gần đây'
+    }
+  },
   connectors: {
     title: 'Kết nối các ứng dụng của bạn',
     connect: 'Kết nối',

@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const uk = defineLocale({
+  common: {
+    connecting: 'Підключення'
+  },
+  boot: {
+    ready: 'Готово',
+    steps: {
+      startingZavorthDesktop: 'Запуск Zavorth Desktop…',
+      startingDesktopConnection: 'Початок підключення робочого столу',
+      connectingGateway: 'Підключення до шлюзу',
+      loadingSettings: 'Завантаження налаштувань Zavorth',
+      loadingSessions: 'Завантаження останніх сеансів'
+    }
+  },
   connectors: {
     title: 'Підключіть свої застосунки',
     connect: 'Підключити',

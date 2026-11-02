@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const da = defineLocale({
+  common: {
+    connecting: 'Forbinder'
+  },
+  boot: {
+    ready: 'Klar',
+    steps: {
+      startingZavorthDesktop: 'Starter Zavorth Desktop.',
+      startingDesktopConnection: 'Starter desktop-forbindelse',
+      connectingGateway: 'Forbinder til gateway',
+      loadingSettings: 'Indlæser Zavorth-indstillinger',
+      loadingSessions: 'Indlæser seneste sessioner'
+    }
+  },
   connectors: {
     title: 'Tilslut dine apps',
     connect: 'Tilslut',

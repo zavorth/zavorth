@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const sk = defineLocale({
+  common: {
+    connecting: 'Pripája sa'
+  },
+  boot: {
+    ready: 'Pripravené',
+    steps: {
+      startingZavorthDesktop: 'Spúšťanie Zavorth Desktop.',
+      startingDesktopConnection: 'Spúšťanie pripojenia pracovnej plochy',
+      connectingGateway: 'Pripájanie k bráne',
+      loadingSettings: 'Načítavanie nastavení Zavorth',
+      loadingSessions: 'Načítavanie nedávnych relácií'
+    }
+  },
   connectors: {
     title: 'Pripojte svoje aplikácie',
     connect: 'Pripojiť',

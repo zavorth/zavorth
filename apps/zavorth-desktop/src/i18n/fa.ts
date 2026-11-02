@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const fa = defineLocale({
+  common: {
+    connecting: 'در حال اتصال'
+  },
+  boot: {
+    ready: 'آماده',
+    steps: {
+      startingZavorthDesktop: 'در حال راه‌اندازی Zavorth Desktop...',
+      startingDesktopConnection: 'شروع اتصال دسکتاپ',
+      connectingGateway: 'در حال اتصال به درگاه',
+      loadingSettings: 'در حال بارگذاری تنظیمات Zavorth',
+      loadingSessions: 'در حال بارگذاری جلسات اخیر'
+    }
+  },
   connectors: {
     title: 'اپ‌های خود را متصل کنید',
     connect: 'اتصال',

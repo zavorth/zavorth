@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const nl = defineLocale({
+  common: {
+    connecting: 'Verbinden'
+  },
+  boot: {
+    ready: 'Gereed',
+    steps: {
+      startingZavorthDesktop: 'Zavorth Desktop starten.',
+      startingDesktopConnection: 'Desktopverbinding starten',
+      connectingGateway: 'Verbinden met gateway',
+      loadingSettings: 'Zavorth-instellingen laden',
+      loadingSessions: 'Recente sessies laden'
+    }
+  },
   connectors: {
     title: 'Verbind je apps',
     connect: 'Verbinden',

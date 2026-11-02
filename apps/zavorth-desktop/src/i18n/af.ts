@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const af = defineLocale({
+  common: {
+    connecting: 'Koppel'
+  },
+  boot: {
+    ready: 'Gereed',
+    steps: {
+      startingZavorthDesktop: 'Begin Zavorth Desktop.',
+      startingDesktopConnection: 'Begin lessenaarverbinding',
+      connectingGateway: 'Koppel aan die poort',
+      loadingSettings: 'Laai Zavorth-instellings',
+      loadingSessions: 'Laai onlangse sessies'
+    }
+  },
   connectors: {
     title: 'Koppel jou toepassings',
     connect: 'Koppel',

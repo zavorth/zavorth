@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const no = defineLocale({
+  common: {
+    connecting: 'Kobler til'
+  },
+  boot: {
+    ready: 'Klar',
+    steps: {
+      startingZavorthDesktop: 'Starter Zavorth Desktop.',
+      startingDesktopConnection: 'Starter skrivebordsforbindelse',
+      connectingGateway: 'Kobler til gateway',
+      loadingSettings: 'Laster inn Zavorth-innstillinger',
+      loadingSessions: 'Laster inn nylige økter'
+    }
+  },
   connectors: {
     title: 'Koble til appene dine',
     connect: 'Koble til',

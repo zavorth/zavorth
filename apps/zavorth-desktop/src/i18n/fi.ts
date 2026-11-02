@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const fi = defineLocale({
+  common: {
+    connecting: 'Yhdistetään'
+  },
+  boot: {
+    ready: 'Valmis',
+    steps: {
+      startingZavorthDesktop: 'Käynnistetään Zavorth Desktop.',
+      startingDesktopConnection: 'Käynnistetään työpöytäyhteys',
+      connectingGateway: 'Yhdistetään yhdyskäytävään',
+      loadingSettings: 'Ladataan Zavorth-asetuksia',
+      loadingSessions: 'Ladataan viimeisimpiä istuntoja'
+    }
+  },
   connectors: {
     title: 'Yhdistä sovelluksesi',
     connect: 'Yhdistä',

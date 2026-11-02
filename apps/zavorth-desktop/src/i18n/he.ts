@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const he = defineLocale({
+  common: {
+    connecting: 'מתחבר'
+  },
+  boot: {
+    ready: 'מוכן',
+    steps: {
+      startingZavorthDesktop: 'מפעיל את Zavorth Desktop...',
+      startingDesktopConnection: 'מתחיל חיבור שולחן עבודה',
+      connectingGateway: 'מתחבר לשער',
+      loadingSettings: 'טוען הגדרות Zavorth',
+      loadingSessions: 'טוען הפעלות אחרונות'
+    }
+  },
   connectors: {
     title: 'חבר את האפליקציות שלך',
     connect: 'חבר',

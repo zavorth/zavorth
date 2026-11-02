@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const el = defineLocale({
+  common: {
+    connecting: 'Σύνδεση'
+  },
+  boot: {
+    ready: 'Έτοιμο',
+    steps: {
+      startingZavorthDesktop: 'Εκκίνηση του Zavorth Desktop.',
+      startingDesktopConnection: 'Έναρξη σύνδεσης επιφάνειας εργασίας',
+      connectingGateway: 'Σύνδεση στην πύλη',
+      loadingSettings: 'Φόρτωση ρυθμίσεων Zavorth',
+      loadingSessions: 'Φόρτωση πρόσφατων συνεδριών'
+    }
+  },
   connectors: {
     title: 'Συνδέστε τις εφαρμογές σας',
     connect: 'Σύνδεση',

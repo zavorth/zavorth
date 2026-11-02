@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const sv = defineLocale({
+  common: {
+    connecting: 'Ansluter'
+  },
+  boot: {
+    ready: 'Klar',
+    steps: {
+      startingZavorthDesktop: 'Startar Zavorth Desktop.',
+      startingDesktopConnection: 'Startar skrivbordsanslutning',
+      connectingGateway: 'Ansluter till gateway',
+      loadingSettings: 'Läser in Zavorth-inställningar',
+      loadingSessions: 'Läser in senaste sessioner'
+    }
+  },
   connectors: {
     title: 'Anslut dina appar',
     connect: 'Anslut',

@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const it = defineLocale({
+  common: {
+    connecting: 'Connessione'
+  },
+  boot: {
+    ready: 'Pronto',
+    steps: {
+      startingZavorthDesktop: 'Avvio di Zavorth Desktop.',
+      startingDesktopConnection: 'Avvio della connessione desktop',
+      connectingGateway: 'Connessione al gateway',
+      loadingSettings: 'Caricamento delle impostazioni di Zavorth',
+      loadingSessions: 'Caricamento delle sessioni recenti'
+    }
+  },
   connectors: {
     title: 'Connetti le tue app',
     connect: 'Connetti',

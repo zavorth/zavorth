@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const tr = defineLocale({
+  common: {
+    connecting: 'Bağlanıyor'
+  },
+  boot: {
+    ready: 'Hazır',
+    steps: {
+      startingZavorthDesktop: 'Zavorth Desktop başlatılıyor.',
+      startingDesktopConnection: 'Masaüstü bağlantısı başlatılıyor',
+      connectingGateway: 'Ağ geçidine bağlanıyor',
+      loadingSettings: 'Zavorth ayarları yükleniyor',
+      loadingSessions: 'Son oturumlar yükleniyor'
+    }
+  },
   connectors: {
     title: 'Uygulamalarını bağla',
     connect: 'Bağlan',

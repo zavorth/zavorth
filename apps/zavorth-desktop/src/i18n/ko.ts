@@ -1,6 +1,19 @@
 import { defineLocale } from './define-locale'
 
 export const ko = defineLocale({
+  common: {
+    connecting: '연결 중'
+  },
+  boot: {
+    ready: '준비 완료',
+    steps: {
+      startingZavorthDesktop: 'Zavorth Desktop 시작 중…',
+      startingDesktopConnection: '데스크톱 연결 시작 중',
+      connectingGateway: '게이트웨이에 연결 중',
+      loadingSettings: 'Zavorth 설정 로드 중',
+      loadingSessions: '최근 세션 로드 중'
+    }
+  },
   connectors: {
     title: '앱 연결',
     connect: '연결',
