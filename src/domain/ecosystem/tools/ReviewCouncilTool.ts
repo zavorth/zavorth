@@ -17,6 +17,7 @@ import {
 } from '../../execution/infrastructure/review/ReviewCouncilLiveRunner.js';
 import { collectGitWorkspaceReviewContext } from '../../execution/infrastructure/review/GitReviewWorkspaceContextCollector.js';
 import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
+import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
 import { ShowWidgetTool } from './ShowWidgetTool.js';
 import { PrismTemplateCatalog } from '../../surface/infrastructure/templates/PrismTemplateCatalog.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
@@ -41,6 +42,31 @@ export interface ReviewCouncilToolRuntime {
   runId?: string | null;
   /** Live review path: the reviewers actually run through the swarm plane. */
   liveRunner?: ReviewCouncilLiveRunner | null;
+}
+
+/**
+ * The model this runtime is actually configured to use. The council prefers
+ * it as the reviewer default: a catalog default whose provider is not
+ * registered produces reviewers that never run, which is worse than no
+ * default at all. The configured provider name is resolved through the same
+ * canonical normalization the LLM runtime uses, so the id matches the catalog.
+ */
+function resolveRuntimePreferredDefault(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ModelReference | null {
+  const providerName = String(env.ZAVORTH_LLM_PROVIDER || env.LLM_PROVIDER || env.ZAVORTH_DEFAULT_PROVIDER || '').trim();
+  const modelId = String(env.ZAVORTH_MODEL_ID || env.LLM_MODEL || '').trim();
+  if (!providerName || !modelId) {
+    return null;
+  }
+  let providerId = providerName;
+  try {
+    providerId = ProviderFactory.normalizeProviderName(providerName) || providerName;
+  } catch {
+    // Unregistered provider name: the catalog confirmation decides whether
+    // this preference is usable, so the raw name still travels.
+  }
+  return { providerId, modelId };
 }
 
 function parseModelReferences(value: unknown): { resolved: Record<string, ModelReference>; unknown: string[] } {
@@ -375,7 +401,10 @@ export class ReviewCouncilTool extends BaseTool {
       const councilRunInput = {
         objective: request,
         reviewers: loadReviewerRegistry(process.cwd()),
-        councilConfig: { resolvedModels: confirmed },
+        councilConfig: {
+          resolvedModels: confirmed,
+          preferredDefault: resolveRuntimePreferredDefault(),
+        },
         // The catalog the tool already owns is also the council's
         // deterministic default: without it every reviewer the caller did
         // not pin stays unresolved and the whole run degrades to a
@@ -389,7 +418,7 @@ export class ReviewCouncilTool extends BaseTool {
       const result: ReviewCouncilResult | ReviewCouncilLiveResult = liveRunner
         ? await liveRunner.run({
           ...councilRunInput,
-          sessionId: this.runId,
+          sessionId: String(args.runId || this.runId || '').trim() || null,
           approvalId: typeof args.approvalId === 'string' ? args.approvalId : null,
         })
         : await service.run(councilRunInput);
@@ -440,6 +469,9 @@ function formatCouncilReport(
     lines.push(
       `Reviewers executed: ${executed}/${result.plan.reviewers.length}${live.status === 'approval-required' ? ` (approval is required: ${live.approvalReason ?? 'no mandate authorizes the read-only launch'})` : ''}`,
     );
+    if (live.status === 'approval-required' && live.pendingApprovalId) {
+      lines.push(`Approve "${live.pendingApprovalId}" to let the council run its reviewers (read-only).`);
+    }
     for (const entry of live.reviewers) {
       const parsed = entry.parseStatus === 'not-run'
         ? `not executed — ${entry.detail}`

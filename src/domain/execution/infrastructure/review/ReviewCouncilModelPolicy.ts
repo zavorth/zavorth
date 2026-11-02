@@ -35,6 +35,13 @@ export type ReviewCouncilModelResolutionInput = {
   pinnedModelIds?: string[] | null;
   catalog?: ReviewCouncilCatalogProvider[] | null;
   authorModel?: string | null;
+  /**
+   * Model the runtime is actually configured to use. When it is a reasoning
+   * model present in the catalog it becomes the default for reviewers nobody
+   * pinned, because a default the runtime cannot call is not a default — it
+   * is a reviewer that never runs.
+   */
+  preferredDefault?: ReviewCouncilResolvedModel | null;
 };
 
 function firstReasoningModel(catalog: ReviewCouncilCatalogProvider[]): ReviewCouncilResolvedModel | null {
@@ -46,6 +53,22 @@ function firstReasoningModel(catalog: ReviewCouncilCatalogProvider[]): ReviewCou
     }
   }
   return null;
+}
+
+/**
+ * The preferred default travels as configured. It is deliberately NOT
+ * confirmed against the model catalog: the runtime that must call the
+ * reviewer is the source of truth for which provider and model exist, and
+ * the catalog spells the same provider with a different id (the registry
+ * says "gemini", the model catalog says "google"). Silently substituting a
+ * catalog model would hide an operator misconfiguration behind a review
+ * nobody chose; a reviewer that cannot run says so instead.
+ */
+function resolvePreferredDefault(preferred: ReviewCouncilResolvedModel | null | undefined): ReviewCouncilResolvedModel | null {
+  if (!preferred?.providerId?.trim() || !preferred?.modelId?.trim()) {
+    return null;
+  }
+  return { providerId: preferred.providerId.trim(), modelId: preferred.modelId.trim() };
 }
 
 function assignmentFrom(
@@ -76,7 +99,7 @@ export function resolveCouncilAssignments(
   const catalog = input.catalog ?? [];
   const authorModel = input.authorModel?.trim() || null;
   const pinned = new Set(input.pinnedModelIds ?? []);
-  const fallback = firstReasoningModel(catalog);
+  const fallback = resolvePreferredDefault(input.preferredDefault) ?? firstReasoningModel(catalog);
   const assignments: Record<string, ReviewCouncilModelAssignment> = {};
 
   for (const definition of input.definitions) {

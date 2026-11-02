@@ -70,7 +70,22 @@ export type CouncilApprovalPort = {
     sessionId?: string;
     riskLevel?: 'safe' | 'low' | 'medium' | 'high' | 'critical';
   }): CouncilApprovalGrant;
+  /**
+   * Optional: raises the refusal as a pending approval the operator can
+   * approve on any surface. Approving it concedes the standing grant the
+   * next council run needs, so the question is asked once instead of the
+   * council silently abstaining forever.
+   */
+  registerPendingApproval?(input: {
+    approvalId: string;
+    actionName: string;
+    sessionId: string;
+    riskLevel?: 'safe' | 'low' | 'medium' | 'high' | 'critical';
+  }): void;
 };
+
+/** Action namespace the council reviews under; the operator grants this once. */
+export const COUNCIL_LIVE_REVIEW_ACTION_NAME = 'review.council:live-reviewers';
 
 export type SwarmScalePlanePort = {
   launch(input: {
@@ -114,6 +129,8 @@ export type ReviewCouncilLiveReport = {
   status: ReviewCouncilLiveStatus;
   approvalId: string | null;
   approvalReason: string | null;
+  /** Pending approval raised for the launch, when the operator can grant it. */
+  pendingApprovalId: string | null;
   swarmRunId: string | null;
   collectedFromGit: boolean;
   contextFileCount: number;
@@ -180,6 +197,7 @@ export class ReviewCouncilLiveRunner {
       pinnedModelIds: input.councilConfig?.pinnedModelIds ?? null,
       catalog: input.councilCatalog ?? null,
       authorModel: input.councilConfig?.author ?? null,
+      ...(input.councilConfig?.preferredDefault ? { preferredDefault: input.councilConfig.preferredDefault } : {}),
     });
 
     const live = this.emptyReport();
@@ -192,6 +210,7 @@ export class ReviewCouncilLiveRunner {
     if (!approval.approvalId) {
       live.status = 'approval-required';
       live.approvalReason = approval.reason;
+      live.pendingApprovalId = approval.pendingApprovalId;
       return this.withReview(input, plan, [], live, []);
     }
 
@@ -208,30 +227,56 @@ export class ReviewCouncilLiveRunner {
     });
   }
 
-  private resolveApproval(input: ReviewCouncilLiveRequest): { approvalId: string | null; reason: string | null } {
+  private resolveApproval(input: ReviewCouncilLiveRequest): {
+    approvalId: string | null;
+    reason: string | null;
+    pendingApprovalId: string | null;
+  } {
     const operatorId = String(input.approvalId || '').trim();
     if (operatorId) {
-      return { approvalId: operatorId, reason: 'operator-supplied approval id' };
+      return { approvalId: operatorId, reason: 'operator-supplied approval id', pendingApprovalId: null };
     }
     if (!this.approvalHarness) {
       // No harness wired: the run stays planning-only rather than launching
       // reviewers on an ungoverned assumption.
-      return { approvalId: null, reason: 'no approval harness is available to authorize the read-only reviewer launch' };
+      return {
+        approvalId: null,
+        reason: 'no approval harness is available to authorize the read-only reviewer launch',
+        pendingApprovalId: null,
+      };
     }
     const grant = this.approvalHarness.evaluateAutoApproval({
-      actionName: 'review.council:live-reviewers',
+      actionName: COUNCIL_LIVE_REVIEW_ACTION_NAME,
       ...(input.sessionId ? { sessionId: input.sessionId } : {}),
       riskLevel: 'low',
     });
     if (!grant.autoApproved) {
+      // Ask, do not guess: raise a pending approval the operator can grant
+      // on any surface, so the council stops abstaining forever.
+      const sessionId = String(input.sessionId || '').trim();
+      const pendingApprovalId = sessionId ? `council-live-${sessionId}` : null;
+      if (pendingApprovalId && this.approvalHarness.registerPendingApproval) {
+        try {
+          this.approvalHarness.registerPendingApproval({
+            approvalId: pendingApprovalId,
+            actionName: COUNCIL_LIVE_REVIEW_ACTION_NAME,
+            sessionId,
+            riskLevel: 'low',
+          });
+        } catch (error: unknown) {
+          logger.warn('[ReviewCouncilLiveRunner] pending approval registration failed', error);
+        }
+      }
       return {
         approvalId: null,
         reason: grant.reason || 'no active mandate authorizes the read-only reviewer launch',
+        pendingApprovalId,
       };
     }
     return {
       approvalId: grant.receipt?.id || 'approved-governed-review',
       reason: grant.reason || 'read-only mandate active',
+      pendingApprovalId: null,
     };
   }
 
@@ -490,6 +535,7 @@ export class ReviewCouncilLiveRunner {
       status: 'executed',
       approvalId: null,
       approvalReason: null,
+      pendingApprovalId: null,
       swarmRunId: null,
       collectedFromGit: false,
       contextFileCount: 0,

@@ -26,6 +26,8 @@ export type ReviewCouncilConfig = {
   resolvedModels?: Record<string, { providerId: string; modelId: string } | null> | null;
   pinnedModelIds?: string[] | null;
   author?: string | null;
+  /** Model the runtime is configured to use; preferred over the catalog default. */
+  preferredDefault?: { providerId: string; modelId: string } | null;
 };
 
 export type ReviewCouncilCatalogModel = {

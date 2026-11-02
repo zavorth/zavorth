@@ -115,6 +115,50 @@ describe('ReviewCouncilTool live review', () => {
     expect(text).toContain('Reviewers executed: 5/5');
   });
 
+  it('prefers the model the runtime is configured to use as the reviewer default', async () => {
+    const previousProvider = process.env.ZAVORTH_LLM_PROVIDER;
+    const previousModel = process.env.ZAVORTH_MODEL_ID;
+    process.env.ZAVORTH_LLM_PROVIDER = 'gemini';
+    process.env.ZAVORTH_MODEL_ID = 'gemini-2.5-flash';
+    try {
+      const runner = new ReviewCouncilLiveRunner({
+        swarmPlane: { launch: jest.fn(async () => ({ runId: 'r', status: 'completed', agents: [] })) },
+        approvalHarness: { evaluateAutoApproval: () => ({ autoApproved: true }) },
+        workspaceContext: { collect: async () => ({ files: [], diffText: '', collectedFromGit: false }) },
+      });
+      const runSpy = jest.spyOn(runner, 'run');
+      const tool = new ReviewCouncilTool({ liveRunner: runner, catalog });
+
+      await tool.execute({
+        request: 'revise a mudança de auth com o conselho',
+        models: { security: 'alpha/alpha-reasoner' },
+      });
+
+      expect(runSpy).toHaveBeenCalledTimes(1);
+      const councilConfig = runSpy.mock.calls[0][0].councilConfig as {
+        preferredDefault: { providerId: string; modelId: string } | null;
+      };
+      // The configured provider name is resolved to the catalog provider id
+      // through the runtime's own normalization, so a reviewer never runs on
+      // a provider the runtime cannot call.
+      expect(councilConfig.preferredDefault).toEqual(expect.objectContaining({
+        modelId: 'gemini-2.5-flash',
+      }));
+      expect(councilConfig.preferredDefault?.providerId).toBeTruthy();
+    } finally {
+      if (previousProvider === undefined) {
+        delete process.env.ZAVORTH_LLM_PROVIDER;
+      } else {
+        process.env.ZAVORTH_LLM_PROVIDER = previousProvider;
+      }
+      if (previousModel === undefined) {
+        delete process.env.ZAVORTH_MODEL_ID;
+      } else {
+        process.env.ZAVORTH_MODEL_ID = previousModel;
+      }
+    }
+  });
+
   it('keeps the planning-only path working with an explicit note when nothing live is wired', async () => {
     const planningService = new ReviewCouncilService();
     const run = jest.fn((input) => planningService.run({

@@ -17,6 +17,8 @@ export type ReviewCouncilPlanInput = {
   pinnedModelIds?: string[] | null;
   catalog?: ReviewCouncilModelCatalog | null;
   authorModel?: string | null;
+  /** Model the runtime is configured to use; preferred over the catalog default. */
+  preferredDefault?: { providerId: string; modelId: string } | null;
 };
 
 function roleFor(
@@ -55,6 +57,7 @@ export function planReviewCouncil(input: ReviewCouncilPlanInput): ReviewCouncilP
     pinnedModelIds: input.pinnedModelIds ?? null,
     catalog,
     authorModel: input.authorModel ?? null,
+    ...(input.preferredDefault ? { preferredDefault: input.preferredDefault } : {}),
   });
 
   const reviewers: ReviewCouncilReviewer[] = definitions.map((definition) => ({

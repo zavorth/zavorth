@@ -82,6 +82,13 @@ function runner(input: {
   });
 }
 
+function harnessWithPending(onRegister: (input: { approvalId: string; actionName: string; sessionId: string }) => void): CouncilApprovalPort {
+  return {
+    evaluateAutoApproval: () => ({ autoApproved: false, reason: 'no active workspace mandate covers the council launch' }),
+    registerPendingApproval: (input) => onRegister(input),
+  };
+}
+
 function request() {
   return {
     objective: 'review the auth hardening before commit',
@@ -187,6 +194,26 @@ describe('ReviewCouncilLiveRunner', () => {
     expect(result.live.approvalReason).toContain('mandate');
     expect(result.live.reviewers.every((entry) => entry.parseStatus === 'not-run')).toBe(true);
     expect(result.review.findings).toHaveLength(0);
+  });
+
+  it('raises a pending approval so the operator can grant the mandate once', async () => {
+    const registered: Array<{ approvalId: string; actionName: string; sessionId: string }> = [];
+    const { launch } = plane({ 'council-correctness': CRITICAL_FINDING });
+
+    const result = await runner({
+      swarmPlane: { launch },
+      approvalHarness: harnessWithPending((input) => registered.push(input)),
+    }).run(request());
+
+    expect(launch).not.toHaveBeenCalled();
+    expect(result.live.status).toBe('approval-required');
+    expect(registered).toEqual([{
+      approvalId: 'council-live-session-council-live',
+      actionName: 'review.council:live-reviewers',
+      sessionId: 'session-council-live',
+      riskLevel: 'low',
+    }]);
+    expect(result.live.pendingApprovalId).toBe('council-live-session-council-live');
   });
 
   it('accepts an operator approval id when the harness grants none', async () => {

@@ -47,7 +47,11 @@ describe('ReviewCouncilTool', () => {
     });
 
     expect(run).toHaveBeenCalledTimes(1);
-    expect(run.mock.calls[0][0].councilConfig).toEqual({ resolvedModels: { security: { providerId: 'beta', modelId: 'beta-reasoner' } } });
+    expect(run.mock.calls[0][0].councilConfig).toEqual({
+      resolvedModels: { security: { providerId: 'beta', modelId: 'beta-reasoner' } },
+      // No runtime provider is configured in this test, so no preference travels.
+      preferredDefault: null,
+    });
     expect(text).toContain('Review Council');
     expect(text).toContain('Verdict: revise');
     expect(text).toContain('beta/beta-reasoner');
