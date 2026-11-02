@@ -14,8 +14,12 @@ describe('MNEMOS Codex Phase 1 — Foundational Data & Storage Substrate', () =>
   });
 
   afterEach(() => {
-    if (fs.existsSync(tempDir)) {
-      fs.rmSync(tempDir, { recursive: true, force: true });
+    try {
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    } catch {
+      // Ignore temporary file lock during rapid teardown on Windows
     }
   });
 

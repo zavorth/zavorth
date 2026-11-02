@@ -15,13 +15,19 @@ import type {
   LexicalSearchResult,
   SourceDocument,
 } from '../../../contracts/codex/CodexDomainContracts.js';
-import type { StudioArtifact, StudioArtifactType } from '../../../contracts/codex/CodexStudioContracts.js';
+import type {
+  AudioOverviewSpec,
+  StudioArtifact,
+  StudioArtifactType,
+} from '../../../contracts/codex/CodexStudioContracts.js';
 import { CodexVaultService, type IngestDocumentPayload } from './domain/CodexVaultService.js';
 import { CasFileStore, type ICasFileStore } from './infrastructure/CasFileStore.js';
 import { SqliteCodexDb, type ISqliteCodexDb } from './infrastructure/SqliteCodexDb.js';
 import { MultimodalIngestionService } from './domain/MultimodalIngestionService.js';
 import { CitationAttributionGate, type CitationGateAuditResult } from './domain/CitationAttributionGate.js';
 import type { IMultimodalTranscriptionAdapter } from './domain/MultimodalTranscriptionAdapter.js';
+import type { IPodcastAudioEngine } from './domain/PodcastAudioSynthesizer.js';
+import type { GeneratePodcastScriptOptions } from './domain/PodcastScriptGenerator.js';
 
 export interface CodexFacadeOptions {
   readonly storageDir?: string;
@@ -29,6 +35,7 @@ export interface CodexFacadeOptions {
   readonly casStore?: ICasFileStore;
   readonly db?: ISqliteCodexDb;
   readonly transcriptionAdapter?: IMultimodalTranscriptionAdapter;
+  readonly audioEngine?: IPodcastAudioEngine;
   readonly now?: () => Date;
 }
 
@@ -63,6 +70,7 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
     this.vaultService = new CodexVaultService(this.casStore, this.db, {
       ingestionService,
       citationGate,
+      audioEngine: options.audioEngine,
     });
   }
 
@@ -193,7 +201,7 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
     return this.vaultService.verifyClaims(codexId, generatedText, sourceFilterIds);
   }
 
-  // Studio Artifacts
+  // Studio Artifacts & Podcast Synthesis
   public createArtifact(params: {
     readonly id?: string;
     readonly codexId: string;
@@ -205,6 +213,23 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
     readonly metadata?: Readonly<Record<string, unknown>>;
   }): StudioArtifact {
     return this.vaultService.createArtifact(params);
+  }
+
+  public synthesizeArtifact(params: {
+    readonly codexId: string;
+    readonly artifactType: StudioArtifactType;
+    readonly title: string;
+    readonly instructions?: string;
+  }): StudioArtifact {
+    return this.vaultService.synthesizeArtifact(params);
+  }
+
+  public async synthesizePodcast(params: {
+    readonly codexId: string;
+    readonly title?: string;
+    readonly options?: Partial<GeneratePodcastScriptOptions>;
+  }): Promise<{ artifact: StudioArtifact; overviewSpec: AudioOverviewSpec }> {
+    return this.vaultService.synthesizePodcast(params);
   }
 
   public listArtifacts(codexId: string, type?: StudioArtifactType): readonly StudioArtifact[] {

@@ -3,7 +3,7 @@
  *
  * Coordinates CAS payload storage, relational metadata persistence,
  * AST chunking, multimodal ingestion, NLI citation verification,
- * and lifecycle management for Codices.
+ * dual-voice podcast rendering, and multi-format studio artifact synthesis.
  */
 
 import crypto from 'node:crypto';
@@ -14,11 +14,21 @@ import type {
   LexicalSearchResult,
   SourceDocument,
 } from '../../../../contracts/codex/CodexDomainContracts.js';
-import type { StudioArtifact, StudioArtifactType } from '../../../../contracts/codex/CodexStudioContracts.js';
+import type {
+  AudioOverviewSpec,
+  StudioArtifact,
+  StudioArtifactType,
+} from '../../../../contracts/codex/CodexStudioContracts.js';
 import type { ICasFileStore } from '../infrastructure/CasFileStore.js';
 import type { ISqliteCodexDb } from '../infrastructure/SqliteCodexDb.js';
 import { MultimodalIngestionService } from './MultimodalIngestionService.js';
 import { CitationAttributionGate, type CitationGateAuditResult } from './CitationAttributionGate.js';
+import { CodexStudioSynthesizer } from './CodexStudioSynthesizer.js';
+import { PodcastScriptGenerator, type GeneratePodcastScriptOptions } from './PodcastScriptGenerator.js';
+import {
+  PodcastAudioSynthesizer,
+  type IPodcastAudioEngine,
+} from './PodcastAudioSynthesizer.js';
 
 export interface IngestDocumentPayload {
   readonly codexId: string;
@@ -35,6 +45,9 @@ export class CodexVaultService {
   private readonly db: ISqliteCodexDb;
   private readonly ingestionService: MultimodalIngestionService;
   private readonly citationGate: CitationAttributionGate;
+  private readonly studioSynthesizer: CodexStudioSynthesizer;
+  private readonly scriptGenerator: PodcastScriptGenerator;
+  private readonly audioSynthesizer: PodcastAudioSynthesizer;
 
   public constructor(
     casStore: ICasFileStore,
@@ -42,12 +55,18 @@ export class CodexVaultService {
     options?: {
       ingestionService?: MultimodalIngestionService;
       citationGate?: CitationAttributionGate;
+      studioSynthesizer?: CodexStudioSynthesizer;
+      scriptGenerator?: PodcastScriptGenerator;
+      audioEngine?: IPodcastAudioEngine;
     }
   ) {
     this.casStore = casStore;
     this.db = db;
     this.ingestionService = options?.ingestionService || new MultimodalIngestionService();
     this.citationGate = options?.citationGate || new CitationAttributionGate(db);
+    this.studioSynthesizer = options?.studioSynthesizer || new CodexStudioSynthesizer();
+    this.scriptGenerator = options?.scriptGenerator || new PodcastScriptGenerator();
+    this.audioSynthesizer = new PodcastAudioSynthesizer(casStore, options?.audioEngine);
   }
 
   public createCodex(params: {
@@ -264,6 +283,108 @@ export class CodexVaultService {
     });
 
     return artifact;
+  }
+
+  public synthesizeArtifact(params: {
+    readonly codexId: string;
+    readonly artifactType: StudioArtifactType;
+    readonly title: string;
+    readonly instructions?: string;
+  }): StudioArtifact {
+    const codex = this.db.getWorkspace(params.codexId);
+    if (!codex) {
+      throw new Error(`Codex not found: ${params.codexId}`);
+    }
+
+    const sources = this.db.listSources(params.codexId, true);
+    const chunks: DocumentChunk[] = [];
+    for (const src of sources) {
+      chunks.push(...this.db.getChunksForSource(src.id));
+    }
+
+    const draft = this.studioSynthesizer.synthesize({
+      codexId: params.codexId,
+      codexTitle: codex.title,
+      artifactType: params.artifactType,
+      title: params.title,
+      sources,
+      chunks,
+      instructions: params.instructions,
+    });
+
+    const savedArtifact = this.db.createArtifact(draft);
+
+    this.db.recordAuditEvent({
+      codexId: params.codexId,
+      eventType: 'synthesize',
+      actor: 'system',
+      details: {
+        artifactId: savedArtifact.id,
+        artifactType: params.artifactType,
+        title: params.title,
+      },
+    });
+
+    return savedArtifact;
+  }
+
+  public async synthesizePodcast(params: {
+    readonly codexId: string;
+    readonly title?: string;
+    readonly options?: Partial<GeneratePodcastScriptOptions>;
+  }): Promise<{ artifact: StudioArtifact; overviewSpec: AudioOverviewSpec }> {
+    const codex = this.db.getWorkspace(params.codexId);
+    if (!codex) {
+      throw new Error(`Codex not found: ${params.codexId}`);
+    }
+
+    const sources = this.db.listSources(params.codexId, true);
+    const chunks: DocumentChunk[] = [];
+    for (const src of sources) {
+      chunks.push(...this.db.getChunksForSource(src.id));
+    }
+
+    const script = this.scriptGenerator.generate({
+      codexTitle: codex.title,
+      chunks,
+      language: params.options?.language || 'auto',
+      length: params.options?.length || 'medium',
+      hostAProfile: params.options?.hostAProfile,
+      hostBProfile: params.options?.hostBProfile,
+    });
+
+    const overviewSpec = await this.audioSynthesizer.renderPodcast(params.codexId, script);
+
+    const artifact = this.db.createArtifact({
+      id: overviewSpec.artifactId,
+      codexId: params.codexId,
+      artifactType: 'audio_overview',
+      title: params.title || script.title,
+      content: JSON.stringify(overviewSpec),
+      format: 'json',
+      sourceEvidenceIds: sources.map((s) => s.id),
+      metadata: {
+        totalDurationSeconds: overviewSpec.totalDurationSeconds,
+        audioPath: overviewSpec.audioStoragePath,
+        segmentCount: overviewSpec.segments.length,
+      },
+    });
+
+    this.db.recordAuditEvent({
+      codexId: params.codexId,
+      eventType: 'synthesize',
+      actor: 'system',
+      details: {
+        artifactId: artifact.id,
+        artifactType: 'audio_overview',
+        durationSec: overviewSpec.totalDurationSeconds,
+      },
+    });
+
+    return {
+      artifact,
+      overviewSpec,
+    };
   }
 
   public listArtifacts(codexId: string, type?: StudioArtifactType): readonly StudioArtifact[] {
