@@ -31,6 +31,15 @@ function makeNode(path: string, name: string, isDirectory: boolean): TreeNode {
   return { id: path, isDirectory, name }
 }
 
+function sortTreeEntries<T extends { isDirectory: boolean; name: string }>(entries: T[]): T[] {
+  return [...entries].sort((a, b) => {
+    if (a.isDirectory !== b.isDirectory) {
+      return a.isDirectory ? -1 : 1
+    }
+    return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
+  })
+}
+
 function patchNode(nodes: TreeNode[] | undefined | null, id: string, patch: (n: TreeNode) => TreeNode): TreeNode[] {
   if (!nodes) {
     return []
@@ -73,7 +82,7 @@ function findNode(nodes: TreeNode[], id: string): null | TreeNode {
 function mergeChildren(existing: TreeNode[], entries: ProjectTreeEntry[]): TreeNode[] {
   const byId = new Map(existing.filter(node => !node.placeholder).map(node => [node.id, node]))
 
-  return entries.map(entry => byId.get(entry.path) ?? makeNode(entry.path, entry.name, entry.isDirectory))
+  return sortTreeEntries(entries).map(entry => byId.get(entry.path) ?? makeNode(entry.path, entry.name, entry.isDirectory))
 }
 
 function placeholderChild(parentId: string): TreeNode {
@@ -262,7 +271,7 @@ async function loadRoot(
 
     return {
       ...latest,
-      data: error ? [] : entries.map(e => makeNode(e.path, e.name, e.isDirectory)),
+      data: error ? [] : sortTreeEntries(entries).map(e => makeNode(e.path, e.name, e.isDirectory)),
       loaded: true,
       resolvedCwd,
       rootError: error || null,
@@ -345,7 +354,7 @@ async function revalidateTree(
     const byId = new Map(existing.filter(node => !node.placeholder).map(node => [node.id, node]))
 
     return Promise.all(
-      entries.map(async entry => {
+      sortTreeEntries(entries).map(async entry => {
         const prev = byId.get(entry.path)
 
         if (prev?.isDirectory && prev.children) {
@@ -457,7 +466,7 @@ export function useProjectTree(cwd: string): UseProjectTreeResult {
             ...n,
             loading: false,
             error: error || undefined,
-            children: error ? [errorChild(n.id, error)] : entries.map(e => makeNode(e.path, e.name, e.isDirectory))
+            children: error ? [errorChild(n.id, error)] : sortTreeEntries(entries).map(e => makeNode(e.path, e.name, e.isDirectory))
           }))
         }
       })

@@ -1,7 +1,7 @@
-import { FileCode, X } from '@/lib/icons'
-import { AnimatedIcon } from '@/components/ui/animated-icon'
+import { X } from '@/lib/icons'
 import type { MouseEvent } from 'react'
 
+import { FileTreeIcon } from '@/components/file-tree-icons'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
@@ -25,7 +25,7 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
   return (
     <div
       aria-label={w.editor}
-      className="flex h-9 w-full items-center gap-1 overflow-x-auto bg-transparent px-2"
+      className="flex h-9 w-full items-center gap-1 overflow-x-auto border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome)/70 px-2"
       role="tablist"
     >
       {tabs.map(tab => {
@@ -35,16 +35,16 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
           <div
             aria-selected={isActive}
             className={cn(
-              'group relative flex h-7 items-center gap-2 rounded-t-md border-t border-x px-3 text-xs font-medium transition-all select-none cursor-pointer',
+              'group relative flex h-7 items-center gap-2 rounded-t-md border-t-2 border-x px-3 text-xs font-medium transition-all select-none cursor-pointer',
               isActive
-                ? 'border-(--ui-border-subtle) bg-(--ui-bg-surface) text-(--ui-text-primary) shadow-xs'
-                : 'border-transparent bg-transparent text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)'
+                ? 'border-t-emerald-400 border-x-(--ui-border-subtle) bg-(--ui-bg-surface) text-(--ui-text-primary) shadow-xs'
+                : 'border-t-transparent border-x-transparent bg-transparent text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)'
             )}
             key={tab.id}
             onClick={() => onSelectTab(tab.id)}
             role="tab"
           >
-            <FileCode className={cn('size-3.5 shrink-0', isActive ? 'text-emerald-400' : 'text-(--ui-text-tertiary)')} />
+            <FileTreeIcon isDirectory={false} name={tab.name} size={14} />
             <span className="max-w-40 truncate">{tab.name}</span>
 
             {tab.isDirty && (

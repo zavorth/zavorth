@@ -209,7 +209,7 @@ const SIDEBAR_NAV: SidebarNavItem[] = [
   {
     id: 'workbench',
     label: '',
-    icon: props => <Codicon name="tools" {...props} />,
+    icon: props => <Codicon name="code" {...props} />,
     route: WORKBENCH_ROUTE,
     keybindActionId: 'nav.workbench'
   },

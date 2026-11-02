@@ -5,7 +5,7 @@ import { PanelLeft, PanelRight, Terminal as TerminalIcon } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
-import { setFileBrowserOpen } from '@/store/layout'
+import { $revealInTreeRequest, setFileBrowserOpen } from '@/store/layout'
 import { closeStudio, toggleStudio } from '@/store/studio'
 import { closeBotScreen } from '@/store/bot-screen'
 import { closeReview } from '@/store/review'
@@ -26,7 +26,7 @@ export function WorkbenchView() {
   const [isTerminalOpen, setIsTerminalOpen] = useState(true)
   const [terminalHeight, setTerminalHeight] = useState(200)
   const [isExplorerOpen, setIsExplorerOpen] = useState(true)
-  const [explorerWidth, setExplorerWidth] = useState(250)
+  const [explorerWidth, setExplorerWidth] = useState(280)
   const [isSaving, setIsSaving] = useState(false)
 
   // Collapse auxiliary chat panels and side rails when entering workbench so IDE has full width
@@ -44,6 +44,7 @@ export function WorkbenchView() {
     const existing = tabs.find(t => t.path === filePath)
     if (existing) {
       setActiveTabId(existing.id)
+      $revealInTreeRequest.set(filePath)
       return
     }
 
@@ -87,12 +88,18 @@ export function WorkbenchView() {
         path: filePath
       }
 
-      setTabs(prev => [...prev, newTab])
+      setTabs(prev => (prev.some(t => t.id === newTab.id) ? prev : [...prev, newTab]))
       setActiveTabId(filePath)
+      $revealInTreeRequest.set(filePath)
     } catch (error) {
       notifyError(error, 'Could not open file')
     }
   }, [tabs])
+
+  const handleSelectTab = useCallback((id: string) => {
+    setActiveTabId(id)
+    $revealInTreeRequest.set(id)
+  }, [])
 
   useEffect(() => {
     if (tabs.length === 0 && currentCwd) {
@@ -226,7 +233,7 @@ export function WorkbenchView() {
               const startX = e.clientX
               const startWidth = explorerWidth
               const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
-                const nextWidth = Math.max(160, Math.min(500, startWidth + (moveEvent.clientX - startX)))
+                const nextWidth = Math.max(180, Math.min(600, startWidth + (moveEvent.clientX - startX)))
                 setExplorerWidth(nextWidth)
               }
               const onMouseUp = () => {
@@ -260,7 +267,7 @@ export function WorkbenchView() {
             <WorkbenchTabs
               activeTabId={activeTabId}
               onCloseTab={handleCloseTab}
-              onSelectTab={setActiveTabId}
+              onSelectTab={handleSelectTab}
               tabs={tabs}
             />
           </div>

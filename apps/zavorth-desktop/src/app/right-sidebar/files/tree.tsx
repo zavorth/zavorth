@@ -3,6 +3,8 @@ import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRe
 import { useMemo } from 'react'
 import { type NodeApi, type NodeRendererProps, type RowRendererProps, Tree, type TreeApi } from 'react-arborist'
 
+import { IconChevronRight as ChevronRight } from '@tabler/icons-react'
+import { FileTreeIcon } from '@/components/file-tree-icons'
 import { TreeSkeleton } from '@/components/chat/skeletons'
 import { Codicon } from '@/components/ui/codicon'
 import { markRightPanePerf } from '@/debug/right-pane-events'
@@ -17,10 +19,10 @@ import { FileEntryContextMenu, InlineRenameInput, isRenameShortcut } from '../fi
 import { getFileTreeDndManager } from './dnd-manager'
 import type { TreeNode } from './use-project-tree'
 
-const ROW_HEIGHT = 22
-const INDENT = 10
-/** Fixed base inset (`px-6.5`) layered on top of arborist's depth indent. */
-const TREE_ROW_INSET = '17px'
+const ROW_HEIGHT = 25
+const INDENT = 12
+/** Fixed base inset layered on top of arborist's depth indent. */
+const TREE_ROW_INSET = '12px'
 
 function withTreeInset(paddingLeft: number | string | undefined): string {
   if (typeof paddingLeft === 'number') {
@@ -126,9 +128,7 @@ export function ProjectTree({
       }
 
       treeRef.current?.select(target)
-      // 'start' lands the file at/near the top (instant — arborist sets scrollTop
-      // directly, no smooth scroll).
-      treeRef.current?.scrollTo(target, 'start')
+      treeRef.current?.scrollTo(target, 'nearest')
     },
     [cwd, onLoadChildren, onNodeOpenChange]
   )
@@ -295,8 +295,8 @@ function ProjectTreeRow({
       aria-expanded={isFolder ? node.isOpen : undefined}
       aria-selected={node.isSelected}
       className={cn(
-        'group/row row-hover flex h-full select-none items-center gap-1 border border-transparent px-3 text-xs font-normal leading-(--file-tree-row-height) text-(--ui-text-secondary) hover:text-foreground',
-        node.isSelected && 'bg-(--ui-row-active-background) text-foreground',
+        'group/row flex h-full select-none items-center gap-1.5 border border-transparent px-2.5 text-xs font-normal leading-(--file-tree-row-height) text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] transition-colors rounded-sm',
+        node.isSelected && 'bg-emerald-500/15 border-l-2 border-emerald-400 text-white font-medium shadow-xs',
         isPlaceholder && 'pointer-events-none italic text-muted-foreground/70'
       )}
       draggable={!isPlaceholder && !editing}
@@ -350,25 +350,47 @@ function ProjectTreeRow({
       }}
       title={node.data.id}
     >
-      {/* No chevron column — the folder icon (open/closed) already carries the
-          expand state, so the extra glyph was pure noise. */}
-      <span aria-hidden className="flex w-3.5 items-center justify-center text-(--ui-text-tertiary)">
-        {isPlaceholder && !isErrorPlaceholder ? (
-          <Codicon name="loading" size="0.75rem" spinning />
-        ) : isErrorPlaceholder ? (
-          <Codicon name="warning" size="0.75rem" />
-        ) : isFolder ? (
-          <Codicon name={node.isOpen ? 'folder-opened' : 'folder'} size="0.875rem" />
-        ) : (
-          <Codicon name="file" size="0.875rem" />
-        )}
-      </span>
+      {/* Chevron + Colored File/Folder Icons (VS Code / Antigravity Style) */}
+      {isPlaceholder ? (
+        <span aria-hidden className="flex size-3.5 items-center justify-center text-(--ui-text-tertiary)">
+          {isErrorPlaceholder ? <Codicon name="warning" size="0.75rem" /> : <Codicon name="loading" size="0.75rem" spinning />}
+        </span>
+      ) : isFolder ? (
+        <>
+          <ChevronRight
+            className={cn(
+              'size-3 shrink-0 text-slate-400/80 transition-transform duration-150',
+              node.isOpen && 'rotate-90 text-slate-200'
+            )}
+            stroke={2}
+          />
+          <FileTreeIcon
+            className="shrink-0"
+            isDirectory={true}
+            isOpen={node.isOpen}
+            name={node.data.name}
+            size={15}
+          />
+        </>
+      ) : (
+        <>
+          <span className="w-3 shrink-0" />
+          <FileTreeIcon
+            className="shrink-0"
+            isDirectory={false}
+            name={node.data.name}
+            size={15}
+          />
+        </>
+      )}
       {editing ? (
         <InlineRenameInput name={node.data.name} path={node.data.id} />
       ) : (
         // Git decoration (VS Code-style): tint changed files; the explicit color
         // wins over the row's hover/selected text color, so it persists.
-        <span className={cn('min-w-0 flex-1 truncate', changeKind && CHANGE_TINT[changeKind])}>{node.data.name}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-[12px] font-normal tracking-tight', changeKind && CHANGE_TINT[changeKind])}>
+          {node.data.name}
+        </span>
       )}
     </div>
   )

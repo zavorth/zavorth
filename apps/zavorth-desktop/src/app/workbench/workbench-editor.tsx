@@ -3,6 +3,8 @@ import {
   FileCode,
   Save
 } from '@/lib/icons'
+import { IconCode } from '@tabler/icons-react'
+import { FileTreeIcon } from '@/components/file-tree-icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useCallback, useMemo, useState } from 'react'
 import { useStore } from '@nanostores/react'
@@ -139,25 +141,44 @@ export function WorkbenchEditor({
 
   if (!activeTab) {
     return (
-      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-(--ui-bg-surface) text-center select-none overflow-hidden">
-        {/* Apple-style ethereal ambient illumination */}
-        <div className="absolute w-[420px] h-[420px] rounded-full bg-emerald-500/5 blur-3xl pointer-events-none -top-16 -left-16" />
-        <div className="absolute w-[360px] h-[360px] rounded-full bg-sky-500/5 blur-3xl pointer-events-none -bottom-16 -right-16" />
+      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-[#0a0d15] text-center select-none overflow-hidden">
+        {/* Ambient illumination */}
+        <div className="absolute w-[500px] h-[500px] rounded-full bg-emerald-500/[0.03] blur-3xl pointer-events-none -top-24 -left-24" />
+        <div className="absolute w-[450px] h-[450px] rounded-full bg-sky-500/[0.03] blur-3xl pointer-events-none -bottom-24 -right-24" />
 
-        {/* Refined Apple Frosted Glass Card */}
-        <div className="relative flex max-w-sm flex-col items-center rounded-3xl border border-white/10 dark:border-white/[0.08] bg-white/[0.03] dark:bg-black/30 p-8 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-2xl transition-all duration-300 hover:border-white/20">
-          {/* Subtle floating glass badge */}
-          <div className="relative mb-4 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-b from-white/10 to-white/[0.02] border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.25)]">
-            <div className="absolute inset-0 rounded-2xl bg-radial from-emerald-400/20 via-transparent to-transparent opacity-70" />
-            <FileCode className="size-6 text-(--ui-text-primary) drop-shadow-[0_2px_8px_rgba(255,255,255,0.2)]" />
+        {/* Refined Center Workspace Hub */}
+        <div className="relative flex max-w-md w-full flex-col items-center rounded-2xl border border-white/10 bg-slate-900/60 p-7 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-2xl">
+          {/* Subtle floating emblem */}
+          <div className="relative mb-3.5 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-b from-white/10 to-white/[0.02] border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+            <IconCode className="size-6 text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.4)]" stroke={1.75} />
           </div>
 
-          <h3 className="text-sm font-semibold tracking-tight text-(--ui-text-primary)">
-            {w.noFileOpen}
+          <h3 className="text-base font-semibold tracking-tight text-white">
+            {w.noFileOpen || 'Bancada de Desenvolvimento'}
           </h3>
-          <p className="mt-2 text-xs leading-relaxed text-(--ui-text-tertiary) max-w-[260px]">
-            {w.noFileDescription}
+          <p className="mt-1 text-xs leading-relaxed text-slate-400 max-w-xs">
+            {w.noFileDescription || 'Selecione um arquivo no explorador à esquerda para visualizar e editar seu código.'}
           </p>
+
+          {/* Quick Shortcuts Grid (Linear / VS Code style) */}
+          <div className="mt-6 w-full grid grid-cols-2 gap-2 text-left">
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Abrir Pasta</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+O</kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Buscar Arquivo</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+P</kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Terminal</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+`</kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Salvar</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+S</kbd>
+            </div>
+          </div>
         </div>
       </div>
     )
@@ -170,7 +191,7 @@ export function WorkbenchEditor({
     <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-(--ui-bg-surface)">
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) px-3 text-xs text-(--ui-text-secondary) backdrop-blur-md">
         <div className="flex items-center gap-2 truncate">
-          <FileCode className="size-3.5 shrink-0 text-emerald-400" />
+          <FileTreeIcon isDirectory={false} name={activeTab.name} size={14} />
           <span className="truncate font-mono text-[0.6875rem] text-(--ui-text-primary)">{activeTab.path}</span>
         </div>
 

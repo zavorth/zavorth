@@ -38,6 +38,10 @@ if (typeof window !== 'undefined') {
   try {
     window.localStorage.setItem('zavorth.onboarding.completed.v1', '1')
     window.localStorage.setItem('zavorth.onboarding.lifecycle_phase.v1', 'done')
+    window.localStorage.setItem('zavorth.theme.active_mode', 'dark')
+    window.localStorage.setItem('zavorth.theme.boot_color_scheme', 'dark')
+    window.localStorage.setItem('zavorth-boot-color-scheme', 'dark')
+    document.documentElement.classList.add('dark')
   } catch {}
 
   const completeBoot = async () => {
