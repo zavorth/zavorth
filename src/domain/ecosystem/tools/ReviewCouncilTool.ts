@@ -22,6 +22,7 @@ import { ShowWidgetTool } from './ShowWidgetTool.js';
 import { PrismTemplateCatalog } from '../../surface/infrastructure/templates/PrismTemplateCatalog.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import { tService } from '../../../i18n/services.js';
 import type { WidgetRenderTranscript } from '../../surface/application/services/WidgetRenderTranscript.js';
 import type { AgentRunRuntimeEventBus } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 
@@ -112,7 +113,9 @@ export class ReviewCouncilTool extends BaseTool {
     + 'findings are verified against the real code, reconciled, and returned as an approve/revise '
     + 'verdict with a fix brief. Use it when the operator asks for a thorough or second-opinion '
     + 'review, names several reviewers, or wants the council. Pass the model references the '
-    + 'assistant resolved from the conversation, e.g. {"security": "openrouter/kimi-k3"}.';
+    + 'assistant resolved from the conversation, e.g. {"security": "openrouter/kimi-k3"}. '
+    + 'Actually running the reviewers needs operator approval; when it is missing the council '
+    + 'reports the pending approval instead of claiming it reviewed anything.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -139,7 +142,11 @@ export class ReviewCouncilTool extends BaseTool {
       },
       runId: {
         type: 'string',
-        description: 'Optional run or session identifier for widget transcript recording.',
+        description: 'Optional run or session identifier: used for widget transcript recording and as the session the reviewer launch approval is scoped to.',
+      },
+      approvalId: {
+        type: 'string',
+        description: 'Optional approval reference the operator supplies when they explicitly authorize the live reviewer launch for this run.',
       },
     },
     required: ['request'],
@@ -346,10 +353,50 @@ export class ReviewCouncilTool extends BaseTool {
     return new ReviewCouncilLiveRunner({
       swarmPlane,
       approvalHarness,
+      permissionRequester: this.resolvePermissionRequester(),
       workspaceContext: {
         collect: (input) => collectGitWorkspaceReviewContext(input),
       },
     });
+  }
+
+  /**
+   * Raises the refused launch as a governed permission request — the request
+   * the operator already lists and approves through the permissions surface.
+   */
+  private resolvePermissionRequester(): ConstructorParameters<typeof ReviewCouncilLiveRunner>[0]['permissionRequester'] {
+    try {
+      const service = ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
+        ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
+        : null;
+      if (!service || typeof (service as { listRequests?: unknown }).listRequests !== 'function') {
+        return null;
+      }
+      const requester = service as unknown as {
+        listRequests(status: string, limit: number): Promise<Array<{ permission_id?: string; executor?: string; kind?: string; status?: string }>>;
+        createRequest(input: {
+          executor: string;
+          kind: string;
+          reason: string;
+          requestedBy?: string | null;
+        }): Promise<{ permission_id: string }>;
+      };
+      return {
+        listPending: async () =>
+          (await requester.listRequests('pending', 50)).map((request) => ({
+            id: String(request.permission_id ?? ''),
+            executor: String(request.executor ?? ''),
+            kind: String(request.kind ?? ''),
+            status: String(request.status ?? ''),
+          })),
+        createRequest: async (input) => ({
+          id: String((await requester.createRequest(input)).permission_id ?? ''),
+        }),
+      };
+    } catch (error: unknown) {
+      logger.warn('[ReviewCouncil] permission service unavailable; the council cannot raise an approval request', error);
+      return null;
+    }
   }
 
   private async resolveSwarmPlane(): Promise<ReviewCouncilSwarmPlanePort | null> {
@@ -439,25 +486,70 @@ export class ReviewCouncilTool extends BaseTool {
   }
 }
 
+/** "1 context file" / "3 context files" — never "1 context files". */
+function pluralFiles(count: number): string {
+  return count === 1 ? '1 context file' : `${count} context files`;
+}
+
+function describeContext(live: ReviewCouncilLiveResult['live']): string {
+  if (live.contextStatus === 'not-collected') {
+    return 'Context: not collected — the reviewers did not run, so no change was read.';
+  }
+  if (live.contextStatus === 'git-unavailable') {
+    return 'Context: could not be collected from git — the change under review is unknown.';
+  }
+  return live.contextFileCount === 0
+    ? 'Context: git reported no changed files.'
+    : `Context: ${pluralFiles(live.contextFileCount)} from git.`;
+}
+
 function formatCouncilReport(
   result: ReviewCouncilResult | ReviewCouncilLiveResult,
   options: { unknownReferences: string[]; includeFixBrief: boolean },
 ): string {
   const live = 'live' in result ? result.live : null;
-  const lines: string[] = [
-    'Review Council',
+  const blocked = Boolean(live) && result.verdict === 'not-reviewed';
+  const lines: string[] = ['Review Council'];
+
+  // A council that never ran leads with the blockage and the single action
+  // that unblocks it; the verdict line would only mislead here.
+  if (blocked && live) {
+    lines.push(
+      'Not reviewed: no reviewer ran, so the council did not examine the change.',
+      live.status === 'approval-required'
+        ? `Operator approval is required before the council can run its reviewers. (${live.approvalReason ?? 'no active mandate authorizes the read-only launch'})`
+        : 'The live review path could not run the reviewers.',
+    );
+    if (live.permissionRequestId) {
+      lines.push(
+        `A pending approval request is waiting: ${live.permissionRequestId}.`,
+        tService('cards.listPending'),
+        tService('cards.useButtons', { approve: tService('cards.actions.approve.session'), reject: tService('cards.actions.reject') }),
+      );
+    }
+    lines.push('');
+  }
+
+  lines.push(
     `Verdict: ${result.verdict} (round ${result.round})`,
     `Next: ${result.fix.action} — ${result.fix.reason}`,
     '',
-    `Context: ${live ? `${live.contextFileCount} context file(s)${live.collectedFromGit ? ' from git' : ''}` : 'none collected'}`,
-    ...(live?.swarmRunId ? [`Swarm run: ${live.swarmRunId}`] : []),
-    ...(live?.approvalId ? [`Review launch approved by: ${live.approvalId}`] : []),
-    '',
+  );
+
+  if (live) {
+    lines.push(describeContext(live));
+    if (live.swarmRunId) {
+      lines.push(`Swarm run: ${live.swarmRunId}`);
+    }
+    lines.push('');
+  }
+
+  lines.push(
     'Reviewers:',
     ...result.plan.reviewers.map((reviewer) =>
       `- ${reviewer.role.label}: ${reviewer.model.modelId ? `${reviewer.model.providerId}/${reviewer.model.modelId}` : 'unresolved'} [${reviewer.model.resolution}]${reviewer.receivesIntentBriefing ? '' : ' blind'}`),
     '',
-  ];
+  );
 
   if (!live) {
     lines.push(
@@ -466,12 +558,7 @@ function formatCouncilReport(
     );
   } else {
     const executed = live.reviewers.filter((entry) => entry.parseStatus !== 'not-run').length;
-    lines.push(
-      `Reviewers executed: ${executed}/${result.plan.reviewers.length}${live.status === 'approval-required' ? ` (approval is required: ${live.approvalReason ?? 'no mandate authorizes the read-only launch'})` : ''}`,
-    );
-    if (live.status === 'approval-required' && live.pendingApprovalId) {
-      lines.push(`Approve "${live.pendingApprovalId}" to let the council run its reviewers (read-only).`);
-    }
+    lines.push(`Reviewers executed: ${executed}/${result.plan.reviewers.length}`);
     for (const entry of live.reviewers) {
       const parsed = entry.parseStatus === 'not-run'
         ? `not executed — ${entry.detail}`

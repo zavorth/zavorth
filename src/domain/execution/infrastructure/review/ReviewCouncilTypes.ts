@@ -132,7 +132,11 @@ export type ReviewCouncilResult = {
   reconciliation: ReviewCouncilReconciliation;
   agentPlan: GovernedReviewAgentRole[];
   receipts: ReviewCouncilReviewerReceipt[];
-  verdict: 'approved' | 'revise';
+  /**
+   * 'not-reviewed' means no reviewer ran: the council never examined the
+   * change. It is not a green verdict and must never be rendered as one.
+   */
+  verdict: 'approved' | 'revise' | 'not-reviewed';
   round: number;
   fix: ReviewCouncilFixOutcome;
   /** Structured fix instructions handed to whoever applies fixes; empty when nothing survives. */
@@ -142,7 +146,7 @@ export type ReviewCouncilResult = {
 
 export type ReviewCouncilReviewerReceipt = {
   id: string;
-  kind: 'council-planned' | 'council-reconciled';
+  kind: 'council-planned' | 'council-reconciled' | 'council-reviewer-executed';
   generatedAt: string;
   detail: string;
   reviewerCount: number;

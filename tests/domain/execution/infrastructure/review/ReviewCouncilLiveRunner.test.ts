@@ -1,6 +1,7 @@
 import {
   ReviewCouncilLiveRunner,
   type CouncilApprovalPort,
+  type CouncilPermissionRequester,
   type ReviewWorkspaceContextPort,
   type SwarmScalePlanePort,
 } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilLiveRunner.js';
@@ -74,18 +75,35 @@ function runner(input: {
   swarmPlane: SwarmScalePlanePort;
   approvalHarness?: CouncilApprovalPort | null;
   context?: ReviewWorkspaceContextPort | null;
+  permissionRequester?: CouncilPermissionRequester | null;
 }) {
   return new ReviewCouncilLiveRunner({
     swarmPlane: input.swarmPlane,
     approvalHarness: input.approvalHarness === undefined ? approvingHarness() : input.approvalHarness,
     workspaceContext: input.context === undefined ? workspaceContext() : input.context,
+    ...(input.permissionRequester === undefined
+      ? {}
+      : { permissionRequester: input.permissionRequester }),
   });
 }
 
-function harnessWithPending(onRegister: (input: { approvalId: string; actionName: string; sessionId: string }) => void): CouncilApprovalPort {
+function harnessWithPending(reason = 'no active workspace mandate covers the council launch'): CouncilApprovalPort {
   return {
-    evaluateAutoApproval: () => ({ autoApproved: false, reason: 'no active workspace mandate covers the council launch' }),
-    registerPendingApproval: (input) => onRegister(input),
+    evaluateAutoApproval: () => ({ autoApproved: false, reason }),
+  };
+}
+
+function permissionRequester(input?: {
+  pending?: Array<{ id: string; executor: string; kind: string; status: string }>;
+}): CouncilPermissionRequester & { created: Array<{ executor: string; kind: string; reason: string }> } {
+  const created: Array<{ executor: string; kind: string; reason: string }> = [];
+  return {
+    created,
+    listPending: async () => input?.pending ?? [],
+    createRequest: async (request) => {
+      created.push(request);
+      return { id: 'perm-council-1' };
+    },
   };
 }
 
@@ -196,24 +214,70 @@ describe('ReviewCouncilLiveRunner', () => {
     expect(result.review.findings).toHaveLength(0);
   });
 
-  it('raises a pending approval so the operator can grant the mandate once', async () => {
-    const registered: Array<{ approvalId: string; actionName: string; sessionId: string }> = [];
+  it('raises a governed permission request so the operator can grant the mandate once', async () => {
+    const requester = permissionRequester();
     const { launch } = plane({ 'council-correctness': CRITICAL_FINDING });
 
     const result = await runner({
       swarmPlane: { launch },
-      approvalHarness: harnessWithPending((input) => registered.push(input)),
+      approvalHarness: harnessWithPending(),
+      permissionRequester: requester,
     }).run(request());
 
     expect(launch).not.toHaveBeenCalled();
     expect(result.live.status).toBe('approval-required');
-    expect(registered).toEqual([{
-      approvalId: 'council-live-session-council-live',
-      actionName: 'review.council:live-reviewers',
-      sessionId: 'session-council-live',
-      riskLevel: 'low',
+    // The request is the one the permissions surface lists and approves, and
+    // approving it concedes the namespace the council asks for.
+    expect(requester.created).toEqual([{
+      executor: 'review.council',
+      kind: 'live-reviewers',
+      reason: 'no active workspace mandate covers the council launch',
     }]);
-    expect(result.live.pendingApprovalId).toBe('council-live-session-council-live');
+    expect(result.live.permissionRequestId).toBe('perm-council-1');
+  });
+
+  it('reuses an outstanding request instead of stacking one per run', async () => {
+    const requester = permissionRequester({
+      pending: [{ id: 'perm-existing', executor: 'review.council', kind: 'live-reviewers', status: 'pending' }],
+    });
+    const { launch } = plane({ 'council-correctness': CRITICAL_FINDING });
+
+    const result = await runner({
+      swarmPlane: { launch },
+      approvalHarness: harnessWithPending(),
+      permissionRequester: requester,
+    }).run(request());
+
+    expect(requester.created).toHaveLength(0);
+    expect(result.live.permissionRequestId).toBe('perm-existing');
+  });
+
+  it('never reports a green verdict when no reviewer ran', async () => {
+    const { launch } = plane({ 'council-correctness': CRITICAL_FINDING });
+
+    const result = await runner({
+      swarmPlane: { launch },
+      approvalHarness: harnessWithPending(),
+      permissionRequester: permissionRequester(),
+    }).run(request());
+
+    expect(result.verdict).toBe('not-reviewed');
+    expect(result.fix.action).toBe('stop');
+    expect(result.fix.reason).toContain('operator approval is required');
+    expect(result.summary).toContain('no reviewer ran');
+    expect(result.review.findings).toHaveLength(0);
+  });
+
+  it('never reports a green verdict when the plane is not wired', async () => {
+    const result = await new ReviewCouncilLiveRunner({
+      swarmPlane: null,
+      approvalHarness: approvingHarness(),
+      workspaceContext: workspaceContext(),
+    }).run(request());
+
+    expect(result.verdict).toBe('not-reviewed');
+    expect(result.live.reviewers.every((entry) => entry.parseStatus === 'not-run')).toBe(true);
+    expect(result.live.reviewers[0]?.detail).toContain('no swarm scale plane');
   });
 
   it('accepts an operator approval id when the harness grants none', async () => {
@@ -245,6 +309,30 @@ describe('ReviewCouncilLiveRunner', () => {
     expect(result.live.contextFileCount).toBe(0);
     expect(result.review.context.diffSummary).toContain('No diff summary');
     expect(result.review.execution.summary).toBeTruthy();
+  });
+
+  it('separates "no context collected" from "git found no change"', async () => {
+    const { launch } = plane({
+      'council-correctness': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-security': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-regression': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-policy': JSON.stringify({ findings: [], reason: 'no change under review' }),
+      'council-robustness': JSON.stringify({ findings: [], reason: 'no change under review' }),
+    });
+
+    const blocked = await runner({
+      swarmPlane: { launch },
+      approvalHarness: harnessWithPending(),
+      permissionRequester: permissionRequester(),
+    }).run(request());
+    expect(blocked.live.contextStatus).toBe('not-collected');
+
+    const gitClean: ReviewWorkspaceContextPort = {
+      collect: async () => ({ files: [], diffText: '', collectedFromGit: false }),
+    };
+    const collected = await runner({ swarmPlane: { launch }, context: gitClean }).run(request());
+    expect(collected.live.contextStatus).toBe('git-unavailable');
+    expect(collected.live.contextFileCount).toBe(0);
   });
 
   it('records a failed reviewer instead of silently dropping it', async () => {

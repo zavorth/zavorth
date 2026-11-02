@@ -48,6 +48,8 @@ export type ReviewWorkspaceContext = {
   files: Array<Record<string, unknown>>;
   diffText: string;
   collectedFromGit: boolean;
+  /** False only when no collector was wired at all (the reviewers did not run). */
+  attempted?: boolean;
 };
 
 export type ReviewWorkspaceContextPort = {
@@ -70,18 +72,29 @@ export type CouncilApprovalPort = {
     sessionId?: string;
     riskLevel?: 'safe' | 'low' | 'medium' | 'high' | 'critical';
   }): CouncilApprovalGrant;
-  /**
-   * Optional: raises the refusal as a pending approval the operator can
-   * approve on any surface. Approving it concedes the standing grant the
-   * next council run needs, so the question is asked once instead of the
-   * council silently abstaining forever.
-   */
-  registerPendingApproval?(input: {
-    approvalId: string;
-    actionName: string;
-    sessionId: string;
-    riskLevel?: 'safe' | 'low' | 'medium' | 'high' | 'critical';
-  }): void;
+};
+
+/**
+ * Raises the refused launch as a governed permission request — the request
+ * the operator already sees and approves through the permissions surface.
+ * Approving it concedes the standing grant the next council run needs, so
+ * the question is asked once instead of the council abstaining forever.
+ */
+export type CouncilPermissionRequest = {
+  id: string;
+  executor: string;
+  kind: string;
+  status: string;
+};
+
+export type CouncilPermissionRequester = {
+  listPending(): Promise<ReadonlyArray<CouncilPermissionRequest>>;
+  createRequest(input: {
+    executor: string;
+    kind: string;
+    reason: string;
+    requestedBy?: string | null;
+  }): Promise<{ id: string }>;
 };
 
 /** Action namespace the council reviews under; the operator grants this once. */
@@ -129,10 +142,16 @@ export type ReviewCouncilLiveReport = {
   status: ReviewCouncilLiveStatus;
   approvalId: string | null;
   approvalReason: string | null;
-  /** Pending approval raised for the launch, when the operator can grant it. */
-  pendingApprovalId: string | null;
+  /** Permission request raised for the launch, when the operator can grant it. */
+  permissionRequestId: string | null;
   swarmRunId: string | null;
   collectedFromGit: boolean;
+  /**
+   * Distinguishes "the reviewers never ran, so nothing was collected" from
+   * "git reported no change" and from "git could not be read". An empty
+   * context means very different things in each case.
+   */
+  contextStatus: 'not-collected' | 'collected' | 'git-unavailable';
   contextFileCount: number;
   reviewers: ReviewCouncilLiveReviewerReport[];
   findingsFromReviewers: number;
@@ -143,9 +162,13 @@ export type ReviewCouncilLiveRunnerRuntime = {
   workspaceContext?: ReviewWorkspaceContextPort | null;
   swarmPlane?: SwarmScalePlanePort | null;
   approvalHarness?: CouncilApprovalPort | null;
+  permissionRequester?: CouncilPermissionRequester | null;
   findingsExtractor?: CouncilFindingsExtractor;
   maxLiveWorkers?: number;
 };
+
+const COUNCIL_PERMISSION_EXECUTOR = 'review.council';
+const COUNCIL_PERMISSION_KIND = 'live-reviewers';
 
 export type ReviewCouncilLiveRequest = {
   objective: string;
@@ -177,6 +200,7 @@ export class ReviewCouncilLiveRunner {
   private readonly workspaceContext: ReviewWorkspaceContextPort | null;
   private readonly swarmPlane: SwarmScalePlanePort | null;
   private readonly approvalHarness: CouncilApprovalPort | null;
+  private readonly permissionRequester: CouncilPermissionRequester | null;
   private readonly findingsExtractor: CouncilFindingsExtractor;
   private readonly maxLiveWorkers: number;
 
@@ -185,6 +209,7 @@ export class ReviewCouncilLiveRunner {
     this.workspaceContext = runtime.workspaceContext ?? null;
     this.swarmPlane = runtime.swarmPlane ?? null;
     this.approvalHarness = runtime.approvalHarness ?? null;
+    this.permissionRequester = runtime.permissionRequester ?? null;
     this.findingsExtractor = runtime.findingsExtractor || parseReviewerFindings;
     this.maxLiveWorkers = Math.max(1, Math.floor(runtime.maxLiveWorkers ?? 5));
   }
@@ -206,17 +231,23 @@ export class ReviewCouncilLiveRunner {
       return this.withReview(input, plan, [], live, []);
     }
 
-    const approval = this.resolveApproval(input);
-    if (!approval.approvalId) {
+    const approval = await this.resolveApproval(input);
+    live.approvalId = approval.approvalId;
+    if (!approval.authorized) {
       live.status = 'approval-required';
       live.approvalReason = approval.reason;
-      live.pendingApprovalId = approval.pendingApprovalId;
+      live.permissionRequestId = approval.permissionRequestId;
       return this.withReview(input, plan, [], live, []);
     }
 
     const context = await this.collectContext(input, workspace);
     live.collectedFromGit = context.collectedFromGit;
     live.contextFileCount = context.files.length;
+    live.contextStatus = context.collectedFromGit
+      ? 'collected'
+      : context.attempted
+        ? 'git-unavailable'
+        : 'not-collected';
 
     const planeResult = await this.launchReviewers(input, plan, context, approval.approvalId, live);
     const extraction = this.extractFindings(planeResult.agents, plan, live);
@@ -227,22 +258,29 @@ export class ReviewCouncilLiveRunner {
     });
   }
 
-  private resolveApproval(input: ReviewCouncilLiveRequest): {
+  private async resolveApproval(input: ReviewCouncilLiveRequest): Promise<{
+    authorized: boolean;
     approvalId: string | null;
     reason: string | null;
-    pendingApprovalId: string | null;
-  } {
+    permissionRequestId: string | null;
+  }> {
     const operatorId = String(input.approvalId || '').trim();
     if (operatorId) {
-      return { approvalId: operatorId, reason: 'operator-supplied approval id', pendingApprovalId: null };
+      return {
+        authorized: true,
+        approvalId: operatorId,
+        reason: 'operator-supplied approval id',
+        permissionRequestId: null,
+      };
     }
     if (!this.approvalHarness) {
       // No harness wired: the run stays planning-only rather than launching
       // reviewers on an ungoverned assumption.
       return {
+        authorized: false,
         approvalId: null,
         reason: 'no approval harness is available to authorize the read-only reviewer launch',
-        pendingApprovalId: null,
+        permissionRequestId: null,
       };
     }
     const grant = this.approvalHarness.evaluateAutoApproval({
@@ -251,48 +289,78 @@ export class ReviewCouncilLiveRunner {
       riskLevel: 'low',
     });
     if (!grant.autoApproved) {
-      // Ask, do not guess: raise a pending approval the operator can grant
-      // on any surface, so the council stops abstaining forever.
-      const sessionId = String(input.sessionId || '').trim();
-      const pendingApprovalId = sessionId ? `council-live-${sessionId}` : null;
-      if (pendingApprovalId && this.approvalHarness.registerPendingApproval) {
-        try {
-          this.approvalHarness.registerPendingApproval({
-            approvalId: pendingApprovalId,
-            actionName: COUNCIL_LIVE_REVIEW_ACTION_NAME,
-            sessionId,
-            riskLevel: 'low',
-          });
-        } catch (error: unknown) {
-          logger.warn('[ReviewCouncilLiveRunner] pending approval registration failed', error);
-        }
-      }
+      // Ask, do not guess: raise the refusal as a permission request the
+      // operator already sees and approves through the permissions surface,
+      // so the council stops abstaining with no path forward.
       return {
+        authorized: false,
         approvalId: null,
         reason: grant.reason || 'no active mandate authorizes the read-only reviewer launch',
-        pendingApprovalId,
+        permissionRequestId: await this.requestPermission(grant.reason),
       };
     }
     return {
-      approvalId: grant.receipt?.id || 'approved-governed-review',
+      authorized: true,
+      // A grant without a receipt is still a grant: the receipt id is
+      // traceability, never the authorization itself.
+      approvalId: grant.receipt?.id ?? null,
       reason: grant.reason || 'read-only mandate active',
-      pendingApprovalId: null,
+      permissionRequestId: null,
     };
+  }
+
+  /**
+   * Reuses an outstanding request for this exact action instead of stacking
+   * one per run, and reports the id so the operator can approve it.
+   */
+  private async requestPermission(reason: string | undefined): Promise<string | null> {
+    if (!this.permissionRequester) {
+      return null;
+    }
+    try {
+      const pending = await this.permissionRequester.listPending();
+      const outstanding = pending.find(
+        (request) => request.executor === COUNCIL_PERMISSION_EXECUTOR && request.kind === COUNCIL_PERMISSION_KIND,
+      );
+      if (outstanding) {
+        return outstanding.id;
+      }
+      const created = await this.permissionRequester.createRequest({
+        executor: COUNCIL_PERMISSION_EXECUTOR,
+        kind: COUNCIL_PERMISSION_KIND,
+        reason: reason || 'the council needs approval to launch its read-only reviewers',
+      });
+      return created.id;
+    } catch (error: unknown) {
+      logger.warn('[ReviewCouncilLiveRunner] permission request failed', error);
+      return null;
+    }
   }
 
   private async collectContext(input: ReviewCouncilLiveRequest, workspace: string) {
     if (!this.workspaceContext) {
-      return { files: [] as Array<Record<string, unknown>>, diffText: '', collectedFromGit: false };
+      return {
+        files: [] as Array<Record<string, unknown>>,
+        diffText: '',
+        collectedFromGit: false,
+        attempted: false,
+      };
     }
     try {
-      return await this.workspaceContext.collect({
+      const collected = await this.workspaceContext.collect({
         workspace,
         baseRef: input.baseRef ?? null,
         targetRef: input.targetRef ?? null,
       });
+      return { ...collected, attempted: true };
     } catch (error: unknown) {
       logger.warn('[ReviewCouncilLiveRunner] workspace context collection failed', error);
-      return { files: [] as Array<Record<string, unknown>>, diffText: '', collectedFromGit: false };
+      return {
+        files: [] as Array<Record<string, unknown>>,
+        diffText: '',
+        collectedFromGit: false,
+        attempted: true,
+      };
     }
   }
 
@@ -484,7 +552,25 @@ export class ReviewCouncilLiveRunner {
       maxRounds: input.fixRound?.maxRounds ?? null,
     });
 
-    const fixBrief = fix.action === 'request-fixes'
+    // A council that never ran is not a green verdict. When no reviewer
+    // executed, the result says so in the verdict, the fix outcome and the
+    // summary, so text and widget cannot disagree.
+    const executedCount = live.reviewers.filter((entry) => entry.parseStatus !== 'not-run').length;
+    const notReviewed = executedCount === 0;
+    const verdict: ReviewCouncilResult['verdict'] = notReviewed
+      ? 'not-reviewed'
+      : reconciliation.verdict;
+    const fixOutcome = notReviewed
+      ? {
+          action: 'stop' as const,
+          reason: live.status === 'approval-required'
+            ? `no reviewer ran; operator approval is required (${live.approvalReason ?? 'no active mandate'})`
+            : 'no reviewer ran, so the council did not review the change',
+          blockingCount: 0,
+        }
+      : fix;
+
+    const fixBrief = fixOutcome.action === 'request-fixes'
       ? reconciliation.groups
         .filter((group) => group.severity === 'critical' || group.severity === 'high')
         .map((group) => ({
@@ -520,11 +606,11 @@ export class ReviewCouncilLiveRunner {
       reconciliation,
       agentPlan: review.agentPlan as never,
       receipts: [planned, reconciled, ...extraReceipts],
-      verdict: reconciliation.verdict,
+      verdict,
       round: input.fixRound?.round ?? 1,
-      fix,
+      fix: fixOutcome,
       fixBrief,
-      summary: `${review.summary} Council: ${reconciliation.summary} Fix: ${fix.action} (${fix.reason})`,
+      summary: `${review.summary} Council: ${notReviewed ? 'no reviewer ran' : reconciliation.summary} Fix: ${fixOutcome.action} (${fixOutcome.reason})`,
       live,
     };
   }
@@ -535,8 +621,10 @@ export class ReviewCouncilLiveRunner {
       status: 'executed',
       approvalId: null,
       approvalReason: null,
-      pendingApprovalId: null,
+      permissionRequestId: null,
       swarmRunId: null,
+      // Default is the honest one: nothing was collected because nothing ran.
+      contextStatus: 'not-collected',
       collectedFromGit: false,
       contextFileCount: 0,
       reviewers: [],

@@ -60,6 +60,11 @@ export function buildReviewCouncilZavorthControlSnapshot(
   const blockingGroups = result.reconciliation.groups.filter(
     (group) => group.severity === 'critical' || group.severity === 'high',
   ).length;
+  const headline = result.verdict === 'not-reviewed'
+    ? 'No reviewer ran: the council did not review the change'
+    : result.verdict === 'approved'
+      ? 'Council approved the change'
+      : `Council requests revisions: ${blockingGroups} critical or high group(s)`;
 
   return {
     source: 'ReviewCouncilZavorthControlPresenter',
@@ -69,9 +74,7 @@ export function buildReviewCouncilZavorthControlSnapshot(
     round: result.round,
     fixAction: result.fix.action,
     fixReason: result.fix.reason,
-    headline: result.verdict === 'approved'
-      ? 'Council approved the change'
-      : `Council requests revisions: ${blockingGroups} critical or high group(s)`,
+    headline,
     summary: result.summary,
     counters: {
       reviewers: result.plan.reviewers.length,

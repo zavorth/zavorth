@@ -79,19 +79,43 @@ describe('ReviewCouncilTool live review', () => {
   });
 
   it('says the reviewers did not run instead of reporting a green verdict', async () => {
+    const requester = {
+      created: [] as Array<{ executor: string; kind: string }>,
+      listPending: async () => [] as Array<{ id: string; executor: string; kind: string; status: string }>,
+      createRequest: async (input: { executor: string; kind: string }) => {
+        requester.created.push(input);
+        return { id: 'perm-council-1' };
+      },
+    };
     const tool = new ReviewCouncilTool({
-      liveRunner: liveRunnerWithPlaneOutputs(
-        { 'council-correctness': CRITICAL },
-        { autoApproved: false, reason: 'no active workspace mandate covers the council launch' },
-      ),
+      liveRunner: new ReviewCouncilLiveRunner({
+        swarmPlane: { launch: jest.fn(async () => ({ runId: 'r', status: 'completed', agents: [] })) },
+        approvalHarness: {
+          evaluateAutoApproval: () => ({
+            autoApproved: false,
+            reason: 'no active workspace mandate covers the council launch',
+          }),
+        },
+        permissionRequester: requester,
+        workspaceContext: { collect: async () => ({ files: [], diffText: '', collectedFromGit: false }) },
+      }),
       catalog,
     });
 
     const text = await tool.execute({ request: 'revise a mudança de auth com o conselho' });
 
+    // Never a green verdict over a review that did not happen.
+    expect(text).toContain('Not reviewed: no reviewer ran');
+    expect(text).toContain('Verdict: not-reviewed');
+    expect(text).not.toContain('Verdict: approved');
     expect(text).toContain('Reviewers executed: 0/5');
-    expect(text).toContain('approval is required');
-    expect(text).toContain('no active workspace mandate');
+    // The operator is pointed at the approval that actually exists.
+    expect(text).toContain('perm-council-1');
+    expect(text).toContain('/perm');
+    // The context line says nothing was collected — not "no changed files".
+    expect(text).toContain('Context: not collected');
+    // Text and widget agree.
+    expect(text).toContain('No reviewer ran: the council did not review the change');
   });
 
   it('reports a reviewer that answered in prose as unparseable', async () => {
