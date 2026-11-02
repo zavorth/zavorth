@@ -19,12 +19,16 @@ import type { StudioArtifact, StudioArtifactType } from '../../../contracts/code
 import { CodexVaultService, type IngestDocumentPayload } from './domain/CodexVaultService.js';
 import { CasFileStore, type ICasFileStore } from './infrastructure/CasFileStore.js';
 import { SqliteCodexDb, type ISqliteCodexDb } from './infrastructure/SqliteCodexDb.js';
+import { MultimodalIngestionService } from './domain/MultimodalIngestionService.js';
+import { CitationAttributionGate, type CitationGateAuditResult } from './domain/CitationAttributionGate.js';
+import type { IMultimodalTranscriptionAdapter } from './domain/MultimodalTranscriptionAdapter.js';
 
 export interface CodexFacadeOptions {
   readonly storageDir?: string;
   readonly dbPath?: string;
   readonly casStore?: ICasFileStore;
   readonly db?: ISqliteCodexDb;
+  readonly transcriptionAdapter?: IMultimodalTranscriptionAdapter;
   readonly now?: () => Date;
 }
 
@@ -50,7 +54,16 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
 
     this.casStore = options.casStore || new CasFileStore(defaultBaseDir);
     this.db = options.db || new SqliteCodexDb(defaultDbPath);
-    this.vaultService = new CodexVaultService(this.casStore, this.db);
+
+    const ingestionService = new MultimodalIngestionService({
+      transcriptionAdapter: options.transcriptionAdapter,
+    });
+    const citationGate = new CitationAttributionGate(this.db);
+
+    this.vaultService = new CodexVaultService(this.casStore, this.db, {
+      ingestionService,
+      citationGate,
+    });
   }
 
   public buildSnapshot(): CodexDomainSnapshot {
@@ -116,6 +129,35 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
     return this.vaultService.ingestDocument(payload);
   }
 
+  public async ingestMedia(params: {
+    readonly codexId: string;
+    readonly title: string;
+    readonly audioBuffer: Buffer;
+    readonly mimeType: string;
+  }): Promise<SourceDocument> {
+    return this.vaultService.ingestDocument({
+      codexId: params.codexId,
+      title: params.title,
+      content: params.audioBuffer,
+      mimeType: params.mimeType,
+      originalFilename: `${params.title.toLowerCase().replace(/\s+/g, '_')}.${params.mimeType.split('/')[1] || 'mp3'}`,
+    });
+  }
+
+  public async ingestUrl(params: {
+    readonly codexId: string;
+    readonly title: string;
+    readonly url: string;
+  }): Promise<SourceDocument> {
+    return this.vaultService.ingestDocument({
+      codexId: params.codexId,
+      title: params.title,
+      content: params.url,
+      mimeType: 'text/html',
+      url: params.url,
+    });
+  }
+
   public listSources(codexId: string, activeOnly: boolean = false): readonly SourceDocument[] {
     return this.vaultService.listSources(codexId, activeOnly);
   }
@@ -140,6 +182,15 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
     activeSourcesOnly: boolean = true
   ): readonly LexicalSearchResult[] {
     return this.vaultService.search(codexId, query, limit, activeSourcesOnly);
+  }
+
+  // Verification & Citations (NLI Gate)
+  public async verifyClaims(
+    codexId: string,
+    generatedText: string,
+    sourceFilterIds?: readonly string[]
+  ): Promise<CitationGateAuditResult> {
+    return this.vaultService.verifyClaims(codexId, generatedText, sourceFilterIds);
   }
 
   // Studio Artifacts

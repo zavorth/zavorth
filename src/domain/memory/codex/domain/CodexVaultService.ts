@@ -2,7 +2,8 @@
  * Codex Vault Domain Service
  *
  * Coordinates CAS payload storage, relational metadata persistence,
- * chunking, lexical indexing, and lifecycle management for Codices.
+ * AST chunking, multimodal ingestion, NLI citation verification,
+ * and lifecycle management for Codices.
  */
 
 import crypto from 'node:crypto';
@@ -16,6 +17,8 @@ import type {
 import type { StudioArtifact, StudioArtifactType } from '../../../../contracts/codex/CodexStudioContracts.js';
 import type { ICasFileStore } from '../infrastructure/CasFileStore.js';
 import type { ISqliteCodexDb } from '../infrastructure/SqliteCodexDb.js';
+import { MultimodalIngestionService } from './MultimodalIngestionService.js';
+import { CitationAttributionGate, type CitationGateAuditResult } from './CitationAttributionGate.js';
 
 export interface IngestDocumentPayload {
   readonly codexId: string;
@@ -23,16 +26,28 @@ export interface IngestDocumentPayload {
   readonly content: string | Buffer;
   readonly originalFilename?: string;
   readonly mimeType?: string;
+  readonly url?: string;
   readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
 export class CodexVaultService {
   private readonly casStore: ICasFileStore;
   private readonly db: ISqliteCodexDb;
+  private readonly ingestionService: MultimodalIngestionService;
+  private readonly citationGate: CitationAttributionGate;
 
-  public constructor(casStore: ICasFileStore, db: ISqliteCodexDb) {
+  public constructor(
+    casStore: ICasFileStore,
+    db: ISqliteCodexDb,
+    options?: {
+      ingestionService?: MultimodalIngestionService;
+      citationGate?: CitationAttributionGate;
+    }
+  ) {
     this.casStore = casStore;
     this.db = db;
+    this.ingestionService = options?.ingestionService || new MultimodalIngestionService();
+    this.citationGate = options?.citationGate || new CitationAttributionGate(db);
   }
 
   public createCodex(params: {
@@ -107,11 +122,11 @@ export class CodexVaultService {
       ? payload.content
       : Buffer.from(payload.content, 'utf-8');
 
-    const textContent = buffer.toString('utf-8');
     const casResult = await this.casStore.storeBuffer(buffer);
 
     const sourceId = `src_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
-    const originalFilename = payload.originalFilename || `${payload.title.toLowerCase().replace(/\s+/g, '_')}.txt`;
+    const originalFilename =
+      payload.originalFilename || `${payload.title.toLowerCase().replace(/\s+/g, '_')}.txt`;
     const mimeType = payload.mimeType || 'text/plain';
 
     const source = this.db.createSource({
@@ -131,11 +146,19 @@ export class CodexVaultService {
     });
 
     try {
-      const chunks = this.createBaselineChunks(payload.codexId, sourceId, textContent);
-      this.db.insertChunks(chunks);
+      const processed = await this.ingestionService.process({
+        codexId: payload.codexId,
+        sourceId,
+        payload: buffer,
+        mimeType,
+        title: payload.title,
+        url: payload.url,
+      });
 
-      const words = textContent.trim().split(/\s+/).filter(Boolean).length;
-      this.db.updateSourceStatus(sourceId, 'indexed', chunks.length, words, null);
+      this.db.insertChunks(processed.chunks);
+
+      const words = processed.rawText.trim().split(/\s+/).filter(Boolean).length;
+      this.db.updateSourceStatus(sourceId, 'indexed', processed.chunks.length, words, null);
 
       this.db.recordAuditEvent({
         codexId: payload.codexId,
@@ -146,14 +169,15 @@ export class CodexVaultService {
           title: payload.title,
           sha256: casResult.sha256,
           byteSize: casResult.byteSize,
-          chunksIndexed: chunks.length,
+          chunksIndexed: processed.chunks.length,
+          mimeType: processed.mimeType,
         },
       });
 
       return {
         ...source,
         status: 'indexed',
-        chunkCount: chunks.length,
+        chunkCount: processed.chunks.length,
         wordCount: words,
       };
     } catch (error) {
@@ -186,6 +210,28 @@ export class CodexVaultService {
     activeSourcesOnly: boolean = true
   ): readonly LexicalSearchResult[] {
     return this.db.searchLexical(codexId, query, limit, activeSourcesOnly);
+  }
+
+  public async verifyClaims(
+    codexId: string,
+    generatedText: string,
+    sourceFilterIds?: readonly string[]
+  ): Promise<CitationGateAuditResult> {
+    const audit = await this.citationGate.verifyResponse(codexId, generatedText, sourceFilterIds);
+
+    this.db.recordAuditEvent({
+      codexId,
+      eventType: 'verify',
+      actor: 'system',
+      details: {
+        totalClaims: audit.totalClaims,
+        supportedCount: audit.supportedCount,
+        contradictedCount: audit.contradictedCount,
+        insufficientCount: audit.insufficientCount,
+      },
+    });
+
+    return audit;
   }
 
   public createArtifact(params: {
@@ -226,49 +272,5 @@ export class CodexVaultService {
 
   public getArtifact(artifactId: string): StudioArtifact | null {
     return this.db.getArtifact(artifactId);
-  }
-
-  private createBaselineChunks(codexId: string, sourceId: string, text: string): readonly DocumentChunk[] {
-    const lines = text.split(/\r?\n/);
-    const chunks: DocumentChunk[] = [];
-    const chunkSizeLines = 25;
-    let currentSection = 'General';
-
-    for (let i = 0; i < lines.length; i += chunkSizeLines) {
-      const slice = lines.slice(i, i + chunkSizeLines);
-      for (const line of slice) {
-        const headerMatch = line.match(/^#{1,3}\s+(.+)$/);
-        if (headerMatch) {
-          currentSection = headerMatch[1].trim();
-        }
-      }
-
-      const content = slice.join('\n').trim();
-      if (!content) continue;
-
-      const chunkHash = crypto.createHash('sha256').update(content).digest('hex');
-      const startLine = i + 1;
-      const endLine = Math.min(i + chunkSizeLines, lines.length);
-      const tokenCount = Math.round(content.length / 4);
-
-      chunks.push({
-        id: `chk_${sourceId}_${chunks.length + 1}`,
-        codexId,
-        sourceId,
-        chunkIndex: chunks.length,
-        parentSectionTitle: currentSection,
-        headingBreadcrumbs: [currentSection],
-        content,
-        tokenCount,
-        startLine,
-        endLine,
-        startTimestampMs: null,
-        endTimestampMs: null,
-        sha256: chunkHash,
-        createdAt: new Date().toISOString(),
-      });
-    }
-
-    return chunks;
   }
 }
