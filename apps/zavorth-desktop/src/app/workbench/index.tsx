@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 
 import { PanelLeft, PanelRight, Terminal as TerminalIcon } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
+import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
 import { setPaneOpen, togglePane } from '@/store/panes'
 import { $currentCwd } from '@/store/session'
