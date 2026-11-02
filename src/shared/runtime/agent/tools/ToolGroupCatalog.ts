@@ -111,6 +111,73 @@ const TOOL_GROUP_ENTRIES: ToolGroupCatalogEntry[] = [
     ],
   },
   {
+    id: 'codex_query',
+    group: 'memory',
+    risk: 'safe',
+    requiresApproval: false,
+    description: 'Query grounded sources, chunks, and citations from a MNEMOS Codex vault.',
+    policyTags: [
+      'capability:codex',
+      'group:memory',
+      'risk:safe',
+      'local-only',
+      'read-only',
+    ],
+  },
+  {
+    id: 'codex_ingest',
+    group: 'memory',
+    risk: 'attention',
+    requiresApproval: false,
+    description: 'Ingest raw documents, URLs, or notes into a MNEMOS Codex vault.',
+    policyTags: [
+      'capability:codex',
+      'group:memory',
+      'risk:attention',
+      'local-only',
+    ],
+  },
+  {
+    id: 'codex_verify_claim',
+    group: 'memory',
+    risk: 'safe',
+    requiresApproval: false,
+    description: 'Verify factual assertions against active Codex sources using Natural Language Inference (NLI).',
+    policyTags: [
+      'capability:codex',
+      'group:memory',
+      'risk:safe',
+      'local-only',
+      'read-only',
+    ],
+  },
+  {
+    id: 'codex_synthesize_artifact',
+    group: 'memory',
+    risk: 'attention',
+    requiresApproval: false,
+    description: 'Synthesize high-order knowledge artifacts (reports, slides, mind maps, flashcards, quizzes) from a Codex.',
+    policyTags: [
+      'capability:codex',
+      'group:memory',
+      'risk:attention',
+      'local-only',
+    ],
+  },
+  {
+    id: 'codex_render_audio',
+    group: 'memory',
+    risk: 'attention',
+    requiresApproval: false,
+    description: 'Generate dynamic multi-speaker conversational podcast audio overviews from a Codex.',
+    policyTags: [
+      'capability:codex',
+      'group:memory',
+      'risk:attention',
+      'local-only',
+    ],
+  },
+  {
     id: 'zavorth_action',
     group: 'general',
     risk: 'safe',
@@ -344,8 +411,8 @@ function normalizeToolId(value: unknown): string {
 }
 
 export class ToolGroupCatalog {
-  public list(): ToolGroupCatalogEntry[] {
-    initializeBuiltinCommands();
+  public async list(): Promise<ToolGroupCatalogEntry[]> {
+    await initializeBuiltinCommands();
     const builtinEntries = TOOL_GROUP_ENTRIES.map((entry) => ({ ...entry, policyTags: [...entry.policyTags] }));
     const commandEntries = globalCommandRegistry
       .listAll()
@@ -364,17 +431,18 @@ export class ToolGroupCatalog {
     return Array.from(merged.values());
   }
 
-  public listByGroup(group: RuntimeAgentToolGroup): ToolGroupCatalogEntry[] {
-    return this.list().filter((entry) => entry.group === group);
+  public async listByGroup(group: RuntimeAgentToolGroup): Promise<ToolGroupCatalogEntry[]> {
+    const all = await this.list();
+    return all.filter((entry) => entry.group === group);
   }
 
-  public get(toolId: string): ToolGroupCatalogEntry | null {
+  public async get(toolId: string): Promise<ToolGroupCatalogEntry | null> {
     const normalized = normalizeToolId(toolId);
     if (!normalized) {
       return null;
     }
 
-    initializeBuiltinCommands();
+    await initializeBuiltinCommands();
     const entry = TOOL_GROUP_ENTRIES.find((candidate) => normalizeToolId(candidate.id) === normalized);
     if (entry) {
       return { ...entry, policyTags: [...entry.policyTags] };

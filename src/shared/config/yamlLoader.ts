@@ -11,6 +11,29 @@ export interface YamlLoadOptions {
 }
 
 /**
+ * Custom YAML schema that ignores unknown tags like !vault
+ * We create a schema that extends FAILSAFE_SCHEMA and adds the !vault tag
+ */
+const CUSTOM_SCHEMA = new yaml.Schema({
+  explicit: [
+    // Include all types from FAILSAFE_SCHEMA
+    ...yaml.FAILSAFE_SCHEMA.explicit,
+    // Ignore unknown tags by treating them as strings
+    new yaml.Type('!vault', {
+      kind: 'scalar',
+      construct: (data: string) => data,
+    }),
+  ],
+});
+
+export interface YamlLoadOptions {
+  /** Custom root directory to search from */
+  rootDir?: string;
+  /** Whether to throw if file not found (default: true) */
+  required?: boolean;
+}
+
+/**
  * Load a YAML file from the project root or specified directory.
  * Searches for the file relative to the project root.
  */
@@ -31,7 +54,10 @@ export async function loadYamlFile<T = unknown>(
   }
   
   const content = fs.readFileSync(fullPath, 'utf-8');
-  return yaml.load(content) as T;
+  // Use custom schema that ignores unknown tags like !vault
+  return yaml.load(content, {
+    schema: CUSTOM_SCHEMA,
+  }) as T;
 }
 
 /**
@@ -54,5 +80,7 @@ export function loadYamlFileSync<T = unknown>(
   }
   
   const content = fs.readFileSync(fullPath, 'utf-8');
-  return yaml.load(content) as T;
+  return yaml.load(content, {
+    schema: CUSTOM_SCHEMA,
+  }) as T;
 }
