@@ -89,15 +89,15 @@ export const SidebarCodexSection = memo(function SidebarCodexSection({
                 />
                 <span className="min-w-0 truncate text-[12px]">{codex.title}</span>
 
-                {/* Source count badge */}
+                {/* Source count badge - cleanly hidden when hover reveals delete action */}
                 {codex.sourceCount > 0 && (
-                  <span className="ml-auto rounded-sm px-1 text-[10px] text-(--ui-text-tertiary) opacity-70 group-hover:opacity-100">
+                  <span className="ml-auto rounded-sm px-1.5 py-0.2 text-[10px] font-mono text-(--ui-text-tertiary) opacity-70 transition-opacity group-hover:opacity-0">
                     {codex.sourceCount}
                   </span>
                 )}
               </SidebarMenuButton>
 
-              {/* Delete quick action on hover */}
+              {/* Delete quick action on hover without collision */}
               <button
                 type="button"
                 title="Excluir codex"
@@ -105,7 +105,7 @@ export const SidebarCodexSection = memo(function SidebarCodexSection({
                   e.stopPropagation()
                   deleteCodex(codex.id)
                 }}
-                className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-red-500/20 hover:text-red-400 group-hover:opacity-100"
+                className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center justify-center rounded p-1 text-(--ui-text-tertiary) transition-colors hover:bg-red-500/20 hover:text-red-400"
               >
                 <Codicon name="trash" className="size-3" />
               </button>

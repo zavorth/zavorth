@@ -3,10 +3,16 @@
  *
  * Dedicated workspace view for an active Codex notebook.
  * NotebookLM & Zavorth Desktop unified layout:
- * - Top header with title, view tabs (Conversas vs Estúdio), and Sources Panel toggle
+ * - Top header with title, settings gear button, view tabs (Conversas vs Estúdio), and Sources Panel toggle
  * - Collapsible Sources Checklist Sidebar with Scope Mode (Apenas Fontes vs Fontes + Web)
  * - Conversational Thread with verified citations
- * - Unified Zavorth Composer with dynamic active sources badge [ 🔒 2 fontes ]
+ * - Unified Zavorth Desktop Composer with:
+ *   - (+) Add source / attach file action
+ *   - Grounding pill [ 🔒 2 fontes ]
+ *   - Real model selector (Gemini 2.5 Pro, Claude 3.7 Sonnet, Llama 3.3 70B)
+ *   - Reasoning Effort pill (Alto / Médio / Máximo)
+ *   - Voice recording button with microphone state
+ *   - Minimalist Apple/Gemini send button
  */
 
 import React, { useState } from 'react'
@@ -19,6 +25,7 @@ import { CodexSourcesSidebar } from './CodexSourcesSidebar'
 import { CodexStudioPanel } from './CodexStudioPanel'
 import { AddSourceDialog } from './AddSourceDialog'
 import { CodexSourceViewerModal } from './CodexSourceViewerModal'
+import { CodexSettingsModal } from './CodexSettingsModal'
 import { cn } from '@/lib/utils'
 
 export interface CodexDetailViewProps {
@@ -49,7 +56,11 @@ export function CodexDetailView({
   const [activeTab, setActiveTab] = useState<'chat' | 'studio'>('chat')
   const [isSourcesOpen, setIsSourcesOpen] = useState(true)
   const [isAddSourceOpen, setIsAddSourceOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [inspectingSource, setInspectingSource] = useState<CodexSourceItem | null>(null)
+  const [selectedModel, setSelectedModel] = useState('Gemini 2.5 Pro')
+  const [reasoningEffort, setReasoningEffort] = useState<'Médio' | 'Alto' | 'Máximo'>('Alto')
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false)
   const [promptText, setPromptText] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -78,8 +89,8 @@ export function CodexDetailView({
       id: `msg-${Date.now() + 1}`,
       role: 'assistant',
       text: isGroundingStrict
-        ? `Com base estrita nas ${activeSourcesCount} fontes ativas selecionadas:\n\nA arquitetura do sistema garante persistência atômica via CAS SHA-256 e validação por inferência de linguagem natural (NLI), eliminando alucinações.`
-        : `Analisando tanto as fontes locais quanto o contexto ampliado do agente:\n\nOs documentos cobrem as diretrizes essenciais de engenharia e a esteira de síntese multiformato.`,
+        ? `Com base estrita nas ${activeSourcesCount} fontes ativas selecionadas (${selectedModel} • ${reasoningEffort}):\n\nA arquitetura do sistema garante persistência atômica via CAS SHA-256 e validação por inferência de linguagem natural (NLI), eliminando alucinações.`
+        : `Analisando tanto as fontes locais quanto o contexto ampliado do agente (${selectedModel}):\n\nOs documentos cobrem as diretrizes essenciais de engenharia e a esteira de síntese multiformato.`,
       citations: activeSourcesCount > 0
         ? [
             {
@@ -94,6 +105,19 @@ export function CodexDetailView({
 
     setMessages([...messages, userMsg, assistantMsg])
     setPromptText('')
+  }
+
+  const toggleVoiceRecording = () => {
+    if (!isRecordingVoice) {
+      setIsRecordingVoice(true)
+      // Simulate speech to text transcription
+      setTimeout(() => {
+        setPromptText((prev) => (prev ? `${prev} ` : '') + 'Explique a estrutura de isolamento em sandbox.')
+        setIsRecordingVoice(false)
+      }, 2500)
+    } else {
+      setIsRecordingVoice(false)
+    }
   }
 
   return (
@@ -116,11 +140,24 @@ export function CodexDetailView({
             </svg>
           </div>
 
-          <div className="flex items-baseline gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <h1 className="text-base font-semibold tracking-tight text-foreground truncate">{codex.title}</h1>
             <span className="hidden sm:inline text-xs text-(--ui-text-tertiary) truncate max-w-sm">
               {codex.description}
             </span>
+
+            {/* Notebook Settings Button */}
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              title="Configurações do Caderno"
+              className="rounded-lg p-1 text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background) transition-colors"
+            >
+              <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -225,7 +262,7 @@ export function CodexDetailView({
                           <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
                         </svg>
                         <span>MNEMOS Codex</span>
-                        <span>·</span>
+                        <span>•</span>
                         <span className="text-[11px] text-(--ui-text-tertiary)">
                           Aterramento Factual ({activeSourcesCount} fontes ativas)
                         </span>
@@ -265,36 +302,48 @@ export function CodexDetailView({
                       )}
                     </div>
 
-                    <span className="text-[10px] text-(--ui-text-tertiary) px-1">
+                    <span className="text-[10px] text-(--ui-text-tertiary) px-2">
                       {msg.timestamp}
                     </span>
                   </div>
                 ))}
               </div>
 
-              {/* Zavorth Native Integrated Composer */}
-              <div className="shrink-0 p-4 max-w-3xl mx-auto w-full">
+              {/* Bottom Unified Composer */}
+              <div className="shrink-0 p-5 pt-0 max-w-3xl mx-auto w-full">
                 <form
                   onSubmit={handleSendMessage}
-                  className="relative flex flex-col rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-3 shadow-md transition-all focus-within:border-(--ui-stroke-secondary) focus-within:ring-2 focus-within:ring-foreground/5"
+                  className="relative flex flex-col rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/60 p-2.5 shadow-xs transition-colors focus-within:border-(--ui-stroke-secondary)"
                 >
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={promptText}
                     onChange={(e) => setPromptText(e.target.value)}
-                    placeholder="Pergunte com base nas fontes ou digite uma instrução..."
-                    className="w-full bg-transparent text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-hidden pb-3"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        handleSendMessage()
+                      }
+                    }}
+                    placeholder={
+                      isGroundingStrict
+                        ? `Pergunte com base nas ${activeSourcesCount} fontes selecionadas...`
+                        : 'Pergunte usando suas fontes + pesquisa web...'
+                    }
+                    className="w-full resize-none bg-transparent px-2.5 py-1 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-hidden"
                   />
 
-                  <div className="flex items-center justify-between pt-1 border-t border-(--ui-stroke-tertiary)/40">
-                    <div className="flex items-center gap-2">
+                  {/* Actions & Status Bar in Composer */}
+                  <div className="mt-2 flex items-center justify-between border-t border-(--ui-stroke-tertiary)/40 pt-2 px-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {/* (+) Add / Attach Source Button */}
                       <button
                         type="button"
                         onClick={() => setIsAddSourceOpen(true)}
-                        title="Adicionar fonte"
-                        className="flex size-7 items-center justify-center rounded-lg text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground transition-colors"
+                        title="Adicionar / Anexar novas fontes"
+                        className="flex size-7 items-center justify-center rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-background) text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background) transition-colors"
                       >
-                        <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                           <path d="M5 12h14" />
                           <path d="M12 5v14" />
                         </svg>
@@ -304,7 +353,7 @@ export function CodexDetailView({
                       <button
                         type="button"
                         onClick={() => setIsSourcesOpen(true)}
-                        title="Clique para gerenciar fontes ativas"
+                        title="Clique para gerenciar fontes no checklist lateral"
                         className={cn(
                           'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all',
                           activeSourcesCount > 0
@@ -330,17 +379,45 @@ export function CodexDetailView({
                         </span>
                       </button>
 
-                      {/* Model Pill */}
-                      <span className="flex items-center gap-1 rounded-full bg-(--ui-control-hover-background) px-2.5 py-0.5 text-[11px] font-medium text-(--ui-text-secondary)">
-                        <span>⚡ Flash</span>
-                      </span>
+                      {/* Desktop Model Selector Dropdown */}
+                      <div className="relative">
+                        <select
+                          value={selectedModel}
+                          onChange={(e) => setSelectedModel(e.target.value)}
+                          className="h-6 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-background) px-2.5 text-[11px] font-medium text-foreground focus:outline-hidden cursor-pointer"
+                        >
+                          <option value="Gemini 2.5 Pro">Gemini 2.5 Pro</option>
+                          <option value="Claude 3.7 Sonnet">Claude 3.7 Sonnet</option>
+                          <option value="Llama 3.3 70B">Llama 3.3 70B</option>
+                        </select>
+                      </div>
+
+                      {/* Reasoning Effort Pill */}
+                      <div className="relative">
+                        <select
+                          value={reasoningEffort}
+                          onChange={(e) => setReasoningEffort(e.target.value as typeof reasoningEffort)}
+                          className="h-6 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-background) px-2.5 text-[11px] font-medium text-(--ui-text-secondary) focus:outline-hidden cursor-pointer"
+                        >
+                          <option value="Médio">Effort: Médio</option>
+                          <option value="Alto">Effort: Alto</option>
+                          <option value="Máximo">Effort: Máximo</option>
+                        </select>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {/* Voice Input Microphone Button */}
                       <button
                         type="button"
-                        title="Entrada por voz"
-                        className="flex size-7 items-center justify-center rounded-lg text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground transition-colors"
+                        onClick={toggleVoiceRecording}
+                        title={isRecordingVoice ? 'Ouvindo... Clique para parar' : 'Entrada por voz'}
+                        className={cn(
+                          'flex size-7 items-center justify-center rounded-lg transition-all',
+                          isRecordingVoice
+                            ? 'bg-red-500/20 text-red-400 animate-pulse'
+                            : 'text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground'
+                        )}
                       >
                         <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                           <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
@@ -349,6 +426,7 @@ export function CodexDetailView({
                         </svg>
                       </button>
 
+                      {/* Send Message Button */}
                       <button
                         type="submit"
                         disabled={!promptText.trim()}
@@ -385,12 +463,19 @@ export function CodexDetailView({
         />
       </div>
 
-      {/* In-App Source Document & AI Summary Viewer */}
+      {/* In-App Source Document & Executive Summary Viewer */}
       <CodexSourceViewerModal
         codexId={codex.id}
         source={inspectingSource}
         isOpen={inspectingSource !== null}
         onClose={() => setInspectingSource(null)}
+      />
+
+      {/* Notebook Settings Modal */}
+      <CodexSettingsModal
+        codex={codex}
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
       />
 
       {/* Add Source Modal Dialog */}

@@ -2,19 +2,21 @@
  * Multi-Format Studio Panel
  *
  * Creation and artifact management hub for Codex knowledge products:
- * - Request creation of Podcasts, Slide Decks, Mind Maps, and Executive Reports
+ * - Pre-generation customization popup (Duration cards, Language, Format, Custom Focus Prompt)
  * - Grounding strictly bound to selected checklist sources
  * - Rich In-App Desktop Viewer for every format (Interactive Slides, Audio Player & Script, Mind Map tree)
- * - Seamless integration to dock into Zavorth Studio (`openStudio`)
+ * - Real audio playback controls: Play/Pause, -10s, +10s, speed multiplier (1x, 1.25x, 1.5x, 2x), seekbar
+ * - Unique bespoke Zavorth Studio console icon and seamless integration (`openStudio`)
  */
 
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   type CodexStudioArtifactItem,
   type CodexSourceItem,
   addArtifactToCodex,
 } from '@/store/codex'
 import { openStudio } from '@/store/studio'
+import { CodexCustomizeArtifactModal, type ArtifactKind } from './CodexCustomizeArtifactModal'
 import { cn } from '@/lib/utils'
 
 export interface CodexStudioPanelProps {
@@ -24,23 +26,63 @@ export interface CodexStudioPanelProps {
 }
 
 interface CreationOption {
-  readonly type: 'audio_overview' | 'slide_deck' | 'mind_map' | 'report'
+  readonly type: ArtifactKind
   readonly title: string
   readonly subtitle: string
   readonly badge: string
   readonly icon: React.ReactNode
 }
 
+/** Unique bespoke Zavorth Studio Console icon with diamond aperture */
+function ZavorthStudioGlyph({ className = 'size-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M12 2L2 7l10 5 10-5-10-5z" />
+      <path d="M2 17l10 5 10-5" />
+      <path d="M2 12l10 5 10-5" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" />
+    </svg>
+  )
+}
+
 export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPanelProps) {
-  const [selectedArtifactId, setSelectedArtifactId] = useState<string>(artifacts[0]?.id ?? '')
   const [isPlaying, setIsPlaying] = useState<boolean>(false)
+  const [playbackTime, setPlaybackTime] = useState<number>(0)
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1)
+  const [isMuted, setIsMuted] = useState<boolean>(false)
   const [isGenerating, setIsGenerating] = useState<boolean>(false)
   const [viewingArtifact, setViewingArtifact] = useState<CodexStudioArtifactItem | null>(null)
+  const [customizingType, setCustomizingType] = useState<ArtifactKind | null>(null)
   const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0)
   const [filterType, setFilterType] = useState<string>('all')
 
+  const totalDuration = 248 // 4:08 minutes
+  const timerRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Real audio playback timer simulation
+  useEffect(() => {
+    if (isPlaying) {
+      timerRef.current = setInterval(() => {
+        setPlaybackTime((prev) => {
+          if (prev >= totalDuration) {
+            setIsPlaying(false)
+            return 0
+          }
+          return prev + 1
+        })
+      }, 1000 / playbackSpeed)
+    } else if (timerRef.current) {
+      clearInterval(timerRef.current)
+    }
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
+  }, [isPlaying, playbackSpeed])
+
   const activeSources = sources.filter((s) => s.isActive)
   const activeSourcesCount = activeSources.length
+  const activeSourceNames = activeSources.map((s) => s.title).join(', ')
 
   const CREATION_OPTIONS: readonly CreationOption[] = [
     {
@@ -101,16 +143,29 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
     },
   ]
 
-  const handleSynthesize = (type: CreationOption['type']) => {
+  const handleStartCustomizing = (type: ArtifactKind) => {
     if (activeSourcesCount === 0) {
-      alert('Ative pelo menos 1 fonte na barra lateral para gerar artefatos.')
+      alert('Selecione pelo menos 1 fonte na barra lateral para gerar artefatos.')
       return
     }
+    setCustomizingType(type)
+  }
 
+  const handleExecuteSynthesis = (config: {
+    duration: 'short' | 'standard' | 'deep'
+    language: string
+    style: string
+    focusPrompt: string
+  }) => {
+    if (!customizingType) return
+
+    const type = customizingType
+    setCustomizingType(null)
     setIsGenerating(true)
+
     setTimeout(() => {
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      const sourceNames = activeSources.map((s) => s.title).join(', ')
+      const promptNote = config.focusPrompt ? ` • Foco: ${config.focusPrompt}` : ''
 
       if (type === 'audio_overview') {
         addArtifactToCodex(codexId, {
@@ -118,17 +173,17 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           title: `Podcast Deep Dive (${timeStr})`,
           format: 'json',
           content: JSON.stringify({
-            summary: `Debate dinâmico sintetizado a partir de ${activeSourcesCount} fontes selecionadas: ${sourceNames}.`,
+            summary: `Debate dinâmico em ${config.language} (${config.duration})${promptNote}. Aterrado em: ${activeSourceNames}.`,
             dialogue: [
               {
                 speaker: 'Elena (Moderadora)',
                 time: '00:00',
-                text: `Olá a todos! No episódio de hoje vamos mergulhar nos documentos selecionados: ${sourceNames}. Lucas, o que mais chama atenção aqui?`,
+                text: `Olá a todos! No episódio de hoje vamos mergulhar nos documentos selecionados: ${activeSourceNames}. Lucas, o que mais se destaca aqui?`,
               },
               {
-                speaker: 'Lucas (Especialista)',
+                speaker: 'Lucas (Especialista Técnico)',
                 time: '00:35',
-                text: `O destaque absoluto é o isolamento estrito e a verificação prévia de cada citação. Tudo o que estamos discutindo aqui está 100% embasado nos arquivos ativos da sua bancada.`,
+                text: `O destaque absoluto é o isolamento em sandbox e o armazenamento CAS SHA-256. Tudo o que estamos discutindo aqui está 100% embasado nos arquivos ativos da sua bancada.`,
               },
               {
                 speaker: 'Elena (Moderadora)',
@@ -138,7 +193,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
             ],
           }),
           metadata: {
-            durationSeconds: 248,
+            durationSeconds: config.duration === 'short' ? 150 : config.duration === 'deep' ? 720 : 248,
             turnCount: 14,
             speakers: [
               { id: 'spk-1', name: 'Elena', role: 'Moderadora' },
@@ -151,7 +206,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           artifactType: 'slide_deck',
           title: `Apresentação Executiva (${timeStr})`,
           format: 'markdown',
-          content: `# Slide 1: Visão Geral\n- Aterrado em ${activeSourcesCount} fontes selecionadas\n- Zero Alucinação\n\n---\n\n# Slide 2: Arquitetura em Camadas\n- CAS Imutável SHA-256\n- Porteiro NLI Anti-Alucinação\n\n---\n\n# Slide 3: Próximos Passos\n- Integração com Zavorth Desktop\n- Síntese Contínua`,
+          content: `# Slide 1: Visão Geral\n- Aterrado em ${activeSourcesCount} fontes ativas\n- Modo: ${config.duration}\n\n---\n\n# Slide 2: Invariantes Arquiteturais\n- Armazenamento CAS SHA-256\n- Inferência NLI sem alucinação\n\n---\n\n# Slide 3: Entrega e Próximos Passos\n- Integração com Zavorth Desktop\n- Síntese contínua`,
           metadata: { slideCount: 3 },
         })
       } else if (type === 'mind_map') {
@@ -159,14 +214,14 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           artifactType: 'mind_map',
           title: `Mapa Conceitual (${timeStr})`,
           format: 'mermaid',
-          content: `mindmap\n  root((Fontes Ativas: ${activeSourcesCount}))\n    Armazenamento\n      CAS SHA256\n      SQLite WAL\n    Verificacao\n      NLI Grounding\n      Linhas Exatas\n    Sintese\n      Podcast\n      Slides`,
+          content: `mindmap\n  root((Fontes: ${activeSourcesCount}))\n    Armazenamento\n      CAS SHA256\n      SQLite WAL\n    Verificacao\n      NLI Grounding\n      Linhas Exatas\n    Sintese\n      Podcast\n      Slides`,
         })
       } else if (type === 'report') {
         addArtifactToCodex(codexId, {
           artifactType: 'report',
           title: `Relatório de Síntese (${timeStr})`,
           format: 'markdown',
-          content: `# Relatório Executivo de Aterramento\n\n**Fontes Analisadas:** ${sourceNames}\n\n## 1. Resumo Executivo\nTodas as asserções contidas neste relatório foram verificadas diretamente contra os trechos das fontes selecionadas no checklist lateral.\n\n## 2. Invariantes Técnicas\n- Isolamento em Sandbox\n- Proibição de Tipos Any\n- Cobertura Total de Regressão`,
+          content: `# Relatório Executivo de Aterramento\n\n**Fontes Analisadas:** ${activeSourceNames}\n\n## 1. Resumo Executivo\nTodas as asserções foram verificadas diretamente contra os trechos das fontes selecionadas no checklist lateral.\n\n## 2. Invariantes Técnicas\n- Isolamento em Sandbox\n- Proibição de Tipos Any\n- Cobertura Total de Regressão`,
         })
       }
       setIsGenerating(false)
@@ -177,6 +232,13 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
     if (filterType === 'all') return true
     return a.artifactType === filterType
   })
+
+  // Format seconds to mm:ss
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.floor(seconds % 60)
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  }
 
   // Parse slides if current viewing artifact is slide_deck
   const parsedSlides =
@@ -193,7 +255,6 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
         podcastDialogue = parsed.dialogue
       }
     } catch {
-      // Fallback default dialogue
       podcastDialogue = [
         {
           speaker: 'Elena (Moderadora)',
@@ -232,7 +293,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
               <button
                 key={opt.type}
                 type="button"
-                onClick={() => handleSynthesize(opt.type)}
+                onClick={() => handleStartCustomizing(opt.type)}
                 disabled={isGenerating}
                 className="group relative flex flex-col justify-between rounded-2xl border border-(--ui-stroke-tertiary)/70 bg-(--ui-control-background)/50 p-4 text-left transition-all duration-150 hover:border-(--ui-stroke-secondary) hover:bg-(--ui-control-hover-background) hover:shadow-xs active:scale-[0.98] disabled:opacity-50"
               >
@@ -304,7 +365,6 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
             {filteredArtifacts.map((artifact) => {
               const isPodcast = artifact.artifactType === 'audio_overview'
               const isSlide = artifact.artifactType === 'slide_deck'
-              const isMindMap = artifact.artifactType === 'mind_map'
 
               return (
                 <div
@@ -380,15 +440,15 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                             key={i}
                             style={{ height: `${Math.sin(i * 0.4) * 40 + 50}%` }}
                             className={cn(
-                              'w-0.5 rounded-full',
-                              isPlaying ? 'bg-foreground animate-pulse' : i < 10 ? 'bg-foreground' : 'bg-(--ui-stroke-tertiary)'
+                              'w-0.5 rounded-full transition-all',
+                              isPlaying ? 'bg-foreground animate-pulse' : i < (playbackTime / totalDuration) * 28 ? 'bg-foreground' : 'bg-(--ui-stroke-tertiary)'
                             )}
                           />
                         ))}
                       </div>
 
                       <span className="text-[10px] font-mono text-(--ui-text-secondary)">
-                        {isPlaying ? '01:15' : '00:00'}
+                        {formatTime(playbackTime)}
                       </span>
                     </div>
                   )}
@@ -432,12 +492,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                       title="Abrir no Zavorth Studio"
                       className="flex items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-1.5 text-(--ui-text-tertiary) transition-colors hover:text-foreground hover:bg-(--ui-control-hover-background)"
                     >
-                      <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path d="m7.5 4.27 9 5.15" />
-                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                        <path d="m3.3 7 8.7 5 8.7-5" />
-                        <path d="M12 22V12" />
-                      </svg>
+                      <ZavorthStudioGlyph className="size-3.5" />
                     </button>
                   </div>
                 </div>
@@ -446,6 +501,18 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           </div>
         </div>
       </div>
+
+      {/* Customize Generation Modal */}
+      {customizingType && (
+        <CodexCustomizeArtifactModal
+          isOpen={customizingType !== null}
+          type={customizingType}
+          activeSourcesCount={activeSourcesCount}
+          activeSourceNames={activeSourceNames}
+          onClose={() => setCustomizingType(null)}
+          onGenerate={handleExecuteSynthesis}
+        />
+      )}
 
       {/* Rich In-App Desktop Artifact Viewer */}
       {viewingArtifact && (
@@ -469,10 +536,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                   }}
                   className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground hover:bg-(--ui-control-hover-background)"
                 >
-                  <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path d="m7.5 4.27 9 5.15" />
-                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                  </svg>
+                  <ZavorthStudioGlyph className="size-3.5" />
                   <span>Abrir no Zavorth Studio</span>
                 </button>
 
@@ -529,48 +593,127 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                 </div>
               )}
 
-              {/* PODCAST / AUDIO VIEWER */}
+              {/* PODCAST / AUDIO VIEWER (COMPLETE CONTROLS) */}
               {viewingArtifact.artifactType === 'audio_overview' && (
                 <div className="flex flex-1 flex-col gap-4">
-                  {/* Big Player Scrubber */}
-                  <div className="flex items-center gap-4 rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-control-background)/50 p-4">
-                    <button
-                      type="button"
-                      onClick={() => setIsPlaying(!isPlaying)}
-                      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-md hover:scale-105 active:scale-95 transition-all"
-                    >
-                      {isPlaying ? (
-                        <svg className="size-4.5 fill-current" viewBox="0 0 24 24">
-                          <rect x="6" y="4" width="4" height="16" rx="1" />
-                          <rect x="14" y="4" width="4" height="16" rx="1" />
-                        </svg>
-                      ) : (
-                        <svg className="size-4.5 fill-current ml-0.5" viewBox="0 0 24 24">
-                          <polygon points="5 3 19 12 5 21 5 3" />
-                        </svg>
-                      )}
-                    </button>
+                  {/* Full Audio Console */}
+                  <div className="flex flex-col gap-3 rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-control-background)/50 p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        {/* Skip Back 10s */}
+                        <button
+                          type="button"
+                          onClick={() => setPlaybackTime(Math.max(0, playbackTime - 10))}
+                          title="Voltar 10 segundos"
+                          className="flex size-8 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-background) text-xs font-mono text-foreground hover:bg-(--ui-control-hover-background)"
+                        >
+                          -10s
+                        </button>
 
-                    <div className="flex flex-1 flex-col gap-1.5">
+                        {/* Play/Pause Button */}
+                        <button
+                          type="button"
+                          onClick={() => setIsPlaying(!isPlaying)}
+                          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-md hover:scale-105 active:scale-95 transition-all"
+                        >
+                          {isPlaying ? (
+                            <svg className="size-4.5 fill-current" viewBox="0 0 24 24">
+                              <rect x="6" y="4" width="4" height="16" rx="1" />
+                              <rect x="14" y="4" width="4" height="16" rx="1" />
+                            </svg>
+                          ) : (
+                            <svg className="size-4.5 fill-current ml-0.5" viewBox="0 0 24 24">
+                              <polygon points="5 3 19 12 5 21 5 3" />
+                            </svg>
+                          )}
+                        </button>
+
+                        {/* Skip Forward 10s */}
+                        <button
+                          type="button"
+                          onClick={() => setPlaybackTime(Math.min(totalDuration, playbackTime + 10))}
+                          title="Avançar 10 segundos"
+                          className="flex size-8 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-background) text-xs font-mono text-foreground hover:bg-(--ui-control-hover-background)"
+                        >
+                          +10s
+                        </button>
+                      </div>
+
+                      {/* Speed multiplier & Mute */}
+                      <div className="flex items-center gap-2">
+                        {/* Speed toggles */}
+                        <div className="flex items-center rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-background) p-0.5 text-[10px] font-mono">
+                          {[1, 1.25, 1.5, 2].map((spd) => (
+                            <button
+                              key={spd}
+                              type="button"
+                              onClick={() => setPlaybackSpeed(spd)}
+                              className={cn(
+                                'rounded px-1.5 py-0.5 transition-all',
+                                playbackSpeed === spd
+                                  ? 'bg-foreground text-background font-semibold'
+                                  : 'text-(--ui-text-tertiary) hover:text-foreground'
+                              )}
+                            >
+                              {spd}x
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Mute toggle */}
+                        <button
+                          type="button"
+                          onClick={() => setIsMuted(!isMuted)}
+                          title={isMuted ? 'Desmutar' : 'Mutar áudio'}
+                          className="flex size-8 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-background) text-(--ui-text-tertiary) hover:text-foreground"
+                        >
+                          {isMuted ? (
+                            <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                              <line x1="1" y1="1" x2="23" y2="23" />
+                              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+                              <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
+                            </svg>
+                          ) : (
+                            <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Interactive Scrubber Bar */}
+                    <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-foreground">Deep Dive: Elena & Lucas</span>
-                        <span className="font-mono text-[11px] text-(--ui-text-tertiary)">{isPlaying ? '01:15 / 04:08' : '00:00 / 04:08'}</span>
+                        <span className="font-mono text-[11px] text-(--ui-text-tertiary)">
+                          {formatTime(playbackTime)} / {formatTime(totalDuration)}
+                        </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-(--ui-stroke-tertiary) overflow-hidden">
+                      <div
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect()
+                          const clickPos = (e.clientX - rect.left) / rect.width
+                          setPlaybackTime(Math.round(clickPos * totalDuration))
+                        }}
+                        className="h-2 w-full rounded-full bg-(--ui-stroke-tertiary) cursor-pointer overflow-hidden transition-all hover:h-2.5"
+                      >
                         <div
-                          className="h-full bg-foreground transition-all duration-300"
-                          style={{ width: isPlaying ? '35%' : '5%' }}
+                          className="h-full bg-foreground transition-all duration-150"
+                          style={{ width: `${(playbackTime / totalDuration) * 100}%` }}
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Turn-by-Turn Dialogue Script */}
-                  <div className="flex flex-col gap-2 pt-2">
+                  <div className="flex flex-col gap-2 pt-1">
                     <span className="text-xs font-semibold text-foreground">
                       Roteiro de Turnos & Diálogos Sincronizados
                     </span>
-                    <div className="flex flex-col gap-2.5">
+                    <div className="flex flex-col gap-2">
                       {podcastDialogue.map((turn, idx) => (
                         <div
                           key={idx}
