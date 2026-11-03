@@ -23,7 +23,7 @@
  * LLMAdapters and crashed the composition root at construction.
  */
 
-import { AdapterRegistry } from '../../../providers/infrastructure/adapters/AdapterRegistry.js';
+import { AdapterRegistry } from '../../../../domain/providers/infrastructure/adapters/AdapterRegistry.js';
 import { ProviderHotPathCircuitBreaker } from '../../../providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { IntraTurnCompactor } from './flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from './InterjectionQueue.js';
@@ -37,7 +37,7 @@ import type {
   CompletionResult,
   StreamChunk,
   ToolCall,
-} from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
+} from '../../../../domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 import type { ChatMessage as RuntimeChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
