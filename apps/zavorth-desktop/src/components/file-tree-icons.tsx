@@ -11,6 +11,7 @@ import {
   IconFileCode,
   IconFileText,
   IconFolder,
+  IconFolderFilled,
   IconFolderOpen,
   IconLock,
   IconMarkdown,
@@ -38,23 +39,21 @@ export function FileTreeIcon({
   className,
   size = 14
 }: FileTreeIconProps): ReactNode {
-  // Apple macOS-style sleek outline folders
   if (isDirectory) {
     if (isOpen) {
       return (
         <IconFolderOpen
-          className={cn('shrink-0 text-sky-400/90 transition-colors', className)}
+          className={cn('shrink-0 text-amber-400', className)}
           size={size}
-          stroke={1.5}
+          stroke={1.75}
         />
       )
     }
 
     return (
-      <IconFolder
-        className={cn('shrink-0 text-sky-400/75 transition-colors', className)}
+      <IconFolderFilled
+        className={cn('shrink-0 text-amber-500/90', className)}
         size={size}
-        stroke={1.5}
       />
     )
   }
@@ -63,23 +62,23 @@ export function FileTreeIcon({
 
   // Special full filenames
   if (lower === 'package.json') {
-    return <IconPackage className={cn('shrink-0 text-emerald-400/90', className)} size={size} stroke={1.5} />
+    return <IconPackage className={cn('shrink-0 text-emerald-400', className)} size={size} stroke={1.75} />
   }
 
   if (lower === 'tsconfig.json' || lower.startsWith('tsconfig.')) {
-    return <IconSettings className={cn('shrink-0 text-indigo-400/90', className)} size={size} stroke={1.5} />
+    return <IconSettings className={cn('shrink-0 text-blue-400', className)} size={size} stroke={1.75} />
   }
 
   if (lower === '.gitignore' || lower === '.gitmodules') {
-    return <IconFileCode className={cn('shrink-0 text-slate-400', className)} size={size} stroke={1.5} />
+    return <IconFileCode className={cn('shrink-0 text-orange-500', className)} size={size} stroke={1.75} />
   }
 
   if (lower.includes('lock') && (lower.endsWith('.json') || lower.endsWith('.yaml') || lower.endsWith('.lock'))) {
-    return <IconLock className={cn('shrink-0 text-slate-500', className)} size={size} stroke={1.5} />
+    return <IconLock className={cn('shrink-0 text-slate-400', className)} size={size} stroke={1.75} />
   }
 
   if (lower.includes('tailwind')) {
-    return <IconBrandTailwind className={cn('shrink-0 text-cyan-400/90', className)} size={size} stroke={1.5} />
+    return <IconBrandTailwind className={cn('shrink-0 text-cyan-400', className)} size={size} stroke={1.75} />
   }
 
   // Extensions
@@ -87,49 +86,52 @@ export function FileTreeIcon({
 
   switch (ext) {
     case 'tsx':
-      return <IconBrandReact className={cn('shrink-0 text-cyan-400/90', className)} size={size} stroke={1.5} />
+      return <IconBrandReact className={cn('shrink-0 text-sky-400', className)} size={size} stroke={1.75} />
     case 'ts':
-      return <IconBrandTypescript className={cn('shrink-0 text-sky-400/90', className)} size={size} stroke={1.5} />
+      return <IconBrandTypescript className={cn('shrink-0 text-blue-500', className)} size={size} stroke={1.75} />
     case 'jsx':
-      return <IconBrandReact className={cn('shrink-0 text-cyan-300/85', className)} size={size} stroke={1.5} />
+      return <IconBrandReact className={cn('shrink-0 text-amber-400', className)} size={size} stroke={1.75} />
     case 'js':
     case 'mjs':
     case 'cjs':
-      return <IconBrandJavascript className={cn('shrink-0 text-amber-300/85', className)} size={size} stroke={1.5} />
+      return <IconBrandJavascript className={cn('shrink-0 text-amber-400', className)} size={size} stroke={1.75} />
     case 'json':
-      return <IconFileCode className={cn('shrink-0 text-amber-400/80', className)} size={size} stroke={1.5} />
+      return <IconFileCode className={cn('shrink-0 text-amber-500', className)} size={size} stroke={1.75} />
     case 'md':
-    case 'mdx':
-      return <IconMarkdown className={cn('shrink-0 text-slate-300/85', className)} size={size} stroke={1.5} />
+    case 'markdown':
+      return <IconMarkdown className={cn('shrink-0 text-sky-400', className)} size={size} stroke={1.75} />
     case 'css':
     case 'scss':
     case 'sass':
     case 'less':
-      return <IconBrandCss3 className={cn('shrink-0 text-rose-400/85', className)} size={size} stroke={1.5} />
+      return <IconBrandCss3 className={cn('shrink-0 text-pink-400', className)} size={size} stroke={1.75} />
     case 'html':
-      return <IconBrandHtml5 className={cn('shrink-0 text-orange-400/85', className)} size={size} stroke={1.5} />
+    case 'htm':
+      return <IconBrandHtml5 className={cn('shrink-0 text-orange-500', className)} size={size} stroke={1.75} />
     case 'py':
-      return <IconBrandPython className={cn('shrink-0 text-blue-400/85', className)} size={size} stroke={1.5} />
+      return <IconBrandPython className={cn('shrink-0 text-blue-400', className)} size={size} stroke={1.75} />
     case 'rs':
-      return <IconBrandRust className={cn('shrink-0 text-orange-400/85', className)} size={size} stroke={1.5} />
+      return <IconBrandRust className={cn('shrink-0 text-orange-600', className)} size={size} stroke={1.75} />
     case 'go':
-      return <IconBrandGolang className={cn('shrink-0 text-cyan-400/85', className)} size={size} stroke={1.5} />
+      return <IconBrandGolang className={cn('shrink-0 text-cyan-400', className)} size={size} stroke={1.75} />
     case 'sh':
     case 'bash':
     case 'zsh':
-    case 'cmd':
-    case 'bat':
-    case 'ps1':
-      return <IconTerminal2 className={cn('shrink-0 text-emerald-400/85', className)} size={size} stroke={1.5} />
+      return <IconTerminal2 className={cn('shrink-0 text-emerald-400', className)} size={size} stroke={1.75} />
     case 'png':
     case 'jpg':
     case 'jpeg':
     case 'gif':
     case 'svg':
-    case 'webp':
     case 'ico':
-      return <IconPhoto className={cn('shrink-0 text-violet-400/85', className)} size={size} stroke={1.5} />
+    case 'webp':
+      return <IconPhoto className={cn('shrink-0 text-purple-400', className)} size={size} stroke={1.75} />
+    case 'yaml':
+    case 'yml':
+      return <IconFileCode className={cn('shrink-0 text-rose-400', className)} size={size} stroke={1.75} />
+    case 'env':
+      return <IconLock className={cn('shrink-0 text-yellow-500', className)} size={size} stroke={1.75} />
     default:
-      return <IconFileText className={cn('shrink-0 text-slate-400/70', className)} size={size} stroke={1.5} />
+      return <IconFileText className={cn('shrink-0 text-slate-400', className)} size={size} stroke={1.75} />
   }
 }

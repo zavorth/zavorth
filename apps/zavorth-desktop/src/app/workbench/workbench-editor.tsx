@@ -3,15 +3,7 @@ import {
   FileCode,
   Save
 } from '@/lib/icons'
-import {
-  IconCode,
-  IconFolderOpen,
-  IconGitCompare,
-  IconSearch,
-  IconSparkles,
-  IconTerminal2,
-  IconDeviceFloppy
-} from '@tabler/icons-react'
+import { IconCode } from '@tabler/icons-react'
 import { FileTreeIcon } from '@/components/file-tree-icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useCallback, useMemo, useState } from 'react'
@@ -39,8 +31,6 @@ interface WorkbenchEditorProps {
   onContentChange: (tabId: string, content: string) => void
   onSave: (tab: WorkbenchTab) => void
   onOpenFolder: () => void
-  onQuickOpen?: () => void
-  onToggleTerminal?: () => void
   ghostStreamer?: GhostStreamerState | null
 }
 
@@ -50,9 +40,7 @@ export function WorkbenchEditor({
   isSaving,
   onContentChange,
   onOpenFolder,
-  onQuickOpen,
-  onSave,
-  onToggleTerminal
+  onSave
 }: WorkbenchEditorProps) {
   const { t } = useI18n()
   const w = t.workbench ?? {
@@ -61,11 +49,7 @@ export function WorkbenchEditor({
     lines: 'linhas',
     openFolder: 'Abrir Pasta',
     save: 'Salvar',
-    revert: 'Reverter',
-    saving: 'Salvando...',
-    saved: 'Salvo',
-    diffView: 'Comparar Alterações',
-    editFile: 'Editar Arquivo'
+    revert: 'Reverter'
   }
 
   const [isDiffActive, setIsDiffActive] = useState(false)
@@ -115,9 +99,9 @@ export function WorkbenchEditor({
   }, [activeTab, hunks, activeHunkIndex])
 
   const handleChange = useCallback(
-    (newContent: string) => {
+    (value: string) => {
       if (activeTab) {
-        onContentChange(activeTab.id, newContent)
+        onContentChange(activeTab.id, value)
       }
     },
     [activeTab, onContentChange]
@@ -126,12 +110,14 @@ export function WorkbenchEditor({
   const handleSave = useCallback(() => {
     if (activeTab) {
       onSave(activeTab)
+      setIsDiffActive(false)
     }
   }, [activeTab, onSave])
 
   const handleRevertAll = useCallback(() => {
     if (activeTab) {
       onContentChange(activeTab.id, activeTab.originalContent)
+      setIsDiffActive(false)
     }
   }, [activeTab, onContentChange])
 
@@ -155,65 +141,43 @@ export function WorkbenchEditor({
 
   if (!activeTab) {
     return (
-      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-[#0c0f17] text-center select-none overflow-hidden text-slate-300">
-        {/* Minimalist Apple / Linear inspired center layout without square cards */}
-        <div className="relative flex max-w-sm w-full flex-col items-center">
-          <IconCode className="size-9 text-slate-500/70 mb-3" stroke={1.25} />
+      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-[#0a0d15] text-center select-none overflow-hidden">
+        {/* Ambient illumination */}
+        <div className="absolute w-[500px] h-[500px] rounded-full bg-emerald-500/[0.03] blur-3xl pointer-events-none -top-24 -left-24" />
+        <div className="absolute w-[450px] h-[450px] rounded-full bg-sky-500/[0.03] blur-3xl pointer-events-none -bottom-24 -right-24" />
 
-          <h3 className="text-sm font-medium tracking-tight text-slate-200">
+        {/* Refined Center Workspace Hub */}
+        <div className="relative flex max-w-md w-full flex-col items-center rounded-2xl border border-white/10 bg-slate-900/60 p-7 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-2xl">
+          {/* Subtle floating emblem */}
+          <div className="relative mb-3.5 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-b from-white/10 to-white/[0.02] border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+            <IconCode className="size-6 text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.4)]" stroke={1.75} />
+          </div>
+
+          <h3 className="text-base font-semibold tracking-tight text-white">
             {w.noFileOpen || 'Bancada de Desenvolvimento'}
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400/70 max-w-xs">
-            {w.noFileDescription || 'Selecione um arquivo no explorador à esquerda ou utilize os atalhos rápidos.'}
+          <p className="mt-1 text-xs leading-relaxed text-slate-400 max-w-xs">
+            {w.noFileDescription || 'Selecione um arquivo no explorador à esquerda para visualizar e editar seu código.'}
           </p>
 
-          {/* Quick interactive shortcut action rows */}
-          <div className="mt-6 flex flex-col gap-1 w-full text-left">
-            <button
-              type="button"
-              onClick={onOpenFolder}
-              className="flex items-center justify-between px-3.5 py-2 rounded-lg text-xs font-normal text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] transition-colors cursor-pointer group"
-            >
-              <span className="flex items-center gap-2.5">
-                <IconFolderOpen className="size-3.5 text-slate-500 group-hover:text-slate-300 transition-colors" stroke={1.5} />
-                <span>Abrir Pasta</span>
-              </span>
-              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/[0.05] border border-white/[0.08] rounded text-slate-400 group-hover:text-slate-200">
-                Ctrl+O
-              </kbd>
-            </button>
-
-            {onQuickOpen && (
-              <button
-                type="button"
-                onClick={onQuickOpen}
-                className="flex items-center justify-between px-3.5 py-2 rounded-lg text-xs font-normal text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] transition-colors cursor-pointer group"
-              >
-                <span className="flex items-center gap-2.5">
-                  <IconSearch className="size-3.5 text-slate-500 group-hover:text-slate-300 transition-colors" stroke={1.5} />
-                  <span>Buscar Arquivo</span>
-                </span>
-                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/[0.05] border border-white/[0.08] rounded text-slate-400 group-hover:text-slate-200">
-                  Ctrl+P
-                </kbd>
-              </button>
-            )}
-
-            {onToggleTerminal && (
-              <button
-                type="button"
-                onClick={onToggleTerminal}
-                className="flex items-center justify-between px-3.5 py-2 rounded-lg text-xs font-normal text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] transition-colors cursor-pointer group"
-              >
-                <span className="flex items-center gap-2.5">
-                  <IconTerminal2 className="size-3.5 text-slate-500 group-hover:text-slate-300 transition-colors" stroke={1.5} />
-                  <span>Terminal</span>
-                </span>
-                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/[0.05] border border-white/[0.08] rounded text-slate-400 group-hover:text-slate-200">
-                  Ctrl+`
-                </kbd>
-              </button>
-            )}
+          {/* Quick Shortcuts Grid (Linear / VS Code style) */}
+          <div className="mt-6 w-full grid grid-cols-2 gap-2 text-left">
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Abrir Pasta</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+O</kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Buscar Arquivo</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+P</kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Terminal</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+`</kbd>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+              <span className="text-[11px] text-slate-300 font-medium">Salvar</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/10 border border-white/10 rounded text-slate-300">Ctrl+S</kbd>
+            </div>
           </div>
         </div>
       </div>
@@ -224,16 +188,16 @@ export function WorkbenchEditor({
   const hasChanges = activeTab.isDirty && hunks.length > 0
 
   return (
-    <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-[#0c0f17]">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0a0d14]/80 px-3 text-xs text-slate-400 backdrop-blur-md">
+    <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-(--ui-bg-surface)">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) px-3 text-xs text-(--ui-text-secondary) backdrop-blur-md">
         <div className="flex items-center gap-2 truncate">
           <FileTreeIcon isDirectory={false} name={activeTab.name} size={14} />
-          <span className="truncate font-mono text-[11px] text-slate-200">{activeTab.path}</span>
+          <span className="truncate font-mono text-[0.6875rem] text-(--ui-text-primary)">{activeTab.path}</span>
         </div>
 
         <div className="flex items-center gap-3">
           {activeTab.lineCount !== undefined && (
-            <span className="font-mono text-[11px] text-slate-500">
+            <span className="font-mono text-[0.6875rem] text-(--ui-text-tertiary)">
               {activeTab.lineCount} {w.lines}
             </span>
           )}
@@ -241,7 +205,7 @@ export function WorkbenchEditor({
           {!isPdf && hasChanges && (
             <Button
               className={cn(
-                'h-6 gap-1.5 px-2.5 text-[11px] font-medium transition-all cursor-pointer',
+                'h-6 gap-1.5 px-2.5 text-[0.6875rem] font-medium transition-all cursor-pointer',
                 isDiffActive
                   ? 'border border-emerald-500/40 bg-emerald-500/25 text-emerald-300 shadow-xs'
                   : 'border border-amber-500/30 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
@@ -249,7 +213,7 @@ export function WorkbenchEditor({
               onClick={handleToggleDiff}
               size="sm"
             >
-              <IconGitCompare className="size-3 text-sky-400" />
+              <GitCompare className="size-3" />
               <span>
                 {isDiffActive
                   ? w.editFile
@@ -260,28 +224,28 @@ export function WorkbenchEditor({
 
           <Button
             className={cn(
-              'h-6 gap-1.5 px-2.5 text-[11px] font-medium transition-all cursor-pointer',
+              'h-6 gap-1.5 px-2.5 text-[0.6875rem] font-medium transition-all cursor-pointer',
               activeTab.isDirty
-                ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                : 'border border-white/[0.08] bg-transparent text-slate-400 hover:bg-white/[0.05] hover:text-slate-200'
+                ? 'border border-emerald-500/30 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
+                : 'border border-(--ui-border-subtle) bg-transparent text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)'
             )}
             disabled={!activeTab.isDirty || isSaving}
             onClick={handleSave}
             size="sm"
           >
             {isSaving ? (
-              <IconSparkles className="size-3 animate-spin text-sky-400" />
+              <Sparkles className="size-3 animate-spin text-emerald-400" />
             ) : activeTab.isDirty ? (
               <Save className="size-3 text-emerald-400" />
             ) : (
-              <Check className="size-3 text-slate-500" />
+              <Check className="size-3 text-(--ui-text-tertiary)" />
             )}
             <span>{isSaving ? w.saving : activeTab.isDirty ? w.save : w.saved}</span>
           </Button>
         </div>
       </div>
 
-      <div className="relative flex-1 min-h-0 min-w-0 overflow-hidden bg-[#0c0f17]">
+      <div className="relative flex-1 min-h-0 min-w-0 overflow-hidden">
         {isPdf ? (
           <PdfViewer
             className="h-full w-full"
@@ -319,7 +283,7 @@ export function WorkbenchEditor({
             </div>
           </div>
         ) : (
-          <div className="relative h-full w-full min-h-0 overflow-hidden bg-[#0c0f17]">
+          <div className="relative h-full w-full min-h-0 overflow-hidden">
             <CodeEditor
               filePath={activeTab.path}
               initialValue={activeTab.originalContent}

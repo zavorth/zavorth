@@ -1,14 +1,10 @@
 import {
   Check,
+  ChevronDown,
   FileCode,
-  RotateCcw
+  RotateCcw,
+  Columns2 as Columns2Icon
 } from '@/lib/icons'
-import {
-  IconChevronDown,
-  IconChevronUp,
-  IconLayoutColumns,
-  IconLayoutRows
-} from '@tabler/icons-react'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 
 import { Button } from '@/components/ui/button'
@@ -44,16 +40,7 @@ export function DiffActionPill({
   totalHunks
 }: DiffActionPillProps) {
   const { t } = useI18n()
-  const w = t.workbench ?? {
-    inlineDiff: 'Inline',
-    splitDiff: 'Split',
-    hunkOf: (current: number, total: number) => `${current} of ${total}`,
-    previousChange: 'Previous change',
-    nextChange: 'Next change',
-    acceptAllChanges: 'Accept all',
-    revertAllChanges: 'Revert all',
-    editFile: 'Edit file',
-  }
+  const w = t.workbench
 
   return (
     <div className="flex items-center gap-2 rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card) px-3 py-1.5 shadow-2xl backdrop-blur-2xl">
@@ -80,7 +67,7 @@ export function DiffActionPill({
           title={w.inlineDiff}
           type="button"
         >
-          <IconLayoutRows className="size-3" />
+          <Rows3 className="size-3" />
           <span>{w.inlineDiff}</span>
         </button>
 
@@ -96,7 +83,7 @@ export function DiffActionPill({
           title={w.splitDiff}
           type="button"
         >
-          <IconLayoutColumns className="size-3" />
+          <Columns2 className="size-3" />
           <span>{w.splitDiff}</span>
         </button>
       </div>
@@ -104,9 +91,7 @@ export function DiffActionPill({
       {totalHunks > 0 && (
         <div className="flex items-center gap-1 px-1 border-l border-(--ui-border-subtle)">
           <span className="font-mono text-[0.6875rem] text-(--ui-text-secondary)">
-            {'hunkOf' in w && typeof (w as Record<string, unknown>).hunkOf === 'function'
-              ? (w as unknown as Record<string, (a: number, b: number) => string>).hunkOf(activeHunkIndex + 1, totalHunks)
-              : `${activeHunkIndex + 1} / ${totalHunks}`}
+            {w.hunkOf(activeHunkIndex + 1, totalHunks)}
           </span>
 
           <div className="flex items-center gap-0.5">
@@ -117,7 +102,7 @@ export function DiffActionPill({
               title={w.previousChange}
               type="button"
             >
-              <IconChevronUp className="size-3.5" />
+              <ChevronUp className="size-3.5" />
             </button>
             <button
               aria-label={w.nextChange}
@@ -126,7 +111,7 @@ export function DiffActionPill({
               title={w.nextChange}
               type="button"
             >
-              <IconChevronDown className="size-3.5" />
+              <ChevronDown className="size-3.5" />
             </button>
           </div>
         </div>
