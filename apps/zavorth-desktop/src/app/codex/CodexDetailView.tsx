@@ -2,23 +2,20 @@
  * Codex Detail View
  *
  * Dedicated workspace view for an active Codex notebook.
- * Gemini & Apple-grade layout:
- * - Clean top navigation bar with large title, scope toggle pill, and add source button
- * - Horizontal Source Tray with capsule pills
- * - Rounded segmented pills for Conversas do Caderno vs Estúdio de Síntese
- * - Chat thread with verified citations
- * - Floating rounded-full prompt pill bar
+ * NotebookLM & Zavorth Desktop unified layout:
+ * - Top header with title, view tabs (Conversas vs Estúdio), and Sources Panel toggle
+ * - Collapsible Sources Checklist Sidebar with Scope Mode (Apenas Fontes vs Fontes + Web)
+ * - Conversational Thread with verified citations
+ * - Unified Zavorth Composer with dynamic active sources badge [ 🔒 2 fontes ]
  */
 
 import React, { useState } from 'react'
-import { Codicon } from '@/components/ui/codicon'
 import {
   type CodexWorkspaceItem,
   type CodexSourceItem,
   type CodexStudioArtifactItem,
-  setCodexScopeMode,
 } from '@/store/codex'
-import { CodexSourceTray } from './CodexSourceTray'
+import { CodexSourcesSidebar } from './CodexSourcesSidebar'
 import { CodexStudioPanel } from './CodexStudioPanel'
 import { AddSourceDialog } from './AddSourceDialog'
 import { cn } from '@/lib/utils'
@@ -49,18 +46,20 @@ export function CodexDetailView({
   onOpenNewCodex,
 }: CodexDetailViewProps) {
   const [activeTab, setActiveTab] = useState<'chat' | 'studio'>('chat')
+  const [isSourcesOpen, setIsSourcesOpen] = useState(true)
   const [isAddSourceOpen, setIsAddSourceOpen] = useState(false)
   const [promptText, setPromptText] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'msg-1',
       role: 'assistant',
-      text: `Olá! Este é o caderno **${codex.title}**. Todas as respostas utilizam aterramento estrito sobre as fontes ativas na sua bandeja. O que gostaria de explorar ou sintetizar hoje?`,
+      text: `Olá! Este é o caderno **${codex.title}**. Todas as respostas utilizam aterramento estrito sobre as fontes ativas no checklist lateral. O que gostaria de explorar ou sintetizar hoje?`,
       timestamp: 'Agora',
     },
   ])
 
   const activeSourcesCount = sources.filter((s) => s.isActive).length
+  const isGroundingStrict = codex.scopeMode === 'strict_sources'
 
   const handleSendMessage = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
@@ -72,8 +71,6 @@ export function CodexDetailView({
       text: promptText.trim(),
       timestamp: 'Agora',
     }
-
-    const isGroundingStrict = codex.scopeMode === 'strict_sources'
 
     const assistantMsg: ChatMessage = {
       id: `msg-${Date.now() + 1}`,
@@ -100,229 +97,290 @@ export function CodexDetailView({
   return (
     <div className="relative flex h-full w-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-(--ui-background) select-none">
       {/* Top Header Bar */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/60 px-6 bg-(--ui-background)/95">
+      <header className="flex h-13 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/60 px-5 bg-(--ui-background)/95">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="text-(--ui-text-secondary) opacity-80">
-            <Codicon name="book" className="size-5" />
+          <div className="flex size-8 items-center justify-center text-(--ui-text-secondary)">
+            <svg
+              className="size-5 stroke-[2]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+              <path d="M6 6h10" />
+              <path d="M6 10h10" />
+            </svg>
           </div>
 
           <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground truncate">{codex.title}</h1>
+            <h1 className="text-base font-semibold tracking-tight text-foreground truncate">{codex.title}</h1>
             <span className="hidden sm:inline text-xs text-(--ui-text-tertiary) truncate max-w-sm">
               {codex.description}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Rounded-full Scope Toggle */}
+        {/* View Switcher Tabs & Sidebar Toggle */}
+        <div className="flex items-center gap-2">
+          {/* Segmented View Tabs */}
           <div className="flex items-center rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/80 p-0.5 shadow-2xs">
             <button
               type="button"
-              onClick={() => setCodexScopeMode(codex.id, 'strict_sources')}
+              onClick={() => setActiveTab('chat')}
               className={cn(
-                'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all',
-                codex.scopeMode === 'strict_sources'
+                'flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all',
+                activeTab === 'chat'
                   ? 'bg-foreground text-background shadow-xs font-semibold'
-                  : 'text-(--ui-text-tertiary) hover:text-foreground'
+                  : 'text-(--ui-text-secondary) hover:text-foreground'
               )}
             >
-              <Codicon name="lock" className="size-2.5 opacity-80" />
-              <span>Apenas Fontes</span>
+              <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+              </svg>
+              <span>Conversas do Caderno</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setCodexScopeMode(codex.id, 'sources_and_agent_web')}
+              onClick={() => setActiveTab('studio')}
               className={cn(
-                'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all',
-                codex.scopeMode === 'sources_and_agent_web'
+                'flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all',
+                activeTab === 'studio'
                   ? 'bg-foreground text-background shadow-xs font-semibold'
-                  : 'text-(--ui-text-tertiary) hover:text-foreground'
+                  : 'text-(--ui-text-secondary) hover:text-foreground'
               )}
             >
-              <Codicon name="globe" className="size-2.5 opacity-80" />
-              <span>Fontes + Web</span>
+              <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+              </svg>
+              <span>Estúdio de Síntese</span>
+              {artifacts.length > 0 && (
+                <span
+                  className={cn(
+                    'rounded-full px-1.5 py-0.2 text-[10px] font-mono',
+                    activeTab === 'studio'
+                      ? 'bg-background/20 text-background'
+                      : 'bg-(--ui-control-hover-background) text-(--ui-text-secondary)'
+                  )}
+                >
+                  {artifacts.length}
+                </span>
+              )}
             </button>
           </div>
 
-          {/* Add Sources Pill */}
+          {/* Toggle Sources Sidebar Button */}
           <button
             type="button"
-            onClick={() => setIsAddSourceOpen(true)}
-            className="flex h-8 items-center gap-1.5 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3.5 text-xs font-medium text-foreground shadow-2xs transition-all hover:bg-(--ui-control-hover-background)"
+            onClick={() => setIsSourcesOpen(!isSourcesOpen)}
+            title={isSourcesOpen ? 'Ocultar checklist de fontes' : 'Mostrar checklist de fontes'}
+            className={cn(
+              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all shadow-2xs',
+              isSourcesOpen
+                ? 'border-(--ui-stroke-secondary) bg-(--ui-control-active-background) text-foreground'
+                : 'border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-secondary) hover:text-foreground'
+            )}
           >
-            <Codicon name="add" className="size-3 text-(--ui-text-tertiary)" />
-            <span>Adicionar fontes</span>
+            <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M15 3v18" />
+            </svg>
+            <span>Fontes</span>
+            <span className="rounded-full bg-(--ui-control-hover-background) px-1.5 py-0.2 text-[10px] font-mono">
+              {activeSourcesCount}
+            </span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Horizontal Dynamic Source Tray */}
-      <CodexSourceTray
-        codexId={codex.id}
-        sources={sources}
-        onOpenAddSource={() => setIsAddSourceOpen(true)}
-      />
-
-      {/* View Tabs: Conversas do Caderno vs Estúdio de Síntese */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/60 px-6 bg-(--ui-background)">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('chat')}
-            className={cn(
-              'flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all',
-              activeTab === 'chat'
-                ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-secondary) shadow-2xs'
-                : 'text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
-            )}
-          >
-            <Codicon name="comment-discussion" className="size-3 text-(--ui-text-tertiary)" />
-            <span>Conversas do Caderno</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('studio')}
-            className={cn(
-              'flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all',
-              activeTab === 'studio'
-                ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-secondary) shadow-2xs'
-                : 'text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
-            )}
-          >
-            <Codicon name="sparkle" className="size-3 text-(--ui-text-tertiary)" />
-            <span>Estúdio de Síntese</span>
-            {artifacts.length > 0 && (
-              <span className="rounded-full bg-(--ui-control-hover-background) border border-(--ui-stroke-tertiary) px-2 py-0.2 text-[10px] font-mono text-(--ui-text-secondary)">
-                {artifacts.length}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Body: Chat vs Studio */}
-      {activeTab === 'studio' ? (
-        <CodexStudioPanel
-          codexId={codex.id}
-          artifacts={artifacts}
-          sources={sources}
-        />
-      ) : (
-        <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-          {/* Conversational Scroll Area */}
-          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 max-w-3xl mx-auto w-full">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={cn(
-                  'flex flex-col gap-1.5',
-                  msg.role === 'user' ? 'items-end' : 'items-start'
-                )}
-              >
-                {msg.role === 'assistant' && (
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-(--ui-text-tertiary)">
-                    <Codicon name="sparkle" className="size-3 text-(--ui-text-secondary)" />
-                    <span>MNEMOS Codex</span>
-                    <span>·</span>
-                    <span className="text-[11px] text-(--ui-text-tertiary)">Aterramento Factual</span>
-                  </div>
-                )}
-
-                <div
-                  className={cn(
-                    'rounded-2xl px-4 py-3 text-xs leading-relaxed max-w-[85%]',
-                    msg.role === 'user'
-                      ? 'bg-foreground text-background font-medium shadow-xs'
-                      : 'bg-(--ui-control-background)/80 text-foreground border border-(--ui-stroke-tertiary)/60 shadow-2xs'
-                  )}
-                >
-                  <p className="whitespace-pre-wrap">{msg.text}</p>
-
-                  {/* Grounded Citation Badges */}
-                  {msg.citations && msg.citations.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t border-(--ui-stroke-tertiary)/40">
-                      <span className="text-[10px] font-medium text-(--ui-text-tertiary)">
-                        Fontes citadas:
-                      </span>
-                      {msg.citations.map((cite, idx) => (
-                        <span
-                          key={idx}
-                          className="flex items-center gap-1 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-background) px-2 py-0.5 text-[10px] font-medium text-(--ui-text-secondary) hover:text-foreground"
-                          title={`${cite.sourceName} (${cite.lines})`}
-                        >
-                          <Codicon name="bookmark" className="size-2.5 text-(--ui-text-tertiary)" />
-                          <span>{cite.pill}</span>
-                          <span className="truncate max-w-[120px]">{cite.sourceName}</span>
+      {/* Main Workspace Stage + Collapsible Sources Sidebar */}
+      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+        {/* Center Canvas: Chat or Studio */}
+        <div className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden">
+          {activeTab === 'studio' ? (
+            <CodexStudioPanel
+              codexId={codex.id}
+              artifacts={artifacts}
+              sources={sources}
+            />
+          ) : (
+            <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+              {/* Chat Messages */}
+              <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 max-w-3xl mx-auto w-full">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={cn(
+                      'flex flex-col gap-1.5',
+                      msg.role === 'user' ? 'items-end' : 'items-start'
+                    )}
+                  >
+                    {msg.role === 'assistant' && (
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-(--ui-text-tertiary)">
+                        <svg className="size-3 stroke-[2] text-(--ui-text-secondary)" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+                        </svg>
+                        <span>MNEMOS Codex</span>
+                        <span>·</span>
+                        <span className="text-[11px] text-(--ui-text-tertiary)">
+                          Aterramento Factual ({activeSourcesCount} fontes ativas)
                         </span>
-                      ))}
+                      </div>
+                    )}
+
+                    <div
+                      className={cn(
+                        'rounded-2xl px-4.5 py-3.5 text-xs leading-relaxed max-w-[85%]',
+                        msg.role === 'user'
+                          ? 'bg-foreground text-background font-medium shadow-xs'
+                          : 'bg-(--ui-control-background)/80 text-foreground border border-(--ui-stroke-tertiary)/60 shadow-2xs'
+                      )}
+                    >
+                      <p className="whitespace-pre-wrap">{msg.text}</p>
+
+                      {/* Grounded Citation Badges */}
+                      {msg.citations && msg.citations.length > 0 && (
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t border-(--ui-stroke-tertiary)/40">
+                          <span className="text-[10px] font-medium text-(--ui-text-tertiary)">
+                            Fontes citadas:
+                          </span>
+                          {msg.citations.map((cite, idx) => (
+                            <span
+                              key={idx}
+                              className="flex items-center gap-1 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-background) px-2.5 py-0.5 text-[10px] font-medium text-(--ui-text-secondary) hover:text-foreground"
+                              title={`${cite.sourceName} (${cite.lines})`}
+                            >
+                              <svg className="size-2.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                              </svg>
+                              <span>{cite.pill}</span>
+                              <span className="truncate max-w-[140px]">{cite.sourceName}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                <span className="text-[10px] text-(--ui-text-tertiary) px-1">
-                  {msg.timestamp}
-                </span>
+                    <span className="text-[10px] text-(--ui-text-tertiary) px-1">
+                      {msg.timestamp}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          {/* Floating Pill Prompt Bar (Gemini-style) */}
-          <div className="shrink-0 p-4 max-w-3xl mx-auto w-full">
-            <form
-              onSubmit={handleSendMessage}
-              className="relative flex items-center rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-4 py-2.5 shadow-md transition-all focus-within:border-(--ui-stroke-primary) focus-within:ring-2 focus-within:ring-foreground/5"
-            >
-              <button
-                type="button"
-                onClick={() => setIsAddSourceOpen(true)}
-                title="Adicionar fonte ao prompt"
-                className="mr-2 text-(--ui-text-tertiary) hover:text-foreground transition-colors"
-              >
-                <Codicon name="add" className="size-4" />
-              </button>
-
-              <input
-                type="text"
-                value={promptText}
-                onChange={(e) => setPromptText(e.target.value)}
-                placeholder="Pergunte com base nas fontes ou digite uma instrução..."
-                className="flex-1 bg-transparent text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-hidden"
-              />
-
-              <div className="flex items-center gap-2 pl-2">
-                <span className="rounded-full bg-(--ui-control-hover-background) px-2.5 py-0.5 text-[11px] font-medium text-(--ui-text-secondary)">
-                  Flash
-                </span>
-
-                <button
-                  type="button"
-                  title="Entrada por voz"
-                  className="text-(--ui-text-tertiary) hover:text-foreground transition-colors"
+              {/* Zavorth Native Integrated Composer */}
+              <div className="shrink-0 p-4 max-w-3xl mx-auto w-full">
+                <form
+                  onSubmit={handleSendMessage}
+                  className="relative flex flex-col rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-3 shadow-md transition-all focus-within:border-(--ui-stroke-secondary) focus-within:ring-2 focus-within:ring-foreground/5"
                 >
-                  <Codicon name="mic" className="size-4" />
-                </button>
+                  <input
+                    type="text"
+                    value={promptText}
+                    onChange={(e) => setPromptText(e.target.value)}
+                    placeholder="Pergunte com base nas fontes ou digite uma instrução..."
+                    className="w-full bg-transparent text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-hidden pb-3"
+                  />
 
-                <button
-                  type="submit"
-                  disabled={!promptText.trim()}
-                  title="Enviar mensagem"
-                  className={cn(
-                    'flex size-7 items-center justify-center rounded-full transition-all',
-                    promptText.trim()
-                      ? 'bg-foreground text-background shadow-xs hover:opacity-90 active:scale-95'
-                      : 'text-(--ui-text-tertiary) opacity-30 cursor-not-allowed'
-                  )}
-                >
-                  <Codicon name="arrow-up" className="size-3.5 stroke-[2]" />
-                </button>
+                  <div className="flex items-center justify-between pt-1 border-t border-(--ui-stroke-tertiary)/40">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddSourceOpen(true)}
+                        title="Adicionar fonte"
+                        className="flex size-7 items-center justify-center rounded-lg text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground transition-colors"
+                      >
+                        <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <path d="M5 12h14" />
+                          <path d="M12 5v14" />
+                        </svg>
+                      </button>
+
+                      {/* Dynamic Grounding Pill */}
+                      <button
+                        type="button"
+                        onClick={() => setIsSourcesOpen(true)}
+                        title="Clique para gerenciar fontes ativas"
+                        className={cn(
+                          'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all',
+                          activeSourcesCount > 0
+                            ? 'border-(--ui-stroke-secondary) bg-(--ui-control-active-background) text-foreground shadow-2xs'
+                            : 'border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-tertiary)'
+                        )}
+                      >
+                        {isGroundingStrict ? (
+                          <svg className="size-3 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                          </svg>
+                        ) : (
+                          <svg className="size-3 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                          </svg>
+                        )}
+                        <span>
+                          {activeSourcesCount}{' '}
+                          {activeSourcesCount === 1 ? 'fonte' : 'fontes'}
+                          {!isGroundingStrict && ' + Web'}
+                        </span>
+                      </button>
+
+                      {/* Model Pill */}
+                      <span className="flex items-center gap-1 rounded-full bg-(--ui-control-hover-background) px-2.5 py-0.5 text-[11px] font-medium text-(--ui-text-secondary)">
+                        <span>⚡ Flash</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        title="Entrada por voz"
+                        className="flex size-7 items-center justify-center rounded-lg text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground transition-colors"
+                      >
+                        <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                          <line x1="12" x2="12" y1="19" y2="22" />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={!promptText.trim()}
+                        title="Enviar mensagem"
+                        className={cn(
+                          'flex size-7 items-center justify-center rounded-full transition-all',
+                          promptText.trim()
+                            ? 'bg-foreground text-background shadow-xs hover:scale-105 active:scale-95'
+                            : 'text-(--ui-text-tertiary) opacity-30 cursor-not-allowed'
+                        )}
+                      >
+                        <svg className="size-3.5 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <path d="m5 12 7-7 7 7" />
+                          <path d="M12 19V5" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </form>
               </div>
-            </form>
-          </div>
+            </div>
+          )}
         </div>
-      )}
+
+        {/* Collapsible Sources Checklist Sidebar */}
+        <CodexSourcesSidebar
+          codexId={codex.id}
+          sources={sources}
+          scopeMode={codex.scopeMode}
+          isOpen={isSourcesOpen}
+          onClose={() => setIsSourcesOpen(false)}
+          onOpenAddSource={() => setIsAddSourceOpen(true)}
+        />
+      </div>
 
       {/* Add Source Modal Dialog */}
       <AddSourceDialog

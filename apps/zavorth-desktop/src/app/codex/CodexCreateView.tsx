@@ -2,11 +2,8 @@
  * Codex Create View
  *
  * Gemini & Apple-grade minimalist creation interface.
- * Matches the reference design:
- * - Naked outline book icon
- * - Subtitle: "No que você está trabalhando?"
- * - Large borderless headline input with circular submit button
- * - Compact rounded intent cards with micro-checkmarks
+ * Prominent book icon, clean header, borderless headline input,
+ * and elegant rounded intent selection cards.
  */
 
 import React, { useState } from 'react'
@@ -16,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 export interface CodexCreateViewProps {
   readonly onCreated: (newCodexId: string) => void
+  readonly initialTitle?: string
 }
 
 interface IntentOption {
@@ -58,8 +56,8 @@ const INTENT_OPTIONS: readonly IntentOption[] = [
   },
 ]
 
-export function CodexCreateView({ onCreated }: CodexCreateViewProps) {
-  const [title, setTitle] = useState('')
+export function CodexCreateView({ onCreated, initialTitle = '' }: CodexCreateViewProps) {
+  const [title, setTitle] = useState(initialTitle)
   const [selectedIntentId, setSelectedIntentId] = useState('organize')
 
   const selectedIntent = INTENT_OPTIONS.find((i) => i.id === selectedIntentId) ?? INTENT_OPTIONS[0]
@@ -80,41 +78,63 @@ export function CodexCreateView({ onCreated }: CodexCreateViewProps) {
 
   return (
     <div className="flex h-full w-full min-h-0 flex-1 flex-col items-center justify-center px-6 py-12 bg-(--ui-background) select-none">
-      <div className="flex w-full max-w-xl flex-col items-center text-center">
-        {/* Gemini-style Naked Icon (no box, no background) */}
-        <div className="mb-3 text-(--ui-text-secondary) opacity-80">
-          <Codicon name="book" className="size-8" />
+      <div className="flex w-full max-w-2xl flex-col items-center text-center">
+        {/* Prominent, elegant Book Icon */}
+        <div className="mb-4 flex items-center justify-center text-foreground/80 transition-transform duration-200 hover:scale-105">
+          <svg
+            className="size-16 stroke-[1.5] text-foreground/90"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+            <path d="M6 6h10" />
+            <path d="M6 10h10" />
+            <path d="M6 14h6" />
+          </svg>
         </div>
 
         {/* Clean Subtitle */}
-        <p className="text-sm font-normal text-(--ui-text-secondary) mb-3">
+        <p className="text-base font-normal text-(--ui-text-secondary) mb-3">
           No que você está trabalhando?
         </p>
 
-        {/* Gemini-style Borderless Large Headline Input */}
-        <form onSubmit={handleCreate} className="relative flex items-center justify-center w-full max-w-lg mb-8">
+        {/* Headline Input with Dynamic Submit Arrow */}
+        <form onSubmit={handleCreate} className="relative flex items-center justify-center w-full max-w-2xl mb-10">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Dê um nome ao seu Codex..."
             autoFocus
-            className="w-full text-center text-3xl font-semibold tracking-tight text-foreground placeholder:text-(--ui-text-tertiary)/60 bg-transparent border-0 focus:outline-hidden"
+            className="w-full text-center text-2xl sm:text-3xl font-semibold tracking-tight text-foreground placeholder:text-(--ui-text-tertiary)/50 bg-transparent border-0 focus:outline-hidden px-14"
           />
 
           {title.trim() && (
             <button
               type="submit"
               title="Criar Codex"
-              className="absolute right-0 flex size-9 items-center justify-center rounded-full bg-foreground text-background shadow-md transition-all hover:scale-105 active:scale-95"
+              className="absolute right-2 flex size-10 items-center justify-center rounded-full bg-foreground text-background shadow-md transition-all hover:scale-110 active:scale-95"
             >
-              <Codicon name="arrow-right" className="size-4 stroke-[2]" />
+              <svg
+                className="size-5 stroke-[2.5]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
             </button>
           )}
         </form>
 
-        {/* Gemini-style Compact Rounded Cards */}
-        <div className="flex flex-wrap items-stretch justify-center gap-3 w-full">
+        {/* Intent Cards (Gemini Rounded Capsules) */}
+        <div className="flex flex-wrap items-stretch justify-center gap-3.5 w-full">
           {INTENT_OPTIONS.map((intent) => {
             const isSelected = intent.id === selectedIntentId
 
@@ -124,20 +144,29 @@ export function CodexCreateView({ onCreated }: CodexCreateViewProps) {
                 type="button"
                 onClick={() => setSelectedIntentId(intent.id)}
                 className={cn(
-                  'relative flex flex-col justify-between w-44 rounded-2xl p-4 text-left transition-all duration-150',
+                  'relative flex flex-col justify-between w-48 rounded-2xl p-4.5 text-left transition-all duration-150',
                   isSelected
                     ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-secondary) shadow-sm ring-1 ring-(--ui-stroke-secondary)/40'
                     : 'bg-(--ui-control-background)/60 text-(--ui-text-secondary) border border-transparent hover:bg-(--ui-control-hover-background) hover:text-foreground'
                 )}
               >
                 <div className="flex items-center justify-between w-full mb-3">
-                  <div className="text-foreground opacity-90">
+                  <div className="text-foreground opacity-90 flex items-center justify-center">
                     <Codicon name={intent.icon} className="size-5" />
                   </div>
 
                   {isSelected && (
-                    <div className="flex size-4 items-center justify-center rounded-full bg-foreground text-background shadow-xs">
-                      <Codicon name="check" className="size-2.5 stroke-[3]" />
+                    <div className="flex size-4.5 items-center justify-center rounded-full bg-foreground text-background shadow-xs">
+                      <svg
+                        className="size-3 stroke-[3]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
                     </div>
                   )}
                 </div>
