@@ -240,26 +240,21 @@ export function WorkbenchView() {
               e.preventDefault()
               const startX = e.clientX
               const startWidth = explorerWidth
-              document.body.style.cursor = 'col-resize'
-              document.body.style.userSelect = 'none'
-
               const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
                 const nextWidth = Math.max(180, Math.min(600, startWidth + (moveEvent.clientX - startX)))
                 setExplorerWidth(nextWidth)
               }
               const onMouseUp = () => {
-                document.body.style.cursor = ''
-                document.body.style.userSelect = ''
                 window.removeEventListener('mousemove', onMouseMove)
                 window.removeEventListener('mouseup', onMouseUp)
               }
               window.addEventListener('mousemove', onMouseMove)
               window.addEventListener('mouseup', onMouseUp)
             }}
-            className="group relative w-2 -mr-1 shrink-0 cursor-col-resize z-20"
-            title="Drag to resize explorer (double-click to collapse)"
+            className="group relative w-1 hover:w-1.5 shrink-0 bg-transparent hover:bg-sky-500/80 active:bg-sky-500 cursor-col-resize transition-all z-10"
+            title="Drag to resize explorer (or double click to collapse)"
           >
-            <div className="absolute inset-y-0 left-1 w-px bg-white/[0.06] group-hover:bg-sky-400/80 group-active:bg-sky-400 transition-colors" />
+            <div className="absolute inset-y-0 left-0 w-px bg-white/[0.06] group-hover:bg-sky-400 transition-colors" />
           </div>
         </>
       )}
