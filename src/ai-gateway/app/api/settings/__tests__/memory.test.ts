@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GET, PUT } from "../../../../.next/server/app/.well-known/agent.json/route.js";
+import { GET, PUT } from "../../../.well-known/agent.json/route.js";
 
 vi.mock("../../../../shared/utils/apiAuth", () => ({
   isAuthenticated: vi.fn(),

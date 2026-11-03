@@ -17,17 +17,14 @@
  *  - `src/cli/ZavorthCli.ts` reads `getRegistry().getDefault()` for adapter
  *    introspection only.
  * Removal condition: `getUsageMetrics()` reporting zero legacy adapter calls
- * across a release window allows deleting the cascade, the default registry
- * construction and the `fallbackAdapters` option without consumer impact.
+ * across a release window allows deleting the cascade and the
+ * `fallbackAdapters` option without consumer impact. The default registry
+ * construction is already gone: it registered protocol adapters that are not
+ * LLMAdapters and crashed the composition root at construction.
  */
 
 import { AdapterRegistry } from '../../../providers/infrastructure/adapters/AdapterRegistry.js';
-import { OpenAICompatibleAdapter } from '../../../providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
-import { AnthropicAdapter } from '../../../providers/infrastructure/adapters/AnthropicAdapter.js';
-import { GoogleGenAiAdapter } from '../../../providers/infrastructure/adapters/GoogleGenAiAdapter.js';
 import { ProviderHotPathCircuitBreaker } from '../../../providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
-import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
-import { repairToolCalls } from '../../../providers/infrastructure/llm/ToolCallExtractionMapper.js';
 import { IntraTurnCompactor } from './flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from './InterjectionQueue.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
@@ -76,25 +73,20 @@ export class AgentLLMRuntime {
   };
 
   constructor(options: AgentLLMRuntimeOptions = {}) {
-    this.registry = options.registry || this.buildDefaultRegistry();
+    // The legacy adapter cascade is opt-in: it runs only for an explicitly
+    // injected registry, and only after the canonical path failed. The
+    // default registry this used to build served that disabled path while
+    // registering protocol adapters that are not LLMAdapters — which crashed
+    // every composition root at construction for a registry nothing read.
+    // The escape hatch is unchanged for injected registries; the default is
+    // honestly empty now.
+    this.registry = options.registry ?? new AdapterRegistry();
     this.circuitBreaker = options.circuitBreaker || ProviderHotPathCircuitBreaker.getInstance();
     this.fallbackAdapters = options.fallbackAdapters || ['anthropic', 'openai', 'google', 'openai-compatible'];
     // Canonical runtime is the default path — never a provider frozen at
     // import: the service resolves its route late on every call.
     this.llmRuntimeService = options.llmRuntimeService ?? new LlmRuntimeService();
     this.legacyAdaptersEnabled = options.registry !== undefined;
-  }
-
-  private buildDefaultRegistry(): AdapterRegistry {
-    const reg = new AdapterRegistry();
-    const costEstimator = (model: string, usage: any) => DynamicCostEstimator.estimateCost(model, usage); // eslint-disable-line @typescript-eslint/no-explicit-any
-    const toolCallRepair = (raw: string) => repairToolCalls(raw);
-
-    reg.register(new AnthropicAdapter({ costEstimator }));
-    reg.register(new OpenAICompatibleAdapter({ id: 'openai', name: 'OpenAI Engine', costEstimator, toolCallRepair }));
-    reg.register(new GoogleGenAiAdapter({ costEstimator }));
-    reg.register(new OpenAICompatibleAdapter({ id: 'openai-compatible', name: 'OpenAI-Compatible Generic Engine', costEstimator, toolCallRepair }));
-    return reg;
   }
 
   /**

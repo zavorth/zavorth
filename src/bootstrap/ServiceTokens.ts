@@ -426,7 +426,7 @@ export const ServiceTokens = {
   UniversalDocumentExtractionAdapter: {
     id: Symbol.for('zavorth.UniversalDocumentExtractionAdapter'),
     description: 'Universal document extraction adapter with O(1) streaming chunking and tabular normalization',
-  } as ServiceToken<import('../domain/ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js').UniversalDocumentExtractionAdapter>,
+  } as ServiceToken<import('../adapters/documents/UniversalDocumentExtractionAdapter.js').UniversalDocumentExtractionAdapter>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();
