@@ -41,6 +41,8 @@ export interface CodexSourceItem {
   readonly totalTokens: number
   readonly isActive: boolean
   readonly contentPreview: string
+  readonly aiSummary?: string
+  readonly fullContent?: string
   readonly createdAt: string
 }
 
@@ -149,6 +151,20 @@ const SEED_SOURCES: Record<string, CodexSourceItem[]> = {
       totalTokens: 1420,
       isActive: true,
       contentPreview: 'Zavorth é um harness de agente autônomo com isolamento total em sandbox...',
+      aiSummary: 'Este documento detalha os pilares centrais do Zavorth: isolamento atômico em sandbox, armazenamento imutável CAS indexado por SHA-256, e o barramento desacoplado com arquitetura limpa sem vendor lock-in.',
+      fullContent: `# Manual de Arquitetura Zavorth v2.4
+
+## 1. Princípios de Isolamento
+O Zavorth foi concebido desde o primeiro commit sob o princípio de Inversão de Controle e Aterramento Estrito. Nenhum subsistema acessa credenciais ou recursos de SO diretamente sem atravessar o barramento de segurança.
+
+## 2. Armazenamento CAS SHA-256
+Todo arquivo, snippet e artefato sintetizado possui seu hash criptográfico calculado e deduplicado em storage local:
+- Prevenção de corrupção e integridade garantida.
+- Pointers imutáveis de linha para citações precisas [1#L10-L15].
+- Zero redundância física em disco.
+
+## 3. Barramento Cognitivo e Porteiros
+As inferências passam obrigatoriamente pelo porteiro NLI (Natural Language Inference), que extrai afirmações atômicas e valida premissas lógicas contra as fontes carregadas antes de autorizar a entrega ao usuário.`,
       createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
     },
     {
@@ -161,6 +177,20 @@ const SEED_SOURCES: Record<string, CodexSourceItem[]> = {
       totalTokens: 980,
       isActive: true,
       contentPreview: 'Proibição de qualquer tipo any. Cobertura estrita e invariantes arquiteturais...',
+      aiSummary: 'Regras inegociáveis de engenharia de software para o repositório: proibição rigorosa do tipo any, testes unitários sem mocks frágeis, internacionalização (i18n) desacoplada e código 100% autodocumentado.',
+      fullContent: `DIRETRIZES DE ENGENHARIA DE SOFTWARE - ZAVORTH
+
+1. TIPAGEM ESTRITA INEGOCIÁVEL:
+   - Proibição absoluta do tipo 'any' ou coerções dinâmicas não seguras.
+   - Todo contrato público de API deve possuir schema validado e tipagem estrita de borda.
+
+2. CÓDIGO LIMPO E HIGIENE DO REPOSITÓRIO:
+   - Zero código morto, blocos comentados ou variáveis órfãs.
+   - Comentários apenas para invariantes críticas de segurança ou complexidade algorítmica não trivial.
+
+3. INTERNACIONALIZAÇÃO (i18n):
+   - 100% do código-fonte (nomes de funções, variáveis e commits) em inglês técnico.
+   - Toda interface de usuário suporta catálogo dinâmico de localização.`,
       createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
     },
     {
@@ -173,7 +203,51 @@ const SEED_SOURCES: Record<string, CodexSourceItem[]> = {
       totalTokens: 640,
       isActive: false,
       contentPreview: '[00:15] Elena: Vamos iniciar a checagem da esteira de automação do Codex...',
+      aiSummary: 'Transcrição do alinhamento executivo entre Elena e Lucas: discussão dos requisitos de UX do estúdio, integração de reprodutor de áudio nativo e divisão modular do painel de fontes.',
+      fullContent: `[00:00] Elena: Olá a todos! Bem-vindos ao briefing de alinhamento da esteira MNEMOS Codex.
+[00:15] Lucas: Bom dia Elena. Nosso foco hoje é garantir que a experiência do usuário seja fluida: fontes selecionáveis, síntese multiformato e visualização de documentos sem sair do app.
+[00:45] Elena: Exato! No NotebookLM, o usuário clica numa fonte e lê a transcrição na hora com o resumo de IA no topo. Precisamos exatamente dessa paridade no Zavorth Desktop.
+[01:20] Lucas: Já estruturamos os endpoints de fatiamento AST e os validadores de citação. As fontes selecionadas no checklist também definem rigorosamente o que entra no podcast e nos slides.
+[02:10] Elena: Perfeito, isso garante aterramento factual sem alucinações.`,
       createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    },
+    {
+      id: 'src-especificacao-marp',
+      codexId: 'codex-teste',
+      title: 'Especificacao_Marp_Decks.md',
+      originalFilename: 'Especificacao_Marp_Decks.md',
+      mimeType: 'text/markdown',
+      chunkCount: 14,
+      totalTokens: 1120,
+      isActive: false,
+      contentPreview: 'Padrão executivo para geração de slides corporativos em Marp 16:9...',
+      aiSummary: 'Especificação técnica para o gerador de slides do Estúdio: estrutura de temas CSS escuros, cabeçalhos pontuais e diagramas compactos.',
+      fullContent: `# Especificação de Slides Marp Executivos
+
+- Proporção: 16:9 widescreen
+- Tema: Uncover Invert (Dark Mode corporativo)
+- Formato: Markdown delimitado por '---'
+- Regra: Máximo de 4 tópicos por slide para garantir legibilidade instantânea`,
+      createdAt: new Date(Date.now() - 3600000 * 1.5).toISOString(),
+    },
+    {
+      id: 'src-web-grounding-spec',
+      codexId: 'codex-teste',
+      title: 'https://docs.zavorth.internal/grounding',
+      originalFilename: 'grounding.html',
+      mimeType: 'text/html',
+      chunkCount: 22,
+      totalTokens: 1850,
+      isActive: false,
+      contentPreview: 'Especificação do protocolo de aterramento com verificação criptográfica...',
+      aiSummary: 'Documentação web oficial sobre os modos de busca: Apenas Fontes (Strict Grounding) versus Fontes + Web com agentes autônomos.',
+      fullContent: `URL: https://docs.zavorth.internal/grounding
+Título: Protocolo de Aterramento e Citações Fatuais
+
+O Codex implementa dois modos de operação fundamentais:
+1. Strict Grounding (Apenas Fontes): Apenas os arquivos com checklist ativo são injetados no contexto. Qualquer afirmação externa é rejeitada pelo validador NLI.
+2. Grounding + Agent Web: Permite consultas ao DuckDuckGo e documentações oficiais para complementar lacunas técnicas.`,
+      createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
     },
   ],
 }

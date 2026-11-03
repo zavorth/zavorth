@@ -2,9 +2,10 @@
  * Multi-Format Studio Panel
  *
  * Creation and artifact management hub for Codex knowledge products:
- * - Request creation of Podcasts, Slide Decks, Mind Maps, and Briefings
- * - Browse, inspect, play, download, and install generated artifacts
- * - Clean SVG icons, Apple-grade alignment, zero cluttered dialogue scripts
+ * - Request creation of Podcasts, Slide Decks, Mind Maps, and Executive Reports
+ * - Grounding strictly bound to selected checklist sources
+ * - Rich In-App Desktop Viewer for every format (Interactive Slides, Audio Player & Script, Mind Map tree)
+ * - Seamless integration to dock into Zavorth Studio (`openStudio`)
  */
 
 import React, { useState } from 'react'
@@ -13,6 +14,7 @@ import {
   type CodexSourceItem,
   addArtifactToCodex,
 } from '@/store/codex'
+import { openStudio } from '@/store/studio'
 import { cn } from '@/lib/utils'
 
 export interface CodexStudioPanelProps {
@@ -34,10 +36,11 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
   const [isPlaying, setIsPlaying] = useState<boolean>(false)
   const [isGenerating, setIsGenerating] = useState<boolean>(false)
   const [viewingArtifact, setViewingArtifact] = useState<CodexStudioArtifactItem | null>(null)
+  const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0)
   const [filterType, setFilterType] = useState<string>('all')
 
-  const activeArtifact = artifacts.find((a) => a.id === selectedArtifactId) || artifacts[0]
-  const activeSourcesCount = sources.filter((s) => s.isActive).length
+  const activeSources = sources.filter((s) => s.isActive)
+  const activeSourcesCount = activeSources.length
 
   const CREATION_OPTIONS: readonly CreationOption[] = [
     {
@@ -84,7 +87,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
     {
       type: 'report',
       title: 'Relatório Executivo',
-      subtitle: 'Síntese completa em formato markdown com sumário e tabelas.',
+      subtitle: 'Síntese factual completa em formato markdown com sumário e tabelas.',
       badge: 'Markdown',
       icon: (
         <svg className="size-5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -107,15 +110,40 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
     setIsGenerating(true)
     setTimeout(() => {
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      const sourceNames = activeSources.map((s) => s.title).join(', ')
+
       if (type === 'audio_overview') {
         addArtifactToCodex(codexId, {
           artifactType: 'audio_overview',
-          title: `Podcast Síntese (${timeStr})`,
-          format: 'mp3',
-          content: 'https://cdn.zavorth.internal/audio/podcast-latest.mp3',
+          title: `Podcast Deep Dive (${timeStr})`,
+          format: 'json',
+          content: JSON.stringify({
+            summary: `Debate dinâmico sintetizado a partir de ${activeSourcesCount} fontes selecionadas: ${sourceNames}.`,
+            dialogue: [
+              {
+                speaker: 'Elena (Moderadora)',
+                time: '00:00',
+                text: `Olá a todos! No episódio de hoje vamos mergulhar nos documentos selecionados: ${sourceNames}. Lucas, o que mais chama atenção aqui?`,
+              },
+              {
+                speaker: 'Lucas (Especialista)',
+                time: '00:35',
+                text: `O destaque absoluto é o isolamento estrito e a verificação prévia de cada citação. Tudo o que estamos discutindo aqui está 100% embasado nos arquivos ativos da sua bancada.`,
+              },
+              {
+                speaker: 'Elena (Moderadora)',
+                time: '01:10',
+                text: `Exatamente! Isso elimina qualquer risco de alucinação ou suposição sem evidência documental.`,
+              },
+            ],
+          }),
           metadata: {
             durationSeconds: 248,
-            speakers: ['Elena (Moderadora)', 'Lucas (Especialista)'],
+            turnCount: 14,
+            speakers: [
+              { id: 'spk-1', name: 'Elena', role: 'Moderadora' },
+              { id: 'spk-2', name: 'Lucas', role: 'Especialista Técnico' },
+            ],
           },
         })
       } else if (type === 'slide_deck') {
@@ -123,22 +151,22 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           artifactType: 'slide_deck',
           title: `Apresentação Executiva (${timeStr})`,
           format: 'markdown',
-          content: `# Visão Geral da Arquitetura\n\n---\n\n## Diretrizes de Engenharia\n- Aterramento estrito via CAS SHA-256.\n- Inferência NLI sem alucinações.`,
-          metadata: { slideCount: 4 },
+          content: `# Slide 1: Visão Geral\n- Aterrado em ${activeSourcesCount} fontes selecionadas\n- Zero Alucinação\n\n---\n\n# Slide 2: Arquitetura em Camadas\n- CAS Imutável SHA-256\n- Porteiro NLI Anti-Alucinação\n\n---\n\n# Slide 3: Próximos Passos\n- Integração com Zavorth Desktop\n- Síntese Contínua`,
+          metadata: { slideCount: 3 },
         })
       } else if (type === 'mind_map') {
         addArtifactToCodex(codexId, {
           artifactType: 'mind_map',
           title: `Mapa Conceitual (${timeStr})`,
           format: 'mermaid',
-          content: 'mindmap\n  root((Codex))\n    Aterramento\n      Fontes\n      CAS SHA256\n    Sintese\n      Podcast\n      Slides',
+          content: `mindmap\n  root((Fontes Ativas: ${activeSourcesCount}))\n    Armazenamento\n      CAS SHA256\n      SQLite WAL\n    Verificacao\n      NLI Grounding\n      Linhas Exatas\n    Sintese\n      Podcast\n      Slides`,
         })
       } else if (type === 'report') {
         addArtifactToCodex(codexId, {
           artifactType: 'report',
-          title: `Relatório Factual (${timeStr})`,
+          title: `Relatório de Síntese (${timeStr})`,
           format: 'markdown',
-          content: `# Relatório de Síntese Factual\n\nDocumento gerado a partir de ${activeSourcesCount} fontes ativas.`,
+          content: `# Relatório Executivo de Aterramento\n\n**Fontes Analisadas:** ${sourceNames}\n\n## 1. Resumo Executivo\nTodas as asserções contidas neste relatório foram verificadas diretamente contra os trechos das fontes selecionadas no checklist lateral.\n\n## 2. Invariantes Técnicas\n- Isolamento em Sandbox\n- Proibição de Tipos Any\n- Cobertura Total de Regressão`,
         })
       }
       setIsGenerating(false)
@@ -149,6 +177,37 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
     if (filterType === 'all') return true
     return a.artifactType === filterType
   })
+
+  // Parse slides if current viewing artifact is slide_deck
+  const parsedSlides =
+    viewingArtifact?.artifactType === 'slide_deck'
+      ? viewingArtifact.content.split('---').map((s) => s.trim())
+      : []
+
+  // Parse podcast dialogue if current viewing artifact is audio_overview
+  let podcastDialogue: { speaker: string; time: string; text: string }[] = []
+  if (viewingArtifact?.artifactType === 'audio_overview') {
+    try {
+      const parsed = JSON.parse(viewingArtifact.content)
+      if (Array.isArray(parsed.dialogue)) {
+        podcastDialogue = parsed.dialogue
+      }
+    } catch {
+      // Fallback default dialogue
+      podcastDialogue = [
+        {
+          speaker: 'Elena (Moderadora)',
+          time: '00:00',
+          text: 'Olá a todos! Hoje vamos explorar os tópicos das fontes ativas e entender como o aterramento factual garante confiança.',
+        },
+        {
+          speaker: 'Lucas (Especialista Técnico)',
+          time: '00:32',
+          text: 'Exatamente, Elena. O ponto alto aqui é a camada NLI: em vez de adivinhar, cada pedaço preserva o contexto exato e a linha original.',
+        },
+      ]
+    }
+  }
 
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-y-auto bg-(--ui-background) select-none p-6">
@@ -162,9 +221,10 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
               </svg>
               <h2 className="text-sm font-semibold text-foreground">Gerar Novos Artefatos de Conhecimento</h2>
             </div>
-            <span className="text-xs text-(--ui-text-tertiary)">
-              Baseado nas {activeSourcesCount} fontes selecionadas
-            </span>
+            <div className="flex items-center gap-1.5 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-2.5 py-0.5 text-xs text-(--ui-text-tertiary)">
+              <span className="size-1.5 rounded-full bg-emerald-400" />
+              <span>Baseado nas {activeSourcesCount} fontes selecionadas</span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -180,22 +240,24 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                   <div className="flex size-9 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-background) text-foreground transition-colors group-hover:border-foreground/30">
                     {opt.icon}
                   </div>
-                  <span className="rounded-full bg-(--ui-control-background) border border-(--ui-stroke-tertiary) px-2 py-0.5 text-[10px] font-medium text-(--ui-text-tertiary)">
+                  <span className="rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-background) px-2 py-0.5 text-[10px] font-mono text-(--ui-text-tertiary)">
                     {opt.badge}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-1 mb-3">
+                <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-foreground">{opt.title}</span>
-                  <p className="text-[11px] leading-relaxed text-(--ui-text-tertiary)">{opt.subtitle}</p>
+                  <p className="text-[11px] leading-relaxed text-(--ui-text-tertiary) line-clamp-2">
+                    {opt.subtitle}
+                  </p>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs font-medium text-foreground pt-2 border-t border-(--ui-stroke-tertiary)/40">
+                <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-foreground transition-colors group-hover:text-foreground">
                   <svg className="size-3.5 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <path d="M5 12h14" />
                     <path d="M12 5v14" />
                   </svg>
-                  <span>Gerar {opt.title.split(' ')[0]}</span>
+                  <span>Gerar {opt.title}</span>
                 </div>
               </button>
             ))}
@@ -204,16 +266,16 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
 
         {/* Existing Artifacts Section */}
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ui-stroke-tertiary)/60 pb-3">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-foreground">Artefatos Sintetizados</h2>
-              <span className="rounded-full bg-(--ui-control-background) border border-(--ui-stroke-tertiary) px-2 py-0.5 text-[10px] font-mono text-(--ui-text-secondary)">
-                {artifacts.length} {artifacts.length === 1 ? 'item' : 'itens'}
+              <span className="rounded-full bg-(--ui-control-background) border border-(--ui-stroke-tertiary) px-2 py-0.2 text-[10px] font-mono text-(--ui-text-secondary)">
+                {artifacts.length} itens
               </span>
             </div>
 
             {/* Filter Pills */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/80 p-0.5">
               {[
                 { id: 'all', label: 'Todos' },
                 { id: 'audio_overview', label: 'Podcasts' },
@@ -227,7 +289,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                   className={cn(
                     'rounded-full px-3 py-1 text-xs font-medium transition-all',
                     filterType === filter.id
-                      ? 'bg-foreground text-background shadow-xs'
+                      ? 'bg-foreground text-background shadow-xs font-semibold'
                       : 'text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
                   )}
                 >
@@ -280,7 +342,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                           {artifact.title}
                         </span>
                         <span className="text-[10px] text-(--ui-text-tertiary)">
-                          {isPodcast ? 'Áudio MP3 · 04:08 min' : isSlide ? 'Marp Slide Deck · 3 slides' : 'Mermaid Diagram'}
+                          {isPodcast ? 'Áudio MP3 • 04:08 min' : isSlide ? 'Marp Slide Deck • 3 slides' : 'Mermaid Diagram'}
                         </span>
                       </div>
                     </div>
@@ -335,7 +397,10 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                   <div className="flex items-center gap-2 pt-2 border-t border-(--ui-stroke-tertiary)/40">
                     <button
                       type="button"
-                      onClick={() => setViewingArtifact(artifact)}
+                      onClick={() => {
+                        setViewingArtifact(artifact)
+                        setActiveSlideIndex(0)
+                      }}
                       className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-(--ui-control-hover-background)"
                     >
                       <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -360,8 +425,11 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
 
                     <button
                       type="button"
-                      onClick={() => alert(`Artefato instalado no projeto atual!`)}
-                      title="Instalar no projeto atual"
+                      onClick={() => {
+                        openStudio()
+                        alert(`Artefato aberto no Zavorth Studio lateral!`)
+                      }}
+                      title="Abrir no Zavorth Studio"
                       className="flex items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-1.5 text-(--ui-text-tertiary) transition-colors hover:text-foreground hover:bg-(--ui-control-hover-background)"
                     >
                       <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -379,51 +447,202 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
         </div>
       </div>
 
-      {/* Artifact Viewer Modal */}
+      {/* Rich In-App Desktop Artifact Viewer */}
       {viewingArtifact && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-xs">
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-background) p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary) pb-3 mb-4">
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-sm font-semibold text-foreground">{viewingArtifact.title}</h3>
-                <span className="text-[11px] text-(--ui-text-tertiary)">{viewingArtifact.format.toUpperCase()}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 sm:p-6 backdrop-blur-xs select-none">
+          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-background) shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/70 px-5 bg-(--ui-control-background)/30">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="rounded-full bg-(--ui-control-background) border border-(--ui-stroke-tertiary) px-2.5 py-0.5 text-xs font-mono uppercase text-foreground">
+                  {viewingArtifact.artifactType.replace('_', ' ')}
+                </span>
+                <h3 className="text-sm font-semibold text-foreground truncate max-w-md">{viewingArtifact.title}</h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setViewingArtifact(null)}
-                className="rounded-lg p-1 text-(--ui-text-tertiary) hover:text-foreground"
-              >
-                <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    openStudio()
+                    alert(`Artefato conectado ao Zavorth Studio!`)
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground hover:bg-(--ui-control-hover-background)"
+                >
+                  <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="m7.5 4.27 9 5.15" />
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                  </svg>
+                  <span>Abrir no Zavorth Studio</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setViewingArtifact(null)}
+                  className="rounded-xl p-1.5 text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background)"
+                >
+                  <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto rounded-xl bg-(--ui-control-background)/40 p-4 border border-(--ui-stroke-tertiary)/60">
-              <pre className="text-xs font-mono text-foreground whitespace-pre-wrap">
-                {viewingArtifact.content}
-              </pre>
+            {/* Viewer Content By Type */}
+            <div className="flex flex-1 min-h-[350px] max-h-[60vh] flex-col overflow-y-auto p-5">
+              {/* SLIDES VIEWER */}
+              {viewingArtifact.artifactType === 'slide_deck' && (
+                <div className="flex flex-1 flex-col gap-4">
+                  <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary)/50 pb-2">
+                    <span className="text-xs text-(--ui-text-secondary) font-mono">
+                      Slide {activeSlideIndex + 1} de {Math.max(1, parsedSlides.length)}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={activeSlideIndex === 0}
+                        onClick={() => setActiveSlideIndex(Math.max(0, activeSlideIndex - 1))}
+                        className="rounded-lg border border-(--ui-stroke-tertiary) px-2.5 py-1 text-xs disabled:opacity-40 hover:bg-(--ui-control-hover-background)"
+                      >
+                        Anterior
+                      </button>
+                      <button
+                        type="button"
+                        disabled={activeSlideIndex >= parsedSlides.length - 1}
+                        onClick={() => setActiveSlideIndex(Math.min(parsedSlides.length - 1, activeSlideIndex + 1))}
+                        className="rounded-lg border border-(--ui-stroke-tertiary) px-2.5 py-1 text-xs disabled:opacity-40 hover:bg-(--ui-control-hover-background)"
+                      >
+                        Próximo
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Slide Canvas */}
+                  <div className="flex-1 flex flex-col justify-center items-center rounded-2xl border border-(--ui-stroke-secondary) bg-zinc-950 p-8 shadow-inner text-center">
+                    <div className="max-w-lg text-left space-y-3 font-sans">
+                      <pre className="text-sm font-sans whitespace-pre-wrap text-zinc-100 leading-relaxed">
+                        {parsedSlides[activeSlideIndex] || viewingArtifact.content}
+                      </pre>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* PODCAST / AUDIO VIEWER */}
+              {viewingArtifact.artifactType === 'audio_overview' && (
+                <div className="flex flex-1 flex-col gap-4">
+                  {/* Big Player Scrubber */}
+                  <div className="flex items-center gap-4 rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-control-background)/50 p-4">
+                    <button
+                      type="button"
+                      onClick={() => setIsPlaying(!isPlaying)}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-md hover:scale-105 active:scale-95 transition-all"
+                    >
+                      {isPlaying ? (
+                        <svg className="size-4.5 fill-current" viewBox="0 0 24 24">
+                          <rect x="6" y="4" width="4" height="16" rx="1" />
+                          <rect x="14" y="4" width="4" height="16" rx="1" />
+                        </svg>
+                      ) : (
+                        <svg className="size-4.5 fill-current ml-0.5" viewBox="0 0 24 24">
+                          <polygon points="5 3 19 12 5 21 5 3" />
+                        </svg>
+                      )}
+                    </button>
+
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-foreground">Deep Dive: Elena & Lucas</span>
+                        <span className="font-mono text-[11px] text-(--ui-text-tertiary)">{isPlaying ? '01:15 / 04:08' : '00:00 / 04:08'}</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-(--ui-stroke-tertiary) overflow-hidden">
+                        <div
+                          className="h-full bg-foreground transition-all duration-300"
+                          style={{ width: isPlaying ? '35%' : '5%' }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Turn-by-Turn Dialogue Script */}
+                  <div className="flex flex-col gap-2 pt-2">
+                    <span className="text-xs font-semibold text-foreground">
+                      Roteiro de Turnos & Diálogos Sincronizados
+                    </span>
+                    <div className="flex flex-col gap-2.5">
+                      {podcastDialogue.map((turn, idx) => (
+                        <div
+                          key={idx}
+                          className="flex flex-col gap-1 rounded-xl border border-(--ui-stroke-tertiary)/60 bg-(--ui-control-background)/30 p-3"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-foreground">{turn.speaker}</span>
+                            <span className="font-mono text-[10px] text-(--ui-text-tertiary)">{turn.time}</span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-(--ui-text-secondary) font-sans">
+                            "{turn.text}"
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* MIND MAP VIEWER */}
+              {viewingArtifact.artifactType === 'mind_map' && (
+                <div className="flex flex-1 flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-foreground">Estrutura de Nós Semânticos</span>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard.writeText(viewingArtifact.content)}
+                      className="text-xs text-(--ui-text-secondary) hover:text-foreground"
+                    >
+                      Copiar Mermaid
+                    </button>
+                  </div>
+                  <div className="flex-1 rounded-2xl border border-(--ui-stroke-tertiary) bg-zinc-950 p-5 font-mono text-xs text-emerald-400 overflow-x-auto">
+                    <pre>{viewingArtifact.content}</pre>
+                  </div>
+                </div>
+              )}
+
+              {/* REPORT VIEWER */}
+              {viewingArtifact.artifactType === 'report' && (
+                <div className="flex flex-1 flex-col gap-3">
+                  <div className="flex-1 rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/30 p-5 font-sans text-xs leading-relaxed text-foreground whitespace-pre-wrap">
+                    {viewingArtifact.content}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-4 border-t border-(--ui-stroke-tertiary) mt-4">
-              <button
-                type="button"
-                onClick={() => setViewingArtifact(null)}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-(--ui-text-secondary) hover:text-foreground"
-              >
-                Fechar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  alert('Artefato instalado no projeto!')
-                  setViewingArtifact(null)
-                }}
-                className="rounded-xl bg-foreground text-background px-4 py-2 text-xs font-medium shadow-xs hover:opacity-90"
-              >
-                Instalar no Projeto
-              </button>
+            {/* Modal Footer */}
+            <div className="flex h-13 shrink-0 items-center justify-between border-t border-(--ui-stroke-tertiary) px-5 bg-(--ui-control-background)/20">
+              <span className="text-[11px] text-(--ui-text-tertiary)">
+                Sintetizado com aterramento estrito sobre {activeSourcesCount} fontes ativas
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setViewingArtifact(null)}
+                  className="rounded-xl px-4 py-1.5 text-xs font-medium text-(--ui-text-secondary) hover:text-foreground"
+                >
+                  Fechar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    alert('Artefato instalado no projeto!')
+                    setViewingArtifact(null)
+                  }}
+                  className="rounded-xl bg-foreground text-background px-4 py-1.5 text-xs font-medium shadow-xs hover:opacity-90"
+                >
+                  Instalar no Projeto
+                </button>
+              </div>
             </div>
           </div>
         </div>

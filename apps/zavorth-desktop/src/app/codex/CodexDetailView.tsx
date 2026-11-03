@@ -18,6 +18,7 @@ import {
 import { CodexSourcesSidebar } from './CodexSourcesSidebar'
 import { CodexStudioPanel } from './CodexStudioPanel'
 import { AddSourceDialog } from './AddSourceDialog'
+import { CodexSourceViewerModal } from './CodexSourceViewerModal'
 import { cn } from '@/lib/utils'
 
 export interface CodexDetailViewProps {
@@ -48,6 +49,7 @@ export function CodexDetailView({
   const [activeTab, setActiveTab] = useState<'chat' | 'studio'>('chat')
   const [isSourcesOpen, setIsSourcesOpen] = useState(true)
   const [isAddSourceOpen, setIsAddSourceOpen] = useState(false)
+  const [inspectingSource, setInspectingSource] = useState<CodexSourceItem | null>(null)
   const [promptText, setPromptText] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -379,8 +381,17 @@ export function CodexDetailView({
           isOpen={isSourcesOpen}
           onClose={() => setIsSourcesOpen(false)}
           onOpenAddSource={() => setIsAddSourceOpen(true)}
+          onSelectSource={(source) => setInspectingSource(source)}
         />
       </div>
+
+      {/* In-App Source Document & AI Summary Viewer */}
+      <CodexSourceViewerModal
+        codexId={codex.id}
+        source={inspectingSource}
+        isOpen={inspectingSource !== null}
+        onClose={() => setInspectingSource(null)}
+      />
 
       {/* Add Source Modal Dialog */}
       <AddSourceDialog
