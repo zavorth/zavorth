@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export interface SecretSaveResult {
   secretRef: string;

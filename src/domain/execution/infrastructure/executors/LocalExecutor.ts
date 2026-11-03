@@ -21,7 +21,7 @@ import {
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { SandboxExecutionService } from '../../application/SandboxExecutionService.js';
 import { linkAbortToKill } from '../../../../shared/runtime/core/CommandSpawn.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ShellRunner = (
   executionCommand: string,

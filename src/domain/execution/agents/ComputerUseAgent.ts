@@ -11,7 +11,7 @@ import {
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
 } from '../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../shared/config/computerUseGate.js';
 
 export type ComputerUseAction = {

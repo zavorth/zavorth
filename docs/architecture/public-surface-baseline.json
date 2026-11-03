@@ -1,20 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-31T00:07:07.328Z",
+  "generatedAt": "2026-11-03T01:28:14.826Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
-    "src/adapters/codex/index.ts": [
-      "CodexAppServerRpcAdapter",
-      "CodexModelCatalogAdapter",
-      "CodexStdioTransportAdapter",
-      "CodexWebSocketTransportAdapter"
-    ],
-    "src/adapters/sandbox/index.ts": [
-      "OpenShellCliAdapter",
-      "OpenShellConfigAdapter",
-      "OpenShellSandboxLifecycleAdapter",
-      "OpenShellSshTransportAdapter"
-    ],
     "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/index.ts": [
       "ZAVORTH_CONTROL_RUNTIME_CONTRACT_VERSION",
       "buildProviderCockpit",
@@ -829,6 +817,47 @@
       "ZavorthOutboundReplyInput",
       "ZavorthReplyPipelinePacket"
     ],
+    "src/contracts/codex/CodexDomainContracts.ts": [
+      "CitationClassification",
+      "CitationEvidence",
+      "CodexAuditLogEntry",
+      "CodexScopeMode",
+      "CodexWorkspace",
+      "DocumentChunk",
+      "DocumentHierarchyNode",
+      "LexicalSearchResult",
+      "SourceDocument",
+      "SourceDocumentStatus"
+    ],
+    "src/contracts/codex/CodexMcpContracts.ts": [
+      "CodexCreateParams",
+      "CodexCreateSchema",
+      "CodexIngestParams",
+      "CodexIngestSchema",
+      "CodexListParams",
+      "CodexListSchema",
+      "CodexRenderAudioParams",
+      "CodexRenderAudioSchema",
+      "CodexSearchParams",
+      "CodexSearchSchema",
+      "CodexSynthesizeParams",
+      "CodexSynthesizeSchema",
+      "CodexVerifyClaimParams",
+      "CodexVerifyClaimSchema",
+      "McpJsonRpcRequest",
+      "McpJsonRpcResponse",
+      "McpToolDefinition"
+    ],
+    "src/contracts/codex/CodexStudioContracts.ts": [
+      "AudioCastSpec",
+      "AudioOverviewSpec",
+      "MindMapSpec",
+      "PodcastTranscriptSegment",
+      "PodcastVoiceProfile",
+      "SlideDeckSpec",
+      "StudioArtifact",
+      "StudioArtifactType"
+    ],
     "src/contracts/CodexRemoteActionContract.ts": [
       "CodexRemoteActionExecution",
       "CodexRemoteActionId"
@@ -852,6 +881,31 @@
       "ConnectionCardDescriptor",
       "ConnectionHealthStatus",
       "PluginConnectionDescriptor"
+    ],
+    "src/contracts/connector/TransactionConnectorContracts.ts": [
+      "CapabilityProvider",
+      "CapabilityRegistry",
+      "CompensationConfig",
+      "CompensationRecord",
+      "ConnectorAction",
+      "ConnectorCapability",
+      "ConnectorExecutionResult",
+      "ConnectorHealth",
+      "ConnectorMetadata",
+      "ConnectorReceipt",
+      "ConnectorRegistry",
+      "ConnectorValidationResult",
+      "ExecutionError",
+      "RetryPolicy",
+      "TransactionAction",
+      "TransactionActionContext",
+      "TransactionActionMetadata",
+      "TransactionConnector",
+      "ValidationError",
+      "ValidationWarning",
+      "ZavorthTransactionActionKind",
+      "ZavorthTransactionConnectorMode",
+      "ZavorthTransactionPreview"
     ],
     "src/contracts/controlSchemas.ts": [
       "agentConfigPreviewSchema",
@@ -4733,6 +4787,19 @@
       "RuntimeAdapterClosureSurface",
       "ZAVORTH_RUNTIME_ADAPTER_CLOSURE_CONTRACT_VERSION"
     ],
+    "src/contracts/runtime/RuntimeCapabilityDescriptor.d.ts": [
+      "RUNTIME_CAPABILITY_DESCRIPTOR_CONTRACT_VERSION",
+      "RuntimeCapabilityBootContext",
+      "RuntimeCapabilityBootSpec",
+      "RuntimeCapabilityCategory",
+      "RuntimeCapabilityDescriptor",
+      "RuntimeCapabilityRiskPosture",
+      "RuntimeCapabilityRuntimeState",
+      "RuntimeCapabilitySidecarSpec",
+      "RuntimeCapabilityStartVerdict",
+      "RuntimeCapabilityStatePublication",
+      "RuntimeReadinessResult"
+    ],
     "src/contracts/runtime/RuntimeCapabilityDescriptor.ts": [
       "RUNTIME_CAPABILITY_DESCRIPTOR_CONTRACT_VERSION",
       "RuntimeCapabilityBootContext",
@@ -6188,6 +6255,12 @@
       "PresentationSurfaceContract",
       "PresentationSurfaceId"
     ],
+    "src/contracts/ui/UiExtensionContract.d.ts": [
+      "StandardUiExtensionSlot",
+      "UiExtensionDescriptor",
+      "UiExtensionFailureEvent",
+      "UiExtensionSlot"
+    ],
     "src/contracts/ui/UiExtensionContract.ts": [
       "StandardUiExtensionSlot",
       "UiExtensionDescriptor",
@@ -6634,9 +6707,17 @@
       "VolumeSpec"
     ],
     "src/domain/container-runtime/domain/ports/index.ts": [
+      "ContainerHandle",
+      "ContainerSpec",
+      "ContainerStatus",
+      "EngineCapabilities",
       "EnginePreferences",
       "EngineStatus",
+      "ExecRequest",
+      "ExecResult",
+      "GPUSpec",
       "HealthCheckResult",
+      "HealthCheckSpec",
       "IContainerEngine",
       "IContainerRuntimeManager",
       "IEngineRegistry",
@@ -6644,8 +6725,15 @@
       "IHealthMonitor",
       "IVncCredentialGenerator",
       "ManagerHealth",
+      "NetworkType",
+      "PortMapping",
+      "ResourceLimits",
+      "RestartPolicy",
+      "SecuritySpec",
+      "SnapshotHandle",
       "VncCredentialOptions",
-      "VncCredentials"
+      "VncCredentials",
+      "VolumeSpec"
     ],
     "src/domain/container-runtime/domain/services/index.ts": [
       "EngineSelector",
@@ -6705,6 +6793,28 @@
       "normalizeCliResult",
       "parseTransportKind",
       "sanitizeTransportChain"
+    ],
+    "src/domain/ecosystem/infrastructure/connectors/index.ts": [
+      "BUILTIN_CONNECTORS",
+      "BuiltinConnectorId",
+      "auth0User",
+      "awsSesEmail",
+      "codiPayment",
+      "fednowPayment",
+      "keycloakUser",
+      "mercadopagoPayment",
+      "openbankingPayment",
+      "pixPayment",
+      "sendgridEmail",
+      "sepaInstantPayment",
+      "stripePayment",
+      "upiPayment"
+    ],
+    "src/domain/ecosystem/infrastructure/external-agents/adapters/index.ts": [
+      "CodexAppServerRpcAdapter",
+      "CodexModelCatalogAdapter",
+      "CodexStdioTransportAdapter",
+      "CodexWebSocketTransportAdapter"
     ],
     "src/domain/ecosystem/plugin-sdk/index.ts": [
       "DynamicMcpPluginTool",
@@ -7640,6 +7750,12 @@
       "BenchmarkGateService",
       "ToolEffectMapping"
     ],
+    "src/domain/governance/infrastructure/sandbox/adapters/index.ts": [
+      "OpenShellCliAdapter",
+      "OpenShellConfigAdapter",
+      "OpenShellSandboxLifecycleAdapter",
+      "OpenShellSshTransportAdapter"
+    ],
     "src/domain/memory/application/context-engine/index.ts": [
       "ConsolidatedEpisode",
       "ContextEngine",
@@ -7668,6 +7784,15 @@
       "MemoryDreamReport",
       "MemoryDreamService",
       "createMemoryDreamTickListener"
+    ],
+    "src/domain/memory/codex/tools/index.ts": [
+      "CodexIngestTool",
+      "CodexQueryTool",
+      "CodexRenderAudioTool",
+      "CodexSynthesizeArtifactTool",
+      "CodexVerifyClaimTool",
+      "createCodexTools",
+      "registerCodexTools"
     ],
     "src/domain/memory/learned-knowledge/index.ts": [
       "AboutYouFact",
@@ -7759,6 +7884,12 @@
       "buildCockpitHighlights",
       "buildCockpitSummary",
       "resolveCockpitStatus"
+    ],
+    "src/domain/providers/application/interceptors/index.ts": [
+      "ContentNegotiationInterceptor",
+      "ContentNegotiationInterceptorOptions",
+      "ModelCapabilitySpec",
+      "isMultimodalRejection"
     ],
     "src/domain/providers/catalog/manifests/index.ts": [
       "AGGREGATOR_PROVIDER_INTEGRATION_MANIFESTS",
@@ -8104,7 +8235,9 @@
     "src/domain/surface/citations/index.ts": [
       "CitationPresentationMode",
       "CitationSource",
+      "EntityAssetResolverService",
       "FormattedCitationResult",
+      "ResolvedEntityAsset",
       "UniversalCitationFormatterService"
     ],
     "src/domain/surface/domain/interaction/index.ts": [
@@ -9106,18 +9239,31 @@
     "src/shared/config/index.ts": [
       "LiveProviderDefaults",
       "LiveProviderFamily",
+      "ProviderModelRequiredError",
       "ProviderSettings",
       "ProviderSettingsSchema",
       "ZavorthConfig",
+      "ZavorthEnv",
       "ZavorthYamlConfig",
+      "ZavorthYamlSchema",
+      "buildZavorthConfig",
       "config",
+      "findModelForProvider",
+      "getAnthropicRouteIds",
       "getAnthropicRouteIdsSet",
       "getDefaultChannelTarget",
+      "getEnv",
+      "getFirstClassProviders",
       "getFirstClassProvidersSet",
       "getLiveProviderDefaults",
       "getModelForProvider",
+      "getOpenAiCompatibleRouteIds",
       "getOpenAiCompatibleRouteIdsSet",
-      "loadZavorthYaml"
+      "getZavorthConfig",
+      "loadYamlFile",
+      "loadYamlFileSync",
+      "loadZavorthYaml",
+      "parseEnv"
     ],
     "src/shared/infrastructure/external-agents/index.ts": [
       "AcpTransportProbe",

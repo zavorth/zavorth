@@ -7,7 +7,7 @@ import {
   normalizeUrl,
   parseList,
   parseStringMap,
-} from '../configHelpers';
+} from '../configHelpers.js';
 import { loadZavorthYaml, type ProviderSettings, ProviderSettingsSchema } from '../zavorthYaml';
 import { loadBridgeYaml, loadGatewayYaml } from '../gatewayGate.js';
 import { yamlFirst } from '../yamlPrecedence.js';

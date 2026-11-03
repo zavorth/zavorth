@@ -2,6 +2,8 @@
 import { SidecarExecutionReceiptService } from '../../execution/application/SidecarExecutionReceiptService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 export type RuntimeBrowserSidecarAction =
   | 'browser_navigate'
@@ -46,8 +48,8 @@ export class RuntimeBrowserSidecarService {
     fetchImpl?: RuntimeBrowserSidecarFetch;
     receiptService?: RuntimeBrowserSidecarReceiptRecorder | null;
   } = {}) {
-    this.baseUrl = String(options.baseUrl || process.env.ZAVORTH_BROWSER_SIDECAR_URL || '').trim().replace(/\/+$/u, '');
-    this.token = String(options.token || process.env.ZAVORTH_BROWSER_SIDECAR_TOKEN || '').trim();
+    this.baseUrl = String(options.baseUrl || envString('ZAVORTH_BROWSER_SIDECAR_URL') || '').trim().replace(/\/+$/u, '');
+    this.token = String(options.token || secrets.get('ZAVORTH_BROWSER_SIDECAR_TOKEN') || '').trim();
     this.fetchImpl = options.fetchImpl || fetch;
     this.receipts = options.receiptService === undefined
       ? new SidecarExecutionReceiptService()

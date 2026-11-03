@@ -1,7 +1,7 @@
 import {
   UNIVERSAL_PROVIDER_CATALOG,
   resolveProviderDefaultModel,
-} from '../../../services/providers/catalog/UniversalProviderCatalog.js';
+} from '../../../domain/providers/catalog/UniversalProviderCatalog.js';
 
 export type DetectedProvider = {
   provider: string;

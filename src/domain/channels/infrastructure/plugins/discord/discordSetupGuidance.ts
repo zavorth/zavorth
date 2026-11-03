@@ -11,6 +11,7 @@
 import path from 'path';
 import { config } from '../../../../../shared/config/index.js';
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 /**
  * Resolves the Discord bridge secret file location: an explicit candidate
@@ -19,7 +20,7 @@ import type { ChannelSetupGuidance } from '../../../application/setup-guidance/C
  * lives under .zavorth.
  */
 export function resolveDiscordBridgeSecretFile(projectRoot: string, candidate: string | undefined): string {
-  const normalized = String(candidate || process.env.DISCORD_BRIDGE_SECRET_FILE || '').trim();
+  const normalized = String(candidate || connectorCredentials.discordBridgeSecretFile() || '').trim();
   if (normalized) {
     return path.isAbsolute(normalized)
       ? normalized

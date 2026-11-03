@@ -2,12 +2,12 @@ import crypto from 'node:crypto';
 import type {
   SurfacePlatformDescriptor,
   SurfaceReadinessResult,
-} from '../../infrastructure/gateway/ChannelGatewayRegistry';
+} from '../../infrastructure/gateway/ChannelGatewayRegistry.js';
 import {
   ChannelDeliveryLedgerService,
   defaultChannelDeliveryLedgerService,
-} from '../ledger/ChannelDeliveryLedgerService';
-import { ChannelCapabilityEvidenceStore } from '../capabilities/ChannelCapabilityEvidenceStore';
+} from '../ledger/ChannelDeliveryLedgerService.js';
+import { ChannelCapabilityEvidenceStore } from '../capabilities/ChannelCapabilityEvidenceStore.js';
 import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
 import type {
   SurfaceAffordanceMap,

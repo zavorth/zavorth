@@ -65,8 +65,8 @@ export interface CoreCommandCapabilityReport {
  * Must be invoked after every other category registry: pre-registered tool
  * names win over colliding command descriptors (the loop skips them).
  */
-export function registerCoreCommandAndCapabilityTools(toolRegistry: ToolRegistry): CoreCommandCapabilityReport {
-  initializeBuiltinCommands();
+export async function registerCoreCommandAndCapabilityTools(toolRegistry: ToolRegistry): Promise<CoreCommandCapabilityReport> {
+  await initializeBuiltinCommands();
   let commandToolsRegistered = 0;
   for (const descriptor of globalCommandRegistry.listAll()) {
     if (toolRegistry.getTool(descriptor.toolName)) {

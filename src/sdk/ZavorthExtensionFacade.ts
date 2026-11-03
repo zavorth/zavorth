@@ -4,7 +4,7 @@ import { computeToolFingerprint } from './ExtensionToolFingerprint.js';
 import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
 import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../utils/errorLike.js';
 
 export type ExtensionRegistrationResult = {
   namespace: string;

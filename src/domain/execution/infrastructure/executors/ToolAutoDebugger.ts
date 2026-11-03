@@ -18,7 +18,7 @@ import { ExternalAiRelayService } from '../../../../application/services/Externa
 import { ZavorthSandboxDebuggerService } from '../../../security/application/ZavorthSandboxDebuggerService.js';
 import { ProviderResolutionLadderService } from '../../../providers/application/services/ProviderResolutionLadderService.js';
 import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import {
   OperatorContinuityKernel,
   resultFromToolOutcome,

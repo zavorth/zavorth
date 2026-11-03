@@ -4,6 +4,7 @@ import path from 'path';
 import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export class ImageGenFalTool extends BaseTool {
   public readonly name = 'zavorth_fal';
@@ -80,13 +81,13 @@ export class ImageGenFalTool extends BaseTool {
   }
 
   private checkStatus(): string {
-    const apiKey = process.env.FAL_KEY;
+    const apiKey = toolKeys.fal();
     if (!apiKey) return 'fal.ai: FAL_KEY not configured. Get one at https://fal.ai/zavorthControl/keys';
     return 'fal.ai: API key configured.';
   }
 
   private async generate(args: Record<string, unknown>): Promise<string> {
-    const apiKey = process.env.FAL_KEY;
+    const apiKey = toolKeys.fal();
     if (!apiKey) return 'Error: FAL_KEY not configured. Get one at https://fal.ai/zavorthControl/keys';
 
     const prompt = String(args.prompt || '');

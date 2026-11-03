@@ -4,6 +4,7 @@ import path from 'path';
 import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export class VideoGenRunwayTool extends BaseTool {
   public readonly name = 'zavorth_runway';
@@ -54,7 +55,7 @@ export class VideoGenRunwayTool extends BaseTool {
       case 'list_models': return this.listModels();
       case 'check_status':
       case 'generate': {
-        const apiKey = process.env.RUNWAY_API_KEY || process.env.RUNWAYML_API_SECRET;
+        const apiKey = toolKeys.runway() || toolKeys.runway();
         if (!apiKey) return 'Error: RUNWAY_API_KEY not configured. Get at https://dev.runwayml.com';
         if (action === 'generate') return await this.generate(args, apiKey);
         return await this.checkStatus(args, apiKey);

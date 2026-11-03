@@ -1,5 +1,5 @@
-import type { WebhookGatewayOptions } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
-import type { SurfacePlatformDescriptor } from '../../infrastructure/gateway/ChannelGatewayRegistry';
+import type { WebhookGatewayOptions } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
+import type { SurfacePlatformDescriptor } from '../../infrastructure/gateway/ChannelGatewayRegistry.js';
 import type {
   SurfaceAffordanceMap,
   SurfaceProfile,

@@ -1,10 +1,10 @@
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import fs from 'fs';
 import { config } from '../../../../shared/config/index.js';
-import { SupervisedBrowserControlAdapter } from '../../../../adapters/supervisor/SupervisedBrowserControlAdapter.js';
-import { SupervisedDockerExecAdapter } from '../../../../adapters/supervisor/SupervisedDockerExecAdapter.js';
-import { SupervisedNetworkTunnelAdapter } from '../../../../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
-import { SupervisedWslExecAdapter } from '../../../../adapters/supervisor/SupervisedWslExecAdapter.js';
+import { SupervisedBrowserControlAdapter } from '../../../execution/infrastructure/adapters/SupervisedBrowserControlAdapter.js';
+import { SupervisedDockerExecAdapter } from '../../../execution/infrastructure/adapters/SupervisedDockerExecAdapter.js';
+import { SupervisedNetworkTunnelAdapter } from '../../../execution/infrastructure/adapters/SupervisedNetworkTunnelAdapter.js';
+import { SupervisedWslExecAdapter } from '../../../execution/infrastructure/adapters/SupervisedWslExecAdapter.js';
 import { AutomaticBrowserTool } from '../../../../domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
 import { ZavorthPublicTunnelService } from '../../../../application/services/ZavorthPublicTunnelService.js';
 import { CompanionControlService } from '../../../channels/application/CompanionControlService.js';

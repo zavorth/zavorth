@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as pathMod from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
-import { asErrorLike } from '../../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 import { AcpApprovalQueue } from './AcpApprovalQueue.js';
 import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from '../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';

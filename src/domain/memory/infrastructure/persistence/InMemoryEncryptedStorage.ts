@@ -5,7 +5,7 @@ import type {
   EncryptionStatus,
   MigrationResult,
   MemoryKnowledgeRecord,
-} from '../../../application/ports/EncryptedStorage.js';
+} from '../../application/ports/EncryptedStorage.js';
 
 /**
  * InMemoryEncryptedStorage - Zero-dependency implementation for testing.

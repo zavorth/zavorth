@@ -1,22 +1,22 @@
-import { IZavorthTool, ToolCategory, type ToolExecutionResult } from '../types/IZavorthTool';
+import { IZavorthTool, ToolCategory, type ToolExecutionResult } from '../types/IZavorthTool.js';
 import { logger } from '../../../../logger.js';
-import { ToolSchemaHelper } from '../types/ToolSchemaHelper';
+import { ToolSchemaHelper } from '../types/ToolSchemaHelper.js';
 import {
     createDefaultToolExecutionSandbox,
     type ToolExecutionSandboxPort,
 } from '../security/ToolExecutionSandboxPort.js';
-import { SystemOpenAppTool } from '../tools/os/SystemOpenAppTool';
-import { SystemMediaTool } from '../tools/os/SystemMediaTool';
-import { SystemInfoTool } from '../tools/os/SystemInfoTool';
-import { SystemScreenshotTool } from '../tools/os/SystemScreenshotTool';
+import { SystemOpenAppTool } from '../tools/os/SystemOpenAppTool.js';
+import { SystemMediaTool } from '../tools/os/SystemMediaTool.js';
+import { SystemInfoTool } from '../tools/os/SystemInfoTool.js';
+import { SystemScreenshotTool } from '../tools/os/SystemScreenshotTool.js';
 import { SystemVisionAnalysisTool } from '../tools/os/SystemVisionAnalysisTool.js';
-import { HomeAssistantBridge } from '../tools/iot/HomeAssistantBridge';
-import { MQTTPublisher } from '../tools/iot/MQTTPublisher';
-import { PlaywrightActionTool } from '../tools/browser/PlaywrightActionTool';
+import { HomeAssistantBridge } from '../tools/iot/HomeAssistantBridge.js';
+import { MQTTPublisher } from '../tools/iot/MQTTPublisher.js';
+import { PlaywrightActionTool } from '../tools/browser/PlaywrightActionTool.js';
 import type { ProfileAccessGate } from '../tools/browser/ProfileAccessGateContract.js';
 import { buildVerifiedActionHarnessTools } from '../tools/web/ActionHarnessTools.js';
 import { ConnectionManageTool } from '../tools/connection/ConnectionManageTool.js';
-import type { ToolDefinition } from '../../../../adapters/llm/LLMAdapterContract.js';
+import type { ToolDefinition } from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
 import type { EchoExecutionEntry, EchoToolCall } from '../types/ToolRuntimeTypes.js';
 import { EchoCompatibilityExecutionLogService } from '../../../execution/infrastructure/CompatibilityExecutionLogService.js';
 import type { ZavorthActionGateway } from '../../../execution/infrastructure/actions/ZavorthActionGateway.js';

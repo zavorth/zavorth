@@ -3,7 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import http from 'http';
 import https from 'https';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';

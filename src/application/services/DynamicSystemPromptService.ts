@@ -11,12 +11,12 @@
 import {
   resolveSurfaceCapabilityContext,
   type SurfaceCapabilityContext,
-} from '../../domain/channels/application/capabilities/SurfaceCapabilityGate';
+} from '../../domain/channels/application/capabilities/SurfaceCapabilityGate.js';
 import { resolveSurfaceProfileForChannel } from '../../domain/surface/application/surface-affordance/index.js';
 import { PrismUIChannelDegradationService } from '../../domain/surface/application/services/PrismUIChannelDegradationService.js';
 import { supportsAnimatedEntrance } from '../../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
 import { describeMotionVocabulary } from '../../contracts/surface/MotionContract.js';
-import type { ChannelCapabilityEvidenceStore } from '../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
+import type { ChannelCapabilityEvidenceStore } from '../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import { softInjectPluginOsPrompt } from '../../domain/ecosystem/application/PluginOsPromptInjectionService.js';
 import { SystemIntrospectionService } from '../../domain/observability/introspection/SystemIntrospectionService.js';
 import { logger } from '../../logger.js';

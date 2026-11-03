@@ -7,11 +7,11 @@ import type {
 } from '../../../../../contracts/ui/WebComposer.js';
 import type {
   CommandCatalogEntry,
-} from '../../../../channels/application/commands/ChannelCommandCatalog';
+} from '../../../../channels/application/commands/ChannelCommandCatalog.js';
 import {
   COMMAND_ALIASES,
   CHANNEL_COMMAND_CATALOG,
-} from '../../../../channels/application/commands/ChannelCommandCatalog';
+} from '../../../../channels/application/commands/ChannelCommandCatalog.js';
 import { CanonicalSkillLoader, type SkillMetadata } from '../../../../ecosystem/skills/CanonicalSkillLoader.js';
 import type { WorkflowRunSnapshot } from '../../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import type { IComposerWorkflowRunReaderPort } from '../../../domain/ports/IComposerArtifactRuntimePort.js';

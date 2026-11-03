@@ -7,6 +7,7 @@
  */
 
 import { config } from '../../../../../shared/config/index.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
@@ -19,8 +20,8 @@ export function describeDiscordCapability(runtime: PlatformCapabilityRuntime): C
     config.discordBridgeEnabled ||
     config.discordAllowedGuildIds.length > 0 ||
     config.discordAllowedChannelIds.length > 0 ||
-    process.env.DISCORD_BRIDGE_SECRET ||
-    process.env.DISCORD_BRIDGE_SECRET_FILE,
+    connectorCredentials.discordBridgeSecret() ||
+    connectorCredentials.discordBridgeSecretFile(),
   );
   const policyReady =
     (nativeConfigured || config.discordBridgeEnabled) &&

@@ -1,4 +1,5 @@
 import { initializeConnectorRegistry } from '../core/ConnectorRegistryWrapper.js';
+import { RuntimeArtifactMaintenanceService } from '../domain/workspace/application/RuntimeArtifactMaintenanceService.js';
 import { RuntimeLogMaintenanceService } from '../domain/infrastructure/application/RuntimeLogMaintenanceService.js';
 import { ServiceCompositionRoot } from './ServiceCompositionRoot.js';
 import { composeOperatorSurface } from './operatorSurfaceComposition.js';

@@ -1,7 +1,7 @@
 import path from 'path';
 
-import { parseList } from '../configHelpers';
-import { parseEnvInt } from '../envParsers';
+import { parseList } from '../configHelpers.js';
+import { parseEnvInt } from '../envParsers.js';
 import { loadCompanionYaml } from '../companionGate.js';
 import { yamlFirst } from '../yamlPrecedence.js';
 

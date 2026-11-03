@@ -16,10 +16,14 @@ import { GrantVaultSqliteStore } from '../../governance/infrastructure/approvals
 import { TrustLedgerService } from '../../governance/infrastructure/trust/TrustLedgerService.js';
 import { SelfModificationPathPolicyService } from '../../governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { EcosystemExtensionsSubsystem } from '../../governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
+import { ConnectorPluginManager } from '../../../core/ConnectorPluginManager.js';
+import { loadYamlFile } from '../../../shared/config/index.js';
+import { getGlobalUserCredentialVault } from '../../security/vault/UserCredentialVaultService.js';
+import { getConnectorRegistry } from '../../../core/ConnectorRegistry.js';
 import { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 import { PluginDiscoveryService } from '../../ecosystem/application/PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../../surface/ui-extensions/UiExtensionRegistry.js';
-import { config } from '../../../shared/config/index.js';
+import { config as zavorthConfig } from '../../../shared/config/index.js';
 import {
   intelligenceRoutingPolicyIsInert,
   loadIntelligenceRoutingPolicySettings,
@@ -82,7 +86,7 @@ export class SystemIntrospectionService {
     SystemIntrospectionService.instance = inst;
   }
 
-  public collectAllResources(): readonly IIntrospectableResource[] {
+  public async collectAllResources(): Promise<readonly IIntrospectableResource[]> {
     const resources: IIntrospectableResource[] = [];
 
     // 1. Inspect Subsystems
@@ -181,7 +185,7 @@ export class SystemIntrospectionService {
 
     // 3. Inspect Task Routes
     try {
-      const scopeId = String(config.llmProvider || 'global').trim().toLowerCase() || 'global';
+      const scopeId = String(zavorthConfig.llmProvider || 'global').trim().toLowerCase() || 'global';
       const routeTable = this.taskRouteStore.load(scopeId);
       for (const [taskKey, binding] of Object.entries(routeTable.routes || {})) {
         resources.push({
@@ -505,6 +509,48 @@ export class SystemIntrospectionService {
       });
     }
 
+    // 10.5. Inspect Connectors (Native + Plugin)
+    try {
+      const projectRoot = this.projectRoot || (zavorthConfig as { projectRoot?: string }).projectRoot || process.cwd();
+      const connectorConfig = await loadYamlFile<{ connectors: Record<string, any> }>('config/connectors.yaml', { rootDir: projectRoot }) ?? { connectors: {} };
+      const vault = getGlobalUserCredentialVault();
+      const registry = getConnectorRegistry();
+      const pluginManager = new ConnectorPluginManager(connectorConfig, vault, registry);
+      await pluginManager.initialize();
+
+      for (const connector of pluginManager.listConnectors()) {
+        const config = connectorConfig.connectors[connector.id] ?? {};
+        resources.push({
+          id: `connector:${connector.id}`,
+          category: 'connector',
+          readiness: connector.healthy ? 'operational' : 'degraded',
+          summary: `${connector.isNative ? 'Native' : 'Plugin'} connector: ${connector.id} (${connector.capabilities.join(', ')})`,
+          missingRequirements: connector.healthy ? undefined : ['Health check failed'],
+          configSchema: {
+            type: 'object',
+            properties: {
+              enabled: { type: 'boolean', description: `Enable or disable connector ${connector.id}` },
+              priority: { type: 'number', description: 'Priority for routing (lower = higher preference)' },
+              allowedActions: { type: 'array', items: { type: 'string' }, description: 'Allowed action kinds' },
+              allowedContexts: { type: 'array', items: { type: 'string' }, description: 'Allowed contexts (e.g., BR, US)' },
+            },
+          },
+          metadata: {
+            isNative: connector.isNative,
+            nativeConnectorId: connector.nativeConnectorId,
+            capabilities: connector.capabilities,
+            priority: typeof config.priority === 'string' ? parseInt(config.priority, 10) : config.priority,
+            allowedContexts: config.allowedContexts,
+            railType: connector.isNative ? connector.nativeConnectorId : undefined,
+          },
+        });
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect connectors', {
+        error: asErrorLike(err).message,
+      });
+    }
+
     // 11. Inspect the decision causality timeline (recording is inert memory;
     // notices are opt-in, like every other guidance switch).
     try {
@@ -630,8 +676,7 @@ export class SystemIntrospectionService {
     return resources;
   }
 
-  public getIntrospectionDigest(): SystemIntrospectionDigest {
-    const resources = this.collectAllResources();
+  public getIntrospectionDigest(resources: readonly IIntrospectableResource[]): SystemIntrospectionDigest {
     const counts: Record<CapabilityReadinessState, number> = {
       operational: 0,
       unconfigured: 0,
@@ -646,7 +691,7 @@ export class SystemIntrospectionService {
 
     const activeRoutes: { taskKey: string; provider: string; model: string }[] = [];
     try {
-      const scopeId = String(config.llmProvider || 'global').trim().toLowerCase() || 'global';
+      const scopeId = String(zavorthConfig.llmProvider || 'global').trim().toLowerCase() || 'global';
       const routeTable = this.taskRouteStore.load(scopeId);
       for (const [taskKey, binding] of Object.entries(routeTable.routes || {})) {
         activeRoutes.push({
@@ -697,8 +742,8 @@ export class SystemIntrospectionService {
     };
   }
 
-  public introspect(filter?: SystemIntrospectionFilter): SystemIntrospectionView {
-    let resources = this.collectAllResources();
+  public async introspect(filter?: SystemIntrospectionFilter): Promise<SystemIntrospectionView> {
+    let resources = await this.collectAllResources();
 
     if (filter?.category) {
       if (filter.category === 'mod' || filter.category === 'mod_plugin') {
@@ -733,7 +778,7 @@ export class SystemIntrospectionService {
     const policy = this.pathPolicy.load();
 
     return {
-      digest: this.getIntrospectionDigest(),
+      digest: this.getIntrospectionDigest(resources),
       resources,
       governance: {
         approvalPosture: posture,

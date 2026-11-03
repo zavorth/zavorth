@@ -7,7 +7,7 @@ import {
   type CommandResult,
 } from '../../contracts/core/InternalBoundaryContract.js';
 import type { SharedSurfaceCommandService } from '../../domain/workspace/application/SharedSurfaceCommandService.js';
-import type { ParsedCommand } from '../../domain/channels/application/commands/ChannelCommandParser';export type InternalSurfaceApiDeps = {
+import type { ParsedCommand } from '../../domain/channels/application/commands/ChannelCommandParser.js';export type InternalSurfaceApiDeps = {
   commandService: Pick<SharedSurfaceCommandService, 'maybeHandle'>;
 };
 

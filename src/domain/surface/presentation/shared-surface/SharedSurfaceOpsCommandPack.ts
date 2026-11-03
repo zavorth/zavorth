@@ -1,4 +1,4 @@
-import type { ParsedCommand } from '../../../channels/application/commands/ChannelCommandParser';
+import type { ParsedCommand } from '../../../channels/application/commands/ChannelCommandParser.js';
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 
 export type SharedOpsContext = {

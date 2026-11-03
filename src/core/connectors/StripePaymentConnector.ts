@@ -14,6 +14,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
 } from '../../contracts/connector/TransactionConnectorContracts.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface StripeConfig {
   secretKey: string;
@@ -63,8 +64,8 @@ export class StripePaymentConnector {
 
   constructor(config?: { secretKey?: string; webhookSecret?: string; apiVersion?: string }) {
     this.config = {
-      secretKey: config?.secretKey ?? process.env.STRIPE_SECRET_KEY ?? '',
-      webhookSecret: config?.webhookSecret ?? process.env.STRIPE_WEBHOOK_SECRET,
+      secretKey: config?.secretKey ?? connectorCredentials.get('STRIPE_SECRET_KEY') ?? '',
+      webhookSecret: config?.webhookSecret ?? connectorCredentials.get('STRIPE_WEBHOOK_SECRET'),
       apiVersion: config?.apiVersion ?? '2024-04-10',
     };
 
@@ -91,7 +92,7 @@ export class StripePaymentConnector {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
     }
 
-    if (!process.env.STRIPE_SECRET_KEY) {
+    if (!this.config.secretKey) {
       return { valid: false, errors: [{ field: 'credentials', code: 'MISSING_CREDENTIAL', message: 'STRIPE_SECRET_KEY not configured' }], warnings: [] };
     }
 
@@ -125,7 +126,7 @@ export class StripePaymentConnector {
     try {
       const { Stripe } = await import('stripe');
       if (!this.stripe) {
-        this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' });
+        this.stripe = new Stripe(this.config.secretKey, { apiVersion: '2024-04-10' });
       }
 
       let result: any;
@@ -178,14 +179,14 @@ export class StripePaymentConnector {
 
   async healthCheck(): Promise<any> {
     try {
-      if (!process.env.STRIPE_SECRET_KEY) {
+      if (!this.config.secretKey) {
         this.isHealthy = false;
         this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'STRIPE_SECRET_KEY not configured' };
         return this.health;
       }
 
       const { Stripe } = await import('stripe');
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' });
+      const stripe = new Stripe(this.config.secretKey, { apiVersion: '2024-04-10' });
       await stripe.accounts.retrieve();
 
       this.isHealthy = true;
@@ -216,7 +217,7 @@ export class StripePaymentConnector {
 
   private async processPayment(payload: any): Promise<any> {
     const { Stripe } = await import('stripe');
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' });
+    const stripe = new Stripe(this.config.secretKey, { apiVersion: '2024-04-10' });
 
     const paymentIntent = await stripe.paymentIntents.create({
       amount: payload.amount,
@@ -240,7 +241,7 @@ export class StripePaymentConnector {
 
   private async processRefund(payload: any): Promise<any> {
     const { Stripe } = await import('stripe');
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' });
+    const stripe = new Stripe(this.config.secretKey, { apiVersion: '2024-04-10' });
 
     const refund = await stripe.refunds.create({
       payment_intent: payload.paymentIntentId,
@@ -256,7 +257,7 @@ export class StripePaymentConnector {
 
   private async processPartialRefund(payload: any): Promise<any> {
     const { Stripe } = await import('stripe');
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' });
+    const stripe = new Stripe(this.config.secretKey, { apiVersion: '2024-04-10' });
 
     const refund = await stripe.refunds.create({
       payment_intent: payload.paymentIntentId,

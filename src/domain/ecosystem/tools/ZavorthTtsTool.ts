@@ -5,10 +5,10 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { TtsBackendRegistry } from '../../../adapters/speech/tts/TtsBackendRegistry.js';
-import { builtinTtsProviderConfigs } from '../../../adapters/speech/tts/builtinTtsProviderConfigs.js';
-import type { ISpeechSynthesisAdapter } from '../../../adapters/speech/tts/SpeechSynthesisContract.js';
-import type { TtsSynthesizeOutput } from '../../../adapters/speech/tts/SpeechSynthesisContract.js';
+import { TtsBackendRegistry } from '../../channels/infrastructure/adapters/speech/tts/TtsBackendRegistry.js';
+import { builtinTtsProviderConfigs } from '../../channels/infrastructure/adapters/speech/tts/builtinTtsProviderConfigs.js';
+import type { ISpeechSynthesisAdapter } from '../../channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
+import type { TtsSynthesizeOutput } from '../../channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
 import {
   resolveVoiceTts,
   type ResolveVoiceTtsInput,

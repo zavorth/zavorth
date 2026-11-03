@@ -1,7 +1,7 @@
 import type {
   ChannelLongTailAdapterFamily,
   ChannelLongTailSendReceipt,
-} from '../../adapters/channels/ChannelLongTailLiveClients.js';
+} from '../../domain/channels/infrastructure/adapters/ChannelLongTailLiveClients.js';
 import type { LiveReadinessStatus } from '../core/LiveReadinessContract.js';
 
 export const ZAVORTH_CHANNEL_LONG_TAIL_ACTIVATION_CONTRACT_VERSION = '2026-05-04.live-gate-3' as const;

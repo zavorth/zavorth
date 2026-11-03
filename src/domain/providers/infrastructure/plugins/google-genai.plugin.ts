@@ -1,4 +1,4 @@
-import { GoogleGenAiProviderAdapter } from '../../../../adapters/providers/GoogleGenAiProviderAdapter.js';
+import { GoogleGenAiProviderAdapter } from '../adapters/GoogleGenAiProviderAdapter.js';
 import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
 

@@ -1,6 +1,6 @@
 import { config } from '../../../../../shared/config/index.js';
 import type { ChannelAdapterStatus } from '../../../../../contracts/channel/ChannelMeshContract.js';
-import { WebhookGateway, type WebhookGatewayMode, type WebhookGatewayOptions } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway';
+import { WebhookGateway, type WebhookGatewayMode, type WebhookGatewayOptions } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
 
 export class GoogleMeetGateway extends WebhookGateway {
   public readonly id = 'google-meet';

@@ -1,7 +1,7 @@
 import type {
   SpeechProviderEvidence,
   SpeechTranscriptSegment,
-} from '../../../contracts/core/SpeechContract.js';
+} from '../../../../../../contracts/core/SpeechContract.js';
 import type { SttWordTimestamp } from './SpeechTranscriptionContract.js';
 
 /**

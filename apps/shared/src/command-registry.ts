@@ -26,6 +26,7 @@ export interface CommandMetadata {
   handlerToken: string;            // "chat.oneshot" — resolved at composition root
   isNative: boolean;               // true = implemented in Code CLI
   surfaces: Surface[];             // where this command is available
+  codingOwned?: boolean;           // true = owned by Code CLI, not intercepted by main binary
 }
 
 /** SINGLE SOURCE OF TRUTH — ADD COMMANDS HERE, WORKS EVERYWHERE */
@@ -83,6 +84,23 @@ export const COMMAND_REGISTRY: readonly CommandMetadata[] = [
     ],
   },
   {
+    name: 'mcp',
+    description: 'MCP (Model Context Protocol) server management',
+    aliases: [],
+    slashAlias: '/mcp',
+    category: 'plugin',
+    isNative: true,
+    domainServiceToken: 'MCPService',
+    handlerToken: 'mcp',
+    surfaces: ['tui', 'desktop', 'web', 'channel', 'acp'],
+    codingOwned: true,
+    subcommands: [
+      { name: 'list', description: 'List MCP servers', handlerToken: 'mcp.list' },
+      { name: 'add', description: 'Add MCP server', builder: (y: any) => y.positional('name', { type: 'string' }).option('command', { type: 'string' }), handlerToken: 'mcp.add' },
+      { name: 'remove', description: 'Remove MCP server', builder: (y: any) => y.positional('name', { type: 'string' }), handlerToken: 'mcp.remove' },
+    ],
+  },
+  {
     name: 'session',
     description: 'Session management',
     aliases: ['s'],
@@ -91,7 +109,8 @@ export const COMMAND_REGISTRY: readonly CommandMetadata[] = [
     isNative: true,
     domainServiceToken: 'SessionStore',
     handlerToken: 'session',
-    surfaces: ['cli', 'tui', 'desktop', 'web', 'channel', 'acp'],
+    surfaces: ['tui', 'desktop', 'web', 'channel', 'acp'],
+    codingOwned: true,
     subcommands: [
       { name: 'list', description: 'List sessions', handlerToken: 'session.list' },
       { name: 'resume', description: 'Resume session', builder: (y: any) => y.positional('id', { type: 'string' }), handlerToken: 'session.resume' },

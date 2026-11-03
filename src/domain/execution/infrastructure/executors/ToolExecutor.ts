@@ -21,7 +21,7 @@ import type { PolicyContext, PolicySignal } from '../../../../domain/governance/
 import { InnerLoopGate } from '../../../../domain/execution/loop/innerLoopGate.js';
 import { ToolExecutionCircuitBreaker } from '../agent/ToolExecutionCircuitBreaker.js';
 import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,

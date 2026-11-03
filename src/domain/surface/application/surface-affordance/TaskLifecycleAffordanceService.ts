@@ -19,7 +19,7 @@
 import * as crypto from 'node:crypto';
 import {
   ChannelCapabilityEvidenceStore,
-} from '../../../channels/application/capabilities/ChannelCapabilityEvidenceStore';
+} from '../../../channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import {
   SurfaceAffordancePortRegistry,
 } from './SurfaceReactionPort.js';

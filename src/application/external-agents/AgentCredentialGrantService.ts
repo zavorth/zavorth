@@ -41,6 +41,7 @@ interface VaultDecryptedData {
 }
 
 import type { ActorRegistryService } from '../actors/ActorRegistryService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export interface AgentCredentialGrantServiceRuntime {
   readonly now?: () => Date;
@@ -76,11 +77,11 @@ export class AgentCredentialGrantService {
   }
 
   private resolveMasterKey(): string {
-    if (process.env.ZAVORTH_CREDENTIAL_MASTER_KEY) {
-      return process.env.ZAVORTH_CREDENTIAL_MASTER_KEY;
+    if (vaultKey.credentialMasterKey()) {
+      return vaultKey.credentialMasterKey();
     }
-    if (process.env.STORAGE_ENCRYPTION_KEY) {
-      return process.env.STORAGE_ENCRYPTION_KEY;
+    if (secrets.get('STORAGE_ENCRYPTION_KEY')) {
+      return secrets.get('STORAGE_ENCRYPTION_KEY');
     }
     const globalKeyPath = path.join(os.homedir(), '.zavorth', 'provider_master_key');
     try {

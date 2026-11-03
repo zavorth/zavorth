@@ -11,6 +11,7 @@ import type {
 } from '../../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../../../logger.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 export interface StripeConnectorConfig {
   apiKey?: string;
@@ -64,8 +65,8 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
   private readonly executions = new Map<string, StoredExecution>();
 
   constructor(config: StripeConnectorConfig = {}) {
-    this.apiKey = config.apiKey || process.env.STRIPE_SECRET_KEY;
-    this.webhookSecret = config.webhookSecret || process.env.STRIPE_WEBHOOK_SECRET;
+    this.apiKey = config.apiKey || connectorCredentials.get('STRIPE_SECRET_KEY');
+    this.webhookSecret = config.webhookSecret || connectorCredentials.get('STRIPE_WEBHOOK_SECRET');
     this.mode = config.mode || (this.apiKey ? 'live' : 'paper');
     this.ledgerService = config.ledgerService || new ZavorthTransactionApprovalLedgerService();
     this.now = config.now || (() => new Date());

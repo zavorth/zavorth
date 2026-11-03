@@ -92,6 +92,12 @@ function buildHostedTuiEnv(projectRoot, baseEnv) {
     tryWriteRuntimeBridge(root, env, bridgePath);
   }
 
+  // Preserve Code CLI override settings from base environment
+  if (baseEnv) {
+    if (baseEnv.ZAVORTH_CODE_BIN) env.ZAVORTH_CODE_BIN = baseEnv.ZAVORTH_CODE_BIN;
+    if (baseEnv.ZAVORTH_CODE_PREFER_SOURCES) env.ZAVORTH_CODE_PREFER_SOURCES = baseEnv.ZAVORTH_CODE_PREFER_SOURCES;
+  }
+
   // Product host contract env (mirrors buildTuiChildEnv).
   env.ZAVORTH_RUNTIME_SOURCE = 'workspace';
   env.ZAVORTH_WORKSPACE_ROOT = root;
@@ -435,6 +441,11 @@ function launchCodeTui(userArgs, options) {
     opts.projectRoot || path.resolve(__dirname, '..', '..');
   const args = Array.isArray(userArgs) ? userArgs : [];
   const env = buildHostedTuiEnv(projectRoot, opts.env || process.env);
+
+  // Strip 'code' alias if present (Phase 1: bare 'zavorth' opens TUI, 'code' is alias)
+  if (args[0] === 'code') {
+    args.shift();
+  }
   const cwd = opts.cwd || process.cwd();
   const shouldExit = opts.exit !== false;
   const forbidden = forbiddenReentryPaths(projectRoot);

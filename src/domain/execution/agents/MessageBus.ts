@@ -1,7 +1,7 @@
 import { EventEmitter } from 'events';
 import { v4 as uuidv4 } from 'uuid';
 import { logger } from '../../../logger.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type MessageType = 'task' | 'result' | 'error' | 'heartbeat' | 'status' | 'custom';
 

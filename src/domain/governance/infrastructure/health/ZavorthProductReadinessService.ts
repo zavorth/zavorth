@@ -6,7 +6,7 @@ import {
   listChannelProductTiers,
   type ChannelProductTierDefinition,
 } from '../../../../domain/channels/domain/contracts/ZavorthChannelProductTier.js';
-import { ScaleToZeroManager } from '../../../../infrastructure/gateway/src/gateways/ScaleToZeroManager';
+import { ScaleToZeroManager } from '../../../../infrastructure/gateway/src/gateways/ScaleToZeroManager.js';
 
 export type ProductReadinessStatus = 'ready' | 'attention' | 'blocked';
 

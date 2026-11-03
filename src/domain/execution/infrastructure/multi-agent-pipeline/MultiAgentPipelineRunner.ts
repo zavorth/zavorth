@@ -72,7 +72,7 @@ export type WorkflowSurfaceReplyPort = {
     input: WorkflowStageSurfaceReplyInput,
   ) => Promise<void>;
 };
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type MultiAgentPipelineRunnerDeps = {
   executionGateway: PipelineGateway;

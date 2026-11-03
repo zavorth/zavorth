@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import QRCode from 'qrcode';
-import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter';
-import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
+import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter.js';
+import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus.js';
 import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEvent,

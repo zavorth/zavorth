@@ -3,16 +3,16 @@ import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   DuckDuckGoSearchAdapter,
   SearchAdapterError,
-} from '../../../adapters/search/DuckDuckGoSearchAdapter.js';
+} from '../../providers/infrastructure/adapters/DuckDuckGoSearchAdapter.js';
 import {
   GroundingAdapterError,
-} from '../../../adapters/search/GeminiGroundingSearchAdapter.js';
-import { ProviderGroundingSearchAdapter } from '../../../adapters/search/ProviderGroundingSearchAdapter.js';
+} from '../../providers/infrastructure/adapters/GeminiGroundingSearchAdapter.js';
+import { ProviderGroundingSearchAdapter } from '../../providers/infrastructure/adapters/ProviderGroundingSearchAdapter.js';
 import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
 import { resolveOperationSelection } from '../../providers/application/services/ProviderOperationSelection.js';
 import {
   SearchProviderLiveAdapter,
-} from '../../../adapters/web/WebResearchLiveAdapters.js';
+} from '../../execution/infrastructure/adapters/WebResearchLiveAdapters.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 /**
  * SearchQueryService - Zavorth-native unified web search orchestration service.
@@ -55,12 +55,12 @@ import {
 import {
   NewsRssAdapter,
   NEWS_RSS_ADAPTER_ID,
-} from '../../../adapters/search/NewsRssAdapter.js';
+} from '../../providers/infrastructure/adapters/NewsRssAdapter.js';
 import {
   buildSeedSourceItems,
   resolveSeedSourceRedirects,
-} from '../../../adapters/search/SeedSourceRegistry.js';
-import { augmentSearchQuery } from '../../../adapters/search/SearchQueryAugmentor.js';
+} from '../../providers/infrastructure/adapters/SeedSourceRegistry.js';
+import { augmentSearchQuery } from '../../providers/infrastructure/adapters/SearchQueryAugmentor.js';
 import type {
   SearchQueryRequest,
   SearchQueryResult,

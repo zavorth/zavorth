@@ -20,9 +20,9 @@ import type {
 } from '../../../contracts/runtime/CodexRuntimeContract.js';
 import { ZAVORTH_CODEX_RUNTIME_CONTRACT_VERSION } from '../../../contracts/runtime/CodexRuntimeContract.js';
 
-import { CodexModelCatalogAdapter } from '../../../adapters/codex/CodexModelCatalogAdapter.js';
-import { CodexStdioTransportAdapter } from '../../../adapters/codex/CodexStdioTransportAdapter.js';
-import { CodexWebSocketTransportAdapter } from '../../../adapters/codex/CodexWebSocketTransportAdapter.js';
+import { CodexModelCatalogAdapter } from '../../ecosystem/infrastructure/external-agents/adapters/CodexModelCatalogAdapter.js';
+import { CodexStdioTransportAdapter } from '../../ecosystem/infrastructure/external-agents/adapters/CodexStdioTransportAdapter.js';
+import { CodexWebSocketTransportAdapter } from '../../ecosystem/infrastructure/external-agents/adapters/CodexWebSocketTransportAdapter.js';
 import { CapabilityNormalizationService } from '../../ecosystem/application/CapabilityNormalizationService.js';
 
 type CodexRuntimePlaneRuntime = {

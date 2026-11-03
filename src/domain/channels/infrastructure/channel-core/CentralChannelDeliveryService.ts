@@ -15,9 +15,9 @@ import { logger } from '../../../../logger.js';
 import {
   ChannelLiveTransportRegistry,
   resolveLiveHttpSteps,
-} from '../gateway/ChannelLiveTransportRegistry';
-import { defaultChannelDeliveryLedgerService } from '../../application/ledger/ChannelDeliveryLedgerService';
-import { defaultChannelGatewayRegistry } from '../gateway/ChannelGatewayRegistry';
+} from '../gateway/ChannelLiveTransportRegistry.js';
+import { defaultChannelDeliveryLedgerService } from '../../application/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelGatewayRegistry } from '../gateway/ChannelGatewayRegistry.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
 import type {

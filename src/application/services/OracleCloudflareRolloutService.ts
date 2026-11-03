@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../shared/config/index.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export type OracleCloudflareRolloutStep = {
   id: string;
@@ -61,7 +62,7 @@ export class OracleCloudflareRolloutService {
     this.llmProvider = String(options.llmProvider || (config.llmProvider || '')).trim().toLowerCase();
     this.geminiCredentialReady = typeof options.geminiCredentialReady === 'boolean'
       ? options.geminiCredentialReady
-      : Boolean(String(process.env.GEMINI_API_KEY || '') || config.aiStudioApiKey);
+      : Boolean(String(providerKeys.resolve('gemini') || '') || config.aiStudioApiKey);
     this.cloudflareAiGatewayEnabled = typeof options.cloudflareAiGatewayEnabled === 'boolean'
       ? options.cloudflareAiGatewayEnabled
       : Boolean(config.cloudflareAiGatewayEnabled);

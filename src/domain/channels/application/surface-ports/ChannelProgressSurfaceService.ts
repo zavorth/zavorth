@@ -3,8 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'node:crypto';
 
-import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract';
-import { defaultChannelGatewayRegistry } from '../../infrastructure/gateway/ChannelGatewayRegistry';
+import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract.js';
+import { defaultChannelGatewayRegistry } from '../../infrastructure/gateway/ChannelGatewayRegistry.js';
 import { logger } from '../../../..//logger.js';
 import type {
 ChannelProgressCapability,

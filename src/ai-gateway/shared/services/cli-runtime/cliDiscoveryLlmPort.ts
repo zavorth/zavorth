@@ -1,5 +1,5 @@
 import type { AgentLLMRuntime } from "../../../../domain/execution/infrastructure/agent/AgentLLMRuntime.js";
-import type { ChatMessage } from "../../../../adapters/llm/LLMAdapterContract.js";
+import type { ChatMessage } from "../../../../domain/providers/infrastructure/adapters/LLMAdapterContract.js";
 import { logger } from "../../utils/logger";
 
 /**

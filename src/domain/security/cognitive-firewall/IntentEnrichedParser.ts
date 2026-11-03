@@ -10,7 +10,7 @@
  * - firewallStats: filtering statistics
  */
 
-import { ChannelCommandParser, type ParsedCommand } from '../../channels/application/commands/ChannelCommandParser';
+import { ChannelCommandParser, type ParsedCommand } from '../../channels/application/commands/ChannelCommandParser.js';
 import { NaturalLanguageRouter, type NaturalRouteDecision } from './NaturalLanguageRouter.js';
 
 export interface IntentEnrichedCommand extends ParsedCommand {

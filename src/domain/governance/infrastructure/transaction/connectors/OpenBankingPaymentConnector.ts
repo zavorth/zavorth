@@ -11,6 +11,7 @@ import type {
 } from '../../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../../../logger.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 export interface OpenBankingConnectorConfig {
   clientId?: string;
@@ -64,7 +65,7 @@ export class OpenBankingPaymentConnector implements ZavorthPaymentConnector {
   private readonly executions = new Map<string, StoredOpenBankingExecution>();
 
   constructor(config: OpenBankingConnectorConfig = {}) {
-    this.clientId = config.clientId || process.env.OPEN_BANKING_CLIENT_ID || process.env.OPEN_BANKING_KEY;
+    this.clientId = config.clientId || connectorCredentials.get('OPEN_BANKING_CLIENT_ID') || connectorCredentials.get('OPEN_BANKING_KEY');
     this.mode = config.mode || (this.clientId ? 'live' : 'paper');
     this.ledgerService = config.ledgerService || new ZavorthTransactionApprovalLedgerService();
     this.now = config.now || (() => new Date());

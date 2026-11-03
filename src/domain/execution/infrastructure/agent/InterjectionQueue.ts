@@ -4,7 +4,7 @@
  * and injecting them into the next model step without breaking in-flight tool progress.
  */
 
-import type { ChatMessage } from '../../../../adapters/llm/LLMAdapterContract.js';
+import type { ChatMessage } from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
 
 export const STEERING_ENVELOPE_VERSION = '2026-09-14.steering-v1' as const;
 

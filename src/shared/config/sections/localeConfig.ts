@@ -1,4 +1,4 @@
-import { readZavorthEnv } from '../configHelpers';
+import { readZavorthEnv } from '../configHelpers.js';
 
 export function buildLocaleConfig() {
   return {

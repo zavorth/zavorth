@@ -1,21 +1,21 @@
 import type { AgentRunExecutionOptions } from './AgentRunService.js';
-import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../channels/application/formatting/ChannelFormattingService';
-import { resolveOutboundCharLimitOverride } from '../../../channels/application/formatting/ChannelMessageLimitDirectory';
-import { ChannelMeshOnboardingGate } from '../../../channels/application/onboarding/ChannelMeshOnboardingGate';
-import { TypingHeartbeat } from '../../../channels/application/presence/TypingHeartbeat';
-import type { ChannelPolicyManager } from '../../../channels/application/policies/ChannelPolicyManager';
+import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../channels/application/formatting/ChannelFormattingService.js';
+import { resolveOutboundCharLimitOverride } from '../../../channels/application/formatting/ChannelMessageLimitDirectory.js';
+import { ChannelMeshOnboardingGate } from '../../../channels/application/onboarding/ChannelMeshOnboardingGate.js';
+import { TypingHeartbeat } from '../../../channels/application/presence/TypingHeartbeat.js';
+import type { ChannelPolicyManager } from '../../../channels/application/policies/ChannelPolicyManager.js';
 import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
   supportsSurfacePromptCardEdits,
-} from '../../../channels/application/capabilities/SurfaceCapabilityGate';
+} from '../../../channels/application/capabilities/SurfaceCapabilityGate.js';
 import { formatChannelApprovalString } from '../../../../i18n/localization/channelApprovalStrings.js';
 import {
   buildOutboundReplyEditEvent,
   buildOutboundReplyEvent,
   buildOutboundTypingEvent,
   type CanonicalChannelPlatform,
-} from '../../../channels/domain/contracts/ChannelMessageContract';
+} from '../../../channels/domain/contracts/ChannelMessageContract.js';
 import { resolveChannelSurfaceOps } from '../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
 import type { ApprovalMenuRegistrationOptions } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import type { ApprovalCoordinator } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';

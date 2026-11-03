@@ -8,7 +8,7 @@ import { SkillMcpSidecarService } from '../../../../../providers/application/Ski
 import { TelegramHubActionService } from './TelegramHubActionService.js';
 import { HubSection, TelegramHubRenderService } from './TelegramHubRenderService.js';
 import { ZavorthFirstRunHumanOnboardingService } from '../../../../../workspace/application/ZavorthFirstRunHumanOnboardingService.js';
-import { asErrorLike } from '../../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 export type TelegramHubControllerDeps = {
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;

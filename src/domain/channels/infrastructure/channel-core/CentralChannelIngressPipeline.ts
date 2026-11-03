@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
 import { resolveChannelSurfaceOps } from '../../application/surface-ports/ChannelSurfaceOpsResolver.js';
-import { defaultChannelGatewayRegistry } from '../gateway/ChannelGatewayRegistry';
+import { defaultChannelGatewayRegistry } from '../gateway/ChannelGatewayRegistry.js';
 import { ProviderInterviewService } from '../../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
 import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
 import { safeFetch } from '../../../../domain/security/SafeFetchService.js';

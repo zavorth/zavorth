@@ -1,7 +1,7 @@
 import { logger } from '../../../../logger.js';
 import type { AgentRunRuntimeEventBus } from '../../infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { IntraTurnCompactor, type CompactionMetrics } from '../../infrastructure/agent/flows/IntraTurnCompactor.js';
-import type { ChatMessage } from '../../../../adapters/llm/LLMAdapterContract.js';
+import type { ChatMessage } from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
 
 export interface IdleSessionRecord {
   readonly sessionId: string;

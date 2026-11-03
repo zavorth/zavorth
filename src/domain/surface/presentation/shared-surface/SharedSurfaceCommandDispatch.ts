@@ -1,5 +1,5 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import type { ParsedCommand } from '../../../channels/application/commands/ChannelCommandParser';
+import type { ParsedCommand } from '../../../channels/application/commands/ChannelCommandParser.js';
 import type { RuntimeDiagnosticsService } from '../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { DiscordSurfacePolicyService } from '../../../channels/application/DiscordSurfacePolicyService.js';
 import type { SharedSurfaceAccessCommandPack } from './SharedSurfaceAccessCommandPack.js';

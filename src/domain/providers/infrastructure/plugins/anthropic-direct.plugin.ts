@@ -1,4 +1,4 @@
-import { AnthropicDirectProviderAdapter } from '../../../../adapters/providers/AnthropicDirectProviderAdapter.js';
+import { AnthropicDirectProviderAdapter } from '../adapters/AnthropicDirectProviderAdapter.js';
 import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
 

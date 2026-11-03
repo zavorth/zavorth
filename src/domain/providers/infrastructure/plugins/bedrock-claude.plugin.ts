@@ -1,4 +1,4 @@
-import { BedrockClaudeProviderAdapter } from '../../../../adapters/providers/BedrockClaudeProviderAdapter.js';
+import { BedrockClaudeProviderAdapter } from '../adapters/BedrockClaudeProviderAdapter.js';
 import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
 

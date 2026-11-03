@@ -18,7 +18,8 @@ export type IntrospectableCategory =
   | 'surface'
   | 'ui_extension'
   | 'visual_component'
-  | 'path_grant';
+  | 'path_grant'
+  | 'connector';
 
 export interface IIntrospectableResource {
   readonly id: string;

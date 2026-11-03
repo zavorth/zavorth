@@ -240,40 +240,13 @@ const CAPABILITY_DEFS = [
   { command: 'capabilities', aliases: ['caps'], cluster: 'setup-health', strategy: 'native', summary: 'List product terminal capabilities' },
 ];
 
-/** Commands owned by the Code TUI / Code CLI (do not intercept). */
-const CODING_OWNED = new Set([
-  'tui',
-  'acp',
-  'pr',
-  'mcp',
-  'session',
-  'serve',
-  'agent',
-  'upgrade',
-  'uninstall',
-  'export',
-  'import',
-  'generate',
-  'github',
-  'debug',
-  'db',
-  'plug',
-  'plugin',
-  'account',
-  'web',
-  'attach',
-  'thread',
-  'run',
-  'stats',
-]);
-
 /**
  * Generated agent-runtime commands (bin/lib/cli-commands.json, produced by
  * scripts/generate-cli-command-table.ts from LazyCommandRegistry). The
- * table only fills routing gaps: hand-tuned defs above and Code-owned
- * commands always win, so the bin surface can never drift from the
- * registry without the cli-commands:check gate failing first. Fail-soft on
- * any read/parse error keeps the hand-tuned surface runnable.
+ * table only fills routing gaps: hand-tuned defs above always win, so the
+ * bin surface can never drift from the registry without the
+ * cli-commands:check gate failing first. Fail-soft on any read/parse error
+ * keeps the hand-tuned surface runnable.
  */
 const GENERATED_TABLE_PATH = path.join(__dirname, 'cli-commands.json');
 const CATEGORY_TO_CLUSTER = {
@@ -289,6 +262,14 @@ const CATEGORY_TO_CLUSTER = {
   plugins: 'operator',
   skills: 'operator',
 };
+
+/** Commands owned by the Code CLI (not intercepted by main binary). */
+const CODING_OWNED = new Set([
+  'tui', 'acp', 'pr', 'mcp', 'session', 'serve', 'agent', 'upgrade',
+  'uninstall', 'export', 'import', 'generate', 'github', 'debug', 'db',
+  'plug', 'plugin', 'account', 'web', 'attach', 'thread', 'run', 'stats'
+]);
+
 (function mergeGeneratedCapabilities() {
   let raw;
   try {
@@ -314,7 +295,7 @@ const CATEGORY_TO_CLUSTER = {
     if (!command || handKeys.has(command) || CODING_OWNED.has(command)) continue;
     const aliases = (Array.isArray(entry && entry.aliases) ? entry.aliases : [])
       .map((alias) => String(alias).trim().toLowerCase())
-      .filter((alias) => alias && !alias.startsWith('-') && !handKeys.has(alias) && !CODING_OWNED.has(alias));
+      .filter((alias) => alias && !alias.startsWith('-') && !handKeys.has(alias));
     CAPABILITY_DEFS.push({
       command,
       aliases,
@@ -347,7 +328,6 @@ function resolveCapability(argv) {
 
   const first = String(args[0] || '').trim().toLowerCase();
   if (!first || first.startsWith('-')) return { hit: false };
-  if (CODING_OWNED.has(first)) return { hit: false };
 
   const def = BY_NAME.get(first);
   if (!def) return { hit: false };
@@ -3321,7 +3301,6 @@ async function executeCapability(def, rest, opts) {
 
 module.exports = {
   CAPABILITY_DEFS,
-  CODING_OWNED,
   PROVIDER_CATALOG,
   SETUP_LOCAL_ENV_BASENAME,
   SETUP_PREFERENCE_BASENAME,

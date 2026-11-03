@@ -6,6 +6,8 @@ import type {
   ChannelRepairReport,
 } from '../../application/plugins/ChannelPluginContract.js';
 import type { LiveChannelGatewayContract } from '../../../../contracts/core/PlatformContract.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 export interface ZulipGatewayOptions {
   siteUrl?: string;
@@ -21,9 +23,9 @@ export class ZulipChannelGateway implements LiveChannelGatewayContract {
   private readonly apiKey: string;
 
   public constructor(options: ZulipGatewayOptions = {}) {
-    this.siteUrl = options.siteUrl ?? process.env.ZULIP_SITE_URL ?? '';
-    this.botEmail = options.botEmail ?? process.env.ZULIP_BOT_EMAIL ?? '';
-    this.apiKey = options.apiKey ?? process.env.ZULIP_API_KEY ?? '';
+    this.siteUrl = options.siteUrl ?? envString('ZULIP_SITE_URL') ?? '';
+    this.botEmail = options.botEmail ?? envString('ZULIP_BOT_EMAIL') ?? '';
+    this.apiKey = options.apiKey ?? connectorCredentials.zulip() ?? '';
   }
 
   public isStarted(): boolean {
@@ -64,9 +66,9 @@ export class ZulipChannelGateway implements LiveChannelGatewayContract {
 
 export class ZulipRepairPolicy implements ChannelRepairPolicy {
   public inspect(_snapshot?: unknown): ChannelRepairReport {
-    const siteUrl = process.env.ZULIP_SITE_URL;
-    const botEmail = process.env.ZULIP_BOT_EMAIL;
-    const apiKey = process.env.ZULIP_API_KEY;
+    const siteUrl = envString('ZULIP_SITE_URL');
+    const botEmail = envString('ZULIP_BOT_EMAIL');
+    const apiKey = connectorCredentials.zulip();
 
     const missing: string[] = [];
     if (!siteUrl) missing.push('ZULIP_SITE_URL');
@@ -116,7 +118,7 @@ export const module: ChannelPluginModule = {
   createSurfaceGateway: (_context?: unknown) => ({
     renderMessage: async (msg: unknown) => msg,
   }),
-  isConfigured: () => Boolean(process.env.ZULIP_API_KEY && process.env.ZULIP_SITE_URL && process.env.ZULIP_BOT_EMAIL),
+  isConfigured: () => Boolean(connectorCredentials.zulip() && envString('ZULIP_SITE_URL') && envString('ZULIP_BOT_EMAIL')),
   repairPolicy,
 };
 

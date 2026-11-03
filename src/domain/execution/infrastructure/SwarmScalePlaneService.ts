@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { z } from 'zod';
 import { logger } from '../../../logger.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { swarmPlaneEventSchema } from './SwarmPlaneEvents.js';
 import type { SwarmPlaneEvent, SwarmPlaneEventSink } from './SwarmPlaneEvents.js';
 import type { ToolExecutor } from './executors/ToolExecutor.js';

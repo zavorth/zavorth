@@ -2,8 +2,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import * as http from 'http';
 import { config } from '../../shared/config/index.js';
-import { ApiResponse, ForbiddenError, NotFoundError, UnauthorizedError } from '../../contracts/public/errors';
-import type { PublicErrorDetail } from '../../contracts/public/errors';
+import { ApiResponse, ForbiddenError, NotFoundError, UnauthorizedError } from '../../contracts/public/errors.js';
+import type { PublicErrorDetail } from '../../contracts/public/errors.js';
 import { isWeakZavorthControlToken } from '../../application/services/ZavorthControlTokenService.js';
 import { logger } from '../../logger.js';
 

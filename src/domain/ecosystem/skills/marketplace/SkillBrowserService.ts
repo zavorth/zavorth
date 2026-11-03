@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 /**
  * SkillBrowserService - Generic, dynamic, intelligent skill browsing.
  *

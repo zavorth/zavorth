@@ -14,7 +14,7 @@ import {
 import { CodexRemotePowerShellBrokerClientService } from '../application/CodexRemotePowerShellBrokerClientService.js';
 
 import { logger } from '../../../logger.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type CodexExecOptions = {
   dryRun?: boolean;

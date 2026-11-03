@@ -1,4 +1,4 @@
-import { AnthropicVertexProviderAdapter } from '../../../../adapters/providers/AnthropicVertexProviderAdapter.js';
+import { AnthropicVertexProviderAdapter } from '../adapters/AnthropicVertexProviderAdapter.js';
 import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
 

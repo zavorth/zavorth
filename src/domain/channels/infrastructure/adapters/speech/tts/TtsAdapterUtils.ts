@@ -1,4 +1,4 @@
-import type { SpeechProviderEvidence } from '../../../contracts/core/SpeechContract.js';
+import type { SpeechProviderEvidence } from '../../../../../../contracts/core/SpeechContract.js';
 
 /**
  * Shared helper functions for TTS transport adapters.

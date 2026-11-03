@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 /**
  * SkillWebScraper - Scrapes skill listings from any website.

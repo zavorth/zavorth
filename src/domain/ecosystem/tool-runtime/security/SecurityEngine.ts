@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IZavorthTool } from '../types/IZavorthTool';
+import { IZavorthTool } from '../types/IZavorthTool.js';
 import {
   ALLOWED_HA_ENTITY_PREFIXES,
   ALLOWED_MQTT_BROKERS,
@@ -9,7 +9,7 @@ import {
   isLocalNetworkHostname,
   isWhitelistedSystemExecutable,
   resolveBrowserTargetPolicy,
-} from './WhitelistConfig';
+} from './WhitelistConfig.js';
 const UNSAFE_OS_ARGUMENT_PATTERN = /[\r\n"`|<>^]/;
 
 type ToolParams = Record<string, unknown>;

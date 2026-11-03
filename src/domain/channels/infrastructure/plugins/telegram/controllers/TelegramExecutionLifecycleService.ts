@@ -9,7 +9,7 @@ import { LogRepository } from '../../../../../../shared/infrastructure/storage/L
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
 import { logger } from '../../../../../../logger.js';
-import { asErrorLike } from '../../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type ExecuteTaskFn = (task: Task, isDryRun: boolean) => Promise<{ output: string; success: boolean }>;
 type CaptureExecutionEnvelopeFn = (task: Task, userFacingText: string, success: boolean) => void;

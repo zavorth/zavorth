@@ -11,6 +11,8 @@ import { canActorWriteLearning } from '../../../../security/application/ZavorthL
 import { errorMessage, asErrorLike } from '../../../../../utils/errorLike.js';
 import type { CentralChannelRuntimeContract } from '../../channel-core/CentralChannelRuntimeContract.js';
 import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 const DISCORD_BRIDGE_PROTOCOL = 'ZAVORTH_DISCORD_BRIDGE_V1' as const;
 
 const MAX_PROCESSED_MESSAGE_IDS = 300;
@@ -166,7 +168,7 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
     this.secretFilePath = options.secretFilePath || config.discordBridgeSecretFile;
     this.secret = this.enabled
       ? options.secret || DiscordBridgeGateway.resolveSecret(this.secretFilePath)
-      : String(options.secret || process.env.DISCORD_BRIDGE_SECRET || '').trim();
+      : String(options.secret || connectorCredentials.discordBridgeSecret() || '').trim();
     this.inboxDir = options.inboxDir || config.discordBridgeInboxDir;
     this.processedDir = options.processedDir || config.discordBridgeProcessedDir;
     this.rejectedDir = options.rejectedDir || config.discordBridgeRejectedDir;
@@ -194,7 +196,7 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
   }
 
   public static resolveSecret(secretFilePath: string = config.discordBridgeSecretFile): string {
-    const explicitSecret = String(process.env.DISCORD_BRIDGE_SECRET || '').trim();
+    const explicitSecret = String(connectorCredentials.discordBridgeSecret() || '').trim();
     if (explicitSecret) {
       return explicitSecret;
     }
@@ -346,7 +348,7 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
         return { accepted: true, chatId };
       }
 
-      if (this.centralChannelRuntime && process.env.ZAVORTH_CHANNEL_RUNTIME !== 'legacy') {
+      if (this.centralChannelRuntime && envString('ZAVORTH_CHANNEL_RUNTIME') !== 'legacy') {
         try {
           const canonicalEvent = DiscordCanonicalAdapter.buildCanonicalEvent({
             userId: envelope.author.id,

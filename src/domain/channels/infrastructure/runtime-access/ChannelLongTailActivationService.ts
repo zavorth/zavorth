@@ -6,7 +6,7 @@ import {
   WebhookChannelLiveClient,
   type ChannelLongTailAdapterFamily,
   type ChannelLongTailExecFileImpl,
-} from '../../../../adapters/channels/ChannelLongTailLiveClients.js';
+} from '../adapters/ChannelLongTailLiveClients.js';
 import type {
   ChannelLongTailActivationConfigSchema,
   ChannelLongTailActivationEntry,

@@ -4,7 +4,7 @@ import type { TelemetryRuntimeService } from '../domain/governance/infrastructur
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import type { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
-import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
+import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import type { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import type { OperatorModeService } from '../application/services/OperatorModeService.js';
@@ -426,7 +426,7 @@ export const ServiceTokens = {
   UniversalDocumentExtractionAdapter: {
     id: Symbol.for('zavorth.UniversalDocumentExtractionAdapter'),
     description: 'Universal document extraction adapter with O(1) streaming chunking and tabular normalization',
-  } as ServiceToken<import('../adapters/documents/UniversalDocumentExtractionAdapter.js').UniversalDocumentExtractionAdapter>,
+  } as ServiceToken<import('../domain/ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js').UniversalDocumentExtractionAdapter>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

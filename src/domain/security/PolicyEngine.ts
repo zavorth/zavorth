@@ -3,7 +3,7 @@ import path from 'path';
 import { Plan, PlanStep } from '../../contracts/core/PlanContract.js';
 import { DangerousCommandBlocker } from './DangerousCommandBlocker.js';
 import { WorkspaceResolver } from './WorkspaceResolver.js';
-import { asErrorLike } from '../../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface PolicyViolation {
   rule: string;

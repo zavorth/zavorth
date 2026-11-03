@@ -1,6 +1,6 @@
 import type {
   SpeechProviderEvidence,
-} from '../../../contracts/core/SpeechContract.js';
+} from '../../../../../../contracts/core/SpeechContract.js';
 
 /**
  * Transport types supported by the TTS adapter subsystem.

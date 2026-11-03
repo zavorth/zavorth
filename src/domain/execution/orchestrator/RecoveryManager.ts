@@ -5,7 +5,7 @@ import { LogRepository } from '../../../shared/infrastructure/storage/LogReposit
 import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import { config } from '../../../shared/config/index.js';
 import { logger } from '../../../logger.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class RecoveryManager {
   private taskManager: TaskManager;

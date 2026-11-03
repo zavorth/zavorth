@@ -13,6 +13,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
 } from '../../contracts/connector/TransactionConnectorContracts.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface Auth0Config {
   domain: string;
@@ -61,11 +62,12 @@ export class Auth0UserConnector {
   private tokenExpiry: number = 0;
 
   constructor(config?: { domain?: string; clientId?: string; clientSecret?: string; audience?: string }) {
+    const domain = config?.domain ?? connectorCredentials.get('AUTH0_DOMAIN') ?? '';
     this.config = {
-      domain: config?.domain ?? process.env.AUTH0_DOMAIN ?? '',
-      clientId: config?.clientId ?? process.env.AUTH0_CLIENT_ID ?? '',
-      clientSecret: config?.clientSecret ?? process.env.AUTH0_CLIENT_SECRET ?? '',
-      audience: config?.audience ?? `https://${process.env.AUTH0_DOMAIN ?? ''}/api/v2/`,
+      domain,
+      clientId: config?.clientId ?? connectorCredentials.get('AUTH0_CLIENT_ID') ?? '',
+      clientSecret: config?.clientSecret ?? connectorCredentials.get('AUTH0_CLIENT_SECRET') ?? '',
+      audience: config?.audience ?? `https://${domain}/api/v2/`,
     };
 
     if (!this.config.domain || !this.config.clientId || !this.config.clientSecret) {
@@ -91,7 +93,7 @@ export class Auth0UserConnector {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
     }
 
-    if (!process.env.AUTH0_DOMAIN || !process.env.AUTH0_CLIENT_ID || !process.env.AUTH0_CLIENT_SECRET) {
+    if (!this.config.domain || !this.config.clientId || !this.config.clientSecret) {
       return { valid: false, errors: [{ field: 'credentials', code: 'MISSING_CREDENTIAL', message: 'Auth0 credentials not configured' }], warnings: [] };
     }
 
@@ -197,7 +199,7 @@ export class Auth0UserConnector {
 
   async healthCheck(): Promise<any> {
     try {
-      if (!process.env.AUTH0_DOMAIN || !process.env.AUTH0_CLIENT_ID || !process.env.AUTH0_CLIENT_SECRET) {
+      if (!this.config.domain || !this.config.clientId || !this.config.clientSecret) {
         this.isHealthy = false;
         this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Auth0 credentials not configured' };
         return this.health;

@@ -10,7 +10,7 @@ import type {
   ZavorthActionResult,
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
-import { asErrorLike } from '../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 const WEB_BROWSER_CAPABILITY_ID = 'web-browser';
 const WEB_BROWSER_TEST_REFS = ['tests/runtime/actions/WebBrowserActions.test.ts'];

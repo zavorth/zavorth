@@ -4,7 +4,7 @@ import {
   normalizeUrl,
   parseTelegramUserRoles,
   readJsonStringField,
-} from '../configHelpers';
+} from '../configHelpers.js';
 
 export function buildSurfaceConfig(projectRoot: string, publicTunnelStateFileFallback: string) {
   const allowedUserIds = (process.env.TELEGRAM_ALLOWED_USER_IDS || '')

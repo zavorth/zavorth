@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { logger } from '../../../logger.js';
 import { ZavorthExternalAgentGatewayService } from '../application/ZavorthExternalAgentGatewayService.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type AgentChainStepKind = 'agent' | 'local' | 'transform';
 

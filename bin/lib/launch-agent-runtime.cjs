@@ -93,6 +93,9 @@ function launchAgentRuntime(userArgs, options) {
   return result;
 }
 
-module.exports = {
-  launchAgentRuntime,
-};
+/** @deprecated use launchAgentRuntime — kept for require() compatibility */
+function launchLegacyCli(userArgs, options) {
+  return launchAgentRuntime(userArgs, options);
+}
+
+module.exports = { launchAgentRuntime, launchLegacyCli };

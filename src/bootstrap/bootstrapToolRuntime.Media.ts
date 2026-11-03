@@ -6,12 +6,12 @@ import { VideoGenerationTool } from '../domain/ecosystem/tools/VideoGenerationTo
 import { ZavorthVoiceModeTool } from '../domain/ecosystem/tools/ZavorthVoiceModeTool.js';
 import { ZavorthTtsTool } from '../domain/ecosystem/tools/ZavorthTtsTool.js';
 import { ZavorthSttTool } from '../domain/ecosystem/tools/ZavorthSttTool.js';
-import { SttBackendRegistry } from '../adapters/speech/stt/SttBackendRegistry.js';
-import { SttProviderPackLoader } from '../adapters/speech/stt/SttProviderPackLoader.js';
-import { builtinSttProviderConfigs } from '../adapters/speech/stt/builtinSttProviderConfigs.js';
-import { TtsBackendRegistry } from '../adapters/speech/tts/TtsBackendRegistry.js';
-import { TtsProviderPackLoader } from '../adapters/speech/tts/TtsProviderPackLoader.js';
-import { builtinTtsProviderConfigs } from '../adapters/speech/tts/builtinTtsProviderConfigs.js';
+import { SttBackendRegistry } from '../domain/channels/infrastructure/adapters/speech/stt/SttBackendRegistry.js';
+import { SttProviderPackLoader } from '../domain/channels/infrastructure/adapters/speech/stt/SttProviderPackLoader.js';
+import { builtinSttProviderConfigs } from '../domain/channels/infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
+import { TtsBackendRegistry } from '../domain/channels/infrastructure/adapters/speech/tts/TtsBackendRegistry.js';
+import { TtsProviderPackLoader } from '../domain/channels/infrastructure/adapters/speech/tts/TtsProviderPackLoader.js';
+import { builtinTtsProviderConfigs } from '../domain/channels/infrastructure/adapters/speech/tts/builtinTtsProviderConfigs.js';
 import { ImageGenFalTool } from '../domain/channels/media/ImageGenFalTool.js';
 import { ImageGenComfyUITool } from '../domain/channels/media/ImageGenComfyUITool.js';
 import { VideoGenRunwayTool } from '../domain/channels/media/VideoGenRunwayTool.js';
@@ -26,8 +26,8 @@ import {
   absorbMediaGenerationAdapters,
   absorbSpeechSynthesisAdapters,
   absorbSpeechTranscriptionAdapters,
-} from '../adapters/fabric/AdapterFabricAbsorption.js';
-import { AiGatewayImageGenerationAdapter } from '../adapters/media/AiGatewayImageGenerationAdapter.js';
+} from '../domain/providers/infrastructure/fabric/AdapterFabricAbsorption.js';
+import { AiGatewayImageGenerationAdapter } from '../domain/channels/infrastructure/adapters/media/AiGatewayImageGenerationAdapter.js';
 
 export function registerMediaTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ImageGenerationTool());

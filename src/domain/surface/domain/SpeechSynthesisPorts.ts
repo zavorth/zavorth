@@ -3,7 +3,7 @@ import type {
   TtsSynthesizeInput,
   TtsSynthesizeOutput,
   TtsVoiceInfo,
-} from '../../../adapters/speech/tts/SpeechSynthesisContract.js';
+} from '../../channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
 
 export type EchoVoiceTelemetryInput = {
   surface: string;
