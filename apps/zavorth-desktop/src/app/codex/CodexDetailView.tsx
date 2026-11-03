@@ -2,12 +2,12 @@
  * Codex Detail View
  *
  * Dedicated workspace view for an active Codex notebook.
- * Refined Apple-grade layout:
- * - Frosted top header with segmented scope control and add source pill
- * - Dynamic Source Tray (active grounding drawer)
- * - Modern segmented view tabs (Conversas do Caderno vs Estúdio de Síntese)
- * - Elegant conversational thread with verified citation capsules
- * - Minimalist floating glass prompt bar
+ * Gemini & Apple-grade layout:
+ * - Clean top navigation bar with large title, scope toggle pill, and add source button
+ * - Horizontal Source Tray with capsule pills
+ * - Rounded segmented pills for Conversas do Caderno vs Estúdio de Síntese
+ * - Chat thread with verified citations
+ * - Floating rounded-full prompt pill bar
  */
 
 import React, { useState } from 'react'
@@ -55,7 +55,7 @@ export function CodexDetailView({
     {
       id: 'msg-1',
       role: 'assistant',
-      text: `Olá! Este é o caderno **${codex.title}**. Todas as respostas neste modo utilizam aterramento estrito sobre as fontes ativas na sua bandeja. O que gostaria de explorar ou sintetizar hoje?`,
+      text: `Olá! Este é o caderno **${codex.title}**. Todas as respostas utilizam aterramento estrito sobre as fontes ativas na sua bandeja. O que gostaria de explorar ou sintetizar hoje?`,
       timestamp: 'Agora',
     },
   ])
@@ -99,35 +99,35 @@ export function CodexDetailView({
 
   return (
     <div className="relative flex h-full w-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-(--ui-background) select-none">
-      {/* Sleek Frosted Top Header Bar */}
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary) px-6 bg-(--ui-background)/90 backdrop-blur-md">
+      {/* Top Header Bar */}
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/60 px-6 bg-(--ui-background)/95">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex size-7.5 items-center justify-center rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-foreground shadow-2xs">
-            <Codicon name="book" className="size-4 opacity-90" />
+          <div className="text-(--ui-text-secondary) opacity-80">
+            <Codicon name="book" className="size-5" />
           </div>
 
           <div className="flex items-baseline gap-2.5 min-w-0">
-            <h2 className="text-sm font-semibold tracking-tight text-foreground truncate">{codex.title}</h2>
-            <span className="hidden sm:inline text-[11px] text-(--ui-text-tertiary) truncate max-w-sm">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground truncate">{codex.title}</h1>
+            <span className="hidden sm:inline text-xs text-(--ui-text-tertiary) truncate max-w-sm">
               {codex.description}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {/* Apple-style Segmented Control for Grounding Scope */}
-          <div className="flex items-center rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/80 p-0.5">
+        <div className="flex items-center gap-3">
+          {/* Rounded-full Scope Toggle */}
+          <div className="flex items-center rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/80 p-0.5 shadow-2xs">
             <button
               type="button"
               onClick={() => setCodexScopeMode(codex.id, 'strict_sources')}
               className={cn(
-                'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-all',
+                'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all',
                 codex.scopeMode === 'strict_sources'
-                  ? 'bg-(--ui-control-active-background) text-foreground shadow-2xs font-semibold'
+                  ? 'bg-foreground text-background shadow-xs font-semibold'
                   : 'text-(--ui-text-tertiary) hover:text-foreground'
               )}
             >
-              <Codicon name="lock" className="size-2.5 opacity-70" />
+              <Codicon name="lock" className="size-2.5 opacity-80" />
               <span>Apenas Fontes</span>
             </button>
 
@@ -135,22 +135,22 @@ export function CodexDetailView({
               type="button"
               onClick={() => setCodexScopeMode(codex.id, 'sources_and_agent_web')}
               className={cn(
-                'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-all',
+                'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all',
                 codex.scopeMode === 'sources_and_agent_web'
-                  ? 'bg-(--ui-control-active-background) text-foreground shadow-2xs font-semibold'
+                  ? 'bg-foreground text-background shadow-xs font-semibold'
                   : 'text-(--ui-text-tertiary) hover:text-foreground'
               )}
             >
-              <Codicon name="globe" className="size-2.5 opacity-70" />
+              <Codicon name="globe" className="size-2.5 opacity-80" />
               <span>Fontes + Web</span>
             </button>
           </div>
 
-          {/* Add Sources Action Pill */}
+          {/* Add Sources Pill */}
           <button
             type="button"
             onClick={() => setIsAddSourceOpen(true)}
-            className="flex h-7 items-center gap-1.5 rounded-lg border border-(--ui-stroke-secondary) bg-(--ui-control-background) px-2.5 text-xs font-medium text-foreground shadow-2xs transition-all hover:bg-(--ui-control-hover-background)"
+            className="flex h-8 items-center gap-1.5 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3.5 text-xs font-medium text-foreground shadow-2xs transition-all hover:bg-(--ui-control-hover-background)"
           >
             <Codicon name="add" className="size-3 text-(--ui-text-tertiary)" />
             <span>Adicionar fontes</span>
@@ -158,23 +158,23 @@ export function CodexDetailView({
         </div>
       </div>
 
-      {/* Dynamic Source Tray */}
+      {/* Horizontal Dynamic Source Tray */}
       <CodexSourceTray
         codexId={codex.id}
         sources={sources}
         onOpenAddSource={() => setIsAddSourceOpen(true)}
       />
 
-      {/* Refined Segmented Tab Bar */}
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary) px-6 bg-(--ui-background)">
-        <div className="flex items-center gap-1">
+      {/* View Tabs: Conversas do Caderno vs Estúdio de Síntese */}
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/60 px-6 bg-(--ui-background)">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('chat')}
             className={cn(
-              'flex items-center gap-2 rounded-md px-3 py-1 text-xs font-medium transition-all',
+              'flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all',
               activeTab === 'chat'
-                ? 'bg-(--ui-control-active-background) text-foreground shadow-2xs border border-(--ui-stroke-tertiary)'
+                ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-secondary) shadow-2xs'
                 : 'text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
             )}
           >
@@ -186,16 +186,16 @@ export function CodexDetailView({
             type="button"
             onClick={() => setActiveTab('studio')}
             className={cn(
-              'flex items-center gap-2 rounded-md px-3 py-1 text-xs font-medium transition-all',
+              'flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium transition-all',
               activeTab === 'studio'
-                ? 'bg-(--ui-control-active-background) text-foreground shadow-2xs border border-(--ui-stroke-tertiary)'
+                ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-secondary) shadow-2xs'
                 : 'text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
             )}
           >
             <Codicon name="sparkle" className="size-3 text-(--ui-text-tertiary)" />
             <span>Estúdio de Síntese</span>
             {artifacts.length > 0 && (
-              <span className="rounded-full bg-(--ui-control-hover-background) border border-(--ui-stroke-tertiary) px-1.5 py-0.2 text-[10px] font-mono text-(--ui-text-secondary)">
+              <span className="rounded-full bg-(--ui-control-hover-background) border border-(--ui-stroke-tertiary) px-2 py-0.2 text-[10px] font-mono text-(--ui-text-secondary)">
                 {artifacts.length}
               </span>
             )}
@@ -218,66 +218,70 @@ export function CodexDetailView({
               <div
                 key={msg.id}
                 className={cn(
-                  'flex flex-col gap-1.5 transition-all',
+                  'flex flex-col gap-1.5',
                   msg.role === 'user' ? 'items-end' : 'items-start'
                 )}
               >
+                {msg.role === 'assistant' && (
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-(--ui-text-tertiary)">
+                    <Codicon name="sparkle" className="size-3 text-(--ui-text-secondary)" />
+                    <span>MNEMOS Codex</span>
+                    <span>·</span>
+                    <span className="text-[11px] text-(--ui-text-tertiary)">Aterramento Factual</span>
+                  </div>
+                )}
+
                 <div
                   className={cn(
-                    'rounded-2xl p-4 text-xs leading-relaxed shadow-2xs max-w-2xl border',
+                    'rounded-2xl px-4 py-3 text-xs leading-relaxed max-w-[85%]',
                     msg.role === 'user'
-                      ? 'bg-(--ui-control-active-background) border-(--ui-stroke-secondary) text-foreground'
-                      : 'bg-(--ui-control-background)/80 border-(--ui-stroke-tertiary) text-foreground'
+                      ? 'bg-foreground text-background font-medium shadow-xs'
+                      : 'bg-(--ui-control-background)/80 text-foreground border border-(--ui-stroke-tertiary)/60 shadow-2xs'
                   )}
                 >
-                  {msg.role === 'assistant' && (
-                    <div className="mb-2 flex items-center gap-1.5 pb-2 border-b border-(--ui-stroke-tertiary)/60 text-[10px] text-(--ui-text-tertiary)">
-                      <Codicon name="sparkle" className="size-3 text-foreground opacity-70" />
-                      <span className="font-semibold text-foreground">MNEMOS Codex</span>
-                      <span className="opacity-40">•</span>
-                      <span>Aterramento Factual</span>
-                    </div>
-                  )}
+                  <p className="whitespace-pre-wrap">{msg.text}</p>
 
-                  <div className="whitespace-pre-wrap">{msg.text}</div>
-
-                  {/* Grounding Citation Pill */}
+                  {/* Grounded Citation Badges */}
                   {msg.citations && msg.citations.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 pt-2 border-t border-(--ui-stroke-tertiary)/60">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-(--ui-text-tertiary)">
-                        Fonte Verificada:
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t border-(--ui-stroke-tertiary)/40">
+                      <span className="text-[10px] font-medium text-(--ui-text-tertiary)">
+                        Fontes citadas:
                       </span>
-                      {msg.citations.map((c, i) => (
+                      {msg.citations.map((cite, idx) => (
                         <span
-                          key={i}
-                          title={`Fonte: ${c.sourceName} (${c.lines})`}
-                          className="inline-flex items-center gap-1 rounded-md bg-(--ui-control-active-background) border border-(--ui-stroke-secondary) px-2 py-0.5 text-[10px] font-mono text-foreground shadow-2xs"
+                          key={idx}
+                          className="flex items-center gap-1 rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-background) px-2 py-0.5 text-[10px] font-medium text-(--ui-text-secondary) hover:text-foreground"
+                          title={`${cite.sourceName} (${cite.lines})`}
                         >
-                          <Codicon name="bookmark" className="size-2.5 opacity-60" />
-                          <span>{c.pill}</span>
-                          <span className="opacity-60 truncate max-w-[130px]">{c.sourceName}</span>
+                          <Codicon name="bookmark" className="size-2.5 text-(--ui-text-tertiary)" />
+                          <span>{cite.pill}</span>
+                          <span className="truncate max-w-[120px]">{cite.sourceName}</span>
                         </span>
                       ))}
                     </div>
                   )}
                 </div>
+
+                <span className="text-[10px] text-(--ui-text-tertiary) px-1">
+                  {msg.timestamp}
+                </span>
               </div>
             ))}
           </div>
 
-          {/* Floating Apple-grade Glass Prompt Bar */}
-          <div className="p-4 border-t border-(--ui-stroke-tertiary) bg-(--ui-background)">
+          {/* Floating Pill Prompt Bar (Gemini-style) */}
+          <div className="shrink-0 p-4 max-w-3xl mx-auto w-full">
             <form
               onSubmit={handleSendMessage}
-              className="relative flex items-center w-full max-w-2xl mx-auto rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/90 backdrop-blur-md px-3 py-2 shadow-xs focus-within:border-(--ui-stroke-primary) transition-all"
+              className="relative flex items-center rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-4 py-2.5 shadow-md transition-all focus-within:border-(--ui-stroke-primary) focus-within:ring-2 focus-within:ring-foreground/5"
             >
               <button
                 type="button"
                 onClick={() => setIsAddSourceOpen(true)}
-                title="Adicionar fonte ao caderno"
-                className="flex size-6.5 items-center justify-center rounded-md text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground mr-1.5 transition-colors"
+                title="Adicionar fonte ao prompt"
+                className="mr-2 text-(--ui-text-tertiary) hover:text-foreground transition-colors"
               >
-                <Codicon name="add" className="size-3.5" />
+                <Codicon name="add" className="size-4" />
               </button>
 
               <input
@@ -288,29 +292,31 @@ export function CodexDetailView({
                 className="flex-1 bg-transparent text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-hidden"
               />
 
-              <div className="flex items-center gap-1.5 ml-2">
-                {/* Model Selector Pill */}
-                <div className="flex items-center gap-1 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-background) px-2 py-0.5 text-[11px] font-medium text-(--ui-text-secondary)">
-                  <span>Flash</span>
-                  <Codicon name="chevron-down" className="size-2.5 opacity-60" />
-                </div>
+              <div className="flex items-center gap-2 pl-2">
+                <span className="rounded-full bg-(--ui-control-hover-background) px-2.5 py-0.5 text-[11px] font-medium text-(--ui-text-secondary)">
+                  Flash
+                </span>
 
-                {/* Voice Mic Button */}
                 <button
                   type="button"
-                  title="Falar por voz"
-                  className="flex size-6.5 items-center justify-center rounded-md text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground transition-colors"
+                  title="Entrada por voz"
+                  className="text-(--ui-text-tertiary) hover:text-foreground transition-colors"
                 >
-                  <Codicon name="mic" className="size-3.5" />
+                  <Codicon name="mic" className="size-4" />
                 </button>
 
-                {/* Send Button */}
                 <button
                   type="submit"
                   disabled={!promptText.trim()}
-                  className="flex size-6.5 items-center justify-center rounded-md bg-foreground text-background disabled:opacity-20 hover:opacity-90 active:scale-95 transition-all shadow-2xs"
+                  title="Enviar mensagem"
+                  className={cn(
+                    'flex size-7 items-center justify-center rounded-full transition-all',
+                    promptText.trim()
+                      ? 'bg-foreground text-background shadow-xs hover:opacity-90 active:scale-95'
+                      : 'text-(--ui-text-tertiary) opacity-30 cursor-not-allowed'
+                  )}
                 >
-                  <Codicon name="arrow-right" className="size-3 stroke-[2]" />
+                  <Codicon name="arrow-up" className="size-3.5 stroke-[2]" />
                 </button>
               </div>
             </form>
@@ -320,8 +326,8 @@ export function CodexDetailView({
 
       {/* Add Source Modal Dialog */}
       <AddSourceDialog
+        isOpen={isAddSourceOpen}
         codexId={codex.id}
-        open={isAddSourceOpen}
         onClose={() => setIsAddSourceOpen(false)}
       />
     </div>
