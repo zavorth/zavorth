@@ -412,6 +412,16 @@ export function createCodex(params: {
   return newCodex
 }
 
+export function updateCodex(
+  id: string,
+  updates: Partial<Pick<CodexWorkspaceItem, 'title' | 'description' | 'scopeMode' | 'tags'>>
+): void {
+  const current = $codices.get()
+  $codices.set(
+    current.map((c) => (c.id === id ? { ...c, ...updates, updatedAt: new Date().toISOString() } : c))
+  )
+}
+
 export function deleteCodex(id: string): void {
   const current = $codices.get()
   $codices.set(current.filter((c) => c.id !== id))
