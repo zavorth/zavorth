@@ -26,13 +26,6 @@ const CUSTOM_SCHEMA = new yaml.Schema({
   ],
 });
 
-export interface YamlLoadOptions {
-  /** Custom root directory to search from */
-  rootDir?: string;
-  /** Whether to throw if file not found (default: true) */
-  required?: boolean;
-}
-
 /**
  * Load a YAML file from the project root or specified directory.
  * Searches for the file relative to the project root.

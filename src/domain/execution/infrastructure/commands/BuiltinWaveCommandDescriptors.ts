@@ -11,8 +11,49 @@ import { SkillLifecycleCuratorService } from '../../../../domain/ecosystem/skill
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
 import { CommandSecurityStaticScannerService } from '../../../security/domain/services/CommandSecurityStaticScannerService.js';
 import { PromptCachePrefixOptimizerService } from '../../../providers/domain/PromptCachePrefixOptimizerService.js';
-import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../../../presentation/cli/commands/ZavorthCliPostureCommand.js';
-import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../../../presentation/cli/commands/ZavorthCliAgentOnboardingCommand.js';
+
+// Lazy-loaded optional CLI commands (may not exist in all deployments).
+//
+// The module type is deliberately structural rather than
+// `typeof import('<module>.js')`. A type-position import is erased by the
+// TypeScript compiler but some bundlers and runners hoist it into a real
+// require that runs at module load — outside the guard below. A deployment
+// that does not ship these commands then fails to load the whole command
+// catalog instead of degrading to the honest "command unavailable" answer the
+// loaders already return.
+type OptionalCommandConstructor = new (...args: never[]) => unknown;
+type OptionalCommandOptions = Record<string, unknown> | null;
+
+let ZavorthCliPostureCommand: OptionalCommandConstructor | null = null;
+let ZavorthCliPostureOptions: OptionalCommandOptions = null;
+let ZavorthCliAgentOnboardingCommand: OptionalCommandConstructor | null = null;
+let ZavorthCliAgentOnboardingOptions: OptionalCommandOptions = null;
+
+async function loadPostureCommand() {
+  if (!ZavorthCliPostureCommand) {
+    try {
+      const mod = await import('../../../../presentation/cli/commands/ZavorthCliPostureCommand.js');
+      ZavorthCliPostureCommand = mod.ZavorthCliPostureCommand;
+      ZavorthCliPostureOptions = mod.ZavorthCliPostureOptions;
+    } catch {
+      ZavorthCliPostureCommand = null;
+      ZavorthCliPostureOptions = null;
+    }
+  }
+}
+
+async function loadAgentOnboardingCommand() {
+  if (!ZavorthCliAgentOnboardingCommand) {
+    try {
+      const mod = await import('../../../../presentation/cli/commands/ZavorthCliAgentOnboardingCommand.js');
+      ZavorthCliAgentOnboardingCommand = mod.ZavorthCliAgentOnboardingCommand;
+      ZavorthCliAgentOnboardingOptions = mod.ZavorthCliAgentOnboardingOptions;
+    } catch {
+      ZavorthCliAgentOnboardingCommand = null;
+      ZavorthCliAgentOnboardingOptions = null;
+    }
+  }
+}
 import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';
 import { defaultResourceBudgetCommandDescriptor } from './builtin/ResourceBudgetCommandDescriptor.js';
 import { defaultAutomationSchedulerCommandDescriptor } from './builtin/AutomationSchedulerCommandDescriptor.js';
@@ -721,6 +762,14 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         },
       },
       execute: async (args) => {
+        await loadPostureCommand();
+        if (!ZavorthCliPostureCommand) {
+          return {
+            success: false,
+            message: 'Posture command not available (CLI commands not deployed)',
+            error: 'COMMAND_UNAVAILABLE',
+          };
+        }
         const postureCmd = new ZavorthCliPostureCommand();
         const tool = args.tool ? String(args.tool) : (Array.isArray(args._) ? String(args._[0] || '') : '');
         const argv: string[] = [];
@@ -779,6 +828,14 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         required: ['action'],
       },
       execute: async (args) => {
+        await loadAgentOnboardingCommand();
+        if (!ZavorthCliAgentOnboardingCommand) {
+          return {
+            success: false,
+            message: 'Agent onboarding command not available (CLI commands not deployed)',
+            error: 'COMMAND_UNAVAILABLE',
+          };
+        }
         const agentCmd = new ZavorthCliAgentOnboardingCommand();
         const action = args.action ? String(args.action).toLowerCase() : (Array.isArray(args._) ? String(args._[0] || 'discover').toLowerCase() : 'discover');
         const targetCommand = args.command ? String(args.command) : (Array.isArray(args._) && args._.length > 1 ? args._.slice(1).join(' ') : '');

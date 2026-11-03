@@ -10,7 +10,7 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 import { getVoicePreferenceService, type VoicePreferenceService } from '../voice/VoicePreferenceService.js';
 import { recordVoiceMetric } from '../voice/VoiceMetricsService.js';
 import { normalizeVoiceLanguage, whisperLanguageParam } from '../voice/VoiceLanguage.js';
-import { SttBackendRegistry } from '../../../adapters/speech/stt/SttBackendRegistry.js';
+import { SttBackendRegistry } from '../infrastructure/adapters/speech/stt/SttBackendRegistry.js';
 import { builtinSttProviderConfigs } from '../../../adapters/speech/stt/builtinSttProviderConfigs.js';
 import type { ISpeechTranscriptionAdapter, SttTranscribeOutput } from '../../../adapters/speech/stt/SpeechTranscriptionContract.js';
 

@@ -540,7 +540,7 @@ export class NaturalCapabilityDiscoveryService {
       });
     }
 
-    for (const entry of this.toolGroupCatalog.list()) {
+    for (const entry of this.toolGroupCatalog.listSync()) {
       if (!naturalTools.includes(entry.id) && !requestedTools.includes(entry.id)) {
         continue;
       }
@@ -610,13 +610,16 @@ export class NaturalCapabilityDiscoveryService {
    * declarative metadata (F3), falling back to the legacy prefix heuristic
    * for tools not migrated yet.
    */
-  private previewRequiredFor(toolId: string, catalogEntry: { policyTags: string[] } | null | undefined): boolean {
+  private previewRequiredFor(toolId: string, catalogEntry: { policyTags?: string[] } | null | undefined): boolean {
     const declared = this.toolDeclarativeMetadata(toolId);
     if (declared) {
       return declared.tags.some((tag) => tag === 'selfmod' || tag === 'preview-first')
-        || Boolean(catalogEntry?.policyTags.includes('preview-first'));
+        || Boolean(catalogEntry?.policyTags?.includes('preview-first'));
     }
-    return toolId.startsWith('selfmod.') || Boolean(catalogEntry?.policyTags.includes('preview-first'));
+    // policyTags is optional on a catalog entry: the guard has to sit on the
+    // field, not only on the entry, or a tool that carries none crashes the
+    // whole discovery pass instead of simply not being preview-first.
+    return toolId.startsWith('selfmod.') || Boolean(catalogEntry?.policyTags?.includes('preview-first'));
   }
 
   private dedupeCandidates(candidates: Candidate[]): Candidate[] {

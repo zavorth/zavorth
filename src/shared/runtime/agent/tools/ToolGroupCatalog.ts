@@ -413,6 +413,20 @@ function normalizeToolId(value: unknown): string {
 export class ToolGroupCatalog {
   public async list(): Promise<ToolGroupCatalogEntry[]> {
     await initializeBuiltinCommands();
+    return this.listSync();
+  }
+
+  /**
+   * Synchronous view of the same catalog. It exists because the agent run
+   * pipeline (`AgentRunFactory.createRun` and everything it calls) is
+   * synchronous by design, while command registration is an async boot step.
+   *
+   * Precondition: `initializeBuiltinCommands()` must already have run. The
+   * tool runtime bootstrap awaits it before any agent run is created, so the
+   * synchronous pipeline sees the same catalog `list()` returns. Callers that
+   * cannot guarantee the precondition must use `list()` and await it.
+   */
+  public listSync(): ToolGroupCatalogEntry[] {
     const builtinEntries = TOOL_GROUP_ENTRIES.map((entry) => ({ ...entry, policyTags: [...entry.policyTags] }));
     const commandEntries = globalCommandRegistry
       .listAll()

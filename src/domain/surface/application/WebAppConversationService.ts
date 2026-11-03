@@ -850,7 +850,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
 
     // SurfaceProfile (web = rich-app) drives buttons vs numbered text — not free-text NLU.
     const presentation = presentUniversalApprovalIntentDecision(intentResult, 'web');
-    let body = presentation.text || renderUniversalApprovalIntentDecisionResult(intentResult);
+    let body = presentation.text || renderUniversalApprovalIntentDecisionResult(intentResult) || '';
     // Web clients that understand action rows can use metadata; text always stays complete.
     if (presentation.actions.length > 0 && presentation.usedNativeButtons) {
       const actionHints = presentation.actions
