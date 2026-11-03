@@ -1,13 +1,17 @@
 import { useStore } from '@nanostores/react'
+import {
+  IconLayoutBottombar,
+  IconLayoutSidebar,
+  IconLayoutSidebarRight
+} from '@tabler/icons-react'
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 
-import { PanelLeft, PanelRight, Terminal as TerminalIcon } from '@/lib/icons'
-import { AnimatedIcon } from '@/components/ui/animated-icon'
+import { PanelLeft } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
-import { $revealInTreeRequest, setFileBrowserOpen } from '@/store/layout'
+import { $revealInTreeRequest, setFileBrowserOpen, setSidebarOpen } from '@/store/layout'
 import { openCommandPalette } from '@/store/command-palette'
-import { closeStudio, toggleStudio } from '@/store/studio'
+import { closeStudio } from '@/store/studio'
 import { closeBotScreen } from '@/store/bot-screen'
 import { closeReview } from '@/store/review'
 import { setTreeSideCollapsed } from '@/components/pane-shell/tree/store'
@@ -15,6 +19,7 @@ import { $currentCwd } from '@/store/session'
 import { writeDesktopFileText } from '@/lib/desktop-fs'
 
 import type { WorkbenchTab } from './types'
+import { WorkbenchAgentPane } from './workbench-agent'
 import { WorkbenchEditor } from './workbench-editor'
 import { WorkbenchExplorer } from './workbench-explorer'
 import { WorkbenchTabs } from './workbench-tabs'
@@ -27,12 +32,16 @@ export function WorkbenchView() {
   const [isTerminalOpen, setIsTerminalOpen] = useState(true)
   const [terminalHeight, setTerminalHeight] = useState(200)
   const [isExplorerOpen, setIsExplorerOpen] = useState(true)
-  const [explorerWidth, setExplorerWidth] = useState(280)
+  const [explorerWidth, setExplorerWidth] = useState(260)
+  const [isAgentOpen, setIsAgentOpen] = useState(true)
+  const [agentWidth, setAgentWidth] = useState(380)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Collapse auxiliary chat panels and side rails when entering workbench so IDE has full width
+  // Collapse outer auxiliary sessions sidebar and right rails when entering workbench
+  // so the IDE workbench achieves full bleed width matching professional AI IDEs
   useEffect(() => {
     setFileBrowserOpen(false)
+    setSidebarOpen(false)
     closeStudio()
     closeBotScreen()
     closeReview()
@@ -184,7 +193,7 @@ export function WorkbenchView() {
     }
   }, [])
 
-  // Keyboard shortcuts: Ctrl+O (open folder), Ctrl+P (quick open), Ctrl+S (save), Ctrl+B (toggle explorer), Ctrl+` (toggle terminal), Ctrl+Shift+B (toggle studio)
+  // Keyboard shortcuts: Ctrl+O (open folder), Ctrl+P (quick open), Ctrl+S (save), Ctrl+B (toggle explorer), Ctrl+` or Ctrl+J (toggle terminal), Ctrl+L (toggle agent)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey) {
@@ -200,15 +209,15 @@ export function WorkbenchView() {
           if (activeTab) {
             void handleSave(activeTab)
           }
-        } else if (key === 'b' && !e.shiftKey) {
+        } else if (key === 'b') {
           e.preventDefault()
           setIsExplorerOpen(prev => !prev)
-        } else if (key === 'b' && e.shiftKey) {
-          e.preventDefault()
-          toggleStudio()
-        } else if (e.key === '`') {
+        } else if (key === '`' || key === 'j') {
           e.preventDefault()
           setIsTerminalOpen(prev => !prev)
+        } else if (key === 'l') {
+          e.preventDefault()
+          setIsAgentOpen(prev => !prev)
         }
       }
     }
@@ -218,12 +227,13 @@ export function WorkbenchView() {
   }, [activeTab, handleOpenFolder, handleSave])
 
   return (
-    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-[#0c0f17] text-slate-100 select-none">
+    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-[#14161a] text-slate-100 select-none">
+      {/* Primary Left Explorer Sidebar */}
       {isExplorerOpen && (
         <>
           <aside
             style={{ width: `${explorerWidth}px` }}
-            className="shrink-0 h-full min-h-0 border-r border-white/[0.06] bg-[#080b11] overflow-hidden"
+            className="shrink-0 h-full min-h-0 border-r border-white/[0.06] bg-[#16171b] overflow-hidden"
           >
             <WorkbenchExplorer
               currentCwd={currentCwd}
@@ -257,22 +267,24 @@ export function WorkbenchView() {
               window.addEventListener('mouseup', onMouseUp)
             }}
             className="group relative w-2 -mr-1 shrink-0 cursor-col-resize z-20"
-            title="Drag to resize explorer (double-click to collapse)"
+            title="Arrastar para redimensionar explorador (duplo-clique para recolher)"
           >
-            <div className="absolute inset-y-0 left-1 w-px bg-white/[0.06] group-hover:bg-sky-400/80 group-active:bg-sky-400 transition-colors" />
+            <div className="absolute inset-y-0 left-1 w-px bg-white/[0.06] group-hover:bg-emerald-500/70 group-active:bg-emerald-500 transition-colors" />
           </div>
         </>
       )}
 
-      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#0c0f17]">
-        <div className="flex h-9 items-center justify-between border-b border-white/[0.06] bg-[#0a0d14]/90 pr-2 backdrop-blur-md">
+      {/* Center Zone: Editor and Bottom Terminal */}
+      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#1a1c22]">
+        {/* Editor Top Bar with Tabs and Antigravity-style Layout Controls */}
+        <div className="flex h-9 items-center justify-between border-b border-white/[0.06] bg-[#141518]/90 pr-2 backdrop-blur-md">
           <div className="flex flex-1 min-w-0 items-center">
             {!isExplorerOpen && (
               <button
                 type="button"
                 onClick={() => setIsExplorerOpen(true)}
                 className="flex items-center justify-center px-2 py-1 ml-1 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
-                title="Show Explorer (Ctrl+B)"
+                title="Mostrar Explorador (Ctrl+B)"
               >
                 <PanelLeft className="size-4" />
               </button>
@@ -285,34 +297,54 @@ export function WorkbenchView() {
             />
           </div>
 
+          {/* Antigravity-style Layout Toggle Icons (Explorer, Terminal, Agent) */}
           <div className="flex items-center gap-1 shrink-0 pl-2">
+            <button
+              type="button"
+              onClick={() => setIsExplorerOpen(prev => !prev)}
+              className={cn(
+                'flex items-center justify-center size-7 rounded text-xs transition-colors cursor-pointer',
+                isExplorerOpen
+                  ? 'bg-white/[0.10] text-slate-100 border border-white/10 shadow-xs'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+              )}
+              title="Alternar Explorador (Ctrl+B)"
+            >
+              <IconLayoutSidebar className="size-4" stroke={1.5} />
+            </button>
+
             <button
               type="button"
               onClick={() => setIsTerminalOpen(prev => !prev)}
               className={cn(
-                'flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors cursor-pointer',
+                'flex items-center justify-center size-7 rounded text-xs transition-colors cursor-pointer',
                 isTerminalOpen
-                  ? 'bg-white/[0.08] text-slate-100 border border-white/10'
+                  ? 'bg-white/[0.10] text-slate-100 border border-white/10 shadow-xs'
                   : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               )}
-              title="Toggle Terminal (Ctrl+`)"
+              title="Alternar Terminal (Ctrl+J ou Ctrl+`)"
             >
-              <TerminalIcon className="size-3.5" />
-              <span className="font-mono text-[10px]">Terminal</span>
+              <IconLayoutBottombar className="size-4" stroke={1.5} />
             </button>
 
             <button
               type="button"
-              onClick={() => toggleStudio()}
-              className="flex items-center gap-1.5 px-2 py-1 text-xs rounded text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 transition-colors cursor-pointer"
-              title="Toggle Studio (Ctrl+Shift+B)"
+              onClick={() => setIsAgentOpen(prev => !prev)}
+              className={cn(
+                'flex items-center justify-center size-7 rounded text-xs transition-colors cursor-pointer',
+                isAgentOpen
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-xs'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+              )}
+              title="Alternar Agente Copilot (Ctrl+L)"
             >
-              <PanelRight className="size-3.5" />
+              <IconLayoutSidebarRight className="size-4" stroke={1.5} />
             </button>
           </div>
         </div>
 
-        <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#0c0f17]">
+        {/* Editor Center Stage */}
+        <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#1a1c22]">
           <WorkbenchEditor
             activeTab={activeTab}
             isSaving={isSaving}
@@ -324,6 +356,7 @@ export function WorkbenchView() {
           />
         </div>
 
+        {/* Integrated Terminal */}
         <WorkbenchTerminal
           height={terminalHeight}
           isOpen={isTerminalOpen}
@@ -331,6 +364,17 @@ export function WorkbenchView() {
           onToggle={() => setIsTerminalOpen(prev => !prev)}
         />
       </main>
+
+      {/* Secondary Right Sidebar: Dedicated Agent Copilot Pane */}
+      {isAgentOpen && (
+        <WorkbenchAgentPane
+          activeTab={activeTab}
+          currentCwd={currentCwd}
+          onClose={() => setIsAgentOpen(false)}
+          onWidthChange={setAgentWidth}
+          width={agentWidth}
+        />
+      )}
     </div>
   )
 }

@@ -46,7 +46,7 @@ export const CodexSourceTray = memo(function CodexSourceTray({
             className={cn(
               'rounded-full px-2 py-0.5 text-[10px] font-medium',
               activeCount > 0
-                ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-tertiary)'
                 : 'bg-(--ui-control-hover-background) text-(--ui-text-tertiary)'
             )}
           >
@@ -79,7 +79,7 @@ export const CodexSourceTray = memo(function CodexSourceTray({
                 className={cn(
                   'group relative flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-all duration-150',
                   source.isActive
-                    ? 'border-blue-500/30 bg-blue-500/5 text-foreground shadow-xs'
+                    ? 'border-(--ui-stroke-secondary) bg-(--ui-control-active-background) text-foreground shadow-xs'
                     : 'border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-tertiary) opacity-70 hover:opacity-100'
                 )}
               >
@@ -91,8 +91,8 @@ export const CodexSourceTray = memo(function CodexSourceTray({
                   className={cn(
                     'flex size-4 shrink-0 items-center justify-center rounded-sm border transition-colors',
                     source.isActive
-                      ? 'border-blue-500 bg-blue-500 text-white'
-                      : 'border-(--ui-stroke-tertiary) bg-transparent hover:border-blue-400'
+                      ? 'border-(--ui-stroke-primary) bg-foreground text-background'
+                      : 'border-(--ui-stroke-tertiary) bg-transparent hover:border-(--ui-stroke-secondary)'
                   )}
                 >
                   {source.isActive && <Codicon name="check" className="size-3 stroke-[2.5]" />}
@@ -100,7 +100,7 @@ export const CodexSourceTray = memo(function CodexSourceTray({
 
                 <Codicon
                   name={icon}
-                  className={cn('size-3.5 shrink-0', source.isActive ? 'text-blue-400' : 'text-(--ui-text-tertiary)')}
+                  className={cn('size-3.5 shrink-0', source.isActive ? 'text-foreground' : 'text-(--ui-text-tertiary)')}
                 />
 
                 <span className="max-w-[200px] truncate font-medium" title={source.title}>

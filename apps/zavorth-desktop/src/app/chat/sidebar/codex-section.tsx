@@ -46,22 +46,30 @@ export const SidebarCodexSection = memo(function SidebarCodexSection({
   }
 
   return (
-    <SidebarGroup className="shrink-0 p-0 pb-2 pt-1 border-t border-(--ui-stroke-tertiary)/40">
+    <SidebarGroup className="group/section shrink-0 p-0 pb-2 pt-1 border-t border-(--ui-stroke-tertiary)/40">
       <div className="flex items-center justify-between px-2 py-1">
         <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-wider text-(--ui-text-tertiary)">
           Codices
         </SidebarGroupLabel>
+        <button
+          type="button"
+          onClick={handleCreateNew}
+          title="Novo codex"
+          className="flex size-5 items-center justify-center rounded-sm text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground group-hover/section:opacity-100 focus-visible:opacity-100"
+        >
+          <Codicon name="add" className="size-3.5" />
+        </button>
       </div>
 
       <SidebarMenu className="gap-0.5">
-        {/* + Novo codex Button (Matching Gemini + Novo notebook) */}
+        {/* + Novo codex Button */}
         <SidebarMenuItem>
           <SidebarMenuButton
             type="button"
             onClick={handleCreateNew}
-            className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-blue-400 hover:bg-(--ui-control-hover-background) hover:text-blue-300 transition-colors"
+            className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[0.8125rem] font-medium text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-foreground transition-colors"
           >
-            <Codicon name="add" className="size-3.5 shrink-0" />
+            <Codicon name="add" className="size-3.5 shrink-0 text-(--ui-text-tertiary)" />
             <span className="truncate">Novo codex</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -77,15 +85,15 @@ export const SidebarCodexSection = memo(function SidebarCodexSection({
                 type="button"
                 onClick={() => handleSelect(codex.id)}
                 className={cn(
-                  'flex h-7 w-full items-center justify-start gap-2 rounded-md px-2 text-left text-xs transition-colors',
+                  'flex h-7 w-full items-center justify-start gap-2 rounded-md px-2 text-left text-[0.8125rem] transition-colors',
                   isSelected
-                    ? 'border border-blue-500/30 bg-(--ui-control-active-background) text-foreground font-medium'
+                    ? 'border border-(--ui-stroke-tertiary) bg-(--ui-control-active-background) text-foreground font-medium'
                     : 'text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-foreground'
                 )}
               >
                 <Codicon
                   name="book"
-                  className={cn('size-3.5 shrink-0', isSelected ? 'text-blue-400' : 'text-(--ui-text-tertiary)')}
+                  className={cn('size-3.5 shrink-0', isSelected ? 'text-foreground' : 'text-(--ui-text-tertiary)')}
                 />
                 <span className="min-w-0 truncate text-[12px]">{codex.title}</span>
 
@@ -105,7 +113,7 @@ export const SidebarCodexSection = memo(function SidebarCodexSection({
                   e.stopPropagation()
                   deleteCodex(codex.id)
                 }}
-                className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-red-500/20 hover:text-red-400 group-hover:opacity-100"
+                className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground group-hover:opacity-100"
               >
                 <Codicon name="trash" className="size-3" />
               </button>

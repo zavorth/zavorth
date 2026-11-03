@@ -155,7 +155,7 @@ export function WorkbenchEditor({
 
   if (!activeTab) {
     return (
-      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-[#0c0f17] text-center select-none overflow-hidden text-slate-300">
+      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-[#1a1c22] text-center select-none overflow-hidden text-slate-300">
         {/* Minimalist Apple / Linear inspired center layout without square cards */}
         <div className="relative flex max-w-sm w-full flex-col items-center">
           <IconCode className="size-9 text-slate-500/70 mb-3" stroke={1.25} />
@@ -224,8 +224,8 @@ export function WorkbenchEditor({
   const hasChanges = activeTab.isDirty && hunks.length > 0
 
   return (
-    <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-[#0c0f17]">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0a0d14]/80 px-3 text-xs text-slate-400 backdrop-blur-md">
+    <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-[#1a1c22]">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#141518]/90 px-3 text-xs text-slate-400 backdrop-blur-md">
         <div className="flex items-center gap-2 truncate">
           <FileTreeIcon isDirectory={false} name={activeTab.name} size={14} />
           <span className="truncate font-mono text-[11px] text-slate-200">{activeTab.path}</span>

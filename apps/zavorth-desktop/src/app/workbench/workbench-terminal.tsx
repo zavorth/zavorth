@@ -61,7 +61,7 @@ export function WorkbenchTerminal({
   }
 
   return (
-    <div className="flex w-full flex-col border-t border-white/[0.06] bg-[#080b11] transition-all select-none">
+    <div className="flex w-full flex-col border-t border-white/[0.06] bg-[#121316] transition-all select-none">
       {isOpen && onHeightChange && (
         <div
           role="separator"
@@ -91,14 +91,14 @@ export function WorkbenchTerminal({
           className="group relative h-2 -mt-1 w-full shrink-0 cursor-row-resize z-20"
           title="Drag to resize terminal (double-click to collapse)"
         >
-          <div className="absolute inset-x-0 top-1 h-px bg-white/[0.06] group-hover:bg-sky-400/80 group-active:bg-sky-400 transition-colors" />
+          <div className="absolute inset-x-0 top-1 h-px bg-white/[0.06] group-hover:bg-emerald-500/70 group-active:bg-emerald-500 transition-colors" />
         </div>
       )}
 
       {/* Terminal Header Bar */}
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0a0d14] px-2.5">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#141518] px-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <IconTerminal2 className="size-3.5 text-sky-400/90 shrink-0" stroke={1.5} />
+          <IconTerminal2 className="size-3.5 text-emerald-400/90 shrink-0" stroke={1.5} />
 
           {/* Terminal Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -186,7 +186,7 @@ export function WorkbenchTerminal({
       {isOpen && (
         <div
           style={{ height: `${height}px` }}
-          className="relative min-h-0 w-full overflow-hidden bg-[#080b11] px-1 py-0.5"
+          className="relative min-h-0 w-full overflow-hidden bg-[#121316] px-1 py-0.5"
         >
           <TerminalWorkspace onAddSelectionToChat={() => {}} />
         </div>

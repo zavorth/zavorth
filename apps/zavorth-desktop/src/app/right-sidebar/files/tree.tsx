@@ -296,7 +296,7 @@ function ProjectTreeRow({
       aria-selected={node.isSelected}
       className={cn(
         'group/row flex h-full select-none items-center gap-1.5 border border-transparent px-2.5 text-xs font-normal leading-(--file-tree-row-height) text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] transition-colors rounded-sm',
-        node.isSelected && 'bg-white/[0.08] border-l-2 border-sky-400 text-white font-medium',
+        node.isSelected && 'bg-white/[0.08] border-l-2 border-emerald-500/80 text-white font-medium',
         isPlaceholder && 'pointer-events-none italic text-muted-foreground/70'
       )}
       draggable={!isPlaceholder && !editing}

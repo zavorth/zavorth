@@ -96,11 +96,11 @@ export function CodexDetailView({
   }
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-(--ui-background)">
+    <div className="relative flex h-full w-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-(--ui-background)">
       {/* Top Header Bar */}
       <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary) px-6 py-3.5 bg-(--ui-control-background)/50 backdrop-blur-xs">
         <div className="flex items-center gap-3">
-          <div className="flex size-8 items-center justify-center rounded-lg border border-blue-500/30 bg-blue-500/10 text-blue-400">
+          <div className="flex size-8 items-center justify-center rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-foreground">
             <Codicon name="book" className="size-4.5" />
           </div>
 
@@ -112,15 +112,15 @@ export function CodexDetailView({
 
         <div className="flex items-center gap-3">
           {/* Scope Mode Switch (Strict Grounding vs Web Search) */}
-          <div className="flex items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-background) p-1">
+          <div className="flex items-center gap-1 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-background) p-1">
             <button
               type="button"
               onClick={() => setCodexScopeMode(codex.id, 'strict_sources')}
               className={cn(
                 'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                 codex.scopeMode === 'strict_sources'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-(--ui-text-tertiary) hover:text-foreground'
+                  ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-tertiary) shadow-xs font-semibold'
+                  : 'text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
               )}
             >
               <Codicon name="lock" className="size-3" />
@@ -133,8 +133,8 @@ export function CodexDetailView({
               className={cn(
                 'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                 codex.scopeMode === 'sources_and_agent_web'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-(--ui-text-tertiary) hover:text-foreground'
+                  ? 'bg-(--ui-control-active-background) text-foreground border border-(--ui-stroke-tertiary) shadow-xs font-semibold'
+                  : 'text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
               )}
             >
               <Codicon name="globe" className="size-3" />
@@ -146,7 +146,7 @@ export function CodexDetailView({
           <button
             type="button"
             onClick={() => setIsAddSourceOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-500"
+            className="flex items-center gap-1.5 rounded-lg bg-foreground text-background px-3.5 py-1.5 text-xs font-medium shadow-xs transition-opacity hover:opacity-90"
           >
             <Codicon name="add" className="size-3.5" />
             <span>Adicionar fontes</span>
@@ -229,9 +229,9 @@ export function CodexDetailView({
                       <span
                         key={i}
                         title={`Fonte: ${c.sourceName} (${c.lines})`}
-                        className="inline-flex items-center gap-1 rounded-md bg-blue-500/15 border border-blue-500/30 px-2 py-0.5 text-[10px] font-mono text-blue-300"
+                        className="inline-flex items-center gap-1 rounded-md bg-(--ui-control-active-background) border border-(--ui-stroke-secondary) px-2 py-0.5 text-[10px] font-mono text-foreground"
                       >
-                        <Codicon name="bookmark" className="size-2.5" />
+                        <Codicon name="bookmark" className="size-2.5 opacity-70" />
                         <span>{c.pill}</span>
                         <span className="opacity-70 truncate max-w-[120px]">{c.sourceName}</span>
                       </span>
@@ -246,7 +246,7 @@ export function CodexDetailView({
           <div className="p-4 border-t border-(--ui-stroke-tertiary) bg-(--ui-background)">
             <form
               onSubmit={handleSendMessage}
-              className="relative flex items-center w-full max-w-3xl mx-auto rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-4 py-3 shadow-md focus-within:border-blue-500 transition-colors"
+              className="relative flex items-center w-full max-w-3xl mx-auto rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-4 py-3 shadow-sm focus-within:border-(--ui-stroke-primary) transition-colors"
             >
               <button
                 type="button"
@@ -285,7 +285,7 @@ export function CodexDetailView({
                 <button
                   type="submit"
                   disabled={!promptText.trim()}
-                  className="flex size-7 items-center justify-center rounded-lg bg-blue-600 text-white disabled:opacity-40 hover:bg-blue-500 transition-colors"
+                  className="flex size-7 items-center justify-center rounded-lg bg-foreground text-background disabled:opacity-30 hover:opacity-90 transition-opacity"
                 >
                   <Codicon name="arrow-right" className="size-3.5" />
                 </button>

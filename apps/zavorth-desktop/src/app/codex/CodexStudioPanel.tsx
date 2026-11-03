@@ -102,9 +102,9 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
             type="button"
             onClick={() => handleSynthesizeNew('audio_overview')}
             disabled={isGenerating}
-            className="flex items-center gap-1.5 rounded-md border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300 transition-colors hover:bg-purple-500/20 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-(--ui-control-hover-background) disabled:opacity-50"
           >
-            <Codicon name="mic" className="size-3.5" />
+            <Codicon name="mic" className="size-3.5 text-(--ui-text-secondary)" />
             <span>Gerar Podcast</span>
           </button>
 
@@ -112,9 +112,9 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
             type="button"
             onClick={() => handleSynthesizeNew('slide_deck')}
             disabled={isGenerating}
-            className="flex items-center gap-1.5 rounded-md border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-500/20 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-(--ui-control-hover-background) disabled:opacity-50"
           >
-            <Codicon name="presentation" className="size-3.5" />
+            <Codicon name="presentation" className="size-3.5 text-(--ui-text-secondary)" />
             <span>Gerar Slides</span>
           </button>
 
@@ -122,9 +122,9 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
             type="button"
             onClick={() => handleSynthesizeNew('mind_map')}
             disabled={isGenerating}
-            className="flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-(--ui-control-hover-background) disabled:opacity-50"
           >
-            <Codicon name="graph" className="size-3.5" />
+            <Codicon name="graph" className="size-3.5 text-(--ui-text-secondary)" />
             <span>Mapa Mental</span>
           </button>
         </div>
@@ -151,11 +151,11 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                 className={cn(
                   'flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left text-xs transition-colors',
                   isSelected
-                    ? 'border border-blue-500/30 bg-blue-500/10 text-foreground'
+                    ? 'border border-(--ui-stroke-secondary) bg-(--ui-control-active-background) text-foreground'
                     : 'text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-foreground'
                 )}
               >
-                <Codicon name={icon} className="mt-0.5 size-4 shrink-0 text-blue-400" />
+                <Codicon name={icon} className="mt-0.5 size-4 shrink-0 text-foreground" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate font-medium">{artifact.title}</span>
                   <span className="text-[10px] text-(--ui-text-tertiary)">
@@ -177,11 +177,11 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           ) : activeArtifact.artifactType === 'audio_overview' ? (
             /* Podcast Audio Player with 100-Point Waveform */
             <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full pt-4">
-              <div className="flex items-center gap-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 p-6">
+              <div className="flex items-center gap-4 rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-6">
                 <button
                   type="button"
                   onClick={() => setIsPlaying(!isPlaying)}
-                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg transition-transform hover:scale-105"
+                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-md transition-transform hover:scale-105"
                 >
                   <Codicon name={isPlaying ? 'debug-pause' : 'play'} className="size-6 ml-0.5" />
                 </button>
@@ -189,7 +189,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                 <div className="flex flex-1 flex-col gap-1 min-w-0">
                   <span className="text-sm font-semibold text-foreground truncate">{activeArtifact.title}</span>
                   <div className="flex items-center gap-2 text-xs text-(--ui-text-secondary)">
-                    <span className="font-medium text-purple-300">
+                    <span className="font-medium text-foreground">
                       Elena (Moderadora) & Lucas (Especialista)
                     </span>
                     <span>•</span>
@@ -200,7 +200,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                   </div>
 
                   {/* 100-Point Normalized Audio Waveform Visualizer */}
-                  <div className="mt-3 flex h-10 items-center gap-0.5 rounded-lg bg-(--ui-background) px-3 py-1">
+                  <div className="mt-3 flex h-10 items-center gap-0.5 rounded-lg bg-(--ui-background) border border-(--ui-stroke-tertiary) px-3 py-1">
                     {(activeArtifact.metadata?.waveform || Array.from({ length: 100 }, () => 0.5)).map(
                       (point, idx) => (
                         <div
@@ -209,9 +209,9 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                           className={cn(
                             'w-1 rounded-full transition-all',
                             isPlaying
-                              ? 'bg-purple-500 animate-pulse'
+                              ? 'bg-foreground animate-pulse'
                               : idx < 30
-                              ? 'bg-purple-400'
+                              ? 'bg-foreground'
                               : 'bg-(--ui-stroke-tertiary)'
                           )}
                         />
@@ -229,13 +229,13 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
 
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start gap-3 rounded-lg border border-(--ui-stroke-tertiary) p-3">
-                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-purple-500/20 text-purple-300 text-xs font-bold">
+                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-(--ui-control-active-background) border border-(--ui-stroke-tertiary) text-foreground text-xs font-bold">
                       E
                     </div>
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-foreground">Elena</span>
-                        <span className="text-[10px] text-purple-400 font-medium">Moderadora</span>
+                        <span className="text-[10px] text-(--ui-text-tertiary) font-medium">Moderadora</span>
                         <span className="text-[10px] text-(--ui-text-tertiary)">[00:00 - 00:32]</span>
                       </div>
                       <p className="text-xs text-(--ui-text-secondary) leading-relaxed">
@@ -246,13 +246,13 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                   </div>
 
                   <div className="flex items-start gap-3 rounded-lg border border-(--ui-stroke-tertiary) p-3">
-                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold">
+                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-(--ui-control-active-background) border border-(--ui-stroke-tertiary) text-foreground text-xs font-bold">
                       L
                     </div>
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-foreground">Lucas</span>
-                        <span className="text-[10px] text-blue-400 font-medium">Especialista Técnico</span>
+                        <span className="text-[10px] text-(--ui-text-tertiary) font-medium">Especialista Técnico</span>
                         <span className="text-[10px] text-(--ui-text-tertiary)">[00:32 - 01:15]</span>
                       </div>
                       <p className="text-xs text-(--ui-text-secondary) leading-relaxed">
@@ -267,9 +267,9 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           ) : activeArtifact.artifactType === 'slide_deck' ? (
             /* Slide Deck Viewer */
             <div className="flex flex-col items-center justify-center gap-4 max-w-2xl mx-auto w-full pt-4">
-              <div className="flex aspect-16/9 w-full flex-col justify-between rounded-2xl border border-blue-500/20 bg-(--ui-control-background) p-8 shadow-xl">
+              <div className="flex aspect-16/9 w-full flex-col justify-between rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-8 shadow-md">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-wider uppercase text-blue-400">
+                  <span className="text-[11px] font-semibold tracking-wider uppercase text-(--ui-text-secondary)">
                     Slide {currentSlideIndex + 1} de {Math.max(1, slides.length)}
                   </span>
                   <span className="text-[10px] text-(--ui-text-tertiary)">Formato Marp</span>

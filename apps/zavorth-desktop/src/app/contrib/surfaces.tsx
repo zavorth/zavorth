@@ -183,14 +183,14 @@ export const ChatRoutesSurface = memo(function ChatRoutesSurface({
 
   return (
     <Routes>
-      <Route element={chatView} index />
-      <Route element={chatView} path=":sessionId" />
       <Route element={page(<WorkbenchView />)} path="workbench" />
       <Route element={page(<CodexView />)} path="codex" />
       <Route element={page(<CodexView />)} path="codex/:codexId" />
       <Route element={page(<SkillsView setStatusbarItemGroup={setStatusbarItemGroup} />)} path="skills" />
       <Route element={page(<MessagingView setStatusbarItemGroup={setStatusbarItemGroup} />)} path="messaging" />
       <Route element={page(<ArtifactsView setStatusbarItemGroup={setStatusbarItemGroup} />)} path="artifacts" />
+      <Route element={chatView} index />
+      <Route element={chatView} path=":sessionId" />
       <Route element={null} path="agents" />
       <Route element={null} path="command-center" />
       <Route element={null} path="cron" />

@@ -83,7 +83,7 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
   const terminalExitListeners = new Map<string, (payload: { code: number | null; signal: string | null }) => void>()
   const terminalBuffers = new Map<string, string>()
 
-  const PROMPT_STR = '\x1b[38;2;56;189;248mPS C:\\DEV WORKSPACE\\Projetos\\Zavorth\x1b[0m\x1b[38;2;148;163;184m>\x1b[0m '
+  const PROMPT_STR = '\x1b[38;2;52;211;153mPS\x1b[0m \x1b[38;2;226;232;240mC:\\DEV WORKSPACE\\Projetos\\Zavorth\x1b[0m\x1b[38;2;148;163;184m>\x1b[0m '
   const SHELL_BANNER =
     '\x1b[38;2;148;163;184mWindows PowerShell\x1b[0m\r\n' +
     '\x1b[38;2;100;116;139mCopyright (C) Microsoft Corporation. All rights reserved.\x1b[0m\r\n' +
