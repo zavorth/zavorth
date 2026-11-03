@@ -1,12 +1,12 @@
 import { useStore } from '@nanostores/react'
 import {
-  IconAdjustmentsHorizontal,
   IconArrowUp,
   IconCheck,
+  IconChevronDown,
   IconCopy,
-  IconFileCode,
-  IconFolder,
+  IconDots,
   IconPlus,
+  IconSearch,
   IconSparkles,
   IconX
 } from '@tabler/icons-react'
@@ -41,6 +41,13 @@ interface WorkbenchAgentPaneProps {
   width: number
 }
 
+const AVAILABLE_MODELS = [
+  'Gemini 2.5 Pro High',
+  'Claude 3.7 Sonnet High',
+  'Llama 3.3 70B Fast',
+  'DeepSeek R1 Distill'
+]
+
 export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
   activeTab,
   currentCwd,
@@ -52,12 +59,14 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
   const draft = useStore($sideChatDraft)
   const isBusy = useStore($sideChatBusy)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [selectedModel, setSelectedModel] = useState('Gemini 2.5 Pro High')
+  const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const rootFolderName = currentCwd
     ? (currentCwd.split(/[\\/]+/).filter(Boolean).pop() ?? currentCwd)
-    : 'Zavorth'
+    : 'DEV WORKSPACE'
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
@@ -83,7 +92,7 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
       addSideChatMessage('user', query)
       setSideChatBusy(true)
 
-      // Intelligent contextual agent reasoning simulation for workbench
+      // Contextual agent reasoning simulation for workbench
       setTimeout(() => {
         let response = ''
         const lower = query.toLowerCase()
@@ -142,7 +151,7 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
   return (
     <div
       style={{ width: `${width}px` }}
-      className="relative flex h-full shrink-0 min-h-0 flex-col overflow-hidden bg-[#16171b] border-l border-white/[0.06] select-none text-slate-200"
+      className="relative flex h-full shrink-0 min-h-0 flex-col overflow-hidden bg-[#121215] border-l border-white/[0.04] select-none text-slate-300 font-sans"
     >
       {/* Left Resize Drag Sash */}
       <div
@@ -157,7 +166,7 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
           document.body.style.userSelect = 'none'
 
           const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
-            const nextWidth = Math.max(280, Math.min(600, startWidth - (moveEvent.clientX - startX)))
+            const nextWidth = Math.max(280, Math.min(650, startWidth - (moveEvent.clientX - startX)))
             onWidthChange(nextWidth)
           }
 
@@ -172,81 +181,71 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
           window.addEventListener('mouseup', onMouseUp)
         }}
         className="group absolute -left-1 inset-y-0 w-2 cursor-col-resize z-20"
-        title="Arrastar para redimensionar agente"
+        title="Drag to resize agent panel"
       >
-        <div className="absolute inset-y-0 left-1 w-px bg-white/[0.06] group-hover:bg-emerald-500/70 group-active:bg-emerald-500 transition-colors" />
+        <div className="absolute inset-y-0 left-1 w-px bg-white/[0.04] group-hover:bg-emerald-500/70 group-active:bg-emerald-500 transition-colors" />
       </div>
 
-      {/* Agent Header */}
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] px-3 bg-[#141518]/90 backdrop-blur-md">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="relative flex items-center justify-center">
-            <span className="size-2 rounded-full bg-emerald-400 ring-4 ring-emerald-500/20" />
-          </div>
-          <span className="truncate text-xs font-semibold text-slate-100 tracking-tight">
-            Agente Zavorth
-          </span>
-          <span className="shrink-0 px-2 py-0.5 text-[9px] font-mono tracking-wider text-slate-300 bg-white/[0.05] rounded-full border border-white/[0.08]">
-            Llama 3.2 11b
-          </span>
-        </div>
+      {/* 1. Workbench Agent Header */}
+      <div className="flex h-9 shrink-0 items-center justify-between px-3 border-b border-white/[0.04] bg-[#121215]">
+        <button
+          type="button"
+          className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
+        >
+          <span className="truncate max-w-[180px]">{rootFolderName}</span>
+          <IconChevronDown className="size-3.5 text-slate-400" stroke={2} />
+        </button>
 
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 transition-colors cursor-pointer"
+            title="Search conversation"
+          >
+            <IconSearch className="size-3.5" stroke={1.75} />
+          </button>
+
           <button
             type="button"
             onClick={() => clearSideChat()}
-            className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-white/[0.05] hover:text-slate-100 transition-colors cursor-pointer"
-            title="Nova conversa"
+            className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 transition-colors cursor-pointer"
+            title="New Chat Session"
           >
-            <IconPlus className="size-3.5" stroke={1.5} />
+            <IconPlus className="size-3.5" stroke={2} />
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-white/[0.05] hover:text-slate-100 transition-colors cursor-pointer"
-            title="Ocultar Agente (Ctrl+L)"
+            className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 transition-colors cursor-pointer"
+            title="Close Agent Pane (Ctrl+L)"
           >
-            <IconX className="size-3.5" stroke={1.5} />
+            <IconX className="size-3.5" stroke={2} />
           </button>
         </div>
       </div>
 
-      {/* Active Context Banner */}
-      <div className="flex h-7 shrink-0 items-center gap-2 border-b border-white/[0.04] bg-[#121316] px-3 text-[10px] text-slate-400 font-mono overflow-x-auto">
-        <span className="flex items-center gap-1 shrink-0 text-slate-400">
-          <IconFolder className="size-3 text-amber-400/80" stroke={1.5} />
-          <span>{rootFolderName}</span>
-        </span>
-        {activeTab && (
-          <span className="flex items-center gap-1 shrink-0 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-            <IconFileCode className="size-3 text-emerald-400" stroke={1.5} />
-            <span className="truncate max-w-[140px]">{activeTab.name}</span>
-          </span>
-        )}
-      </div>
-
-      {/* Message Stream */}
-      <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-y-auto p-3 space-y-3">
+      {/* 2. Message Stream */}
+      <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-y-auto p-4 space-y-4">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-6 px-2">
-            <div className="size-11 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3 shadow-[0_0_16px_rgba(16,185,129,0.18)]">
+            <div className="size-10 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-emerald-400 mb-3 shadow-xs">
               <IconSparkles className="size-5" stroke={1.5} />
             </div>
 
-            <h4 className="text-xs font-semibold text-slate-100 tracking-tight">
-              Como posso ajudar na sua bancada?
+            <h4 className="text-xs font-semibold text-slate-200 tracking-tight">
+              Zavorth Copilot Agent
             </h4>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-400/80 max-w-[240px]">
-              Faça perguntas sobre o código, gere testes, execute comandos ou solicite diagnósticos.
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400 max-w-[240px]">
+              Context-aware assistant grounded in your workspace files and terminal environment.
             </p>
 
             {/* Quick Suggestion Chips */}
-            <div className="mt-4 flex flex-col gap-1.5 w-full">
+            <div className="mt-5 flex flex-col gap-1.5 w-full">
               <button
                 type="button"
                 onClick={() => handleSuggestionClick('Explicar o package.json e scripts do projeto')}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] text-[11px] text-slate-300 hover:text-white transition-all text-left cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.04] text-[11px] text-slate-300 hover:text-white transition-all text-left cursor-pointer"
               >
                 <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" />
                 <span className="truncate">Explicar o package.json e scripts</span>
@@ -255,16 +254,16 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
               <button
                 type="button"
                 onClick={() => handleSuggestionClick('Explicar a arquitetura agnóstica do Zavorth')}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] text-[11px] text-slate-300 hover:text-white transition-all text-left cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.04] text-[11px] text-slate-300 hover:text-white transition-all text-left cursor-pointer"
               >
                 <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" />
-                <span className="truncate">Explicar a arquitetura agnóstica</span>
+                <span className="truncate">Explicar arquitetura do projeto</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSuggestionClick('Como rodar testes e typecheck?')}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] text-[11px] text-slate-300 hover:text-white transition-all text-left cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.04] text-[11px] text-slate-300 hover:text-white transition-all text-left cursor-pointer"
               >
                 <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" />
                 <span className="truncate">Como rodar testes e typecheck?</span>
@@ -281,16 +280,13 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
               )}
             >
               {msg.role === 'user' ? (
-                <div className="rounded-2xl rounded-br-xs bg-[#242730] border border-white/[0.08] px-3.5 py-2.5 text-xs text-slate-100 max-w-[88%] leading-relaxed shadow-xs">
+                <div className="rounded-xl bg-[#202024] border border-white/[0.06] px-3.5 py-2.5 text-xs text-slate-100 max-w-[90%] leading-relaxed shadow-xs">
                   {msg.content}
                 </div>
               ) : (
-                <div className="group relative flex gap-2.5 max-w-[95%]">
-                  <div className="size-6 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shadow-[0_0_10px_rgba(16,185,129,0.15)] mt-0.5">
-                    <IconSparkles className="size-3.5" stroke={1.5} />
-                  </div>
+                <div className="group relative flex gap-2.5 max-w-[96%]">
                   <div className="flex-1 space-y-1">
-                    <div className="rounded-2xl rounded-tl-xs bg-[#1a1c22] border border-white/[0.06] px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed shadow-xs">
+                    <div className="rounded-xl bg-[#161619] border border-white/[0.04] px-4 py-3 text-xs text-slate-200 leading-relaxed shadow-xs">
                       <FormattedAgentContent content={msg.content} />
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity pl-1">
@@ -302,12 +298,12 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
                         {copiedId === msg.id ? (
                           <>
                             <IconCheck className="size-3 text-emerald-400" />
-                            <span className="text-emerald-400 font-medium">Copiado</span>
+                            <span className="text-emerald-400 font-medium">Copied</span>
                           </>
                         ) : (
                           <>
                             <IconCopy className="size-3" />
-                            <span>Copiar</span>
+                            <span>Copy</span>
                           </>
                         )}
                       </button>
@@ -320,48 +316,97 @@ export const WorkbenchAgentPane: FC<WorkbenchAgentPaneProps> = ({
         )}
 
         {isBusy && (
-          <div className="flex items-center gap-2 pl-8 text-xs text-slate-400 animate-pulse">
+          <div className="flex items-center gap-2 pl-2 text-xs text-slate-400 animate-pulse">
             <span className="size-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[11px] font-mono">Agente pensando...</span>
+            <span className="text-[11px] font-mono">Agent reasoning...</span>
           </div>
         )}
 
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Composer Dock */}
-      <div className="shrink-0 p-2.5 bg-[#141518] border-t border-white/[0.06]">
-        <div className="flex flex-col rounded-xl bg-[#1c1e24] border border-white/[0.08] focus-within:border-emerald-500/50 focus-within:ring-1 focus-within:ring-emerald-500/20 transition-all p-2.5">
+      {/* 3. Composer Container */}
+      <div className="shrink-0 p-3 bg-[#121215] border-t border-white/[0.04]">
+        <div className="relative flex flex-col rounded-2xl bg-[#18181b] border border-white/[0.08] focus-within:border-white/[0.18] shadow-lg transition-all p-3">
           <textarea
             ref={textareaRef}
             value={draft}
             onChange={e => setSideChatDraft(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Pergunte qualquer coisa, @ para contexto, / para ações..."
+            placeholder="Ask anything, @ to mention, / for actions"
             rows={2}
             className="w-full resize-none bg-transparent text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none leading-relaxed"
           />
 
-          <div className="flex items-center justify-between pt-2 border-t border-white/[0.04]">
-            <div className="flex items-center gap-1.5">
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.04] text-slate-300 border border-white/[0.06]">
-                @{activeTab ? activeTab.name : 'projeto'}
+          {/* Bottom Toolbar row inside composer */}
+          <div className="flex items-center justify-between pt-2.5 mt-1 border-t border-white/[0.04]">
+            <div className="flex items-center gap-2">
+              {/* + Attach Context Button */}
+              <button
+                type="button"
+                className="flex size-6 items-center justify-center rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                title="Add context file"
+              >
+                <IconPlus className="size-3.5" stroke={2} />
+              </button>
+
+              {/* Model Picker Pill */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsModelDropdownOpen(prev => !prev)}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                >
+                  <span>{selectedModel}</span>
+                  <IconChevronDown className="size-3 text-slate-400" stroke={2} />
+                </button>
+
+                {isModelDropdownOpen && (
+                  <div className="absolute bottom-8 left-0 z-50 w-48 rounded-xl border border-white/[0.08] bg-[#1a1a1e] p-1 shadow-xl">
+                    {AVAILABLE_MODELS.map(m => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setSelectedModel(m)
+                          setIsModelDropdownOpen(false)
+                        }}
+                        className={cn(
+                          'flex w-full items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer text-left',
+                          selectedModel === m
+                            ? 'bg-white/[0.08] text-white font-medium'
+                            : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+                        )}
+                      >
+                        <span>{m}</span>
+                        {selectedModel === m && <IconCheck className="size-3 text-emerald-400" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Local Checkout Status Pill */}
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-slate-400">
+                <span>Local Checkout</span>
+                <IconChevronDown className="size-2.5 text-slate-500" stroke={2} />
               </span>
             </div>
 
+            {/* Circular Send Button → */}
             <button
               type="button"
               disabled={!draft.trim() || isBusy}
               onClick={() => void handleSubmit()}
               className={cn(
-                'size-6 rounded-full flex items-center justify-center transition-all cursor-pointer',
+                'size-7 rounded-full flex items-center justify-center transition-all cursor-pointer',
                 draft.trim() && !isBusy
-                  ? 'bg-emerald-400 text-black hover:bg-emerald-300 shadow-[0_0_10px_rgba(52,211,153,0.4)]'
+                  ? 'bg-white text-black hover:bg-slate-200 shadow-md'
                   : 'bg-white/[0.06] text-slate-500 cursor-not-allowed'
               )}
-              title="Enviar prompt (Enter)"
+              title="Send Message"
             >
-              <IconArrowUp className="size-3.5" stroke={2.5} />
+              <IconArrowUp className="size-3.5 rotate-90" stroke={2.5} />
             </button>
           </div>
         </div>

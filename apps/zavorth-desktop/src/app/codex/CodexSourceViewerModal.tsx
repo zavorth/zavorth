@@ -1,8 +1,8 @@
 /**
  * Codex Source Viewer Modal
  *
- * In-app document and transcript reader inspired by NotebookLM & Apple Executive UI:
- * - Refined, subtle executive Summary card at the top
+ * In-app document and transcript reader:
+ * - Refined, subtle executive Summary card at the top with collapsible expansion
  * - Verbatim document / audio transcript below with line numbers & copy action
  * - Zero engineering jargon: clean, focused, serious visual language
  * - 100% inside desktop workspace without context switching
@@ -34,6 +34,7 @@ export function CodexSourceViewerModal({
   onClose,
 }: CodexSourceViewerModalProps) {
   const [isCopied, setIsCopied] = useState(false)
+  const [isSummaryExpanded, setIsSummaryExpanded] = useState(true)
 
   if (!isOpen || !source) return null
 
@@ -107,8 +108,8 @@ export function CodexSourceViewerModal({
 
         {/* Body Container */}
         <div className="flex flex-1 min-h-0 flex-col gap-4 overflow-y-auto p-6">
-          {/* Refined Executive AI Summary Card */}
-          <div className="flex flex-col gap-2 rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-control-background)/50 p-4.5 transition-all">
+          {/* Refined Executive AI Summary Card with Expand/Collapse */}
+          <div className="flex flex-col gap-2 rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-control-background)/50 p-4 transition-all">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-foreground">
                 <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -116,14 +117,38 @@ export function CodexSourceViewerModal({
                 </svg>
                 <span className="text-xs font-semibold tracking-wide uppercase text-foreground">Resumo do Conteúdo</span>
               </div>
-              <span className="text-[10px] text-(--ui-text-tertiary) font-mono">
-                {source.chunkCount} trechos analisados
-              </span>
+
+              <div className="flex items-center gap-2.5">
+                <span className="text-[10px] text-(--ui-text-tertiary) font-mono">
+                  {source.chunkCount} trechos analisados
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsSummaryExpanded(!isSummaryExpanded)}
+                  className="flex size-6 items-center justify-center rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-background) text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background) transition-colors cursor-pointer"
+                  title={isSummaryExpanded ? 'Recolher resumo' : 'Expandir resumo'}
+                >
+                  <svg
+                    className={cn('size-3.5 stroke-[2] transition-transform duration-200', !isSummaryExpanded && 'rotate-180')}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path d="m18 15-6-6-6 6" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
-            <p className="text-xs leading-relaxed text-(--ui-text-secondary) font-sans">
-              {aiSummary}
-            </p>
+            {isSummaryExpanded ? (
+              <p className="text-xs leading-relaxed text-(--ui-text-secondary) font-sans animate-in fade-in duration-150">
+                {aiSummary}
+              </p>
+            ) : (
+              <p className="truncate text-xs text-(--ui-text-tertiary) font-sans">
+                {aiSummary}
+              </p>
+            )}
           </div>
 
           {/* Document Content Header */}

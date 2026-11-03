@@ -1,7 +1,7 @@
 /**
  * Codex Customize Artifact Modal
  *
- * Pre-generation configuration pop-up inspired by NotebookLM & Google Gemini:
+ * Pre-generation configuration dialog for synthesized artifacts:
  * - Format & Style selection (e.g. Dynamic 2-speaker debate vs Executive briefing)
  * - Duration selector cards (Curto ~2-3 min, Padrão ~5-8 min, Aprofundado ~12-15 min)
  * - Production language dropdown (defaults to user's locale)
@@ -80,7 +80,15 @@ export function CodexCustomizeArtifactModal({
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/70 px-6 bg-(--ui-control-background)/30">
           <div className="flex items-center gap-2.5">
             <svg className="size-4.5 stroke-[2] text-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              <path d="M4 21v-7" />
+              <path d="M4 10V3" />
+              <path d="M12 21v-9" />
+              <path d="M12 8V3" />
+              <path d="M20 21v-5" />
+              <path d="M20 12V3" />
+              <path d="M1 14h6" />
+              <path d="M9 8h6" />
+              <path d="M17 16h6" />
             </svg>
             <h2 className="text-sm font-semibold text-foreground">{typeTitles[type]}</h2>
           </div>
@@ -99,13 +107,22 @@ export function CodexCustomizeArtifactModal({
 
         {/* Content Form */}
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 overflow-y-auto p-6">
-          {/* Grounding Source Badge */}
-          <div className="flex items-center justify-between rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/50 px-3.5 py-2.5">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="size-2 rounded-full bg-emerald-400" />
-              <span className="font-semibold text-foreground">{activeSourcesCount} fontes selecionadas</span>
+          {/* Executive Source Grounding Card */}
+          <div className="flex items-center justify-between rounded-xl border border-(--ui-stroke-secondary) bg-(--ui-control-background)/40 px-4 py-3">
+            <div className="flex items-center gap-2.5 text-xs">
+              <span className="flex size-6 items-center justify-center rounded-lg bg-foreground/10 text-foreground">
+                <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+                  <path d="M6 6h10" />
+                  <path d="M6 10h10" />
+                </svg>
+              </span>
+              <div className="flex flex-col">
+                <span className="font-semibold text-foreground">{activeSourcesCount} fontes ativas selecionadas</span>
+                <span className="text-[10px] text-(--ui-text-tertiary)">Base documental para a síntese</span>
+              </div>
             </div>
-            <span className="truncate max-w-[260px] text-[11px] text-(--ui-text-tertiary)" title={activeSourceNames}>
+            <span className="truncate max-w-[240px] text-[11px] font-mono text-(--ui-text-secondary) bg-(--ui-background) px-2.5 py-1 rounded-lg border border-(--ui-stroke-tertiary)" title={activeSourceNames}>
               {activeSourceNames}
             </span>
           </div>

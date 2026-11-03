@@ -1,8 +1,17 @@
 import { useStore } from '@nanostores/react'
 import {
+  IconChevronDown,
+  IconColumns,
+  IconDots,
+  IconGitBranch,
   IconLayoutBottombar,
   IconLayoutSidebar,
-  IconLayoutSidebarRight
+  IconLayoutSidebarRight,
+  IconMinus,
+  IconPlayerPlay,
+  IconSettings,
+  IconSquare,
+  IconX
 } from '@tabler/icons-react'
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 
@@ -29,9 +38,9 @@ export function WorkbenchView() {
   const [tabs, setTabs] = useState<WorkbenchTab[]>([])
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [isTerminalOpen, setIsTerminalOpen] = useState(true)
-  const [terminalHeight, setTerminalHeight] = useState(200)
+  const [terminalHeight, setTerminalHeight] = useState(190)
   const [isExplorerOpen, setIsExplorerOpen] = useState(true)
-  const [explorerWidth, setExplorerWidth] = useState(260)
+  const [explorerWidth, setExplorerWidth] = useState(240)
   const [isAgentOpen, setIsAgentOpen] = useState(true)
   const [agentWidth, setAgentWidth] = useState(380)
   const [isSaving, setIsSaving] = useState(false)
@@ -251,135 +260,286 @@ export function WorkbenchView() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [activeTab, handleSave, handleOpenFolder])
 
+  const rootFolderName = currentCwd
+    ? (currentCwd.split(/[\\/]+/).filter(Boolean).pop() ?? currentCwd)
+    : 'DEV WORKSPACE'
+
   return (
-    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-[#14161a] text-slate-200">
-      {/* 1. Left Explorer Pane */}
-      {isExplorerOpen && (
-        <>
-          <aside
-            style={{ width: `${explorerWidth}px` }}
-            className="shrink-0 h-full min-h-0 border-r border-white/[0.06] bg-[#16171b] overflow-hidden"
+    <div className="relative flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#0d0e12] text-slate-200 font-sans select-none">
+      {/* 1. TOP WINDOW & MENU BAR */}
+      <header className="flex h-8 shrink-0 items-center justify-between border-b border-white/[0.04] bg-[#0d0e12] px-2 text-xs text-slate-400">
+        {/* Left: Brand Glyph & Menu Options */}
+        <div className="flex items-center gap-3">
+          {/* Sovereign Chevron Mark */}
+          <div className="flex size-5 items-center justify-center text-emerald-400">
+            <svg className="size-3.5 fill-current" viewBox="0 0 24 24">
+              <path d="M12 2L1 21h22L12 2zm0 4.5l6.5 11.5h-13L12 6.5z" />
+            </svg>
+          </div>
+
+          {/* Canonical Menus */}
+          <nav className="flex items-center gap-0.5 text-[11px] text-slate-300">
+            {['File', 'Edit', 'Selection', 'View', 'Go', 'Run', 'Terminal', 'Help'].map(item => (
+              <button
+                key={item}
+                type="button"
+                className="px-2 py-0.5 rounded hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        {/* Center: Title Bar */}
+        <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-400 font-normal">
+          <span className="font-semibold text-slate-300">{rootFolderName}</span>
+          <span>-</span>
+          <span>Workbench IDE</span>
+          <span>-</span>
+          <span className="text-slate-300">{activeTab?.name || 'Workspace'}</span>
+        </div>
+
+        {/* Right: Window & Layout Controls */}
+        <div className="flex items-center gap-1">
+          {/* Layout Toggles */}
+          <button
+            type="button"
+            onClick={() => setIsExplorerOpen(prev => !prev)}
+            className={cn(
+              'flex size-6 items-center justify-center rounded transition-colors cursor-pointer',
+              isExplorerOpen ? 'text-slate-200 bg-white/[0.08]' : 'text-slate-500 hover:text-slate-300'
+            )}
+            title="Toggle Explorer (Ctrl+B)"
           >
-            <WorkbenchExplorer
-              currentCwd={currentCwd}
-              onOpenFile={handleOpenFile}
+            <IconLayoutSidebar className="size-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsTerminalOpen(prev => !prev)}
+            className={cn(
+              'flex size-6 items-center justify-center rounded transition-colors cursor-pointer',
+              isTerminalOpen ? 'text-slate-200 bg-white/[0.08]' : 'text-slate-500 hover:text-slate-300'
+            )}
+            title="Toggle Terminal (Ctrl+`)"
+          >
+            <IconLayoutBottombar className="size-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsAgentOpen(prev => !prev)}
+            className={cn(
+              'flex size-6 items-center justify-center rounded transition-colors cursor-pointer',
+              isAgentOpen ? 'text-slate-200 bg-white/[0.08]' : 'text-slate-500 hover:text-slate-300'
+            )}
+            title="Toggle Copilot Agent (Ctrl+L)"
+          >
+            <IconLayoutSidebarRight className="size-3.5" />
+          </button>
+
+          <div className="h-3 w-px bg-white/[0.08] mx-1" />
+
+          {/* Settings */}
+          <button
+            type="button"
+            className="flex size-6 items-center justify-center rounded text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+            title="Settings"
+          >
+            <IconSettings className="size-3.5" />
+          </button>
+
+          {/* Window Control Buttons */}
+          <div className="flex items-center">
+            <button
+              type="button"
+              className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-white/[0.06] hover:text-slate-200 transition-colors"
+              title="Minimize"
+            >
+              <IconMinus className="size-3" />
+            </button>
+            <button
+              type="button"
+              className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-white/[0.06] hover:text-slate-200 transition-colors"
+              title="Maximize"
+            >
+              <IconSquare className="size-2.5" />
+            </button>
+            <button
+              type="button"
+              className="flex size-6 items-center justify-center rounded text-slate-400 hover:bg-red-500/80 hover:text-white transition-colors"
+              title="Close"
+            >
+              <IconX className="size-3" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* 2. MAIN WORKSPACE BODY (Explorer + Editor + Agent) */}
+      <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden bg-[#0d0e12]">
+        {/* Left Explorer Pane */}
+        {isExplorerOpen && (
+          <>
+            <aside
+              style={{ width: `${explorerWidth}px` }}
+              className="shrink-0 h-full min-h-0 border-r border-white/[0.04] bg-[#121215] overflow-hidden"
+            >
+              <WorkbenchExplorer
+                currentCwd={currentCwd}
+                onOpenFile={handleOpenFile}
+                onOpenFolder={handleOpenFolder}
+              />
+            </aside>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              tabIndex={0}
+              onDoubleClick={() => setIsExplorerOpen(prev => !prev)}
+              onMouseDown={e => {
+                e.preventDefault()
+                const startX = e.clientX
+                const startWidth = explorerWidth
+                const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
+                  const nextWidth = Math.max(180, Math.min(500, startWidth + (moveEvent.clientX - startX)))
+                  setExplorerWidth(nextWidth)
+                }
+                const onMouseUp = () => {
+                  window.removeEventListener('mousemove', onMouseMove)
+                  window.removeEventListener('mouseup', onMouseUp)
+                }
+                window.addEventListener('mousemove', onMouseMove)
+                window.addEventListener('mouseup', onMouseUp)
+              }}
+              className="group relative w-1 hover:w-1.5 shrink-0 bg-white/[0.04] hover:bg-emerald-500/80 active:bg-emerald-500 cursor-col-resize transition-all z-10"
+              title="Drag to resize explorer"
+            >
+              <div className="absolute inset-y-0 left-0 w-px bg-white/[0.04] group-hover:bg-emerald-400 transition-colors" />
+            </div>
+          </>
+        )}
+
+        {/* Center Zone: Tabs Bar + Editor + Terminal */}
+        <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#18181b]">
+          {/* Tabs Strip with Split / Review controls */}
+          <div className="flex h-9 items-center justify-between border-b border-white/[0.04] bg-[#121215] pr-2">
+            <div className="flex flex-1 min-w-0 items-center">
+              <WorkbenchTabs
+                activeTabId={activeTabId}
+                onCloseTab={handleCloseTab}
+                onSelectTab={handleSelectTab}
+                tabs={tabs}
+              />
+            </div>
+
+            {/* Editor Action Bar */}
+            <div className="flex items-center gap-1.5 shrink-0 pl-2">
+              <button
+                type="button"
+                className="flex size-6 items-center justify-center rounded text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                title="Split Editor Right"
+              >
+                <IconColumns className="size-3.5" />
+              </button>
+
+              <button
+                type="button"
+                className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                title="Review Diff / Preview"
+              >
+                <span>Review</span>
+                <IconChevronDown className="size-3 text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                className="flex size-6 items-center justify-center rounded text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                title="More Actions"
+              >
+                <IconDots className="size-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Editor Body */}
+          <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden">
+            <WorkbenchEditor
+              activeTab={activeTab}
+              isSaving={isSaving}
+              onContentChange={handleContentChange}
               onOpenFolder={handleOpenFolder}
-            />
-          </aside>
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            tabIndex={0}
-            onDoubleClick={() => setIsExplorerOpen(prev => !prev)}
-            onMouseDown={e => {
-              e.preventDefault()
-              const startX = e.clientX
-              const startWidth = explorerWidth
-              const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
-                const nextWidth = Math.max(180, Math.min(500, startWidth + (moveEvent.clientX - startX)))
-                setExplorerWidth(nextWidth)
-              }
-              const onMouseUp = () => {
-                window.removeEventListener('mousemove', onMouseMove)
-                window.removeEventListener('mouseup', onMouseUp)
-              }
-              window.addEventListener('mousemove', onMouseMove)
-              window.addEventListener('mouseup', onMouseUp)
-            }}
-            className="group relative w-1 hover:w-1.5 shrink-0 bg-white/[0.04] hover:bg-emerald-500/80 active:bg-emerald-500 cursor-col-resize transition-all z-10"
-            title="Drag to resize explorer (or double click to collapse)"
-          >
-            <div className="absolute inset-y-0 left-0 w-px bg-white/[0.06] group-hover:bg-emerald-400 transition-colors" />
-          </div>
-        </>
-      )}
-
-      {/* 2. Center Zone (Tabs + Editor + Terminal) */}
-      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#18191f]">
-        <div className="flex h-9 items-center justify-between border-b border-white/[0.06] bg-[#141518]/90 pr-2">
-          <div className="flex flex-1 min-w-0 items-center">
-            <WorkbenchTabs
-              activeTabId={activeTabId}
-              onCloseTab={handleCloseTab}
-              onSelectTab={handleSelectTab}
-              tabs={tabs}
+              onSave={handleSave}
             />
           </div>
 
-          {/* Antigravity-grade Canonical Layout Toggles */}
-          <div className="flex items-center gap-1 shrink-0 pl-2">
-            <button
-              type="button"
-              onClick={() => setIsExplorerOpen(prev => !prev)}
-              className={cn(
-                'flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer',
-                isExplorerOpen
-                  ? 'bg-white/[0.08] text-slate-100 shadow-xs'
-                  : 'text-slate-500 hover:bg-white/[0.04] hover:text-slate-300'
-              )}
-              title="Alternar Explorador (Ctrl+B)"
-            >
-              <IconLayoutSidebar className="size-4" stroke={1.75} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsTerminalOpen(prev => !prev)}
-              className={cn(
-                'flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer',
-                isTerminalOpen
-                  ? 'bg-white/[0.08] text-slate-100 shadow-xs'
-                  : 'text-slate-500 hover:bg-white/[0.04] hover:text-slate-300'
-              )}
-              title="Alternar Terminal (Ctrl+` / Ctrl+J)"
-            >
-              <IconLayoutBottombar className="size-4" stroke={1.75} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAgentOpen(prev => !prev)}
-              className={cn(
-                'flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer',
-                isAgentOpen
-                  ? 'bg-white/[0.08] text-slate-100 shadow-xs'
-                  : 'text-slate-500 hover:bg-white/[0.04] hover:text-slate-300'
-              )}
-              title="Alternar Agente Copilot (Ctrl+L)"
-            >
-              <IconLayoutSidebarRight className="size-4" stroke={1.75} />
-            </button>
-          </div>
-        </div>
-
-        <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden">
-          <WorkbenchEditor
-            activeTab={activeTab}
-            isSaving={isSaving}
-            onContentChange={handleContentChange}
-            onOpenFolder={handleOpenFolder}
-            onSave={handleSave}
+          {/* Collapsible Bottom Terminal */}
+          <WorkbenchTerminal
+            height={terminalHeight}
+            isOpen={isTerminalOpen}
+            onHeightChange={setTerminalHeight}
+            onToggle={() => setIsTerminalOpen(prev => !prev)}
           />
+        </main>
+
+        {/* Right Sovereign Copilot Agent Pane */}
+        {isAgentOpen && (
+          <WorkbenchAgentPane
+            activeTab={activeTab}
+            currentCwd={currentCwd}
+            onClose={() => setIsAgentOpen(false)}
+            onWidthChange={setAgentWidth}
+            width={agentWidth}
+          />
+        )}
+      </div>
+
+      {/* 3. BOTTOM STATUS BAR */}
+      <footer className="flex h-5 shrink-0 items-center justify-between bg-[#007acc] text-white text-[11px] font-sans px-2 z-20 select-none">
+        {/* Left: Remote indicator + Git Branch + Problems */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 font-semibold">
+            <svg className="size-3 fill-current" viewBox="0 0 24 24">
+              <path d="M14 6l6 6-6 6M10 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.5" fill="none" />
+            </svg>
+          </div>
+
+          <div className="flex items-center gap-1 font-mono hover:bg-white/[0.15] px-1.5 py-0.2 rounded transition-colors cursor-pointer">
+            <IconGitBranch className="size-3" stroke={2} />
+            <span>codex/studio-phase1-audit-fixes</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 text-white/90 hover:bg-white/[0.15] px-1.5 py-0.2 rounded transition-colors cursor-pointer">
+            <span className="flex items-center gap-0.5">
+              <span>⊗</span>
+              <span>0</span>
+            </span>
+            <span className="flex items-center gap-0.5">
+              <span>▲</span>
+              <span>0</span>
+            </span>
+          </div>
         </div>
 
-        <WorkbenchTerminal
-          height={terminalHeight}
-          isOpen={isTerminalOpen}
-          onHeightChange={setTerminalHeight}
-          onToggle={() => setIsTerminalOpen(prev => !prev)}
-        />
-      </main>
-
-      {/* 3. Right Sovereign Agent Copilot Pane */}
-      {isAgentOpen && (
-        <WorkbenchAgentPane
-          activeTab={activeTab}
-          currentCwd={currentCwd}
-          onClose={() => setIsAgentOpen(false)}
-          onWidthChange={setAgentWidth}
-          width={agentWidth}
-        />
-      )}
+        {/* Right: Tab Settings, Settings, Encoding, Spacing */}
+        <div className="flex items-center gap-3 text-white/90">
+          <button
+            type="button"
+            className="hover:bg-white/[0.15] px-1.5 py-0.2 rounded transition-colors cursor-pointer"
+          >
+            Tab Settings
+          </button>
+          <button
+            type="button"
+            className="hover:bg-white/[0.15] px-1.5 py-0.2 rounded transition-colors cursor-pointer"
+          >
+            Workbench Settings
+          </button>
+          <span className="font-mono">UTF-8</span>
+          <span className="font-mono">Spaces: 2</span>
+          <span className="font-mono">Ln 1, Col 1</span>
+        </div>
+      </footer>
     </div>
   )
 }

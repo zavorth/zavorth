@@ -278,7 +278,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <svg className="size-4 stroke-[2] text-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
               </svg>
               <h2 className="text-sm font-semibold text-foreground">Gerar Novos Artefatos de Conhecimento</h2>
             </div>
@@ -593,141 +593,206 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                 </div>
               )}
 
-              {/* PODCAST / AUDIO VIEWER (COMPLETE CONTROLS) */}
+              {/* PODCAST / AUDIO VIEWER (PREMIER ACOUSTIC STUDIO DECK) */}
               {viewingArtifact.artifactType === 'audio_overview' && (
-                <div className="flex flex-1 flex-col gap-4">
-                  {/* Full Audio Console */}
-                  <div className="flex flex-col gap-3 rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-control-background)/50 p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        {/* Skip Back 10s */}
-                        <button
-                          type="button"
-                          onClick={() => setPlaybackTime(Math.max(0, playbackTime - 10))}
-                          title="Voltar 10 segundos"
-                          className="flex size-8 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-background) text-xs font-mono text-foreground hover:bg-(--ui-control-hover-background)"
-                        >
-                          -10s
-                        </button>
-
-                        {/* Play/Pause Button */}
-                        <button
-                          type="button"
-                          onClick={() => setIsPlaying(!isPlaying)}
-                          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-md hover:scale-105 active:scale-95 transition-all"
-                        >
-                          {isPlaying ? (
-                            <svg className="size-4.5 fill-current" viewBox="0 0 24 24">
-                              <rect x="6" y="4" width="4" height="16" rx="1" />
-                              <rect x="14" y="4" width="4" height="16" rx="1" />
-                            </svg>
-                          ) : (
-                            <svg className="size-4.5 fill-current ml-0.5" viewBox="0 0 24 24">
-                              <polygon points="5 3 19 12 5 21 5 3" />
-                            </svg>
-                          )}
-                        </button>
-
-                        {/* Skip Forward 10s */}
-                        <button
-                          type="button"
-                          onClick={() => setPlaybackTime(Math.min(totalDuration, playbackTime + 10))}
-                          title="Avançar 10 segundos"
-                          className="flex size-8 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-background) text-xs font-mono text-foreground hover:bg-(--ui-control-hover-background)"
-                        >
-                          +10s
-                        </button>
+                <div className="flex flex-1 flex-col justify-between gap-6 p-2">
+                  {/* Top Deck: Track Metadata & Studio Tag */}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="relative flex size-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-linear-to-br from-zinc-800 to-zinc-950 shadow-inner">
+                        <svg className="size-6 text-foreground stroke-[1.75]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                          <line x1="12" x2="12" y1="19" y2="22" />
+                        </svg>
+                        {isPlaying && (
+                          <span className="absolute -top-1 -right-1 flex size-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full size-3 bg-emerald-500" />
+                          </span>
+                        )}
                       </div>
 
-                      {/* Speed multiplier & Mute */}
-                      <div className="flex items-center gap-2">
-                        {/* Speed toggles */}
-                        <div className="flex items-center rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-background) p-0.5 text-[10px] font-mono">
-                          {[1, 1.25, 1.5, 2].map((spd) => (
-                            <button
-                              key={spd}
-                              type="button"
-                              onClick={() => setPlaybackSpeed(spd)}
-                              className={cn(
-                                'rounded px-1.5 py-0.5 transition-all',
-                                playbackSpeed === spd
-                                  ? 'bg-foreground text-background font-semibold'
-                                  : 'text-(--ui-text-tertiary) hover:text-foreground'
-                              )}
-                            >
-                              {spd}x
-                            </button>
-                          ))}
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] uppercase font-mono tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                            Neural Acoustic Master
+                          </span>
+                          <span className="text-[10px] font-mono text-(--ui-text-tertiary)">48 kHz • 320 kbps</span>
                         </div>
-
-                        {/* Mute toggle */}
-                        <button
-                          type="button"
-                          onClick={() => setIsMuted(!isMuted)}
-                          title={isMuted ? 'Desmutar' : 'Mutar áudio'}
-                          className="flex size-8 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-background) text-(--ui-text-tertiary) hover:text-foreground"
-                        >
-                          {isMuted ? (
-                            <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                              <line x1="1" y1="1" x2="23" y2="23" />
-                              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
-                              <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
-                            </svg>
-                          ) : (
-                            <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                            </svg>
-                          )}
-                        </button>
+                        <h4 className="text-base font-semibold text-foreground tracking-tight">
+                          {viewingArtifact.title}
+                        </h4>
+                        <span className="text-xs text-(--ui-text-secondary)">
+                          Apresentadores: Elena (Host) & Lucas (Especialista) • Aterrado em fontes ativas
+                        </span>
                       </div>
                     </div>
 
-                    {/* Interactive Scrubber Bar */}
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-foreground">Deep Dive: Elena & Lucas</span>
-                        <span className="font-mono text-[11px] text-(--ui-text-tertiary)">
-                          {formatTime(playbackTime)} / {formatTime(totalDuration)}
-                        </span>
-                      </div>
-                      <div
-                        onClick={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect()
-                          const clickPos = (e.clientX - rect.left) / rect.width
-                          setPlaybackTime(Math.round(clickPos * totalDuration))
-                        }}
-                        className="h-2 w-full rounded-full bg-(--ui-stroke-tertiary) cursor-pointer overflow-hidden transition-all hover:h-2.5"
-                      >
-                        <div
-                          className="h-full bg-foreground transition-all duration-150"
-                          style={{ width: `${(playbackTime / totalDuration) * 100}%` }}
-                        />
-                      </div>
+                    {/* Speed Controls */}
+                    <div className="flex items-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-1 text-[11px] font-mono">
+                      {[1, 1.25, 1.5, 2].map((spd) => (
+                        <button
+                          key={spd}
+                          type="button"
+                          onClick={() => setPlaybackSpeed(spd)}
+                          className={cn(
+                            'rounded-lg px-2 py-1 transition-all cursor-pointer',
+                            playbackSpeed === spd
+                              ? 'bg-foreground text-background font-semibold shadow-xs'
+                              : 'text-(--ui-text-tertiary) hover:text-foreground'
+                          )}
+                        >
+                          {spd}x
+                        </button>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Turn-by-Turn Dialogue Script */}
-                  <div className="flex flex-col gap-2 pt-1">
-                    <span className="text-xs font-semibold text-foreground">
-                      Roteiro de Turnos & Diálogos Sincronizados
-                    </span>
-                    <div className="flex flex-col gap-2">
-                      {podcastDialogue.map((turn, idx) => (
-                        <div
-                          key={idx}
-                          className="flex flex-col gap-1 rounded-xl border border-(--ui-stroke-tertiary)/60 bg-(--ui-control-background)/30 p-3"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-foreground">{turn.speaker}</span>
-                            <span className="font-mono text-[10px] text-(--ui-text-tertiary)">{turn.time}</span>
-                          </div>
-                          <p className="text-xs leading-relaxed text-(--ui-text-secondary) font-sans">
-                            "{turn.text}"
-                          </p>
-                        </div>
-                      ))}
+                  {/* Center Acoustic Spectrum / Dynamic Visualizer */}
+                  <div className="relative flex h-28 w-full flex-col justify-end rounded-2xl border border-(--ui-stroke-secondary) bg-zinc-950 p-4 shadow-inner overflow-hidden">
+                    <div className="absolute inset-0 bg-radial from-emerald-500/5 via-transparent to-transparent pointer-events-none" />
+
+                    {/* Spectrum Frequency Bars */}
+                    <div className="flex h-16 items-end justify-between gap-1 w-full z-10">
+                      {Array.from({ length: 42 }).map((_, i) => {
+                        const progressRatio = playbackTime / Math.max(1, totalDuration)
+                        const isBarPassed = i / 42 <= progressRatio
+                        const heightPercent = isPlaying
+                          ? Math.sin((i + playbackTime * 4) * 0.5) * 35 + 50
+                          : Math.sin(i * 0.35) * 30 + 45
+
+                        return (
+                          <div
+                            key={i}
+                            style={{ height: `${Math.max(12, Math.min(95, heightPercent))}%` }}
+                            className={cn(
+                              'w-full rounded-full transition-all duration-150',
+                              isBarPassed
+                                ? 'bg-gradient-to-t from-emerald-400 to-teal-300 shadow-[0_0_8px_rgba(52,211,153,0.3)]'
+                                : 'bg-white/15 hover:bg-white/30'
+                            )}
+                          />
+                        )
+                      })}
+                    </div>
+
+                    {/* Timeline Time labels */}
+                    <div className="flex items-center justify-between text-[11px] font-mono text-(--ui-text-tertiary) pt-2 z-10 border-t border-white/5 mt-2">
+                      <span className="text-emerald-400 font-semibold">{formatTime(playbackTime)}</span>
+                      <span>Total: {formatTime(totalDuration)}</span>
+                    </div>
+                  </div>
+
+                  {/* Scrubber Progress Track */}
+                  <div className="flex flex-col gap-1.5">
+                    <div
+                      role="slider"
+                      aria-valuenow={playbackTime}
+                      aria-valuemin={0}
+                      aria-valuemax={totalDuration}
+                      tabIndex={0}
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        const clickPos = (e.clientX - rect.left) / rect.width
+                        setPlaybackTime(Math.round(clickPos * totalDuration))
+                      }}
+                      className="group relative h-2.5 w-full rounded-full bg-(--ui-control-background) border border-(--ui-stroke-tertiary) cursor-pointer overflow-hidden transition-all hover:h-3"
+                    >
+                      <div
+                        className="h-full bg-linear-to-r from-emerald-400 via-teal-400 to-foreground transition-all duration-150"
+                        style={{ width: `${(playbackTime / Math.max(1, totalDuration)) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Tactile Bottom Transport Deck */}
+                  <div className="flex items-center justify-between pt-2 border-t border-(--ui-stroke-tertiary)/60">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsMuted(!isMuted)}
+                        title={isMuted ? 'Desmutar' : 'Mutar som'}
+                        className="flex size-9 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background) transition-colors cursor-pointer"
+                      >
+                        {isMuted ? (
+                          <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <line x1="1" y1="1" x2="23" y2="23" />
+                            <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+                            <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
+                          </svg>
+                        ) : (
+                          <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                          </svg>
+                        )}
+                      </button>
+
+                      <span className="text-xs text-(--ui-text-tertiary) font-mono">
+                        {isMuted ? 'Mudo' : 'Estéreo'}
+                      </span>
+                    </div>
+
+                    {/* Center Transport Buttons */}
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setPlaybackTime(Math.max(0, playbackTime - 10))}
+                        title="Voltar 10 segundos"
+                        className="flex size-9 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-xs font-mono font-medium text-foreground hover:bg-(--ui-control-hover-background) active:scale-95 transition-all cursor-pointer"
+                      >
+                        -10s
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsPlaying(!isPlaying)}
+                        className={cn(
+                          'flex size-12 shrink-0 items-center justify-center rounded-full transition-all cursor-pointer',
+                          isPlaying
+                            ? 'bg-foreground text-background shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95'
+                            : 'bg-foreground text-background hover:scale-105 active:scale-95 shadow-md'
+                        )}
+                        title={isPlaying ? 'Pausar' : 'Reproduzir'}
+                      >
+                        {isPlaying ? (
+                          <svg className="size-5 fill-current" viewBox="0 0 24 24">
+                            <rect x="6" y="4" width="4" height="16" rx="1.5" />
+                            <rect x="14" y="4" width="4" height="16" rx="1.5" />
+                          </svg>
+                        ) : (
+                          <svg className="size-5 fill-current ml-0.5" viewBox="0 0 24 24">
+                            <polygon points="5 3 19 12 5 21 5 3" />
+                          </svg>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPlaybackTime(Math.min(totalDuration, playbackTime + 10))}
+                        title="Avançar 10 segundos"
+                        className="flex size-9 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-xs font-mono font-medium text-foreground hover:bg-(--ui-control-hover-background) active:scale-95 transition-all cursor-pointer"
+                      >
+                        +10s
+                      </button>
+                    </div>
+
+                    {/* Action Hub */}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => alert(`Exportando arquivo de áudio de alta fidelidade (.mp3)...`)}
+                        className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-2 text-xs font-medium text-foreground hover:bg-(--ui-control-hover-background) transition-colors cursor-pointer"
+                      >
+                        <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" x2="12" y1="15" y2="3" />
+                        </svg>
+                        <span>Exportar Áudio</span>
+                      </button>
                     </div>
                   </div>
                 </div>

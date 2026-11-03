@@ -1,18 +1,17 @@
 /**
  * Codex Detail View
  *
- * Dedicated workspace view for an active Codex notebook.
- * NotebookLM & Zavorth Desktop unified layout:
+ * Dedicated workspace view for an active Codex notebook:
  * - Top header with title, settings gear button, view tabs (Conversas vs Estúdio), and Sources Panel toggle
  * - Collapsible Sources Checklist Sidebar with Scope Mode (Apenas Fontes vs Fontes + Web)
  * - Conversational Thread with verified citations
  * - Unified Zavorth Desktop Composer with:
  *   - (+) Add source / attach file action
  *   - Grounding pill [ 🔒 2 fontes ]
- *   - Real model selector (Gemini 2.5 Pro, Claude 3.7 Sonnet, Llama 3.3 70B)
+ *   - Sovereign model selector
  *   - Reasoning Effort pill (Alto / Médio / Máximo)
  *   - Voice recording button with microphone state
- *   - Minimalist Apple/Gemini send button
+ *   - Minimalist tactile send button
  */
 
 import React, { useState } from 'react'

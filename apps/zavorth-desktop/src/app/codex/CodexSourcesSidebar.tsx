@@ -1,7 +1,7 @@
 /**
  * Codex Sources Sidebar Component
  *
- * High-density, scalable NotebookLM-style checklist sidebar for active grounding sources.
+ * High-density, scalable checklist sidebar for active grounding sources.
  * Engineered for massive source collections (10 to 100+ sources) without clutter:
  * - Real-time instant search filter
  * - Quick category chips (Todas, Docs, Áudios, Web)

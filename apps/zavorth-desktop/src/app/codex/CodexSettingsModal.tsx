@@ -1,7 +1,7 @@
 /**
  * Codex Settings Modal
  *
- * Dedicated notebook customization modal inspired by NotebookLM & Zavorth Architecture:
+ * Dedicated notebook customization modal:
  * - Notebook Title & Description
  * - Response Guidance & System Instructions (Tone, formatting, coding emphasis)
  * - Preferred Output Language
