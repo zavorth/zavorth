@@ -194,7 +194,7 @@ export function isNewChatRoute(pathname: string): boolean {
 export function routeSessionId(pathname: string): string | null {
   const path = routePathname(pathname)
 
-  if (!path.startsWith(SESSION_ROUTE_PREFIX) || RESERVED_PATHS.has(path) || isContributedPath(path) || path.startsWith('/codex')) {
+  if (!path.startsWith(SESSION_ROUTE_PREFIX) || RESERVED_PATHS.has(path) || isContributedPath(path)) {
     return null
   }
 
@@ -229,10 +229,6 @@ export function appViewForPath(pathname: string): AppView {
 
   if (isNewChatRoute(path) || routeSessionId(path)) {
     return 'chat'
-  }
-
-  if (path === '/codex' || path.startsWith('/codex/')) {
-    return 'codex'
   }
 
   if (isContributedPath(path)) {

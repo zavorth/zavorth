@@ -46,27 +46,27 @@ export function CodexView() {
   const activeSources = activeCodex ? sourcesMap[activeCodex.id] ?? [] : []
   const activeArtifacts = activeCodex ? artifactsMap[activeCodex.id] ?? [] : []
 
+  if (isCreating || !activeCodex) {
+    return (
+      <CodexCreateView
+        onCreated={(newId) => {
+          setIsCreating(false)
+          selectCodex(newId)
+          navigate(codexRoute(newId))
+        }}
+      />
+    )
+  }
+
   return (
-    <div className="relative flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-background) text-foreground">
-      {isCreating || !activeCodex ? (
-        <CodexCreateView
-          onCreated={(newId) => {
-            setIsCreating(false)
-            selectCodex(newId)
-            navigate(codexRoute(newId))
-          }}
-        />
-      ) : (
-        <CodexDetailView
-          codex={activeCodex}
-          sources={activeSources}
-          artifacts={activeArtifacts}
-          onOpenNewCodex={() => {
-            setIsCreating(true)
-            navigate(codexRoute('create'))
-          }}
-        />
-      )}
-    </div>
+    <CodexDetailView
+      codex={activeCodex}
+      sources={activeSources}
+      artifacts={activeArtifacts}
+      onOpenNewCodex={() => {
+        setIsCreating(true)
+        navigate(codexRoute('create'))
+      }}
+    />
   )
 }

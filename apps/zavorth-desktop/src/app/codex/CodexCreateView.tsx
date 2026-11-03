@@ -71,10 +71,10 @@ export function CodexCreateView({ onCreated }: CodexCreateViewProps) {
   }
 
   return (
-    <div className="flex h-full w-full min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-12 bg-(--ui-background)">
+    <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-12 bg-(--ui-background)">
       <div className="flex w-full max-w-xl flex-col items-center text-center">
         {/* Top Minimal Notebook Icon */}
-        <div className="mb-6 flex size-12 items-center justify-center rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-foreground shadow-sm">
+        <div className="mb-6 flex size-12 items-center justify-center rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-blue-400 shadow-sm">
           <Codicon name="book" className="size-6" />
         </div>
 
@@ -91,7 +91,7 @@ export function CodexCreateView({ onCreated }: CodexCreateViewProps) {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Dê um nome ao seu Codex..."
             autoFocus
-            className="w-full rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) py-4 pl-6 pr-16 text-xl font-medium tracking-tight text-foreground placeholder:text-(--ui-text-tertiary) focus:border-(--ui-stroke-primary) focus:outline-hidden focus:ring-2 focus:ring-(--ui-stroke-tertiary) shadow-sm transition-all"
+            className="w-full rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) py-4 pl-6 pr-16 text-xl font-medium tracking-tight text-foreground placeholder:text-(--ui-text-tertiary) focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 shadow-md transition-all"
           />
 
           <button
@@ -101,11 +101,11 @@ export function CodexCreateView({ onCreated }: CodexCreateViewProps) {
             className={cn(
               'absolute right-3.5 top-1/2 -translate-y-1/2 flex size-10 items-center justify-center rounded-full transition-all',
               title.trim()
-                ? 'bg-foreground text-background shadow-sm hover:opacity-90 hover:scale-105 active:scale-95'
+                ? 'bg-blue-600 text-white shadow-md hover:bg-blue-500 hover:scale-105 active:scale-95'
                 : 'bg-(--ui-control-hover-background) text-(--ui-text-tertiary) opacity-50 cursor-not-allowed'
             )}
           >
-            <Codicon name="arrow-right" className="size-5 stroke-[2]" />
+            <Codicon name="arrow-right" className="size-5" />
           </button>
         </form>
 
@@ -122,21 +122,21 @@ export function CodexCreateView({ onCreated }: CodexCreateViewProps) {
                 className={cn(
                   'relative flex flex-col items-start gap-2.5 rounded-2xl border p-5 text-left transition-all duration-150',
                   isSelected
-                    ? 'border-(--ui-stroke-primary) bg-(--ui-control-active-background) shadow-sm text-foreground ring-1 ring-(--ui-stroke-tertiary)'
+                    ? 'border-blue-500/50 bg-blue-600/10 shadow-sm text-foreground ring-1 ring-blue-500/30'
                     : 'border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-secondary) hover:border-(--ui-stroke-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
                 )}
               >
                 {/* Checkmark Badge */}
                 {isSelected && (
-                  <div className="absolute right-3.5 top-3.5 flex size-4.5 items-center justify-center rounded-full bg-foreground text-background">
+                  <div className="absolute right-3.5 top-3.5 flex size-4.5 items-center justify-center rounded-full bg-blue-600 text-white">
                     <Codicon name="check" className="size-3 stroke-[2.5]" />
                   </div>
                 )}
 
                 <div
                   className={cn(
-                    'flex size-8 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary)',
-                    isSelected ? 'bg-(--ui-background) text-foreground' : 'bg-(--ui-background) text-(--ui-text-tertiary)'
+                    'flex size-8 items-center justify-center rounded-xl',
+                    isSelected ? 'bg-blue-500/20 text-blue-400' : 'bg-(--ui-background) text-(--ui-text-tertiary)'
                   )}
                 >
                   <Codicon name={intent.icon} className="size-4.5" />

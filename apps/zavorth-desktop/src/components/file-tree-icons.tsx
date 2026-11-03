@@ -38,12 +38,12 @@ export function FileTreeIcon({
   className,
   size = 14
 }: FileTreeIconProps): ReactNode {
-  // Apple macOS / VS Code style sleek outline folders
+  // Apple macOS-style sleek outline folders
   if (isDirectory) {
     if (isOpen) {
       return (
         <IconFolderOpen
-          className={cn('shrink-0 text-amber-300/85 transition-colors', className)}
+          className={cn('shrink-0 text-sky-400/90 transition-colors', className)}
           size={size}
           stroke={1.5}
         />
@@ -52,7 +52,7 @@ export function FileTreeIcon({
 
     return (
       <IconFolder
-        className={cn('shrink-0 text-amber-400/80 transition-colors', className)}
+        className={cn('shrink-0 text-sky-400/75 transition-colors', className)}
         size={size}
         stroke={1.5}
       />

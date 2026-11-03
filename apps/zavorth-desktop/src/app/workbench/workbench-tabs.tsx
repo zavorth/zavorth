@@ -29,7 +29,7 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
   return (
     <div
       aria-label={w.editor}
-      className="flex h-9 w-full items-center gap-1 overflow-x-auto border-b border-white/[0.06] bg-[#141518]/90 px-2"
+      className="flex h-9 w-full items-center gap-1 overflow-x-auto border-b border-white/[0.06] bg-[#0a0d14]/90 px-2"
       role="tablist"
     >
       {tabs.map(tab => {
@@ -41,7 +41,7 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
             className={cn(
               'group relative flex h-7 items-center gap-2 rounded-t-md border-t-2 border-x px-3 text-xs font-medium transition-all select-none cursor-pointer',
               isActive
-                ? 'border-t-emerald-500/80 border-x-white/[0.06] bg-[#1a1c22] text-slate-100 shadow-xs'
+                ? 'border-t-sky-400 border-x-white/[0.06] bg-[#0c0f17] text-slate-100 shadow-xs'
                 : 'border-t-transparent border-x-transparent bg-transparent text-slate-400 hover:bg-white/[0.03] hover:text-slate-200'
             )}
             key={tab.id}

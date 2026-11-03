@@ -57,16 +57,16 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
     : ''
 
   return (
-    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#16171b] select-none text-slate-200">
+    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#080b11] select-none text-slate-200">
       {/* Explorer Header */}
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] px-3 bg-[#141518]/90 backdrop-blur-md">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] px-3 bg-[#0a0d14]/90 backdrop-blur-md">
         <div className="flex items-center gap-2 min-w-0 overflow-hidden" title={effectiveCwd || undefined}>
-          <IconFolder className="size-3.5 shrink-0 text-amber-400/85" stroke={1.5} />
+          <IconFolder className="size-3.5 shrink-0 text-sky-400/90" stroke={1.5} />
           <span className="truncate text-xs font-semibold text-slate-100 tracking-tight">
             {rootFolderName || 'Explorador'}
           </span>
           {rootFolderName && (
-            <span className="shrink-0 px-1.5 py-0.2 text-[9px] font-mono tracking-wider text-emerald-300 bg-emerald-500/10 rounded border border-emerald-500/20">
+            <span className="shrink-0 px-1.5 py-0.2 text-[9px] font-mono tracking-wider text-sky-300 bg-sky-500/10 rounded border border-sky-500/20">
               Raiz
             </span>
           )}
@@ -80,7 +80,7 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
             size="sm"
             variant="ghost"
           >
-            <IconRefresh className={cn('size-3.2 text-slate-400 hover:text-slate-200', rootLoading && 'animate-spin text-emerald-400')} />
+            <IconRefresh className={cn('size-3.2 text-slate-400 hover:text-slate-200', rootLoading && 'animate-spin text-sky-400')} />
           </Button>
 
           <Button
@@ -90,7 +90,7 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
             size="sm"
             variant="ghost"
           >
-            <IconFolderOpen className="size-3.2 text-slate-400 hover:text-amber-400" stroke={1.5} />
+            <IconFolderOpen className="size-3.2 text-slate-400 hover:text-sky-400" stroke={1.5} />
           </Button>
         </div>
       </div>
