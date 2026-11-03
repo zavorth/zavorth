@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 /**
  * BrowserCdpSupervisorEnhanced — Full CDP browser control with frame tree,
  * console capture, dialog bridge injection, and OOPIF support.

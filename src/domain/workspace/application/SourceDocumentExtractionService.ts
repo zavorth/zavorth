@@ -2,9 +2,9 @@ import type {
   DocumentExtractionArtifact,
   DocumentExtractionReceipt,
 } from '../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
-import { PdfExtractionAdapter } from '../../../adapters/documents/PdfExtractionAdapter.js';
+import { PdfExtractionAdapter } from '../../ecosystem/infrastructure/adapters/PdfExtractionAdapter.js';
 
-import { ReadabilityExtractionAdapter } from '../../../adapters/documents/ReadabilityExtractionAdapter.js';
+import { ReadabilityExtractionAdapter } from '../../ecosystem/infrastructure/adapters/ReadabilityExtractionAdapter.js';
 
 type Runtime = {
   now?: () => Date;

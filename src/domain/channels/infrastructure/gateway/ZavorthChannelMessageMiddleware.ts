@@ -8,7 +8,7 @@ import { ZavorthChannelCapabilitiesService } from '../../application/capabilitie
 import { getChannelPairingService } from '../security/ZavorthChannelPairingService.js';
 import { ZavorthUserLocalePreferenceService } from '../../../../i18n/localization/ZavorthUserLocalePreferenceService.js';
 import { SecretHandshakeCoordinator } from '../../../security/application/services/SecretHandshakeCoordinator.js';
-import type { GatewayChannelAdapter } from './GatewayChannelAdapter';
+import type { GatewayChannelAdapter } from './GatewayChannelAdapter.js';
 
 export interface MiddlewareInput {
   text: string;

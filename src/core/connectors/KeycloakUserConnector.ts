@@ -13,6 +13,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
 } from '../../contracts/connector/TransactionConnectorContracts.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface KeycloakConfig {
   url: string;
@@ -56,10 +57,10 @@ export class KeycloakUserConnector {
 
   constructor(config?: { url?: string; realm?: string; clientId?: string; clientSecret?: string }) {
     this.config = {
-      url: config?.url ?? process.env.KEYCLOAK_URL ?? '',
-      realm: config?.realm ?? process.env.KEYCLOAK_REALM ?? '',
-      clientId: config?.clientId ?? process.env.KEYCLOAK_CLIENT_ID ?? '',
-      clientSecret: config?.clientSecret ?? process.env.KEYCLOAK_CLIENT_SECRET ?? '',
+      url: config?.url ?? connectorCredentials.get('KEYCLOAK_URL') ?? '',
+      realm: config?.realm ?? connectorCredentials.get('KEYCLOAK_REALM') ?? '',
+      clientId: config?.clientId ?? connectorCredentials.get('KEYCLOAK_CLIENT_ID') ?? '',
+      clientSecret: config?.clientSecret ?? connectorCredentials.get('KEYCLOAK_CLIENT_SECRET') ?? '',
     };
 
     if (!this.config.url || !this.config.realm || !this.config.clientId || !this.config.clientSecret) {
@@ -85,7 +86,7 @@ export class KeycloakUserConnector {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
     }
 
-    if (!process.env.KEYCLOAK_URL || !process.env.KEYCLOAK_REALM || !process.env.KEYCLOAK_CLIENT_ID || !process.env.KEYCLOAK_CLIENT_SECRET) {
+    if (!this.config.url || !this.config.realm || !this.config.clientId || !this.config.clientSecret) {
       return { valid: false, errors: [{ field: 'credentials', code: 'MISSING_CREDENTIAL', message: 'Keycloak credentials not configured' }], warnings: [] };
     }
 
@@ -152,7 +153,7 @@ export class KeycloakUserConnector {
 
   async healthCheck(): Promise<any> {
     try {
-      if (!process.env.KEYCLOAK_URL || !process.env.KEYCLOAK_REALM || !process.env.KEYCLOAK_CLIENT_ID || !process.env.KEYCLOAK_CLIENT_SECRET) {
+      if (!this.config.url || !this.config.realm || !this.config.clientId || !this.config.clientSecret) {
         this.isHealthy = false;
         this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Keycloak credentials not configured' };
         return this.health;

@@ -13,6 +13,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
 } from '../../contracts/connector/TransactionConnectorContracts.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface SendGridConfig {
   apiKey: string;
@@ -54,9 +55,9 @@ export class SendGridEmailConnector {
 
   constructor(config?: Partial<SendGridConfig>) {
     this.config = {
-      apiKey: config?.apiKey ?? process.env.SENDGRID_API_KEY ?? '',
-      fromEmail: config?.fromEmail ?? process.env.SENDGRID_FROM_EMAIL ?? 'noreply@zavorth.io',
-      fromName: config?.fromName ?? process.env.SENDGRID_FROM_NAME ?? 'Zavorth',
+      apiKey: config?.apiKey ?? connectorCredentials.get('SENDGRID_API_KEY') ?? '',
+      fromEmail: config?.fromEmail ?? connectorCredentials.get('SENDGRID_FROM_EMAIL') ?? 'noreply@zavorth.io',
+      fromName: config?.fromName ?? connectorCredentials.get('SENDGRID_FROM_NAME') ?? 'Zavorth',
     };
 
     if (!this.config.apiKey) {
@@ -82,7 +83,7 @@ export class SendGridEmailConnector {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
     }
 
-    if (!process.env.SENDGRID_API_KEY) {
+    if (!this.config.apiKey) {
       return { valid: false, errors: [{ field: 'credentials', code: 'MISSING_CREDENTIAL', message: 'SENDGRID_API_KEY not configured' }], warnings: [] };
     }
 
@@ -166,14 +167,14 @@ export class SendGridEmailConnector {
 
   async healthCheck(): Promise<any> {
     try {
-      if (!process.env.SENDGRID_API_KEY) {
+      if (!this.config.apiKey) {
         this.isHealthy = false;
         this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'SENDGRID_API_KEY not configured' };
         return this.health;
       }
 
       const response = await fetch('https://api.sendgrid.com/v3/user/profile', {
-        headers: { Authorization: `Bearer ${process.env.SENDGRID_API_KEY}` },
+        headers: { Authorization: `Bearer ${this.config.apiKey}` },
       });
 
       if (!response.ok) {
@@ -210,7 +211,7 @@ export class SendGridEmailConnector {
     if (!this.sgMail) {
       const sgMail = await import('@sendgrid/mail');
       this.sgMail = sgMail.default;
-      this.sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
+      this.sgMail.setApiKey(this.config.apiKey);
     }
     return this.sgMail;
   }
@@ -260,7 +261,7 @@ export class SendGridEmailConnector {
   private async addToSuppressionList(email: string): Promise<void> {
     const response = await fetch(`https://api.sendgrid.com/v3/asm/suppressions/global`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.SENDGRID_API_KEY}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ recipient_emails: [email] }),
     });
     if (!response.ok) throw new Error(`Failed to add to suppression list: ${response.status}`);

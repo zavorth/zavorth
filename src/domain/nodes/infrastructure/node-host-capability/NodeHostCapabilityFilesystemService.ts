@@ -4,7 +4,7 @@ import type { NodeHostCapabilityRuntime, NodeHostExecutionResult } from './NodeH
 import { buildScopeViolationResult, resolveAllowedPath } from './NodeHostCapabilityPathPolicy.js';
 import { normalizeTimeout } from './NodeHostCapabilityExecutionHelpers.js';
 import { logger } from '../../../../logger.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export class NodeHostCapabilityFilesystemService {
   private readonly workspaceRoot: string;

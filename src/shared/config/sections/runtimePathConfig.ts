@@ -1,5 +1,5 @@
 import path from 'path';
-import { parseEnvInt } from '../envParsers';
+import { parseEnvInt } from '../envParsers.js';
 
 import {
   APPDATA_FALLBACK,
@@ -7,7 +7,7 @@ import {
   USERPROFILE_FALLBACK,
   deriveExternalExecutorAgentId,
   parseList,
-} from '../configHelpers';
+} from '../configHelpers.js';
 
 import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
 import { loadSkillsYaml } from '../skillsGate.js';

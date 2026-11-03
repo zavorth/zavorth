@@ -1,5 +1,4 @@
-import { ChevronDown, Terminal as TerminalIcon } from '@/lib/icons'
-import { AnimatedIcon } from '@/components/ui/animated-icon'
+import { IconChevronDown, IconTerminal2 } from '@tabler/icons-react'
 import { useEffect } from 'react'
 
 import { TerminalPaneChrome } from '@/app/right-sidebar/terminal/chrome'
@@ -34,7 +33,7 @@ export function WorkbenchTerminal({
   }, [isOpen])
 
   return (
-    <div className="flex w-full flex-col border-t border-(--ui-border-subtle) bg-(--ui-bg-chrome) transition-all">
+    <div className="flex w-full flex-col border-t border-white/[0.06] bg-[#121316] transition-all">
       {isOpen && onHeightChange && (
         <div
           role="separator"
@@ -56,28 +55,28 @@ export function WorkbenchTerminal({
             window.addEventListener('mousemove', onMouseMove)
             window.addEventListener('mouseup', onMouseUp)
           }}
-          className="group relative h-1 hover:h-1.5 w-full shrink-0 bg-(--ui-border-subtle)/50 hover:bg-emerald-500/80 active:bg-emerald-500 cursor-row-resize transition-all z-10"
+          className="group relative h-1 hover:h-1.5 w-full shrink-0 bg-white/[0.06] hover:bg-emerald-500/80 active:bg-emerald-500 cursor-row-resize transition-all z-10"
           title="Drag to resize terminal (or double click to collapse)"
         >
-          <div className="absolute inset-x-0 top-0 h-px bg-(--ui-border-subtle) group-hover:bg-emerald-400 transition-colors" />
+          <div className="absolute inset-x-0 top-0 h-px bg-white/[0.06] group-hover:bg-emerald-400 transition-colors" />
         </div>
       )}
 
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-surface) px-3">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#141518]/90 px-3">
         <div className="flex items-center gap-2">
-          <TerminalIcon className="size-3.5 text-emerald-400" />
-          <span className="text-xs font-semibold text-(--ui-text-primary)">{w?.terminal ?? 'Terminal'}</span>
-          <span className="text-[0.625rem] text-(--ui-text-tertiary) font-mono">node-pty / local</span>
+          <IconTerminal2 className="size-3.5 text-emerald-400" stroke={2} />
+          <span className="text-xs font-semibold text-slate-200">{w?.terminal ?? 'Terminal'}</span>
+          <span className="text-[10px] text-slate-500 font-mono">node-pty / local</span>
         </div>
 
         <Button
           aria-label={w?.toggleTerminal ?? 'Toggle Terminal'}
-          className="size-5 p-0 text-(--ui-text-secondary) hover:text-(--ui-text-primary) cursor-pointer"
+          className="size-5 p-0 text-slate-400 hover:text-slate-100 cursor-pointer"
           onClick={onToggle}
           size="sm"
           variant="ghost"
         >
-          <ChevronDown className={cn('size-3.5 transition-transform duration-200', !isOpen && 'rotate-180')} />
+          <IconChevronDown className={cn('size-3.5 transition-transform duration-200', !isOpen && 'rotate-180')} />
         </Button>
       </div>
 
@@ -86,7 +85,7 @@ export function WorkbenchTerminal({
       {isOpen && (
         <div
           style={{ height: `${height}px` }}
-          className="relative min-h-0 w-full overflow-hidden bg-(--ui-terminal-surface-background)"
+          className="relative min-h-0 w-full overflow-hidden bg-[#0c0d10]"
         >
           <TerminalPaneChrome />
         </div>

@@ -10,14 +10,14 @@ import type {
   RemoteSandboxFeatureId,
 } from '../../../contracts/sandbox/RemoteSandboxContract.js';
 import { ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION } from '../../../contracts/sandbox/RemoteSandboxContract.js';
-import { OpenShellSandboxLifecycleAdapter } from '../../../adapters/sandbox/OpenShellSandboxLifecycleAdapter.js';
+import { OpenShellSandboxLifecycleAdapter } from '../../governance/infrastructure/sandbox/adapters/OpenShellSandboxLifecycleAdapter.js';
 
 import {
   OpenShellConfigAdapter,
   type OpenShellConfigInput,
-} from '../../../adapters/sandbox/OpenShellConfigAdapter.js';
+} from '../../governance/infrastructure/sandbox/adapters/OpenShellConfigAdapter.js';
 
-import { OpenShellSshTransportAdapter } from '../../../adapters/sandbox/OpenShellSshTransportAdapter.js';
+import { OpenShellSshTransportAdapter } from '../../governance/infrastructure/sandbox/adapters/OpenShellSshTransportAdapter.js';
 import { CapabilityNormalizationService } from '../../ecosystem/application/CapabilityNormalizationService.js';
 import { OpenShellReadinessService } from '../../governance/infrastructure/health/OpenShellReadinessService.js';
 import { OpenShellWorkspaceBridgeService } from '../../workspace/application/OpenShellWorkspaceBridgeService.js';

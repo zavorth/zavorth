@@ -85,7 +85,7 @@ export class ActorCommandDispatcher {
 
     // 2. Coupon Redemption Command (/redeem <code>, /claim <code>) via UniversalCommandRegistry
     if (firstToken === '/redeem' || firstToken === 'redeem' || firstToken === '/claim' || firstToken === 'claim') {
-      initializeBuiltinCommands();
+      await initializeBuiltinCommands();
       const code = tokens[1];
       if (!code) {
         return {

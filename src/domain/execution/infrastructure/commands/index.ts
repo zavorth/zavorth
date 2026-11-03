@@ -13,7 +13,7 @@ import { registerCliCommandsInUniversalRegistry } from './CliCommandBridge.js';
 
 let initialized = false;
 
-export function initializeBuiltinCommands(): void {
+export async function initializeBuiltinCommands(): Promise<void> {
   if (initialized) {
     return;
   }
@@ -21,7 +21,7 @@ export function initializeBuiltinCommands(): void {
   for (const descriptor of getBuiltinWaveCommandDescriptors()) {
     globalCommandRegistry.register(descriptor);
   }
-  registerCliCommandsInUniversalRegistry();
+  await registerCliCommandsInUniversalRegistry();
 }
 
 export function resetBuiltinCommandsForTests(): void {

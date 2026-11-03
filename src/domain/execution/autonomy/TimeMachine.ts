@@ -1,7 +1,7 @@
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { logger } from '../../../logger.js';
 
 function copyRecursive(src: string, dest: string, exclude: Set<string>): void {

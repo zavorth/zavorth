@@ -13,6 +13,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
 } from '../../contracts/connector/TransactionConnectorContracts.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface SESConfig {
   region: string;
@@ -54,11 +55,11 @@ export class AWSESEmailConnector {
 
   constructor(config?: { region?: string; accessKeyId?: string; secretAccessKey?: string; fromEmail?: string; fromName?: string }) {
     this.config = {
-      region: config?.region ?? process.env.AWS_REGION ?? 'us-east-1',
-      accessKeyId: config?.accessKeyId ?? process.env.AWS_ACCESS_KEY_ID ?? '',
-      secretAccessKey: config?.secretAccessKey ?? process.env.AWS_SECRET_ACCESS_KEY ?? '',
-      fromEmail: config?.fromEmail ?? process.env.SES_FROM_EMAIL ?? 'noreply@zavorth.io',
-      fromName: config?.fromName ?? process.env.SES_FROM_NAME ?? 'Zavorth',
+      region: config?.region ?? connectorCredentials.get('AWS_REGION') ?? 'us-east-1',
+      accessKeyId: config?.accessKeyId ?? connectorCredentials.get('AWS_ACCESS_KEY_ID') ?? '',
+      secretAccessKey: config?.secretAccessKey ?? connectorCredentials.get('AWS_SECRET_ACCESS_KEY') ?? '',
+      fromEmail: config?.fromEmail ?? connectorCredentials.get('SES_FROM_EMAIL') ?? 'noreply@zavorth.io',
+      fromName: config?.fromName ?? connectorCredentials.get('SES_FROM_NAME') ?? 'Zavorth',
     };
 
     if (!this.config.accessKeyId || !this.config.secretAccessKey) {
@@ -84,7 +85,7 @@ export class AWSESEmailConnector {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
     }
 
-    if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
+    if (!this.config.accessKeyId || !this.config.secretAccessKey) {
       return { valid: false, errors: [{ field: 'credentials', code: 'MISSING_CREDENTIAL', message: 'AWS credentials not configured' }], warnings: [] };
     }
 
@@ -188,7 +189,7 @@ export class AWSESEmailConnector {
 
   async healthCheck(): Promise<any> {
     try {
-      if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
+      if (!this.config.accessKeyId || !this.config.secretAccessKey) {
         this.isHealthy = false;
         this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'AWS credentials not configured' };
         return this.health;

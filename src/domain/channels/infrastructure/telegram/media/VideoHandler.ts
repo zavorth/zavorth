@@ -24,6 +24,8 @@ import { VideoYtDlpTranscriptSupport } from '../../../../../../src/domain/channe
 
 import { VideoHandlerHelpers } from './video-handler/VideoHandlerHelpers.js';
 import { asErrorLike } from '../../../../../../src/utils/errorLike.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 const SUPPORTED_VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.webm', '.m4v', '.mkv']);
 const MAX_NATIVE_YOUTUBE_GEMINI_DURATION_SECONDS = 30 * 60;
 
@@ -63,8 +65,8 @@ export class VideoHandler {
     this.videoContextDir = path.join(config.dataDir, 'video-contexts');
     this.geminiVideoService = new GeminiVideoService();
     this.geminiTranscriptionFallbackService = new GeminiVideoService({
-      apiKey: String(process.env.GEMINI_API_KEY || ''),
-      model: String(process.env.GEMINI_MODEL || '') || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription'),
+      apiKey: String(providerKeys.resolve('gemini') || ''),
+      model: String(envString('GEMINI_MODEL') || '') || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription'),
     });
     this.storageMaintenance = new StorageMaintenance();
     this.ytDlpFallback = new YtDlpFallback();

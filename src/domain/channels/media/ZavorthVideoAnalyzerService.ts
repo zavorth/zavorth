@@ -5,7 +5,7 @@ import os from 'os';
 import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { resolveConfiguredVisionProvider } from '../../providers/infrastructure/vision/VisionProviderResolution.js';
-import { ProviderVisionAnalysisAdapter } from '../../../adapters/media/ProviderVisionAnalysisAdapter.js';
+import { ProviderVisionAnalysisAdapter } from '../infrastructure/adapters/media/ProviderVisionAnalysisAdapter.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';

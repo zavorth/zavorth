@@ -13,7 +13,7 @@
  * blocks, fenced/inline JSON, dialect packs and canonical raw-fragment purge.
  */
 
-import type { ToolCall } from '../../../../adapters/llm/LLMAdapterContract.js';
+import type { ToolCall } from '../adapters/LLMAdapterContract.js';
 import { CanonicalToolExtractionPipeline } from './emulation/CanonicalToolExtractionPipeline.js';
 
 export interface RepairedToolCallResult {

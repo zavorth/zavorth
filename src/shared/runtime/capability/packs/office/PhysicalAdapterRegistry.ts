@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { logger } from '../../../../../logger.js';
 import type { UniversalMailboxAdapter } from './UniversalMailboxContract.js';
 import type { UniversalCalendarAdapter } from './UniversalCalendarContract.js';
-import type { GatewayChannelAdapter } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter';
+import type { GatewayChannelAdapter } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
 
 export type PhysicalAdapterType = 'email' | 'calendar' | 'whatsapp';
 

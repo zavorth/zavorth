@@ -1,7 +1,7 @@
 import { execFile } from 'child_process';
 import { config } from '../../../shared/config/index.js';
 import { PendingZavorthBridgeSession } from '../orchestrator/AgentBridgeManager.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type AutomationMode =
   | 'focus'

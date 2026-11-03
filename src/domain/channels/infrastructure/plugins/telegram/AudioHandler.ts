@@ -10,7 +10,7 @@ import type {
   MsEdgeTTSModule,
 } from '../../../application/AudioSynthesisService.js';
 import { AudioSynthesisService } from '../../../application/AudioSynthesisService.js';
-import type { TtsBackendRegistry } from '../../../../../adapters/speech/tts/TtsBackendRegistry.js';
+import type { TtsBackendRegistry } from '../../adapters/speech/tts/TtsBackendRegistry.js';
 import { logEchoTrace } from './ToolRuntimeTrace.js';
 
 import { AudioTranscriptionService } from '../../../application/AudioTranscriptionService.js';

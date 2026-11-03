@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../../shared/config/index.js';
-import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter';
-import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
+import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter.js';
+import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus.js';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,
@@ -10,7 +10,7 @@ import {
   extractChannelMeshReplyEvent,
   extractChannelMeshTypingEvent,
 } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
-import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
+import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
 

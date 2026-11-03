@@ -7,7 +7,7 @@ import type {
 import { normalizeTimeout } from './NodeHostCapabilityExecutionHelpers.js';
 
 import { logger } from '../../../../logger.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export class ShellNodeHostCommandRunner implements NodeHostCommandRunner {
   public async run(

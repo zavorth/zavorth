@@ -11,6 +11,7 @@ import type {
 } from '../../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../../../logger.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 export interface PixConnectorConfig {
   pixKey?: string;
@@ -62,7 +63,7 @@ export class PixPaymentConnector implements ZavorthPaymentConnector {
   private readonly executions = new Map<string, StoredPixExecution>();
 
   constructor(config: PixConnectorConfig = {}) {
-    this.pixKey = config.pixKey || process.env.PIX_API_KEY || process.env.PIX_KEY;
+    this.pixKey = config.pixKey || connectorCredentials.get('PIX_API_KEY') || connectorCredentials.get('PIX_KEY');
     this.mode = config.mode || (this.pixKey ? 'live' : 'paper');
     this.ledgerService = config.ledgerService || new ZavorthTransactionApprovalLedgerService();
     this.now = config.now || (() => new Date());

@@ -1,4 +1,4 @@
-import { estimateVisibleMessageSize } from './visibleMessageSize';
+import { estimateVisibleMessageSize } from './visibleMessageSize.js';
 
 export type ChannelMessagePlatform =
   | 'telegram'

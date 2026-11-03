@@ -2,7 +2,7 @@ import type {
   UniversalAgentRequest,
   UniversalAgentRun,
 } from '../UniversalAgentRuntimeTypes.js';
-import { asErrorLike } from '../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export type AgentRunEvidenceStepId =
   | 'memoryWithReceipts'

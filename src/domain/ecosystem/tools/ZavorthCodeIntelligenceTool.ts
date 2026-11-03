@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';

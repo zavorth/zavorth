@@ -11,7 +11,7 @@ import { TranscriptLibraryService } from '../../../domain/sessions/transcripts/T
 import { SafeUpgradeService } from '../../../domain/workspace/maintenance/SafeUpgradeService.js';
 import { EnvironmentDiscoveryService } from '../../../domain/workspace/onboarding/EnvironmentDiscoveryService.js';
 import { ContextPressureTelemetryService } from '../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
-import type { CanonicalChannelPlatform } from '../../channels/domain/contracts/ChannelMessageContract';
+import type { CanonicalChannelPlatform } from '../../channels/domain/contracts/ChannelMessageContract.js';
 
 // Singletons for runtime tools
 const participantService = new ParticipantIdentityService();

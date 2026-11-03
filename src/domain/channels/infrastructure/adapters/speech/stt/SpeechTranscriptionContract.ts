@@ -1,7 +1,7 @@
 import type {
   SpeechProviderEvidence,
   SpeechTranscriptSegment,
-} from '../../../contracts/core/SpeechContract.js';
+} from '../../../../../../contracts/core/SpeechContract.js';
 
 /**
  * Transport types supported by the STT adapter subsystem.

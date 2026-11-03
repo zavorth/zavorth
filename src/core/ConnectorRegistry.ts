@@ -646,6 +646,66 @@ export class ConnectorRegistry {
       }
     });
   }
+
+  /**
+   * Registers a ValueRailAdapter for use in the transaction plane
+   */
+  registerValueRailAdapter(adapter: any): void {
+    // Store the adapter in the capability registry for discovery
+    this.capabilityRegistry.register({
+      type: adapter.id,
+      name: adapter.name,
+      version: '1.0.0',
+      capabilities: adapter.supportedActions,
+      isHealthy: true,
+      healthCheck: adapter.probeBalance?.bind(adapter),
+      metadata: {
+        railType: adapter.railType,
+        declaredFeeHint: adapter.declaredFeeHint,
+        valueRailAdapter: true,
+      },
+    });
+  }
+
+  /**
+   * Gets all registered ValueRailAdapters
+   */
+  getValueRailAdapters(): any[] {
+    const adapters = this.capabilityRegistry.listAll().filter(c => c.metadata?.valueRailAdapter === true);
+    return adapters;
+  }
+
+  /**
+   * Gets a specific ValueRailAdapter by ID
+   */
+  getValueRailAdapter(id: string): any {
+    const adapter = this.capabilityRegistry.get(id);
+    if (adapter && adapter.metadata?.valueRailAdapter) {
+      return adapter;
+    }
+    return undefined;
+  }
+
+  /**
+   * Finds a ValueRailAdapter that supports a specific action
+   */
+  findValueRailAdapterForAction(actionKind: string, preferredAdapterId?: string): any | undefined {
+    if (preferredAdapterId) {
+      const specific = this.getValueRailAdapter(preferredAdapterId);
+      if (specific && specific.supportedActions.includes(actionKind)) {
+        return specific;
+      }
+    }
+
+    const explicit = this.capabilityRegistry.listAll().find((adapter: any) =>
+      adapter.metadata?.valueRailAdapter && adapter.supportedActions.includes(actionKind)
+    );
+    if (explicit) {
+      return explicit;
+    }
+
+    return undefined;
+  }
 }
 
 /**

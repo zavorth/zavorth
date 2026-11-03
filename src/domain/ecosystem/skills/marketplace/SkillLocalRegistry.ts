@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SkillPackageManifest, SkillPackageSummary, SkillTrustLevel } from './SkillPackageTypes.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type AuthorTrustData = {
   [author: string]: { installs: number; ratings: number[]; trustScore: number };

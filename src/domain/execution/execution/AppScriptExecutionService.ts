@@ -1,4 +1,4 @@
-import { executeSupervisedProcess } from '../../../adapters/supervisor/SupervisedProcessExecution.js';
+import { executeSupervisedProcess } from '../infrastructure/adapters/SupervisedProcessExecution.js';
 import { createAppScriptExecutionId, digestAppScriptRequest, type AppScriptAdapter, type AppScriptRequest, type AppScriptResult } from './AppScriptAdapter.js';
 import { AppScriptAdapterRegistry, type PersistedAppScriptAdapter } from './AppScriptAdapterRegistry.js';
 import { decideRiskPolicy, type RiskPolicyPostureSource } from '../../security/RiskPolicyEngine.js';

@@ -13,6 +13,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
 } from '../../contracts/connector/TransactionConnectorContracts.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface MercadoPagoConfig {
   accessToken: string;
@@ -53,9 +54,9 @@ export class MercadoPagoPaymentConnector {
 
   constructor(config?: { accessToken?: string; publicKey?: string; sandbox?: boolean }) {
     this.config = {
-      accessToken: config?.accessToken ?? process.env.MERCADOPAGO_ACCESS_TOKEN ?? '',
-      publicKey: config?.publicKey ?? process.env.MERCADOPAGO_PUBLIC_KEY,
-      sandbox: config?.sandbox ?? (process.env.MERCADOPAGO_SANDBOX === 'true'),
+      accessToken: config?.accessToken ?? connectorCredentials.get('MERCADOPAGO_ACCESS_TOKEN') ?? '',
+      publicKey: config?.publicKey ?? connectorCredentials.get('MERCADOPAGO_PUBLIC_KEY'),
+      sandbox: config?.sandbox ?? (connectorCredentials.get('MERCADOPAGO_SANDBOX') === 'true'),
     };
 
     if (!this.config.accessToken) {
@@ -81,7 +82,7 @@ export class MercadoPagoPaymentConnector {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
     }
 
-    if (!process.env.MERCADOPAGO_ACCESS_TOKEN) {
+    if (!this.config.accessToken) {
       return { valid: false, errors: [{ field: 'credentials', code: 'MISSING_CREDENTIAL', message: 'MERCADOPAGO_ACCESS_TOKEN not configured' }], warnings: [] };
     }
 
@@ -147,7 +148,7 @@ export class MercadoPagoPaymentConnector {
 
   async healthCheck(): Promise<any> {
     try {
-      if (!process.env.MERCADOPAGO_ACCESS_TOKEN) {
+      if (!this.config.accessToken) {
         this.isHealthy = false;
         this.health = { healthy: false, lastCheck: new Date().toISOString(), error: 'MERCADOPAGO_ACCESS_TOKEN not configured' };
         return this.health;

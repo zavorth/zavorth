@@ -3,7 +3,7 @@ import { ZAVORTH_PROVIDER_LONG_TAIL_ACTIVATION_CONTRACT_VERSION } from '../../..
 import {
   ProviderLongTailCompatibleLiveClient,
   ProviderLongTailEmbeddingLiveClient,
-} from '../../../../adapters/providers/ProviderLongTailLiveClients.js';
+} from '../../infrastructure/adapters/ProviderLongTailLiveClients.js';
 import type {
   ProviderLongTailActivationAdapterFamily,
   ProviderLongTailActivationConfigSchema,

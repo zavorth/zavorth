@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { loadSkillsYaml } from '../../../../shared/config/skillsGate.js';
 import { warnDeprecatedEnvVar } from '../../../../shared/config/yamlPrecedence.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import {
   MARKETPLACE_ALLOWED_BINARIES,
   safeExecFile,

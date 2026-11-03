@@ -41,6 +41,7 @@ export class SystemIntrospectTool extends BaseTool {
           'ui_extension',
           'visual_component',
           'path_grant',
+          'connector',
         ],
         description: 'Category of resources to introspect. Defaults to "all".',
       },
@@ -90,7 +91,7 @@ export class SystemIntrospectTool extends BaseTool {
       includeSchemas,
     };
 
-    const view = this.service.introspect(filter);
+    const view = await this.service.introspect(filter);
     return JSON.stringify(view, null, 2);
   }
 }

@@ -7,5 +7,5 @@ export {
   defaultChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
   type SurfaceReadinessResult,
-} from './ChannelGatewayRegistry';
+} from './ChannelGatewayRegistry.js';
 

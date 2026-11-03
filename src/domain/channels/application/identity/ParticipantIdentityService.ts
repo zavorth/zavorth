@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../../../../logger.js';
-import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract';
+import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract.js';
 import type {
   ParticipantRecord,
   RegisterParticipantInput,

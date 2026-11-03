@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { logger } from '../../../logger.js';
 /**
  * ToolResultCache — caches tool execution results to avoid redundant calls.

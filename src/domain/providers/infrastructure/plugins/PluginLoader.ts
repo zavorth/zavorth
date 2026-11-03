@@ -17,11 +17,11 @@ import {
   ChannelGatewayRegistry,
   defaultChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
-} from '../../../channels/infrastructure/gateway/ChannelGatewayRegistry';
+} from '../../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 import {
   ChannelDeliveryLedgerService,
   defaultChannelDeliveryLedgerService,
-} from '../../../channels/application/ledger/ChannelDeliveryLedgerService';
+} from '../../../channels/application/ledger/ChannelDeliveryLedgerService.js';
 
 const loaded = new Set<string>();
 

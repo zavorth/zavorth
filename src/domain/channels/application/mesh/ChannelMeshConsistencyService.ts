@@ -22,9 +22,9 @@ import {
   type CapabilitySourceNormalizer,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { GatewayChannelAdapterRegistryService } from '../../infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
-import type { ChannelGatewayRegistry } from '../../infrastructure/gateway/ChannelGatewayRegistry';
-import { ChannelGatewayBridge } from '../../infrastructure/gateway/ChannelGatewayBridge';
-import { ChannelGatewayFactory } from '../../infrastructure/gateway/ChannelGatewayFactory';
+import type { ChannelGatewayRegistry } from '../../infrastructure/gateway/ChannelGatewayRegistry.js';
+import { ChannelGatewayBridge } from '../../infrastructure/gateway/ChannelGatewayBridge.js';
+import { ChannelGatewayFactory } from '../../infrastructure/gateway/ChannelGatewayFactory.js';
 
 type ChannelMeshConsistencyRuntime = {
   now?: () => Date;

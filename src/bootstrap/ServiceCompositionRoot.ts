@@ -5,7 +5,7 @@ import { applyServiceDefaults } from './composition/serviceDefaults.js';
 import { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
-import { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
+import { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { registerOperatorSurfaceFactories } from './operatorSurfaceFactories.js';

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ToolDefinition, ToolParameter } from '../../../providers/domain/ports/ILanguageModelProvider.js';
-import type { IZavorthTool } from './IZavorthTool';
+import type { IZavorthTool } from './IZavorthTool.js';
 import { logger } from '../../../../logger.js';
 /**
  * ToolSchemaHelper converts IZavorthTool Zod schemas into OpenAI/Ollama-compatible

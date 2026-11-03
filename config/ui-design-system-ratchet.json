@@ -14,7 +14,9 @@
   "scanDirs": [
     "src/ai-gateway/app",
     "src/ai-gateway/shared/components",
-    "apps/zavorth-desktop/src"
+    "apps/zavorth-desktop/src",
+    "packages/code/cli/src/cli",
+    "packages/code/cli/src/tui"
   ],
   "ceilings": {
     "emoji": 90,

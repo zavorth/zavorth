@@ -1,5 +1,5 @@
 import { createRequire } from 'module';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { logger } from '../../../logger.js';
 
 const localRequire = createRequire(__filename);

@@ -4,7 +4,7 @@ import { config } from '../../../../shared/config/index.js';
 import { loadSkillsYaml } from '../../../../shared/config/skillsGate.js';
 import { yamlFirst } from '../../../../shared/config/yamlPrecedence.js';
 import { logger } from '../../../../logger.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export type SkillSourceKind = 'workspace' | 'repository' | 'catalog' | 'vendor';
 export type SkillSourceTrust = 'trusted' | 'review' | 'blocked';

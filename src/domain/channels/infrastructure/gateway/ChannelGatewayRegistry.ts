@@ -1,10 +1,10 @@
-import type { WebhookGateway } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
+import type { WebhookGateway } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
 import type { ChannelConnectionInstance } from '../../../../contracts/channel/ChannelConnectionContract.js';
 import { BUILTIN_SURFACE_DESCRIPTORS } from './channelDescriptorCatalog.js';
 import {
   defaultChannelDeliveryLedgerService,
   type ChannelDeliveryLedgerService,
-} from '../../application/ledger/ChannelDeliveryLedgerService';
+} from '../../application/ledger/ChannelDeliveryLedgerService.js';
 import type {
   RuntimeCapabilityDescriptor,
   RuntimeReadinessResult,

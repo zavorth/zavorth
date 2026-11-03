@@ -3,7 +3,7 @@ import type {
   ExecutionEngineId,
   TrustedWorkspaceState,
 } from '../../../contracts/runtime/ExecutionEngineContract.js';
-import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
+import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService.js';
 
 import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
 import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';

@@ -4,7 +4,7 @@ import { SwarmOrchestrator, type SwarmRole } from '../sessions/v2/SwarmOrchestra
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export class SwarmExecutor implements IExecutor {
   public readonly name = 'swarm';

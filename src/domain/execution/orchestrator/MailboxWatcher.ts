@@ -21,7 +21,7 @@ import { isLearningWriteAllowed } from '../../security/application/ZavorthLearni
 import { ProceduralSkillSynthesizer } from '../../ecosystem/skills/ProceduralSkillSynthesizer.js';
 import type { TrajectoryTurn } from '../../ecosystem/skills/ZavorthSkillLearningEngine.js';
 import type { ToolRuntimeService } from '../../../domain/ecosystem/tools/tools/ToolRuntimeService.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import type { BridgeRequestEnvelope } from '../../../contracts/core/BridgeProtocolSchema.js';
 
 type BroadcastClient = {

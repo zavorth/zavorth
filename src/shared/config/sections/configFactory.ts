@@ -1,21 +1,21 @@
 import dotenv from 'dotenv';
 import path from 'path';
-import { buildChannelConfig, buildDiscordBridgeConfig } from './channelConfig';
+import { buildChannelConfig, buildDiscordBridgeConfig } from './channelConfig.js';
 
 import {
   findProjectRoot,
   readZavorthEnv,
   resolveDefaultZavorthProductMode,
   resolveDefaultZavorthProfile,
-} from '../configHelpers';
+} from '../configHelpers.js';
 
-import { buildExecutionHostConfig } from './executionHostConfig';
-import { buildProviderConfig } from './providerConfig';
-import { buildRuntimePathConfig } from './runtimePathConfig';
-import { buildSurfaceConfig } from './surfaceConfig';
-import { buildWebRuntimeConfig } from './webRuntimeConfig';
-import { buildLocaleConfig } from './localeConfig';
-import { buildInstanceConfig } from './instanceConfig';
+import { buildExecutionHostConfig } from './executionHostConfig.js';
+import { buildProviderConfig } from './providerConfig.js';
+import { buildRuntimePathConfig } from './runtimePathConfig.js';
+import { buildSurfaceConfig } from './surfaceConfig.js';
+import { buildWebRuntimeConfig } from './webRuntimeConfig.js';
+import { buildLocaleConfig } from './localeConfig.js';
+import { buildInstanceConfig } from './instanceConfig.js';
 
 // Singleton config instance
 let _config: ReturnType<typeof buildZavorthConfig> | null = null;

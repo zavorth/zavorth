@@ -14,7 +14,7 @@ import {
   OpenTelemetryJsonExportAdapter,
   PrometheusTextScrapeAdapter,
   type DiagnosticsArtifactRef,
-} from '../../../../adapters/diagnostics/DiagnosticsQaMigrationLiveAdapters.js';
+} from '../../../observability/infrastructure/adapters/DiagnosticsQaMigrationLiveAdapters.js';
 
 type DiagnosticsTraceServiceOptions = {
   artifactDir?: string;

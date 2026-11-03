@@ -15,10 +15,10 @@ import { ZavorthExtensionPluginSdkService } from '../../../../ecosystem/applicat
 
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { ZavorthSubagentRuntimeService } from '../../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
-import { HttpSpeechSynthesisLiveAdapter } from '../../../../../adapters/speech/SpeechVoiceLiveAdapters.js';
+import { HttpSpeechSynthesisLiveAdapter } from '../../../../channels/infrastructure/adapters/speech/SpeechVoiceLiveAdapters.js';
 import { SpeechRuntimeService } from '../../../../infrastructure/application/SpeechRuntimeService.js';
-import { builtinTtsProviderConfigs } from '../../../../../adapters/speech/tts/builtinTtsProviderConfigs.js';
-import { TtsTransportFactory } from '../../../../../adapters/speech/tts/TtsTransportFactory.js';
+import { builtinTtsProviderConfigs } from '../../../../channels/infrastructure/adapters/speech/tts/builtinTtsProviderConfigs.js';
+import { TtsTransportFactory } from '../../../../channels/infrastructure/adapters/speech/tts/TtsTransportFactory.js';
 import { getProviderSettings } from '../../../../../shared/config/sections/providerConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { GEMINI_BACKEND_ID, VOICE_BACKENDS } from './manifests/voiceBackends.manifest.js';

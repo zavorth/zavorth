@@ -10,7 +10,7 @@ import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,
 } from '../../../domain/security/SecurityPolicyBroker.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type ZavorthMcpServerOptions = {
   toolPolicy?: McpToolPolicy;

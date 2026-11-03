@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../shared/config/index.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export type LocalCloudflareRolloutStep = {
   id: string;
@@ -63,7 +64,7 @@ export class LocalCloudflareRolloutService {
     this.geminiCredentialReady =
       typeof options.geminiCredentialReady === 'boolean'
         ? options.geminiCredentialReady
-        : Boolean(String(process.env.GEMINI_API_KEY || '') || config.aiStudioApiKey);
+        : Boolean(String(providerKeys.resolve('gemini') || '') || config.aiStudioApiKey);
     this.cloudflareAiGatewayEnabled =
       typeof options.cloudflareAiGatewayEnabled === 'boolean'
         ? options.cloudflareAiGatewayEnabled

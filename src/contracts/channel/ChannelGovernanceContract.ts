@@ -1,4 +1,4 @@
-import type { CanonicalChannelPlatform } from '../../domain/channels/domain/contracts/ChannelMessageContract';
+import type { CanonicalChannelPlatform } from '../../domain/channels/domain/contracts/ChannelMessageContract.js';
 
 export type ChannelPolicyDecision = 'allowed' | 'requires_approval' | 'blocked';
 

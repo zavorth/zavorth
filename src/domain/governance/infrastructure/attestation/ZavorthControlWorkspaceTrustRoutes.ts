@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 import * as http from 'http';
 import path from 'path';

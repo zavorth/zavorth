@@ -19,7 +19,7 @@ import {
     resolveBrowserTargetPolicy,
     type BrowserTargetPolicy,
 } from '../../security/WhitelistConfig.js';
-import { asErrorLike } from '../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 type BrowserSelfHealingSnapshot = {
     attemptedAt: string;

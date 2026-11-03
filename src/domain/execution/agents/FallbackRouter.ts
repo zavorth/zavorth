@@ -2,7 +2,7 @@ import { Task } from '../../../contracts/core/TaskContract.js';
 import { UniversalPlanner } from './UniversalPlanner.js';
 import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { Plan } from '../../../contracts/core/PlanContract.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class FallbackRouter {
   public static async planWithRedundancy(task: Task, logRepo: LogRepository): Promise<Plan> {

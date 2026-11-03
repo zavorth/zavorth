@@ -1,7 +1,7 @@
 import { spawn } from 'child_process';
 import * as os from 'os';
 import { z } from 'zod';
-import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool';
+import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { logger } from '../../../../../logger.js';
 import {
 isBlockedSystemExecutable,

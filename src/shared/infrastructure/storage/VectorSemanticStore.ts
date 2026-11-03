@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { logger } from '../../../logger.js';

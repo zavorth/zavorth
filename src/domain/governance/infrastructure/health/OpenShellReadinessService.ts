@@ -3,7 +3,7 @@ import type {
   OpenShellReadinessSnapshot,
   OpenShellRemoteSandboxConfig,
 } from '../../../../contracts/sandbox/RemoteSandboxContract.js';
-import { OpenShellCliAdapter } from '../../../../adapters/sandbox/OpenShellCliAdapter.js';
+import { OpenShellCliAdapter } from '../sandbox/adapters/OpenShellCliAdapter.js';
 
 type OpenShellReadinessRuntime = {
   cliAdapter?: Pick<OpenShellCliAdapter, 'buildInvocation'>;

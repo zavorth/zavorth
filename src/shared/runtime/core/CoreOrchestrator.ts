@@ -10,7 +10,7 @@ import {
 } from '../../../api/internal/InternalSurfaceApiCompat.js';
 import { DiscordSurfacePolicyService } from '../../../domain/channels/application/DiscordSurfacePolicyService.js';
 import { ParticipantIdentityService } from '../../../domain/channels/application/identity/ParticipantIdentityService.js';
-import type { CanonicalChannelPlatform } from '../../../domain/channels/domain/contracts/ChannelMessageContract';
+import type { CanonicalChannelPlatform } from '../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { SurfaceOperationalIntentService } from '../../../domain/surface/application/SurfaceOperationalIntentService.js';
 import { randomUUID } from 'crypto';
 

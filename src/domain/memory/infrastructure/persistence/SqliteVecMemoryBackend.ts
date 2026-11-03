@@ -11,7 +11,7 @@ import type {
   MemoryKnowledgeWriteReceipt,
 } from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import BetterSqlite3 from 'better-sqlite3';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes?: number };

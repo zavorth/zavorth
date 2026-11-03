@@ -6,7 +6,7 @@
 
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 
-import type { ChatMessage } from '../../../../../adapters/llm/LLMAdapterContract.js';
+import type { ChatMessage } from '../../../../providers/infrastructure/adapters/LLMAdapterContract.js';
 
 export interface CompactionMetrics {
   originalTokens: number;

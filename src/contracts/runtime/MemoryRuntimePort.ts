@@ -10,7 +10,7 @@
  * asserts assignability at compile time so the mirrors cannot drift.
  */
 
-import type { ChatMessage } from '../../adapters/llm/LLMAdapterContract.js';
+import type { ChatMessage } from '../../domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 import type {
   HybridMemoryRecallInput,
   HybridMemoryRecallResult,

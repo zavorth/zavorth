@@ -29,7 +29,7 @@ import type {
   CanvasPreviewDiagnostics,
   CanvasSessionSnapshot,
 } from '../../../contracts/runtime/ExecutionEngineContract.js';
-import { CanvasEgressGuardService } from './CanvasEgressGuardService';
+import { CanvasEgressGuardService } from './CanvasEgressGuardService.js';
 import { DesignSelectionBridge } from '../design/DesignSelectionBridge.js';
 import { getDefaultCanvasShareLinkService } from '../design/CanvasShareLinkService.js';
 import { renderArtifactTree } from './renderers/index.js';

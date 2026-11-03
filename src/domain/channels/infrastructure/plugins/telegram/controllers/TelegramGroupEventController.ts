@@ -6,7 +6,7 @@ import { MessageFilterService, type FilterableMessageType } from '../../../../..
 import { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import { GroupStatsService } from '../../../../../../application/services/GroupStatsService.js';
 import { WarnService } from '../../../../../../application/services/WarnService.js';
-import { asErrorLike } from '../../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 interface GroupEventDeps {
   welcomeService: WelcomeService;

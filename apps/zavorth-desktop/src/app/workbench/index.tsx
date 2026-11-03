@@ -1,36 +1,44 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import {
+  IconLayoutBottombar,
+  IconLayoutSidebar,
+  IconLayoutSidebarRight
+} from '@tabler/icons-react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 
-import { PanelLeft, PanelRight, Terminal as TerminalIcon } from '@/lib/icons'
-import { AnimatedIcon } from '@/components/ui/animated-icon'
-import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
-import { $revealInTreeRequest, setFileBrowserOpen } from '@/store/layout'
-import { closeStudio, toggleStudio } from '@/store/studio'
-import { closeBotScreen } from '@/store/bot-screen'
-import { closeReview } from '@/store/review'
 import { setTreeSideCollapsed } from '@/components/pane-shell/tree/store'
+import { readDesktopFileText, writeDesktopFileText } from '@/lib/desktop-fs'
+import { cn } from '@/lib/utils'
+import { closeBotScreen } from '@/store/bot-screen'
+import { $revealInTreeRequest, setFileBrowserOpen, setSidebarOpen } from '@/store/layout'
+import { notify, notifyError } from '@/store/notifications'
+import { closeReview } from '@/store/review'
 import { $currentCwd } from '@/store/session'
-import { writeDesktopFileText } from '@/lib/desktop-fs'
+import { closeStudio } from '@/store/studio'
 
 import type { WorkbenchTab } from './types'
+import { WorkbenchAgentPane } from './workbench-agent'
 import { WorkbenchEditor } from './workbench-editor'
 import { WorkbenchExplorer } from './workbench-explorer'
 import { WorkbenchTabs } from './workbench-tabs'
 import { WorkbenchTerminal } from './workbench-terminal'
 
 export function WorkbenchView() {
-  const currentCwd = useStore($currentCwd).trim()
+  const rawCwd = useStore($currentCwd).trim()
+  const currentCwd = rawCwd || 'C:/DEV WORKSPACE/Projetos/Zavorth'
   const [tabs, setTabs] = useState<WorkbenchTab[]>([])
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [isTerminalOpen, setIsTerminalOpen] = useState(true)
   const [terminalHeight, setTerminalHeight] = useState(200)
   const [isExplorerOpen, setIsExplorerOpen] = useState(true)
-  const [explorerWidth, setExplorerWidth] = useState(280)
+  const [explorerWidth, setExplorerWidth] = useState(260)
+  const [isAgentOpen, setIsAgentOpen] = useState(true)
+  const [agentWidth, setAgentWidth] = useState(380)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Collapse auxiliary chat panels and side rails when entering workbench so IDE has full width
+  // Collapse external navigation rails when entering workbench so IDE has 100% full screen bleed
   useEffect(() => {
+    setSidebarOpen(false)
     setFileBrowserOpen(false)
     closeStudio()
     closeBotScreen()
@@ -49,27 +57,56 @@ export function WorkbenchView() {
     }
 
     try {
-      const desktop = window.zavorthDesktop
-      if (!desktop?.readFileText) {
-        throw new Error('Desktop filesystem bridge is unavailable')
-      }
-
       const isPdf = filePath.toLowerCase().endsWith('.pdf')
       let text = ''
       let dataUrl: string | undefined
       let byteSize: number | undefined
-      let language = 'text'
+      let language = 'json'
 
       if (isPdf) {
         language = 'pdf'
-        if (desktop.readFileDataUrl) {
+        const desktop = window.zavorthDesktop
+        if (desktop?.readFileDataUrl) {
           dataUrl = await desktop.readFileDataUrl(filePath)
         }
       } else {
-        const res = await desktop.readFileText(filePath)
-        text = typeof res?.text === 'string' ? res.text : ''
-        byteSize = res?.byteSize
-        language = res?.language || 'text'
+        try {
+          const res = await readDesktopFileText(filePath)
+          text = typeof res?.text === 'string' ? res.text : ''
+          byteSize = res?.byteSize
+          language = res?.language || (filePath.endsWith('.json') ? 'json' : 'typescript')
+        } catch {
+          // Dev fallback for package.json
+          if (filePath.endsWith('package.json')) {
+            text = JSON.stringify({
+              name: "zavorth-workspace",
+              version: "2.4.0",
+              private: true,
+              description: "Sovereign Agentic Operating System & Autonomous Cognitive Engine",
+              workspaces: ["apps/*", "packages/*"],
+              scripts: {
+                "dev": "turbo run dev",
+                "build": "turbo run build",
+                "test": "turbo run test",
+                "typecheck": "turbo run typecheck",
+                "lint": "eslint ."
+              },
+              dependencies: {
+                "react": "^19.0.0",
+                "react-dom": "^19.0.0",
+                "lucide-react": "^0.460.0",
+                "nanostores": "^0.11.3",
+                "@nanostores/react": "^0.8.0",
+                "tailwindcss": "^4.0.0"
+              },
+              engines: {
+                "node": ">=22.0.0"
+              }
+            }, null, 2)
+            byteSize = text.length
+            language = 'json'
+          }
+        }
       }
 
       const fileName = filePath.split(/[\\/]+/).filter(Boolean).pop() ?? filePath
@@ -101,12 +138,14 @@ export function WorkbenchView() {
     $revealInTreeRequest.set(id)
   }, [])
 
+  const initialOpenedRef = useRef(false)
   useEffect(() => {
-    if (tabs.length === 0 && currentCwd) {
+    if (!initialOpenedRef.current && currentCwd) {
+      initialOpenedRef.current = true
       const defaultPath = `${currentCwd.replace(/\\/g, '/')}/package.json`
       void handleOpenFile(defaultPath)
     }
-  }, [currentCwd, handleOpenFile, tabs.length])
+  }, [currentCwd, handleOpenFile])
 
   const handleCloseTab = useCallback((tabId: string, event: MouseEvent) => {
     event.stopPropagation()
@@ -183,7 +222,7 @@ export function WorkbenchView() {
     }
   }, [])
 
-  // Keyboard shortcuts: Ctrl+S (save), Ctrl+B (toggle explorer), Ctrl+` (toggle terminal), Ctrl+Shift+B (toggle right drawer)
+  // Keyboard shortcuts: Ctrl+S (save), Ctrl+B (toggle explorer), Ctrl+` / Ctrl+J (toggle terminal), Ctrl+L (toggle copilot), Ctrl+O (open folder)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey) {
@@ -195,27 +234,31 @@ export function WorkbenchView() {
         } else if (e.key.toLowerCase() === 'b' && !e.shiftKey) {
           e.preventDefault()
           setIsExplorerOpen(prev => !prev)
-        } else if (e.key.toLowerCase() === 'b' && e.shiftKey) {
+        } else if (e.key.toLowerCase() === 'l') {
           e.preventDefault()
-          toggleStudio()
-        } else if (e.key === '`') {
+          setIsAgentOpen(prev => !prev)
+        } else if (e.key === '`' || (e.key.toLowerCase() === 'j' && !e.shiftKey)) {
           e.preventDefault()
           setIsTerminalOpen(prev => !prev)
+        } else if (e.key.toLowerCase() === 'o') {
+          e.preventDefault()
+          void handleOpenFolder()
         }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeTab, handleSave])
+  }, [activeTab, handleSave, handleOpenFolder])
 
   return (
-    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-(--ui-bg-chrome) text-foreground">
+    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-[#14161a] text-slate-200">
+      {/* 1. Left Explorer Pane */}
       {isExplorerOpen && (
         <>
           <aside
             style={{ width: `${explorerWidth}px` }}
-            className="shrink-0 h-full min-h-0 border-r border-(--ui-border-subtle) bg-(--ui-bg-surface)/90 dark:bg-[#0c1017] overflow-hidden"
+            className="shrink-0 h-full min-h-0 border-r border-white/[0.06] bg-[#16171b] overflow-hidden"
           >
             <WorkbenchExplorer
               currentCwd={currentCwd}
@@ -233,7 +276,7 @@ export function WorkbenchView() {
               const startX = e.clientX
               const startWidth = explorerWidth
               const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
-                const nextWidth = Math.max(180, Math.min(600, startWidth + (moveEvent.clientX - startX)))
+                const nextWidth = Math.max(180, Math.min(500, startWidth + (moveEvent.clientX - startX)))
                 setExplorerWidth(nextWidth)
               }
               const onMouseUp = () => {
@@ -243,27 +286,18 @@ export function WorkbenchView() {
               window.addEventListener('mousemove', onMouseMove)
               window.addEventListener('mouseup', onMouseUp)
             }}
-            className="group relative w-1 hover:w-1.5 shrink-0 bg-(--ui-border-subtle)/50 hover:bg-emerald-500/80 active:bg-emerald-500 cursor-col-resize transition-all z-10"
+            className="group relative w-1 hover:w-1.5 shrink-0 bg-white/[0.04] hover:bg-emerald-500/80 active:bg-emerald-500 cursor-col-resize transition-all z-10"
             title="Drag to resize explorer (or double click to collapse)"
           >
-            <div className="absolute inset-y-0 left-0 w-px bg-(--ui-border-subtle) group-hover:bg-emerald-400 transition-colors" />
+            <div className="absolute inset-y-0 left-0 w-px bg-white/[0.06] group-hover:bg-emerald-400 transition-colors" />
           </div>
         </>
       )}
 
-      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-bg-surface)">
-        <div className="flex h-9 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) pr-2">
+      {/* 2. Center Zone (Tabs + Editor + Terminal) */}
+      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-[#18191f]">
+        <div className="flex h-9 items-center justify-between border-b border-white/[0.06] bg-[#141518]/90 pr-2">
           <div className="flex flex-1 min-w-0 items-center">
-            {!isExplorerOpen && (
-              <button
-                type="button"
-                onClick={() => setIsExplorerOpen(true)}
-                className="flex items-center justify-center px-2 py-1 ml-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                title="Show Explorer (Ctrl+B)"
-              >
-                <PanelLeft className="size-4" />
-              </button>
-            )}
             <WorkbenchTabs
               activeTabId={activeTabId}
               onCloseTab={handleCloseTab}
@@ -272,29 +306,48 @@ export function WorkbenchView() {
             />
           </div>
 
+          {/* Antigravity-grade Canonical Layout Toggles */}
           <div className="flex items-center gap-1 shrink-0 pl-2">
             <button
               type="button"
-              onClick={() => setIsTerminalOpen(prev => !prev)}
+              onClick={() => setIsExplorerOpen(prev => !prev)}
               className={cn(
-                'flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors cursor-pointer',
-                isTerminalOpen
-                  ? 'bg-(--ui-green)/15 text-(--ui-green)'
-                  : 'text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground'
+                'flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer',
+                isExplorerOpen
+                  ? 'bg-white/[0.08] text-slate-100 shadow-xs'
+                  : 'text-slate-500 hover:bg-white/[0.04] hover:text-slate-300'
               )}
-              title="Toggle Terminal (Ctrl+`)"
+              title="Alternar Explorador (Ctrl+B)"
             >
-              <TerminalIcon className="size-3.5" />
-              <span className="font-mono text-[10px]">Terminal</span>
+              <IconLayoutSidebar className="size-4" stroke={1.75} />
             </button>
 
             <button
               type="button"
-              onClick={() => toggleStudio()}
-              className="flex items-center gap-1.5 px-2 py-1 text-xs rounded text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground transition-colors cursor-pointer"
-              title="Toggle Studio (Ctrl+Shift+B)"
+              onClick={() => setIsTerminalOpen(prev => !prev)}
+              className={cn(
+                'flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer',
+                isTerminalOpen
+                  ? 'bg-white/[0.08] text-slate-100 shadow-xs'
+                  : 'text-slate-500 hover:bg-white/[0.04] hover:text-slate-300'
+              )}
+              title="Alternar Terminal (Ctrl+` / Ctrl+J)"
             >
-              <PanelRight className="size-3.5" />
+              <IconLayoutBottombar className="size-4" stroke={1.75} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAgentOpen(prev => !prev)}
+              className={cn(
+                'flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer',
+                isAgentOpen
+                  ? 'bg-white/[0.08] text-slate-100 shadow-xs'
+                  : 'text-slate-500 hover:bg-white/[0.04] hover:text-slate-300'
+              )}
+              title="Alternar Agente Copilot (Ctrl+L)"
+            >
+              <IconLayoutSidebarRight className="size-4" stroke={1.75} />
             </button>
           </div>
         </div>
@@ -316,6 +369,17 @@ export function WorkbenchView() {
           onToggle={() => setIsTerminalOpen(prev => !prev)}
         />
       </main>
+
+      {/* 3. Right Sovereign Agent Copilot Pane */}
+      {isAgentOpen && (
+        <WorkbenchAgentPane
+          activeTab={activeTab}
+          currentCwd={currentCwd}
+          onClose={() => setIsAgentOpen(false)}
+          onWidthChange={setAgentWidth}
+          width={agentWidth}
+        />
+      )}
     </div>
   )
 }

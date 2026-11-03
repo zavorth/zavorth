@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool';
+import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as os from 'os';

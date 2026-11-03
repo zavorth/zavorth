@@ -161,6 +161,11 @@ export function resolveDefaultHostMemoryMb(profile: ZavorthProfile): number {
 }
 
 export function findProjectRoot(): string {
+  // Check for explicit project root override via environment variable
+  if (process.env.ZAVORTH_PROJECT_ROOT) {
+    return process.env.ZAVORTH_PROJECT_ROOT;
+  }
+  
   let dir = process.cwd();
   for (let i = 0; i < 5; i++) {
     if (fs.existsSync(path.join(dir, 'package.json'))) {

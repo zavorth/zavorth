@@ -3,7 +3,7 @@ import {
   type ProviderRuntimeConnectionConfig,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 
 export interface ProviderConnectionTestResult {

@@ -16,7 +16,7 @@ import {
     getDefaultEchoVoiceAssetStore,
 } from '../../../../surface/infrastructure/VoiceAssetStoreService.js';
 import { logger } from '../../../../../logger.js';
-import { asErrorLike } from '../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { computeRetryDelayMs } from '../../../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 

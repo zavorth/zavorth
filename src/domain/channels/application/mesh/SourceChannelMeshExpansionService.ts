@@ -5,8 +5,8 @@ import {
 import { SourceChannelSecretPolicyService } from '../../infrastructure/security/SourceChannelSecretPolicyService.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SlackChannelPack } from '../../../../adapters/channels/SlackChannelPack.js';
-import { WhatsAppChannelPack } from '../../../../adapters/channels/WhatsAppChannelPack.js';
+import { SlackChannelPack } from '../../infrastructure/adapters/SlackChannelPack.js';
+import { WhatsAppChannelPack } from '../../infrastructure/adapters/WhatsAppChannelPack.js';
 import type {
   ChannelPackageEvidence,
   ChannelPackEntry,

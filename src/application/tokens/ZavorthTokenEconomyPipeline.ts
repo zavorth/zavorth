@@ -13,7 +13,7 @@ import {
   ContextCompactionService,
   type ContextCompactionMessage,
 } from '../services/ContextCompactionService.js';
-import type { ChatMessage as LLMAdapterChatMessage } from '../../adapters/llm/LLMAdapterContract.js';
+import type { ChatMessage as LLMAdapterChatMessage } from '../../domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 export interface TokenEconomyPipelineDependencies {
   readonly outputFilter?: TokenEfficientOutputFilterService;

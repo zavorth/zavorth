@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../../shared/config/index.js';
-import { LocalArtifactDiffAdapter } from '../../../adapters/files/FileDocumentDiffLiveAdapters.js';
+import { LocalArtifactDiffAdapter } from '../infrastructure/adapters/FileDocumentDiffLiveAdapters.js';
 import type {
   ArtifactDiffPolicyDecision,
   ArtifactDiffRequest,

@@ -3,7 +3,7 @@ import { SwarmOrchestrator, type SwarmRole } from '../../../../../execution/infr
 import { LlmRuntimeService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import path from 'path';
 import { logger } from '../../../../../../logger';
-import { asErrorLike } from '../../../../../../utils/errorLike';
+import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type TelegramSwarmDeps = {
   botApi: Api;

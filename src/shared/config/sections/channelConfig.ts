@@ -1,6 +1,6 @@
 import path from 'path';
 
-import { normalizeUrl, parseList } from '../configHelpers';
+import { normalizeUrl, parseList } from '../configHelpers.js';
 
 function getEnv(key: string, fallback = ''): string {
   return process.env[key] || fallback;

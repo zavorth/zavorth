@@ -1,50 +1,99 @@
 # Zavorth Connectors Configuration
 # 
-# This file controls which connectors are enabled and their configuration.
-# Secrets are resolved via the vault using !vault references.
-# 
-# Run `zavorth connectors doctor <id>` to check connector health.
-# Run `zavorth connectors enable <id>` to enable a connector.
+# Conectores NATIVOS (usam transaction plane direto via Bridge):
+#   pix, stripe, openbanking, upi, fednow, sepa-instant, codi, mercadopago
+#   sendgrid, aws-ses, auth0, keycloak
+#
+# Conectores PLUGIN (custom, via @zavorth/plugin-sdk):
+#   (definidos em src/plugins/connectors/)
+#
+# Secrets via vault: !vault caminho/do/secret
+# allowedContexts: contextos onde o conector pode ser usado (ex: ["BR", "US"])
 
 connectors:
-  # Payment Connectors
-  stripe-payment:
+  # ==========================================
+  # PAYMENT RAILS (Instant Payments)
+  # ==========================================
+  pix:
     enabled: true
     priority: 1
+    config:
+      pixKey: !vault pix/brasil/key
+      merchant: 'Zavorth Operator'
+    allowedActions: ['payment-submit', 'refund-request']
+    allowedContexts: ['BR']
+  
+  stripe:
+    enabled: true
+    priority: 5
     config:
       secretKey: !vault stripe/secret-key
       webhookSecret: !vault stripe/webhook-secret
       apiVersion: '2024-04-10'
-    allowedActions: ['pay', 'refund', 'partial_refund']
+    allowedActions: ['payment-submit', 'refund-request', 'subscription-create']
+    allowedContexts: ['*']
   
-  pix-payment:
-    enabled: true
-    priority: 2
-    config:
-      pixKey: !vault pix/api-key
-      merchant: 'Zavorth Operator'
-    allowedActions: ['pay', 'refund', 'webhook']
-  
-  openbanking-payment:
+  openbanking:
     enabled: false
     priority: 10
     config:
       clientId: !vault openbanking/client-id
       clientSecret: !vault openbanking/client-secret
       baseUrl: 'https://api.openbankingbrasil.org.br'
-    allowedActions: ['pay', 'consent', 'webhook']
+    allowedActions: ['payment-submit', 'refund-request']
+    allowedContexts: ['BR']
   
-  mercadopago-payment:
+  # ==========================================
+  # OUTROS PAYMENT RAILS (desabilitados por padrão)
+  # ==========================================
+  upi:
+    enabled: false
+    priority: 10
+    config:
+      vpa: !vault upi/india/vpa
+    allowedActions: ['payment-submit', 'refund-request']
+    allowedContexts: ['IN']
+  
+  fednow:
+    enabled: false
+    priority: 10
+    config:
+      routingNumber: !vault fednow/routing
+      accountNumber: !vault fednow/account
+    allowedActions: ['payment-submit', 'refund-request']
+    allowedContexts: ['US']
+  
+  sepa-instant:
+    enabled: false
+    priority: 10
+    config:
+      bic: !vault sepa/bic
+      iban: !vault sepa/iban
+    allowedActions: ['payment-submit', 'refund-request']
+    allowedContexts: ['EU']
+  
+  codi:
+    enabled: false
+    priority: 10
+    config:
+      clabe: !vault codi/clabe
+    allowedActions: ['payment-submit', 'refund-request']
+    allowedContexts: ['MX']
+  
+  mercadopago:
     enabled: false
     priority: 10
     config:
       accessToken: !vault mercadopago/access-token
       publicKey: !vault mercadopago/public-key
       sandbox: false
-    allowedActions: ['pay', 'refund', 'partial_refund', 'create_preference']
+    allowedActions: ['payment-submit', 'refund-request', 'subscription-create']
+    allowedContexts: ['BR', 'MX', 'AR', 'CO', 'CL', 'PE', 'UY']
 
-  # Email Connectors
-  sendgrid-email:
+  # ==========================================
+  # EMAIL CONNECTORS
+  # ==========================================
+  sendgrid:
     enabled: true
     priority: 1
     config:
@@ -52,8 +101,9 @@ connectors:
       fromEmail: 'noreply@zavorth.io'
       fromName: 'Zavorth'
     allowedActions: ['send_email', 'send_template', 'send_batch']
+    allowedContexts: ['*']
   
-  aws-ses-email:
+  aws-ses:
     enabled: false
     priority: 2
     config:
@@ -63,9 +113,12 @@ connectors:
       fromEmail: 'noreply@zavorth.io'
       fromName: 'Zavorth'
     allowedActions: ['send_email', 'send_template', 'send_batch', 'verify_email']
+    allowedContexts: ['*']
 
-  # Identity Connectors
-  auth0-user:
+  # ==========================================
+  # IDENTITY CONNECTORS
+  # ==========================================
+  auth0:
     enabled: false
     priority: 1
     config:
@@ -73,8 +126,9 @@ connectors:
       clientId: !vault auth0/client-id
       clientSecret: !vault auth0/client-secret
     allowedActions: ['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'password_reset']
+    allowedContexts: ['*']
   
-  keycloak-user:
+  keycloak:
     enabled: false
     priority: 2
     config:
@@ -83,3 +137,4 @@ connectors:
       clientId: !vault keycloak/client-id
       clientSecret: !vault keycloak/client-secret
     allowedActions: ['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'assign_group', 'remove_group', 'password_reset']
+    allowedContexts: ['*']

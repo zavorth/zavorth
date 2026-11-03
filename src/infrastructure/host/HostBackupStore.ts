@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { asErrorLike } from '../../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface BackupManifest {
   files: Array<{ originalPath: string; backupPath: string; timestamp: string }>;

@@ -1,4 +1,4 @@
-import type { SurfacePlatformDescriptor, SurfaceReadinessResult } from './ChannelGatewayRegistry';
+import type { SurfacePlatformDescriptor, SurfaceReadinessResult } from './ChannelGatewayRegistry.js';
 import { config } from '../../../../shared/config/index.js';
 import { DiscordBootPolicyService } from '../plugins/discord/DiscordBootPolicyService.js';
 import { startWhatsAppBridgeSupervisorSidecar } from '../plugins/whatsapp/whatsappBridgeAutostart.js';

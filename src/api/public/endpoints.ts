@@ -23,6 +23,8 @@ import {
 import { TelemetryLedgerService } from '../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { attachSystemLifecycleStream } from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
   return new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -128,7 +130,7 @@ export function configureCanonicalPublicApi(
   const lifecycleActivityBridge = new DesktopLifecycleActivityBridgeService({
     vault: GrantVaultSqliteStore.getDefaultStore(),
     journalPath: path.join(
-      process.env.ZAVORTH_PROJECT_ROOT || process.cwd(),
+      envString('ZAVORTH_PROJECT_ROOT') || process.cwd(),
       '.zavorth',
       'activity',
       'system-lifecycle.jsonl',
@@ -146,7 +148,7 @@ export function configureCanonicalPublicApi(
   // descoberto e todas as chamadas /api/* falham com 404.
   router.register('GET', /^\/$/, async (_req, res) => {
     const config = configBridge.getConfig();
-    const token = String(config.zavorthWebAuthToken || process.env.ZAVORTH_WEB_AUTH_TOKEN || '').trim();
+    const token = String(config.zavorthWebAuthToken || surfaceTokens.webAuthToken() || '').trim();
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_SESSION_TOKEN__="${token.replace(/"/g, '\\"')}";window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);

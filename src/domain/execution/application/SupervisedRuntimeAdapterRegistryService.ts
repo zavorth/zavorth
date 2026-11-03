@@ -5,15 +5,15 @@ import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
 } from '../../../contracts/core/SystemSupervisorContract.js';
-import { SupervisedBrowserControlAdapter } from '../../../adapters/supervisor/SupervisedBrowserControlAdapter.js';
+import { SupervisedBrowserControlAdapter } from '../infrastructure/adapters/SupervisedBrowserControlAdapter.js';
 
-import { SupervisedComputerUseAdapter } from '../../../adapters/supervisor/SupervisedComputerUseAdapter.js';
-import { SupervisedDesktopAutomationAdapter } from '../../../adapters/supervisor/SupervisedDesktopAutomationAdapter.js';
-import { SupervisedDockerExecAdapter } from '../../../adapters/supervisor/SupervisedDockerExecAdapter.js';
-import { SupervisedNetworkTunnelAdapter } from '../../../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
-import { SupervisedNodeInvokeAdapter } from '../../../adapters/supervisor/SupervisedNodeInvokeAdapter.js';
-import { SupervisedSecretsReadAdapter } from '../../../adapters/supervisor/SupervisedSecretsReadAdapter.js';
-import { SupervisedWslExecAdapter } from '../../../adapters/supervisor/SupervisedWslExecAdapter.js';
+import { SupervisedComputerUseAdapter } from '../infrastructure/adapters/SupervisedComputerUseAdapter.js';
+import { SupervisedDesktopAutomationAdapter } from '../infrastructure/adapters/SupervisedDesktopAutomationAdapter.js';
+import { SupervisedDockerExecAdapter } from '../infrastructure/adapters/SupervisedDockerExecAdapter.js';
+import { SupervisedNetworkTunnelAdapter } from '../infrastructure/adapters/SupervisedNetworkTunnelAdapter.js';
+import { SupervisedNodeInvokeAdapter } from '../infrastructure/adapters/SupervisedNodeInvokeAdapter.js';
+import { SupervisedSecretsReadAdapter } from '../infrastructure/adapters/SupervisedSecretsReadAdapter.js';
+import { SupervisedWslExecAdapter } from '../infrastructure/adapters/SupervisedWslExecAdapter.js';
 import { ZavorthPublicTunnelService } from '../../../application/services/ZavorthPublicTunnelService.js';
 import { NodeInvokeService } from '../../../application/services/NodeInvokeService.js';
 

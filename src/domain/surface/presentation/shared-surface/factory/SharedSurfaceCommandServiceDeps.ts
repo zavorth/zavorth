@@ -32,7 +32,7 @@ import type { ZavorthTeamCatalogService } from "../../../../ecosystem/applicatio
 import type { ZavorthTenantGovernanceActionService } from "../../../../governance/application/ZavorthTenantGovernanceActionService.js";
 import type { ZavorthTenantGovernanceService } from "../../../../governance/application/ZavorthTenantGovernanceService.js";
 import type { IntegrationHubService } from "../../../../ecosystem/application/IntegrationHubService.js";
-import type { ChannelCommandParser } from "../../../../channels/application/commands/ChannelCommandParser";
+import type { ChannelCommandParser } from "../../../../channels/application/commands/ChannelCommandParser.js";
 import type { DiscordSurfacePolicyService } from "../../../../channels/application/DiscordSurfacePolicyService.js";
 import type { ZavorthNodeMeshService } from "../../../../../application/services/ZavorthNodeMeshService.js";
 import type { NodeCapabilityService } from "../../../../ecosystem/application/NodeCapabilityService.js";

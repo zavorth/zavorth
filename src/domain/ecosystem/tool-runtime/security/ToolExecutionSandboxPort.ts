@@ -1,5 +1,5 @@
-import { IZavorthTool } from '../types/IZavorthTool';
-import { SecurityEngine } from './SecurityEngine';
+import { IZavorthTool } from '../types/IZavorthTool.js';
+import { SecurityEngine } from './SecurityEngine.js';
 
 type ToolParams = Record<string, unknown>;
 

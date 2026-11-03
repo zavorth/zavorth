@@ -24,7 +24,7 @@ import { ZavorthTeamCatalogService } from "../../../../ecosystem/application/Zav
 import { ZavorthTenantGovernanceActionService } from "../../../../governance/application/ZavorthTenantGovernanceActionService.js";
 import { ZavorthTenantGovernanceService } from "../../../../governance/application/ZavorthTenantGovernanceService.js";
 import { IntegrationHubService } from "../../../../ecosystem/application/IntegrationHubService.js";
-import { ChannelCommandParser } from "../../../../channels/application/commands/ChannelCommandParser";
+import { ChannelCommandParser } from "../../../../channels/application/commands/ChannelCommandParser.js";
 import { DiscordSurfacePolicyService } from "../../../../channels/application/DiscordSurfacePolicyService.js";
 import { ZavorthNodeMeshService } from "../../../../../application/services/ZavorthNodeMeshService.js";
 import { NodeCapabilityService } from "../../../../ecosystem/application/NodeCapabilityService.js";

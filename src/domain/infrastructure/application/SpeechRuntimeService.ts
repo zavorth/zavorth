@@ -20,7 +20,7 @@ import type {
 ISpeechSynthesisLiveAdapter,
   ISpeechTranscriptionLiveAdapter,
   SpeechSynthesisAdapterOutput,
-} from '../../../adapters/speech/SpeechVoiceLiveAdapters.js';
+} from '../../channels/infrastructure/adapters/speech/SpeechVoiceLiveAdapters.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 type SpeechRuntimeServiceOptions = {

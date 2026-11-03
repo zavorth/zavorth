@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../../../adapters/llm/LLMAdapterContract.js';
+import type { ChatMessage } from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
 import {
   compactIntraTurnMessages,
   readSharedGovernanceMetrics,

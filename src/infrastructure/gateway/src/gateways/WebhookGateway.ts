@@ -7,9 +7,9 @@ import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,
   persistChannelOutboxEnvelope,
-} from '../../../../domain/channels/domain/contracts/ChannelMessageContract';
-import type { CanonicalChannelPlatform } from '../../../../domain/channels/domain/contracts/ChannelMessageContract';
-import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager';
+} from '../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelPlatform } from '../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
+import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { attachSystemLifecycleGatewayBridge } from './events/lifecycleGatewayBridge.js';

@@ -21,8 +21,21 @@ import type {
 } from '../../../../contracts/commands/UniversalCommandContract.js';
 import type { RuntimeAgentToolGroup } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
 import { UniversalCommandRegistry, globalCommandRegistry } from './UniversalCommandRegistry.js';
-import { LazyCommandRegistry } from '../../../../presentation/cli/registry/LazyCommandRegistry.js';
 import type { CommandSchemaExport } from '../../../../presentation/cli/descriptor/CommandDescriptorContract.js';
+
+// Lazy-loaded LazyCommandRegistry (may not exist in all deployments)
+let LazyCommandRegistry: typeof import('../../../../presentation/cli/registry/LazyCommandRegistry.js').LazyCommandRegistry | null = null;
+
+async function loadLazyCommandRegistry() {
+  if (!LazyCommandRegistry) {
+    try {
+      const mod = await import('../../../../presentation/cli/registry/LazyCommandRegistry.js');
+      LazyCommandRegistry = mod.LazyCommandRegistry;
+    } catch {
+      LazyCommandRegistry = null;
+    }
+  }
+}
 
 const GROUP_BY_CATEGORY: Record<string, RuntimeAgentToolGroup> = {
   core: 'general',
@@ -131,11 +144,15 @@ let bridged = false;
  * can be bridged independently for tests. Returns the number of commands
  * registered.
  */
-export function registerCliCommandsInUniversalRegistry(
+export async function registerCliCommandsInUniversalRegistry(
   target: UniversalCommandRegistry = globalCommandRegistry,
-): number {
+): Promise<number> {
   if (target === globalCommandRegistry && bridged) {
     return 0;
+  }
+  await loadLazyCommandRegistry();
+  if (!LazyCommandRegistry) {
+    return 0; // CLI registry not available in this deployment
   }
   let registered = 0;
   for (const schema of LazyCommandRegistry.getInstance().exportSchema()) {

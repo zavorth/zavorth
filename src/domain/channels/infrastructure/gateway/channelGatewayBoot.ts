@@ -8,7 +8,7 @@ import {
   defaultChannelGatewayRegistry,
   type ChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
-} from './ChannelGatewayRegistry';
+} from './ChannelGatewayRegistry.js';
 import { logger } from '../../../../logger.js';
 
 export interface ChannelGatewayBootContext extends RuntimeCapabilityBootContext {

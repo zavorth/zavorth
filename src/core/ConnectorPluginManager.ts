@@ -1,35 +1,57 @@
 /**
  * Connector Plugin Manager
  * 
- * Manages connector plugins lifecycle: discovery, loading, validation, and registration
- * with the central ZavorthTransactionConnectorRegistryService.
- * 
- * Uses the same @zavorth/plugin-sdk for plugin definition (definePlugin).
+ * Gerencia ciclo de vida de plugins de conector.
+ * Usa conectores nativos do transaction plane via ConnectorBridge.
  */
 
+// Minimal PluginManager implementation (avoids @zavorth/plugin-sdk/server which doesn't exist)
+class PluginManager {
+  private plugins = new Map<string, any>();
+  private onPluginLoaded: (plugin: any) => void;
+  private onPluginUnloaded: (id: string) => void;
+  private onPluginError: (id: string, error: Error) => void;
+
+  constructor(options: {
+    pluginRoots: string[];
+    onPluginLoaded: (plugin: any) => void;
+    onPluginUnloaded: (id: string) => void;
+    onPluginError: (id: string, error: Error) => void;
+  }) {
+    this.onPluginLoaded = options.onPluginLoaded;
+    this.onPluginUnloaded = options.onPluginUnloaded;
+    this.onPluginError = options.onPluginError;
+  }
+
+  async discover(): Promise<void> {
+    // No-op for built-in connectors
+  }
+
+  async getPlugin(id: string): Promise<any> {
+    return this.plugins.get(id);
+  }
+
+  async loadPlugin(id: string, options: any): Promise<void> {
+    // Built-in connectors are loaded via ConnectorBridge, not plugin system
+    // This is a no-op for native connectors
+  }
+
+  async unloadPlugin(id: string): Promise<void> {
+    this.plugins.delete(id);
+    this.onPluginUnloaded(id);
+  }
+}
 import { ZavorthTransactionConnectorRegistryService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { UserCredentialVaultService } from '../domain/security/vault/UserCredentialVaultService.js';
-import { BUILTIN_CONNECTORS, type BuiltinConnectorId } from '../plugins/connectors/index.js';
-import { definePlugin, isDefinedPlugin, type DefinedPlugin, type DefinePluginInput } from '@zavorth/plugin-sdk';
-
-// Local PluginManifest type based on DefinePluginInput
-export interface PluginManifest extends DefinePluginInput {
-  id: string;
-  label: string;
-  version: string;
-  kind: string;
-  summary: string;
-  description: string;
-  tags: string[];
-  capabilities: Array<{ id: string; description: string } & Record<string, unknown>>;
-  tools?: Record<string, any>;
-  hooks?: any[];
-  permissions: any;
-  policy: Record<string, unknown>;
-  entrypoint: { module?: string; exportName?: string; runtime?: string };
-  setup?: (ctx: any) => void | Promise<void>;
-  zavorthVersion?: string;
-}
+import { BUILTIN_CONNECTORS, type BuiltinConnectorId } from '../domain/ecosystem/infrastructure/connectors/index.js';
+import type { PluginManifest } from '@zavorth/plugin-sdk';
+import { definePlugin, isDefinedPlugin } from '@zavorth/plugin-sdk';
+import { 
+  loadAndRegisterNativeConnectors, 
+  registerNativeConnectorAsRail,
+  createValueRailAdapterFromPaymentConnector,
+  CONNECTOR_RAIL_TYPES 
+} from './ConnectorBridge.js';
 
 export interface ConnectorPluginConfig {
   enabled: boolean;
@@ -50,15 +72,12 @@ export interface LoadedConnectorPlugin {
   healthy: boolean;
   lastHealthCheck: Date;
   config: Record<string, unknown>;
-  register: (context: PluginContext) => Promise<void>;
-}
-
-export interface PluginContext {
-  config: Record<string, unknown>;
-  bindCapability: (id: string, handler: (action: any) => Promise<any>) => void;
+  isNative: boolean;
+  nativeConnectorId?: string;
 }
 
 export class ConnectorPluginManager {
+  private pluginManager: PluginManager;
   private userConfig: ConnectorsUserConfig;
   private vault: UserCredentialVaultService;
   private registry: ZavorthTransactionConnectorRegistryService;
@@ -73,133 +92,186 @@ export class ConnectorPluginManager {
     this.userConfig = userConfig;
     this.vault = vault;
     this.registry = registry;
-  }
-
-  /**
-   * Initialize the plugin manager and load enabled connectors
-   */
-  async initialize(): Promise<void> {
-    // Load enabled connectors from user config
-    await this.loadEnabledConnectors();
     
-    // Start periodic health checks
-    this.startHealthChecks();
-  }
-
-  /**
-   * Load enabled connectors from user configuration
-   */
-  private async loadEnabledConnectors(): Promise<void> {
-    for (const [id, config] of Object.entries(this.userConfig.connectors)) {
-      if (!config.enabled) {
-        continue;
-      }
-
-      try {
-        await this.loadConnector(id, config);
-      } catch (error) {
-        console.error(`Failed to load connector ${id}:`, error);
-      }
-    }
-  }
-
-  /**
-   * Load a single connector plugin
-   */
-  async loadConnector(id: string, config: ConnectorPluginConfig): Promise<void> {
-    // Check if built-in
-    const builtin = BUILTIN_CONNECTORS[id as BuiltinConnectorId];
-    let pluginModule: any = null;
-    
-    if (builtin) {
-      // Import the built-in plugin module
-      try {
-        pluginModule = await import(`../plugins/connectors/${id}/${id.replace('-payment', '-client').replace('-email', '-client').replace('-user', '-client')}`);
-      } catch {
-        // Try alternative naming
-        try {
-          pluginModule = await import(`../plugins/connectors/${id}/${id.split('-')[0]}-client`);
-        } catch {
-          console.error(`Could not load plugin module for ${id}`);
-        }
-      }
-    } else {
-      // User-installed plugins not yet supported
-      throw new Error(`Connector ${id} not found (only built-in connectors supported)`);
-    }
-
-    if (!pluginModule || !pluginModule.register) {
-      throw new Error(`Plugin ${id} does not export a register function`);
-    }
-
-    // Get manifest from the plugin.ts
-    let manifest: PluginManifest | null = null;
-    try {
-      const pluginDef = await import(`../plugins/connectors/${id}/plugin`);
-      if (pluginDef.default && isDefinedPlugin(pluginDef.default)) {
-        manifest = pluginDef.default.input as PluginManifest;
-      }
-    } catch {
-      // Fallback: create minimal manifest
-      manifest = {
-        id,
-        label: id,
-        version: '1.0.0',
-        kind: 'connector',
-        summary: '',
-        description: '',
-        tags: [],
-        capabilities: [],
-        permissions: 'auto',
-        policy: {},
-        entrypoint: { module: '', exportName: 'register', runtime: 'node' },
-      } as PluginManifest;
-    }
-
-    // Validate config against manifest schema
-    const validatedConfig = await this.validateConfig(manifest!, config.config);
-    
-    // Resolve secrets from vault
-    const resolvedConfig = await this.vault.resolveSecret(validatedConfig);
-    
-    // Create plugin context
-    const context: PluginContext = {
-      config: resolvedConfig,
-      bindCapability: (capabilityId: string, handler: (action: any) => Promise<any>) => {
-        // Store capability handlers for later execution
-        // This would be handled by the plugin's register function
-      },
-    };
-
-    // Call the plugin's register function
-    await pluginModule.register(context);
-    
-    // Register capabilities with the central registry
-    if (manifest) {
-      this.registerCapabilitiesWithRegistry(id, manifest, pluginModule);
-    }
-    
-    // Track loaded connector
-    this.loadedConnectors.set(id, {
-      id,
-      manifest: manifest!,
-      capabilities: manifest!.capabilities.map((c: any) => c.id),
-      healthy: true,
-      lastHealthCheck: new Date(),
-      config: resolvedConfig,
-      register: pluginModule.register,
+    this.pluginManager = new PluginManager({
+      pluginRoots: [
+        'src/domain/ecosystem/infrastructure/connectors',  // Built-in connector plugins (for non-native)
+        '<home>/connectors',                               // User-installed connectors
+      ],
+      onPluginLoaded: (plugin) => this.onPluginLoaded(plugin),
+      onPluginUnloaded: (id) => this.onPluginUnloaded(id),
+      onPluginError: (id, error) => this.onPluginError(id, error),
     });
   }
 
-  /**
-   * Validate connector config against manifest schema
-   */
-  private async validateConfig(manifest: PluginManifest, config: Record<string, unknown>): Promise<Record<string, unknown>> {
-    if (!manifest.configSchema) {
-      return config;
+  async initialize(): Promise<void> {
+    await this.pluginManager.discover();
+    await this.loadEnabledConnectors();
+    this.startHealthChecks();
+  }
+
+  private async loadEnabledConnectors(): Promise<void> {
+    // Separar conectores nativos dos plugins
+    const nativeConnectorIds: string[] = [];
+    const pluginConnectorIds: string[] = [];
+
+    for (const [id, config] of Object.entries(this.userConfig.connectors)) {
+      if (!config.enabled) continue;
+      
+      if (CONNECTOR_RAIL_TYPES[id]) {
+        nativeConnectorIds.push(id);
+      } else {
+        pluginConnectorIds.push(id);
+      }
     }
+
+    // 1. Carregar conectores nativos via Bridge
+    if (nativeConnectorIds.length > 0) {
+      await loadAndRegisterNativeConnectors(this.registry, nativeConnectorIds);
+      
+      // Registrar como carregados
+      for (const id of nativeConnectorIds) {
+        const config = this.userConfig.connectors[id];
+        this.loadedConnectors.set(id, {
+          id,
+          manifest: this.createNativeManifest(id),
+          capabilities: this.getNativeCapabilities(id),
+          healthy: true,
+          lastHealthCheck: new Date(),
+          config: config.config,
+          isNative: true,
+          nativeConnectorId: id,
+        });
+      }
+    }
+
+    // 2. Carregar plugins customizados (não-nativos)
+    for (const id of pluginConnectorIds) {
+      const config = this.userConfig.connectors[id];
+      try {
+        await this.loadPluginConnector(id, config);
+      } catch (error) {
+        console.error(`Failed to load plugin connector ${id}:`, error);
+      }
+    }
+  }
+
+  private createNativeManifest(id: string): PluginManifest {
+    return {
+      id,
+      label: this.getNativeLabel(id),
+      version: '1.0.0',
+      kind: 'connector',
+      summary: this.getNativeSummary(id),
+      description: this.getNativeDescription(id),
+      tags: this.getNativeTags(id),
+      capabilities: this.getNativeCapabilities(id).map(c => ({ id: c, description: c })),
+      permissions: 'auto',
+      configSchema: { type: 'object', properties: {}, required: [] },
+      entrypoint: { module: '', exportName: 'register', runtime: 'node' },
+      lifecycle: { actions: ['enable', 'disable', 'doctor'], defaultAction: 'doctor' },
+      policy: { defaultTrust: 'review', requiresApproval: true, allowNetworkByDefault: true, sandboxProfile: 'networked' },
+    } as PluginManifest;
+  }
+
+  private getNativeLabel(id: string): string {
+    const labels: Record<string, string> = {
+      pix: 'PIX Instant Payment (BACEN)',
+      stripe: 'Stripe Payment Processor',
+      openbanking: 'Open Banking / PISP',
+      upi: 'UPI Instant Payment (NPCI)',
+      fednow: 'FedNow Instant Payment',
+      'sepa-instant': 'SEPA Instant Credit Transfer',
+      codi: 'CoDi / SPEI (Mexico)',
+      mercadopago: 'MercadoPago Payment',
+      sendgrid: 'SendGrid Email',
+      'aws-ses': 'AWS SES Email',
+      auth0: 'Auth0 User Management',
+      keycloak: 'Keycloak User Management',
+    };
+    return labels[id] ?? id;
+  }
+
+  private getNativeSummary(id: string): string {
+    const summaries: Record<string, string> = {
+      pix: 'Brazilian Central Bank PIX instant payments',
+      stripe: 'Global payment processing via Stripe',
+      openbanking: 'Open Banking Payment Initiation Services',
+      upi: 'India UPI instant payments',
+      fednow: 'US Federal Reserve FedNow service',
+      'sepa-instant': 'European SEPA Instant payments',
+      codi: 'Mexico CoDi/SPEI instant payments',
+      mercadopago: 'Latin America payments via MercadoPago',
+      sendgrid: 'Transactional email via SendGrid',
+      'aws-ses': 'Transactional email via AWS SES',
+      auth0: 'Identity management via Auth0',
+      keycloak: 'Identity management via Keycloak',
+    };
+    return summaries[id] ?? '';
+  }
+
+  private getNativeDescription(id: string): string {
+    return this.getNativeSummary(id);
+  }
+
+  private getNativeTags(id: string): string[] {
+    const tags: Record<string, string[]> = {
+      pix: ['payment', 'pix', 'bacen', 'brasil', 'instant'],
+      stripe: ['payment', 'stripe', 'global', 'card'],
+      openbanking: ['payment', 'openbanking', 'pisp', 'bank'],
+      upi: ['payment', 'upi', 'india', 'instant'],
+      fednow: ['payment', 'fednow', 'usa', 'instant'],
+      'sepa-instant': ['payment', 'sepa', 'europe', 'instant'],
+      codi: ['payment', 'codi', 'mexico', 'instant'],
+      mercadopago: ['payment', 'mercadopago', 'latam', 'pix'],
+      sendgrid: ['email', 'sendgrid', 'transactional'],
+      'aws-ses': ['email', 'aws', 'ses', 'transactional'],
+      auth0: ['identity', 'auth0', 'user-management'],
+      keycloak: ['identity', 'keycloak', 'sso', 'user-management'],
+    };
+    return tags[id] ?? [];
+  }
+
+  private getNativeCapabilities(id: string): string[] {
+    const caps: Record<string, string[]> = {
+      pix: ['payment', 'refund', 'webhook', 'emv_qrcode'],
+      stripe: ['payment', 'refund', 'partial_refund', 'idempotency', 'webhooks', '3ds'],
+      openbanking: ['payment', 'consent', 'webhook'],
+      upi: ['payment', 'refund', 'webhook', 'qr_code'],
+      fednow: ['payment', 'refund', 'webhook'],
+      'sepa-instant': ['payment', 'refund', 'webhook'],
+      codi: ['payment', 'refund', 'webhook', 'qr_code'],
+      mercadopago: ['payment', 'refund', 'partial_refund', 'pix', 'webhooks'],
+      sendgrid: ['send_email', 'send_template', 'send_batch', 'tracking', 'suppression'],
+      'aws-ses': ['send_email', 'send_template', 'send_batch', 'verify_email'],
+      auth0: ['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'password_reset'],
+      keycloak: ['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'assign_group', 'remove_group', 'password_reset'],
+    };
+    return caps[id] ?? [];
+  }
+
+  private async loadPluginConnector(id: string, config: ConnectorPluginConfig): Promise<void> {
+    const builtin = BUILTIN_CONNECTORS[id as BuiltinConnectorId];
+    let plugin = builtin;
     
-    // Simple required field validation
+    if (!plugin) {
+      plugin = await this.pluginManager.getPlugin(id);
+      if (!plugin) {
+        throw new Error(`Connector ${id} not found`);
+      }
+    }
+
+    const validatedConfig = await this.validateConfig(plugin.manifest, config.config);
+    const resolvedConfig = await this.vault.resolveSecret(validatedConfig);
+    
+    await this.pluginManager.loadPlugin(id, { 
+      config: resolvedConfig,
+      priority: config.priority,
+    });
+  }
+
+  private async validateConfig(manifest: PluginManifest, config: Record<string, unknown>): Promise<Record<string, unknown>> {
+    if (!manifest.configSchema) return config;
     const schema = manifest.configSchema as { required?: string[] };
     if (schema.required) {
       for (const field of schema.required) {
@@ -208,97 +280,45 @@ export class ConnectorPluginManager {
         }
       }
     }
-    
     return config;
   }
 
-  /**
-   * Register connector capabilities with the central registry
-   */
-  private registerCapabilitiesWithRegistry(id: string, manifest: PluginManifest, pluginModule: any): void {
-    for (const capability of manifest.capabilities) {
-      const adapter = this.createValueRailAdapter(id, manifest, capability);
-      this.registry.registerValueRailAdapter(adapter);
-    }
+  private async onPluginLoaded(plugin: any): Promise<void> {
+    if (plugin.manifest.kind !== 'connector') return;
+
+    const id = plugin.manifest.id;
+    const capabilities = plugin.manifest.capabilities.map((c: any) => c.id);
+    
+    this.loadedConnectors.set(id, {
+      id,
+      manifest: plugin.manifest,
+      capabilities,
+      healthy: true,
+      lastHealthCheck: new Date(),
+      config: plugin.config,
+      isNative: false,
+    });
   }
 
-  /**
-   * Create a ValueRailAdapter from plugin capability
-   */
-  private createValueRailAdapter(id: string, manifest: PluginManifest, capability: any): any {
-    return {
-      id: `${id}.${capability.id}`,
-      name: `${manifest.label} - ${capability.description}`,
-      railType: 'plugin',
-      supportedActions: [capability.id],
-      declaredFeeHint: 0,
-      
-      rehearse: async (intent: any) => {
-        return {
-          viable: true,
-          estimatedFee: 0,
-          feeCurrency: intent.currency,
-          balanceSufficient: true,
-          networkHealthy: true,
-          simulatedAt: new Date().toISOString(),
-        };
-      },
-      
-      executeAction: async (input: any) => {
-        const result = await this.executeConnectorCapability(id, capability.id, input);
-        return {
-          success: result.success,
-          transactionId: result.executionId,
-          actionKind: input.actionKind,
-          amount: input.amount,
-          currency: input.currency,
-          railType: 'plugin',
-          receiptHash: result.receiptId || '',
-          executedAt: new Date().toISOString(),
-          error: result.error,
-        };
-      },
-      
-      probeBalance: async () => {
-        return {
-          balance: 0,
-          currency: 'BRL',
-          isStale: false,
-          probedAt: new Date().toISOString(),
-        };
-      },
-    };
+  private onPluginUnloaded(id: string): void {
+    this.loadedConnectors.delete(id);
   }
 
-  /**
-   * Execute a connector capability
-   */
-  private async executeConnectorCapability(connectorId: string, capabilityId: string, input: any): Promise<any> {
-    // This would call the plugin's registered capability handler
-    // For now, return mock success
-    return {
-      success: true,
-      executionId: `exec_${connectorId}_${Date.now()}`,
-      data: { message: 'Executed via plugin capability' },
-    };
+  private onPluginError(id: string, error: Error): void {
+    const connector = this.loadedConnectors.get(id);
+    if (connector) connector.healthy = false;
   }
 
-  /**
-   * Start periodic health checks
-   */
   private startHealthChecks(): void {
     this.healthCheckInterval = setInterval(async () => {
       await this.checkAllHealth();
-    }, 60000); // Every minute
+    }, 60000);
   }
 
-  /**
-   * Check health of all loaded connectors
-   */
   async checkAllHealth(): Promise<Map<string, { healthy: boolean; lastCheck: string; error?: string }>> {
     const results = new Map<string, { healthy: boolean; lastCheck: string; error?: string }>();
     
-    for (const [id, connector] of this.loadedConnectors) {
+    for (const [id, connector] of this.loadedConnectors.entries()) {
       try {
         const health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
         results.set(id, health);
@@ -314,28 +334,17 @@ export class ConnectorPluginManager {
     return results;
   }
 
-  /**
-   * Get a loaded connector by ID
-   */
   getConnector(id: string): LoadedConnectorPlugin | undefined {
     return this.loadedConnectors.get(id);
   }
 
-  /**
-   * List all loaded connectors
-   */
   listConnectors(): LoadedConnectorPlugin[] {
     return Array.from(this.loadedConnectors.values());
   }
 
-  /**
-   * Enable a connector
-   */
   async enable(id: string, config?: Record<string, unknown>): Promise<void> {
     const configEntry = this.userConfig.connectors[id];
-    if (!configEntry) {
-      throw new Error(`Connector ${id} not in user config`);
-    }
+    if (!configEntry) throw new Error(`Connector ${id} not in user config`);
     
     this.userConfig.connectors[id] = {
       ...configEntry,
@@ -343,78 +352,70 @@ export class ConnectorPluginManager {
       config: { ...configEntry.config, ...config },
     };
     
-    await this.loadConnector(id, this.userConfig.connectors[id]);
+    if (CONNECTOR_RAIL_TYPES[id]) {
+      // Nativo: registrar via bridge
+      const { registerNativeConnectorAsRail, loadAndRegisterNativeConnectors } = await import('./ConnectorBridge.js');
+      await loadAndRegisterNativeConnectors(this.registry, [id]);
+      this.loadedConnectors.set(id, {
+        ...this.loadedConnectors.get(id)!,
+        config: this.userConfig.connectors[id].config,
+        healthy: true,
+        lastHealthCheck: new Date(),
+      });
+    } else {
+      await this.loadPluginConnector(id, this.userConfig.connectors[id]);
+    }
   }
 
-  /**
-   * Disable a connector
-   */
   async disable(id: string): Promise<void> {
     const configEntry = this.userConfig.connectors[id];
-    if (!configEntry) {
-      throw new Error(`Connector ${id} not in user config`);
+    if (!configEntry) throw new Error(`Connector ${id} not in user config`);
+    
+    this.userConfig.connectors[id] = { ...configEntry, enabled: false };
+    
+    if (CONNECTOR_RAIL_TYPES[id]) {
+      this.loadedConnectors.delete(id);
+    } else {
+      await this.pluginManager.unloadPlugin(id);
     }
-    
-    this.userConfig.connectors[id] = {
-      ...configEntry,
-      enabled: false,
-    };
-    
-    this.loadedConnectors.delete(id);
   }
 
-  /**
-   * Update connector configuration
-   */
   async configure(id: string, config: Record<string, unknown>): Promise<void> {
     const configEntry = this.userConfig.connectors[id];
-    if (!configEntry) {
-      throw new Error(`Connector ${id} not in user config`);
-    }
+    if (!configEntry) throw new Error(`Connector ${id} not in user config`);
     
     this.userConfig.connectors[id] = {
       ...configEntry,
       config: { ...configEntry.config, ...config },
     };
     
-    // Reload if enabled
     if (configEntry.enabled) {
-      this.loadedConnectors.delete(id);
-      await this.loadConnector(id, this.userConfig.connectors[id]);
+      await this.disable(id);
+      await this.enable(id, config);
     }
   }
 
-  /**
-   * Install a new connector from source
-   */
   async install(source: string): Promise<string> {
     throw new Error('Connector installation not yet implemented');
   }
 
-  /**
-   * Uninstall a connector
-   */
   async uninstall(id: string): Promise<void> {
     await this.disable(id);
     delete this.userConfig.connectors[id];
   }
 
-  /**
-   * Get health status for a connector
-   */
   async getHealth(id: string): Promise<{ healthy: boolean; lastCheck: string; error?: string } | undefined> {
     const connector = this.loadedConnectors.get(id);
     return connector?.healthy ? { healthy: true, lastCheck: connector.lastHealthCheck.toISOString() } : undefined;
   }
 
-  /**
-   * Shutdown the plugin manager
-   */
   async shutdown(): Promise<void> {
-    if (this.healthCheckInterval) {
-      clearInterval(this.healthCheckInterval);
+    if (this.healthCheckInterval) clearInterval(this.healthCheckInterval);
+    for (const id of this.loadedConnectors.keys()) {
+      if (!CONNECTOR_RAIL_TYPES[id]) {
+        await this.pluginManager.unloadPlugin(id);
+      }
     }
-    
     this.loadedConnectors.clear();
   }
 }

@@ -1,5 +1,5 @@
-export { buildZavorthConfig, config, getZavorthConfig } from './sections/configFactory';
-export type { ZavorthConfig } from './sections/configFactory';
+export { buildZavorthConfig, config, getZavorthConfig } from './sections/configFactory.js';
+export type { ZavorthConfig } from './sections/configFactory.js';
 
 export {
   findModelForProvider,
@@ -12,8 +12,8 @@ export {
   getOpenAiCompatibleRouteIds,
   getOpenAiCompatibleRouteIdsSet,
   ProviderModelRequiredError,
-} from './sections/modelsConfig';
-export type { LiveProviderDefaults, LiveProviderFamily } from './sections/modelsConfig';
+} from './sections/modelsConfig.js';
+export type { LiveProviderDefaults, LiveProviderFamily } from './sections/modelsConfig.js';
 
 export {
   getDefaultChannelTarget,
@@ -23,7 +23,33 @@ export {
 } from './zavorthYaml';
 export type { ProviderSettings, ZavorthYamlConfig } from './zavorthYaml';
 
-export { getEnv, parseEnv } from './env';
-export type { ZavorthEnv } from './env';
+export { getEnv, parseEnv } from './env.js';
+export type { ZavorthEnv } from './env.js';
 
-export { loadYamlFile, loadYamlFileSync } from './yamlLoader';
+export { loadYamlFile, loadYamlFileSync } from './yamlLoader.js';
+
+export {
+  credentials,
+  providerKeys,
+  auditKey,
+  surfaceTokens,
+  toolKeys,
+  connectorCredentials,
+  vaultKey,
+  channelCredentials,
+  secrets,
+  MissingCredentialError,
+  CredentialError,
+} from './credentials.js';
+export type { SecretRef } from './credentials.js';
+
+export {
+  envBoolean,
+  envList,
+  envNumber,
+  envNumberOr,
+  envPresent,
+  envString,
+  envStringOr,
+  envValueWithOverride,
+} from './runtimeEnv.js';

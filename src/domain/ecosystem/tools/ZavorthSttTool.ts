@@ -4,10 +4,10 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { SttBackendRegistry } from '../../../adapters/speech/stt/SttBackendRegistry.js';
+import { SttBackendRegistry } from '../../channels/infrastructure/adapters/speech/stt/SttBackendRegistry.js';
 import { builtinSttProviderConfigs } from '../../../adapters/speech/stt/builtinSttProviderConfigs.js';
-import type { ISpeechTranscriptionAdapter } from '../../../adapters/speech/stt/SpeechTranscriptionContract.js';
-import type { SttTranscribeOutput } from '../../../adapters/speech/stt/SpeechTranscriptionContract.js';
+import type { ISpeechTranscriptionAdapter } from '../../channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
+import type { SttTranscribeOutput } from '../../channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 
 interface TranscriptionResult {
   success: boolean;

@@ -14,7 +14,7 @@ import { SkillUpdateChecker } from '../skills/marketplace/SkillUpdateChecker.js'
 import { detectConflicts } from '../skills/marketplace/SkillConflictDetector.js';
 import { SkillBundleManager } from '../skills/marketplace/SkillBundle.js';
 import { setAuthToken, removeAuthToken } from '../skills/marketplace/SkillAuth.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { loadSkillsYaml } from '../../../shared/config/skillsGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import { SkillInstallPipelineService } from '../application/SkillInstallPipelineService.js';

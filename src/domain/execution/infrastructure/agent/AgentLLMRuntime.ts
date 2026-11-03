@@ -21,10 +21,10 @@
  * construction and the `fallbackAdapters` option without consumer impact.
  */
 
-import { AdapterRegistry } from '../../../../adapters/llm/AdapterRegistry.js';
-import { OpenAICompatibleAdapter } from '../../../../adapters/llm/providers/OpenAICompatibleAdapter.js';
-import { AnthropicAdapter } from '../../../../adapters/llm/providers/AnthropicAdapter.js';
-import { GoogleGenAiAdapter } from '../../../../adapters/llm/providers/GoogleGenAiAdapter.js';
+import { AdapterRegistry } from '../../../providers/infrastructure/adapters/AdapterRegistry.js';
+import { OpenAICompatibleAdapter } from '../../../providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
+import { AnthropicAdapter } from '../../../providers/infrastructure/adapters/AnthropicAdapter.js';
+import { GoogleGenAiAdapter } from '../../../providers/infrastructure/adapters/GoogleGenAiAdapter.js';
 import { ProviderHotPathCircuitBreaker } from '../../../providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { repairToolCalls } from '../../../providers/infrastructure/llm/ToolCallExtractionMapper.js';
@@ -40,7 +40,7 @@ import type {
   CompletionResult,
   StreamChunk,
   ToolCall,
-} from '../../../../adapters/llm/LLMAdapterContract.js';
+} from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
 import type { ChatMessage as RuntimeChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';

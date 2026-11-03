@@ -2,8 +2,8 @@ import type { RuntimeCapabilityStatePublication } from '../../../../contracts/ru
 import { logger } from '../../../../logger.js';
 import {
   ChannelGatewayFactory,
-} from './ChannelGatewayFactory';
-import type { WebhookGatewayOptions } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
+} from './ChannelGatewayFactory.js';
+import type { WebhookGatewayOptions } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
 import type { ChannelGatewayWiring } from './channelGatewayBoot.js';
 import {
   getChannelPluginRegistry,
