@@ -3,9 +3,9 @@ import fs from 'fs';
 import path from 'path';
 import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
-import { SttBackendRegistry } from '../../../adapters/speech/stt/SttBackendRegistry.js';
-import { builtinSttProviderConfigs } from '../../../adapters/speech/stt/builtinSttProviderConfigs.js';
-import type { ISpeechTranscriptionAdapter } from '../../../adapters/speech/stt/SpeechTranscriptionContract.js';
+import { SttBackendRegistry } from '../infrastructure/adapters/speech/stt/SttBackendRegistry.js';
+import { builtinSttProviderConfigs } from '../infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
+import type { ISpeechTranscriptionAdapter } from '../infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

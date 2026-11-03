@@ -20,9 +20,9 @@ import {
   isCapabilityUnavailableError,
   loadOptionalDependency,
 } from '../../ecosystem/application/OptionalCapabilityGuard.js';
-import { TtsBackendRegistry } from '../../../adapters/speech/tts/TtsBackendRegistry.js';
-import { builtinTtsProviderConfigs } from '../../../adapters/speech/tts/builtinTtsProviderConfigs.js';
-import { TtsProviderPackLoader } from '../../../adapters/speech/tts/TtsProviderPackLoader.js';
+import { TtsBackendRegistry } from '../infrastructure/adapters/speech/tts/TtsBackendRegistry.js';
+import { builtinTtsProviderConfigs } from '../infrastructure/adapters/speech/tts/builtinTtsProviderConfigs.js';
+import { TtsProviderPackLoader } from '../infrastructure/adapters/speech/tts/TtsProviderPackLoader.js';
 import { surfaceSupportsVoice } from '../voice/VoiceSurfaceCapabilityRegistry.js';
 
 /**

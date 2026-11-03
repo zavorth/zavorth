@@ -94,7 +94,7 @@ describe('Codex Desktop Surfaces & Interactions (Phase 5)', () => {
       />
     )
 
-    expect(screen.getByText('Estúdio de Síntese Multiformato')).toBeDefined()
+    expect(screen.getByText('Artefatos Sintetizados')).toBeDefined()
     expect(screen.getByText('Gerar Podcast')).toBeDefined()
     expect(screen.getByText('Gerar Slides')).toBeDefined()
   })

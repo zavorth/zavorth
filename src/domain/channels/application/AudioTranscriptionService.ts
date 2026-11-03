@@ -11,8 +11,8 @@ import { getVoicePreferenceService, type VoicePreferenceService } from '../voice
 import { recordVoiceMetric } from '../voice/VoiceMetricsService.js';
 import { normalizeVoiceLanguage, whisperLanguageParam } from '../voice/VoiceLanguage.js';
 import { SttBackendRegistry } from '../infrastructure/adapters/speech/stt/SttBackendRegistry.js';
-import { builtinSttProviderConfigs } from '../../../adapters/speech/stt/builtinSttProviderConfigs.js';
-import type { ISpeechTranscriptionAdapter, SttTranscribeOutput } from '../../../adapters/speech/stt/SpeechTranscriptionContract.js';
+import { builtinSttProviderConfigs } from '../infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
+import type { ISpeechTranscriptionAdapter, SttTranscribeOutput } from '../infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 
 export type AudioTranscriptionProvider = string;
 
