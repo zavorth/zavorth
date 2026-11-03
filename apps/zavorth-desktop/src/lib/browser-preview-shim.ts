@@ -50,12 +50,14 @@ if (typeof window !== 'undefined') {
       setGatewayState('open')
       const { applyDesktopBootProgress } = await import('../store/boot')
       applyDesktopBootProgress({
+        error: null,
+        fakeMode: false,
+        message: 'Ready',
         phase: 'ready',
         progress: 100,
         running: false,
-        error: null,
-        visible: false,
-        retryable: false
+        retryable: false,
+        timestamp: Date.now()
       })
       const { $desktopOnboarding } = await import('../store/onboarding')
       $desktopOnboarding.set({
@@ -77,6 +79,17 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
     { name: 'default', display_name: 'Default Profile', is_default: true }
   ]
 
+  const terminalDataListeners = new Map<string, (payload: string) => void>()
+  const terminalExitListeners = new Map<string, (payload: { code: number | null; signal: string | null }) => void>()
+  const terminalBuffers = new Map<string, string>()
+
+  const PROMPT_STR = '\x1b[38;2;56;189;248mPS C:\\DEV WORKSPACE\\Projetos\\Zavorth\x1b[0m\x1b[38;2;148;163;184m>\x1b[0m '
+  const SHELL_BANNER =
+    '\x1b[38;2;148;163;184mWindows PowerShell\x1b[0m\r\n' +
+    '\x1b[38;2;100;116;139mCopyright (C) Microsoft Corporation. All rights reserved.\x1b[0m\r\n' +
+    '\x1b[38;2;71;85;105mInstall the latest PowerShell for new features and improvements! https://aka.ms/PSWindows\x1b[0m\r\n\r\n' +
+    PROMPT_STR
+
   const rawBridge: Record<string, any> = {
     glassSupported: false,
     translucencySupported: false,
@@ -85,6 +98,97 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
     localModelsEnabled: true,
     guestOnboardingEnabled: false,
     skipIntro: true,
+
+    terminal: {
+      attach: async (id: string) => {
+        setTimeout(() => {
+          const cb = terminalDataListeners.get(id)
+          if (cb) {
+            cb(SHELL_BANNER)
+          }
+        }, 50)
+        return true
+      },
+      cwd: async () => 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
+      dispose: async (id: string) => {
+        terminalDataListeners.delete(id)
+        terminalExitListeners.delete(id)
+        terminalBuffers.delete(id)
+        return true
+      },
+      onData: (id: string, callback: (payload: string) => void) => {
+        terminalDataListeners.set(id, callback)
+        return () => {
+          terminalDataListeners.delete(id)
+        }
+      },
+      onExit: (id: string, callback: (payload: { code: number | null; signal: string | null }) => void) => {
+        terminalExitListeners.set(id, callback)
+        return () => {
+          terminalExitListeners.delete(id)
+        }
+      },
+      resize: async () => true,
+      start: async (options?: { cols?: number; cwd?: string; rows?: number }) => {
+        const id = 'term-preview-1'
+        terminalBuffers.set(id, '')
+        return {
+          id,
+          cwd: options?.cwd || 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
+          shell: 'powershell.exe'
+        }
+      },
+      write: async (id: string, data: string) => {
+        const cb = terminalDataListeners.get(id)
+        if (!cb) return true
+
+        if (data === '\r') {
+          const currentCmd = (terminalBuffers.get(id) || '').trim().toLowerCase()
+          terminalBuffers.set(id, '')
+
+          if (currentCmd === 'clear' || currentCmd === 'cls') {
+            cb('\x1b[2J\x1b[3J\x1b[H' + PROMPT_STR)
+          } else if (currentCmd === 'dir' || currentCmd === 'ls') {
+            const listing =
+              '\r\n\r\n    Directory: C:\\DEV WORKSPACE\\Projetos\\Zavorth\r\n\r\n' +
+              'Mode                 LastWriteTime         Length Name\r\n' +
+              '----                 -------------         ------ ----\r\n' +
+              'd-----        02/11/2026     20:45                apps\r\n' +
+              'd-----        02/11/2026     20:45                config\r\n' +
+              'd-----        02/11/2026     20:45                packages\r\n' +
+              'd-----        02/11/2026     20:45                scripts\r\n' +
+              'd-----        02/11/2026     20:45                src\r\n' +
+              '-a----        02/11/2026     20:45           5230 AGENTS.md\r\n' +
+              '-a----        02/11/2026     20:45           1420 package.json\r\n' +
+              '-a----        02/11/2026     20:45           2100 README.md\r\n' +
+              '-a----        02/11/2026     20:45            680 tsconfig.json\r\n\r\n'
+            cb(listing + PROMPT_STR)
+          } else if (currentCmd === 'git status') {
+            const statusOutput =
+              '\r\nOn branch codex/studio-phase1-audit-fixes\r\nnothing to commit, working tree clean\r\n\r\n'
+            cb(statusOutput + PROMPT_STR)
+          } else if (currentCmd.length > 0) {
+            cb(`\r\n\x1b[38;2;148;163;184m${currentCmd}: command completed.\x1b[0m\r\n\r\n` + PROMPT_STR)
+          } else {
+            cb('\r\n' + PROMPT_STR)
+          }
+        } else if (data === '\u007f' || data === '\b') {
+          const curr = terminalBuffers.get(id) || ''
+          if (curr.length > 0) {
+            terminalBuffers.set(id, curr.slice(0, -1))
+            cb('\b \b')
+          }
+        } else if (data === '\u0003') {
+          terminalBuffers.set(id, '')
+          cb('^C\r\n' + PROMPT_STR)
+        } else {
+          const curr = terminalBuffers.get(id) || ''
+          terminalBuffers.set(id, curr + data)
+          cb(data)
+        }
+        return true
+      }
+    },
 
     // Theme sync must return void/undefined so React useEffect(() => syncNativeTheme()) doesn't get a Promise
     setNativeTheme: () => {},
