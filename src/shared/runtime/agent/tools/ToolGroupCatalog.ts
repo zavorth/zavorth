@@ -450,24 +450,15 @@ export class ToolGroupCatalog {
     return all.filter((entry) => entry.group === group);
   }
 
-  public async get(toolId: string): Promise<ToolGroupCatalogEntry | null> {
+  public get(toolId: string): ToolGroupCatalogEntry | null {
     const normalized = normalizeToolId(toolId);
     if (!normalized) {
       return null;
     }
 
-    await initializeBuiltinCommands();
-    const entry = TOOL_GROUP_ENTRIES.find((candidate) => normalizeToolId(candidate.id) === normalized);
-    if (entry) {
-      return { ...entry, policyTags: [...entry.policyTags] };
-    }
-
-    const command = globalCommandRegistry.getByToolName(normalized);
-    if (command) {
-      return CommandToToolAdapter.toToolGroupCatalogEntry(command);
-    }
-
-    return null;
+    // Precondition: initializeBuiltinCommands() already ran in the runtime bootstrap.
+    const entries = this.listSync();
+    return entries.find((e) => normalizeToolId(e.id) === normalized) ?? null;
   }
 }
 

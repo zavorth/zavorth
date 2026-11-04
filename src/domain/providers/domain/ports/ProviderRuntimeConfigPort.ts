@@ -230,10 +230,10 @@ function loadConfigRoot(): ConfigRoot {
   // Production: import the real config through the binding
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const binding = require('../../../shared/config/providerRuntimeConfigBinding.js');
+    const binding = require('../../../../shared/config/providerRuntimeConfigBinding.js');
     const config = binding.providerRuntimeConfigPort;
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { getModelForProvider, loadZavorthYaml } = require('../../../shared/config/index.js');
+    const { getModelForProvider, loadZavorthYaml } = require('../../../../shared/config/index.js');
     
     cachedRoot = {
       config,
@@ -261,7 +261,7 @@ function loadProviderConfigSection(): ProviderConfigSectionModule {
   
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const providerConfig = require('../../../shared/config/sections/providerConfig.js');
+    const providerConfig = require('../../../../shared/config/sections/providerConfig.js');
     
     cachedProviderConfigSection = {
       getProviderSettings: providerConfig.getProviderSettings,

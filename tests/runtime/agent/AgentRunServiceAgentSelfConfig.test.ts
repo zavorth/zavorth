@@ -59,6 +59,8 @@ describe('AgentRunService Agent Self Config', () => {
       workspace: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
       requestedTools: ['workspace.read'],
       metadata: {
+        profileId: 'developer',
+        runtimeProfileId: 'developer',
         contextInput: {
           warm: {
             workspaceProfile: {

@@ -33,6 +33,9 @@ module.exports = {
     '^@zavorth/shared$': '<rootDir>/apps/shared/src/index',
     '^@zavorth/plugin-sdk$': '<rootDir>/packages/plugin-sdk/dist/index.js',
     '^@zavorth/plugin-sdk/(.*)$': '<rootDir>/packages/plugin-sdk/dist/$1',
+    // tsconfig paths declare @zavorth/config as src/shared/config; keep jest aligned.
+    '^@zavorth/config/(.*)\\.js$': '<rootDir>/src/shared/config/$1',
+    '^@zavorth/config/(.*)$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/(.*)\\.js$': '<rootDir>/src/$1',
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':
