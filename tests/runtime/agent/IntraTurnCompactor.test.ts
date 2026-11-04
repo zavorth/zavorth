@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { IntraTurnCompactor } from '../../../src/domain/execution/infrastructure/agent/flows/IntraTurnCompactor.js';
-import type { ChatMessage } from '../../../src/adapters/llm/LLMAdapterContract.js';
+import type { ChatMessage } from '@zavorth/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 describe('IntraTurnCompactor (Token-Budgeted Tool Output Compaction)', () => {
   it('should not compact messages if total tokens are within budget', () => {

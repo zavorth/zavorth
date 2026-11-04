@@ -1,6 +1,6 @@
 import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
-import { AdapterRegistry } from '../../../src/adapters/llm/AdapterRegistry.js';
-import type { LLMAdapter } from '../../../src/adapters/llm/LLMAdapterContract.js';
+import { AdapterRegistry } from '@zavorth/domain/providers/infrastructure/adapters/AdapterRegistry.js';
+import type { LLMAdapter } from '@zavorth/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 import { AgentLLMRuntime } from '../../../src/domain/execution/infrastructure/agent/AgentLLMRuntime.js';
 import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 

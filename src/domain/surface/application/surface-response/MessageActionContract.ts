@@ -11,7 +11,7 @@
  */
 
 import type { SurfaceAffordanceId } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
-import type { RiskPolicyCategoryId } from '../../../../domain/security/RiskPolicyEngine.js';
+import type { RiskPolicyCategoryId } from '../../../security/RiskPolicyEngine.js';
 
 export const MESSAGE_ACTION_CONTRACT_VERSION = 'message-action/v1' as const;
 

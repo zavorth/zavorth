@@ -31,8 +31,8 @@ import {
   matchAndroidRisks,
   type RiskPolicyDecision,
   type RiskPolicyPostureSource,
-} from '@zavorth/domain/security/RiskPolicyEngine.js';
-import { DEFAULT_POSTURE_SOURCE } from '@zavorth/domain/security/RiskPolicyEngine.js';
+} from '../domain/security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURE_SOURCE } from '../domain/security/RiskPolicyEngine.js';
 import { asErrorLike } from '../utils/errorLike.js';
 export type ZavorthAdbRunOptions = {
   binary?: string;

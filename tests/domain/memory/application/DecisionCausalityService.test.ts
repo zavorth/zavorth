@@ -11,7 +11,7 @@ import {
   CAUSALITY_DEFAULTS,
   causalityIsInert,
   loadCausalitySettings,
-} from '@zavorth/shared/config/causalityGate.js';
+} from '../../../../src/shared/config/causalityGate.js';
 import { AgentRunCanonicalContextService } from '@zavorth/domain/execution/infrastructure/agent/AgentRunCanonicalContextService.js';
 
 interface Harness {

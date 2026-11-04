@@ -9,8 +9,8 @@ import { CausalNoticeStore } from '@zavorth/domain/memory/application/CausalNoti
 import { KnowledgeGraphStore } from '@zavorth/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
 import { GraphTraversalEngine } from '@zavorth/domain/memory/infrastructure/graph/GraphTraversalEngine.js';
 import { WorkspaceInvariantChecker } from '@zavorth/domain/execution/autonomy/WorkspaceInvariantChecker.js';
-import { GUARDIAN_DEFAULTS } from '@zavorth/shared/config/guardianGate.js';
-import { CAUSALITY_DEFAULTS } from '@zavorth/shared/config/causalityGate.js';
+import { GUARDIAN_DEFAULTS } from '../../../../../src/shared/config/guardianGate.js';
+import { CAUSALITY_DEFAULTS } from '../../../../../src/shared/config/causalityGate.js';
 
 const SECRET_CONTENT = 'const key = "sk-abcdefghijklmnopqrstuvwxyz0123456789";';
 

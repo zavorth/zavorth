@@ -10,7 +10,7 @@ import {
   INTELLIGENCE_ROUTING_POLICY_DEFAULTS,
   intelligenceRoutingPolicyIsInert,
   loadIntelligenceRoutingPolicySettings,
-} from '@zavorth/shared/config/intelligenceRoutingGate.js';
+} from '../../../../src/shared/config/intelligenceRoutingGate.js';
 import { ZavorthIntelligenceFabricLearningService } from '@zavorth/domain/ecosystem/application/ZavorthIntelligenceFabricLearningService.js';
 
 function candidate(modelId: string | null, ready = true): IntelligenceRoutingCandidate {

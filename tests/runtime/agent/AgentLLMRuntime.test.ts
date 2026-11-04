@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { AgentLLMRuntime } from '../../../src/domain/execution/infrastructure/agent/AgentLLMRuntime.js';
-import { AdapterRegistry } from '../../../src/adapters/llm/AdapterRegistry.js';
-import type { LLMAdapter, ChatMessage, CompletionOptions, CompletionResult, StreamChunk, ModelMetadata } from '../../../src/adapters/llm/LLMAdapterContract.js';
+import { AdapterRegistry } from '@zavorth/domain/providers/infrastructure/adapters/AdapterRegistry.js';
+import type { LLMAdapter, ChatMessage, CompletionOptions, CompletionResult, StreamChunk, ModelMetadata } from '@zavorth/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 class MockFailingAdapter implements LLMAdapter {
   constructor(public readonly id: string, public readonly name: string) {}

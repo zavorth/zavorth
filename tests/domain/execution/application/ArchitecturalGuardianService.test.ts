@@ -8,7 +8,7 @@ import {
   GUARDIAN_DEFAULTS,
   guardianIsInert,
   loadGuardianSettings,
-} from '@zavorth/shared/config/guardianGate.js';
+} from '../../../../src/shared/config/guardianGate.js';
 import { AgentRunCanonicalContextService } from '@zavorth/domain/execution/infrastructure/agent/AgentRunCanonicalContextService.js';
 import type { ArchitectureRefactorScorecardService } from '@zavorth/domain/observability/ArchitectureRefactorScorecardService.js';
 

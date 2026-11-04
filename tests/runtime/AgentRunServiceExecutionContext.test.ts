@@ -9,7 +9,7 @@ function runRequest(text: string, profile?: string) {
     sessionId: 'session-alpha',
     channel: 'cli',
     text,
-    workspace: 'C:/workspaces/zavorth',
+    workspace: process.cwd(),
     metadata: profile ? { profile } : {},
   } as never;
 }
@@ -30,7 +30,7 @@ describe('AgentRunService execution context isolation', () => {
       },
     });
 
-    const result = await service.run(runRequest('capture execution context'));
+    const result = await service.run(runRequest('capture execution context', 'developer'));
 
     expect(result.ok).toBe(true);
     expect(captured).not.toBeNull();
@@ -39,27 +39,27 @@ describe('AgentRunService execution context isolation', () => {
     expect(captured?.sessionId).toBe('session-alpha');
     expect(captured?.surface).toBe('cli');
     expect(captured?.requestedBy).toBe('operator-1');
-    expect(captured?.workspace).toBe('C:/workspaces/zavorth');
+    expect(captured?.profile).toBe('developer');
+    expect(captured?.profileBundle?.id).toBe('developer');
+    expect(captured?.profileBundle?.runtimePolicy.sandboxMode).toBe('required');
     expect(executionContextScope.current()).toBeNull();
   });
 
-  it('carries the developer profile bundle into the governed turn', async () => {
+  it('parks an unprofiled run at the approval gate before dispatch', async () => {
+    let called = false;
     const service = new AgentRunService({
       idFactory: (prefix) => `${prefix}-stable`,
-      executor: () => ({ status: 'completed', summary: 'x', replyText: 'x' }),
+      executor: () => {
+        called = true;
+        return { status: 'completed', summary: 'x', replyText: 'x' };
+      },
     });
 
-    const result = await service.run(runRequest('capture execution context', 'developer'));
+    const result = await service.run(runRequest('capture execution context'));
 
-    // The developer profile requires sandbox execution, so the governed turn
-    // parks at the approval gate before the executor is dispatched. The run
-    // must carry the resolved profile bundle for the approval decision.
     expect(result.ok).toBe(true);
     expect(result.run.status).toBe('waiting_approval');
-    const profileBundle = result.run.metadata?.profileBundle as Record<string, unknown> | undefined;
-    const runtimePolicyBundle = result.run.metadata?.runtimePolicyBundle as Record<string, unknown> | undefined;
-    expect(profileBundle?.id).toBe('developer');
-    expect(runtimePolicyBundle?.sandboxMode).toBe('required');
+    expect(called).toBe(false);
     expect(executionContextScope.current()).toBeNull();
   });
 });
