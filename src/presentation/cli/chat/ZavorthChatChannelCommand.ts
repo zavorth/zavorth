@@ -1,0 +1,262 @@
+import readline from 'node:readline';
+import { loadUiYaml } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/config/uiGate.ts';
+import { yamlFirst } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/config/yamlPrecedence.ts';
+import { v4 as uuidv4 } from 'uuid';
+import type {
+  CommandExecutionParams,
+} from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/presentation/cli/descriptor/CommandDescriptorContract.ts';
+import type { CliExecutionResult, ZavorthCliFlags } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/presentation/cli/ZavorthCliContract.ts';
+import {
+  CentralChannelRuntimeService,
+} from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/runtime/channel-core/CentralChannelRuntimeService.ts';
+import type {
+  CanonicalChannelEvent,
+  CanonicalEventDispatchResult,
+} from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/runtime/channel-core/CentralChannelRuntimeContract.ts';
+import { renderSurfaceResponseForTarget } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/domain/surface/application/surface-response/SurfaceResponseRenderers.ts';
+import { TerminalTheme } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/presentation/cli/presentation/TerminalTheme.ts';
+import { TerminalPanel } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/presentation/cli/presentation/TerminalPanel.ts';
+import { CliChannelAdapter } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/domain/channels/infrastructure/adapters/CliChannelAdapter.ts';
+import { GatewayEventBus } from '../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/gateways/events/GatewayEventBus.ts';
+
+let sharedCentralRuntime: CentralChannelRuntimeService | null = null;
+
+export function getOrCreateCentralRuntime(): CentralChannelRuntimeService {
+  if (!sharedCentralRuntime) {
+    sharedCentralRuntime = new CentralChannelRuntimeService();
+    const eventBus = new GatewayEventBus();
+    const cliAdapter = new CliChannelAdapter(eventBus);
+    cliAdapter.attachCentralChannelRuntime(sharedCentralRuntime);
+    sharedCentralRuntime.registerChannelAdapter(cliAdapter);
+  }
+  return sharedCentralRuntime;
+}
+
+export function setSharedCentralRuntime(runtime: CentralChannelRuntimeService | null): void {
+  sharedCentralRuntime = runtime;
+}
+
+export async function dispatchTerminalTurn(
+  runtime: CentralChannelRuntimeService,
+  sessionId: string,
+  userText: string,
+): Promise<CanonicalEventDispatchResult> {
+  const event: CanonicalChannelEvent = {
+    eventId: uuidv4(),
+    channelId: 'cli',
+    surface: 'cli',
+    chatId: sessionId,
+    actor: {
+      actorId: 'cli-operator',
+      channelUserId: 'cli-local',
+      surface: 'cli',
+      roles: ['operator', 'admin'],
+    },
+    message: {
+      text: userText,
+    },
+    timestamp: new Date().toISOString(),
+  };
+
+  return runtime.receiveCanonicalEvent(event);
+}
+
+export async function handleZavorthChatChannelCommand(
+  params: CommandExecutionParams,
+): Promise<CliExecutionResult> {
+  const { args, flags, writer } = params;
+  const extendedFlags = flags as ZavorthCliFlags & { quiet?: boolean; noTty?: boolean; ['no-tty']?: boolean };
+  const isQuiet = Boolean(extendedFlags.quiet || loadUiYaml().quiet || yamlFirst(null, process.env.ZAVORTH_QUIET, 'ZAVORTH_QUIET', 'ui.quiet', (raw) => raw, ''));
+  const isJson = Boolean(flags.json || extendedFlags.noTty || extendedFlags['no-tty']);
+  const sessionId = String(flags.sessionId || `cli_session_${Date.now()}`);
+  const runtime = getOrCreateCentralRuntime();
+
+  // If initial text prompt is supplied via args, dispatch single turn
+  const initialText = args.join(' ').trim();
+  if (initialText.length > 0) {
+    const result = await dispatchTerminalTurn(runtime, sessionId, initialText);
+    if (isJson) {
+      const output = JSON.stringify({
+        sessionId,
+        status: result.status,
+        handled: result.handled,
+        text: result.response?.text || null,
+        surfaceResponse: result.response?.surfaceResponse || null,
+        error: result.error || null,
+      }, null, 2);
+      writer.line(output);
+      return {
+        ok: result.handled,
+        handled: true,
+        output: [output],
+        error: result.error || null,
+      };
+    }
+
+    renderTurnResult(result, writer);
+    return {
+      ok: result.handled,
+      handled: true,
+      output: [result.response?.text || 'Turn finished.'],
+      error: result.error || null,
+    };
+  }
+
+  // Non-interactive pipe or --no-tty: read from stdin or output prompt guidance
+  if (!process.stdin.isTTY || extendedFlags.noTty || extendedFlags['no-tty']) {
+    const stdinContent = await readAllStdin();
+    if (stdinContent.trim().length > 0) {
+      const result = await dispatchTerminalTurn(runtime, sessionId, stdinContent.trim());
+      const output = JSON.stringify({
+        sessionId,
+        status: result.status,
+        handled: result.handled,
+        text: result.response?.text || null,
+        surfaceResponse: result.response?.surfaceResponse || null,
+      }, null, 2);
+      writer.line(output);
+      return {
+        ok: result.handled,
+        handled: true,
+        output: [output],
+        error: null,
+      };
+    }
+
+    if (isJson) {
+      const output = JSON.stringify({
+        sessionId,
+        status: 'ready',
+        message: 'No input provided via pipe or args.',
+      });
+      writer.line(output);
+      return {
+        ok: true,
+        handled: true,
+        output: [output],
+        error: null,
+      };
+    }
+  }
+
+  // Interactive TTY REPL session
+  if (!isQuiet) {
+    writer.line(TerminalPanel.render(
+      `Zavorth Terminal Channel [Session: ${sessionId}]\nType /exit or Ctrl+C to disconnect. Surface: CLI.`,
+      { title: 'Terminal Surface Ready', type: 'info' },
+    ));
+  }
+
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+
+  try {
+    await new Promise<void>((resolve) => {
+      rl.setPrompt(TerminalTheme.colors.primary('zavorth> '));
+      rl.prompt();
+
+      rl.on('line', async (line) => {
+        const text = line.trim();
+        if (text === '/exit' || text === 'exit' || text === 'quit') {
+          rl.close();
+          return;
+        }
+
+        if (text.length === 0) {
+          rl.prompt();
+          return;
+        }
+
+        try {
+          const result = await dispatchTerminalTurn(runtime, sessionId, text);
+          renderTurnResult(result, writer);
+        } catch (error: unknown) {
+          const msg = error instanceof Error ? error.message : String(error);
+          writer.error(TerminalPanel.render(msg, { title: 'Turn Error', type: 'error' }));
+        }
+
+        rl.prompt();
+      });
+
+      rl.on('close', () => {
+        if (!isQuiet) {
+          writer.line(TerminalTheme.colors.dim('\nDisconnected from terminal session.\n'));
+        }
+        resolve();
+      });
+    });
+  } finally {
+    rl.close();
+  }
+
+  return {
+    ok: true,
+    handled: true,
+    output: ['Terminal session ended.'],
+    error: null,
+  };
+}
+
+function renderTurnResult(
+  result: CanonicalEventDispatchResult,
+  writer: { line(text: string): void; error(text: string): void },
+): void {
+  if (result.response?.surfaceResponse) {
+    const rendered = renderSurfaceResponseForTarget('cli', result.response.surfaceResponse);
+    writer.line(rendered.text);
+    if (result.response.surfaceResponse.actions && result.response.surfaceResponse.actions.length > 0) {
+      const actionsList = result.response.surfaceResponse.actions
+        .map((act, idx) => `  [${idx + 1}] ${act.label} (${act.id})`)
+        .join('\n');
+      writer.line(TerminalTheme.colors.dim(`\nAvailable Actions:\n${actionsList}\n`));
+    }
+    return;
+  }
+
+  if (result.response?.text) {
+    writer.line(result.response.text);
+    return;
+  }
+
+  if (result.error) {
+    writer.line(TerminalPanel.render(result.error, { title: 'Turn Skipped', type: 'warning' }));
+  }
+}
+
+async function readAllStdin(): Promise<string> {
+  return new Promise<string>((resolve) => {
+    let data = '';
+    process.stdin.setEncoding('utf-8');
+    const onData = (chunk: string | Buffer) => {
+      data += chunk;
+    };
+    const onEnd = () => {
+      cleanup();
+      resolve(data);
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      process.stdin.removeListener('data', onData);
+      process.stdin.removeListener('end', onEnd);
+      try {
+        process.stdin.pause();
+        if (typeof process.stdin.unref === 'function') {
+          process.stdin.unref();
+        }
+      } catch {
+        // Safe fallback for mocked stdin streams
+      }
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve(data);
+    }, 100);
+    timer.unref();
+
+    process.stdin.on('data', onData);
+    process.stdin.on('end', onEnd);
+  });
+}

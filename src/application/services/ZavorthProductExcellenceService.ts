@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { buildZavorthCliRuntimeTuiSnapshot } from '../../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
+import { buildZavorthCliRuntimeTuiSnapshot } from '../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import { VoiceWakeDetectorSetupService } from '../../domain/channels/application/VoiceWakeDetectorSetupService.js';
 import { VoiceWakeRuntimeService } from '../../domain/channels/application/VoiceWakeRuntimeService.js';
 import { ZavorthA2UIService } from './ZavorthA2UIService.js';

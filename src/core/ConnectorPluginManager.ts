@@ -51,7 +51,7 @@ import {
   registerNativeConnectorAsRail,
   createValueRailAdapterFromPaymentConnector,
   CONNECTOR_RAIL_TYPES 
-} from './ConnectorBridge.js';
+} from 'ConnectorBridge.js';
 
 export interface ConnectorPluginConfig {
   enabled: boolean;
@@ -354,7 +354,7 @@ export class ConnectorPluginManager {
     
     if (CONNECTOR_RAIL_TYPES[id]) {
       // Nativo: registrar via bridge
-      const { registerNativeConnectorAsRail, loadAndRegisterNativeConnectors } = await import('./ConnectorBridge.js');
+      const { registerNativeConnectorAsRail, loadAndRegisterNativeConnectors } = await import('ConnectorBridge.js');
       await loadAndRegisterNativeConnectors(this.registry, [id]);
       this.loadedConnectors.set(id, {
         ...this.loadedConnectors.get(id)!,

@@ -8,12 +8,12 @@ import {
   printCliPanel,
   simpleCommandPlan,
   runSimpleCommandPlan,
-} from './presentation/cli/ZavorthCliCommandRuntime.js';
-import { runPromotedScript } from './presentation/cli/ZavorthCliSystemCommands.js';
-import { runZavorthCliLauncherCoreCommands } from './presentation/cli/launcher/ZavorthCliLauncherCoreCommands.js';
-import { runZavorthCliLauncherProductCommands } from './presentation/cli/launcher/ZavorthCliLauncherProductCommands.js';
-import { runZavorthCliLauncherCapabilityCommands } from './presentation/cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
-import { runZavorthCliLauncherOpsCommands } from './presentation/cli/launcher/ZavorthCliLauncherOpsCommands.js';
+} from 'presentation/cli/ZavorthCliCommandRuntime.js';
+import { runPromotedScript } from 'presentation/cli/ZavorthCliSystemCommands.js';
+import { runZavorthCliLauncherCoreCommands } from 'presentation/cli/launcher/ZavorthCliLauncherCoreCommands.js';
+import { runZavorthCliLauncherProductCommands } from 'presentation/cli/launcher/ZavorthCliLauncherProductCommands.js';
+import { runZavorthCliLauncherCapabilityCommands } from 'presentation/cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
+import { runZavorthCliLauncherOpsCommands } from 'presentation/cli/launcher/ZavorthCliLauncherOpsCommands.js';
 import { initCliLocale } from './i18n/cli.js';
 
 /**
@@ -154,7 +154,7 @@ void runSimpleCommandPlan(simpleCommandPlan)
     if (handledExitCode !== null) {
       return handledExitCode;
     }
-    const { runZavorthCli } = await import('./presentation/cli/ZavorthCli.js');
+    const { runZavorthCli } = await import('presentation/cli/ZavorthCli.js');
     return runZavorthCli(args);
   })
   .then((exitCode) => {
@@ -168,7 +168,7 @@ void runSimpleCommandPlan(simpleCommandPlan)
     if (isTTY) {
       try {
         const { ZavorthSelfHealingUxService } = await import('./application/services/ZavorthSelfHealingUxService.js');
-        const { formatZavorthSelfHealingProjection } = await import('./presentation/cli/ZavorthCliSelfHealingRenderer.js');
+        const { formatZavorthSelfHealingProjection } = await import('presentation/cli/ZavorthCliSelfHealingRenderer.js');
         const projection = new ZavorthSelfHealingUxService().buildProjection({
           attempted: `Run ${args.join(' ') || 'zavorth'}`,
           commandName: args[0] || null,

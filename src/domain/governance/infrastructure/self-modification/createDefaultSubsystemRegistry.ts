@@ -4,7 +4,7 @@ import { TrustSubsystem, type TrustSubsystemOptions } from './TrustSubsystem.js'
 import { ProvidersConfigSubsystem } from './subsystems/ProvidersConfigSubsystem.js';
 import { ChannelsConfigSubsystem } from './subsystems/ChannelsConfigSubsystem.js';
 import { EcosystemExtensionsSubsystem } from './subsystems/EcosystemExtensionsSubsystem.js';
-import { ConnectorsSubsystem } from './subsystems/ConnectorsSubsystem.js';
+import { ConnectorsSubsystem } from 'subsystems/ConnectorsSubsystem.js';
 import { RuntimeGovernanceSubsystem } from './subsystems/RuntimeGovernanceSubsystem.js';
 import { ChannelTransportSubsystem } from '../../../channels/application/transport/ChannelTransportSubsystem.js';
 import { DocumentSubsystem } from '../../../documents/application/DocumentSubsystem.js';

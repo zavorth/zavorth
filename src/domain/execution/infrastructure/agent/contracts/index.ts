@@ -2,7 +2,7 @@ import type { AgentRunExecutionOptions } from '../AgentRunService.js';
 import type { ZavorthAgentGatewaySnapshot as ZavorthAgentGatewaySnapshotSource } from '../ZavorthAgentGateway.js';
 import type { ToolExposurePolicyInput } from '../ToolExposurePolicy.js';
 import type {
-} from '../../../../../adapters/codex/index.js';
+} from '../../../../memory/codex/index.js';
 import type { CanonicalSessionContextSnapshot } from '../context/CanonicalSessionContextAssembler.js';
 import type { McpContextSnapshot, McpSnapshotEntry } from '../context/McpSnapshotAssembler.js';
 import type { SkillSnapshot, SkillSnapshotEntry } from '../context/SkillSnapshotAssembler.js';
