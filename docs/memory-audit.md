@@ -105,7 +105,27 @@ Existe **outro** caminho de memória persistente, separado do `user_memory`, com
 - A auditoria não executou o caminho de recall real (só leu o estado persistido); o comportamento de
   vazamento em runtime é coberto pelos testes e2e da Fase 1.3, não por esta linha de base.
 
-## 4. Decisão de produto registrada
+## 4. Achado de infraestrutura que afeta a verificação (bloqueia a gate da Fase 1.9)
+
+`jest.config.js` mapeia imports relativos com extensão `.js` pela chave
+`'^(\..*/.*?)\.js$': '$1'`. Na prática, a substituição produz o literal `$1`,
+então a resolução falha com `Could not locate module ... mapped as: $1`.
+
+Escopo medido do defeito: a 2 níveis (`tests/memory/…`, `tests/domain/…` de
+primeiro nível) a resolução funciona; a 3+ níveis ela falha. Um teste
+**pré-existente e rastreado** (`tests/domain/actors/ActorPolicies.test.ts`)
+ falha por esse motivo, ou seja: não é regressão deste trabalho, é defect
+de configuração anterior. Todos os testes novos desta branch foram escritos a
+2 níveis (`tests/memory/`) justamente por isso.
+
+Impacto: `npm run typecheck` do repo inteiro excede 15 min no ambiente atual
+(não conclui dentro do timeout), e a suíte completa não roda. A gate de
+"zero regressões" da Fase 1.9 portanto **não pode ser comprovada** até que
+(a) o mapper seja corrigido ou (b) os testes sejam realocados a 2 níveis /
+sem extensão. Fica registrado como bloqueio conhecido, não como pendência
+silenciosa.
+
+## 5. Decisão de produto registrada
 
 **Memória legada será apagada** (o produto lança zerado). Portanto:
 - não existe migração de dado antigo;
