@@ -4,6 +4,7 @@ import { spawnSync } from 'child_process';
 import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
 import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from '../../memory/application/scope/MemoryScopeProvider.js';
 import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
@@ -409,6 +410,7 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
 
     const key = `loop_criteria_${this.slugify(task)}`;
     try {
+      const scopeId = await memoryScopeProvider().writeScopeId();
       await this.memory.remember(
         userId,
         key,
@@ -419,6 +421,7 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
           finalCode: currentCode,
         }),
         'loop_engineering',
+        { scopeId },
       );
     } catch (error: unknown) {// Memory persistence is best effort in test environments.
       logger.warn('[Loop Engineering] operation failed', error);

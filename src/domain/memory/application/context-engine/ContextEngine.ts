@@ -19,6 +19,14 @@ import { ToolResultCache } from '../../../security/cognitive-firewall/ToolResult
 import { ContextAwareInjector } from '../../../security/cognitive-firewall/ContextAwareInjector.js';
 import { EpisodicMemoryBridge } from './EpisodicMemoryBridge.js';
 import { AdaptivePersonaEngine } from './AdaptivePersonaEngine.js';
+import { MemoryScopeResolver } from '../scope/MemoryScopeResolver.js';
+import {
+  SessionAnchorRequest,
+  SessionAnchorService,
+  resolveAnchorSurface,
+  resolveProfileId,
+} from '../scope/SessionAnchorService.js';
+import type { SessionAnchorBinding } from '../../domain/scope/SessionAnchorResolver.js';
 
 import { sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
 import { wrapUntrustedContent } from '../../../../domain/security/UntrustedContent.js';
@@ -120,6 +128,14 @@ export interface ContextEngineOptions {
   cacheMaxEntries?: number;
   /** Cache TTL in ms. Default: 300000 (5 min) */
   cacheTtlMs?: number;
+  /**
+   * Resolver of the session anchor. When absent, the engine falls back to the
+   * personal scope of the profile, which is always valid and never shared with
+   * another project.
+   */
+  sessionAnchorService?: SessionAnchorService | null;
+  /** Project facts asked through the gateway. */
+  scopeResolver?: MemoryScopeResolver | null;
 }
 
 export class ContextEngine {
@@ -142,8 +158,10 @@ export class ContextEngine {
   private readonly lastAccessBySession: Map<string, number> = new Map();
   /** Last compaction timestamp per session (anti-thrash). */
   private readonly lastCompactAtBySession: Map<string, number> = new Map();
-  /** Most recent workspace scope per session, reused when persisting episodes. */
-  private readonly workspaceScopeBySession: Map<string, string> = new Map();
+  /** Anchor of each session: the scope it reads from and writes to. */
+  private readonly scopeBySession: Map<string, SessionAnchorBinding> = new Map();
+  private readonly scopeResolver: MemoryScopeResolver;
+  private readonly sessionAnchorService: SessionAnchorService | null;
 
   constructor(options: ContextEngineOptions = {}) {
     this.now = options.now || (() => new Date());
@@ -170,6 +188,8 @@ export class ContextEngine {
       // sessionId is set per-evaluation in prepare()
     });
     this.personaEngine = new AdaptivePersonaEngine();
+    this.scopeResolver = options.scopeResolver ?? new MemoryScopeResolver();
+    this.sessionAnchorService = options.sessionAnchorService ?? null;
   }
 
   /**
@@ -474,11 +494,13 @@ export class ContextEngine {
 
     if (this.episodicBridge && toCompact.length > 0) {
       const userId = toCompact[0]?.userId;
-      if (userId) {
-        const workspaceScope = this.workspaceScopeBySession.get(key);
-        void this.episodicBridge.persistEpisode(toCompact, userId, workspaceScope).catch((err) => {
-          log.error('[ContextEngine] Failed to persist episode:', err);
-        });
+      const anchor = this.scopeBySession.get(key);
+      if (userId && anchor) {
+        void this.episodicBridge
+          .persistEpisode(toCompact, userId, anchor.canonicalScopeId)
+          .catch((err) => {
+            log.error('[ContextEngine] Failed to persist episode:', err);
+          });
       }
     }
   }
@@ -525,6 +547,41 @@ export class ContextEngine {
     return `${chatId}::${userId}`;
   }
 
+  /**
+   * The anchor of a session. The first turn fixes it and later turns reuse it,
+   * so a session that walks into another folder keeps its memory together.
+   * A session with no project evidence lands on the personal scope of the
+   * profile, which is valid and belongs to that profile alone.
+   */
+  private async resolveSessionScope(
+    key: string,
+    surface: MessageChannel | string,
+    sessionContext?: SessionAnchorRequest | null,
+  ): Promise<SessionAnchorBinding> {
+    const existing = this.scopeBySession.get(key);
+    if (existing) {
+      return existing;
+    }
+
+    const profileId = resolveProfileId(sessionContext?.profileId);
+    if (this.sessionAnchorService) {
+      const anchor = await this.sessionAnchorService.anchorFor({
+        sessionId: key,
+        surface: resolveAnchorSurface(surface),
+        profileId,
+        cwd: sessionContext?.cwd ?? null,
+        boundProjectId: sessionContext?.boundProjectId ?? null,
+      });
+      return anchor;
+    }
+
+    return this.scopeResolver.anchorForSession({
+      sessionId: key,
+      surface: resolveAnchorSurface(surface),
+      profileId,
+    });
+  }
+
   private touchSession(key: string): void {
     this.lastAccessBySession.set(key, this.now().getTime());
   }
@@ -557,7 +614,7 @@ export class ContextEngine {
     this.summaries.delete(key);
     this.lastAccessBySession.delete(key);
     this.lastCompactAtBySession.delete(key);
-    this.workspaceScopeBySession.delete(key);
+    this.scopeBySession.delete(key);
   }
 
   /**
@@ -573,12 +630,11 @@ export class ContextEngine {
     systemInstruction: string,
     workspaceContext?: string | null,
     inlineData?: ContextEvent['inlineData'],
+    sessionContext?: SessionAnchorRequest | null,
   ): Promise<ContextEngineDecision> {
     const key = this.sessionKey(chatId, userId);
-    const workspaceScope = deriveWorkspaceScope(workspaceContext);
-    if (workspaceScope) {
-      this.workspaceScopeBySession.set(key, workspaceScope);
-    }
+    const anchor = await this.resolveSessionScope(key, surface, sessionContext);
+    this.scopeBySession.set(key, anchor);
     const firewallDecision = await this.firewall.evaluateAsync(userMessage, allTools, { sessionId: key });
 
     // Adaptive Persona Engine - Dynamic persona resolution based on intent
@@ -627,7 +683,11 @@ export class ContextEngine {
     // Auto-recall from long-term memory (injected before user message).
     let memoryRecall: ContextEngineDecision['memoryRecall'];
     if (this.episodicBridge) {
-      const recall = await this.episodicBridge.recall(userMessage, userId, workspaceScope ?? undefined);
+      const recall = await this.episodicBridge.recall(
+        userMessage,
+        userId,
+        this.scopeResolver.recallScopeIds(anchor.scope),
+      );
       if (recall.contextBlock) {
         messages.push({
           role: 'system',
@@ -720,20 +780,4 @@ export class ContextEngine {
     }
     return merged;
   }
-}
-
-/**
- * Derives a stable workspace memory scope from the workspace context hint
- * (usually a path): the last meaningful path segment, lowercased. Returns null
- * for empty hints so unscoped turns keep global recall behavior.
- */
-export function deriveWorkspaceScope(workspaceContext?: string | null): string | null {
-  const raw = String(workspaceContext || '').trim();
-  if (!raw) {
-    return null;
-  }
-  const segments = raw.split(/[\\/]+/).filter(Boolean);
-  const base = (segments[segments.length - 1] || raw).toLowerCase();
-  const slug = base.replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
-  return slug || null;
 }

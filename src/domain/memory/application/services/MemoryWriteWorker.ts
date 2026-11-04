@@ -1,11 +1,12 @@
-import { asMemoryBackendV2, type IMemoryBackendV2 } from '../../domain/services/MemoryBackendCompat.js';
+import { asScopedMemoryBackend, type IScopedMemoryBackend } from '../../domain/services/ScopedMemoryBackendAdapter.js';
 import type { IMemoryBackend, MemoryRecord, MemoryWriteOptions } from '../../domain/ports/IMemoryBackend.js';
 import { logger } from '../../../../logger.js';
 
 export type MemoryWriteRequest = {
   userId: string;
   content: string;
-  options?: MemoryWriteOptions;
+  /** Scope the memory belongs to. Required: a queued write carries its scope. */
+  options: MemoryWriteOptions;
 };
 
 export type MemoryWriteOutcomeStatus = 'completed' | 'failed' | 'timeout' | 'abandoned';
@@ -56,15 +57,15 @@ class MemoryWriteTimeoutError extends Error {
 }
 
 /**
- * Serialized background write pipeline over the governed v2 memory path.
+ * Serialized background write pipeline over the governed scoped memory path.
  *
- * Every write goes through `asMemoryBackendV2(...).addMemoryRecord`, one at a
- * time, each bounded by `writeTimeoutMs`. Callers are never delayed beyond the
- * timeout window and promises never reject; shutdown calls `drain()` which
- * resolves or reports every pending write as abandoned.
+ * Every write goes through `asScopedMemoryBackend(...).addMemoryRecord`, one
+ * at a time, each bounded by `writeTimeoutMs`. Callers are never delayed
+ * beyond the timeout window and promises never reject; shutdown calls
+ * `drain()` which resolves or reports every pending write as abandoned.
  */
 export class MemoryWriteWorker {
-  private readonly backendV2: IMemoryBackendV2;
+  private readonly scopedBackend: IScopedMemoryBackend;
   private readonly writeTimeoutMs: number;
   private readonly now: () => number;
   private readonly queue: QueueEntry[] = [];
@@ -79,13 +80,13 @@ export class MemoryWriteWorker {
   };
 
   constructor(backend: IMemoryBackend, options: MemoryWriteWorkerOptions = {}) {
-    this.backendV2 = asMemoryBackendV2(backend);
+    this.scopedBackend = asScopedMemoryBackend(backend);
     this.writeTimeoutMs = Math.max(1, options.writeTimeoutMs ?? DEFAULT_WRITE_TIMEOUT_MS);
     this.now = options.now || (() => Date.now());
   }
 
   public get backendName(): string {
-    return this.backendV2.name;
+    return this.scopedBackend.name;
   }
 
   public enqueue(request: MemoryWriteRequest): Promise<MemoryWriteOutcome> {
@@ -176,7 +177,7 @@ export class MemoryWriteWorker {
     const startedAtMs = this.now();
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {
-      const writePromise = this.backendV2.addMemoryRecord(
+      const writePromise = this.scopedBackend.addMemoryRecord(
         request.userId,
         request.content,
         request.options,

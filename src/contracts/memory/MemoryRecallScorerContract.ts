@@ -33,6 +33,12 @@ export type MemoryCandidate = {
   readonly updatedAt?: string | null;
   readonly entityId?: string | null;
   readonly contradicted?: boolean;
+  /**
+   * Scope the candidate belongs to. Carried so a recall keeps the belonging of
+   * the memory it surfaced; a candidate with no scope (a knowledge-graph
+   * entity) inherits the scope of the read that surfaced it.
+   */
+  readonly scopeId?: string | null;
 };
 
 import type { RecallCausalLineage, RecallCausalTrace } from './MemoryCausalLineageContract.js';

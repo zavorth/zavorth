@@ -49,22 +49,30 @@ export type MemoryEntryMirror = {
   deleted_at?: string | null;
   /** JSON metadata blob. */
   metadata_json?: string | null;
-  /** Optional workspace scope; NULL = visible across all workspaces for the user. */
-  workspace?: string | null;
+  /** Scope this memory belongs to. Never null. */
+  scope_id: string;
+  /** Identity the scope was resolved from. */
+  scope_identity: string;
+  /** Display label of the scope. */
+  scope_label: string;
 };
 
 export type MemoryRememberOptionsMirror = {
   metadata?: Record<string, unknown> | null;
-  /** Optional workspace scope; omitted/empty keeps the row globally visible to the user. */
-  workspace?: string | null;
+  /** Scope the memory belongs to. Required. */
+  scopeId: string;
+  /** Identity the scope was resolved from. */
+  scopeIdentity?: string | null;
+  /** Display label of the scope. */
+  scopeLabel?: string | null;
 };
 
 export type MemoryListOptionsMirror = {
   includeDeleted?: boolean;
   category?: string | string[] | null;
   limit?: number;
-  /** When provided, only rows persisted under this workspace scope are returned. */
-  workspaceScope?: string | null;
+  /** Scopes the read may touch, most specific first. Required and never empty. */
+  scopeIds: string[];
 };
 
 export type MemoryMetadataMirror = {
@@ -82,12 +90,18 @@ export type MemoryMetadataMirror = {
 export type MemoryWriteRequestMirror = {
   userId: string;
   content: string;
-  options?: {
+  options: {
     metadata?: MemoryMetadataMirror;
     /** Explicit key; defaults from metadata.key or generated. */
     key?: string;
     /** Optional stable id when the backend supports client ids. */
     id?: string;
+    /** Scope the memory belongs to. Required. */
+    scopeId: string;
+    /** Identity the scope was resolved from. */
+    scopeIdentity?: string | null;
+    /** Display label of the scope. */
+    scopeLabel?: string | null;
   };
 };
 
@@ -101,6 +115,8 @@ export type MemoryRecordMirror = {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Scope this record belongs to. */
+  scopeId: string;
 };
 
 export type MemoryWriteOutcomeMirror = {

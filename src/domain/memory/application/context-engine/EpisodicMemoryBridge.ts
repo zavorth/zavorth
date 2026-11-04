@@ -119,10 +119,17 @@ export class EpisodicMemoryBridge {
    *
    * @param events - Compacted ContextEngine events.
    * @param userId - User ID.
+   * @param scopeId - Scope the episode belongs to. Required: an episode without
+   *   a scope would be visible to every project of the user.
    */
-  public async persistEpisode(events: ContextEvent[], userId: string, workspaceScope?: string | null): Promise<void> {
+  public async persistEpisode(events: ContextEvent[], userId: string, scopeId: string): Promise<void> {
     if (!this.config.autoPersist || events.length === 0) {
       return;
+    }
+
+    const scope = String(scopeId || '').trim();
+    if (!scope) {
+      throw new Error('EpisodicMemoryBridge requires a scope to persist an episode.');
     }
 
     try {
@@ -137,6 +144,7 @@ export class EpisodicMemoryBridge {
           content: episode.summary,
           options: {
             key: episodeKey,
+            scopeId: scope,
             metadata: {
               category: 'episode',
               surface: episode.surface,
@@ -144,7 +152,6 @@ export class EpisodicMemoryBridge {
               topics: episode.topics,
               startedAt: episode.startedAt,
               endedAt: episode.endedAt,
-              ...(workspaceScope ? { workspace: workspaceScope } : {}),
             },
           },
         });
@@ -161,7 +168,7 @@ export class EpisodicMemoryBridge {
         episodeKey,
         episode.summary,
         'episode',
-        { workspace: workspaceScope },
+        { scopeId: scope },
       );
 
       this.persistedEpisodeCount++;
@@ -181,9 +188,12 @@ export class EpisodicMemoryBridge {
    *
    * @param userMessage - Current user message.
    * @param userId - User ID.
+   * @param scopeIds - Scopes the read may touch, most specific first (anchor,
+   *   then the personal profile). Required: a read without a scope would
+   *   return the memory of every project.
    * @returns RecallResult with memories and a context block.
    */
-  public async recall(userMessage: string, userId: string, workspaceScope?: string | null): Promise<RecallResult> {
+  public async recall(userMessage: string, userId: string, scopeIds: string[]): Promise<RecallResult> {
     const emptyResult: RecallResult = {
       memories: [],
       contextBlock: '',
@@ -195,6 +205,11 @@ export class EpisodicMemoryBridge {
       return emptyResult;
     }
 
+    const scopes = (scopeIds ?? []).map((scope) => String(scope || '').trim()).filter(Boolean);
+    if (scopes.length === 0) {
+      throw new Error('EpisodicMemoryBridge requires at least one scope to recall.');
+    }
+
     const startTime = Date.now();
 
     try {
@@ -202,7 +217,7 @@ export class EpisodicMemoryBridge {
         userId,
         userMessage,
         this.config.maxRecallPerTurn,
-        { workspaceScope },
+        { scopeIds: scopes },
       );
 
       const searchTimeMs = Date.now() - startTime;

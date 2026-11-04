@@ -2,6 +2,7 @@ import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { MemoryRuntimeService } from '../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
+import { memoryScopeProvider } from '../../../domain/memory/application/scope/MemoryScopeProvider.js';
 import { logger } from '../../../logger.js';
 
 export class Mem0Tool extends BaseTool {
@@ -46,10 +47,12 @@ export class Mem0Tool extends BaseTool {
 
     try {
       if (action === 'add') {
-        return this.memoryRuntime.addMemory(userId, content, { backend });
+        const scopeId = await memoryScopeProvider().writeScopeId();
+        return this.memoryRuntime.addMemory(userId, content, { backend, write: { scopeId } });
       }
 
-      const results = await this.memoryRuntime.searchMemory(userId, content, { backend, limit: 5 });
+      const scopeIds = await memoryScopeProvider().recallScopeIds();
+      const results = await this.memoryRuntime.searchMemory(userId, content, { backend, limit: 5, scopeIds });
       if (results.length === 0) {
         return '[MemoryRuntime] No memories found for this query.';
       }

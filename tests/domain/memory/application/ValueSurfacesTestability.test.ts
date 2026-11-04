@@ -21,6 +21,10 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+/** Every memory of this suite belongs to the same scope. */
+const SCOPE_ID = 'project:value-surfaces-test/proj-api@anchor';
+const SCOPE_IDS = [SCOPE_ID];
+
 
 
 describe('Value surfaces testability', () => {
@@ -63,7 +67,7 @@ describe('Value surfaces testability', () => {
         draftStore: store,
         embeddingService: { generate: async () => Array.from({ length: 768 }, () => 0) },
       });
-      const extract = await memory.autoExtract('u-honest', 'Meu nome e Ada e prefiro dark mode.', 'Ok.');
+      const extract = await memory.autoExtract('u-honest', SCOPE_ID, 'Meu nome e Ada e prefiro dark mode.', 'Ok.');
       expect(extract.mode).toBe('draft-only');
       expect(extract.persisted).toBe(false);
       // Regex-based extraction was removed per clean-code skill; candidate extraction
@@ -71,15 +75,16 @@ describe('Value surfaces testability', () => {
       // the promote/recall flow below.
       const [createdDraft] = store.addCandidates({
         userId: 'u-honest',
+        scopeId: SCOPE_ID,
         candidates: [{ key: 'name', value: 'Ada', category: 'identity' }],
       });
       const draft = memory.listMemoryDrafts('u-honest').find((d) => d.id === createdDraft?.id);
       expect(draft).toBeTruthy();
-      expect(await memory.recall('u-honest', draft!.key)).toBeNull();
+      expect(await memory.recall('u-honest', draft!.key, SCOPE_IDS)).toBeNull();
       const promoted = await memory.promoteMemoryDraft(draft!.id, { actorUserId: 'u-honest' });
       expect(promoted?.status).toBe('promoted');
-      expect(await memory.recall('u-honest', draft!.key)).toBeTruthy();
-      await memory.forget('u-honest', draft!.key).catch(() => false);
+      expect(await memory.recall('u-honest', draft!.key, SCOPE_IDS)).toBeTruthy();
+      await memory.forget('u-honest', draft!.key, SCOPE_IDS).catch(() => false);
     } finally {
       ((asPartial(Database)).instance as Database | null)?.close?.();
       (asPartial(Database)).instance = null;

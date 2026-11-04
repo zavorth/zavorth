@@ -1,5 +1,6 @@
 import type { MemoryRuntimeService } from '../../../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import type { MemoryHit } from '../../../../../domain/memory/domain/ports/IMemoryBackend.js';
+import { memoryScopeProvider } from '../../../../../domain/memory/application/scope/MemoryScopeProvider.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopMemoryStatusResponse {
@@ -62,7 +63,8 @@ export class DesktopMemoryBridgeService {
     }
 
     try {
-      const records = await this.memoryRuntime.searchMemoryRecords(userId, query, { limit: 10 });
+      const scopeIds = await memoryScopeProvider().recallScopeIds();
+      const records = await this.memoryRuntime.searchMemoryRecords(userId, query, { limit: 10, scopeIds });
       const hits: DesktopMemoryRecallHit[] = records.map((hit: MemoryHit, index: number) => ({
         id: hit.record.id || `mem-${index}`,
         content: hit.content,

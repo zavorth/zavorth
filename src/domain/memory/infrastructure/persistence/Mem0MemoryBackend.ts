@@ -43,13 +43,14 @@ type ModuleImporter = () => Promise<Mem0Module>;
 
 /**
  * Mem0 remote backend.
- * Declares contractVersion 2 with best-effort metadata / soft-delete:
- * - metadata forwarded to Mem0 when supported
- * - soft-delete tracked in-process (remote hard-delete when client exposes delete)
+ * Declares contractVersion 3: every memory carries the scope it belongs to,
+ * and a memory whose scope is unknown is never returned — an unattributed
+ * remote record cannot be proven to belong to the caller's scope, so it stays
+ * invisible instead of leaking into another project.
  */
 export class Mem0MemoryBackend implements IMemoryBackend {
   public readonly name = 'mem0';
-  public readonly contractVersion = 2 as const;
+  public readonly contractVersion = 3 as const;
 
   private client: Mem0ClientLike | null = null;
   private availabilityChecked = false;
@@ -93,7 +94,7 @@ export class Mem0MemoryBackend implements IMemoryBackend {
   public async addMemory(
     userId: string,
     content: string,
-    options?: MemoryWriteOptions,
+    options: MemoryWriteOptions,
   ): Promise<void> {
     await this.addMemoryRecord(userId, content, options);
   }
@@ -114,7 +115,7 @@ export class Mem0MemoryBackend implements IMemoryBackend {
   public async addMemoryRecord(
     userId: string,
     content: string,
-    options?: MemoryWriteOptions,
+    options: MemoryWriteOptions,
   ): Promise<MemoryRecord> {
     if (!(await this.isAvailable()) || !this.client) {
       throw new Error('Mem0 unavailable in this runtime.');
@@ -126,6 +127,9 @@ export class Mem0MemoryBackend implements IMemoryBackend {
       key: options?.key || options?.metadata?.key,
       source: options?.metadata?.source || 'mem0',
       category: options?.metadata?.category || 'general',
+      scope_id: options.scopeId,
+      ...(options.scopeIdentity ? { scope_identity: options.scopeIdentity } : {}),
+      ...(options.scopeLabel ? { scope_label: options.scopeLabel } : {}),
     };
 
     const result = await this.client.add(text, {
@@ -150,23 +154,25 @@ export class Mem0MemoryBackend implements IMemoryBackend {
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
+      scopeId: options.scopeId,
     };
     this.indexRecord(record);
-    this.softDeleted.delete(scopeKey(userId, remoteId));
+    this.softDeleted.delete(scopeKey(userId, options.scopeId, remoteId));
     return record;
   }
 
   public async searchMemoryRecords(
     userId: string,
     query: string,
-    options?: MemoryQueryOptions,
+    options: MemoryQueryOptions,
   ): Promise<MemoryHit[]> {
     if (!(await this.isAvailable()) || !this.client) {
       throw new Error('Mem0 unavailable in this runtime.');
     }
 
-    const opts = options || {};
+    const opts = options || { scopeIds: [] };
     const limit = resolveMemoryQueryLimit(opts, 5);
+    const allowedScopes = new Set(opts.scopeIds ?? []);
     const results = await this.client.search(query, { user_id: userId, limit });
     const hits: MemoryHit[] = [];
 
@@ -174,9 +180,9 @@ export class Mem0MemoryBackend implements IMemoryBackend {
       const content = String(entry?.memory || entry?.content || '').trim();
       if (!content) continue;
       const id = String(entry?.id || entry?.memory_id || `mem0_${hashLite(content)}`);
-      if (this.softDeleted.has(scopeKey(userId, id))) continue;
+      if (this.softDeleted.has(scopeKey(userId, scopeOf(entry, id, userId), id))) continue;
 
-      const indexed = this.localIndex.get(scopeKey(userId, id));
+      const indexed = this.localIndex.get(scopeKey(userId, scopeOf(entry, id, userId), id));
       const record: MemoryRecord = indexed || {
         id,
         userId,
@@ -190,8 +196,12 @@ export class Mem0MemoryBackend implements IMemoryBackend {
         createdAt: String(entry?.created_at || new Date().toISOString()),
         updatedAt: String(entry?.updated_at || entry?.created_at || new Date().toISOString()),
         deletedAt: null,
+        scopeId: scopeOf(entry, id, userId),
       };
 
+      // A record whose scope cannot be proven to belong to the caller stays
+      // invisible: an unattributed memory is exactly the leak this layer removes.
+      if (!allowedScopes.has(record.scopeId)) continue;
       if (!matchesMemoryFilter(record, opts.filter)) continue;
       hits.push({
         content,
@@ -206,12 +216,15 @@ export class Mem0MemoryBackend implements IMemoryBackend {
 
   public async listMemoryRecords(
     userId: string,
-    options?: MemoryQueryOptions,
+    options: MemoryQueryOptions,
   ): Promise<MemoryRecord[]> {
-    const limit = resolveMemoryQueryLimit(options || {}, 50);
+    const opts = options || { scopeIds: [] };
+    const limit = resolveMemoryQueryLimit(opts, 50);
+    const allowedScopes = new Set(opts.scopeIds ?? []);
     return [...this.localIndex.values()]
       .filter((r) => r.userId === userId)
-      .filter((r) => matchesMemoryFilter(r, options?.filter))
+      .filter((r) => allowedScopes.has(r.scopeId))
+      .filter((r) => matchesMemoryFilter(r, opts.filter))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, limit);
   }
@@ -219,17 +232,18 @@ export class Mem0MemoryBackend implements IMemoryBackend {
   public async getMemoryRecord(
     userId: string,
     idOrKey: string,
+    scopeId: string,
   ): Promise<MemoryRecord | null> {
-    return this.localIndex.get(scopeKey(userId, idOrKey)) || null;
+    return this.localIndex.get(scopeKey(userId, scopeId, idOrKey)) || null;
   }
 
   public async deleteMemory(
     userId: string,
     idOrKey: string,
-    options?: MemoryDeleteOptions,
+    options: MemoryDeleteOptions,
   ): Promise<boolean> {
     const mode = options?.mode || 'soft';
-    const key = scopeKey(userId, idOrKey);
+    const key = scopeKey(userId, options.scopeId, idOrKey);
     const record = this.localIndex.get(key);
 
     if (mode === 'hard') {
@@ -262,8 +276,9 @@ export class Mem0MemoryBackend implements IMemoryBackend {
   public async restoreMemory(
     userId: string,
     idOrKey: string,
+    scopeId: string,
   ): Promise<boolean> {
-    const key = scopeKey(userId, idOrKey);
+    const key = scopeKey(userId, scopeId, idOrKey);
     this.softDeleted.delete(key);
     const record = this.localIndex.get(key);
     if (!record) return false;
@@ -276,15 +291,25 @@ export class Mem0MemoryBackend implements IMemoryBackend {
   }
 
   private indexRecord(record: MemoryRecord): void {
-    this.localIndex.set(scopeKey(record.userId, record.id), record);
+    this.localIndex.set(scopeKey(record.userId, record.scopeId, record.id), record);
     if (record.metadata.key) {
-      this.localIndex.set(scopeKey(record.userId, String(record.metadata.key)), record);
+      this.localIndex.set(scopeKey(record.userId, record.scopeId, String(record.metadata.key)), record);
     }
   }
 }
 
-function scopeKey(userId: string, idOrKey: string): string {
-  return `${userId}::${String(idOrKey || '').trim().toLowerCase()}`;
+/** Scope recorded on the remote entity, when it carries one. */
+function scopeOf(entry: Mem0Entity, id: string, userId: string): string {
+  const metadata = entry?.metadata;
+  const remoteScope = metadata && typeof metadata === 'object' ? metadata.scope_id : undefined;
+  const scope = typeof remoteScope === 'string' ? remoteScope.trim() : '';
+  // Without a recorded scope the record cannot be attributed to anyone, so it
+  // is keyed under an unowned scope that no caller can ever read.
+  return scope || `unscoped:${userId}:${id}`;
+}
+
+function scopeKey(userId: string, scopeId: string, idOrKey: string): string {
+  return `${userId}::${String(scopeId || '').trim()}::${String(idOrKey || '').trim().toLowerCase()}`;
 }
 
 function hashLite(value: string): string {

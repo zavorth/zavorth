@@ -1,0 +1,133 @@
+/**
+ * Memory scope resolution — the application service that answers "which scope
+ * does this session read from and write to?".
+ *
+ * It owns two things:
+ * - the session anchor registry, so a session keeps the scope it started in;
+ * - the profile fallback, so a channel with no project still lands on a real
+ *   scope (the personal one) instead of an unscoped global.
+ *
+ * The gateway owns the truth about projects. This service never guesses it:
+ * it asks through {@link ProjectFactsPort} and degrades to the personal scope
+ * when the gateway cannot answer. Degrading is safe because the personal scope
+ * belongs to one profile and one actor only.
+ */
+
+import {
+  MemoryScope,
+  canonicalScopeId,
+  createProfileScope,
+  createProjectScope,
+} from '../../domain/scope/MemoryScope.js';
+import {
+  recallScopeIds,
+  writeScopeId,
+} from '../../domain/scope/MemoryScopeLadder.js';
+import {
+  SessionAnchorBinding,
+  SessionAnchorFacts,
+  SessionAnchorRegistry,
+} from '../../domain/scope/SessionAnchorResolver.js';
+
+export class MemoryScopeResolutionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'MemoryScopeResolutionError';
+  }
+}
+
+/** Project facts owned by the gateway, asked for and answered by RPC. */
+export interface ProjectFactsPort {
+  /** Project the gateway resolves for a working directory. */
+  projectForCwd(
+    profileId: string,
+    cwd: string,
+  ): Promise<{ projectId: string | null; cwd: string; branch?: string | null } | null>;
+  /** Active project of the profile (projects.set_active / projects.db). */
+  activeProjectForProfile(profileId: string): Promise<string | null>;
+}
+
+export type MemoryScopeResolverOptions = {
+  projectFacts?: ProjectFactsPort | null;
+  registry?: SessionAnchorRegistry;
+};
+
+export class MemoryScopeResolver {
+  private readonly registry: SessionAnchorRegistry;
+  private readonly projectFacts: ProjectFactsPort | null;
+
+  constructor(options: MemoryScopeResolverOptions = {}) {
+    this.registry = options.registry ?? new SessionAnchorRegistry();
+    this.projectFacts = options.projectFacts ?? null;
+  }
+
+  /**
+   * Resolve the anchor of a session. The first call fixes it: later calls with
+   * different facts return the same anchor, so a session cannot change scope
+   * half way through a conversation.
+   */
+  public anchorForSession(facts: SessionAnchorFacts): SessionAnchorBinding {
+    return this.registry.bind(facts.sessionId, facts);
+  }
+
+  /** The anchor already fixed for a session, if any. */
+  public anchorFor(sessionId: string): SessionAnchorBinding | null {
+    return this.registry.anchorFor(sessionId);
+  }
+
+  /** Release the anchor of a finished session. */
+  public releaseSession(sessionId: string): void {
+    this.registry.release(sessionId);
+  }
+
+  /**
+   * The scope of a profile when no session anchor is available (a channel with
+   * no project, a tool call outside a conversation). It prefers the active
+   * project of the profile and falls back to the personal scope.
+   */
+  public async scopeForProfile(profileId: string): Promise<MemoryScope> {
+    const profile = String(profileId ?? '').trim();
+    if (!profile) {
+      throw new MemoryScopeResolutionError('memory scope resolution requires a non-empty profile id');
+    }
+
+    const activeProjectId = await this.activeProjectOf(profile);
+    if (activeProjectId) {
+      return createProjectScope({ profileId: profile, projectId: activeProjectId });
+    }
+    return createProfileScope({ profileId: profile });
+  }
+
+  /** Scopes a read may touch for the given scope, most specific first. */
+  public recallScopeIds(scope: MemoryScope): string[] {
+    return recallScopeIds(scope);
+  }
+
+  /** The scope a write belongs to for the given scope. */
+  public writeScopeId(scope: MemoryScope): string {
+    return writeScopeId(scope);
+  }
+
+  /** The canonical id of a scope. */
+  public scopeIdOf(scope: MemoryScope): string {
+    return canonicalScopeId(scope);
+  }
+
+  /**
+   * The active project of the profile, as reported by the gateway. A gateway
+   * that cannot answer leaves the profile on its personal scope, which is
+   * always valid.
+   */
+  private async activeProjectOf(profileId: string): Promise<string | null> {
+    if (!this.projectFacts) {
+      return null;
+    }
+    try {
+      const projectId = await this.projectFacts.activeProjectForProfile(profileId);
+      return typeof projectId === 'string' && projectId.trim().length > 0 ? projectId.trim() : null;
+    } catch {
+      // The gateway is unreachable: the personal scope keeps the memory safe.
+      return null;
+    }
+  }
+}

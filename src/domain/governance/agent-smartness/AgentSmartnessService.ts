@@ -7,6 +7,7 @@ import {
 import { resolveRuntimeProfileId, listExperienceRuntimeProfileIds } from '../../workspace/application/ExperienceRuntimeProfileMap.js';
 import { ProfileManifestService } from '../../workspace/application/ProfileManifestService.js';
 import { MemoryService, type AutoExtractResult } from '../../memory/infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from '../../memory/application/scope/MemoryScopeProvider.js';
 import { classifyRetry } from '../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 import { HostErrorCatalogStore } from '../../providers/infrastructure/protocols/HostErrorCatalog.js';
 
@@ -54,12 +55,13 @@ export type AgentSmartnessServiceOptions = {
 type AutoExtractCapable = {
   autoExtract(
     userId: string,
+    scopeId: string,
     userMessage: string,
     botResponse: string,
     options?: { persist?: boolean },
   ): Promise<AutoExtractResult>;
-  listAll(userId: string): Promise<Array<{ key: string }>>;
-  forget(userId: string, key: string): Promise<boolean>;
+  listAll(userId: string, options: { scopeIds: string[] }): Promise<Array<{ key: string }>>;
+  forget(userId: string, key: string, scopeIds: string[]): Promise<boolean>;
 };
 
 export class AgentSmartnessService {
@@ -253,14 +255,15 @@ export class AgentSmartnessService {
     const botText = 'Ok, posso guardar como rascunho se you approve.';
     if (!this.memoryService) {
       const local = new MemoryService();
-      const before = await local.listAll(userId).catch(() => []);
-      const result = await local.autoExtract(userId, userText, botText);
-      const after = await local.listAll(userId).catch(() => []);
+      const scopeIds = await memoryScopeProvider().recallScopeIds();
+      const before = await local.listAll(userId, { scopeIds }).catch(() => []);
+      const result = await local.autoExtract(userId, scopeIds[0], userText, botText);
+      const after = await local.listAll(userId, { scopeIds }).catch(() => []);
       const persistedKeys = after
         .map((entry) => entry.key)
         .filter((key) => !before.some((prior) => prior.key === key));
       for (const key of persistedKeys) {
-        await local.forget(userId, key).catch(() => false);
+        await local.forget(userId, key, scopeIds).catch(() => false);
       }
       const drafts = local.listMemoryDrafts(userId);
       for (const draft of drafts) {
@@ -280,14 +283,15 @@ export class AgentSmartnessService {
       );
     }
 
-    const before = await this.memoryService.listAll(userId);
-    const result = await this.memoryService.autoExtract(userId, userText, botText);
-    const after = await this.memoryService.listAll(userId);
+    const scopeIds = await memoryScopeProvider().recallScopeIds();
+    const before = await this.memoryService.listAll(userId, { scopeIds });
+    const result = await this.memoryService.autoExtract(userId, scopeIds[0], userText, botText);
+    const after = await this.memoryService.listAll(userId, { scopeIds });
     const persistedKeys = after
       .map((entry) => entry.key)
       .filter((key) => !before.some((prior) => prior.key === key));
     for (const key of persistedKeys) {
-      await this.memoryService.forget(userId, key).catch(() => false);
+      await this.memoryService.forget(userId, key, scopeIds).catch(() => false);
     }
     const pass = result?.persisted === false && persistedKeys.length === 0;
     return mission(

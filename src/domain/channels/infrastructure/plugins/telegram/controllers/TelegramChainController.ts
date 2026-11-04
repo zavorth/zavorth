@@ -1,6 +1,7 @@
 import { Context } from 'grammy';
 import { ChannelCommandParser } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from '../../../../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { SnippetService } from '../../../../../../application/services/SnippetService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
@@ -180,7 +181,8 @@ export class TelegramChainController {
 
       const memoryMatch = normalized.match(/^memory:(.+)$/);
       if (memoryMatch && userId) {
-        return (await memoryService.recall(userId, memoryMatch[1].trim())) || '';
+        const scopeIds = await memoryScopeProvider().recallScopeIds();
+        return (await memoryService.recall(userId, memoryMatch[1].trim(), scopeIds)) || '';
       }
 
       const snippetMatch = normalized.match(/^snippet:(.+)$/);
