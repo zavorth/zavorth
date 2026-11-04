@@ -40,8 +40,14 @@ const ROOT = path.resolve(argv[0] || '.');
 const SRC = path.join(ROOT, 'src');
 const REPO = argv.includes('--repo') ? path.resolve(argv[argv.indexOf('--repo') + 1]) : ROOT;
 const APPLY = argv.includes('--apply');
+const DEBUG = argv.includes('--debug') ? argv[argv.indexOf('--debug') + 1] : null;
 const MAX_PASSES = argv.includes('--max-passes') ? Number(argv[argv.indexOf('--max-passes') + 1]) : 12;
 const REFS = argv.includes('--refs') ? argv[argv.indexOf('--refs') + 1].split(',').filter(Boolean) : [];
+// An arbitrary source tree on disk (another worktree, a colleague's checkout):
+// a directory of modules that already resolve, used with the same proof
+// contract as a ref. Lets a broken tree be repaired against a live tree that
+// no commit carries yet.
+const SOURCE = argv.includes('--source') ? path.resolve(argv[argv.indexOf('--source') + 1]) : null;
 
 const EXT_RE = /\.(js|mjs|cjs|mts|cts|ts|tsx|tsx)$/;
 
@@ -64,7 +70,11 @@ function isGenerated(relPath) {
 
 /* ------------------------------- import parsing ------------------------------ */
 
-const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?((?:[\w$]+\s*,\s*)?(?:\*\s+as\s+[\w$]+|\{[\s\S]*?\}|[\w$*\s,]*?))\s*from\s*(['"])(\.[^'"]+)\2/g;
+// The clause is tempered: it may span lines inside braces, but it can never
+// cross another `from`. Without that guard a multi-line import list swallows
+// the following statement and steals its symbols, which makes a perfectly
+// valid import look like it needs symbols its target does not have.
+const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?((?:(?!\bfrom\b)[\s\S])*?)\s*from\s*(['"])(\.[^'"]+)\2/g;
 const SIDE_EFFECT_RE = /(?:import|export)\s*(['"])(\.[^'"]+)\1/g;
 const DYNAMIC_RE = /(?:import|require)\s*\(\s*(['"])(\.[^'"]+)\1\s*\)/g;
 
@@ -73,14 +83,19 @@ function parseSymbols(clause) {
   const braced = /\{([\s\S]*?)\}/.exec(clause);
   if (braced) {
     for (const part of braced[1].split(',')) {
-      const text = part.replace(/^type\s+/, '').replace(/\s+as\s+[\w$]+$/, '').trim();
+      // Trim first: an inline `type` modifier (`import { a, type B }`) only
+      // detaches from the name after the surrounding space is gone.
+      const text = part.trim().replace(/^type\s+/, '').replace(/\s+as\s+[\w$]+$/, '').trim();
       if (text) names.push(text);
     }
+    return names;
   }
   const star = /\*\s+as\s+([\w$]+)/.exec(clause);
-  if (star) names.push('*');
+  if (star) return ['*'];
   const plain = /^\s*([\w$]+)\s*(?:,|$)/.exec(clause);
-  if (plain && !braced && !star) names.push(plain[1]);
+  // A bare `import X from '...'` binds the module's DEFAULT export; the proof
+  // is satisfied by `export default`, not by a symbol with that local name.
+  if (plain) return ['default'];
   return names;
 }
 
@@ -127,6 +142,40 @@ function indexDirMatches(spec, candidate) {
   return segments[segments.length - 1] === specDir[specDir.length - 1];
 }
 
+const sourceIndex = new Map();
+if (SOURCE) {
+  const sourceFiles = walk(SOURCE, []);
+  for (const file of sourceFiles) {
+    const base = path.basename(file);
+    if (!sourceIndex.has(base)) sourceIndex.set(base, []);
+    sourceIndex.get(base).push({
+      path: file,
+      rel: path.relative(SOURCE, file).replace(/\\/g, '/'),
+      source: 'dir',
+    });
+  }
+  console.log(`SOURCE_TREE ${SOURCE} (${sourceFiles.length} files indexed)`);
+}
+
+/** True when the candidate's path carries the directory identity contiguously. */
+function keepsDirIdentity(candidate, identity) {
+  const rel = (candidate.rel || path.relative(candidate.source === 'tree' ? ROOT : SOURCE || REPO, candidate.path).replace(/\\/g, '/')).replace(/^src\//, '');
+  const segments = rel.replace(EXT_RE, '').split('/');
+  if (segments[segments.length - 1] === 'index') segments.pop();
+  const dir = segments.slice(0, -1);
+  for (let start = 0; start + identity.length <= dir.length; start += 1) {
+    let match = true;
+    for (let offset = 0; offset < identity.length; offset += 1) {
+      if (dir[start + offset] !== identity[offset]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) return true;
+  }
+  return false;
+}
+
 function candidatesFor(spec, symbols = []) {
   const wanted = path.basename(spec).replace(EXT_RE, '');
   const out = [];
@@ -138,25 +187,98 @@ function candidatesFor(spec, symbols = []) {
   }
   for (const hit of refIndex.get(`${wanted}.ts`) || []) if (!out.some((c) => c.path === hit.path)) out.push(hit);
   for (const hit of refIndex.get(`${wanted}.tsx`) || []) if (!out.some((c) => c.path === hit.path)) out.push(hit);
+  for (const hit of sourceIndex.get(`${wanted}.ts`) || []) if (!out.some((c) => c.path === hit.path)) out.push(hit);
+  for (const hit of sourceIndex.get(`${wanted}.tsx`) || []) if (!out.some((c) => c.path === hit.path)) out.push(hit);
   if (wanted === 'index') {
     const dirName = path.basename(path.dirname(spec));
     for (const hit of refIndex.get(`${dirName}.ts`) || []) if (!out.some((c) => c.path === hit.path)) out.push(hit);
   }
   const isIndexSpec = path.basename(spec).replace(EXT_RE, '') === 'index';
-  const filtered = isIndexSpec ? out.filter((candidate) => indexDirMatches(spec, candidate)) : out;
+  let filtered = isIndexSpec ? out.filter((candidate) => indexDirMatches(spec, candidate)) : out;
+
+  // Structure exclusion: when the specifier names a directory identity, a
+  // candidate that carries that identity is the home the importer declared.
+  // If any such candidate exists, the rest are stale copies under a different
+  // structure and must not be chosen — this is what keeps a restoration at
+  // the canonical structure instead of pulling a parallel tree in.
+  const identity = dirOfSpec(spec);
+  if (identity.length > 0 && filtered.length > 1) {
+    const keepsIdentity = filtered.filter((candidate) => keepsDirIdentity(candidate, identity));
+    if (keepsIdentity.length > 0) filtered = keepsIdentity;
+  }
   if (filtered.length > 0) return filtered;
   return symbolSearchCandidates(spec, symbols);
 }
 
 /**
- * Contract-first search for a renamed module: find every file in the refs that
- * exports the symbols the importer names, then let the same proof and
- * ambiguity rules decide. Never returns a guess — only proven modules.
+ * Contract-first search for a renamed module: find every file that exports the
+ * symbols the importer names, then let the same proof and ambiguity rules
+ * decide. Never returns a guess — only proven modules. Searches the repaired
+ * tree itself first (a stale specifier may simply point at the wrong sibling),
+ * then the source tree, then the refs.
  */
+let treeExportIndex = null;
+function buildTreeExportIndex() {
+  if (treeExportIndex) return treeExportIndex;
+  treeExportIndex = new Map();
+  for (const file of treeFiles) {
+    let text;
+    try {
+      text = fs.readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const name of exportedNames(text)) {
+      if (!treeExportIndex.has(name)) treeExportIndex.set(name, []);
+      treeExportIndex.get(name).push({ path: file, rel: path.relative(ROOT, file).replace(/\\/g, '/'), source: 'tree' });
+    }
+  }
+  return treeExportIndex;
+}
+
+function exportedNames(text) {
+  const names = new Set();
+  const declRe = /export\s+(?:declare\s+)?(?:abstract\s+)?(?:const|let|var|class|interface|type|enum|function|async function)\s+([\w$]+)/g;
+  let m;
+  while ((m = declRe.exec(text)) !== null) names.add(m[1]);
+  const namedRe = /export\s*\{([^}]*)\}/g;
+  while ((m = namedRe.exec(text)) !== null) {
+    for (const part of m[1].split(',')) {
+      const name = part.trim().replace(/^type\s+/, '').replace(/\s+as\s+[\w$]+$/, '').trim();
+      if (name) names.add(name);
+    }
+  }
+  return names;
+}
+
 function symbolSearchCandidates(spec, symbols) {
   const meaningful = symbols.filter((symbol) => symbol !== '*');
   if (meaningful.length === 0) return [];
   const hits = [];
+  const seen = new Set();
+
+  const treeHits = buildTreeExportIndex().get(meaningful[0]) || [];
+  for (const hit of treeHits) {
+    if (seen.has(hit.path)) continue;
+    seen.add(hit.path);
+    hits.push(hit);
+  }
+
+  if (SOURCE) {
+    for (const [base, entries] of sourceIndex) {
+      for (const entry of entries) {
+        if (seen.has(entry.path)) continue;
+        const text = readModule(entry);
+        if (text === null) continue;
+        if (exportedNames(text).has(meaningful[0])) {
+          seen.add(entry.path);
+          hits.push(entry);
+        }
+      }
+      if (hits.length >= 40) break;
+    }
+  }
+
   for (const ref of REFS) {
     let grep = [];
     try {
@@ -174,36 +296,41 @@ function symbolSearchCandidates(spec, symbols) {
     for (const rel of grep) {
       if (!rel.endsWith('.ts') && !rel.endsWith('.tsx')) continue;
       const filePath = path.join(REPO, rel);
-      if (hits.some((hit) => hit.path === filePath)) continue;
+      if (seen.has(filePath)) continue;
+      seen.add(filePath);
       hits.push({ path: filePath, rel, source: ref });
     }
-    if (hits.length >= 24) break;
+    if (hits.length >= 40) break;
   }
-  return hits;
+  return hits.slice(0, 40);
 }
 
 /* ----------------------------------- proof ----------------------------------- */
 
 const exportCache = new Map();
 
+function readModule(candidate) {
+  if (candidate.source === 'tree' || candidate.source === 'dir') {
+    try {
+      return fs.readFileSync(candidate.path, 'utf8');
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return execFileSync('git', ['-C', REPO, 'show', `${candidate.source}:${candidate.rel}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  } catch {
+    return null;
+  }
+}
+
 function exportsOf(candidate, depth = 0) {
   const key = `${candidate.source}:${candidate.rel || candidate.path}:${depth}`;
   if (exportCache.has(key)) return exportCache.get(key);
-  let text = null;
-  if (candidate.source === 'tree') {
-    try {
-      text = fs.readFileSync(candidate.path, 'utf8');
-    } catch {
-      exportCache.set(key, null);
-      return null;
-    }
-  } else {
-    try {
-      text = execFileSync('git', ['-C', REPO, 'show', `${candidate.source}:${candidate.rel}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-    } catch {
-      exportCache.set(key, null);
-      return null;
-    }
+  const text = readModule(candidate);
+  if (text === null) {
+    exportCache.set(key, null);
+    return null;
   }
   const names = new Set();
   const declRe = /export\s+(?:declare\s+)?(?:abstract\s+)?(?:const|let|var|class|interface|type|enum|function|async function)\s+([\w$]+)/g;
@@ -226,6 +353,20 @@ function exportsOf(candidate, depth = 0) {
       if (subExports) for (const name of subExports) names.add(name);
     }
   }
+  // Named re-exports are contracts too: `export type { A, B } from './x.js'`
+  // promises A and B, and the promise is honored by the module it points at.
+  if (/export\s*(?:type\s*)?\{[^}]*\}\s*from/.test(text) && depth < 2) {
+    const reExportRe = /export\s*(?:type\s*)?\{([^}]*)\}\s*from\s*(['"])(\.[^'"]+)\2/g;
+    while ((m = reExportRe.exec(text)) !== null) {
+      const promised = m[1].split(',').map((part) => part.trim().replace(/^type\s+/, '').replace(/\s+as\s+[\w$]+$/, '').trim()).filter(Boolean);
+      const dir = candidate.source === 'tree' ? path.dirname(candidate.path) : path.dirname(path.join(REPO, candidate.rel));
+      const resolved = path.resolve(dir, m[3]).replace(EXT_RE, '.ts');
+      const sub = { path: resolved, rel: path.relative(REPO, resolved).replace(/\\/g, '/'), source: candidate.source };
+      const subExports = exportsOf(sub, depth + 1);
+      if (subExports) for (const name of promised) if (subExports.has(name)) names.add(name);
+    }
+  }
+  if (/export\s+default\b/.test(text)) names.add('default');
   exportCache.set(key, names);
   return names;
 }
@@ -248,6 +389,26 @@ function dirOfSpec(spec) {
   return file === 'index' ? segments : segments;
 }
 
+/**
+ * Neighborhood affinity: an importer knows where it lives, so a candidate that
+ * extends the importer's own path prefix is the better home. This resolves
+ * duplication produced by a mid-move tree (the same module present under both
+ * the stale flat structure and the layered one) without any hardcoded layer
+ * names — the layered structure is simply the one the importers themselves
+ * sit in.
+ */
+function importerAffinity(relFile, candidate) {
+  const importerSegments = relFile.split('/');
+  const rel = candidate.rel || path.relative(candidate.source === 'tree' ? ROOT : SOURCE || REPO, candidate.path).replace(/\\/g, '/');
+  const candidateSegments = rel.split('/');
+  let shared = 0;
+  for (let i = 0; i < Math.min(importerSegments.length, candidateSegments.length); i += 1) {
+    if (importerSegments[i] === candidateSegments[i]) shared += 1;
+    else break;
+  }
+  return shared;
+}
+
 function similarity(spec, candidate) {
   const wanted = dirOfSpec(spec);
   const rel = candidate.rel || path.relative(REPO, candidate.path).replace(/\\/g, '/');
@@ -259,7 +420,47 @@ function similarity(spec, candidate) {
     if (wanted[wanted.length - i] === candidateDir[candidateDir.length - i]) shared += 1;
     else break;
   }
-  return shared + (wanted.length === candidateDir.length && shared === wanted.length ? 1 : 0);
+  let score = shared + (wanted.length === candidateDir.length && shared === wanted.length ? 1 : 0);
+
+  // Structure fidelity is decisive: when the specifier names a directory
+  // identity (presentation/cli/hud), a module that keeps that identity in its
+  // path wins over a copy that merely shares the filename somewhere else
+  // (cli/hud). This is what keeps a restoration at the canonical structure
+  // instead of scattering copies across a stale one.
+  if (wanted.length > 0) {
+    for (let start = 0; start + wanted.length <= candidateDir.length; start += 1) {
+      let contiguous = true;
+      for (let offset = 0; offset < wanted.length; offset += 1) {
+        if (candidateDir[start + offset] !== wanted[offset]) {
+          contiguous = false;
+          break;
+        }
+      }
+      if (contiguous) {
+        score += 100;
+        break;
+      }
+    }
+  }
+  return score;
+}
+
+/**
+ * Re-expresses every relative specifier of a module that is being placed at a
+ * different path, so the file's own imports keep pointing at the same modules
+ * it always did. Exact arithmetic, not a guess: resolve against the old
+ * location, re-express against the new one.
+ */
+function relocateSpecifiers(content, fromPath, toPath) {
+  if (path.resolve(fromPath) === path.resolve(toPath)) return content;
+  const fromDir = path.dirname(fromPath);
+  const toDir = path.dirname(toPath);
+  return content.replace(/((['"])(\.[^'"]+)\2)/g, (full, _quoted, quote, spec) => {
+    if (!spec.startsWith('.')) return full;
+    const absolute = path.resolve(fromDir, spec).replace(EXT_RE, '.ts');
+    const relative = path.relative(toDir, absolute).replace(/\\/g, '/');
+    return `${quote}${relative}${quote}`;
+  });
 }
 
 /* --------------------------------- scanning ---------------------------------- */
@@ -329,18 +530,59 @@ while (pass < MAX_PASSES) {
   const actions = [];
   const residue = [];
   for (const entry of broken) {
+    if (DEBUG && entry.spec.includes(DEBUG)) {
+      console.log(`DEBUG ${entry.relFile} :: ${entry.spec}`);
+      console.log(`  symbols=${JSON.stringify(entry.symbols)}`);
+      const all = candidatesFor(entry.spec, entry.symbols);
+      for (const candidate of all) {
+        const verdict = provesSymbols(candidate, entry.symbols);
+        console.log(`  cand ${candidate.source}:${candidate.rel || path.relative(ROOT, candidate.path).replace(/\\/g, '/')} -> ${verdict.ok ? 'PROVEN' : `FAIL(${verdict.reason})`} score=${similarity(entry.spec, candidate) + 10 * importerAffinity(entry.relFile, candidate) + (candidate.source === 'tree' ? 1000 : 0)}`);
+      }
+    }
     const candidates = candidatesFor(entry.spec, entry.symbols);
     const proven = candidates
       .map((candidate) => ({ candidate, proof: provesSymbols(candidate, entry.symbols) }))
       .filter((item) => item.proof.ok)
-      .sort((left, right) => similarity(entry.spec, right.candidate) - similarity(entry.spec, left.candidate));
+      // One module, many sources: keep the first occurrence of each module
+      // identity (its path relative to its own root) so the same file reached
+      // through the tree, a source dir and a ref is not counted as a tie.
+      .filter((item, index, all) => {
+        // Module identity is its path within its own tree, with the `src/`
+        // prefix normalized away: the same module reached through the tree, a
+        // source dir rooted at src/, and a ref rooted at the repo is ONE
+        // module, not a three-way tie.
+        const identityOf = (one) => (one.candidate.rel || path.relative(one.candidate.source === 'tree' ? ROOT : SOURCE || REPO, one.candidate.path).replace(/\\/g, '/')).replace(/^src\//, '');
+        return all.findIndex((other) => identityOf(other) === identityOf(item)) === index;
+      })
+      .sort((left, right) => {
+        // What the project already carries outranks an identical copy reached
+        // through a ref or a source tree: the repo's own module is the
+        // canonical one by definition.
+        const own = (item) => (item.candidate.source === 'tree' ? 1000 : 0);
+        const score = (item) => own(item) + similarity(entry.spec, item.candidate) + 10 * importerAffinity(entry.relFile, item.candidate);
+        return score(right) - score(left);
+      });
     if (proven.length === 0) {
       const reasons = candidates.slice(0, 2).map((c) => `${c.source}:${c.rel || path.basename(c.path)} (${provesSymbols(c, entry.symbols).reason})`);
       residue.push(`${entry.relFile} :: ${entry.spec} — no proven target${reasons.length ? `; closest: ${reasons.join(' | ')}` : '; no basename match'}`);
       continue;
     }
+    const scoreOf = (item) =>
+      (item.candidate.source === 'tree' ? 1000 : 0)
+      + similarity(entry.spec, item.candidate)
+      + 10 * importerAffinity(entry.relFile, item.candidate);
+    // A repo may legitimately carry the same module twice — the shared kernel
+    // copy and a vendored copy nested inside a bundled app. The shallower
+    // path is the kernel one; depth is the last, generic tiebreaker.
+    const depthOf = (item) => ((item.candidate.rel || path.relative(item.candidate.source === 'tree' ? ROOT : SOURCE || REPO, item.candidate.path).replace(/\\/g, '/')).match(/\//g) || []).length;
+    const better = (left, right) => {
+      const delta = scoreOf(right) - scoreOf(left);
+      if (delta !== 0) return delta;
+      return depthOf(left) - depthOf(right);
+    };
+    proven.sort(better);
     const best = proven[0];
-    const tie = proven.length > 1 && similarity(entry.spec, proven[1].candidate) === similarity(entry.spec, best.candidate);
+    const tie = proven.length > 1 && better(best, proven[1]) === 0;
     if (tie) {
       residue.push(`${entry.relFile} :: ${entry.spec} — ambiguous: ${proven.slice(0, 3).map((p) => p.candidate.rel || path.basename(p.candidate.path)).join(' | ')}`);
       continue;
@@ -366,17 +608,26 @@ while (pass < MAX_PASSES) {
   let applied = 0;
   for (const action of actions) {
     const target = action.target;
+    // Content comes from the proven module; location comes from the importer's
+    // declaration. A module brought from outside (a ref or a source tree) is
+    // always written INSIDE the tree being repaired, at the path the importer
+    // declares, with its own specifiers re-expressed — the authoring depth of
+    // the source copy is irrelevant once the importer says where it lives.
+    // Nothing outside the target tree is ever written.
+    const impliedTs = `${path.resolve(path.dirname(action.entry.file), action.entry.spec).replace(EXT_RE, '')}.ts`;
+    const writePath = target.source === 'tree' ? target.path : impliedTs;
     if (target.source !== 'tree') {
-      fs.mkdirSync(path.dirname(target.path), { recursive: true });
-      fs.writeFileSync(target.path, execFileSync('git', ['-C', REPO, 'show', `${target.source}:${target.rel}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }), 'utf8');
+      fs.mkdirSync(path.dirname(writePath), { recursive: true });
+      fs.writeFileSync(writePath, relocateSpecifiers(readModule(target), target.path, writePath), 'utf8');
     }
-    const newSpec = path.relative(path.dirname(action.entry.file), target.path).replace(/\\/g, '/').replace(EXT_RE, '.js');
+    const newSpec = path.relative(path.dirname(action.entry.file), writePath).replace(/\\/g, '/').replace(EXT_RE, '.js');
     let text = fs.readFileSync(action.entry.file, 'utf8');
     const quoted = new RegExp(`(['"])${action.entry.spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\1`, 'g');
     text = text.replace(quoted, (_full, quote) => `${quote}${newSpec}${quote}`);
     fs.writeFileSync(action.entry.file, text, 'utf8');
     applied += 1;
-    console.log(`  APPLIED ${action.entry.relFile} :: ${action.entry.spec} -> ${newSpec} [${action.proof.reason}]`);
+    const moved = path.resolve(writePath) !== path.resolve(target.path) ? ` (relocated from ${target.rel || path.basename(target.path)})` : '';
+    console.log(`  APPLIED ${action.entry.relFile} :: ${action.entry.spec} -> ${newSpec} [${action.proof.reason}]${moved}`);
   }
   console.log(`PASS ${pass}: applied ${applied}, residue ${residue.length}`);
   for (const line of residue) console.log(`  RESIDUE ${line}`);
