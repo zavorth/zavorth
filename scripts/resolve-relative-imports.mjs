@@ -66,6 +66,7 @@ function isGenerated(relPath) {
 
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?((?:[\w$]+\s*,\s*)?(?:\*\s+as\s+[\w$]+|\{[\s\S]*?\}|[\w$*\s,]*?))\s*from\s*(['"])(\.[^'"]+)\2/g;
 const SIDE_EFFECT_RE = /(?:import|export)\s*(['"])(\.[^'"]+)\1/g;
+const DYNAMIC_RE = /(?:import|require)\s*\(\s*(['"])(\.[^'"]+)\1\s*\)/g;
 
 function parseSymbols(clause) {
   const names = [];
@@ -286,6 +287,11 @@ function scanBroken() {
     }
     SIDE_EFFECT_RE.lastIndex = 0;
     while ((m = SIDE_EFFECT_RE.exec(text)) !== null) {
+      const spec = m[2];
+      if (!seen.has(spec)) seen.set(spec, []);
+    }
+    DYNAMIC_RE.lastIndex = 0;
+    while ((m = DYNAMIC_RE.exec(text)) !== null) {
       const spec = m[2];
       if (!seen.has(spec)) seen.set(spec, []);
     }
