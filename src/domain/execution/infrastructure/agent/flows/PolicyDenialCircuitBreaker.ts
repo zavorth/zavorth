@@ -1,4 +1,4 @@
-import type { ToolCall } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolCall } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ToolEffectMapping } from '../../../../governance/evaluation/index.js';
 
 export type PolicyDenialCircuitBreakerRecord = {

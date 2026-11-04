@@ -33,7 +33,9 @@
 import { Plugin } from 'vite'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
+const __dirname = import.meta.dirname ?? resolve(fileURLToPath(import.meta.url), '..')
 const DESKTOP_ROOT = resolve(__dirname, '..')
 
 // Built-ins do Node que o renderer não tem e que aparecem no grafo de

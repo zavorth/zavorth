@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

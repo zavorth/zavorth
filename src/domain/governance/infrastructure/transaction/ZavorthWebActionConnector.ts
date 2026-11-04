@@ -369,63 +369,63 @@ export class ZavorthWebActionConnector {
   }
 
   private runWithRegistry(input: ZavorthTransactionConnectorRunInput, connectorId: string): ZavorthTransactionConnectorRunResult {
+    const registry = getConnectorRegistryWrapper().getRegistry();
+    const typedConnector = registry.findConnector({ connectorId, preview: input.preview });
+
+    if (!typedConnector) {
+      return this.buildBlockedResult(
+        input,
+        `Typed connector "${connectorId}" is not registered.`,
+      );
+    }
+
+    return registry.run({ ...input, connectorId });
+  }
+
+  private buildBlockedResult(
+    input: ZavorthTransactionConnectorRunInput,
+    reason: string,
+  ): ZavorthTransactionConnectorRunResult {
     const now = input.now ?? new Date();
     const mode = input.mode ?? 'dry-run';
     const preview = input.preview;
 
-    const registry = getConnectorRegistryWrapper();
-    const connector = registry.getRegistry().get(connectorId);
-
-    if (!connector) {
-      const now = new Date();
-      return {
-        version: ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION,
-        id: `run_${createHash('sha256').update(`${preview.id}:${now.toISOString()}`).digest('hex').slice(0, 16)}`,
-        createdAt: now.toISOString(),
-        status: 'blocked',
-        mode: input.mode ?? 'dry-run',
-        connector: WEB_ACTION_TYPED_CONNECTOR_DEFINITION,
-        previewId: preview.id,
-        approvalId: preview.approval?.approvalId,
-        approvalEntryId: input.approvalEntry?.id,
-        actionKind: preview.actionKind,
-        targetLabel: preview.target?.label ?? '',
-        connectorKind: 'web-action',
-        payload: {
-          method: 'POST',
-          operation: preview.actionKind,
-          target: { kind: 'web-portal', label: preview.target?.label ?? '' },
-          conditions: preview.conditions?.map(c => c.summary) ?? [],
-          idempotencyKey: `idem_${createHash('sha256').update(preview.id).digest('hex').slice(0, 12)}`,
-          redacted: true,
-          rawSecretPresent: false,
-        },
-        policy: {
-          policyStatus: 'review-required',
-          riskLevel: preview.risk,
-          approvalStatus: 'pending',
-          approvalRequired: true,
-          trustedConnectorRequired: true,
-          typedConnectorRequired: true,
-          requiredControls: ['hitl-human-approval', 'form-field-dry-run-inspection'],
-          blockers: (input.mode ?? 'dry-run') === 'live' ? ['Live web action requires signed human approval'] : [],
-        },
-        blockers: (input.mode ?? 'dry-run') === 'live' ? ['Live web action requires signed human approval'] : [],
-        receipts: [],
-        externalSideEffects: false,
-        liveActionApplied: false,
-        liveExecutionAuthorized: false,
-        executableNow: false,
-        nextSteps: [
-          'Perform dry-run inspection of portal form fields',
-          'Request human approval card if sensitive data or financial values are present',
-          'Execute only after dual-key authorization',
-        ],
-      };
-    }
-
-    // For now, fall back to legacy for web-action connectors
-    return this.runLegacy(input);
+    return {
+      version: ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION,
+      id: `run_${createHash('sha256').update(`${preview.id}:${now.toISOString()}`).digest('hex').slice(0, 16)}`,
+      createdAt: now.toISOString(),
+      status: 'blocked',
+      mode,
+      connector: WEB_ACTION_TYPED_CONNECTOR_DEFINITION,
+      previewId: preview.id,
+      ...(preview.approval.approvalId ? { approvalId: preview.approval.approvalId } : {}),
+      ...(input.approvalEntry?.id ? { approvalEntryId: input.approvalEntry.id } : {}),
+      actionKind: preview.intent.actionKind,
+      targetLabel: preview.intent.target.label ?? '',
+      connectorKind: 'web-action',
+      payload: null,
+      policy: {
+        policyStatus: 'needs-approval',
+        riskLevel: preview.intent.riskLevel,
+        approvalStatus: 'pending',
+        approvalRequired: true,
+        trustedConnectorRequired: true,
+        typedConnectorRequired: true,
+        requiredControls: ['hitl-human-approval', 'form-field-dry-run-inspection'],
+        blockers: [reason],
+      },
+      blockers: [reason],
+      receipts: [],
+      externalSideEffects: false,
+      liveActionApplied: false,
+      liveExecutionAuthorized: false,
+      executableNow: false,
+      nextSteps: [
+        'Perform dry-run inspection of portal form fields',
+        'Request human approval card if sensitive data or financial values are present',
+        'Execute only after dual-key authorization',
+      ],
+    };
   }
 
   private runLegacy(input: ZavorthTransactionConnectorRunInput): ZavorthTransactionConnectorRunResult {
@@ -441,26 +441,26 @@ export class ZavorthWebActionConnector {
       mode,
       connector: WEB_ACTION_TYPED_CONNECTOR_DEFINITION,
       previewId: preview.id,
-      approvalId: preview.approval.approvalId ?? undefined,
-      approvalEntryId: input.approvalEntry?.id,
-      actionKind: preview.actionKind,
-      targetLabel: preview.target.label,
+      ...(preview.approval.approvalId ? { approvalId: preview.approval.approvalId } : {}),
+      ...(input.approvalEntry?.id ? { approvalEntryId: input.approvalEntry.id } : {}),
+      actionKind: preview.intent.actionKind,
+      targetLabel: preview.intent.target.label,
       connectorKind: 'web-action',
       payload: {
         method: 'POST',
-        operation: preview.actionKind,
+        operation: preview.intent.actionKind,
         target: {
           kind: 'web-portal',
-          label: preview.target.label,
+          label: preview.intent.target.label,
         },
-        conditions: preview.conditions.map((condition) => condition.summary),
+        conditions: preview.intent.conditions.map((condition) => condition.rawText),
         idempotencyKey: `idem_${createHash('sha256').update(preview.id).digest('hex').slice(0, 12)}`,
         redacted: true,
         rawSecretPresent: false,
       },
       policy: {
-        policyStatus: 'review-required',
-        riskLevel: preview.risk,
+        policyStatus: 'needs-approval',
+        riskLevel: preview.intent.riskLevel,
         approvalStatus: 'pending',
         approvalRequired: true,
         trustedConnectorRequired: true,

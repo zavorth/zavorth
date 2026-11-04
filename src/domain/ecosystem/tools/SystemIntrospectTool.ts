@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { SystemIntrospectionService } from '../../../domain/observability/introspection/SystemIntrospectionService.js';
 import type {
   CapabilityReadinessState,

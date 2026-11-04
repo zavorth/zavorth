@@ -19,7 +19,7 @@
 import { IntentClassifier, type IntentClassification } from './IntentClassifier.js';
 import { LLMIntentClassifier, type LLMIntentClassifierOptions } from './LLMIntentClassifier.js';
 import { ToolGatekeeper, type ToolGatekeeperHintProfile, type ToolGatekeeperOptions } from './ToolGatekeeper.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { calculateSavings } from './LazyToolDefinition.js';
 import { logger } from '../../../logger.js';
 
@@ -278,7 +278,7 @@ export {
   buildToolRegistry,
   calculateSavings,
 } from './LazyToolDefinition.js';
-export type { CompactToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+export type { CompactToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 export { ToolResultCache, type ToolResultCacheOptions, type ToolResultCacheStats } from './ToolResultCache.js';
 export { ToolClusterRegistry, type ToolCluster } from './ToolClusterRegistry.js';
 export { ToolUsageTracker, type ToolUsageTurn, type PredictionResult } from './ToolUsageTracker.js';

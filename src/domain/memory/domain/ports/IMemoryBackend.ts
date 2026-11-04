@@ -4,11 +4,15 @@
  * v1 — string add/search (required).
  * v2 — metadata, structured hits, filters, soft/hard delete (optional methods;
  *      use `supportsMemoryBackendV2` / `asMemoryBackendV2` for safe access).
+ * v3 — scope. Every read and every write names the scope it belongs to:
+ *      an unscoped memory would be visible to every project of the user, so
+ *      "no scope" is not a valid request. See
+ *      docs/adr/0002-session-context-and-memory-scope.md.
  */
 
-export const MEMORY_BACKEND_CONTRACT_VERSION = 2 as const;
+export const MEMORY_BACKEND_CONTRACT_VERSION = 3 as const;
 
-export type MemoryBackendContractVersion = 1 | 2;
+export type MemoryBackendContractVersion = 1 | 2 | 3;
 
 /** Free-form metadata attached to a memory write. */
 export type MemoryMetadata = {
@@ -29,6 +33,12 @@ export type MemoryWriteOptions = {
   key?: string;
   /** Optional stable id when the backend supports client ids. */
   id?: string;
+  /** Scope the memory belongs to. Required: an unscoped write is rejected. */
+  scopeId: string;
+  /** Identity the scope was resolved from (project id, remote signature, path hash). */
+  scopeIdentity?: string;
+  /** Human-readable scope label, for display only. */
+  scopeLabel?: string;
 };
 
 export type MemoryQueryFilter = {
@@ -47,6 +57,12 @@ export type MemoryQueryFilter = {
 export type MemoryQueryOptions = {
   limit?: number;
   filter?: MemoryQueryFilter;
+  /**
+   * Scopes the read may touch, most specific first (anchor, then the personal
+   * profile). Required and never empty: a read without a scope is an invalid
+   * query, not "read everything".
+   */
+  scopeIds: string[];
 };
 
 export type MemoryRecord = {
@@ -57,6 +73,8 @@ export type MemoryRecord = {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Scope this record belongs to. */
+  scopeId: string;
 };
 
 export type MemoryHit = {
@@ -72,6 +90,8 @@ export type MemoryDeleteOptions = {
    * hard: permanently remove (and archive when backend supports history).
    */
   mode?: 'soft' | 'hard';
+  /** Scope the record belongs to. Required: a delete without a scope is rejected. */
+  scopeId: string;
 };
 
 /**
@@ -93,7 +113,7 @@ export interface IMemoryBackend {
   addMemory(
     userId: string,
     content: string,
-    options?: MemoryWriteOptions,
+    options: MemoryWriteOptions,
   ): Promise<void>;
 
   /**
@@ -112,39 +132,41 @@ export interface IMemoryBackend {
   addMemoryRecord?(
     userId: string,
     content: string,
-    options?: MemoryWriteOptions,
+    options: MemoryWriteOptions,
   ): Promise<MemoryRecord>;
 
   /** Structured search with filters / scores. */
   searchMemoryRecords?(
     userId: string,
     query: string,
-    options?: MemoryQueryOptions,
+    options: MemoryQueryOptions,
   ): Promise<MemoryHit[]>;
 
   /** List records (no query ranking required). */
   listMemoryRecords?(
     userId: string,
-    options?: MemoryQueryOptions,
+    options: MemoryQueryOptions,
   ): Promise<MemoryRecord[]>;
 
   /** Lookup by id or key. */
   getMemoryRecord?(
     userId: string,
     idOrKey: string,
+    scopeId: string,
   ): Promise<MemoryRecord | null>;
 
   /** Soft (default) or hard delete by id or key. */
   deleteMemory?(
     userId: string,
     idOrKey: string,
-    options?: MemoryDeleteOptions,
+    options: MemoryDeleteOptions,
   ): Promise<boolean>;
 
   /** Restore a soft-deleted record when supported. */
   restoreMemory?(
     userId: string,
     idOrKey: string,
+    scopeId: string,
   ): Promise<boolean>;
 }
 
@@ -153,15 +175,16 @@ export function normalizeMemoryQueryOptions(
   limitOrOptions?: number | MemoryQueryOptions,
 ): MemoryQueryOptions {
   if (typeof limitOrOptions === 'number') {
-    return { limit: limitOrOptions };
+    return { limit: limitOrOptions, scopeIds: [] };
   }
   if (limitOrOptions && typeof limitOrOptions === 'object') {
     return {
       limit: limitOrOptions.limit,
       filter: limitOrOptions.filter,
+      scopeIds: limitOrOptions.scopeIds ?? [],
     };
   }
-  return {};
+  return { scopeIds: [] };
 }
 
 export function resolveMemoryQueryLimit(options: MemoryQueryOptions, fallback = 5): number {

@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import {
   ZavorthTrajectoryCompressorService,
   type TrajectoryTurn,

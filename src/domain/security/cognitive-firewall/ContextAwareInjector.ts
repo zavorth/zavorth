@@ -7,7 +7,7 @@
  * it escalates to the full toolset for the current turn.
  */
 
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { IntentClassification } from './IntentClassifier.js';
 
 export interface InjectorState {

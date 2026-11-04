@@ -1,5 +1,5 @@
 import type { ToolCatalogService, RuntimeToolCatalogEntry } from '../../../../../domain/ecosystem/tools/tools/ToolCatalogService.js';
-import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopToolParameterProperty {

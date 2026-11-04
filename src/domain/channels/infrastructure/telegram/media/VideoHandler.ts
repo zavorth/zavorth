@@ -1,4 +1,4 @@
-import { logger } from '../../../../../../src/logger.js';
+import { logger } from '../../../../../logger.js';
 import fs from 'fs';
 import path from 'path';
 import { Context } from 'grammy';

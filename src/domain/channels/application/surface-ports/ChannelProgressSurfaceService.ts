@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract.js';
 import { defaultChannelGatewayRegistry } from '../../infrastructure/gateway/ChannelGatewayRegistry.js';
-import { logger } from '../../../..//logger.js';
+import { logger } from '../../../../logger.js';
 import type {
 ChannelProgressCapability,
   ChannelProgressEvent,

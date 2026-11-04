@@ -7,6 +7,7 @@ import type { ZavorthLayeredMemoryService, LayeredMemoryProcedureSnapshot } from
 import type { ZavorthLearningPlaneService, LearningPlaneSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
 import type { ZavorthTaskOperatingSystemService, ZavorthTaskOsSnapshot } from '../../execution/application/ZavorthTaskOperatingSystemService.js';
 import type { MemoryEntry, MemoryService } from '../infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from './scope/MemoryScopeProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
@@ -455,7 +456,8 @@ export class ZavorthWorkspaceMemoryOsService {
       if (!this.memoryService?.forget) {
         summary = 'MemoryService does not offer forget in this runtime.';
       } else {
-        ok = await this.memoryService.forget(userId, key);
+        const scopeIds = await memoryScopeProvider().recallScopeIds();
+        ok = await this.memoryService.forget(userId, key, scopeIds);
         status = ok ? 'applied' : 'noop';
         summary = ok ? `Memory ${key} forgotten and archived.`
           : `Memory ${key} not found.`;
@@ -470,7 +472,10 @@ export class ZavorthWorkspaceMemoryOsService {
         } else if (this.containsSecret(value)) {
           summary = 'Value blocked: it appears to contain a secret/token/credential.';
         } else {
-          await this.memoryService.remember(userId, key, this.redactText(value, 240), input.category || 'preference');
+          const scopeId = await memoryScopeProvider().writeScopeId();
+          await this.memoryService.remember(userId, key, this.redactText(value, 240), input.category || 'preference', {
+            scopeId,
+          });
           ok = true;
           status = 'applied';
           summary = `Memory ${key} corrected.`;
@@ -517,7 +522,8 @@ export class ZavorthWorkspaceMemoryOsService {
       return [];
     }
     try {
-      return await this.memoryService.listAll(userId);
+      const scopeIds = await memoryScopeProvider().recallScopeIds();
+      return await this.memoryService.listAll(userId, { scopeIds });
     } catch (error: unknown) {logger.warn('[Zavorth Workspace Memory Os] operation failed', error); return []; }
   }
 

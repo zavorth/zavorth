@@ -39,7 +39,15 @@ describe('AgentRunService Natural First Approval Safety Surface controls', () =>
         requiresApproval: false,
       }),
     );
-    expect(result.run.toolExposure.tools).toEqual([]);
+    // Intrinsic meta-tools are always exposed (safe governance surface)
+    const intrinsicToolIds = new Set([
+      'system_introspect', 'system_config', 'ui_extension',
+      'subagent_spawn', 'selfmod', 'knowledge_recall',
+      'remember_fact', 'conversation_recall',
+    ]);
+    const exposedIds = result.run.toolExposure.tools.map(t => t.id);
+    const nonIntrinsic = exposedIds.filter(id => !intrinsicToolIds.has(id));
+    expect(nonIntrinsic).toEqual([]);
     expect(result.run.approvals).toEqual([]);
     expect(result.run.metadata.naturalFirstApprovalSafety).toBeUndefined();
     expect(result.replies[0].text).toBe('executor-called');

@@ -24,22 +24,34 @@ export interface MemoryEntry {
   deleted_at?: string | null;
   /** JSON metadata blob. */
   metadata_json?: string | null;
-  /** Optional workspace scope; NULL = visible across all workspaces for the user. */
-  workspace?: string | null;
+  /** Scope identity this memory belongs to. Never null: an unscoped row does not exist. */
+  scope_id: string;
+  /** The identity the scope was resolved from (project id, remote signature, path hash). */
+  scope_identity: string;
+  /** Human-readable scope label, for display only. */
+  scope_label: string;
 }
 
 export type MemoryRememberOptions = {
   metadata?: Record<string, unknown> | null;
-  /** Optional workspace scope; omitted/empty keeps the row globally visible to the user. */
-  workspace?: string | null;
+  /** Scope the memory belongs to. Required: writing without a scope is rejected. */
+  scopeId: string;
+  /** Scope identity the scope was resolved from. */
+  scopeIdentity?: string | null;
+  /** Scope label for display. */
+  scopeLabel?: string | null;
 };
 
 export type MemoryListOptions = {
   includeDeleted?: boolean;
   category?: string | string[] | null;
   limit?: number;
-  /** When provided, only rows persisted under this workspace scope are returned. */
-  workspaceScope?: string | null;
+  /**
+   * Scopes the read may touch, most specific first (anchor, then the personal
+   * profile). Required and never empty: a read without a scope is an invalid
+   * query, not "read everything".
+   */
+  scopeIds: string[];
 };
 
 type MemoryCandidate = {
@@ -84,29 +96,40 @@ export class MemoryService {
   public async init(): Promise<void> {
     if (this.initialized) return;
     this.db = await Database.getInstance();
+    // Scope columns are part of the identity contract, so the table is recreated
+    // instead of migrated: a row without a scope must not be able to exist, and
+    // the previous (user_id, key) uniqueness silently collapsed different scopes
+    // onto the same key. See docs/adr/0002-session-context-and-memory-scope.md.
+    this.db.run('DROP TABLE IF EXISTS user_memory');
     this.db.run(`
       CREATE TABLE IF NOT EXISTS user_memory (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id TEXT NOT NULL,
+        scope_id TEXT NOT NULL,
+        scope_identity TEXT NOT NULL,
+        scope_label TEXT NOT NULL,
         key TEXT NOT NULL,
         value TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'general',
         embedding TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-        UNIQUE(user_id, key)
+        deleted_at TEXT,
+        UNIQUE(user_id, scope_id, key)
       )
     `);
-    this.ensureColumn('user_memory', 'embedding', 'TEXT');
-    // soft delete + metadata for IMemoryBackend v2
-    this.ensureColumn('user_memory', 'deleted_at', 'TEXT');
-    this.ensureColumn('user_memory', 'metadata_json', 'TEXT');
-    this.ensureColumn('user_memory', 'workspace', 'TEXT');
     this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_deleted_at ON user_memory(user_id, deleted_at)');
+    this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_scope ON user_memory(user_id, scope_id, updated_at DESC)');
+    // History keeps the scope of the row it replaced: a memory that was
+    // superseded must not lose its belonging when it is read back.
+    this.db.run('DROP TABLE IF EXISTS user_memory_history');
     this.db.run(`
       CREATE TABLE IF NOT EXISTS user_memory_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id TEXT NOT NULL,
+        scope_id TEXT NOT NULL,
+        scope_identity TEXT NOT NULL,
+        scope_label TEXT NOT NULL,
         key TEXT NOT NULL,
         value TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'general',
@@ -117,10 +140,7 @@ export class MemoryService {
         archived_at TEXT NOT NULL DEFAULT (datetime('now'))
       )
     `);
-    this.ensureColumn('user_memory_history', 'embedding', 'TEXT');
-    this.ensureColumn('user_memory_history', 'event_type', "TEXT NOT NULL DEFAULT 'superseded'");
-    this.ensureColumn('user_memory_history', 'archived_at', "TEXT NOT NULL DEFAULT (datetime('now'))");
-    this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_history_user_key ON user_memory_history(user_id, key)');
+    this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_history_scope ON user_memory_history(user_id, scope_id, key)');
     this.db.run(
       'CREATE INDEX IF NOT EXISTS idx_user_memory_history_archived_at ON user_memory_history(archived_at DESC)',
     );
@@ -156,13 +176,15 @@ export class MemoryService {
     key: string,
     value: string,
     category = 'general',
-    options: MemoryRememberOptions = {},
+    options: MemoryRememberOptions,
   ): Promise<void> {
     await this.init();
     const normalizedKey = key.trim().toLowerCase();
     const normalizedValue = stripMemoryScaffolding(value);
     const normalizedCategory = category.trim().toLowerCase() || 'general';
-    const workspaceScope = normalizeWorkspaceScope(options.workspace);
+    const scopeId = requireScopeId(options.scopeId);
+    const scopeIdentity = requireScopeText(options.scopeIdentity, 'scopeIdentity') || scopeId;
+    const scopeLabel = requireScopeText(options.scopeLabel, 'scopeLabel') || scopeId;
 
     if (!normalizedKey || !normalizedValue) {
       throw new Error('Memory key and value must be filled in.');
@@ -174,10 +196,10 @@ export class MemoryService {
     const metadataJson = options.metadata ? JSON.stringify(options.metadata) : null;
     const now = new Date().toISOString();
 
-    const existing = this.db.get<MemoryEntry>('SELECT * FROM user_memory WHERE user_id = ? AND key = ?', [
-      userId,
-      normalizedKey,
-    ]);
+    const existing = this.db.get<MemoryEntry>(
+      'SELECT * FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ?',
+      [userId, scopeId, normalizedKey],
+    );
 
     if (existing) {
       const existingValue = this.secureStorage.decryptString(existing.value) || '';
@@ -190,32 +212,34 @@ export class MemoryService {
       }
       // Re-write clears soft-delete (undelete on remember)
       this.db.run(
-        'UPDATE user_memory SET value = ?, category = ?, embedding = ?, updated_at = ?, deleted_at = NULL, metadata_json = COALESCE(?, metadata_json), workspace = COALESCE(?, workspace) WHERE user_id = ? AND key = ?',
-        [encryptedValue, normalizedCategory, embedding, now, metadataJson, workspaceScope, userId, normalizedKey],
+        'UPDATE user_memory SET value = ?, category = ?, embedding = ?, updated_at = ?, deleted_at = NULL, metadata_json = COALESCE(?, metadata_json), scope_identity = ?, scope_label = ? WHERE user_id = ? AND scope_id = ? AND key = ?',
+        [encryptedValue, normalizedCategory, embedding, now, metadataJson, scopeIdentity, scopeLabel, userId, scopeId, normalizedKey],
       );
     } else {
       this.db.run(
-        'INSERT INTO user_memory (user_id, key, value, category, embedding, created_at, updated_at, deleted_at, metadata_json, workspace) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
-        [userId, normalizedKey, encryptedValue, normalizedCategory, embedding, now, now, metadataJson, workspaceScope],
+        'INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, embedding, created_at, updated_at, deleted_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+        [userId, scopeId, scopeIdentity, scopeLabel, normalizedKey, encryptedValue, normalizedCategory, embedding, now, now, metadataJson],
       );
     }
   }
 
-  public async recall(userId: string, key: string): Promise<string | null> {
+  public async recall(userId: string, key: string, scopeIds: string[]): Promise<string | null> {
     await this.init();
     const normalizedKey = key.trim().toLowerCase();
-    const entry = this.db.get<MemoryEntry>('SELECT * FROM user_memory WHERE user_id = ? AND key = ?', [
-      userId,
-      normalizedKey,
-    ]);
+    const scopes = requireScopeIds(scopeIds);
+    const placeholders = scopes.map(() => '?').join(', ');
+    const entry = this.db.get<MemoryEntry>(
+      `SELECT * FROM user_memory WHERE user_id = ? AND scope_id IN (${placeholders}) AND key = ?`,
+      [userId, ...scopes, normalizedKey],
+    );
     return entry ? this.mapEntry(entry).value : null;
   }
 
-  public async listAll(userId: string, options: MemoryListOptions = {}): Promise<MemoryEntry[]> {
+  public async listAll(userId: string, options: MemoryListOptions): Promise<MemoryEntry[]> {
     await this.init();
     const limit = Math.max(1, Math.min(Number(options.limit) || 50, 200));
     const includeDeleted = options.includeDeleted === true;
-    const scopeFilter = workspaceScopeFilter(options.workspaceScope);
+    const scopeFilter = userListFilterClause(options);
     const rows = this.db
       .all<MemoryEntry>(
         includeDeleted
@@ -231,7 +255,7 @@ export class MemoryService {
     userId: string,
     query: string,
     limit: number = 8,
-    options: MemoryListOptions = {},
+    options: MemoryListOptions,
   ): Promise<MemoryEntry[]> {
     await this.init();
     const normalizedQuery = String(query || '')
@@ -248,7 +272,7 @@ export class MemoryService {
 
     const queryEmbedding = await this.generateEmbedding(normalizedQuery);
     const includeDeleted = options.includeDeleted === true;
-    const scopeFilter = workspaceScopeFilter(options.workspaceScope);
+    const scopeFilter = userListFilterClause(options);
     const entries = this.db
       .all<MemoryEntry>(
         includeDeleted
@@ -271,17 +295,29 @@ export class MemoryService {
       .map((item) => item.entry);
   }
 
-  public async listHistory(userId: string, limit: number = 50): Promise<MemoryEntry[]> {
+  public async listHistory(
+    userId: string,
+    scopeIds: string[],
+    limit: number = 50,
+  ): Promise<MemoryEntry[]> {
     await this.init();
+    const scopes = requireScopeIds(scopeIds);
     return this.db
       .all<MemoryEntry>(
-        'SELECT * FROM user_memory_history WHERE user_id = ? ORDER BY archived_at DESC, updated_at DESC LIMIT ?',
-        [userId, limit],
+        `SELECT * FROM user_memory_history WHERE user_id = ? AND scope_id IN (${scopes
+          .map(() => '?')
+          .join(', ')}) ORDER BY archived_at DESC, updated_at DESC LIMIT ?`,
+        [userId, ...scopes, limit],
       )
       .map((entry) => this.mapEntry(entry));
   }
 
-  public async listHistoricalRelevant(userId: string, query: string, limit: number = 8): Promise<MemoryEntry[]> {
+  public async listHistoricalRelevant(
+    userId: string,
+    scopeIds: string[],
+    query: string,
+    limit: number = 8,
+  ): Promise<MemoryEntry[]> {
     await this.init();
     const normalizedQuery = String(query || '')
       .trim()
@@ -295,11 +331,14 @@ export class MemoryService {
       return [];
     }
 
+    const scopes = requireScopeIds(scopeIds);
     const queryEmbedding = this.buildEmbedding(normalizedQuery);
     const entries = this.db
       .all<MemoryEntry>(
-        'SELECT * FROM user_memory_history WHERE user_id = ? ORDER BY archived_at DESC, updated_at DESC LIMIT 120',
-        [userId],
+        `SELECT * FROM user_memory_history WHERE user_id = ? AND scope_id IN (${scopes
+          .map(() => '?')
+          .join(', ')}) ORDER BY archived_at DESC, updated_at DESC LIMIT 120`,
+        [userId, ...scopes],
       )
       .map((entry) => this.mapEntry(entry));
 
@@ -316,84 +355,122 @@ export class MemoryService {
 
   /**
    * Hard delete: archive to history and remove the active row.
-   * Prefer softDelete for reversible removal.
+   * The scope that actually holds the key is the one that is erased, so a
+   * "forget this" from the user reaches the memory wherever it lives in the
+   * ladder.
    */
-  public async forget(userId: string, key: string): Promise<boolean> {
-    return this.hardDelete(userId, key);
+  public async forget(userId: string, key: string, scopeIds: string[]): Promise<boolean> {
+    const owningScope = await this.findOwningScope(userId, key, scopeIds);
+    if (!owningScope) {
+      return false;
+    }
+    return this.hardDelete(userId, key, owningScope);
+  }
+
+  /** The scope that holds a key, most specific first. */
+  private async findOwningScope(
+    userId: string,
+    key: string,
+    scopeIds: string[],
+  ): Promise<string | null> {
+    await this.init();
+    const normalizedKey = key.trim().toLowerCase();
+    const scopes = requireScopeIds(scopeIds);
+    for (const scope of scopes) {
+      const entry = this.db.get<{ id: number }>(
+        'SELECT id FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ?',
+        [userId, scope, normalizedKey],
+      );
+      if (entry) {
+        return scope;
+      }
+    }
+    return null;
   }
 
   /** mark deleted without removing the row. */
-  public async softDelete(userId: string, key: string): Promise<boolean> {
+  public async softDelete(userId: string, key: string, scopeId: string): Promise<boolean> {
     await this.init();
     const normalizedKey = key.trim().toLowerCase();
+    const normalizedScope = requireScopeId(scopeId);
     const existing = this.db.get<MemoryEntry>(
-      "SELECT * FROM user_memory WHERE user_id = ? AND key = ? AND (deleted_at IS NULL OR deleted_at = '')",
-      [userId, normalizedKey],
+      "SELECT * FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ? AND (deleted_at IS NULL OR deleted_at = '')",
+      [userId, normalizedScope, normalizedKey],
     );
     if (!existing) return false;
     const now = new Date().toISOString();
-    this.db.run('UPDATE user_memory SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND key = ?', [
-      now,
-      now,
-      userId,
-      normalizedKey,
-    ]);
+    this.db.run(
+      'UPDATE user_memory SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND scope_id = ? AND key = ?',
+      [now, now, userId, normalizedScope, normalizedKey],
+    );
     return true;
   }
 
   /** clear soft-delete marker. */
-  public async restore(userId: string, key: string): Promise<boolean> {
+  public async restore(userId: string, key: string, scopeId: string): Promise<boolean> {
     await this.init();
     const normalizedKey = key.trim().toLowerCase();
+    const normalizedScope = requireScopeId(scopeId);
     const existing = this.db.get<MemoryEntry>(
-      "SELECT * FROM user_memory WHERE user_id = ? AND key = ? AND deleted_at IS NOT NULL AND deleted_at != ''",
-      [userId, normalizedKey],
+      "SELECT * FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ? AND deleted_at IS NOT NULL AND deleted_at != ''",
+      [userId, normalizedScope, normalizedKey],
     );
     if (!existing) return false;
-    this.db.run('UPDATE user_memory SET deleted_at = NULL, updated_at = ? WHERE user_id = ? AND key = ?', [
-      new Date().toISOString(),
-      userId,
-      normalizedKey,
-    ]);
+    this.db.run(
+      'UPDATE user_memory SET deleted_at = NULL, updated_at = ? WHERE user_id = ? AND scope_id = ? AND key = ?',
+      [new Date().toISOString(), userId, normalizedScope, normalizedKey],
+    );
     return true;
   }
 
   /** permanent removal (archive + delete). */
-  public async hardDelete(userId: string, key: string): Promise<boolean> {
+  public async hardDelete(userId: string, key: string, scopeId: string): Promise<boolean> {
     await this.init();
     const normalizedKey = key.trim().toLowerCase();
-    const existing = this.db.get<MemoryEntry>('SELECT * FROM user_memory WHERE user_id = ? AND key = ?', [
-      userId,
-      normalizedKey,
-    ]);
+    const normalizedScope = requireScopeId(scopeId);
+    const existing = this.db.get<MemoryEntry>(
+      'SELECT * FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ?',
+      [userId, normalizedScope, normalizedKey],
+    );
     if (!existing) return false;
     this.archiveEntry(existing, 'forgotten');
-    this.db.run('DELETE FROM user_memory WHERE user_id = ? AND key = ?', [userId, normalizedKey]);
+    this.db.run('DELETE FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ?', [
+      userId,
+      normalizedScope,
+      normalizedKey,
+    ]);
     return true;
   }
 
   public async getByKey(
     userId: string,
     key: string,
+    scopeId: string,
     options: { includeDeleted?: boolean } = {},
   ): Promise<MemoryEntry | null> {
     await this.init();
     const normalizedKey = key.trim().toLowerCase();
-    const entry = this.db.get<MemoryEntry>('SELECT * FROM user_memory WHERE user_id = ? AND key = ?', [
-      userId,
-      normalizedKey,
-    ]);
+    const entry = this.db.get<MemoryEntry>(
+      'SELECT * FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ?',
+      [userId, requireScopeId(scopeId), normalizedKey],
+    );
     if (!entry) return null;
     if (!options.includeDeleted && entry.deleted_at) return null;
     return this.mapEntry(entry);
   }
 
-  public async getMemoryContext(userId: string, currentMessage: string = ''): Promise<string> {
+  public async getMemoryContext(
+    userId: string,
+    scopeIds: string[],
+    currentMessage: string = '',
+  ): Promise<string> {
     await this.init();
+    const scopes = requireScopeIds(scopeIds);
+    const scopePlaceholders = scopes.map(() => '?').join(', ');
     const recentEntries = this.db
       .all<MemoryEntry>(
-        "SELECT * FROM user_memory WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '') ORDER BY updated_at DESC LIMIT 20",
-        [userId],
+        `SELECT * FROM user_memory WHERE user_id = ? AND scope_id IN (${scopePlaceholders}) AND (deleted_at IS NULL OR deleted_at = '') ORDER BY updated_at DESC LIMIT 20`,
+        [userId, ...scopes],
       )
       .map((entry) => this.mapEntry(entry));
 
@@ -401,7 +478,9 @@ export class MemoryService {
       return '';
     }
 
-    const relevantEntries = currentMessage ? await this.listRelevant(userId, currentMessage, 6) : [];
+    const relevantEntries = currentMessage
+      ? await this.listRelevant(userId, currentMessage, 6, { scopeIds: scopes })
+      : [];
     const renderedRelevant = relevantEntries.map((entry) => this.renderMemoryContextLine(entry)).join('\n');
     const renderedRecent = recentEntries
       .filter((entry) => !relevantEntries.some((relevant) => relevant.id === entry.id))
@@ -424,16 +503,19 @@ export class MemoryService {
 
   public async autoExtract(
     userId: string,
+    scopeId: string,
     userMessage: string,
     botResponse: string,
     options: { persist?: boolean } = {},
   ): Promise<AutoExtractResult> {
+    const normalizedScope = requireScopeId(scopeId);
     // Prefer user text for draft candidates to reduce model-poisoned memory.
     const candidates = this.extractMemoryCandidates(userMessage, '');
     if (!options.persist) {
       if (candidates.length > 0) {
         this.draftStore.addCandidates({
           userId,
+          scopeId: normalizedScope,
           candidates,
           source: 'auto-extract',
         });
@@ -449,7 +531,9 @@ export class MemoryService {
       const category = candidate.category.startsWith('draft_')
         ? candidate.category
         : `draft_${candidate.category || 'general'}`;
-      await this.remember(userId, candidate.key, candidate.value, category);
+      await this.remember(userId, candidate.key, candidate.value, category, {
+        scopeId: normalizedScope,
+      });
       try {
         writeGovernedMemoryProvenance({
           userId,
@@ -479,7 +563,11 @@ export class MemoryService {
     const item = this.draftStore.getById(id);
     if (!item || item.status !== 'pending') return null;
     if (options.actorUserId && item.userId !== options.actorUserId) return null;
-    await this.remember(item.userId, item.key, item.value, item.category);
+    // The draft carries the scope it was captured in, so a promotion never
+    // relocates a memory to a scope it was never observed in.
+    await this.remember(item.userId, item.key, item.value, item.category, {
+      scopeId: requireScopeId(item.scopeId),
+    });
     try {
       writeGovernedMemoryProvenance({
         userId: item.userId,
@@ -539,6 +627,9 @@ export class MemoryService {
     this.db.run(
       `INSERT INTO user_memory_history (
         user_id,
+        scope_id,
+        scope_identity,
+        scope_label,
         key,
         value,
         category,
@@ -547,9 +638,12 @@ export class MemoryService {
         created_at,
         updated_at,
         archived_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         entry.user_id,
+        entry.scope_id,
+        entry.scope_identity,
+        entry.scope_label,
         entry.key,
         entry.value,
         entry.category,
@@ -752,16 +846,44 @@ export class MemoryService {
   }
 }
 
-/** Empty/whitespace scopes normalize to null (unscoped); values are stable lowercase slugs. */
-function normalizeWorkspaceScope(value: string | null | undefined): string | null {
-  const normalized = String(value || '').trim();
-  return normalized ? normalized.toLowerCase() : null;
-}
-
-function workspaceScopeFilter(scope: string | null | undefined): { clause: string; params: unknown[] } {
+function requireScopeId(scope: string | null | undefined): string {
   const normalized = String(scope ?? '').trim();
   if (!normalized) {
-    return { clause: '', params: [] };
+    throw new Error(
+      'Memory requires a scope: an unscoped read or write would expose one project\'s memory to every other project.',
+    );
   }
-  return { clause: ' AND workspace = ?', params: [normalized.toLowerCase()] };
+  return normalized;
+}
+
+/**
+ * The scopes a read may touch. Empty is rejected: a read without a scope is
+ * an invalid query, never "everything the user ever said".
+ */
+function requireScopeIds(scopeIds: readonly string[] | null | undefined): string[] {
+  const normalized = (scopeIds ?? [])
+    .map((scope) => String(scope ?? '').trim())
+    .filter((scope) => scope.length > 0);
+  if (normalized.length === 0) {
+    throw new Error(
+      'Memory read requires a scope: an unscoped read would expose one project\'s memory to every other project.',
+    );
+  }
+  return Array.from(new Set(normalized));
+}
+
+function requireScopeText(value: string | null | undefined, field: string): string {
+  const normalized = String(value ?? '').trim();
+  if (!normalized) {
+    throw new Error(`Memory requires a non-empty ${field} alongside its scope.`);
+  }
+  return normalized;
+}
+
+function userListFilterClause(options: MemoryListOptions): { clause: string; params: unknown[] } {
+  const scopes = requireScopeIds(options.scopeIds);
+  return {
+    clause: ` AND scope_id IN (${scopes.map(() => '?').join(', ')})`,
+    params: scopes,
+  };
 }

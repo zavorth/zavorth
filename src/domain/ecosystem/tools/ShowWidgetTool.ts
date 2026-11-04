@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../logger.js';
 import { motionTokenSchema, MOTION_TOKEN_POLICY } from '../../../contracts/surface/MotionContract.js';
 import { applyMotionAttribute } from '../../surface/infrastructure/templates/DeclarativeTemplateFactory.js';

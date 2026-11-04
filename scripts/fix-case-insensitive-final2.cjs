@@ -1,0 +1,15 @@
+const fs = require('fs');
+
+const files = [
+  'C:\\DEV WORKSPACE\\Projetos\\Zavorth\\dist\\src\\domain\\providers\\infrastructure\\adapters\\NewsRssAdapter.js',
+  'C:\\DEV WORKSPACE\\Projetos\\Zavorth\\dist\\src\\domain\\execution\\infrastructure\\adapters\\WebResearchLiveAdapters.js',
+  'C:\\DEV WORKSPACE\\Projetos\\Zavorth\\dist\\src\\domain\\providers\\infrastructure\\adapters\\SearchQueryAugmentor.js'
+];
+
+for (const f of files) {
+  let c = fs.readFileSync(f, 'utf8');
+  c = c.replace(/require\('(\.\.\/)+i18n\/caseInsensitiveReplace\.js'\)/g, "require('../../../../i18n/caseInsensitiveReplace.js')");
+  fs.writeFileSync(f, c, 'utf8');
+  console.log('Fixed:', f);
+}
+console.log('Done!');

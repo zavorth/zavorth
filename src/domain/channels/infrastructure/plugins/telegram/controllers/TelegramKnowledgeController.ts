@@ -2,6 +2,7 @@ import { Context } from 'grammy';
 import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { SnippetService } from '../../../../../../application/services/SnippetService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
+import { memoryScopeProvider } from '../../../../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
 
 export class TelegramKnowledgeController {
   constructor(
@@ -65,7 +66,8 @@ export class TelegramKnowledgeController {
 
     const key = trimmedArgs.substring(0, separatorIndex).trim();
     const value = trimmedArgs.substring(separatorIndex + 1).trim();
-    await this.memoryService.remember(userId, key, value);
+    const scopeId = await memoryScopeProvider().writeScopeId();
+    await this.memoryService.remember(userId, key, value, 'general', { scopeId });
     await ctx.reply(`Remembered: ${key} = ${value}`);
   }
 
@@ -76,7 +78,8 @@ export class TelegramKnowledgeController {
       return;
     }
 
-    const value = await this.memoryService.recall(userId, key);
+    const scopeIds = await memoryScopeProvider().recallScopeIds();
+    const value = await this.memoryService.recall(userId, key, scopeIds);
     if (!value) {
       await ctx.reply(`I do not remember "${key}".`);
       return;
@@ -86,7 +89,8 @@ export class TelegramKnowledgeController {
   }
 
   public async handleMemory(ctx: Context, userId: string): Promise<void> {
-    const entries = await this.memoryService.listAll(userId);
+    const scopeIds = await memoryScopeProvider().recallScopeIds();
+    const entries = await this.memoryService.listAll(userId, { scopeIds });
     if (entries.length === 0) {
       await ctx.reply('Memory is empty. Use /remember <key> <value>.');
       return;
@@ -103,7 +107,8 @@ export class TelegramKnowledgeController {
       return;
     }
 
-    const removed = await this.memoryService.forget(userId, key);
+    const scopeIds = await memoryScopeProvider().recallScopeIds();
+    const removed = await this.memoryService.forget(userId, key, scopeIds);
     await ctx.reply(removed ? `Forgot "${key}".` : `I did not find "${key}" in memory.`);
   }
 }

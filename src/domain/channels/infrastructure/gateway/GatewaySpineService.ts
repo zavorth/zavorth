@@ -1,4 +1,4 @@
-import { logger } from '../../../..//logger.js';
+import { logger } from '../../../../logger.js';
 import {
   GATEWAY_SPINE_CONTRACT_VERSION,
   type GatewaySpineChannel,

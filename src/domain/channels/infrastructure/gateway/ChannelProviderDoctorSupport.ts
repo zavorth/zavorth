@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { ChannelProviderDoctorItem, ChannelProviderDoctorReport } from './ChannelProviderDoctorService.js';
-import { logger } from '../../../..//logger.js';
+import { logger } from '../../../../logger.js';
 import { readString } from '../../../../utils/metadataAccess.js';
 
 export type ChannelProviderDoctorEnvironment = {

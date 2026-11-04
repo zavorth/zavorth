@@ -77,11 +77,13 @@ export class AgentCredentialGrantService {
   }
 
   private resolveMasterKey(): string {
-    if (vaultKey.credentialMasterKey()) {
-      return vaultKey.credentialMasterKey();
+    const masterKey = vaultKey.credentialMasterKey();
+    if (masterKey) {
+      return masterKey;
     }
-    if (secrets.get('STORAGE_ENCRYPTION_KEY')) {
-      return secrets.get('STORAGE_ENCRYPTION_KEY');
+    const storageKey = secrets.get('STORAGE_ENCRYPTION_KEY');
+    if (storageKey) {
+      return storageKey;
     }
     const globalKeyPath = path.join(os.homedir(), '.zavorth', 'provider_master_key');
     try {

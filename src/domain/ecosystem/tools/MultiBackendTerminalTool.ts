@@ -4,7 +4,7 @@ import { promisify } from 'util';
 import os from 'os';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

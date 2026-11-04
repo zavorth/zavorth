@@ -1,7 +1,7 @@
 
 import { Api } from 'grammy';
 import { AuditLogger } from '../../../../observability/monitoring/AuditLogger.js';
-import { logger } from '../../../../../../src/logger.js';
+import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../../src/utils/errorLike.js';
 
 export type ModerationAction = 'ban' | 'kick' | 'mute' | 'unmute' | 'unban';

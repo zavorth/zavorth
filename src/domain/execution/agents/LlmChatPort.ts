@@ -3,7 +3,7 @@
  * Implemented by LlmRuntimeService (or test doubles).
  */
 
-import type { ChatMessage, LlmResponse } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage, LlmResponse } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { LlmRunOptions } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 export type ConsensusChatMessage = Pick<ChatMessage, 'role' | 'content'> & {

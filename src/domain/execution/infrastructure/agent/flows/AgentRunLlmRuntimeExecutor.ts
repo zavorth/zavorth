@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage, ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import {
   CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
   type CanonicalModelRuntime,

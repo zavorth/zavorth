@@ -5,7 +5,8 @@ import { logger } from '../../../../logger.js';
 export type MemoryWriteRequest = {
   userId: string;
   content: string;
-  options?: MemoryWriteOptions;
+  /** Scope the memory belongs to. Required: a queued write carries its scope. */
+  options: MemoryWriteOptions;
 };
 
 export type MemoryWriteOutcomeStatus = 'completed' | 'failed' | 'timeout' | 'abandoned';

@@ -1,5 +1,6 @@
 import path from 'path';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from '../../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
 import { ChannelProgressSurfaceService } from '../../../../domain/channels/application/surface-ports/ChannelProgressSurfaceService.js';
 import { IntegrationConnectorMeshService } from '../../../ecosystem/application/IntegrationConnectorMeshService.js';
 import { TaskBoardPlaneService } from '../../application/TaskBoardPlaneService.js';
@@ -191,7 +192,8 @@ export async function memoryForgetHandler(input: ZavorthActionHandlerInput): Pro
     });
   }
   const service = new MemoryService();
-  const ok = await service.forget(userId, key);
+  const scopeIds = await memoryScopeProvider().recallScopeIds();
+  const ok = await service.forget(userId, key, scopeIds);
   const receipt = {
     id: idWithTime('memory-forget'),
     actionId: input.actionId,

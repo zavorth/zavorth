@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolCall } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage, ToolCall } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 
 export interface PruneToolHistoryOptions {
   readonly keepRecent?: number;

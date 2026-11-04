@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-02T23:43:49.118Z",
+  "intent": "Typecheck debt ratchet for packages/code. Error count must not increase.",
+  "errorCount": 181,
+  "project": "packages/code"
+}

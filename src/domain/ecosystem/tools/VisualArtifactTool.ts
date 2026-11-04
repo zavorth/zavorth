@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
 import { canvasNodeSchema } from '../../surface/canvas/domain/CanvasNodeSchemas.js';
 import { classifyVisualArtifactKind, type VisualArtifactKind } from './VisualArtifactKindJudge.js';

@@ -25,7 +25,7 @@ export class LocalMemoryBackend implements IMemoryBackend {
   public async addMemory(
     userId: string,
     content: string,
-    options?: MemoryWriteOptions,
+    options: MemoryWriteOptions,
   ): Promise<void> {
     await this.addMemoryRecord(userId, content, options);
   }
@@ -46,7 +46,7 @@ export class LocalMemoryBackend implements IMemoryBackend {
   public async addMemoryRecord(
     userId: string,
     content: string,
-    options?: MemoryWriteOptions,
+    options: MemoryWriteOptions,
   ): Promise<MemoryRecord> {
     const text = String(content || '').trim();
     const meta = options?.metadata || {};
@@ -62,10 +62,14 @@ export class LocalMemoryBackend implements IMemoryBackend {
 
     await this.memoryService.remember(userId, key, text, category, {
       metadata,
-      workspace: typeof meta.workspace === 'string' ? meta.workspace : undefined,
+      scopeId: options.scopeId,
+      scopeIdentity: options.scopeIdentity,
+      scopeLabel: options.scopeLabel,
     });
 
-    const entry = await this.memoryService.getByKey(userId, key, { includeDeleted: true });
+    const entry = await this.memoryService.getByKey(userId, key, options.scopeId, {
+      includeDeleted: true,
+    });
     if (!entry) {
       // Should not happen; synthesize from write
       const now = new Date().toISOString();
@@ -77,6 +81,7 @@ export class LocalMemoryBackend implements IMemoryBackend {
         createdAt: now,
         updatedAt: now,
         deletedAt: null,
+        scopeId: options.scopeId,
       };
     }
     return this.toRecord(entry);
@@ -85,14 +90,15 @@ export class LocalMemoryBackend implements IMemoryBackend {
   public async searchMemoryRecords(
     userId: string,
     query: string,
-    options?: MemoryQueryOptions,
+    options: MemoryQueryOptions,
   ): Promise<MemoryHit[]> {
-    const opts = options || {};
+    const opts = options || { scopeIds: [] };
     const limit = resolveMemoryQueryLimit(opts, 5);
     const category = opts.filter?.category;
     const entries = await this.memoryService.listRelevant(userId, query, Math.max(limit * 2, 16), {
       includeDeleted: opts.filter?.includeDeleted === true,
       category: category || null,
+      scopeIds: opts.scopeIds,
     });
 
     const hits: MemoryHit[] = [];
@@ -111,14 +117,15 @@ export class LocalMemoryBackend implements IMemoryBackend {
 
   public async listMemoryRecords(
     userId: string,
-    options?: MemoryQueryOptions,
+    options: MemoryQueryOptions,
   ): Promise<MemoryRecord[]> {
-    const opts = options || {};
+    const opts = options || { scopeIds: [] };
     const limit = resolveMemoryQueryLimit(opts, 50);
     const entries = await this.memoryService.listAll(userId, {
       includeDeleted: opts.filter?.includeDeleted === true,
       category: opts.filter?.category || null,
       limit: Math.max(limit * 2, limit),
+      scopeIds: opts.scopeIds,
     });
 
     return entries
@@ -130,28 +137,30 @@ export class LocalMemoryBackend implements IMemoryBackend {
   public async getMemoryRecord(
     userId: string,
     idOrKey: string,
+    scopeId: string,
   ): Promise<MemoryRecord | null> {
-    const entry = await this.memoryService.getByKey(userId, idOrKey, { includeDeleted: true });
+    const entry = await this.memoryService.getByKey(userId, idOrKey, scopeId, { includeDeleted: true });
     return entry ? this.toRecord(entry) : null;
   }
 
   public async deleteMemory(
     userId: string,
     idOrKey: string,
-    options?: MemoryDeleteOptions,
+    options: MemoryDeleteOptions,
   ): Promise<boolean> {
     const mode = options?.mode || 'soft';
     if (mode === 'hard') {
-      return this.memoryService.hardDelete(userId, idOrKey);
+      return this.memoryService.hardDelete(userId, idOrKey, options.scopeId);
     }
-    return this.memoryService.softDelete(userId, idOrKey);
+    return this.memoryService.softDelete(userId, idOrKey, options.scopeId);
   }
 
   public async restoreMemory(
     userId: string,
     idOrKey: string,
+    scopeId: string,
   ): Promise<boolean> {
-    return this.memoryService.restore(userId, idOrKey);
+    return this.memoryService.restore(userId, idOrKey, scopeId);
   }
 
   public getMemoryService(): MemoryService {
@@ -181,6 +190,7 @@ export class LocalMemoryBackend implements IMemoryBackend {
       createdAt: entry.created_at,
       updatedAt: entry.updated_at,
       deletedAt: entry.deleted_at || null,
+      scopeId: entry.scope_id,
     };
   }
 }

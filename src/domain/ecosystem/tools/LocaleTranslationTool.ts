@@ -6,7 +6,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ZavorthLocalizationService } from '../../../i18n/localization/ZavorthLocalizationService.js';
 import { ZavorthOnDemandTranslationService } from '../../../i18n/localization/ZavorthOnDemandTranslationService.js';
 import { TranslationMemory } from '../../../i18n/localization/translation-memory.js';

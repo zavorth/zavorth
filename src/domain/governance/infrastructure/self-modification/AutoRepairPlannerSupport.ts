@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { RuntimeBootstrapRepairReport } from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
 import type { AutoRepairAttempt, AutoRepairGoal, AutoRepairPlan, AutoRepairRunInput } from './AutoRepairTypes.js';
 import {

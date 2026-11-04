@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolCall } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage, ToolCall } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type {
   TrajectoryTurn,
   TrajectoryToolCallRecord,

@@ -1,5 +1,5 @@
 import { BaseTool } from '../../../../domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { AgentToolSecurityDefinition } from '../../../../domain/security/AgentSecurityPolicyEngine.js';
 import type {
   UniversalCommandDescriptor,

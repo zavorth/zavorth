@@ -1,4 +1,4 @@
-import type { ToolCall } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolCall } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { analyzeActionIntent, type EffectAnalysis } from '../../../../shared/runtime/effects/EffectAnalyzer.js';
 import type { ActionIntent, ActionIntentSourceTrust } from '../../../../shared/runtime/effects/ActionIntent.js';
 import { decideEffectPolicy } from '../../../../domain/security/EffectPolicyKernel.js';

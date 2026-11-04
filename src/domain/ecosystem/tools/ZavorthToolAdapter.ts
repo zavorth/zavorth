@@ -6,7 +6,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { IZavorthTool, ToolExecutionResult, TrustedToolExecutionContext } from '../tool-runtime/types/IZavorthTool.js';
 import { logger } from '../../../logger.js';
 

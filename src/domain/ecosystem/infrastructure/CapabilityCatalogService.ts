@@ -1,5 +1,5 @@
 import type { CapabilityDefinition } from '../../../contracts/capability/CapabilityContract.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'registerCapabilities'>;

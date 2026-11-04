@@ -9,7 +9,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { getChecksums, getReleaseByVersion } from "./releaseChecker.ts";
 import { safeFetch } from "../../../domain/security/SafeFetchService.js";
-import { logger } from '../../shared/utils/logger.js';
+import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike';
 
 const execFileAsync = promisify(execFile);

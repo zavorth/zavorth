@@ -15,7 +15,7 @@ import {
   type InquiryDecisionResult,
   type InquiryPromptEntity,
 } from '../../../../domain/surface/interaction/index.js';
-import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import {
   InteractiveInquiryCoordinator,
   InquiryLeaseBridge,

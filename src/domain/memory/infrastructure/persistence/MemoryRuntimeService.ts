@@ -16,13 +16,15 @@ import { tService } from '../../../../i18n/services.js';
 
 type MemoryAddOptions = {
   backend?: 'auto' | 'local' | 'mem0';
-  write?: MemoryWriteOptions;
+  write: MemoryWriteOptions;
 };
 
 type MemorySearchOptions = {
   backend?: 'auto' | 'local' | 'mem0';
   limit?: number;
   filter?: MemoryQueryOptions['filter'];
+  /** Scopes the read may touch, most specific first. Required and never empty. */
+  scopeIds: string[];
 };
 
 export class MemoryRuntimeService {
@@ -44,7 +46,7 @@ export class MemoryRuntimeService {
   public async addMemory(
     userId: string,
     content: string,
-    options: MemoryAddOptions = {},
+    options: MemoryAddOptions,
   ): Promise<string> {
     const backend = options.backend || 'auto';
     const write = options.write;
@@ -79,7 +81,7 @@ export class MemoryRuntimeService {
   public async addMemoryRecord(
     userId: string,
     content: string,
-    options: MemoryAddOptions = {},
+    options: MemoryAddOptions,
   ): Promise<MemoryRecord> {
     const backend = options.backend || 'auto';
     const write = options.write;
@@ -106,12 +108,13 @@ export class MemoryRuntimeService {
   public async searchMemory(
     userId: string,
     query: string,
-    options: MemorySearchOptions = {},
+    options: MemorySearchOptions,
   ): Promise<string[]> {
     const backend = options.backend || 'auto';
     const queryOptions: MemoryQueryOptions = {
       limit: options.limit || 5,
       filter: options.filter,
+      scopeIds: options.scopeIds,
     };
 
     if (backend === 'local') {
@@ -143,12 +146,13 @@ export class MemoryRuntimeService {
   public async searchMemoryRecords(
     userId: string,
     query: string,
-    options: MemorySearchOptions = {},
+    options: MemorySearchOptions,
   ): Promise<MemoryHit[]> {
     const backend = options.backend || 'auto';
-    const queryOptions = {
+    const queryOptions: MemoryQueryOptions = {
       limit: options.limit || 5,
       filter: options.filter,
+      scopeIds: options.scopeIds,
     };
 
     if (backend === 'local') {
@@ -181,7 +185,7 @@ export class MemoryRuntimeService {
   public async deleteMemory(
     userId: string,
     idOrKey: string,
-    options: MemoryDeleteOptions & { backend?: 'local' | 'mem0' | 'auto' } = {},
+    options: MemoryDeleteOptions & { backend?: 'local' | 'mem0' | 'auto' },
   ): Promise<boolean> {
     const backend = options.backend || 'local';
     if (backend === 'mem0') {
@@ -193,22 +197,23 @@ export class MemoryRuntimeService {
   public async restoreMemory(
     userId: string,
     idOrKey: string,
-    options: { backend?: 'local' | 'mem0' | 'auto' } = {},
+    options: { scopeId: string; backend?: 'local' | 'mem0' | 'auto' },
   ): Promise<boolean> {
     const backend = options.backend || 'local';
     if (backend === 'mem0') {
-      return this.mem0V2.restoreMemory(userId, idOrKey);
+      return this.mem0V2.restoreMemory(userId, idOrKey, options.scopeId);
     }
-    return this.localV2.restoreMemory(userId, idOrKey);
+    return this.localV2.restoreMemory(userId, idOrKey, options.scopeId);
   }
 
   public async listMemoryRecords(
     userId: string,
-    options: MemorySearchOptions = {},
+    options: MemorySearchOptions,
   ): Promise<MemoryRecord[]> {
     return this.localV2.listMemoryRecords(userId, {
       limit: options.limit,
       filter: options.filter,
+      scopeIds: options.scopeIds,
     });
   }
 
@@ -228,40 +233,65 @@ export class MemoryRuntimeService {
     return this.mem0V2;
   }
 
-  public async getMemoryContext(userId: string, currentMessage = ''): Promise<string> {
-    return this.localBackend.getMemoryService().getMemoryContext(userId, currentMessage);
+  public async getMemoryContext(
+    userId: string,
+    scopeIds: string[],
+    currentMessage = '',
+  ): Promise<string> {
+    return this.localBackend.getMemoryService().getMemoryContext(userId, scopeIds, currentMessage);
   }
 
-  public async autoExtract(userId: string, userMessage: string, botResponse: string): Promise<void> {
-    await this.localBackend.getMemoryService().autoExtract(userId, userMessage, botResponse);
+  public async autoExtract(
+    userId: string,
+    scopeId: string,
+    userMessage: string,
+    botResponse: string,
+  ): Promise<void> {
+    await this.localBackend.getMemoryService().autoExtract(userId, scopeId, userMessage, botResponse);
   }
 
-  public async remember(userId: string, key: string, value: string, category = 'general'): Promise<void> {
-    await this.localBackend.getMemoryService().remember(userId, key, value, category);
+  public async remember(
+    userId: string,
+    key: string,
+    value: string,
+    scopeId: string,
+    category = 'general',
+  ): Promise<void> {
+    await this.localBackend.getMemoryService().remember(userId, key, value, category, { scopeId });
   }
 
-  public async recall(userId: string, key: string): Promise<string | null> {
-    return this.localBackend.getMemoryService().recall(userId, key);
+  public async recall(userId: string, key: string, scopeId: string): Promise<string | null> {
+    return this.localBackend.getMemoryService().recall(userId, key, scopeId);
   }
 
-  public async listAll(userId: string): Promise<MemoryEntry[]> {
-    return this.localBackend.getMemoryService().listAll(userId);
+  public async listAll(userId: string, scopeIds: string[]): Promise<MemoryEntry[]> {
+    return this.localBackend.getMemoryService().listAll(userId, { scopeIds });
   }
 
-  public async listRelevant(userId: string, query: string, limit = 8): Promise<MemoryEntry[]> {
-    return this.localBackend.getMemoryService().listRelevant(userId, query, limit);
+  public async listRelevant(
+    userId: string,
+    query: string,
+    scopeIds: string[],
+    limit = 8,
+  ): Promise<MemoryEntry[]> {
+    return this.localBackend.getMemoryService().listRelevant(userId, query, limit, { scopeIds });
   }
 
-  public async listHistory(userId: string, limit = 50): Promise<MemoryEntry[]> {
-    return this.localBackend.getMemoryService().listHistory(userId, limit);
+  public async listHistory(userId: string, scopeIds: string[], limit = 50): Promise<MemoryEntry[]> {
+    return this.localBackend.getMemoryService().listHistory(userId, scopeIds, limit);
   }
 
-  public async listHistoricalRelevant(userId: string, query: string, limit = 8): Promise<MemoryEntry[]> {
-    return this.localBackend.getMemoryService().listHistoricalRelevant(userId, query, limit);
+  public async listHistoricalRelevant(
+    userId: string,
+    scopeIds: string[],
+    query: string,
+    limit = 8,
+  ): Promise<MemoryEntry[]> {
+    return this.localBackend.getMemoryService().listHistoricalRelevant(userId, scopeIds, query, limit);
   }
 
-  public async forget(userId: string, key: string): Promise<boolean> {
-    return this.localBackend.getMemoryService().forget(userId, key);
+  public async forget(userId: string, key: string, scopeId: string): Promise<boolean> {
+    return this.localBackend.getMemoryService().forget(userId, key, scopeId);
   }
 
   public getLocalMemoryService(): MemoryService {

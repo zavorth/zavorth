@@ -22,12 +22,12 @@
  */
 
 import { AdapterRegistry } from '../../../providers/infrastructure/adapters/AdapterRegistry.js';
+import { LlmAdapterBridge } from '../../../providers/infrastructure/adapters/LlmAdapterBridge.js';
 import { OpenAICompatibleAdapter } from '../../../providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
 import { AnthropicAdapter } from '../../../providers/infrastructure/adapters/AnthropicAdapter.js';
 import { GoogleGenAiAdapter } from '../../../providers/infrastructure/adapters/GoogleGenAiAdapter.js';
 import { ProviderHotPathCircuitBreaker } from '../../../providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
-import { repairToolCalls } from '../../../providers/infrastructure/llm/ToolCallExtractionMapper.js';
 import { IntraTurnCompactor } from './flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from './InterjectionQueue.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
@@ -41,7 +41,7 @@ import type {
   StreamChunk,
   ToolCall,
 } from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
-import type { ChatMessage as RuntimeChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage as RuntimeChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
@@ -88,12 +88,34 @@ export class AgentLLMRuntime {
   private buildDefaultRegistry(): AdapterRegistry {
     const reg = new AdapterRegistry();
     const costEstimator = (model: string, usage: any) => DynamicCostEstimator.estimateCost(model, usage); // eslint-disable-line @typescript-eslint/no-explicit-any
-    const toolCallRepair = (raw: string) => repairToolCalls(raw);
 
-    reg.register(new AnthropicAdapter({ costEstimator }));
-    reg.register(new OpenAICompatibleAdapter({ id: 'openai', name: 'OpenAI Engine', costEstimator, toolCallRepair }));
+    // Provider adapters migrated to the protocol-oriented contract; the bridge
+    // adapts them for the legacy `LLMAdapter` shape this compatibility cascade
+    // speaks, so no provider logic is duplicated here.
+    const baseAdapterConfig = (providerId: string, defaultModel: string) => ({
+      providerId,
+      protocol: providerId,
+      baseUrl: '',
+      apiKey: '',
+      defaultModel,
+    });
+
+    reg.register(new LlmAdapterBridge(new AnthropicAdapter(), {
+      id: 'anthropic',
+      name: 'Anthropic Engine',
+      config: baseAdapterConfig('anthropic', 'claude-sonnet-4-5'),
+    }));
+    reg.register(new LlmAdapterBridge(new OpenAICompatibleAdapter(), {
+      id: 'openai',
+      name: 'OpenAI Engine',
+      config: baseAdapterConfig('openai', 'gpt-5.1'),
+    }));
     reg.register(new GoogleGenAiAdapter({ costEstimator }));
-    reg.register(new OpenAICompatibleAdapter({ id: 'openai-compatible', name: 'OpenAI-Compatible Generic Engine', costEstimator, toolCallRepair }));
+    reg.register(new LlmAdapterBridge(new OpenAICompatibleAdapter(), {
+      id: 'openai-compatible',
+      name: 'OpenAI-Compatible Generic Engine',
+      config: baseAdapterConfig('openai-compatible', 'default'),
+    }));
     return reg;
   }
 

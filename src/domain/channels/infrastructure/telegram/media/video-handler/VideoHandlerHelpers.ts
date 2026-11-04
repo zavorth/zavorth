@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import type { InlineData } from '../../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { InlineData } from '../../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import { VideoHandlerContextSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerContextSupport.js';
 import { VideoHandlerFetchSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerFetchSupport.js';
 import { VideoHandlerFormatSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerFormatSupport.js';

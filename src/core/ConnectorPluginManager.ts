@@ -261,7 +261,7 @@ export class ConnectorPluginManager {
       }
     }
 
-    const validatedConfig = await this.validateConfig(plugin.manifest, config.config);
+    const validatedConfig = await this.validateConfig(plugin, config.config);
     const resolvedConfig = await this.vault.resolveSecret(validatedConfig);
     
     await this.pluginManager.loadPlugin(id, { 

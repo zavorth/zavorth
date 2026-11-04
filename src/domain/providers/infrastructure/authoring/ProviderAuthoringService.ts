@@ -25,7 +25,7 @@ import {
   type ProviderAuthoringIterationLog,
   type ProviderAuthoringReceipt,
 } from '../../../../contracts/providers/ProviderAuthoringContract.js';
-import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { type UniversalContractHarnessReport } from '../harness/UniversalProviderContractHarness.js';
 import { loadDiskProviderPlugins } from '../plugins/PluginLoader.js';
 import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';

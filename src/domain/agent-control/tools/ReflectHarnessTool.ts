@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
-import type { ToolDefinition, ILlmProvider } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition, ILlmProvider } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import {
   HarnessReflectionService,
   JsonFileHarnessLessonStore,

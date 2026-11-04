@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { PluginOsSuggestService } from '../application/PluginOsSuggestService.js';
 import { CapabilityMissService } from '../application/CapabilityMissService.js';
 import { config as runtimeConfig } from '../../../shared/config/index.js';

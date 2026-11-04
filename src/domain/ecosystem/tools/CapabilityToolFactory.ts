@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolParameter } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolParameter } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { AgentToolCapability, AgentRiskLevel, AgentToolSecurityDefinition } from '../../../domain/security/AgentSecurityPolicyEngine.js';
 
 import type { ZavorthCapabilityDescriptor, CapabilityParameter } from '../../../shared/runtime/capability/ZavorthCapabilityContract.js';

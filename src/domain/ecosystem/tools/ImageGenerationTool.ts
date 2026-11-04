@@ -27,7 +27,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { MediaGenerationService } from '../../channels/application/MediaGenerationService.js';
 import type { MediaGenerationRequest } from '../../../contracts/core/MediaGenerationContract.js';
 

@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { BaseTool } from './BaseTool.js';
 import { globalLiveNodeRegistry, LiveNodeRegistryService } from '../../../application/services/LiveNodeRegistryService.js';
 import { NodeInvokeService } from '../../../application/services/NodeInvokeService.js';

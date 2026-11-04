@@ -21,7 +21,7 @@ import type {
 import type { LiveReadinessEntry } from '../../../../contracts/core/LiveReadinessContract.js';
 import { channelIdsEqual, normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
-import { logger } from '../../../..//logger.js';
+import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ChannelLongTailActivationRuntime = {

@@ -5,6 +5,7 @@ import {
   type ZavorthMemoryPlaneTimelineEntry,
 } from './ZavorthMemoryPlaneService.js';
 import { MemoryService, type MemoryEntry } from '../infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from './scope/MemoryScopeProvider.js';
 
 import { WorkflowRunService } from '../../execution/application/WorkflowRunService.js';
 
@@ -105,6 +106,7 @@ export class ZavorthLayeredMemoryService {
   }
 
   public async buildStatus(input: LayeredMemoryInput = {}): Promise<LayeredMemoryStatusSnapshot> {
+    const scopeIds = await memoryScopeProvider().recallScopeIds();
     const [memoryPlaneSnapshot, semanticEntries, procedures] = await Promise.all([
       this.memoryPlane.buildSnapshot({
         userId: input.userId || null,
@@ -113,7 +115,7 @@ export class ZavorthLayeredMemoryService {
         sessionId: input.sessionId || null,
         workspaceHint: input.workspaceHint || null,
       }),
-      input.userId ? this.memoryService.listAll(input.userId) : Promise.resolve([]),
+      input.userId ? this.memoryService.listAll(input.userId, { scopeIds }) : Promise.resolve([]),
       this.readProcedures({
         workspaceHint: input.workspaceHint,
       }),
@@ -195,6 +197,7 @@ export class ZavorthLayeredMemoryService {
       };
     }
 
+    const scopeIds = await memoryScopeProvider().recallScopeIds();
     const [memoryPlaneSnapshot, semanticEntries, historicalEntries, procedures] = await Promise.all([
       this.memoryPlane.buildSnapshot({
         userId: input.userId || null,
@@ -203,8 +206,12 @@ export class ZavorthLayeredMemoryService {
         sessionId: input.sessionId || null,
         workspaceHint: input.workspaceHint || null,
       }),
-      input.userId ? this.memoryService.listRelevant(input.userId, query, limit) : Promise.resolve([]),
-      input.userId ? this.memoryService.listHistoricalRelevant(input.userId, query, limit) : Promise.resolve([]),
+      input.userId
+        ? this.memoryService.listRelevant(input.userId, query, limit, { scopeIds })
+        : Promise.resolve([]),
+      input.userId
+        ? this.memoryService.listHistoricalRelevant(input.userId, scopeIds, query, limit)
+        : Promise.resolve([]),
       this.readProcedures({
         workspaceHint: input.workspaceHint,
       }),

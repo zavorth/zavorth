@@ -12,6 +12,10 @@ const SCAFFOLDED_EPISODE = [
   '/remember My deploy window is Sunday morning.',
 ].join('\n');
 
+/** Every memory of this suite belongs to the same scope. */
+const SCOPE_ID = 'project:hygiene-test/proj-api@anchor';
+const SCOPE_IDS = [SCOPE_ID];
+
 describe('Memory ingestion hygiene', () => {
   afterEach(() => {
     resetConversationContinuumCache();
@@ -33,10 +37,11 @@ describe('Memory ingestion hygiene', () => {
 
     await backend.addMemoryRecord('hygiene-user', SCAFFOLDED_EPISODE, {
       key: 'hygiene_episode',
+      scopeId: SCOPE_ID,
       metadata: { category: 'episode' },
     });
 
-    const stored = await memoryService.recall('hygiene-user', 'hygiene_episode');
+    const stored = await memoryService.recall('hygiene-user', 'hygiene_episode', SCOPE_IDS);
     expect(stored).toBeTruthy();
     expect(stored).not.toContain('[SYSTEM]');
     expect(stored).not.toContain('<untrusted_rag_evidence');
@@ -51,11 +56,11 @@ describe('Memory ingestion hygiene', () => {
     const outcome = await worker.enqueue({
       userId: 'hygiene-worker-user',
       content: SCAFFOLDED_EPISODE,
-      options: { key: 'worker_episode', metadata: { category: 'episode' } },
+      options: { key: 'worker_episode', scopeId: SCOPE_ID, metadata: { category: 'episode' } },
     });
 
     expect(outcome.status).toBe('completed');
-    const stored = await memoryService.recall('hygiene-worker-user', 'worker_episode');
+    const stored = await memoryService.recall('hygiene-worker-user', 'worker_episode', SCOPE_IDS);
     expect(stored).toContain('My deploy window is Sunday morning');
     expect(stored).not.toContain('[SYSTEM]');
   });
@@ -63,7 +68,13 @@ describe('Memory ingestion hygiene', () => {
   it('rejects writes that are pure prompt machinery with no operator meaning left', async () => {
     const memoryService = new MemoryService();
     await expect(
-      memoryService.remember('hygiene-empty-user', 'junk', '<learned_preferences>prefer dark mode</learned_preferences>'),
+      memoryService.remember(
+        'hygiene-empty-user',
+        'junk',
+        '<learned_preferences>prefer dark mode</learned_preferences>',
+        'general',
+        { scopeId: SCOPE_ID },
+      ),
     ).rejects.toThrow('Memory key and value must be filled in.');
   });
 });

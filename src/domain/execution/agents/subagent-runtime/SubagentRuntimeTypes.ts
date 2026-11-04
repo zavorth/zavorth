@@ -7,7 +7,7 @@
  * focused action modules.
  */
 
-import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import {
   type ZavorthSubagentRuntimeAction,
   type ZavorthSubagentRuntimeExecutionMode,

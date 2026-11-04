@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ToolEffectDescriptor, ToolEffectLevel } from './ToolEffectDescriptor.js';
 import { descriptorToIntentKind, normalizeToolName } from './ToolEffectDescriptor.js';
 

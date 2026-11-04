@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { createTwoFilesPatch } from 'diff';
 import { HybridPatchEngine } from '../../../workspace/patch/hybridPatchEngine.js';
-import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { DiskMutationGateService } from '../../../../domain/governance/infrastructure/control-planes/DiskMutationGateService.js';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceFsPolicy } from './WorkspaceFsPolicy.js';

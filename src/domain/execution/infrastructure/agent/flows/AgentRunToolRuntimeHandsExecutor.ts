@@ -3,7 +3,7 @@ import type {
   UniversalAgentRequest,
   UniversalAgentRun,
 } from '../UniversalAgentRuntimeTypes.js';
-import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { OperatorContinuityEnvelope } from '../../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 

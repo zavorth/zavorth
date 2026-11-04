@@ -8,7 +8,7 @@
  */
 
 import { z } from 'zod';
-import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ReceiptAuditQueryService } from '../../../../domain/governance/infrastructure/audit/ReceiptAuditQueryService.js';
 import { CapabilityUpdateService } from '../../../../domain/ecosystem/capability/CapabilityUpdateService.js';
 

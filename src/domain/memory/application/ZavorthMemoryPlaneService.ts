@@ -5,6 +5,7 @@ import {
 import type { GatewaySessionSnapshot } from '../../surface/infrastructure/session/GatewaySessionService.js';
 import { GatewaySessionReadModelService } from '../../surface/infrastructure/session/GatewaySessionReadModelService.js';
 import { MemoryService, type MemoryEntry } from '../infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from './scope/MemoryScopeProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   SessionReplayArtifactSnapshot,
@@ -803,13 +804,25 @@ export class ZavorthMemoryPlaneService {
       .join(' ');
   }
 
+  /**
+   * The scope ladder of the current read: the anchor first, the personal
+   * profile second. The anchor is also the scope a candidate without one
+   * (a knowledge-graph entity) belongs to, because it was surfaced by a read
+   * anchored there.
+   */
+  private async resolveScopeLadder(): Promise<{ read: string[]; anchor: string }> {
+    const scopes = await memoryScopeProvider().recallScopeIds();
+    return { read: scopes, anchor: scopes[0] };
+  }
+
   private async readRecentMemories(userId: string | null): Promise<MemoryEntry[]> {
     if (!userId || !this.memoryService) {
       return [];
     }
 
     try {
-      return await this.memoryService.listAll(userId);
+      const { read } = await this.resolveScopeLadder();
+      return await this.memoryService.listAll(userId, { scopeIds: read });
     } catch (error: unknown) {logger.warn('[MemoryPlane] Failed to list memories:', error);
       return [];
     }
@@ -833,10 +846,13 @@ export class ZavorthMemoryPlaneService {
     }
 
     const candidates: MemoryCandidate[] = [];
+    const { read: scopeIds, anchor: anchorScopeId } = await this.resolveScopeLadder();
 
     if (this.memoryService) {
       try {
-        const memoryItems = await this.memoryService.listRelevant(userId, trimmedQuery, 10);
+        const memoryItems = await this.memoryService.listRelevant(userId, trimmedQuery, 10, {
+          scopeIds,
+        });
         for (const item of memoryItems) {
           candidates.push({
             id: item.id,
@@ -847,6 +863,7 @@ export class ZavorthMemoryPlaneService {
             relevanceScore: 0.85,
             createdAt: item.created_at || null,
             updatedAt: item.updated_at || null,
+            scopeId: item.scope_id || anchorScopeId,
           });
         }
       } catch (error: unknown) {
@@ -879,6 +896,7 @@ export class ZavorthMemoryPlaneService {
             createdAt: match.createdAt || this.now().toISOString(),
             contradicted: isSuperseded,
             entityId: match.entityId,
+            scopeId: anchorScopeId,
           });
         }
       } catch (error: unknown) {
@@ -912,6 +930,9 @@ export class ZavorthMemoryPlaneService {
         category: c.category || 'general',
         created_at: c.createdAt || this.now().toISOString(),
         updated_at: c.updatedAt || this.now().toISOString(),
+        scope_id: c.scopeId || anchorScopeId,
+        scope_identity: c.scopeId || anchorScopeId,
+        scope_label: c.scopeId || anchorScopeId,
       }));
     }
 
@@ -955,6 +976,9 @@ export class ZavorthMemoryPlaneService {
         category: res.candidate.category || 'general',
         created_at: res.candidate.createdAt || this.now().toISOString(),
         updated_at: res.candidate.updatedAt || this.now().toISOString(),
+        scope_id: res.candidate.scopeId || anchorScopeId,
+        scope_identity: res.candidate.scopeId || anchorScopeId,
+        scope_label: res.candidate.scopeId || anchorScopeId,
       }));
     } catch (error: unknown) {
       logger.warn('[MemoryPlane] Failed to score candidates via MemoryRecallScorer:', error);
@@ -969,6 +993,9 @@ export class ZavorthMemoryPlaneService {
         category: c.category || 'general',
         created_at: c.createdAt || this.now().toISOString(),
         updated_at: c.updatedAt || this.now().toISOString(),
+        scope_id: c.scopeId || anchorScopeId,
+        scope_identity: c.scopeId || anchorScopeId,
+        scope_label: c.scopeId || anchorScopeId,
       }));
     }
   }
@@ -979,7 +1006,8 @@ export class ZavorthMemoryPlaneService {
     }
 
     try {
-      return await this.memoryService.listHistoricalRelevant(userId, query, 5);
+      const { read } = await this.resolveScopeLadder();
+      return await this.memoryService.listHistoricalRelevant(userId, read, query, 5);
     } catch (error: unknown) {logger.warn('[MemoryPlane] Failed to list historical memories:', error);
       return [];
     }

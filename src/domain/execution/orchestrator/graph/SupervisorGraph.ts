@@ -6,7 +6,7 @@ import type {
   ChatMessage,
   LlmResponse,
   ToolDefinition,
-} from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+} from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import {
   containsUntrustedContentMarker,
   withUntrustedInputMetadata,

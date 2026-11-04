@@ -7,7 +7,7 @@
  * concrete names, no vendor SDKs, no second competing interface —
  * extensions must remain compatible with this contract.
  */
-import type { ChatMessage, ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage, ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ModelCapabilities } from './ModelCapabilities.js';
 import type { NormalizedModelRequest } from './NormalizedModelRequest.js';
 import type { NormalizedModelResponse } from './NormalizedModelResponse.js';

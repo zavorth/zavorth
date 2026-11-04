@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { MnemosScopeConsentService } from '../../memory/application/MnemosScopeConsentService.js';
 
 export class PlanMnemosScopeTool extends BaseTool {

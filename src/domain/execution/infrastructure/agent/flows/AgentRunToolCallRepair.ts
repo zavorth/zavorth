@@ -1,4 +1,4 @@
-import type { ToolCall, ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolCall, ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { UniversalAgentRequest, UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import {
   normalizeText,

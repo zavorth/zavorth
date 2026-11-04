@@ -6,7 +6,7 @@
  * this format before reaching the agent loop, so downstream consumers never
  * care how the tool call was produced.
  */
-import type { ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 
 export const NORMALIZED_MODEL_RESPONSE_CONTRACT_VERSION =

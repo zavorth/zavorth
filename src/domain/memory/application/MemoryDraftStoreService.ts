@@ -5,6 +5,8 @@ import crypto from 'node:crypto';
 export type MemoryDraftCandidate = {
   id: string;
   userId: string;
+  /** Scope the draft was captured in, so promotion lands in the same place. */
+  scopeId: string;
   key: string;
   value: string;
   category: string;
@@ -74,6 +76,7 @@ export class MemoryDraftStoreService {
 
   public addCandidates(input: {
     userId: string;
+    scopeId: string;
     candidates: Array<{ key: string; value: string; category: string }>;
     source?: MemoryDraftCandidate['source'];
   }): MemoryDraftCandidate[] {
@@ -94,6 +97,7 @@ export class MemoryDraftStoreService {
 
       const existing = store.items.find((item) =>
         item.userId === input.userId
+        && item.scopeId === input.scopeId
         && item.key === key
         && item.status === 'pending');
       if (existing) {
@@ -107,6 +111,7 @@ export class MemoryDraftStoreService {
       const entry: MemoryDraftCandidate = {
         id: `mdraft_${crypto.randomBytes(6).toString('hex')}`,
         userId: input.userId,
+        scopeId: input.scopeId,
         key,
         value,
         category,

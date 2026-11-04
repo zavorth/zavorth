@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { ChatMessage, ILlmProvider } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage, ILlmProvider } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import {
   type GoalPlannerResponse,
   type GoalPlannerResult,

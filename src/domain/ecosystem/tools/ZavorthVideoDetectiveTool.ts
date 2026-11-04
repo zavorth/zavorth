@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { UniversalVisionDistillerEngine } from '../../providers/application/services/UniversalVisionDistillerEngine.js';
 import type { IVisionDistillerEngine } from '../../providers/domain/ports/IVisionDistillerEngine.js';
 
