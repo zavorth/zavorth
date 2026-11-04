@@ -33,6 +33,12 @@ module.exports = {
     '^@zavorth/shared$': '<rootDir>/apps/shared/src/index',
     '^@zavorth/plugin-sdk$': '<rootDir>/packages/plugin-sdk/dist/index.js',
     '^@zavorth/plugin-sdk/(.*)$': '<rootDir>/packages/plugin-sdk/dist/$1',
+    // tsconfig maps @zavorth/config/* to ./src/shared/config/*; jest needs the
+    // same alias or every suite importing the shared config barrel by alias
+    // fails to resolve, while tsx resolves it fine. Must precede the generic
+    // @zavorth/* rule below, which would send it to the non-existent src/config.
+    '^@zavorth/config/(.*)\\.js$': '<rootDir>/src/shared/config/$1',
+    '^@zavorth/config/(.*)$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/(.*)\\.js$': '<rootDir>/src/$1',
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':
