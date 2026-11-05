@@ -101,7 +101,7 @@ export type ZavorthGatewayRuntimeSnapshot = {
   sessionBus: WebRealtimeBusSnapshot | null;
   gateway:
     | Awaited<ReturnType<ZavorthGatewayService['buildHydratedSnapshot']>>
-    | ReturnType<ZavorthGatewayService['buildShellSnapshot']>
+    | Awaited<ReturnType<ZavorthGatewayService['buildShellSnapshot']>>
     | null;
   aiGatewayConvergence: AIGatewayNativeConvergenceSnapshot | null;
   productization: ZavorthProductizationContractSnapshot | null;
@@ -435,15 +435,15 @@ export class ZavorthGatewayRuntimeService {
       : hasContext
         ? input.hydrated === false
           ? gatewayAny?.buildShellSnapshot
-            ? gatewayAny.buildShellSnapshot(normalizedContext)
+            ? await gatewayAny.buildShellSnapshot(normalizedContext)
             : gatewayAny?.buildSnapshot
-              ? gatewayAny.buildSnapshot(normalizedContext)
+              ? await gatewayAny.buildSnapshot(normalizedContext)
               : await gatewayService.buildHydratedSnapshot(normalizedContext)
           : await gatewayService.buildHydratedSnapshot(normalizedContext)
         : gatewayAny?.buildShellSnapshot
-          ? gatewayAny.buildShellSnapshot({ workspaceHint: normalizedContext.workspaceHint })
+          ? await gatewayAny.buildShellSnapshot({ workspaceHint: normalizedContext.workspaceHint })
           : gatewayAny?.buildSnapshot
-            ? gatewayAny.buildSnapshot({ workspaceHint: normalizedContext.workspaceHint })
+            ? await gatewayAny.buildSnapshot({ workspaceHint: normalizedContext.workspaceHint })
             : await gatewayService.buildHydratedSnapshot({ workspaceHint: normalizedContext.workspaceHint });
 
     const snapshot: ZavorthGatewayRuntimeSnapshot = {

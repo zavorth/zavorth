@@ -226,10 +226,10 @@ export class WebAppRuntimePersistenceSupport {
       gatewayRuntimeSnapshot?.gateway ||
       (runtimeGatewayAny
         ? fullDetail
-          ? runtimeGatewayAny.buildSnapshot(sessionContext)
+          ? await runtimeGatewayAny.buildSnapshot(sessionContext)
           : typeof runtimeGatewayAny.buildShellSnapshot === 'function'
-            ? runtimeGatewayAny.buildShellSnapshot(sessionContext)
-            : runtimeGatewayAny.buildSnapshot(sessionContext)
+            ? await runtimeGatewayAny.buildShellSnapshot(sessionContext)
+            : await runtimeGatewayAny.buildSnapshot(sessionContext)
         : null);
     const snapshot = await deps.realtime.getResolvedSnapshot(sessionId);
     const session =

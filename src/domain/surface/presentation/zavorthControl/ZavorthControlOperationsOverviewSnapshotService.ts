@@ -83,7 +83,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
 
   public async readTrustOverviewSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<ReturnType<ZavorthTrustOverviewService['buildSnapshot']>> {
+  ): Promise<Awaited<ReturnType<ZavorthTrustOverviewService['buildSnapshot']>>> {
     const trustPlane = this.buildTrustPlaneService(deps);
     const overview = new ZavorthTrustOverviewService(asDomain<ConstructorParameters<typeof ZavorthTrustOverviewService>[0]>({
       workspaceRoot: deps.workspaceRoot,
@@ -105,7 +105,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
     }));
     return Promise.resolve()
       .then(() => overview.buildSnapshot({ limit: 8 }))
-      .catch(() => this.buildTrustOverviewFallback(deps) as unknown as ReturnType<ZavorthTrustOverviewService['buildSnapshot']>);
+      .catch(() => this.buildTrustOverviewFallback(deps) as unknown as Awaited<ReturnType<ZavorthTrustOverviewService['buildSnapshot']>>);
   }
 
   public readProductOverviewSnapshot(

@@ -3,13 +3,14 @@ import type { OpsHealthDTO } from '../../../contracts/public/rest/platform-ops-d
 import type { CanonicalPublicApiRuntime } from './types.js';
 import type { CanonicalPublicApiSharedSupport } from './shared.js';
 
-export function readGatewayStatus(input: {
+export async function readGatewayStatus(input: {
   runtime: CanonicalPublicApiRuntime;
   support: CanonicalPublicApiSharedSupport;
   version: string;
-}): GatewayStatusDTO {
+}): Promise<GatewayStatusDTO> {
   const runtime = input.runtime.getRuntime();
-  const operationsHealth = input.runtime.getOperationsHealth()?.readSnapshotFast() || null;
+  const healthService = input.runtime.getOperationsHealth();
+  const operationsHealth = healthService ? await healthService.readSnapshotFast() : null;
   const maintenanceRunning = input.support.isMaintenanceRunning(operationsHealth);
   const status: GatewayStatusDTO['status'] =
     maintenanceRunning ? 'maintenance'
@@ -48,7 +49,7 @@ export async function readGatewayDomains(
   }
 
   if (input.detail === 'full' && typeof gateway.buildDomainSnapshot === 'function') {
-    const snapshot = gateway.buildDomainSnapshot();
+    const snapshot = await gateway.buildDomainSnapshot();
     return {
       generatedAt: snapshot.generatedAt,
       summary: snapshot.summary,
@@ -78,7 +79,7 @@ export async function readGatewayDomains(
   }
 
   if (typeof gateway.buildDomainSnapshot === 'function') {
-    const snapshot = gateway.buildDomainSnapshot();
+    const snapshot = await gateway.buildDomainSnapshot();
     return {
       generatedAt: snapshot.generatedAt,
       summary: snapshot.summary,
@@ -126,14 +127,14 @@ export async function readGatewayDomains(
   };
 }
 
-export function readOpsHealth(
+export async function readOpsHealth(
   runtime: CanonicalPublicApiRuntime,
   support: CanonicalPublicApiSharedSupport,
   mode: 'fast' | 'live' = 'fast',
-): OpsHealthDTO {
+): Promise<OpsHealthDTO> {
   const healthService = runtime.getOperationsHealth();
   const snapshot = healthService
-    ? (mode === 'live' ? healthService.readSnapshotLive() : healthService.readSnapshotFast())
+    ? await (mode === 'live' ? healthService.readSnapshotLive() : healthService.readSnapshotFast())
     : null;
   const lastError = snapshot?.errors?.lastError || null;
   const components = {

@@ -21,7 +21,7 @@ type SharedSurfaceTenantGovernanceCommandPackDeps = {
   tenantGovernanceService: Pick<ZavorthTenantGovernanceService, 'buildSnapshot'>;
   tenantGovernanceActionService: Pick<ZavorthTenantGovernanceActionService, 'execute'>;
   channelMeshService: Pick<ZavorthChannelMeshService, 'renderReport'>;
-  formatSecurityMeshReply: () => string;
+  formatSecurityMeshReply: () => string | Promise<string>;
 };
 
 export class SharedSurfaceTenantGovernanceCommandPack {
@@ -321,17 +321,17 @@ export class SharedSurfaceTenantGovernanceCommandPack {
         actionId: actionId as ZavorthTenantGovernanceGuidedActionId,
         workspace: process.cwd(),
       });
-      await ctx.reply(this.buildTenantActionReply(tenantId, actionId, result));
+      await ctx.reply(await this.buildTenantActionReply(tenantId, actionId, result));
     } catch (error: unknown) {
       await ctx.reply(errorMessage(error, tSurface('error_tenant_action')));
     }
   }
 
-  private buildTenantActionReply(
+  private async buildTenantActionReply(
     tenantId: string,
     actionId: string,
     result: Awaited<ReturnType<ZavorthTenantGovernanceActionService['execute']>>,
-  ): string {
+  ): Promise<string> {
     const preamble = [`Guided tenant action ${tenantId}: ${result.action.label}.`, result.action.note];
 
     if (actionId === 'inspect-tenant') {
@@ -350,7 +350,7 @@ export class SharedSurfaceTenantGovernanceCommandPack {
       ].join('\n');
     }
     if (actionId === 'review-runtime') {
-      return [...preamble, '', this.deps.formatSecurityMeshReply()].join('\n');
+      return [...preamble, '', await this.deps.formatSecurityMeshReply()].join('\n');
     }
     if (actionId === 'review-memoryplane' && result.memoryPlane) {
       return [...preamble, '', this.formatMemoryPlaneSnapshot(result.memoryPlane)].join('\n');

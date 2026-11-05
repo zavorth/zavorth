@@ -186,7 +186,7 @@ export class WebAppRuntimeCanonicalStateService {
   ): Promise<GatewayCanonicalSessionBundle> {
     const sessionContext = this.buildSessionContext(sessionId, deps);
     const gateway = options.includeGateway !== false && deps.runtimeGateway
-      ? deps.runtimeGateway.buildSnapshot(sessionContext)
+      ? await deps.runtimeGateway.buildSnapshot(sessionContext)
       : null;
     const includeSessionsList = options.includeSessionsList === true;
     const gatewaySessionTools = deps.runtimeGatewaySessionTools

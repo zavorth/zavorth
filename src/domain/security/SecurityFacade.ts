@@ -33,7 +33,7 @@ export class SecurityFacade extends DomainFacadeBase<SecurityDomainSnapshot> {
     this.securityMesh = runtime.securityMeshService || null;
   }
 
-  public buildSnapshot(): SecurityDomainSnapshot {
+  public async buildSnapshot(): Promise<SecurityDomainSnapshot> {
     if (!this.securityMesh) {
       return this.composeSnapshot({
         summary: 'Security facade registered, waiting for security mesh injection.',
@@ -51,7 +51,7 @@ export class SecurityFacade extends DomainFacadeBase<SecurityDomainSnapshot> {
       }) as SecurityDomainSnapshot;
     }
 
-    const snapshot = this.securityMesh.buildSnapshot();
+    const snapshot = await this.securityMesh.buildSnapshot();
 
     return this.composeSnapshot({
       summary: snapshot.narrative.operatorSummary,

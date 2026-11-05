@@ -257,7 +257,7 @@ export class ZavorthReleasePresenceControlPlaneService {
   }): Promise<ZavorthReleasePresenceSnapshot> {
     const generatedAt = this.now().toISOString();
     const packageInfo = this.readPackageInfo();
-    const health = this.readHealthSnapshot(Boolean(input.live));
+    const health = await this.readHealthSnapshot(Boolean(input.live));
     const historyEntries = this.historyService.readHistory(this.publishHistoryFile);
     const historySummaries = this.historyService.summarize(historyEntries, 8);
     const descriptors = this.buildDescriptorList(historyEntries);
@@ -336,14 +336,14 @@ export class ZavorthReleasePresenceControlPlaneService {
   }
   }
 
-  private readHealthSnapshot(live: boolean): Partial<OperationsHealthSnapshot> | null {
+  private async readHealthSnapshot(live: boolean): Promise<Partial<OperationsHealthSnapshot> | null> {
     if (!this.operationsHealthService) {
       return null;
     }
     try {
       return live
-        ? this.operationsHealthService.readSnapshotLive()
-        : this.operationsHealthService.readSnapshotFast();
+        ? await this.operationsHealthService.readSnapshotLive()
+        : await this.operationsHealthService.readSnapshotFast();
     } catch (error: unknown) {logger.warn('[Zavorth Release Presence Control Plane] health check failed', error); return null; }
   }
 

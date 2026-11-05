@@ -24,7 +24,7 @@ export class OpsFacade extends DomainFacadeBase<OpsDomainSnapshot> {
     this.operationsHealth = runtime.operationsHealthService || null;
   }
 
-  public buildSnapshot(): OpsDomainSnapshot {
+  public async buildSnapshot(): Promise<OpsDomainSnapshot> {
     if (!this.operationsHealth) {
       return this.composeSnapshot({
         summary: 'Ops facade registered, waiting for operations health injection.',
@@ -41,7 +41,7 @@ export class OpsFacade extends DomainFacadeBase<OpsDomainSnapshot> {
       }) as OpsDomainSnapshot;
     }
 
-    const snapshot = this.operationsHealth.readSnapshotFast();
+    const snapshot = await this.operationsHealth.readSnapshotFast();
     const sidecars = [snapshot.sidecars.AIGateway, snapshot.sidecars.ZavorthTerminal]
       .filter((entry): entry is { enabled?: boolean; ready?: boolean } => Boolean(entry));
     const enabledSidecars = sidecars.filter((entry) => entry.enabled).length;

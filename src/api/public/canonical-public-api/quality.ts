@@ -17,7 +17,7 @@ export async function readOpsQuality(
       chatId?: string | null;
       workspaceHint?: string | null;
     }) => Promise<MemoryMetricsDTO>;
-    readOpsHealth: (mode?: 'fast' | 'live') => OpsHealthDTO;
+    readOpsHealth: (mode?: 'fast' | 'live') => Promise<OpsHealthDTO> | OpsHealthDTO;
     readPlatformStatus: () => PlatformStatusDTO;
     normalizeValue: (value: unknown) => string;
   },
@@ -31,7 +31,7 @@ export async function readOpsQuality(
     chatId: input.chatId,
     workspaceHint: input.workspaceHint,
   });
-  const ops = deps.readOpsHealth(input.mode || 'fast');
+  const ops = await deps.readOpsHealth(input.mode || 'fast');
   const platform = deps.readPlatformStatus();
   let score = 1;
   if (!ops.healthy) {

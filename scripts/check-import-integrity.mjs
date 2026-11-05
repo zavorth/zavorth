@@ -112,6 +112,42 @@ const MODULE_SPECIFIER =
   /(?:^|[^\w$.])(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"](\.[^'"]*)['"]/g;
 const DYNAMIC_IMPORT = /\bimport\s*\(\s*['"](\.[^'"]*)['"]\s*\)/g;
 
+/**
+ * Strips comments so commented-out example code is never reported. A naive
+ * regex leaves `// await import('./gone.js')` looking live, which produced
+ * three false positives on its first run.
+ */
+function stripComments(src) {
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const two = src.slice(i, i + 2);
+    if (two === '/*') {
+      const end = src.indexOf('*/', i + 2);
+      i = end === -1 ? n : end + 2;
+      out += ' ';
+      continue;
+    }
+    if (two === '//') {
+      const end = src.indexOf('\n', i + 2);
+      i = end === -1 ? n : end;
+      continue;
+    }
+    const ch = src[i];
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const close = src.indexOf(ch, i + 1);
+      const stop = close === -1 ? n : close;
+      out += src.slice(i, stop + 1);
+      i = stop + 1;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
 const files = [];
 for (const scope of SCAN_ROOTS) {
   listSourceFiles(path.join(repoRoot, scope), files);
@@ -128,14 +164,14 @@ for (const file of files) {
     continue;
   }
   if (src.charCodeAt(0) === 0xfeff) src = src.slice(1);
-  const lines = src.split('\n');
+  const code = stripComments(src);
 
   const specs = new Map();
   const collect = (re) => {
     re.lastIndex = 0;
     let m;
-    while ((m = re.exec(src)) !== null) {
-      const before = src.slice(0, m.index);
+    while ((m = re.exec(code)) !== null) {
+      const before = code.slice(0, m.index);
       const line = before.split('\n').length;
       if (!specs.has(m[1])) specs.set(m[1], line);
     }

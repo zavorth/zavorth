@@ -107,7 +107,7 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     this.version = this.support.readPackageVersion();
   }
 
-  public readGatewayStatus(): GatewayStatusDTO {
+  public async readGatewayStatus(): Promise<GatewayStatusDTO> {
     return readGatewayStatus({
       runtime: this.runtime,
       support: this.support,
@@ -115,9 +115,9 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     });
   }
 
-  public readRuntimeStatus(): CanonicalRuntimeStatusDTO {
-    const gateway = this.readGatewayStatus();
-    const health = this.readOpsHealth('fast');
+  public async readRuntimeStatus(): Promise<CanonicalRuntimeStatusDTO> {
+    const gateway = await this.readGatewayStatus();
+    const health = await this.readOpsHealth('fast');
     return {
       schemaVersion: 1,
       surface: 'runtime-api-v1',
@@ -144,8 +144,8 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     return this.subagentSkillCompletion.buildSnapshot();
   }
 
-  public readRuntimeHealth(mode: 'fast' | 'live' = 'fast'): CanonicalRuntimeHealthDTO {
-    const health = this.readOpsHealth(mode);
+  public async readRuntimeHealth(mode: 'fast' | 'live' = 'fast'): Promise<CanonicalRuntimeHealthDTO> {
+    const health = await this.readOpsHealth(mode);
     return {
       schemaVersion: 1,
       surface: 'runtime-health-v1',
@@ -957,7 +957,7 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     return readGatewayDomains(this.runtime, this.support, input);
   }
 
-  public readOpsHealth(mode: 'fast' | 'live' = 'fast'): OpsHealthDTO {
+  public async readOpsHealth(mode: 'fast' | 'live' = 'fast'): Promise<OpsHealthDTO> {
     return readOpsHealth(this.runtime, this.support, mode);
   }
 
@@ -1036,7 +1036,7 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     return readOpsQuality(input, {
       readLearningMetrics: (query) => this.readLearningMetrics(query),
       readMemoryMetrics: (query) => this.readMemoryMetrics(query),
-      readOpsHealth: (mode) => this.readOpsHealth(mode),
+      readOpsHealth: async (mode) => this.readOpsHealth(mode),
       readPlatformStatus: () => this.readPlatformStatus(),
       normalizeValue: (value) => this.support.normalizeValue(value),
     });

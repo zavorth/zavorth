@@ -525,7 +525,7 @@ export class SharedSurfaceDesktopCommandPack {
     const rawArgs = String(args || '').trim();
     const tokens = rawArgs.split(/\s+/).filter(Boolean);
     const command = (tokens[0] || 'list').toLowerCase();
-    const sessionId = String(ctx.chatId || ctx.sessionId || 'session-default').trim();
+    const sessionId = String(ctx.threadId || ctx.channelId || ctx.chatId || '').trim() || 'session-default';
 
     try {
       if (command === 'list' || (!rawArgs && tokens.length === 0)) {

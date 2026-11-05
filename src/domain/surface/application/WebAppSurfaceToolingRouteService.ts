@@ -303,7 +303,7 @@ export class WebAppSurfaceToolingRouteService {
         return true;
       }
 
-      deps.writeJson(res, { ok: true, trustPlane: deps.trustPlane.buildSnapshot() }, 200);
+      deps.writeJson(res, { ok: true, trustPlane: await deps.trustPlane.buildSnapshot() }, 200);
       return true;
     }
 
@@ -345,7 +345,7 @@ export class WebAppSurfaceToolingRouteService {
         deps.writeJson(res, {
           ok: action?.ok !== false,
           action,
-          trustPlane: action?.snapshot || deps.trustPlane.buildSnapshot(),
+          trustPlane: action?.snapshot || await deps.trustPlane.buildSnapshot(),
         }, action?.status === 'waiting_approval' ? 202 : 200);
       } catch (error: unknown) {deps.writeJson(res, { ok: false, error: errorMessage(error, 'Failed to agir no Trust Plane.') }, 400);
       }

@@ -380,9 +380,9 @@ export class SharedSurfacePresentationCommandPack {
     return lines.join('\n');
   }
 
-  public formatSecurityMeshReply(): string {
-    const snapshot = this.deps.securityMeshService.buildSnapshot();
-    const trustPlane = this.deps.trustPlaneService.buildSnapshot();
+  public async formatSecurityMeshReply(): Promise<string> {
+    const snapshot = await this.deps.securityMeshService.buildSnapshot();
+    const trustPlane = await this.deps.trustPlaneService.buildSnapshot();
     const posture = snapshot.posture || { label: 'n/a', summary: 'No posture available.' };
     const summary = snapshot.summary || {
       coreReady: 0,

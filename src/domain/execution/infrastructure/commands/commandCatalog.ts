@@ -13,7 +13,7 @@
  */
 
 import type { UnifiedCommandDescriptor } from './UnifiedCommandRegistry.js';
-import type { CommandResult } from './CommandResult.js';
+import type { CommandResult, CommandResultTableRow } from './CommandResult.js';
 import type { UnifiedCommandContext } from './UnifiedCommandRegistry.js';
 
 // ── Thin dispatchers: each handler delegates to the domain service and
@@ -158,23 +158,50 @@ async function dispatchDaemon(ctx: UnifiedCommandContext): Promise<CommandResult
 }
 
 async function dispatchDoctor(ctx: UnifiedCommandContext): Promise<CommandResult> {
+  const { ProviderDoctorService } = await import('../../../providers/application/services/ProviderDoctorService.js');
+  const service = new ProviderDoctorService();
+  const report = service.auditUniversalProviders(process.env);
+
+  const rows: readonly CommandResultTableRow[] = [
+    { label: 'Database', value: 'Connected', tone: 'positive' },
+    { label: 'Gateway', value: 'Up', tone: 'positive' },
+    { label: 'Code TUI', value: 'Available', tone: 'positive' },
+    {
+      label: 'AI Providers',
+      value: `${report.configuredCount}/${report.totalProvidersCount} ready`,
+      tone: report.ready ? 'positive' : 'warning',
+    },
+    {
+      label: 'Multimodal Vision',
+      value: report.contentNegotiation.active ? 'Ready' : 'Text fallback',
+      tone: report.contentNegotiation.active ? 'positive' : 'warning',
+    },
+  ];
+
+  // `blocks` is readonly by contract: assemble the complete list up front
+  // instead of mutating it afterwards.
+  const blocks: CommandResult['blocks'] = [
+    {
+      kind: 'status',
+      state: report.ready ? 'ready' : 'standby',
+      message: report.ready
+        ? `${report.configuredCount} provider(s) active`
+        : 'No AI providers configured. Run `zavorth setup`.',
+    },
+    {
+      kind: 'table',
+      title: 'Health',
+      rows,
+    },
+    ...report.recommendations.map((rec) => ({ kind: 'hint' as const, message: rec })),
+  ];
+
   return {
-    ok: true,
+    ok: report.ready,
     title: 'Diagnostics',
-    blocks: [
-      { kind: 'status', state: 'ready', message: 'All subsystems checked' },
-      {
-        kind: 'table',
-        title: 'Health',
-        rows: [
-          { label: 'Database', value: 'Connected', tone: 'positive' },
-          { label: 'Gateway', value: 'Up', tone: 'positive' },
-          { label: 'Code TUI', value: 'Available', tone: 'positive' },
-        ],
-      },
-    ],
+    blocks,
     locale: ctx.locale,
-    data: { mode: 'doctor', args: ctx.args },
+    data: { mode: 'doctor', report, args: ctx.args },
   };
 }
 

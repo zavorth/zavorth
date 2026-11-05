@@ -80,9 +80,9 @@ export class TenantTeamOpsService {
     this.now = options.now || (() => new Date());
   }
 
-  public buildSnapshot(input: { limit?: number } = {}): TenantTeamOpsSnapshot {
+  public async buildSnapshot(input: { limit?: number } = {}): Promise<TenantTeamOpsSnapshot> {
     const limit = Math.max(1, Math.min(Number(input.limit || 12), 50));
-    const governance = this.governanceSnapshot || this.governanceControlPlane.buildSnapshot({ limit });
+    const governance = this.governanceSnapshot || await this.governanceControlPlane.buildSnapshot({ limit });
     const identityScopes = this.buildIdentityScopes(governance, limit);
     const policyScopes = this.buildPolicyScopes(governance);
     const permissionReadouts = this.buildPermissionReadouts(governance, identityScopes, limit);
@@ -147,7 +147,8 @@ export class TenantTeamOpsService {
     };
   }
 
-  public renderReport(snapshot: TenantTeamOpsSnapshot = this.buildSnapshot()): string {
+  public async renderReport(snapshot?: TenantTeamOpsSnapshot): Promise<string> {
+    snapshot ??= await this.buildSnapshot();
     const lines: string[] = [];
     lines.push('[tenant-team-ops] Tenant/Team Ops');
     lines.push(`status: ${snapshot.status}`);

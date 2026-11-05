@@ -156,8 +156,8 @@ export class ZavorthTenantGovernanceActionService {
       case 'review-runtime':
         return this.buildResponse(snapshot, descriptor, tenantId, {
           note: 'Runtime modes e security mesh atualizados para review do tenant.',
-          runtimeModes: this.runtimeModes.buildSnapshot(),
-          securityMesh: this.securityMesh.buildSnapshot(),
+          runtimeModes: await this.runtimeModes.buildSnapshot(),
+          securityMesh: await this.securityMesh.buildSnapshot(),
         });
       case 'review-memoryplane':
         return this.buildResponse(snapshot, descriptor, tenantId, {

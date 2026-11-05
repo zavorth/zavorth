@@ -72,11 +72,11 @@ export class ZavorthTrustOverviewService {
     this.tenantGovernance = runtime.tenantGovernanceService || new ZavorthTenantGovernanceService();
   }
 
-  public buildSnapshot(input: { limit?: number | null } = {}): ZavorthTrustOverviewSnapshot {
+  public async buildSnapshot(input: { limit?: number | null } = {}): Promise<ZavorthTrustOverviewSnapshot> {
     const limit = this.normalizeLimit(input.limit);
-    const governance = this.governance.buildSnapshot({ limit });
-    const trust = this.trustPlane.buildSnapshot();
-    const tenants = this.tenantGovernance.buildSnapshot({ limit });
+    const governance = await this.governance.buildSnapshot({ limit });
+    const trust = await this.trustPlane.buildSnapshot();
+    const tenants = await this.tenantGovernance.buildSnapshot({ limit });
     const cards = this.buildCards({ governance, trust, tenants });
     const actions = collectOverviewActions([
       { source: 'governance', actions: governance?.actions },
@@ -136,13 +136,13 @@ export class ZavorthTrustOverviewService {
     };
   }
 
-  public evaluatePosture(input: { limit?: number | null } = {}): {
+  public async evaluatePosture(input: { limit?: number | null } = {}): Promise<{
     posture: ControlPlaneOverviewPosture;
     healthyPlanes: number;
     attentionPlanes: number;
     criticalPlanes: number;
-  } {
-    const snapshot = this.buildSnapshot(input);
+  }> {
+    const snapshot = await this.buildSnapshot(input);
     return {
       posture: snapshot.summary.posture,
       healthyPlanes: snapshot.summary.healthyPlanes,
@@ -151,12 +151,12 @@ export class ZavorthTrustOverviewService {
     };
   }
 
-  public listActions(input: { limit?: number | null } = {}): ControlPlaneOverviewAction[] {
-    return this.buildSnapshot(input).actions;
+  public async listActions(input: { limit?: number | null } = {}): Promise<ControlPlaneOverviewAction[]> {
+    return (await this.buildSnapshot(input)).actions;
   }
 
-  public renderReport(input: { limit?: number | null } = {}): string {
-    const snapshot = this.buildSnapshot(input);
+  public async renderReport(input: { limit?: number | null } = {}): Promise<string> {
+    const snapshot = await this.buildSnapshot(input);
     const lines = [
       snapshot.narrative.headline,
       '',

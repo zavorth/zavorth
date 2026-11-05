@@ -60,5 +60,10 @@ export abstract class DomainFacadeBase<TSnapshot extends DomainSnapshot = Domain
     };
   }
 
-  public abstract buildSnapshot(): TSnapshot;
+  /**
+   * A facade builds its snapshot synchronously when its inputs are in memory,
+   * and asynchronously when it must await a provider (disk, process, network).
+   * Both shapes are valid: consumers use `await`, which is a no-op on a value.
+   */
+  public abstract buildSnapshot(): TSnapshot | Promise<TSnapshot>;
 }

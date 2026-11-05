@@ -93,11 +93,11 @@ export class ZavorthSecurityMeshService {
     this.runtimeModes = runtime.runtimeModesService || new ZavorthRuntimeModesService();
   }
 
-  public buildSnapshot(input: { live?: boolean } = {}): ZavorthSecurityMeshSnapshot {
+  public async buildSnapshot(input: { live?: boolean } = {}): Promise<ZavorthSecurityMeshSnapshot> {
     const health = input.live || typeof this.operationsHealth.readSnapshotFast !== 'function'
-      ? this.operationsHealth.readSnapshot()
-      : this.operationsHealth.readSnapshotFast();
-    const runtimeModes = this.runtimeModes.buildSnapshot(input);
+      ? await this.operationsHealth.readSnapshot()
+      : await this.operationsHealth.readSnapshotFast();
+    const runtimeModes = await this.runtimeModes.buildSnapshot(input);
     const coreModes = runtimeModes.entries.filter((entry) => entry.tier === 'core');
     const extensionModes = runtimeModes.entries.filter((entry) => entry.tier === 'extension');
     const policies = this.buildPolicies(health, runtimeModes.entries);

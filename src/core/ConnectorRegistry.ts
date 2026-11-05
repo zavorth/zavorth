@@ -18,13 +18,18 @@ import type {
 import { CapabilityRegistry, getCapabilityRegistry } from '../core/CapabilityRegistry.js';
 
 /**
- * Registry entry for a transaction connector
+ * Registry entry for a transaction connector.
+ *
+ * Health state lives here rather than on the connector: the connector contract
+ * is immutable from the registry's side (`ConnectorHealth` fields are
+ * readonly), so the registry owns the last observed snapshot.
  */
 interface ConnectorRegistryEntry {
   connector: TransactionConnector;
   priority: number;
   registeredAt: number;
   healthCheckInterval: ReturnType<typeof setInterval> | null;
+  health: ConnectorHealth;
 }
 
 /**
@@ -106,6 +111,7 @@ export class ConnectorRegistry {
       priority: this.calculatePriority(connector),
       registeredAt: Date.now(),
       healthCheckInterval: null,
+      health: { healthy: true, lastCheck: new Date().toISOString() },
     };
 
     this.connectors.set(connector.id, entry);
@@ -117,7 +123,7 @@ export class ConnectorRegistry {
       name: connector.name,
       version: connector.version,
       capabilities: connector.capabilities.map(c => c.type),
-      isHealthy: connector.isHealthy,
+      isHealthy: entry.health.healthy,
       healthCheck: connector.healthCheck.bind(connector),
       metadata: connector.metadata,
     });
@@ -159,7 +165,7 @@ export class ConnectorRegistry {
     return priorities
       .filter(p => {
         const entry = this.connectors.get(p.connectorId);
-        return entry && entry.connector.isHealthy;
+        return entry && entry.health.healthy;
       })
       .map(p => this.connectors.get(p.connectorId)!.connector)
       .sort((a, b) => {
@@ -201,7 +207,7 @@ export class ConnectorRegistry {
    */
   list(): TransactionConnector[] {
     return Array.from(this.connectors.values())
-      .filter(e => e.connector.isHealthy)
+      .filter(e => e.health.healthy)
       .map(e => e.connector);
   }
 
@@ -376,9 +382,9 @@ export class ConnectorRegistry {
     const health = new Map<string, { healthy: boolean; lastCheck: string; error?: string }>();
     for (const [id, entry] of this.connectors.entries()) {
       health.set(id, {
-        healthy: entry.connector.isHealthy,
-        lastCheck: entry.connector.health.lastCheck,
-        error: entry.connector.health.error,
+        healthy: entry.health.healthy,
+        lastCheck: entry.health.lastCheck,
+        error: entry.health.error,
       });
     }
     return health;
@@ -405,7 +411,7 @@ export class ConnectorRegistry {
 
     const health = new Map<string, ConnectorHealth>();
     for (const [id, entry] of this.connectors.entries()) {
-      health.set(id, entry.connector.health);
+      health.set(id, entry.health);
     }
     return health;
   }
@@ -510,51 +516,48 @@ export class ConnectorRegistry {
    */
   private async performHealthCheck(id: string, entry: ConnectorRegistryEntry): Promise<ConnectorHealth> {
     const connector = entry.connector;
-
     const startTime = Date.now();
+
+    const record = (health: ConnectorHealth): ConnectorHealth => {
+      const previous = entry.health;
+      entry.health = health;
+      if (previous.healthy !== health.healthy) {
+        this.rebuildActionPriorities();
+      }
+      this.emit('healthChange', { id, health });
+      return health;
+    };
+
     const timeoutId = setTimeout(() => {
-      const health = {
+      record({
         healthy: false,
         lastCheck: new Date().toISOString(),
         error: 'Health check timeout',
-      };
-      connector.health = health;
-      connector.isHealthy = false;
-      this.emit('healthChange', { id, health });
+      });
     }, this.config.healthCheckTimeoutMs);
 
     this.healthCheckTimeouts.set(id, timeoutId);
 
     try {
-      const health = await connector.healthCheck();
+      const observed = await connector.healthCheck();
       clearTimeout(timeoutId);
       this.healthCheckTimeouts.delete(id);
 
-      health.latencyMs = Date.now() - startTime;
-      connector.health = health;
-      connector.isHealthy = health.healthy;
-
-      const wasHealthy = entry.connector.isHealthy;
-      if (wasHealthy !== health.healthy) {
-        this.rebuildActionPriorities();
-      }
-
-      this.emit('healthChange', { id, health });
-      return health;
+      // `ConnectorHealth` is readonly: derive the enriched snapshot instead of
+      // mutating what the connector returned.
+      return record({
+        ...observed,
+        latencyMs: Date.now() - startTime,
+      });
     } catch (error) {
       clearTimeout(timeoutId);
       this.healthCheckTimeouts.delete(id);
 
-      const health = {
+      return record({
         healthy: false,
         lastCheck: new Date().toISOString(),
         error: error instanceof Error ? error.message : String(error),
-      };
-      connector.health = health;
-      connector.isHealthy = false;
-      this.emit('healthChange', { id, health });
-      this.rebuildActionPriorities();
-      return health;
+      });
     }
   }
 

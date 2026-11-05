@@ -158,11 +158,11 @@ export class ZavorthGatewayAgentHandoffAdapterService {
       }
 
       if (this.gateway.buildShellSnapshot) {
-        return this.gateway.buildShellSnapshot(context);
+        return await this.gateway.buildShellSnapshot(context);
       }
 
       if (this.gateway.buildSnapshot) {
-        return this.gateway.buildSnapshot(context);
+        return await this.gateway.buildSnapshot(context);
       }
 
       return fallback;

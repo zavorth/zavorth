@@ -10,6 +10,7 @@ import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/provide
 import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security/SecurityFacade.js';
 import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/execution/SessionsFacade.js';
 import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/TransportsFacade.js';
+import type { DomainSnapshot } from '../shared/kernel/DomainFacadeBase.js';
 
 type DomainRegistryRuntime = {
   now?: () => Date;
@@ -104,20 +105,37 @@ export class DomainRegistry {
     }
   }
 
-  public buildSnapshot(): DomainRegistrySnapshot {
+  public async buildSnapshot(): Promise<DomainRegistrySnapshot> {
+    // Facades may build synchronously or asynchronously; `Promise.all` resolves
+    // both shapes uniformly and keeps the facade order independent of position.
+    const [gateway, execution, sessions, memory, artifacts, platform, channels, nodes, transports, security, ops, providers] =
+      await Promise.all([
+        this.gateway.buildSnapshot(),
+        this.execution.buildSnapshot(),
+        this.sessions.buildSnapshot(),
+        this.memory.buildSnapshot(),
+        this.artifacts.buildSnapshot(),
+        this.platform.buildSnapshot(),
+        this.channels.buildSnapshot(),
+        this.nodes.buildSnapshot(),
+        this.transports.buildSnapshot(),
+        this.security.buildSnapshot(),
+        this.ops.buildSnapshot(),
+        this.providers.buildSnapshot(),
+      ]);
     const domains = {
-      gateway: this.gateway.buildSnapshot(),
-      execution: this.execution.buildSnapshot(),
-      sessions: this.sessions.buildSnapshot(),
-      memory: this.memory.buildSnapshot(),
-      artifacts: this.artifacts.buildSnapshot(),
-      platform: this.platform.buildSnapshot(),
-      channels: this.channels.buildSnapshot(),
-      nodes: this.nodes.buildSnapshot(),
-      transports: this.transports.buildSnapshot(),
-      security: this.security.buildSnapshot(),
-      ops: this.ops.buildSnapshot(),
-      providers: this.providers.buildSnapshot(),
+      gateway,
+      execution,
+      sessions,
+      memory,
+      artifacts,
+      platform,
+      channels,
+      nodes,
+      transports,
+      security,
+      ops,
+      providers,
     };
     const states = Object.values(domains).map((domain) => domain.initialized);
 
@@ -150,6 +168,7 @@ export class DomainRegistry {
   private listFacades(): Array<{
     initializeSync: () => void;
     initialize: () => Promise<void>;
+    buildSnapshot: () => DomainSnapshot | Promise<DomainSnapshot>;
     getInitializationState: () => {
       id: string;
       label: string;

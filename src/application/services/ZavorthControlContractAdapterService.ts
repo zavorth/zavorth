@@ -37,8 +37,8 @@ export class ZavorthControlContractAdapterService {
         zavorthControlExecutionAuthority: false,
         controllerMutationAuthority: false,
       },
-      runtime: this.publicApi.readRuntimeStatus(),
-      health: this.publicApi.readRuntimeHealth('fast'),
+      runtime: await this.publicApi.readRuntimeStatus(),
+      health: await this.publicApi.readRuntimeHealth('fast'),
       providers: this.publicApi.readProviders({
         includeAdvanced: input.includeAdvanced === true,
         selectedTarget: input.selectedProviderId || input.providerId || null,

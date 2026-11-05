@@ -16,7 +16,7 @@ export type ZavorthGovernancePosture = 'healthy' | 'attention' | 'critical';
 export type ZavorthGovernanceDecisionSeverity = 'info' | 'warn' | 'critical';
 
 type SnapshotLike = {
-  buildSnapshot(input?: unknown): GovernanceCompatPayload;
+  buildSnapshot(input?: unknown): GovernanceCompatPayload | Promise<GovernanceCompatPayload>;
 };
 
 // Compatibility payload: accepts any service snapshot shape for cross-service wiring.
@@ -153,16 +153,16 @@ export class ZavorthGovernanceControlPlaneService {
       });
   }
 
-  public buildSnapshot(input: { limit?: number | null } = {}): ZavorthGovernanceControlPlaneSnapshot {
+  public async buildSnapshot(input: { limit?: number | null } = {}): Promise<ZavorthGovernanceControlPlaneSnapshot> {
     const limit = this.normalizeLimit(input.limit);
-    const tenants = this.tenantGovernance.buildSnapshot({ limit });
-    const trust = this.trustPlane.buildSnapshot();
-    const channels = this.channels.buildSnapshot();
-    const nodes = this.nodes.buildSnapshot();
-    const plugins = this.plugins.buildSnapshot();
-    const platform = this.platform.buildSnapshot();
-    const transports = this.transports.buildSnapshot();
-    const teams = this.teams.buildSnapshot({ workspace: this.workspaceRoot });
+    const tenants = await this.tenantGovernance.buildSnapshot({ limit });
+    const trust = await this.trustPlane.buildSnapshot();
+    const channels = await this.channels.buildSnapshot();
+    const nodes = await this.nodes.buildSnapshot();
+    const plugins = await this.plugins.buildSnapshot();
+    const platform = await this.platform.buildSnapshot();
+    const transports = await this.transports.buildSnapshot();
+    const teams = await this.teams.buildSnapshot({ workspace: this.workspaceRoot });
     const decisions = this.buildDecisions({
       tenants,
       trust,
@@ -233,8 +233,8 @@ export class ZavorthGovernanceControlPlaneService {
     };
   }
 
-  public renderReport(input: { limit?: number | null } = {}): string {
-    const snapshot = this.buildSnapshot(input);
+  public async renderReport(input: { limit?: number | null } = {}): Promise<string> {
+    const snapshot = await this.buildSnapshot(input);
     const lines = [
       'Governance: Tenancy, governance e policy',
       '',

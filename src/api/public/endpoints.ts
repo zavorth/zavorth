@@ -155,7 +155,7 @@ export function configureCanonicalPublicApi(
   }, { access: 'public' });
 
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
-    const runtimeStatus = service.readRuntimeStatus();
+    const runtimeStatus = await service.readRuntimeStatus();
     PublicApiRouter.sendJson(res, 200, {
       ok: true,
       status: 'ok',
@@ -174,7 +174,7 @@ export function configureCanonicalPublicApi(
 
   router.register('GET', /^\/(?:api\/v1\/health|api\/health)$/, async (req, res) => {
     const url = resolveUrl(req);
-    const healthData = service.readRuntimeHealth(readBoolean(url, 'live') ? 'live' : 'fast');
+    const healthData = await service.readRuntimeHealth(readBoolean(url, 'live') ? 'live' : 'fast');
     PublicApiRouter.sendJson(res, 200, {
       ok: true,
       status: 'ok',
@@ -385,7 +385,7 @@ export function configureCanonicalPublicApi(
   });
 
   router.register('GET', /^\/api\/v1\/gateway\/status$/, async (_req, res) => {
-    PublicApiRouter.sendJson(res, 200, service.readGatewayStatus());
+    PublicApiRouter.sendJson(res, 200, await service.readGatewayStatus());
   }, { access: 'public' });
 
   router.register('GET', /^\/api\/v1\/gateway\/domains$/, async (req, res) => {
@@ -402,7 +402,7 @@ export function configureCanonicalPublicApi(
   router.register('GET', /^\/api\/v1\/ops\/health$/, async (req, res) => {
     const url = resolveUrl(req);
     const live = String(url.searchParams.get('live') || '').trim().toLowerCase();
-    PublicApiRouter.sendJson(res, 200, service.readOpsHealth(live === '1' || live === 'true' ? 'live' : 'fast'));
+    PublicApiRouter.sendJson(res, 200, await service.readOpsHealth(live === '1' || live === 'true' ? 'live' : 'fast'));
   }, { access: 'public' });
 
   router.register('GET', /^\/api\/v1\/ops\/quality$/, async (req, res) => {

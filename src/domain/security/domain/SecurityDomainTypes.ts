@@ -1,5 +1,5 @@
 export type SecurityMeshSnapshotPort = {
-  buildSnapshot(): {
+  buildSnapshot(): Promise<{
     narrative: {
       operatorSummary: string;
       trustBoundary: string;
@@ -15,5 +15,5 @@ export type SecurityMeshSnapshotPort = {
       firecrackerReady: boolean;
       neverDowngrade: boolean;
     };
-  };
+  }>;
 };

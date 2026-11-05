@@ -390,7 +390,7 @@ export class SharedSurfaceOperationsCommandPack {
       await ctx.reply(this.renderOperationsReport(
         'trust-status',
         tService('operations.trust_plane_title'),
-        this.deps.trustPlaneService.renderReport(),
+        await this.deps.trustPlaneService.renderReport(),
       ));
       return;
     }

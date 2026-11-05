@@ -87,8 +87,8 @@ export type ZavorthGatewayControlPlaneSnapshot = {
     toolFamilies: number;
   };
   hookPlane: ReturnType<ZavorthHookPlaneService['buildSnapshot']>;
-  runtimeModes: ReturnType<ZavorthRuntimeModesService['buildSnapshot']>;
-  securityMesh: ReturnType<ZavorthSecurityMeshService['buildSnapshot']>;
+  runtimeModes: Awaited<ReturnType<ZavorthRuntimeModesService['buildSnapshot']>>;
+  securityMesh: Awaited<ReturnType<ZavorthSecurityMeshService['buildSnapshot']>>;
   remoteTransports: ReturnType<ZavorthRemoteTransportService['buildSnapshot']>;
   toolSurface: ReturnType<ZavorthToolSurfaceService['buildSnapshot']>;
   suggestedActions: Array<{
@@ -124,8 +124,8 @@ export type ZavorthGatewaySnapshot = {
   channelMesh: ReturnType<ZavorthChannelMeshService['buildSnapshot']>;
   capabilities: ReturnType<ZavorthCapabilityCatalogService['buildSnapshot']>;
   memoryPlane: ReturnType<ZavorthMemoryPlaneService['buildSnapshotFast']>;
-  runtimeModes: ReturnType<ZavorthRuntimeModesService['buildSnapshot']>;
-  securityMesh: ReturnType<ZavorthSecurityMeshService['buildSnapshot']>;
+  runtimeModes: Awaited<ReturnType<ZavorthRuntimeModesService['buildSnapshot']>>;
+  securityMesh: Awaited<ReturnType<ZavorthSecurityMeshService['buildSnapshot']>>;
   controlPlane: ZavorthGatewayControlPlaneSnapshot;
   domains: DomainRegistrySummarySnapshot;
   teams: ReturnType<ZavorthTeamCatalogService['buildSnapshot']>;
@@ -278,8 +278,8 @@ export class ZavorthGatewayService {
     service: Pick<OperationsHealthService, 'readSnapshotFast'>
   ): OperationsHealthPort {
     return {
-      readSnapshotFast: (): OperationsHealthSnapshotPort => {
-        const snapshot: OperationsHealthSnapshot = service.readSnapshotFast();
+      readSnapshotFast: async (): Promise<OperationsHealthSnapshotPort> => {
+        const snapshot: OperationsHealthSnapshot = await service.readSnapshotFast();
         return {
           sidecars: {
             AIGateway: snapshot.sidecars.AIGateway,
@@ -312,7 +312,7 @@ export class ZavorthGatewayService {
     return this.domains.buildSummarySnapshot();
   }
 
-  public buildDomainSnapshot(): DomainRegistrySnapshot {
+  public async buildDomainSnapshot(): Promise<DomainRegistrySnapshot> {
     return this.domains.buildSnapshot();
   }
 
@@ -321,7 +321,7 @@ export class ZavorthGatewayService {
     chatId?: string | null;
     userId?: string | null;
     workspaceHint?: string | null;
-  }): ZavorthGatewaySnapshot {
+  }): Promise<ZavorthGatewaySnapshot> {
     return this.composeSnapshot(
       input,
       this.memoryPlane.buildSnapshotFast({
@@ -332,12 +332,12 @@ export class ZavorthGatewayService {
     );
   }
 
-  public buildShellSnapshot(input?: {
+  public async buildShellSnapshot(input?: {
     sessionId?: string | null;
     chatId?: string | null;
     userId?: string | null;
     workspaceHint?: string | null;
-  }): ZavorthGatewayShellSnapshot {
+  }): Promise<ZavorthGatewayShellSnapshot> {
     const channels = this.channelRegistry.listChannels();
     const platformSummary = this.platforms.getSummary();
     const memoryPlane = this.memoryPlane.buildSnapshotFast({
@@ -345,7 +345,7 @@ export class ZavorthGatewayService {
       chatId: input?.chatId || null,
       sessionId: input?.sessionId || null,
     });
-    const runtimeModes = this.runtimeModes.buildSnapshot();
+    const runtimeModes = await this.runtimeModes.buildSnapshot();
     const nodeMesh = this.nodeMesh.buildSnapshot();
     const remoteTransports = this.remoteTransports.buildSnapshot();
     const hasSessionContext = Boolean(
@@ -425,7 +425,7 @@ export class ZavorthGatewayService {
     return this.composeSnapshot(input, memoryPlane);
   }
 
-  private composeSnapshot(
+  private async composeSnapshot(
     input: {
       sessionId?: string | null;
       chatId?: string | null;
@@ -433,12 +433,12 @@ export class ZavorthGatewayService {
       workspaceHint?: string | null;
     } | undefined,
     memoryPlane: ReturnType<ZavorthMemoryPlaneService['buildSnapshotFast']>,
-  ): ZavorthGatewaySnapshot {
+  ): Promise<ZavorthGatewaySnapshot> {
     const channels = this.channelRegistry.listChannels();
     const channelMesh = this.channelMesh.buildSnapshot();
     const capabilities = this.capabilityCatalog.buildSnapshot();
-    const runtimeModes = this.runtimeModes.buildSnapshot();
-    const securityMesh = this.securityMesh.buildSnapshot();
+    const runtimeModes = await this.runtimeModes.buildSnapshot();
+    const securityMesh = await this.securityMesh.buildSnapshot();
     const hasSessionContext = Boolean(
       String(input?.sessionId || '').trim()
       && String(input?.chatId || '').trim()
@@ -547,8 +547,8 @@ export class ZavorthGatewayService {
   private buildControlPlane(input: {
     hookPlane: ReturnType<ZavorthHookPlaneService['buildSnapshot']>;
     nodeMesh: ReturnType<ZavorthNodeMeshService['buildSnapshot']>;
-    runtimeModes: ReturnType<ZavorthRuntimeModesService['buildSnapshot']>;
-    securityMesh: ReturnType<ZavorthSecurityMeshService['buildSnapshot']>;
+    runtimeModes: Awaited<ReturnType<ZavorthRuntimeModesService['buildSnapshot']>>;
+    securityMesh: Awaited<ReturnType<ZavorthSecurityMeshService['buildSnapshot']>>;
     remoteTransports: ReturnType<ZavorthRemoteTransportService['buildSnapshot']>;
     toolSurface: ReturnType<ZavorthToolSurfaceService['buildSnapshot']>;
   }): ZavorthGatewayControlPlaneSnapshot {

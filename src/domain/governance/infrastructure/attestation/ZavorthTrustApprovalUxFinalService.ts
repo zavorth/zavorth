@@ -103,8 +103,8 @@ export class ZavorthTrustApprovalUxFinalService {
     this.persistentApprovals = runtime.persistentApprovalPolicyService || new ZavorthPersistentApprovalPolicyService();
   }
 
-  public buildSnapshot(input: { limit?: number | null } = {}): ZavorthTrustApprovalUxFinalSnapshot {
-    const trustOverview = this.trustOverview.buildSnapshot({ limit: normalizeLimit(input.limit) });
+  public async buildSnapshot(input: { limit?: number | null } = {}): Promise<ZavorthTrustApprovalUxFinalSnapshot> {
+    const trustOverview = await this.trustOverview.buildSnapshot({ limit: normalizeLimit(input.limit) });
     const persistentApprovals = this.persistentApprovals.buildSnapshot();
     const activePolicies = persistentApprovals.policies.filter((policy: ZavorthPersistentApprovalPolicy) => policy.enabled && !isExpired(policy, this.now()));
     const activeBreakGlassPolicies = activePolicies.filter((policy: ZavorthPersistentApprovalPolicy) => policy.mode === 'break-glass');
@@ -186,15 +186,15 @@ export class ZavorthTrustApprovalUxFinalService {
     };
   }
 
-  public revokeAll(input: { confirm: boolean; reason?: string | null }): {
+  public async revokeAll(input: { confirm: boolean; reason?: string | null }): Promise<{
     snapshot: ZavorthTrustApprovalUxFinalSnapshot;
     revokeResult: ZavorthTrustApprovalUxRevokeResult;
-  } {
+  }> {
     const before = this.persistentApprovals.buildSnapshot();
     const activePolicies = before.policies.filter((policy: ZavorthPersistentApprovalPolicy) => policy.enabled && !isExpired(policy, this.now()));
     if (input.confirm !== true) {
       return {
-        snapshot: this.buildSnapshot(),
+        snapshot: await this.buildSnapshot(),
         revokeResult: {
           attempted: true,
           allowed: false,
@@ -210,7 +210,7 @@ export class ZavorthTrustApprovalUxFinalService {
       }
     }
     return {
-      snapshot: this.buildSnapshot(),
+      snapshot: await this.buildSnapshot(),
       revokeResult: {
         attempted: true,
         allowed: true,
@@ -222,7 +222,8 @@ export class ZavorthTrustApprovalUxFinalService {
     };
   }
 
-  public renderText(snapshot = this.buildSnapshot()): string {
+  public async renderText(snapshot?: ZavorthTrustApprovalUxFinalSnapshot): Promise<string> {
+    snapshot ??= await this.buildSnapshot();
     const lines = [
       'Zavorth Trust & Approval UX',
       `Status: ${renderStatus(snapshot.status)}`,

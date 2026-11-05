@@ -67,10 +67,10 @@ export class ZavorthRuntimeModesService {
     this.nodeMesh = runtime.nodeMeshService || new ZavorthNodeMeshService();
   }
 
-  public buildSnapshot(input: { live?: boolean } = {}): ZavorthRuntimeModesSnapshot {
+  public async buildSnapshot(input: { live?: boolean } = {}): Promise<ZavorthRuntimeModesSnapshot> {
     const health = input.live || typeof this.operationsHealth.readSnapshotFast !== 'function'
-      ? this.operationsHealth.readSnapshot()
-      : this.operationsHealth.readSnapshotFast();
+      ? await this.operationsHealth.readSnapshot()
+      : await this.operationsHealth.readSnapshotFast();
     const integrations = this.integrationHub.buildCatalogSnapshot();
     const nodeMesh = this.nodeMesh.buildSnapshot();
     const entries = [

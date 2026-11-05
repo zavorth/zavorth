@@ -59,7 +59,7 @@ export class ZavorthDailyUseGuiCertificationService {
     const publicApi = input.publicApi;
     const checks = await Promise.all([
       this.guard('status', 'Runtime status', async () => {
-        const status = publicApi.readRuntimeStatus();
+        const status = await publicApi.readRuntimeStatus();
         return ready('status', 'Runtime status', [
           `surface=${status.surface}`,
           `status=${status.status}`,
@@ -67,7 +67,7 @@ export class ZavorthDailyUseGuiCertificationService {
         ]);
       }),
       this.guard('health', 'Runtime health', async () => {
-        const health = publicApi.readRuntimeHealth('fast');
+        const health = await publicApi.readRuntimeHealth('fast');
         return ready('health', 'Runtime health', [
           `surface=${health.surface}`,
           `healthy=${health.healthy}`,

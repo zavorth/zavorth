@@ -153,7 +153,7 @@ export class ZavorthTrustPlaneActionService {
       return this.previewMutation(actionId, input, candidate, approvalScope);
     }
 
-    const execution = this.applyCandidate(actionId, input);
+    const execution = await this.applyCandidate(actionId, input);
     const diffPreview = this.buildDiffPreview(actionId, candidate, approvalScope);
     const ledgerEntry = this.appendPolicyLedger({
       actionId,
@@ -206,7 +206,7 @@ export class ZavorthTrustPlaneActionService {
 
     const payload = plan.payload || {};
     const actionId = this.normalizeActionId(plan.actionId);
-    const execution = this.applyCandidate(actionId, {
+    const execution = await this.applyCandidate(actionId, {
       profile: String(payload.profile || ''),
       toolName: String(payload.toolName || ''),
       defaultPolicy: String(payload.defaultPolicy || ''),
@@ -258,10 +258,10 @@ export class ZavorthTrustPlaneActionService {
     const ledgerId = this.normalizeToken(input.ledgerId);
     const target = this.policyLedger.list({ limit: 500 }).find((entry: TrustPlanePolicyLedgerEntry) => entry.id === ledgerId);
     if (!target) {
-      return this.blockedRollback(`Ledger entry not found: ${ledgerId || 'n/a'}.`);
+      return await this.blockedRollback(`Ledger entry not found: ${ledgerId || 'n/a'}.`);
     }
     if (!target.rollback.available || !target.rollback.payload) {
-      return this.blockedRollback(target.rollback.reason || `Ledger ${target.id} has no technical rollback.`);
+      return await this.blockedRollback(target.rollback.reason || `Ledger ${target.id} has no technical rollback.`);
     }
 
     const rollbackPayload = target.rollback.payload;
@@ -270,7 +270,7 @@ export class ZavorthTrustPlaneActionService {
     } else if (rollbackPayload.domain === 'skills') {
       this.skillTrust.savePolicy(rollbackPayload.beforePolicy as SkillTrustPolicyDocument);
     } else {
-      return this.blockedRollback(`Rollback for domain ${rollbackPayload.domain} is not supported.`);
+      return await this.blockedRollback(`Rollback for domain ${rollbackPayload.domain} is not supported.`);
     }
 
     const reverseDiff = target.diff.map((entry: TrustPlanePolicyDiffEntry) => ({
@@ -309,7 +309,7 @@ export class ZavorthTrustPlaneActionService {
         `Dominio restaurado: ${target.domain}.`,
         `Ledger: ${ledgerEntry.id}.`,
       ],
-      snapshot: this.trustPlane.buildSnapshot(),
+      snapshot: await this.trustPlane.buildSnapshot(),
       mutationPlan: null,
       trustDecision: null,
       diffPreview: null,
@@ -330,7 +330,7 @@ export class ZavorthTrustPlaneActionService {
     candidate: TrustPlanePolicyCandidate,
     approvalScope: ZavorthApprovalScope,
   ): Promise<ZavorthTrustPlaneActionExecution> {
-    const before = this.trustPlane.buildSnapshot();
+    const before = await this.trustPlane.buildSnapshot();
     const diffPreview = this.buildDiffPreview(actionId, candidate, approvalScope);
     const plan = this.mutationPlane.createPlan({
       domain: 'trust',
@@ -439,7 +439,7 @@ export class ZavorthTrustPlaneActionService {
       mode?: string | null;
       skillNames?: string[] | null;
     },
-  ): ZavorthTrustPlaneActionExecution {
+  ): Promise<ZavorthTrustPlaneActionExecution> {
     switch (actionId) {
       case 'set-mcp-profile':
         return this.executeMcpProfile(input.profile);
@@ -450,6 +450,7 @@ export class ZavorthTrustPlaneActionService {
       case 'set-skill-default':
         return this.executeSkillDefault(input.defaultPolicy);
       case 'set-skill-source-mode':
+        // `applyCandidate` is not async: it returns the promise unchanged.
         return this.executeSkillSourceMode({
           sourceId: input.sourceId,
           mode: input.mode,
@@ -460,19 +461,19 @@ export class ZavorthTrustPlaneActionService {
     }
   }
 
-  private executeMcpProfile(profileInput: string | null | undefined): ZavorthTrustPlaneActionExecution {
+  private async executeMcpProfile(profileInput: string | null | undefined): Promise<ZavorthTrustPlaneActionExecution> {
     const profile = this.normalizeProfile(profileInput);
     const before = this.mcpToolPolicyFile.readPolicy();
     const after = this.mcpToolPolicyFile.setProfile(profile);
     const changed = before.profile !== after.profile;
-    return this.finish('set-mcp-profile', changed ? 'applied' : 'noop', changed ? `MCP profile changed to ${after.profile}.`
+    return await this.finish('set-mcp-profile', changed ? 'applied' : 'noop', changed ? `MCP profile changed to ${after.profile}.`
       : `MCP profile was already ${after.profile}.`, [
       `Current MCP allowlist: ${after.allowlist.length} explicit tool(s).`,
       'Use MCP dangerous mode only with strong approval and a clear purpose.',
     ]);
   }
 
-  private executeMcpAllowTool(toolNameInput: string | null | undefined): ZavorthTrustPlaneActionExecution {
+  private async executeMcpAllowTool(toolNameInput: string | null | undefined): Promise<ZavorthTrustPlaneActionExecution> {
     const toolName = this.normalizeToken(toolNameInput);
     if (!toolName) {
       throw new Error('toolName is required to allow an MCP tool.');
@@ -480,14 +481,14 @@ export class ZavorthTrustPlaneActionService {
     const before = this.mcpToolPolicyFile.readPolicy();
     const after = this.mcpToolPolicyFile.allowTool(toolName);
     const changed = before.allowlist.join(',') !== after.allowlist.join(',');
-    return this.finish('allow-mcp-tool', changed ? 'applied' : 'noop', changed ? `MCP tool ${toolName} added to the explicit allowlist.`
+    return await this.finish('allow-mcp-tool', changed ? 'applied' : 'noop', changed ? `MCP tool ${toolName} added to the explicit allowlist.`
       : `MCP tool ${toolName} was already allowed.`, [
       `Current MCP profile: ${after.profile}.`,
       `MCP allowlist now has ${after.allowlist.length} item(s).`,
     ]);
   }
 
-  private executeMcpRemoveTool(toolNameInput: string | null | undefined): ZavorthTrustPlaneActionExecution {
+  private async executeMcpRemoveTool(toolNameInput: string | null | undefined): Promise<ZavorthTrustPlaneActionExecution> {
     const toolName = this.normalizeToken(toolNameInput);
     if (!toolName) {
       throw new Error('toolName is required to remove an MCP tool.');
@@ -495,30 +496,30 @@ export class ZavorthTrustPlaneActionService {
     const before = this.mcpToolPolicyFile.readPolicy();
     const after = this.mcpToolPolicyFile.removeTool(toolName);
     const changed = before.allowlist.join(',') !== after.allowlist.join(',');
-    return this.finish('remove-mcp-tool', changed ? 'applied' : 'noop', changed ? `MCP tool ${toolName} removed from the explicit allowlist.`
+    return await this.finish('remove-mcp-tool', changed ? 'applied' : 'noop', changed ? `MCP tool ${toolName} removed from the explicit allowlist.`
       : `MCP tool ${toolName} was not in the explicit allowlist.`, [
       `Current MCP profile: ${after.profile}.`,
       `MCP allowlist now has ${after.allowlist.length} item(s).`,
     ]);
   }
 
-  private executeSkillDefault(defaultPolicyInput: string | null | undefined): ZavorthTrustPlaneActionExecution {
+  private async executeSkillDefault(defaultPolicyInput: string | null | undefined): Promise<ZavorthTrustPlaneActionExecution> {
     const defaultPolicy = this.normalizeDefaultPolicy(defaultPolicyInput);
     const before = this.skillTrust.readPolicy();
     const after = this.skillTrust.setDefaultPolicy(defaultPolicy);
     const changed = before.defaultPolicy !== after.defaultPolicy;
-    return this.finish('set-skill-default', changed ? 'applied' : 'noop', changed ? `Default skill policy changed to ${after.defaultPolicy}.`
+    return await this.finish('set-skill-default', changed ? 'applied' : 'noop', changed ? `Default skill policy changed to ${after.defaultPolicy}.`
       : `Default skill policy was already ${after.defaultPolicy}.`, [
       `Base sources allowed: ${after.allowedSourceIds.length}.`,
       'Keep deny as the default whenever the skill origin has not been reviewed yet.',
     ]);
   }
 
-  private executeSkillSourceMode(input: {
+  private async executeSkillSourceMode(input: {
     sourceId?: string | null;
     mode?: string | null;
     skillNames?: string[];
-  }): ZavorthTrustPlaneActionExecution {
+  }): Promise<ZavorthTrustPlaneActionExecution> {
     const sourceId = this.normalizeToken(input.sourceId);
     if (!sourceId) {
       throw new Error('sourceId is required to adjust skill trust.');
@@ -534,7 +535,7 @@ export class ZavorthTrustPlaneActionService {
     const previousRule = before.rules.find((entry: { sourceId: string }) => entry.sourceId === sourceId);
     const nextRule = after.rules.find((entry: { sourceId: string }) => entry.sourceId === sourceId) || null;
     const changed = JSON.stringify(previousRule || null) !== JSON.stringify(nextRule);
-    return this.finish('set-skill-source-mode', changed ? 'applied' : 'noop', changed ? `Source ${sourceId} updated to ${mode} mode.`
+    return await this.finish('set-skill-source-mode', changed ? 'applied' : 'noop', changed ? `Source ${sourceId} updated to ${mode} mode.`
       : `Source ${sourceId} was already in ${mode} mode.`, [
       nextRule?.skillNames?.length ? `${nextRule.skillNames.length} explicit skill(s) remain allowed for this source.`
         : 'No explicit skill was added in this change.',
@@ -542,13 +543,13 @@ export class ZavorthTrustPlaneActionService {
     ]);
   }
 
-  private finish(
+  private async finish(
     actionId: TrustPlaneResultActionId,
     status: ZavorthTrustPlaneActionExecution['status'],
     summary: string,
     details: string[],
     overrides: Partial<ZavorthTrustPlaneActionExecution> = {},
-  ): ZavorthTrustPlaneActionExecution {
+  ): Promise<ZavorthTrustPlaneActionExecution> {
     return {
       generatedAt: this.now().toISOString(),
       actionId,
@@ -556,7 +557,7 @@ export class ZavorthTrustPlaneActionService {
       ok: status !== 'blocked',
       summary,
       details,
-      snapshot: this.trustPlane.buildSnapshot(),
+      snapshot: await this.trustPlane.buildSnapshot(),
       mutationPlan: null,
       trustDecision: null,
       diffPreview: null,
@@ -566,8 +567,8 @@ export class ZavorthTrustPlaneActionService {
     };
   }
 
-  private blockedRollback(summary: string): ZavorthTrustPlaneActionExecution {
-    return this.finish('rollback-policy-mutation', 'blocked', summary, [
+  private async blockedRollback(summary: string): Promise<ZavorthTrustPlaneActionExecution> {
+    return await this.finish('rollback-policy-mutation', 'blocked', summary, [
       'Rollback did not change any policy.',
     ]);
   }

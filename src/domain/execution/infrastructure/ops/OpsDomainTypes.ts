@@ -31,5 +31,5 @@ export type OperationsHealthSnapshotPort = {
 };
 
 export type OperationsHealthPort = {
-  readSnapshotFast(): OperationsHealthSnapshotPort;
+  readSnapshotFast(): Promise<OperationsHealthSnapshotPort>;
 };

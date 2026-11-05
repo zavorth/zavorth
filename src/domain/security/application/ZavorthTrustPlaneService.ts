@@ -177,8 +177,8 @@ export class ZavorthTrustPlaneService {
     this.policyLedger = runtime.policyLedgerService || new TrustPlanePolicyLedgerService();
   }
 
-  public buildSnapshot(): ZavorthTrustPlaneSnapshot {
-    const securityMesh = this.securityMesh?.buildSnapshot() || null;
+  public async buildSnapshot(): Promise<ZavorthTrustPlaneSnapshot> {
+    const securityMesh = (await this.securityMesh?.buildSnapshot()) || null;
     const systemOverlord = this.systemOverlord?.buildSnapshot(20) || null;
     const mcpServers = this.mcpCapabilityPlane?.buildSnapshot() || null;
     const skillPolicy = this.skillTrust.readPolicy();
@@ -316,8 +316,8 @@ export class ZavorthTrustPlaneService {
     };
   }
 
-  public renderReport(): string {
-    const snapshot = this.buildSnapshot();
+  public async renderReport(): Promise<string> {
+    const snapshot = await this.buildSnapshot();
     const lines = [
       snapshot.narrative.headline,
       '',

@@ -427,7 +427,7 @@ export class ZavorthSelfHealControlPlaneService {
   ): Promise<ZavorthSelfHealPlanSnapshot> {
     const generatedAt = this.now().toISOString();
     const mode = input.mode || (input.apply ? 'apply' : 'preview');
-    const health = this.readHealthSnapshot(Boolean(input.live));
+    const health = await this.readHealthSnapshot(Boolean(input.live));
     const lastReport = this.readLastAutoRepairReport();
     const probes = this.buildProbes(health.snapshot, health.error);
     const repetitionGuard = this.buildRepetitionGuard(lastReport);
@@ -504,10 +504,10 @@ export class ZavorthSelfHealControlPlaneService {
     };
   }
 
-  private readHealthSnapshot(live: boolean): {
+  private async readHealthSnapshot(live: boolean): Promise<{
     snapshot: Partial<OperationsHealthSnapshot> | null;
     error: string | null;
-  } {
+  }> {
     if (!this.operationsHealthService) {
       return {
         snapshot: null,
@@ -517,8 +517,8 @@ export class ZavorthSelfHealControlPlaneService {
 
     try {
       const snapshot = live
-        ? this.operationsHealthService.readSnapshotLive()
-        : this.operationsHealthService.readSnapshotFast();
+        ? await this.operationsHealthService.readSnapshotLive()
+        : await this.operationsHealthService.readSnapshotFast();
       return { snapshot, error: null };
     } catch (error: unknown) {
       const err = asErrorLike(error);
