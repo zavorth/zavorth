@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AnthropicDirectProviderAdapter } from '../../../../src/adapters/providers/AnthropicDirectProviderAdapter.js';
-import { BedrockClaudeProviderAdapter } from '../../../../src/adapters/providers/BedrockClaudeProviderAdapter.js';
-import { GoogleGenAiProviderAdapter } from '../../../../src/adapters/providers/GoogleGenAiProviderAdapter.js';
+import { AnthropicDirectProviderAdapter } from '../../../../src/domain/providers/infrastructure/adapters/AnthropicDirectProviderAdapter.js';
+import { BedrockClaudeProviderAdapter } from '../../../../src/domain/providers/infrastructure/adapters/BedrockClaudeProviderAdapter.js';
+import { GoogleGenAiProviderAdapter } from '../../../../src/domain/providers/infrastructure/adapters/GoogleGenAiProviderAdapter.js';
 import { SourceProviderCredentialRouteService } from '../../../../src/domain/providers/application/SourceProviderCredentialRouteService.js';
 import { SourceProviderMeshExpansionService } from '../../../../src/domain/providers/application/SourceProviderMeshExpansionService.js';
 import { ProviderFactory } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
@@ -125,17 +125,20 @@ describe('SourceProviderMeshExpansionService Approval gate', () => {
         runtimeSupported: true,
       }),
     );
+    // Local first-class engines keep their own adapter class even though they
+    // speak the OpenAI wire protocol: only entries that declare the explicit
+    // openai-compatible flag are routed through the universal adapter.
     expect(ProviderFactory.resolveRuntimeTarget('lmstudio')).toEqual(
       expect.objectContaining({
         providerName: 'lmstudio',
-        adapterKind: 'openai_compatible',
+        adapterKind: 'bespoke',
         runtimeSupported: true,
       }),
     );
     expect(ProviderFactory.resolveRuntimeTarget('vllm')).toEqual(
       expect.objectContaining({
         providerName: 'vllm',
-        adapterKind: 'openai_compatible',
+        adapterKind: 'bespoke',
         runtimeSupported: true,
       }),
     );

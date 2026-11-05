@@ -418,7 +418,16 @@ export class SourceProviderMeshExpansionService {
     }
     const candidates = providerFactoryName.split('|');
     return candidates.every((candidate) => {
-      const target = ProviderFactory.resolveRuntimeTarget(candidate);
+      // `custom-openai-compatible` names the route, not a catalog provider: an
+      // operator-declared OpenAI-compatible adapter has no catalog entry to
+      // look up, it resolves through the custom-compatible path instead.
+      const target = candidate === 'custom-openai-compatible'
+        ? ProviderFactory.resolveRuntimeTarget({
+          providerName: candidate,
+          routeKind: 'custom_compatible',
+          baseUrl: 'https://openai-compatible.invalid/v1',
+        })
+        : ProviderFactory.resolveRuntimeTarget(candidate);
       return target.runtimeSupported === true;
     });
   }

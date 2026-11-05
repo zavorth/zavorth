@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-import {
-  ActorAccessService,
-  ActorRegistryService,
-  CouponService,
-  TriggerPolicyService,
-} from '../../../src/adapters/codex/index.js';
+import { ActorAccessService } from '../../../src/application/actors/ActorAccessService.js';
+import { ActorRegistryService } from '../../../src/application/actors/ActorRegistryService.js';
+import { CouponService } from '../../../src/application/actors/CouponService.js';
+import { TriggerPolicyService } from '../../../src/application/actors/TriggerPolicyService.js';
 import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
 
 describe('Actor Application Services', () => {
@@ -35,7 +33,9 @@ describe('Actor Application Services', () => {
       });
 
       expect(actor.actorId).toMatch(/^act_/);
-      expect(actor.kind).toBe('user');
+      // Least privilege: an unknown platform actor starts as a guest bound to
+      // the public bundle; only an explicit defaultKind promotes them.
+      expect(actor.kind).toBe('guest');
       expect(actor.role).toBe('member');
       expect(actor.status).toBe('active');
 
@@ -44,6 +44,18 @@ describe('Actor Application Services', () => {
         platformActorRef: '11223344',
       });
       expect(resolvedAgain.actorId).toBe(actor.actorId);
+    });
+
+    it('honors an explicit defaultKind when the caller knows the identity', () => {
+      const actor = registry.resolveOrCreateActor({
+        surface: 'telegram',
+        platformActorRef: '55667788',
+        displayName: 'Known Vitor',
+        defaultKind: 'user',
+      });
+
+      expect(actor.kind).toBe('user');
+      expect(actor.role).toBe('member');
     });
 
     it('registers owner with unrestricted bundle', () => {
