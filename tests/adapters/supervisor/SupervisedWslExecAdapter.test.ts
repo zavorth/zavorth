@@ -1,4 +1,4 @@
-import { SupervisedWslExecAdapter } from '../../../src/adapters/supervisor/SupervisedWslExecAdapter.js';
+import { SupervisedWslExecAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedWslExecAdapter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

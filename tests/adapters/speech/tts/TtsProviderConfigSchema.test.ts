@@ -2,7 +2,7 @@ import {
   ttsProviderConfigSchema,
   resolveTtsApiKey,
   TTS_TRANSPORT_TYPES,
-} from '../../../../src/adapters/speech/tts/TtsProviderConfigSchema';
+} from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
 
 describe('TtsProviderConfigSchema', () => {
   it('validates an http provider with defaults applied', () => {

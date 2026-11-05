@@ -1,5 +1,5 @@
-import { HttpTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/HttpTranscriptionAdapter';
-import { sttProviderConfigSchema } from '../../../../src/adapters/speech/stt/SttProviderConfigSchema';
+import { HttpTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/HttpTranscriptionAdapter.js';
+import { sttProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
 
 function makeFetchMock(payload: unknown, ok = true, status = 200) {
   return jest.fn().mockResolvedValue({

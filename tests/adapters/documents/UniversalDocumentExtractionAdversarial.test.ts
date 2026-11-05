@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { UniversalDocumentExtractionAdapter } from '../../../src/adapters/documents/UniversalDocumentExtractionAdapter.js';
+import { UniversalDocumentExtractionAdapter } from '../../../src/domain/ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js';
 import { SqliteVecMemoryBackend } from '../../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
 import type { UniversalExtractionFormat } from '../../../src/domain/surface/contracts/UniversalDocumentExtractorContract.js';
 

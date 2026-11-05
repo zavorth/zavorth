@@ -3,7 +3,7 @@ import {
   sttProviderConfigSchema,
   resolveSttApiKey,
   STT_TRANSPORT_TYPES,
-} from '../../../../src/adapters/speech/stt/SttProviderConfigSchema';
+} from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
 
 describe('SttProviderConfigSchema', () => {
   it('accepts a valid http multipart config (OpenAI-style)', () => {

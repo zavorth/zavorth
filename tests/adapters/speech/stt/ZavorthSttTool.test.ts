@@ -2,8 +2,8 @@ import os from 'os';
 import path from 'path';
 import fs from 'fs';
 import { ZavorthSttTool } from '../../../../src/domain/ecosystem/tools/ZavorthSttTool';
-import { SttBackendRegistry } from '../../../../src/adapters/speech/stt/SttBackendRegistry';
-import type { ISpeechTranscriptionAdapter, SttTranscribeInput, SttTranscribeOutput } from '../../../../src/adapters/speech/stt/SpeechTranscriptionContract';
+import { SttBackendRegistry } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttBackendRegistry.js';
+import type { ISpeechTranscriptionAdapter, SttTranscribeInput, SttTranscribeOutput } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 
 const AUDIO_WAV = Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]);
 

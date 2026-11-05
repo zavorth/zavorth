@@ -1,10 +1,10 @@
-import { TtsTransportFactory } from '../../../../src/adapters/speech/tts/TtsTransportFactory';
-import { ttsProviderConfigSchema } from '../../../../src/adapters/speech/tts/TtsProviderConfigSchema';
-import { HttpSynthesisAdapter } from '../../../../src/adapters/speech/tts/transports/HttpSynthesisAdapter';
-import { CliSynthesisAdapter } from '../../../../src/adapters/speech/tts/transports/CliSynthesisAdapter';
-import { SdkSynthesisAdapter } from '../../../../src/adapters/speech/tts/transports/SdkSynthesisAdapter';
-import { InProcessSynthesisAdapter } from '../../../../src/adapters/speech/tts/transports/InProcessSynthesisAdapter';
-import { McpSynthesisAdapter } from '../../../../src/adapters/speech/tts/transports/McpSynthesisAdapter';
+import { TtsTransportFactory } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsTransportFactory.js';
+import { ttsProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import { HttpSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/HttpSynthesisAdapter.js';
+import { CliSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/CliSynthesisAdapter.js';
+import { SdkSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/SdkSynthesisAdapter.js';
+import { InProcessSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/InProcessSynthesisAdapter.js';
+import { McpSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/McpSynthesisAdapter.js';
 
 describe('TtsTransportFactory', () => {
   const factory = new TtsTransportFactory();

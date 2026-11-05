@@ -1,4 +1,4 @@
-import { ClaudeAgentSdkRuntimeAdapter } from '../../../src/adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
+import { ClaudeAgentSdkRuntimeAdapter } from '../../../src/domain/providers/infrastructure/adapters/ClaudeAgentSdkRuntimeAdapter.js';
 import { AgentRunLlmRuntimeExecutor } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';
 import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type {

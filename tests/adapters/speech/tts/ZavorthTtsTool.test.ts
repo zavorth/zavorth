@@ -2,8 +2,8 @@ import path from 'path';
 import os from 'os';
 import fs from 'fs';
 import { ZavorthTtsTool } from '../../../../src/domain/ecosystem/tools/ZavorthTtsTool';
-import { TtsBackendRegistry } from '../../../../src/adapters/speech/tts/TtsBackendRegistry';
-import type { ISpeechSynthesisAdapter, TtsSynthesizeOutput } from '../../../../src/adapters/speech/tts/SpeechSynthesisContract';
+import { TtsBackendRegistry } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsBackendRegistry.js';
+import type { ISpeechSynthesisAdapter, TtsSynthesizeOutput } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
 
 const AUDIO = Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]);
 

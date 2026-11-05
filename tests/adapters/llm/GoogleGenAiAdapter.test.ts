@@ -2,7 +2,7 @@ import { describe, it, expect, jest, afterEach } from '@jest/globals';
 
 jest.mock('../../../src/domain/security/SafeFetchService.js');
 import { safeFetch } from '../../../src/domain/security/SafeFetchService.js';
-import { GoogleGenAiAdapter } from '../../../src/adapters/llm/providers/GoogleGenAiAdapter.js';
+import { GoogleGenAiAdapter } from '../../../src/domain/providers/infrastructure/adapters/GoogleGenAiAdapter.js';
 
 const mockedSafeFetch = safeFetch as jest.MockedFunction<typeof safeFetch>;
 

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TtsProviderPackLoader, TTS_PROVIDER_CONFIG_FILENAME } from '../../../../src/adapters/speech/tts/TtsProviderPackLoader';
+import { TtsProviderPackLoader, TTS_PROVIDER_CONFIG_FILENAME } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderPackLoader.js';
 
 function writePack(dir: string, providerId: string, config: Record<string, unknown>): void {
   const packDir = path.join(dir, providerId);

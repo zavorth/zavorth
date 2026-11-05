@@ -16,7 +16,7 @@ jest.mock('@google/generative-ai', () => ({
 import {
   GeminiGroundingSearchAdapter,
   GroundingAdapterError,
-} from '../../../src/adapters/search/GeminiGroundingSearchAdapter';
+} from '../../../src/domain/providers/infrastructure/adapters/GeminiGroundingSearchAdapter.js';
 import { logger } from '../../../src/logger';
 import type { SearchQueryRequest } from '../../../src/contracts/core/SearchQueryContract';
 import type { SemanticIntent } from '../../../src/contracts/search/SemanticIntentContract';

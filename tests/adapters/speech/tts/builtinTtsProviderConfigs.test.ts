@@ -1,4 +1,4 @@
-import { builtinTtsProviderConfigs } from '../../../../src/adapters/speech/tts/builtinTtsProviderConfigs';
+import { builtinTtsProviderConfigs } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/builtinTtsProviderConfigs.js';
 
 describe('builtinTtsProviderConfigs', () => {
   it('registers the builtin providers', () => {

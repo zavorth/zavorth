@@ -1,6 +1,6 @@
-import { SttBackendRegistry } from '../../../../src/adapters/speech/stt/SttBackendRegistry';
-import { builtinSttProviderConfigs } from '../../../../src/adapters/speech/stt/builtinSttProviderConfigs';
-import type { ISpeechTranscriptionAdapter } from '../../../../src/adapters/speech/stt/SpeechTranscriptionContract';
+import { SttBackendRegistry } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttBackendRegistry.js';
+import { builtinSttProviderConfigs } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
+import type { ISpeechTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 
 class FakeAdapter implements ISpeechTranscriptionAdapter {
   public readonly providerId: string;

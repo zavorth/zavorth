@@ -1,4 +1,4 @@
-import { SupervisedSecretsReadAdapter } from '../../../src/adapters/supervisor/SupervisedSecretsReadAdapter.js';
+import { SupervisedSecretsReadAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedSecretsReadAdapter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

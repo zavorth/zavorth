@@ -2,7 +2,7 @@ import JSZip from 'jszip';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { UniversalDocumentExtractionAdapter } from '../../../src/adapters/documents/UniversalDocumentExtractionAdapter.js';
+import { UniversalDocumentExtractionAdapter } from '../../../src/domain/ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js';
 import { SqliteVecMemoryBackend } from '../../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
 
 describe('UniversalDocumentExtractionAdapter', () => {

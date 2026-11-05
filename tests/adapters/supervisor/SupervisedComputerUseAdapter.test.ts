@@ -1,4 +1,4 @@
-import { SupervisedComputerUseAdapter } from '../../../src/adapters/supervisor/SupervisedComputerUseAdapter.js';
+import { SupervisedComputerUseAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedComputerUseAdapter.js';
 
 describe('SupervisedComputerUseAdapter', () => {
   it('requires an injected Computer Use agent', async () => {

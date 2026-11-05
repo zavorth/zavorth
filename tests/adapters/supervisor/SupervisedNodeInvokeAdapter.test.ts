@@ -1,4 +1,4 @@
-import { SupervisedNodeInvokeAdapter } from '../../../src/adapters/supervisor/SupervisedNodeInvokeAdapter.js';
+import { SupervisedNodeInvokeAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedNodeInvokeAdapter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

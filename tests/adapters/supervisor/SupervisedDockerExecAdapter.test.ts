@@ -1,4 +1,4 @@
-import { SupervisedDockerExecAdapter } from '../../../src/adapters/supervisor/SupervisedDockerExecAdapter.js';
+import { SupervisedDockerExecAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedDockerExecAdapter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

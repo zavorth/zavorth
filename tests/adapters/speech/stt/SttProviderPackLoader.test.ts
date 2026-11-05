@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SttProviderPackLoader } from '../../../../src/adapters/speech/stt/SttProviderPackLoader';
+import { SttProviderPackLoader } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderPackLoader.js';
 
 function tempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'stt-packs-test-'));

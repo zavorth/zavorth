@@ -1,4 +1,4 @@
-import { SupervisedBrowserControlAdapter } from '../../../src/adapters/supervisor/SupervisedBrowserControlAdapter.js';
+import { SupervisedBrowserControlAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedBrowserControlAdapter.js';
 
 describe('SupervisedBrowserControlAdapter', () => {
   it('navigates only through supervised http/https browser actions', async () => {

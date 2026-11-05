@@ -1,5 +1,5 @@
-import { HttpSynthesisAdapter } from '../../../../src/adapters/speech/tts/transports/HttpSynthesisAdapter';
-import { ttsProviderConfigSchema } from '../../../../src/adapters/speech/tts/TtsProviderConfigSchema';
+import { HttpSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/HttpSynthesisAdapter.js';
+import { ttsProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
 
 function jsonResponse(payload: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(payload), {

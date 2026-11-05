@@ -1,4 +1,4 @@
-import { SupervisedNetworkTunnelAdapter } from '../../../src/adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
+import { SupervisedNetworkTunnelAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedNetworkTunnelAdapter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

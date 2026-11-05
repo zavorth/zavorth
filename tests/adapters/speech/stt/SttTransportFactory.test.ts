@@ -1,10 +1,10 @@
-import { SttTransportFactory } from '../../../../src/adapters/speech/stt/SttTransportFactory';
-import { HttpTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/HttpTranscriptionAdapter';
-import { WebsocketTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/WebsocketTranscriptionAdapter';
-import { SdkTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/SdkTranscriptionAdapter';
-import { CliTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/CliTranscriptionAdapter';
-import { InProcessTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/InProcessTranscriptionAdapter';
-import { McpTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/McpTranscriptionAdapter';
+import { SttTransportFactory } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttTransportFactory.js';
+import { HttpTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/HttpTranscriptionAdapter.js';
+import { WebsocketTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/WebsocketTranscriptionAdapter.js';
+import { SdkTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/SdkTranscriptionAdapter.js';
+import { CliTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/CliTranscriptionAdapter.js';
+import { InProcessTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/InProcessTranscriptionAdapter.js';
+import { McpTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/McpTranscriptionAdapter.js';
 
 describe('SttTransportFactory', () => {
   const factory = new SttTransportFactory();

@@ -6,16 +6,16 @@ import {
   describeMediaGenerationAdapter,
   describeSpeechSynthesisAdapter,
   describeSpeechTranscriptionAdapter,
-} from '../../../src/adapters/fabric/AdapterFabricAbsorption.js';
-import { MediaJobFabricAdapter } from '../../../src/adapters/fabric/MediaJobFabricAdapter.js';
+} from '../../../src/domain/providers/infrastructure/fabric/AdapterFabricAbsorption.js';
+import { MediaJobFabricAdapter } from '../../../src/domain/providers/infrastructure/fabric/MediaJobFabricAdapter.js';
 import { AdapterFabricRegistry } from '../../../src/domain/providers/infrastructure/fabric/AdapterFabricRegistry.js';
 import { ProviderJobError, runProviderJob } from '../../../src/domain/providers/infrastructure/fabric/ProviderJobLifecycle.js';
 import type { MediaGenerationModality } from '../../../src/contracts/core/MediaGenerationContract.js';
 import {
   AsyncMediaJobGenerationLiveAdapter,
-} from '../../../src/adapters/media/MediaGenerationLiveAdapters.js';
-import type { ISpeechSynthesisAdapter } from '../../../src/adapters/speech/tts/SpeechSynthesisContract.js';
-import type { ISpeechTranscriptionAdapter } from '../../../src/adapters/speech/stt/SpeechTranscriptionContract.js';
+} from '../../../src/domain/channels/infrastructure/adapters/media/MediaGenerationLiveAdapters.js';
+import type { ISpeechSynthesisAdapter } from '../../../src/domain/channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
+import type { ISpeechTranscriptionAdapter } from '../../../src/domain/channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 
 function makeTtsAdapter(providerId = 'acme-tts'): ISpeechSynthesisAdapter {
   return {

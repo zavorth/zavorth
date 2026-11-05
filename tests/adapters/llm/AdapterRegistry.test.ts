@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { AdapterRegistry } from '../../../src/adapters/llm/AdapterRegistry.js';
-import type { LLMAdapter, ChatMessage, CompletionOptions, CompletionResult, StreamChunk, ModelMetadata } from '../../../src/adapters/llm/LLMAdapterContract.js';
+import { AdapterRegistry } from '../../../src/domain/providers/infrastructure/adapters/AdapterRegistry.js';
+import type { LLMAdapter, ChatMessage, CompletionOptions, CompletionResult, StreamChunk, ModelMetadata } from '../../../src/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 class MockTestAdapter implements LLMAdapter {
   constructor(public readonly id: string, public readonly name: string) {}

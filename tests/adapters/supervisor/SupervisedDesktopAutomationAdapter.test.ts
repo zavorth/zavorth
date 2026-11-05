@@ -1,4 +1,4 @@
-import { SupervisedDesktopAutomationAdapter } from '../../../src/adapters/supervisor/SupervisedDesktopAutomationAdapter.js';
+import { SupervisedDesktopAutomationAdapter } from '../../../src/domain/execution/infrastructure/adapters/SupervisedDesktopAutomationAdapter.js';
 import { isOperatorContinuityEnvelope } from '../../../src/shared/runtime/operator/OperatorContinuityEnvelope.js';
 
 describe('SupervisedDesktopAutomationAdapter', () => {

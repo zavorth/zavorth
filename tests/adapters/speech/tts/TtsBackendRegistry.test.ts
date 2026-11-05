@@ -1,6 +1,6 @@
-import { TtsBackendRegistry } from '../../../../src/adapters/speech/tts/TtsBackendRegistry';
-import { ttsProviderConfigSchema } from '../../../../src/adapters/speech/tts/TtsProviderConfigSchema';
-import type { ISpeechSynthesisAdapter, TtsSynthesizeOutput } from '../../../../src/adapters/speech/tts/SpeechSynthesisContract';
+import { TtsBackendRegistry } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsBackendRegistry.js';
+import { ttsProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import type { ISpeechSynthesisAdapter, TtsSynthesizeOutput } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
 
 function fakeAdapter(providerId: string, available = true): ISpeechSynthesisAdapter {
   return {

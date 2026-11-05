@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { CliTranscriptionAdapter } from '../../../../src/adapters/speech/stt/transports/CliTranscriptionAdapter';
-import { sttProviderConfigSchema } from '../../../../src/adapters/speech/stt/SttProviderConfigSchema';
+import { CliTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/CliTranscriptionAdapter.js';
+import { sttProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
 
 function fakeChildProcess(stdout: string, code = 0): ChildProcess & EventEmitter {
   const child = new EventEmitter() as ChildProcess & EventEmitter;
