@@ -2,7 +2,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { ZavorthActionCatalog, ZavorthActionGateway } from '../../../src/runtime/actions';
+import { ZavorthActionCatalog } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionCatalog.js';
+import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 import { SearchQueryService } from '../../../src/domain/ecosystem/application/SearchQueryService.js';
 import { safeFetch } from '../../../src/domain/security/SafeFetchService';
 import { assertPublicHttpTargetAllowed } from '../../../src/domain/security/EgressGuard';

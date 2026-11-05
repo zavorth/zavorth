@@ -5,7 +5,7 @@ import {
   type SemanticDecisionResult,
 } from '../../../../../../src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
 import { formatChannelApprovalString } from '../../../../../../src/i18n/localization/channelApprovalStrings.js';
-import type { LLMAdapter } from '../../../../../../src/adapters/llm/LLMAdapterContract.js';
+import { type LLMAdapter } from '../../../../../../src/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 describe('Unit Test: Semantic Approval Classifier Threshold & Localized Clarification Fallback', () => {
   const defaultPolicy: ClassifierPolicy = {

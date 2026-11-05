@@ -1,6 +1,6 @@
 import { IdleCompactionService } from '../../../../../src/domain/execution/application/services/IdleCompactionService.js';
 import type { AgentRunRuntimeEventBus } from '../../../../../src/domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
-import type { ChatMessage } from '../../../../../src/adapters/llm/LLMAdapterContract.js';
+import { type ChatMessage } from '../../../../../src/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 describe('IdleCompactionService', () => {
   let eventBus: AgentRunRuntimeEventBus;

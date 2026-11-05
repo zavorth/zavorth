@@ -1,5 +1,5 @@
-import { SignalLiveClient } from '../../../../../src/adapters/channels/SignalLiveClient.js';
-import { TeamsGraphBotClient } from '../../../../../src/adapters/channels/TeamsGraphBotClient.js';
+import { SignalLiveClient } from '../../../../../src/domain/channels/infrastructure/adapters/SignalLiveClient.js';
+import { TeamsGraphBotClient } from '../../../../../src/domain/channels/infrastructure/adapters/TeamsGraphBotClient.js';
 import { ChannelLiveActivationService } from '../../../../../src/domain/channels/infrastructure/runtime-access/ChannelLiveActivationService.js';
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService';
 

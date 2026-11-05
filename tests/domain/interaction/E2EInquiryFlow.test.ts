@@ -15,7 +15,7 @@ import {
 import { InquirySurfaceDecisionPort } from '../../../src/domain/surface/domain/interaction/InquirySurfaceDecisionPort.js';
 import { AskUserTool } from '../../../src/shared/runtime/agent/tools/InquiryAgentTools.js';
 import { projectInquiryPromptForChannel } from '../../../src/domain/surface/application/surface-projection/projectInquiryPrompt.js';
-import type { InquiryPromptEntity } from '../../../src/adapters/codex/index.js';
+import { type InquiryPromptEntity } from '../../../src/domain/surface/domain/interaction/InquiryPromptEntity.js';
 
 const CHANNELS = [
   'telegram', 'discord', 'whatsapp', 'signal', 'imessage',

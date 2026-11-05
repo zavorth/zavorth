@@ -8,13 +8,11 @@ import type {
   CanonicalApprovalIntent,
 } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
-import {
-  ActorRegistryService,
-  ActorAccessService,
-  TriggerPolicyService,
-  ActorCommandDispatcher,
-  CouponService,
-} from '../../../src/adapters/codex/index.js';
+import { ActorRegistryService } from '../../../src/application/actors/ActorRegistryService.js';
+import { ActorAccessService } from '../../../src/application/actors/ActorAccessService.js';
+import { TriggerPolicyService } from '../../../src/application/actors/TriggerPolicyService.js';
+import { ActorCommandDispatcher } from '../../../src/application/actors/ActorCommandDispatcher.js';
+import { CouponService } from '../../../src/application/actors/CouponService.js';
 import { clearSessionLocale } from '../../../src/i18n/localization/session-locale.js';
 
 describe('CentralChannelRuntimeService', () => {

@@ -4,11 +4,7 @@ import os from 'os';
 import path from 'path';
 import { SpeechRuntimeService } from '../../../../src/domain/infrastructure/application/SpeechRuntimeService.js';
 
-import {
-  HttpSpeechSynthesisLiveAdapter,
-  HttpSpeechTranscriptionLiveAdapter,
-  LocalCliSpeechSynthesisLiveAdapter,
-} from '../../../../src/adapters/speech/SpeechVoiceLiveAdapters.js';
+import { HttpSpeechSynthesisLiveAdapter, HttpSpeechTranscriptionLiveAdapter, LocalCliSpeechSynthesisLiveAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/SpeechVoiceLiveAdapters.js';
 
 import { SpeechVoiceLivePlaneService } from '../../../../src/domain/channels/application/SpeechVoiceLivePlaneService.js';
 import { VoiceSessionService } from '../../../../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';

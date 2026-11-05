@@ -1,7 +1,7 @@
-import { OpenShellCliAdapter } from '../../../../src/adapters/sandbox/OpenShellCliAdapter.js';
-import { OpenShellConfigAdapter } from '../../../../src/adapters/sandbox/OpenShellConfigAdapter.js';
-import { OpenShellSandboxLifecycleAdapter } from '../../../../src/adapters/sandbox/OpenShellSandboxLifecycleAdapter.js';
-import { OpenShellSshTransportAdapter } from '../../../../src/adapters/sandbox/OpenShellSshTransportAdapter.js';
+import { OpenShellCliAdapter } from '../../../../src/domain/governance/infrastructure/sandbox/adapters/OpenShellCliAdapter.js';
+import { OpenShellConfigAdapter } from '../../../../src/domain/governance/infrastructure/sandbox/adapters/OpenShellConfigAdapter.js';
+import { OpenShellSandboxLifecycleAdapter } from '../../../../src/domain/governance/infrastructure/sandbox/adapters/OpenShellSandboxLifecycleAdapter.js';
+import { OpenShellSshTransportAdapter } from '../../../../src/domain/governance/infrastructure/sandbox/adapters/OpenShellSshTransportAdapter.js';
 import { CapabilityNormalizationService } from '../../../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 import { OpenShellRemoteSandboxService } from '../../../../src/domain/security/application/OpenShellRemoteSandboxService.js';
 import { OpenShellWorkspaceBridgeService } from '../../../../src/domain/workspace/application/OpenShellWorkspaceBridgeService.js';

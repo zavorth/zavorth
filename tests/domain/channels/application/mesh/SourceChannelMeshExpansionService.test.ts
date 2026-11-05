@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SlackChannelPack } from '../../../../../src/adapters/channels/SlackChannelPack.js';
-import { WhatsAppChannelPack } from '../../../../../src/adapters/channels/WhatsAppChannelPack.js';
+import { SlackChannelPack } from '../../../../../src/domain/channels/infrastructure/adapters/SlackChannelPack.js';
+import { WhatsAppChannelPack } from '../../../../../src/domain/channels/infrastructure/adapters/WhatsAppChannelPack.js';
 import { SourceChannelMeshExpansionService } from '../../../../../src/domain/channels/application/mesh/SourceChannelMeshExpansionService.js';
 import { SourceChannelSecretPolicyService } from '../../../../../src/domain/channels/infrastructure/security/SourceChannelSecretPolicyService.js';
 import { SourceChannelSimulatorService } from '../../../../../src/domain/channels/infrastructure/mesh/SourceChannelSimulatorService.js';

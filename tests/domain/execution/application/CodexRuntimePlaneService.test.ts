@@ -1,7 +1,7 @@
-import { CodexAppServerRpcAdapter } from '../../../../src/adapters/codex/CodexAppServerRpcAdapter.js';
-import { CodexModelCatalogAdapter } from '../../../../src/adapters/codex/CodexModelCatalogAdapter.js';
-import { CodexStdioTransportAdapter } from '../../../../src/adapters/codex/CodexStdioTransportAdapter.js';
-import { CodexWebSocketTransportAdapter } from '../../../../src/adapters/codex/CodexWebSocketTransportAdapter.js';
+import { CodexAppServerRpcAdapter } from '../../../../src/domain/ecosystem/infrastructure/external-agents/adapters/CodexAppServerRpcAdapter.js';
+import { CodexModelCatalogAdapter } from '../../../../src/domain/ecosystem/infrastructure/external-agents/adapters/CodexModelCatalogAdapter.js';
+import { CodexStdioTransportAdapter } from '../../../../src/domain/ecosystem/infrastructure/external-agents/adapters/CodexStdioTransportAdapter.js';
+import { CodexWebSocketTransportAdapter } from '../../../../src/domain/ecosystem/infrastructure/external-agents/adapters/CodexWebSocketTransportAdapter.js';
 import type { CodexResumeStepRecord, CodexRuntimeRpcRequest } from '../../../../src/contracts/runtime/CodexRuntimeContract.js';
 import { CapabilityNormalizationService } from '../../../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 import { CodexRuntimePlaneService } from '../../../../src/domain/execution/application/CodexRuntimePlaneService.js';

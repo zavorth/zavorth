@@ -1,8 +1,4 @@
-import {
-  AnthropicCompatibleProviderLiveClient,
-  GeminiRestProviderLiveClient,
-  OpenAICompatibleProviderLiveClient,
-} from '../../../../../src/adapters/providers/ProviderP0LiveClients.js';
+import { AnthropicCompatibleProviderLiveClient, GeminiRestProviderLiveClient, OpenAICompatibleProviderLiveClient } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderP0LiveClients.js';
 import { ProviderFactory } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';

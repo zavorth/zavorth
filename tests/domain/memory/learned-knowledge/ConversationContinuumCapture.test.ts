@@ -1,15 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
- captureConversationTurn,
- formatConversationRecallLines,
- recallConversations,
- redactConversationText,
- resetConversationContinuumCache,
- resolveLearnedKnowledgeFlags,
- isContinuumCaptureEnabled,
-} from '../../../../src/adapters/codex/index.js';
+import { captureConversationTurn, formatConversationRecallLines, recallConversations, redactConversationText, resetConversationContinuumCache } from '../../../../src/domain/memory/learned-knowledge/ConversationContinuumCapture.js';
+import { resolveLearnedKnowledgeFlags, isContinuumCaptureEnabled } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeFlags.js';
 import { ConversationRecallTool } from '../../../../src/domain/ecosystem/tools/ConversationRecallTool.js';
 
 describe('Conversation continuum capture (Learned Knowledge)', () => {

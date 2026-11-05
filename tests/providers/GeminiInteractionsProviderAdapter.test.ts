@@ -1,4 +1,4 @@
-import { config } from '../../src/config';
+import { config } from '../../src/shared/config/sections/configFactory.js';
 
 import {
   GeminiInteractionsProviderAdapter,

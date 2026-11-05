@@ -7,18 +7,11 @@
  * never snapshot values.
  */
 
-import {
-  InquiryActionPayloadZod,
-  InquiryOptionZod,
-  InquiryQuestionZod,
-  InquiryPromptEntityZod,
-  InquiryDecisionResultZod,
-  InquiryQuestionAnswerZod,
-  INQUIRY_PURPOSE_VALUES,
-  INQUIRY_DECISION_STATUS_VALUES,
-  type InquiryPromptEntity,
-  type InquiryDecisionResult,
-} from '../../../src/adapters/codex/index.js';
+import { InquiryActionPayloadZod } from '../../../src/domain/surface/domain/interaction/InquiryActionPayload.js';
+import { InquiryOptionZod } from '../../../src/domain/surface/domain/interaction/InquiryOption.js';
+import { InquiryQuestionZod } from '../../../src/domain/surface/domain/interaction/InquiryQuestion.js';
+import { InquiryPromptEntityZod, INQUIRY_PURPOSE_VALUES, type InquiryPromptEntity } from '../../../src/domain/surface/domain/interaction/InquiryPromptEntity.js';
+import { InquiryDecisionResultZod, InquiryQuestionAnswerZod, INQUIRY_DECISION_STATUS_VALUES, type InquiryDecisionResult } from '../../../src/domain/surface/domain/interaction/InquiryDecisionResult.js';
 
 function makePrompt(overrides?: Partial<InquiryPromptEntity>): InquiryPromptEntity {
   return {

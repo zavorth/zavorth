@@ -1,12 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  AboutYouService,
-  buildLearnedKnowledgeStory,
-  captureConversationTurn,
-  resetConversationContinuumCache,
-} from '../../../../src/adapters/codex/index.js';
+import { AboutYouService } from '../../../../src/domain/memory/learned-knowledge/AboutYouService.js';
+import { buildLearnedKnowledgeStory } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeStoryService.js';
+import { captureConversationTurn, resetConversationContinuumCache } from '../../../../src/domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 
 describe('LearnedKnowledgeStoryService', () => {
   let tmp: string;

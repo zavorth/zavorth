@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-import {
-  ActorAuditService,
-  ActorCommandDispatcher,
-  ActorRegistryService,
-  CouponService,
-} from '../../../src/adapters/codex/index.js';
+import { ActorAuditService } from '../../../src/application/actors/ActorAuditService.js';
+import { ActorCommandDispatcher } from '../../../src/application/actors/ActorCommandDispatcher.js';
+import { ActorRegistryService } from '../../../src/application/actors/ActorRegistryService.js';
+import { CouponService } from '../../../src/application/actors/CouponService.js';
 import type { ActorIdentity } from '../../../src/domain/governance/domain/actors/ActorIdentity.js';
 import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
 

@@ -7,7 +7,7 @@ import { ZavorthVideoAnalyzerService } from '../../../../src/domain/channels/med
 import { DocumentIntelligenceService } from '../../../../src/domain/ecosystem/DocumentIntelligenceService';
 import { CodeIntelligenceService } from '../../../../src/domain/ecosystem/CodeIntelligenceService';
 import { resolveConfiguredVisionTarget } from '../../../../src/domain/providers/infrastructure/vision/VisionProviderResolution.js';
-import { SttBackendRegistry } from '../../../../src/adapters/speech/stt/SttBackendRegistry.js';
+import { SttBackendRegistry } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttBackendRegistry.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'multimodal-'));
 

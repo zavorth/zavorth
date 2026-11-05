@@ -3,8 +3,8 @@ jest.setTimeout(60000);
 import { search } from 'duck-duck-scrape';
 import { WebSearchTool } from '../../../../src/domain/ecosystem/tools/WebSearchTool';
 import { SearchQueryService } from '../../../../src/domain/ecosystem/application/SearchQueryService.js';
-import { NewsRssAdapter } from '../../../../src/adapters/search/NewsRssAdapter';
-import { DuckDuckGoSearchAdapter } from '../../../../src/adapters/search/DuckDuckGoSearchAdapter';
+import { NewsRssAdapter } from '../../../../src/domain/providers/infrastructure/adapters/NewsRssAdapter.js';
+import { DuckDuckGoSearchAdapter } from '../../../../src/domain/providers/infrastructure/adapters/DuckDuckGoSearchAdapter.js';
 import type { ISemanticIntentClassifier, IRelevanceScorer } from '../../../../src/contracts/search/SemanticIntentContract';
 import type { SemanticIntent, SemanticIntentClassifierInput, RelevanceScorerInput, RelevanceScore } from '../../../../src/contracts/search/SemanticIntentContract';
 

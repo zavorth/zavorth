@@ -3,10 +3,7 @@ import os from 'os';
 import path from 'path';
 import { MediaGenerationService } from '../../../../src/domain/channels/application/MediaGenerationService.js';
 
-import {
-  AsyncMediaJobGenerationLiveAdapter,
-  DirectImageGenerationLiveAdapter,
-} from '../../../../src/adapters/media/MediaGenerationLiveAdapters.js';
+import { AsyncMediaJobGenerationLiveAdapter, DirectImageGenerationLiveAdapter } from '../../../../src/domain/channels/infrastructure/adapters/media/MediaGenerationLiveAdapters.js';
 
 import { MediaGenerationLivePlaneService } from '../../../../src/domain/channels/application/MediaGenerationLivePlaneService.js';
 

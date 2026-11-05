@@ -5,8 +5,8 @@ import {
   throwProviderHttpError,
   withProviderErrorDetails,
 } from '../../../src/domain/providers/infrastructure/protocols/ProviderFailure';
-import { OpenAICompatibleAdapter } from '../../../src/adapters/llm/providers/OpenAICompatibleAdapter';
-import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter';
+import { OpenAICompatibleAdapter } from '../../../src/domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
+import { AnthropicAdapter } from '../../../src/domain/providers/infrastructure/adapters/AnthropicAdapter.js';
 import { GeminiAdapter } from '../../../src/domain/providers/infrastructure/adapters/GeminiAdapter';
 import { OllamaAdapter } from '../../../src/domain/providers/infrastructure/adapters/OllamaAdapter';
 

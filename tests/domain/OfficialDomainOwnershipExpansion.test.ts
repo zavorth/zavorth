@@ -1,10 +1,10 @@
-import { GatewayFacade } from '../../src/domain/gateway';
-import { MemoryFacade } from '../../src/domain/memory';
-import { ObservabilityFacade } from '../../src/domain/observability';
-import { PlatformEcosystemFacade } from '../../src/domain/platform-ecosystem';
-import { SurfaceFacade } from '../../src/domain/surface';
-import { TransportsFacade } from '../../src/domain/transports';
-import { TrustGovernanceFacade } from '../../src/domain/trust-governance';
+import { GatewayFacade } from '../../src/domain/channels/GatewayFacade.js';
+import { MemoryFacade } from '../../src/domain/memory/MemoryFacade.js';
+import { ObservabilityFacade } from '../../src/domain/observability/ObservabilityFacade.js';
+import { PlatformEcosystemFacade } from '../../src/domain/ecosystem/PlatformEcosystemFacade.js';
+import { SurfaceFacade } from '../../src/domain/surface/SurfaceFacade.js';
+import { TransportsFacade } from '../../src/domain/channels/TransportsFacade.js';
+import { TrustGovernanceFacade } from '../../src/domain/governance/infrastructure/trust/TrustGovernanceFacade.js';
 
 describe('official domain ownership expansion facades', () => {
   it('builds the surface snapshot through the layered boundary adapter', () => {

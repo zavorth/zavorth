@@ -5,10 +5,8 @@ import path from 'path';
 import { createTwoFilesPatch } from 'diff';
 import { ToolRuntimeService } from '../../../../src/domain/ecosystem/tools/tools/ToolRuntimeService.js';
 
-import {
-  WorkspaceApplyPatchTool,
-  WorkspaceEditTool,
-} from '../../../../src/adapters/codex/index.js';
+import { WorkspaceApplyPatchTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceApplyPatchTool.js';
+import { WorkspaceEditTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceEditTool.js';
 
 describe('Workspace patch/edit tools', () => {
   const originalCwd = path.resolve(__dirname, '../../../../');

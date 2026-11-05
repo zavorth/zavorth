@@ -1,17 +1,14 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import {
-  DesktopTurnLoopBridgeService,
-  DesktopToolSchemaSurfaceService,
-  DesktopSessionResumeCompactionService,
-  DesktopStatusBridgeService,
-  DesktopApprovalBridgeService,
-  DesktopKanbanBridgeService,
-  DesktopConfigBridgeService,
-  DesktopCommandBridgeService,
-  DesktopMemoryBridgeService,
-  DesktopVoiceBridgeService,
-  type DesktopTurnStreamEvent,
-} from '../../../../src/adapters/codex/index.js';
+import { DesktopTurnLoopBridgeService, type DesktopTurnStreamEvent } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopTurnLoopBridgeService.js';
+import { DesktopToolSchemaSurfaceService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopToolSchemaSurfaceService.js';
+import { DesktopSessionResumeCompactionService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
+import { DesktopStatusBridgeService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopStatusBridgeService.js';
+import { DesktopApprovalBridgeService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopApprovalBridgeService.js';
+import { DesktopKanbanBridgeService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopKanbanBridgeService.js';
+import { DesktopConfigBridgeService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
+import { DesktopCommandBridgeService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopCommandBridgeService.js';
+import { DesktopMemoryBridgeService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopMemoryBridgeService.js';
+import { DesktopVoiceBridgeService } from '../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopVoiceBridgeService.js';
 
 describe('Phase 23 Native Desktop Harness Bridge Services', () => {
   describe('DesktopTurnLoopBridgeService', () => {

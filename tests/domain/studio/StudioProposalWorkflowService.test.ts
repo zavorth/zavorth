@@ -1,10 +1,8 @@
-import {
-  StudioSurfaceRegistry,
-  StudioProposalWorkflowService,
-  type StudioProposal,
-  type StudioProposalRepository,
-  type StudioSurfaceModulePort,
-} from '../../../src/adapters/codex/index.js';
+import { StudioSurfaceRegistry } from '../../../src/domain/studio/application/StudioSurfaceRegistry.js';
+import { StudioProposalWorkflowService } from '../../../src/domain/studio/application/StudioProposalWorkflowService.js';
+import { type StudioProposal } from '../../../src/domain/studio/contracts/StudioContracts.js';
+import { type StudioProposalRepository } from '../../../src/domain/studio/application/StudioProposalRepository.js';
+import { type StudioSurfaceModulePort } from '../../../src/domain/studio/application/StudioSurfaceModulePort.js';
 
 const actor = { kind: 'user' as const, actorId: 'user-1' };
 const target = {

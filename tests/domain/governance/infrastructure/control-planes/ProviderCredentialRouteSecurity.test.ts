@@ -6,7 +6,7 @@ import { handleControlProviderHostRoutes } from '../../../../../src/domain/gover
 import { ProviderConfigService } from '../../../../../src/domain/providers/application/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../../../../src/domain/providers/application/services/ProviderSecretStore';
 import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
-import { config } from '../../../../../src/config';
+import { config } from '../../../../../src/shared/config/sections/configFactory.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

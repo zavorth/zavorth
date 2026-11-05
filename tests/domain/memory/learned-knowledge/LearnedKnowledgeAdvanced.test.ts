@@ -1,14 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  buildLearnedKnowledgeAdvanced,
-  writeDreamLastPreview,
-  readDreamLastPreview,
-  readDreamingPhaseReceipts,
-  writeDreamingPhaseReceipt,
-  scanVaultInventory,
-} from '../../../../src/adapters/codex/index.js';
+import { buildLearnedKnowledgeAdvanced, scanVaultInventory } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';
+import { writeDreamLastPreview, readDreamLastPreview } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeDreamReceipt.js';
+import { readDreamingPhaseReceipts, writeDreamingPhaseReceipt } from '../../../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';
 
 describe('LearnedKnowledgeAdvanced', () => {
   let tmp: string;

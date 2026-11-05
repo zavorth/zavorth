@@ -1,12 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
- formatKnowledgeFactsLines,
- knowledgeWikiPresent,
- previewKnowledgeConsolidate,
- queryKnowledgeFacts,
-} from '../../../../src/adapters/codex/index.js';
+import { formatKnowledgeFactsLines, knowledgeWikiPresent, previewKnowledgeConsolidate, queryKnowledgeFacts } from '../../../../src/domain/memory/learned-knowledge/KnowledgeFactsRecall.js';
 import { KnowledgeRecallTool } from '../../../../src/domain/ecosystem/tools/KnowledgeRecallTool.js';
 
 function seedWiki(root: string): void {

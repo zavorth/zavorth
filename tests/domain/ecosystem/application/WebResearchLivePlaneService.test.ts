@@ -3,12 +3,7 @@ import os from 'os';
 import path from 'path';
 import { SearchQueryService } from '../../../../src/domain/ecosystem/application/SearchQueryService.js';
 
-import {
-  BrowserCaptureWebExtractLiveAdapter,
-  FirecrawlWebExtractLiveAdapter,
-  ReadabilityWebExtractLiveAdapter,
-  SearchProviderLiveAdapter,
-} from '../../../../src/adapters/web/WebResearchLiveAdapters.js';
+import { BrowserCaptureWebExtractLiveAdapter, FirecrawlWebExtractLiveAdapter, ReadabilityWebExtractLiveAdapter, SearchProviderLiveAdapter } from '../../../../src/domain/execution/infrastructure/adapters/WebResearchLiveAdapters.js';
 
 import { WebExtractService } from '../../../../src/application/services/WebExtractService.js';
 import { WebResearchLivePlaneService } from '../../../../src/domain/ecosystem/application/WebResearchLivePlaneService.js';

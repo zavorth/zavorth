@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkspaceFsPolicy } from '../../../../src/adapters/codex/index.js';
+import { WorkspaceFsPolicy } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceFsPolicy.js';
 
 function normalize(target: string): string {
   return path.resolve(target).replace(/\\/g, '/').toLowerCase();

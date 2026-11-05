@@ -2,13 +2,11 @@ import { describe, expect, it } from '@jest/globals';
 import type { ActorIdentity } from '../../../src/domain/governance/domain/actors/ActorIdentity.js';
 import type { CapabilityBundle } from '../../../src/domain/governance/domain/actors/CapabilityBundle.js';
 import type { CouponCode } from '../../../src/domain/governance/domain/actors/CouponCode.js';
-import {
-  AccessDecisionPolicy,
-  BlocklistPolicy,
-  CouponRedemptionPolicy,
-  PromptCachePreservationPolicy,
-  TriggerEvaluationPolicy,
-} from '../../../src/adapters/codex/index.js';
+import { AccessDecisionPolicy } from '../../../src/domain/governance/domain/actors/policies/AccessDecisionPolicy.js';
+import { BlocklistPolicy } from '../../../src/domain/governance/domain/actors/policies/BlocklistPolicy.js';
+import { CouponRedemptionPolicy } from '../../../src/domain/governance/domain/actors/policies/CouponRedemptionPolicy.js';
+import { PromptCachePreservationPolicy } from '../../../src/domain/governance/domain/actors/policies/PromptCachePreservationPolicy.js';
+import { TriggerEvaluationPolicy } from '../../../src/domain/governance/domain/actors/policies/TriggerEvaluationPolicy.js';
 
 describe('Actor Domain Policies', () => {
   const baseOwner: ActorIdentity = {

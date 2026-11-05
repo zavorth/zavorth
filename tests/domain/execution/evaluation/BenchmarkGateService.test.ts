@@ -1,4 +1,4 @@
-import { BenchmarkGateService } from '../../../../src/adapters/codex/index.js';
+import { BenchmarkGateService } from '../../../../src/domain/governance/evaluation/index.js';
 import type { BenchmarkScenarioRun } from '../../../../src/contracts/evaluation/index.js';
 import type { ZavorthMissionEvidence } from '../../../../src/contracts/runtime/ZavorthMissionContract.js';
 import { ZAVORTH_EXTENSION_API_VERSION, type ZavorthExtensionManifest } from '../../../../src/contracts/ZavorthExtensionContract.js';

@@ -1,12 +1,7 @@
 import path from 'node:path';
-import {
-  assertTenantPathsSafe,
-  forgetLearnedKnowledge,
-  resolveTenantPathMatrix,
-  wrapUntrustedLearnedKnowledge,
-  AboutYouService,
-  buildLearnedKnowledgeInject,
-} from '../../../../src/adapters/codex/index.js';
+import { assertTenantPathsSafe, forgetLearnedKnowledge, resolveTenantPathMatrix, wrapUntrustedLearnedKnowledge } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeSafety.js';
+import { AboutYouService } from '../../../../src/domain/memory/learned-knowledge/AboutYouService.js';
+import { buildLearnedKnowledgeInject } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.js';
 import fs from 'node:fs';
 import os from 'node:os';
 

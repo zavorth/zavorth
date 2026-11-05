@@ -3,11 +3,11 @@ import {
   isUndoEvent,
   parseSurfaceInteraction,
   parseSurfaceInteractionAsync,
-  SemanticApprovalClassifier,
-  SEMANTIC_INTERACTION_CONTRACT_VERSION,
   toPermissionApprovalArgs,
-} from '../../../src/domain/surface/application/approval-card/index.js';
-import type { LLMAdapter } from '../../../src/adapters/llm/LLMAdapterContract.js';
+} from '../../../src/domain/surface/application/surface-projection/interaction/parseSurfaceInteraction.js';
+import { SemanticApprovalClassifier } from '../../../src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
+import { SEMANTIC_INTERACTION_CONTRACT_VERSION } from '../../../src/domain/surface/application/surface-projection/interaction/SemanticInteractionContract.js';
+import { type LLMAdapter } from '../../../src/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 

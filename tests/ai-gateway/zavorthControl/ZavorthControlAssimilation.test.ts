@@ -12,11 +12,9 @@ import {
 import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
-import {
-  RuntimeAdapterCapabilityProvider,
-  RuntimeAdapterChannelBridge,
-  RuntimeAdapterSessionMemoryBridge,
-} from '../../../src/adapters/codex/index.js';
+import { RuntimeAdapterCapabilityProvider } from '../../../src/shared/runtime/adapters/RuntimeAdapterCapabilityProvider.js';
+import { RuntimeAdapterChannelBridge } from '../../../src/shared/runtime/adapters/RuntimeAdapterChannelBridge.js';
+import { RuntimeAdapterSessionMemoryBridge } from '../../../src/shared/runtime/adapters/RuntimeAdapterSessionMemoryBridge.js';
 import {
   FixtureExternalExecutorSidecarClient,
 } from '../../../src/shared/runtime/adapters/external-executor/FixtureExternalExecutorSidecarClient.js';

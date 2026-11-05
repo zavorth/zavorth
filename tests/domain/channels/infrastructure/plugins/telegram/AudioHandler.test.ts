@@ -6,8 +6,8 @@ import { Readable } from 'stream';
 import { config } from '../../../../../../src/shared/config/index';
 import { AudioHandler } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/AudioHandler';
 import { CapabilityUnavailableError } from '../../../../../../src/domain/ecosystem/application/OptionalCapabilityGuard.js';
-import { TtsBackendRegistry } from '../../../../../../src/adapters/speech/tts/TtsBackendRegistry';
-import type { ISpeechSynthesisAdapter } from '../../../../../../src/adapters/speech/tts/SpeechSynthesisContract';
+import { TtsBackendRegistry } from '../../../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsBackendRegistry.js';
+import { type ISpeechSynthesisAdapter } from '../../../../../../src/domain/channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

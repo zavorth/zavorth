@@ -1,7 +1,4 @@
-import {
-  ProviderLongTailCompatibleLiveClient,
-  ProviderLongTailEmbeddingLiveClient,
-} from '../../../../../src/adapters/providers/ProviderLongTailLiveClients.js';
+import { ProviderLongTailCompatibleLiveClient, ProviderLongTailEmbeddingLiveClient } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderLongTailLiveClients.js';
 import { ProviderFactory } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';

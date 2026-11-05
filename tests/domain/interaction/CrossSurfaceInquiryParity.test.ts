@@ -13,16 +13,12 @@ import {
   projectInquiryPromptForChannel,
   inquiryToSemanticCard,
 } from '../../../src/domain/surface/application/surface-projection/projectInquiryPrompt.js';
-import {
-  InquiryPromptEntityZod,
-  InquiryDecisionResultZod,
-  InquiryActionPayloadZod,
-  InquiryOptionZod,
-  InquiryQuestionZod,
-  INQUIRY_PURPOSE_VALUES,
-  INQUIRY_DECISION_STATUS_VALUES,
-} from '../../../src/adapters/codex/index.js';
-import type { InquiryPromptEntity } from '../../../src/adapters/codex/index.js';
+import { InquiryPromptEntityZod, INQUIRY_PURPOSE_VALUES } from '../../../src/domain/surface/domain/interaction/InquiryPromptEntity.js';
+import { InquiryDecisionResultZod, INQUIRY_DECISION_STATUS_VALUES } from '../../../src/domain/surface/domain/interaction/InquiryDecisionResult.js';
+import { InquiryActionPayloadZod } from '../../../src/domain/surface/domain/interaction/InquiryActionPayload.js';
+import { InquiryOptionZod } from '../../../src/domain/surface/domain/interaction/InquiryOption.js';
+import { InquiryQuestionZod } from '../../../src/domain/surface/domain/interaction/InquiryQuestion.js';
+import { type InquiryPromptEntity } from '../../../src/domain/surface/domain/interaction/InquiryPromptEntity.js';
 
 const CHANNELS = [
   'telegram',
