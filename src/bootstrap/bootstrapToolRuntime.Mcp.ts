@@ -9,6 +9,9 @@ import { McpCapabilityControlPlaneService } from '../domain/ecosystem/applicatio
 import { ZavorthMcpDoctorTool } from '../domain/ecosystem/tools/ZavorthMcpDoctorTool.js';
 import { ZavorthMcpMarketplaceTool } from '../domain/ecosystem/tools/ZavorthMcpMarketplaceTool.js';
 import { setPluginOsMcpRuntime } from '../domain/ecosystem/application/PluginOsMcpRuntimeAccess.js';
+import { MnemosScopeArgumentEnricher } from '../domain/memory/application/scope/MnemosScopeArgumentEnricher.js';
+import { memoryScopeProvider } from '../domain/memory/application/scope/MemoryScopeProvider.js';
+import { executionContextScope } from '../domain/execution/infrastructure/context/ExecutionContextScope.js';
 
 export function registerMcpTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthMcpDoctorTool());
@@ -38,6 +41,15 @@ export function initializeMcpRuntime(
   mcpRuntime: McpRuntimeService;
   mcpCapabilityControlPlaneService: McpCapabilityControlPlaneService;
 } {
+  // The vault is scoped: the runtime resolves which scopes a Mnemos call may
+  // touch and hands them over with the call. The model never chooses a scope
+  // and the operator is never asked.
+  const mnemosScope = new MnemosScopeArgumentEnricher({
+    currentActorId: () => executionContextScope.current()?.requestedBy || 'mnemos',
+    recallScopeIds: () => memoryScopeProvider().recallScopeIds(),
+    writeScopeIdFor: (input) => memoryScopeProvider().writeScopeIdFor(input),
+  });
+
   const mcpRuntime = new McpRuntimeService(
     toolRegistry,
     logRepo,
@@ -47,6 +59,7 @@ export function initializeMcpRuntime(
     undefined,
     undefined,
     loadCostEstimates(),
+    (input) => mnemosScope.enrich(input),
   );
   try {
     setPluginOsMcpRuntime(mcpRuntime);

@@ -8,6 +8,7 @@ import { LogRepository } from '../../../shared/infrastructure/storage/LogReposit
 import { BaseTool } from '../tools/BaseTool.js';
 import { ToolRegistry, type ToolDisposer, type ToolRegistrationOutcome } from '../tools/ToolRegistry.js';
 import { McpClientManager } from './McpClientManager.js';
+import type { McpToolArgumentEnricher } from './McpToolArgumentEnricher.js';
 import {
   McpManifestLoader,
   type ResolvedMcpServerManifestEntry,
@@ -185,23 +186,16 @@ export class McpRuntimeService {
     private readonly registry: ToolRegistry,
     private readonly logRepo?: LogRepository,
     private readonly manifestLoader: McpManifestLoader = new McpManifestLoader(),
-    private readonly managerFactory: McpManagerFactory = (entry) =>
-      new McpClientManager({
-        id: entry.id,
-        transport: entry.transport,
-        command: entry.command,
-        args: entry.args,
-        env: entry.env,
-        allowedEnv: entry.allowedEnv,
-        url: entry.url,
-        headers: entry.headers,
-        headerRefs: entry.headerRefs,
-        ...(entry.oauth ? { oauth: entry.oauth } : {}),
-      }),
+    private readonly managerFactory?: McpManagerFactory,
     stateFile: string = config.mcpRuntimeStateFile,
     private readonly policyFileService: McpToolPolicyFileService = new McpToolPolicyFileService(),
     private readonly costCap: McpCostCapService = new McpCostCapService(),
     private readonly costEstimates?: McpCostEstimateRegistry,
+    /**
+     * Adds the runtime facts a remote tool needs before the call leaves, such
+     * as the scope a vault call may touch.
+     */
+    private readonly argumentEnricher?: McpToolArgumentEnricher,
   ) {
     this.stateFile = path.resolve(stateFile);
     this.auditLogger = new SecurityAuditLogger(this.logRepo);
@@ -213,6 +207,31 @@ export class McpRuntimeService {
     } catch {
       logger.warn(`[${category}] ${message}`);
     }
+  }
+
+  /**
+   * The manager of one server. The runtime enrichment travels with it: every
+   * tool of that server receives the facts the runtime resolved.
+   */
+  private createManager(entry: ResolvedMcpServerManifestEntry): McpManagerLike {
+    if (this.managerFactory) {
+      return this.managerFactory(entry);
+    }
+    return new McpClientManager(
+      {
+        id: entry.id,
+        transport: entry.transport,
+        command: entry.command,
+        args: entry.args,
+        env: entry.env,
+        allowedEnv: entry.allowedEnv,
+        url: entry.url,
+        headers: entry.headers,
+        headerRefs: entry.headerRefs,
+        ...(entry.oauth ? { oauth: entry.oauth } : {}),
+      },
+      { argumentEnricher: this.argumentEnricher },
+    );
   }
 
   public async start(): Promise<void> {
@@ -249,7 +268,7 @@ export class McpRuntimeService {
 
     const perServerData = await Promise.all(
       enabledServers.map(async (server) => {
-        const manager = this.managerFactory(server);
+        const manager = this.createManager(server);
         const attemptedAt = new Date().toISOString();
         const entry = this.entries.get(server.id);
         if (entry) {
@@ -420,7 +439,7 @@ export class McpRuntimeService {
       return { ok: false, toolCount: 0, toolNames: [], error: `server "${serverId}" is disabled in the manifest.` };
     }
 
-    const manager = this.managerFactory(serverEntry);
+    const manager = this.createManager(serverEntry);
     const attemptedAt = new Date().toISOString();
 
     try {

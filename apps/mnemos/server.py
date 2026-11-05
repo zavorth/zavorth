@@ -53,8 +53,37 @@ logger = logging.getLogger("mnemos")
 # ---------------------------------------------------------------------------
 
 _chroma_client = None
-_chroma_collection = None
+_scope_collections: dict[str, Any] = {}
 _embedding_function = None
+
+# One collection per scope. The scope id is hashed because Chroma collection
+# names accept only a restricted alphabet; the scope id itself travels in the
+# collection metadata and in the metadata of every chunk, so a document never
+# crosses the boundary of the scope it was indexed in.
+SCOPE_COLLECTION_PREFIX = "mnemos_scope_"
+
+
+def _scope_collection_name(scope_id: str) -> str:
+    digest = hashlib.sha256(scope_id.encode("utf-8")).hexdigest()[:16]
+    return f"{SCOPE_COLLECTION_PREFIX}{digest}"
+
+
+def _require_scope_id(value: Any) -> Optional[str]:
+    """The scope of a write. A request without a scope is invalid, not global."""
+    scope_id = str(value or "").strip()
+    return scope_id or None
+
+
+def _require_scope_ids(value: Any) -> list[str]:
+    """The scopes a read may touch. The order is the ladder: most specific first."""
+    if not isinstance(value, list):
+        return []
+    scope_ids: list[str] = []
+    for entry in value:
+        scope_id = _require_scope_id(entry)
+        if scope_id and scope_id not in scope_ids:
+            scope_ids.append(scope_id)
+    return scope_ids
 
 
 def _get_embedding_function():
@@ -74,10 +103,10 @@ def _get_embedding_function():
     return _embedding_function
 
 
-def _get_collection():
-    """Inicializa o ChromaDB e retorna a collection principal."""
-    global _chroma_client, _chroma_collection
-    if _chroma_collection is None:
+def _get_client():
+    """Inicializa o ChromaDB."""
+    global _chroma_client
+    if _chroma_client is None:
         import chromadb
 
         persist_dir = Path(CHROMA_DB_DIR)
@@ -85,15 +114,55 @@ def _get_collection():
 
         logger.info(f"Inicializando ChromaDB em: {persist_dir}")
         _chroma_client = chromadb.PersistentClient(path=str(persist_dir))
-        _chroma_collection = _chroma_client.get_or_create_collection(
-            name="mnemos_vault",
+    return _chroma_client
+
+
+def _get_collection(scope_id: str):
+    """Collection of one scope, created when it does not exist yet."""
+    client = _get_client()
+    name = _scope_collection_name(scope_id)
+    collection = _scope_collections.get(name)
+    if collection is None:
+        collection = client.get_or_create_collection(
+            name=name,
             embedding_function=_get_embedding_function(),
-            metadata={"hnsw:space": "cosine"},
+            metadata={"hnsw:space": "cosine", "scope_id": scope_id},
         )
-        logger.info(
-            f"Collection 'mnemos_vault' ready. Documents current: {_chroma_collection.count()}"
+        _scope_collections[name] = collection
+        logger.info(f"Collection '{name}' pronta para o scope {scope_id}.")
+    return collection
+
+
+def _find_collection(scope_id: str):
+    """The collection of one scope, or None when the scope holds no document yet."""
+    name = _scope_collection_name(scope_id)
+    collection = _scope_collections.get(name)
+    if collection is not None:
+        return collection
+    client = _get_client()
+    try:
+        collection = client.get_collection(
+            name=name,
+            embedding_function=_get_embedding_function(),
         )
-    return _chroma_collection
+    except Exception:
+        return None
+    _scope_collections[name] = collection
+    return collection
+
+
+def _scope_collections_status() -> list[dict[str, Any]]:
+    """Every scope collection that exists, with its document count."""
+    client = _get_client()
+    statuses: list[dict[str, Any]] = []
+    for collection in client.list_collections():
+        scope_id = str((collection.metadata or {}).get("scope_id", "")) or "unknown"
+        statuses.append({
+            "scope_id": scope_id,
+            "collection": collection.name,
+            "documents": collection.count(),
+        })
+    return sorted(statuses, key=lambda entry: entry["scope_id"])
 
 
 # ---------------------------------------------------------------------------
@@ -567,6 +636,14 @@ async def list_tools() -> list[Tool]:
                         "description": "Maximum number of results.",
                         "default": 5,
                     },
+                    "scope_ids": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Scopes the read may touch, most specific first. "
+                            "Injected by the Zavorth core: the operator never provides it."
+                        ),
+                    },
                 },
                 "required": ["query"],
             },
@@ -612,6 +689,13 @@ async def list_tools() -> list[Tool]:
                         "items": {"type": "string"},
                         "description": "Optional tags for categorizing the document.",
                     },
+                    "scope_id": {
+                        "type": "string",
+                        "description": (
+                            "Scope the document belongs to. "
+                            "Injected by the Zavorth core: the operator never provides it."
+                        ),
+                    },
                 },
                 "required": ["file_path"],
             },
@@ -640,17 +724,26 @@ async def list_tools() -> list[Tool]:
         Tool(
             name="vault_status",
             description=(
-                "Returns memory vault statistics: indexed document count, disk space, monitored directories, and related status."
+                "Returns memory vault statistics: indexed document count per scope, disk space, monitored directories, and related status."
             ),
             inputSchema={
                 "type": "object",
-                "properties": {},
+                "properties": {
+                    "scope_ids": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Scopes to report on. Injected by the Zavorth core: "
+                            "the operator never provides it. Every scope is reported when absent."
+                        ),
+                    },
+                },
             },
         ),
         Tool(
             name="delete_memory",
             description=(
-                "Removes a specific document from the vector database by ID or source file name."
+                "Removes a specific document from the vector database by ID or source file name, inside one scope."
             ),
             inputSchema={
                 "type": "object",
@@ -662,6 +755,13 @@ async def list_tools() -> list[Tool]:
                     "source_file": {
                         "type": "string",
                         "description": "Source file name used to remove all associated chunks.",
+                    },
+                    "scope_id": {
+                        "type": "string",
+                        "description": (
+                            "Scope the document belongs to. "
+                            "Injected by the Zavorth core: the operator never provides it."
+                        ),
                     },
                 },
             },
@@ -698,42 +798,58 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
 
 
 async def _handle_search_memory(args: dict) -> list[TextContent]:
-    """Semantic search in the vector database."""
+    """Semantic search inside the scopes the read is allowed to touch."""
     query = str(args.get("query", "")).strip()
     limit = int(args.get("limit", 5))
+    scope_ids = _require_scope_ids(args.get("scope_ids"))
 
     if not query:
         return [TextContent(type="text", text=json.dumps({"error": "Empty query."}))]
 
-    collection = _get_collection()
-    if collection.count() == 0:
+    if not scope_ids:
         return [TextContent(type="text", text=json.dumps({
-            "hits": [],
-            "total_documents": 0,
-            "message": "The vault is empty. No document has been indexed yet.",
+            "error": "A memory search needs a scope. The runtime resolves it; without one there is nothing to read.",
         }))]
 
-    results = collection.query(
-        query_texts=[query],
-        n_results=min(limit, MAX_RESULTS),
-        include=["documents", "metadatas", "distances"],
-    )
-
     hits = []
-    if results and results.get("documents"):
-        for i, doc in enumerate(results["documents"][0]):
-            metadata = results["metadatas"][0][i] if results.get("metadatas") else {}
-            distance = results["distances"][0][i] if results.get("distances") else None
-            hits.append({
-                "text": doc,
-                "source": metadata.get("source", "unknown"),
-                "chunk_index": metadata.get("chunk_index", 0),
-                "relevance": round(1.0 - (distance or 0.0), 4),
-            })
+    total_documents = 0
+    searched_scopes = []
+    for scope_id in scope_ids:
+        collection = _find_collection(scope_id)
+        if collection is None:
+            searched_scopes.append(scope_id)
+            continue
+        searched_scopes.append(scope_id)
+        count = collection.count()
+        total_documents += count
+        if count == 0:
+            continue
+
+        results = collection.query(
+            query_texts=[query],
+            n_results=min(limit, MAX_RESULTS),
+            include=["documents", "metadatas", "distances"],
+        )
+
+        if results and results.get("documents"):
+            for i, doc in enumerate(results["documents"][0]):
+                metadata = results["metadatas"][0][i] if results.get("metadatas") else {}
+                distance = results["distances"][0][i] if results.get("distances") else None
+                hits.append({
+                    "text": doc,
+                    "source": metadata.get("source", "unknown"),
+                    "chunk_index": metadata.get("chunk_index", 0),
+                    "scope_id": metadata.get("scope_id", scope_id),
+                    "relevance": round(1.0 - (distance or 0.0), 4),
+                })
+
+    hits.sort(key=lambda hit: hit["relevance"], reverse=True)
+    hits = hits[:max(1, min(limit, MAX_RESULTS))]
 
     response = {
         "hits": hits,
-        "total_documents": collection.count(),
+        "total_documents": total_documents,
+        "scopes": searched_scopes,
         "message": f"Found {len(hits)} relevant fragment(s)." if hits else "No result found in the vault.",
     }
 
@@ -812,9 +928,15 @@ async def _handle_understand_file(args: dict) -> list[TextContent]:
 
 
 async def _handle_index_file(args: dict) -> list[TextContent]:
-    """File indexing in the vector database."""
+    """File indexing inside the scope the document belongs to."""
     file_path = str(args.get("file_path", "")).strip()
     tags = args.get("tags", [])
+    scope_id = _require_scope_id(args.get("scope_id"))
+
+    if not scope_id:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "Indexing needs a scope. The runtime resolves it; without one the document has no owner.",
+        }))]
 
     fp, path_error = _resolve_authorized_file(file_path)
     if path_error or fp is None:
@@ -842,8 +964,8 @@ async def _handle_index_file(args: dict) -> list[TextContent]:
     if not chunks:
         return [TextContent(type="text", text=json.dumps({"error": "No text chunk was generated."}))]
 
-    # Index in ChromaDB
-    collection = _get_collection()
+    # Index in ChromaDB, in the collection of the scope
+    collection = _get_collection(scope_id)
 
     source_hash = hashlib.sha256(file_path.encode("utf-8")).hexdigest()[:10]
     ids = [f"{fp.stem}__{source_hash}__chunk_{i}" for i in range(len(chunks))]
@@ -860,6 +982,7 @@ async def _handle_index_file(args: dict) -> list[TextContent]:
         "vision_required": str((understanding.get("capabilities") or {}).get("vision_required", False)).lower(),
         "transcription_required": str((understanding.get("capabilities") or {}).get("transcription_required", False)).lower(),
         "confidence": str(understanding.get("confidence", 0.0)),
+        "scope_id": scope_id,
     } for i in range(len(chunks))]
 
     # Upsert to allow re-indexing
@@ -869,12 +992,13 @@ async def _handle_index_file(args: dict) -> list[TextContent]:
         metadatas=metadatas,
     )
 
-    logger.info(f"Indexed file: {fp.name} ({len(chunks)} chunks)")
+    logger.info(f"Indexed file: {fp.name} ({len(chunks)} chunks) no scope {scope_id}")
 
     response = {
         "status": "success",
         "file_name": fp.name,
         "chunks_indexed": len(chunks),
+        "scope_id": scope_id,
         "total_vault_documents": collection.count(),
         "understanding_receipt": understanding.get("receipt"),
         "document_type": understanding.get("document_type"),
@@ -888,8 +1012,16 @@ async def _handle_index_file(args: dict) -> list[TextContent]:
 
 
 async def _handle_vault_status(args: dict) -> list[TextContent]:
-    """Returns memory vault statistics."""
-    collection = _get_collection()
+    """Returns memory vault statistics, per scope."""
+    requested_scopes = _require_scope_ids(args.get("scope_ids"))
+    scopes = _scope_collections_status()
+
+    if requested_scopes:
+        scopes = [entry for entry in scopes if entry["scope_id"] in requested_scopes]
+        for scope_id in requested_scopes:
+            if not any(entry["scope_id"] == scope_id for entry in scopes):
+                scopes.append({"scope_id": scope_id, "collection": _scope_collection_name(scope_id), "documents": 0})
+        scopes.sort(key=lambda entry: entry["scope_id"])
 
     # Calculate DB disk usage
     db_path = Path(CHROMA_DB_DIR)
@@ -902,7 +1034,8 @@ async def _handle_vault_status(args: dict) -> list[TextContent]:
         mounted_volumes = [d.name for d in scan_base.iterdir() if d.is_dir()]
 
     response = {
-        "total_documents": collection.count(),
+        "total_documents": sum(entry["documents"] for entry in scopes),
+        "scopes": scopes,
         "db_size_mb": round(db_size / (1024 * 1024), 2),
         "db_path": str(db_path),
         "embedding_model": EMBEDDING_MODEL,
@@ -928,14 +1061,20 @@ async def _handle_vault_status(args: dict) -> list[TextContent]:
 
 
 async def _handle_delete_memory(args: dict) -> list[TextContent]:
-    """Removes documents from the vector database."""
+    """Removes documents from the collection of one scope."""
     document_id = str(args.get("document_id", "")).strip()
     source_file = str(args.get("source_file", "")).strip()
+    scope_id = _require_scope_id(args.get("scope_id"))
 
     if not document_id and not source_file:
         return [TextContent(type="text", text=json.dumps({"error": "Specify document_id or source_file."}))]
 
-    collection = _get_collection()
+    if not scope_id:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "A deletion needs a scope. The runtime resolves it; without one there is nothing to delete.",
+        }))]
+
+    collection = _get_collection(scope_id)
 
     if document_id:
         try:
@@ -943,15 +1082,16 @@ async def _handle_delete_memory(args: dict) -> list[TextContent]:
             return [TextContent(type="text", text=json.dumps({
                 "status": "success",
                 "deleted_id": document_id,
+                "scope_id": scope_id,
                 "message": f"Document '{document_id}' removed from the vault.",
             }))]
         except Exception as e:
             return [TextContent(type="text", text=json.dumps({"error": str(e)}))]
 
     if source_file:
-        # Find all chunks for this source file
+        # Find all chunks for this source file inside the scope
         results = collection.get(
-            where={"source": source_file},
+            where={"$and": [{"source": source_file}, {"scope_id": scope_id}]},
             include=["metadatas"],
         )
         if results and results.get("ids"):
@@ -959,6 +1099,7 @@ async def _handle_delete_memory(args: dict) -> list[TextContent]:
             return [TextContent(type="text", text=json.dumps({
                 "status": "success",
                 "source_file": source_file,
+                "scope_id": scope_id,
                 "chunks_deleted": len(results["ids"]),
                 "message": f"All {len(results['ids'])} chunks from '{source_file}' were removed.",
             }))]
@@ -966,6 +1107,7 @@ async def _handle_delete_memory(args: dict) -> list[TextContent]:
             return [TextContent(type="text", text=json.dumps({
                 "status": "not_found",
                 "source_file": source_file,
+                "scope_id": scope_id,
                 "message": f"No chunk found for file '{source_file}'.",
             }))]
 

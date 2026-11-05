@@ -5,6 +5,7 @@ import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguage
 import { createMcpAgentToolSecurityDefinition } from '../../../domain/security/AgentToolSecurityCatalog.js';
 import { McpToolWrapper } from '../tools/McpToolWrapper.js';
 import { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { McpToolArgumentEnricher } from './McpToolArgumentEnricher.js';
 import { inferCapabilityRiskClass } from '../../../shared/runtime/capability/McpCapabilityBridge.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../tools/ToolDeclarativeMetadata.js';
@@ -63,6 +64,7 @@ export class McpClientManager {
   private readonly spec: McpManagerSpec;
   private readonly transportFactory: Pick<McpTransportFactory, 'create'>;
   private readonly reconnectPolicy: McpReconnectPolicy;
+  private readonly argumentEnricher: McpToolArgumentEnricher | undefined;
   private client: Client | null = null;
   private transport: Transport | null = null;
 
@@ -71,6 +73,8 @@ export class McpClientManager {
     options?: {
       transportFactory?: Pick<McpTransportFactory, 'create'>;
       reconnectPolicy?: McpReconnectPolicy;
+      /** Adds the runtime facts a remote tool needs before the call leaves. */
+      argumentEnricher?: McpToolArgumentEnricher;
     },
   ) {
     this.name = String(spec.id || '').trim();
@@ -78,6 +82,7 @@ export class McpClientManager {
     this.spec = spec;
     this.transportFactory = options?.transportFactory ?? new McpTransportFactory();
     this.reconnectPolicy = options?.reconnectPolicy ?? DEFAULT_HTTP_RECONNECT_POLICY;
+    this.argumentEnricher = options?.argumentEnricher;
   }
 
   /**
@@ -236,6 +241,8 @@ export class McpClientManager {
           source: 'mcp',
           [TOOL_DECLARATIVE_METADATA_KEY]: buildMcpToolDeclarativeMetadata(this.name, tool.name),
         },
+        this.argumentEnricher,
+        this.name,
       );
 
       registry.register(

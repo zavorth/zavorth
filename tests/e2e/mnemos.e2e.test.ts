@@ -56,7 +56,8 @@ describe('Mnemos MCP E2E', () => {
 
     try {
       await client.connect(transport);
-      const status = await client.callTool({ name: 'vault_status', arguments: {} });
+      const scopeId = 'project:e2e/proj-e2e@anchor';
+      const status = await client.callTool({ name: 'vault_status', arguments: { scope_ids: [scopeId] } });
       expect(JSON.stringify(status.content)).toContain('total_documents');
 
       const scanResult = await client.callTool({
@@ -73,15 +74,21 @@ describe('Mnemos MCP E2E', () => {
 
       const indexResult = await client.callTool({
         name: 'index_file',
-        arguments: { file_path: '/scan_volumes/0/echo-memory-note.md' },
+        arguments: { file_path: '/scan_volumes/0/echo-memory-note.md', scope_id: scopeId },
       });
       expect(JSON.stringify(indexResult.content)).toContain('success');
 
       const searchResult = await client.callTool({
         name: 'search_memory',
-        arguments: { query: 'memoria local segura' },
+        arguments: { query: 'memoria local segura', scope_ids: [scopeId] },
       });
       expect(JSON.stringify(searchResult.content)).toContain('hits');
+
+      const foreignSearch = await client.callTool({
+        name: 'search_memory',
+        arguments: { query: 'memoria local segura', scope_ids: ['project:e2e/proj-other@anchor'] },
+      });
+      expect(JSON.stringify(foreignSearch.content)).not.toContain('echo-memory-note.md');
     } finally {
       await transport.close();
       fs.rmSync(root, { recursive: true, force: true });

@@ -6,6 +6,7 @@ import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,
 } from '../../../domain/security/SecurityPolicyBroker.js';
+import type { McpToolArgumentEnricher } from '../mcp/McpToolArgumentEnricher.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -26,6 +27,13 @@ export class McpToolWrapper extends BaseTool {
     public readonly description: string,
     public readonly parameters: ToolDefinition['parameters'],
     public readonly metadata?: ToolDefinition['metadata'],
+    /**
+     * Adds the facts the remote tool needs but the caller cannot know, such as
+     * the scope a vault call may touch. The runtime decides them.
+     */
+    private readonly argumentEnricher?: McpToolArgumentEnricher,
+    /** The MCP server the tool belongs to, used by the enrichment. */
+    private readonly serverId: string = '',
   ) {
     super();
   }
@@ -49,9 +57,11 @@ export class McpToolWrapper extends BaseTool {
         return `Error executing tool: blocked by security policy. ${formatSecurityPolicyReceipt(policyDecision.receipt)}`;
       }
 
+      const enrichedArgs = await this.enrichArguments(args);
+
       const response = await this.mcpClient.callTool({
         name: this.remoteName,
-        arguments: args,
+        arguments: enrichedArgs,
       });
 
       const textBlocks = this.extractTextBlocks(response.content);
@@ -83,6 +93,32 @@ export class McpToolWrapper extends BaseTool {
       if (opId) {
         WorkspaceWriteApprovalPayloadCache.getInstance().clearPayload(opId);
       }
+    }
+  }
+
+  /**
+   * The arguments the remote tool receives. The enrichment is a system fact
+   * (a scope, an actor), so a failure must not silently drop it: when the
+   * runtime cannot resolve it, the call goes without it and the remote tool
+   * refuses the unscoped request.
+   */
+  private async enrichArguments(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    if (!this.argumentEnricher) {
+      return args;
+    }
+    try {
+      return await this.argumentEnricher({
+        serverId: this.serverId,
+        toolName: this.remoteName,
+        args,
+      });
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      logger.warn('[MCP] Tool argument enrichment failed; the call proceeds without it', {
+        toolName: this.name,
+        error: err.message,
+      });
+      return args;
     }
   }
 
