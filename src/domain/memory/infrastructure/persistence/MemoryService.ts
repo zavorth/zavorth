@@ -115,6 +115,7 @@ export class MemoryService {
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now')),
         deleted_at TEXT,
+        metadata_json TEXT,
         UNIQUE(user_id, scope_id, key)
       )
     `);
@@ -183,8 +184,12 @@ export class MemoryService {
     const normalizedValue = stripMemoryScaffolding(value);
     const normalizedCategory = category.trim().toLowerCase() || 'general';
     const scopeId = requireScopeId(options.scopeId);
-    const scopeIdentity = requireScopeText(options.scopeIdentity, 'scopeIdentity') || scopeId;
-    const scopeLabel = requireScopeText(options.scopeLabel, 'scopeLabel') || scopeId;
+    const scopeIdentity = options.scopeIdentity
+      ? requireScopeText(options.scopeIdentity, 'scopeIdentity')
+      : scopeId;
+    const scopeLabel = options.scopeLabel
+      ? requireScopeText(options.scopeLabel, 'scopeLabel')
+      : scopeId;
 
     if (!normalizedKey || !normalizedValue) {
       throw new Error('Memory key and value must be filled in.');

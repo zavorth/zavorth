@@ -168,7 +168,11 @@ export class EpisodicMemoryBridge {
         episodeKey,
         episode.summary,
         'episode',
-        { scopeId: scope },
+        {
+          scopeId: scope,
+          scopeIdentity: scope,
+          scopeLabel: scope,
+        },
       );
 
       this.persistedEpisodeCount++;
@@ -176,7 +180,8 @@ export class EpisodicMemoryBridge {
       logger.debug(
         `[EpisodicMemoryBridge] Episode persisted: ${episodeKey} (${episode.turnCount} turns, topics: ${episode.topics.join(', ')})`,
       );
-    } catch (error: unknown) {logger.error('[EpisodicMemoryBridge] Failed to persist episode:', error);
+    } catch (error: unknown) {
+      logger.error('[EpisodicMemoryBridge] Failed to persist episode:', error);
     }
   }
 
@@ -242,7 +247,8 @@ export class EpisodicMemoryBridge {
         totalSearched: relevantMemories.length,
         searchTimeMs,
       };
-    } catch (error: unknown) {logger.error('[EpisodicMemoryBridge] Recall failed:', error);
+    } catch (error: unknown) {
+      logger.error('[EpisodicMemoryBridge] Recall failed:', error);
       return { ...emptyResult, searchTimeMs: Date.now() - startTime };
     }
   }
