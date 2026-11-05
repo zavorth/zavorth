@@ -10,16 +10,28 @@ import type {
 import type { OnboardingLifecycleAggregate } from '../../domain/aggregates/OnboardingLifecycleAggregate.js';
 import type { IOnboardingRepository } from '../../domain/repositories/IOnboardingRepository.js';
 import { JsonOnboardingRepository } from '../../infrastructure/persistence/JsonOnboardingRepository.js';
+import {
+  type DiscoveredProviderReport,
+  ProviderMeshDiscoveryService,
+} from '../../domain/services/ProviderMeshDiscoveryService.js';
+import {
+  type DiscoveredPluginDescriptor,
+  PluginMeshDiscoveryService,
+} from '../../domain/services/PluginMeshDiscoveryService.js';
 
 export type OnboardingApplicationServiceOptions = {
   projectRoot?: string;
   repository?: IOnboardingRepository;
+  providerDiscovery?: ProviderMeshDiscoveryService;
+  pluginDiscovery?: PluginMeshDiscoveryService;
   now?: () => Date;
 };
 
 export class OnboardingApplicationService {
   private readonly projectRoot: string;
   private readonly repository: IOnboardingRepository;
+  private readonly providerDiscovery: ProviderMeshDiscoveryService;
+  private readonly pluginDiscovery: PluginMeshDiscoveryService;
   private readonly now: () => Date;
 
   constructor(options: OnboardingApplicationServiceOptions = {}) {
@@ -31,6 +43,17 @@ export class OnboardingApplicationService {
         projectRoot: this.projectRoot,
         now: this.now,
       });
+    this.providerDiscovery =
+      options.providerDiscovery ||
+      new ProviderMeshDiscoveryService({
+        projectRoot: this.projectRoot,
+        now: this.now,
+      });
+    this.pluginDiscovery =
+      options.pluginDiscovery ||
+      new PluginMeshDiscoveryService({
+        projectRoot: this.projectRoot,
+      });
   }
 
   public needsOnboarding(userId = 'local-user'): boolean {
@@ -41,6 +64,30 @@ export class OnboardingApplicationService {
   public getSnapshot(userId = 'local-user'): OnboardingSnapshotView {
     const aggregate = this.repository.loadSync(userId);
     return aggregate.toSnapshot();
+  }
+
+  public async discoverProviders(): Promise<DiscoveredProviderReport> {
+    return this.providerDiscovery.discover();
+  }
+
+  public async discoverPlugins(): Promise<DiscoveredPluginDescriptor[]> {
+    return this.pluginDiscovery.discover();
+  }
+
+  public async autoLinkBestProvider(userId = 'local-user'): Promise<OnboardingSnapshotView | null> {
+    const report = await this.discoverProviders();
+    if (!report.recommended) {
+      return null;
+    }
+
+    const provider: OnboardingLinkedProvider = {
+      providerId: report.recommended.id,
+      modelId: report.recommended.detectedModel || null,
+      configuredAt: this.now().toISOString(),
+      source: report.recommended.source,
+    };
+
+    return this.linkProvider({ userId, provider });
   }
 
   public start(params: { userId?: string; surface?: OnboardingSurface; language?: string } = {}): OnboardingSnapshotView {
