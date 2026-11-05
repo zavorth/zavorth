@@ -69,15 +69,24 @@ export function buildZavorthConfig() {
     ...buildChannelConfig(projectRoot),
     ...buildWebRuntimeConfig(projectRoot),
     ...buildDiscordBridgeConfig(projectRoot),
+    ...providerConfig,
     ...buildExecutionHostConfig(projectRoot, defaultProfile, defaultProductMode),
     ...buildRuntimePathConfig(projectRoot, publicTunnelStateFileFallback),
     ...buildLocaleConfig(),
     ...buildInstanceConfig(),
   };
 
-  // Provider selection is late-bound: keep the accessors instead of copying
-  // their values, so an operator switch is observed without a restart.
-  Object.defineProperties(built, Object.getOwnPropertyDescriptors(providerConfig));
+  // Provider selection is late-bound: the spread above freezes the provider
+  // properties into plain values, so the two selection accessors are restored
+  // as live descriptors — an operator switch is observed without a restart.
+  const liveSelectionDescriptors: PropertyDescriptorMap = {};
+  for (const key of ['llmProvider', 'providerConfigured'] as const) {
+    const descriptor = Object.getOwnPropertyDescriptor(providerConfig, key);
+    if (descriptor) {
+      liveSelectionDescriptors[key] = descriptor;
+    }
+  }
+  Object.defineProperties(built, liveSelectionDescriptors);
 
   return built;
 }
