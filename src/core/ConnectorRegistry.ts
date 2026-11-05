@@ -123,7 +123,7 @@ export class ConnectorRegistry {
     });
 
     // Start health checks if enabled
-    if (this.config.autoStartHealthChecks && connector.healthCheck) {
+    if (this.config.autoStartHealthChecks) {
       this.startHealthCheck(connector.id);
     }
 
@@ -389,8 +389,8 @@ export class ConnectorRegistry {
    */
   async checkHealth(id: string): Promise<ConnectorHealth | undefined> {
     const entry = this.connectors.get(id);
-    if (!entry || !entry.connector.healthCheck) {
-      return entry?.connector.health;
+    if (!entry) {
+      return undefined;
     }
 
     return this.performHealthCheck(id, entry);
@@ -492,16 +492,16 @@ export class ConnectorRegistry {
    */
   private startHealthCheck(id: string): void {
     const entry = this.connectors.get(id);
-    if (!entry || !entry.connector.healthCheck || entry.healthCheckInterval) {
+    if (!entry || entry.healthCheckInterval) {
       return;
     }
 
     // Initial check
-    this.performHealthCheck(id, entry);
+    void this.performHealthCheck(id, entry);
 
     // Periodic checks
     entry.healthCheckInterval = setInterval(() => {
-      this.performHealthCheck(id, entry);
+      void this.performHealthCheck(id, entry);
     }, this.config.defaultHealthCheckIntervalMs);
   }
 
@@ -510,9 +510,6 @@ export class ConnectorRegistry {
    */
   private async performHealthCheck(id: string, entry: ConnectorRegistryEntry): Promise<ConnectorHealth> {
     const connector = entry.connector;
-    if (!connector.healthCheck) {
-      return connector.health;
-    }
 
     const startTime = Date.now();
     const timeoutId = setTimeout(() => {
@@ -624,16 +621,16 @@ export class ConnectorRegistry {
   }
 
   // Event emitter implementation (minimal)
-  private listeners = new Map<string, Set<Function>>();
+  private listeners = new Map<string, Set<(data: unknown) => void>>();
 
-  on(event: string, listener: Function): void {
+  on(event: string, listener: (data: unknown) => void): void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
     this.listeners.get(event)!.add(listener);
   }
 
-  off(event: string, listener: Function): void {
+  off(event: string, listener: (data: unknown) => void): void {
     this.listeners.get(event)?.delete(listener);
   }
 

@@ -23,6 +23,16 @@ import type {
   ValidationWarning,
 } from '../contracts/connector/TransactionConnectorContracts.js';
 
+/** Validation rules declared for a single field of a connector payload schema. */
+export interface PayloadFieldRules {
+  required?: boolean;
+  type?: string;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: RegExp;
+  enum?: readonly unknown[];
+}
+
 /**
  * Abstract base connector class
  * All concrete connectors should extend this class
@@ -304,7 +314,10 @@ export abstract class BaseTransactionConnector implements
   /**
    * Validates payload against schema
    */
-  protected validateSchema(payload: Record<string, unknown>, schema: Record<string, any>): { valid: boolean; errors: string[] } {
+  protected validateSchema(
+    payload: Record<string, unknown>,
+    schema: Record<string, PayloadFieldRules>,
+  ): { valid: boolean; errors: string[] } {
     const errors: string[] = [];
 
     for (const [key, rules] of Object.entries(schema)) {

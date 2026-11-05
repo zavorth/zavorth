@@ -197,11 +197,11 @@ export class CapabilityRegistry implements ICapabilityRegistry {
     }
 
     // Initial check
-    this.performHealthCheck(type, entry);
+    void this.performHealthCheck(type, entry);
 
     // Periodic checks
     entry.checkInterval = setInterval(() => {
-      this.performHealthCheck(type, entry);
+      void this.performHealthCheck(type, entry);
     }, this.config.defaultHealthCheckIntervalMs);
   }
 
@@ -278,16 +278,16 @@ export class CapabilityRegistry implements ICapabilityRegistry {
   }
 
   // Event emitter implementation (minimal)
-  private listeners = new Map<string, Set<Function>>();
+  private listeners = new Map<string, Set<(data: unknown) => void>>();
 
-  on(event: string, listener: Function): void {
+  on(event: string, listener: (data: unknown) => void): void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
     this.listeners.get(event)!.add(listener);
   }
 
-  off(event: string, listener: Function): void {
+  off(event: string, listener: (data: unknown) => void): void {
     this.listeners.get(event)?.delete(listener);
   }
 

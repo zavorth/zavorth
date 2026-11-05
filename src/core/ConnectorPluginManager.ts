@@ -8,15 +8,15 @@
 // Minimal PluginManager implementation (avoids @zavorth/plugin-sdk/server which doesn't exist)
 class PluginManager {
   private plugins = new Map<string, any>();
-  private onPluginLoaded: (plugin: any) => void;
-  private onPluginUnloaded: (id: string) => void;
-  private onPluginError: (id: string, error: Error) => void;
+  private onPluginLoaded: (plugin: any) => void | Promise<void>;
+  private onPluginUnloaded: (id: string) => void | Promise<void>;
+  private onPluginError: (id: string, error: Error) => void | Promise<void>;
 
   constructor(options: {
     pluginRoots: string[];
-    onPluginLoaded: (plugin: any) => void;
-    onPluginUnloaded: (id: string) => void;
-    onPluginError: (id: string, error: Error) => void;
+    onPluginLoaded: (plugin: any) => void | Promise<void>;
+    onPluginUnloaded: (id: string) => void | Promise<void>;
+    onPluginError: (id: string, error: Error) => void | Promise<void>;
   }) {
     this.onPluginLoaded = options.onPluginLoaded;
     this.onPluginUnloaded = options.onPluginUnloaded;
@@ -38,7 +38,7 @@ class PluginManager {
 
   async unloadPlugin(id: string): Promise<void> {
     this.plugins.delete(id);
-    this.onPluginUnloaded(id);
+    await this.onPluginUnloaded(id);
   }
 }
 import { ZavorthTransactionConnectorRegistryService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
@@ -261,8 +261,8 @@ export class ConnectorPluginManager {
       }
     }
 
-    const validatedConfig = await this.validateConfig(plugin, config.config);
-    const resolvedConfig = await this.vault.resolveSecret(validatedConfig);
+    const validatedConfig = this.validateConfig(plugin, config.config);
+    const resolvedConfig = this.vault.resolveSecret(validatedConfig);
     
     await this.pluginManager.loadPlugin(id, { 
       config: resolvedConfig,
@@ -270,7 +270,7 @@ export class ConnectorPluginManager {
     });
   }
 
-  private async validateConfig(manifest: PluginManifest, config: Record<string, unknown>): Promise<Record<string, unknown>> {
+  private validateConfig(manifest: PluginManifest, config: Record<string, unknown>): Record<string, unknown> {
     if (!manifest.configSchema) return config;
     const schema = manifest.configSchema as { required?: string[] };
     if (schema.required) {
@@ -310,8 +310,8 @@ export class ConnectorPluginManager {
   }
 
   private startHealthChecks(): void {
-    this.healthCheckInterval = setInterval(async () => {
-      await this.checkAllHealth();
+    this.healthCheckInterval = setInterval(() => {
+      void this.checkAllHealth();
     }, 60000);
   }
 
