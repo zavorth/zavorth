@@ -9,9 +9,50 @@ export const ProviderSettingsSchema = z.object({
   keyPool: z.array(z.string()).default([]),
   baseUrl: z.string().optional(),
   extra: z.record(z.string(), z.unknown()).default({}),
+  /** Vault reference to the primary credential — the secret itself never lands in YAML. */
+  secretRef: z.string().optional(),
+  /** Vault references for the rotated credential pool. */
+  keyPoolRefs: z.array(z.string()).optional(),
 });
 
 export type ProviderSettings = z.infer<typeof ProviderSettingsSchema>;
+
+/**
+ * The only shape a provider entry may have in `zavorth.yml`.
+ *
+ * Credentials are vault references: the strict object refuses plaintext
+ * `apiKey` / `keyPool` and any unknown field, so a secret can never be
+ * persisted by accident.
+ */
+export const PersistedProviderSettingsSchema = z
+  .object({
+    secretRef: z.string().optional(),
+    keyPoolRefs: z.array(z.string()).optional(),
+    baseUrl: z.string().optional(),
+    extra: z.record(z.string(), z.unknown()).default({}),
+  })
+  .strict();
+
+export type PersistedProviderSettings = z.infer<typeof PersistedProviderSettingsSchema>;
+
+/**
+ * Raised when `zavorth.yml` still carries plaintext provider credentials.
+ * Failing closed is deliberate: the operator migrates the secrets into the
+ * encrypted vault instead of the runtime silently using an unmanaged key.
+ */
+export class PlaintextProviderKeyError extends Error {
+  /** Provider ids whose entry still carries a plaintext credential. */
+  public readonly providers: string[];
+
+  constructor(providers: string[]) {
+    super(
+      `zavorth.yml still carries plaintext provider credentials for: ${providers.join(', ')}. ` +
+        'Run the providers secret migrate command to move them into the encrypted vault.',
+    );
+    this.name = 'PlaintextProviderKeyError';
+    this.providers = providers;
+  }
+}
 
 /**
  * Explicit Memory Dreaming phases (light / deep / REM) under `memory.dreaming`.
@@ -357,6 +398,34 @@ export type ZavorthYamlConfig = z.infer<typeof ZavorthYamlSchema>;
 let cachedConfig: ZavorthYamlConfig | null = null;
 let cachedRoot: string | null = null;
 
+/** Provider ids whose persisted entry still carries a plaintext credential. */
+function findPlaintextProviderIds(raw: unknown): string[] {
+  if (!raw || typeof raw !== 'object') {
+    return [];
+  }
+  const providers = (raw as Record<string, unknown>).providers;
+  if (!providers || typeof providers !== 'object') {
+    return [];
+  }
+  const settings = (providers as Record<string, unknown>).settings;
+  if (!settings || typeof settings !== 'object') {
+    return [];
+  }
+  return Object.entries(settings as Record<string, unknown>)
+    .filter(([, entry]) => {
+      if (!entry || typeof entry !== 'object') {
+        return false;
+      }
+      const candidate = entry as Record<string, unknown>;
+      const hasApiKey = typeof candidate.apiKey === 'string' && candidate.apiKey.trim().length > 0;
+      const hasKeyPool =
+        Array.isArray(candidate.keyPool) &&
+        candidate.keyPool.some((key) => typeof key === 'string' && key.trim().length > 0);
+      return hasApiKey || hasKeyPool;
+    })
+    .map(([providerId]) => providerId);
+}
+
 export function loadZavorthYaml(projectRoot?: string): ZavorthYamlConfig {
   const root = projectRoot || findProjectRoot();
   if (cachedConfig && cachedRoot === root && process.env.NODE_ENV !== 'test') {
@@ -370,9 +439,21 @@ export function loadZavorthYaml(projectRoot?: string): ZavorthYamlConfig {
 
   for (const filePath of candidateFiles) {
     if (fs.existsSync(filePath)) {
+      let raw: unknown = null;
       try {
-        const content = fs.readFileSync(filePath, 'utf8');
-        const raw = yaml.load(content);
+        raw = yaml.load(fs.readFileSync(filePath, 'utf8'));
+      } catch {
+        // Fall back gracefully to defaults if the file cannot be read
+        break;
+      }
+
+      // Fail closed on plaintext credentials — never swallowed by the fallback.
+      const plaintextProviders = findPlaintextProviderIds(raw);
+      if (plaintextProviders.length > 0) {
+        throw new PlaintextProviderKeyError(plaintextProviders);
+      }
+
+      try {
         const parsed = ZavorthYamlSchema.parse(raw ?? {});
         cachedConfig = parsed;
         cachedRoot = root;
@@ -397,9 +478,25 @@ export function getDefaultChannelTarget(platform: string, projectRoot?: string):
   return typeof target === 'string' ? target : undefined;
 }
 
+/**
+ * Write path for a provider entry.
+ *
+ * Only the vault reference is persisted — a plaintext credential is never
+ * accepted here and legacy plaintext entries are stripped on every write.
+ */
+export type UpdateProviderSettingsInput = {
+  baseUrl?: string;
+  secretRef?: string;
+  keyPoolRefs?: string[];
+  /** Removes the stored reference on purpose (credential disabled). */
+  clearSecretRef?: boolean;
+  extra?: Record<string, unknown>;
+  defaultModel?: string;
+};
+
 export function updateProviderInZavorthYaml(
   providerId: string,
-  settings: Partial<ProviderSettings> & { defaultModel?: string },
+  settings: UpdateProviderSettingsInput,
   projectRoot?: string,
 ): ZavorthYamlConfig {
   const root = projectRoot || findProjectRoot();
@@ -428,13 +525,32 @@ export function updateProviderInZavorthYaml(
   const settingsMap = providersObj.settings as Record<string, unknown>;
   const prevSettings = (settingsMap[providerId] as Record<string, unknown>) || {};
 
-  settingsMap[providerId] = {
-    ...prevSettings,
-    ...(settings.baseUrl ? { baseUrl: settings.baseUrl } : {}),
-    ...(settings.apiKey ? { apiKey: settings.apiKey } : {}),
-    ...(settings.keyPool && settings.keyPool.length > 0 ? { keyPool: settings.keyPool } : {}),
-    ...(settings.extra ? { extra: settings.extra } : {}),
-  };
+  // Plaintext credentials never survive a write: the vault reference is the
+  // only credential this file may carry.
+  const { apiKey: _legacyApiKey, keyPool: _legacyKeyPool, ...safePrevSettings } = prevSettings;
+  const nextSettings: Record<string, unknown> = { ...safePrevSettings };
+  if (settings.baseUrl) {
+    nextSettings.baseUrl = settings.baseUrl;
+  }
+  if (settings.extra) {
+    const previousExtra =
+      safePrevSettings.extra && typeof safePrevSettings.extra === 'object'
+        ? (safePrevSettings.extra as Record<string, unknown>)
+        : {};
+    nextSettings.extra = { ...previousExtra, ...settings.extra };
+  }
+  if (settings.clearSecretRef === true) {
+    delete nextSettings.secretRef;
+    delete nextSettings.keyPoolRefs;
+  } else {
+    if (settings.secretRef) {
+      nextSettings.secretRef = settings.secretRef;
+    }
+    if (settings.keyPoolRefs && settings.keyPoolRefs.length > 0) {
+      nextSettings.keyPoolRefs = settings.keyPoolRefs;
+    }
+  }
+  settingsMap[providerId] = nextSettings;
 
   if (settings.defaultModel) {
     if (!currentRaw.agent || typeof currentRaw.agent !== 'object') {

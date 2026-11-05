@@ -3,6 +3,7 @@ import path from 'path';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import {
   buildCloudflareAiGatewayBaseUrl,
+  findProjectRoot,
   normalizeBearerToken,
   normalizeUrl,
   parseList,
@@ -83,6 +84,74 @@ export function collectProviderKeyPool(
   return pool;
 }
 
+/**
+ * Vault-backed credential resolution.
+ *
+ * `zavorth.yml` never stores provider secrets: a `secretRef` names an entry in
+ * the encrypted provider secret store. That store belongs to the provider
+ * domain, so it is loaded lazily to keep this config tier free of a static
+ * domain dependency. Resolution is fail-closed — an unknown or unreadable
+ * reference yields an empty credential instead of throwing.
+ */
+const providerSecretRefCache = new Map<string, string>();
+
+function readVaultSecret(secretRef: string): string {
+  const cached = providerSecretRefCache.get(secretRef);
+  if (cached !== undefined) {
+    return cached;
+  }
+  let resolved = '';
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const secretStore = require('../../../domain/providers/application/services/ProviderSecretStore.js') as typeof import('../../../domain/providers/application/services/ProviderSecretStore.js');
+    resolved = String(
+      secretStore.LocalEncryptedProviderSecretStore.getInstance().getSecretSync(secretRef) || '',
+    ).trim();
+  } catch {
+    resolved = '';
+  }
+  providerSecretRefCache.set(secretRef, resolved);
+  return resolved;
+}
+
+/**
+ * Resolve a vault reference to its credential.
+ * Empty input or an unresolvable reference resolves to an empty credential.
+ */
+export function resolveProviderSecretRefSync(secretRef?: string | null): string {
+  const ref = String(secretRef || '').trim();
+  if (!ref) {
+    return '';
+  }
+  return readVaultSecret(ref);
+}
+
+/** Replace ambient credentials with the vault-backed ones when both exist. */
+function applyVaultCredentials(settings: ProviderSettings): ProviderSettings {
+  const vaultKey = resolveProviderSecretRefSync(settings.secretRef);
+  const vaultPool = (settings.keyPoolRefs || [])
+    .map((secretRef) => resolveProviderSecretRefSync(secretRef))
+    .filter((credential) => credential.length > 0);
+  if (!vaultKey && vaultPool.length === 0) {
+    return settings;
+  }
+  return {
+    ...settings,
+    apiKey: vaultKey || settings.apiKey,
+    keyPool: vaultPool.length > 0 ? vaultPool : settings.keyPool,
+  };
+}
+
+/** Provider settings declared in zavorth.yml for the active project root. */
+function readYamlProviderSettings(providerId: string): ProviderSettings | null {
+  try {
+    const yamlSettings = loadZavorthYaml(findProjectRoot()).providers?.settings?.[providerId];
+    return yamlSettings ? { ...yamlSettings } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getProviderSettings(
   providerId: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -93,12 +162,15 @@ export function getProviderSettings(
   const apiKey = String(rawKey || '').trim();
   const keyPool = collectProviderKeyPool(prefix, env);
   const baseUrl = String(env[`${prefix}_BASE_URL`] || env[`${prefix}_API_BASE_URL`] || '').trim();
-  return {
-    apiKey,
-    keyPool,
-    baseUrl,
-    extra: {},
-  };
+  const yamlSettings = readYamlProviderSettings(normalized);
+  return applyVaultCredentials({
+    apiKey: yamlSettings?.apiKey || apiKey,
+    keyPool: yamlSettings?.keyPool?.length ? yamlSettings.keyPool : keyPool,
+    baseUrl: yamlSettings?.baseUrl || baseUrl,
+    extra: { ...(yamlSettings?.extra || {}) },
+    ...(yamlSettings?.secretRef ? { secretRef: yamlSettings.secretRef } : {}),
+    ...(yamlSettings?.keyPoolRefs?.length ? { keyPoolRefs: yamlSettings.keyPoolRefs } : {}),
+  });
 }
 
 /**
@@ -222,12 +294,14 @@ export function buildProviderConfig(projectRoot?: string) {
   )) {
     const norm = providerId.trim().toLowerCase();
     const existing = providers[norm] || { apiKey: '', keyPool: [], baseUrl: '', extra: {} };
-    providers[norm] = {
+    providers[norm] = applyVaultCredentials({
       apiKey: customSettings.apiKey || existing.apiKey,
       keyPool: customSettings.keyPool?.length ? customSettings.keyPool : existing.keyPool,
       baseUrl: customSettings.baseUrl || existing.baseUrl,
       extra: { ...existing.extra, ...(customSettings.extra || {}) },
-    };
+      ...(customSettings.secretRef ? { secretRef: customSettings.secretRef } : {}),
+      ...(customSettings.keyPoolRefs?.length ? { keyPoolRefs: customSettings.keyPoolRefs } : {}),
+    });
   }
 
   const getProviderSettings = (providerId: string): ProviderSettings => {
