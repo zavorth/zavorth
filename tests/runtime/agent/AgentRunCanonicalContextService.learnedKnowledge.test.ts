@@ -5,7 +5,7 @@ import type { UniversalAgentRequest } from '../../../src/domain/execution/infras
 import type {
   LearnedKnowledgePack,
   LearnedKnowledgePlaneService,
-} from '../../../src/adapters/codex/index.js';
+} from '../../../src/domain/memory/learned-knowledge/index.js';
 
 describe('AgentRunCanonicalContextService with Learned Knowledge Plane', () => {
   const correlation: AgentRunCanonicalContextCorrelation = {
