@@ -1,11 +1,11 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
-jest.mock('../../../../src/domain/security/SanitizedProviderFetch.js', () => ({
+jest.mock('../../../src/domain/security/SanitizedProviderFetch.js', () => ({
   sanitizedProviderFetch: jest.fn(),
 }));
 
 import { sanitizedProviderFetch } from '../../../src/domain/security/SanitizedProviderFetch.js';
-import '../../../../src/domain/providers/infrastructure/protocols/index.js';
+import '../../../src/domain/providers/infrastructure/protocols/index.js';
 import { ZavorthUniversalAdapter } from '../../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
 import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
