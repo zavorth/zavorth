@@ -1315,6 +1315,7 @@ const hallucinationSignals = classifyHallucinationTurn({
       systemInstruction,
       options?.workspaceContext || null,
       inlineData,
+      options?.sessionContext || null,
     );
   }
 

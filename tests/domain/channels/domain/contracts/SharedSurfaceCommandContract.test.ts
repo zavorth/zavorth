@@ -31,6 +31,7 @@ describe('SharedSurfaceCommandContract', () => {
     expect(operator).toEqual([
       'help',
       'commands',
+      'selfmod',
       'status',
       'changes',
       'reload',

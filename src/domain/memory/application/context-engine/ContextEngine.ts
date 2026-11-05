@@ -26,6 +26,7 @@ import {
   resolveProfileId,
 } from '../scope/SessionAnchorService.js';
 import type { SessionAnchorBinding } from '../../domain/scope/SessionAnchorResolver.js';
+import { CognitiveScopeEvaluationService } from '../scope/CognitiveScopeEvaluationService.js';
 
 import { sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
 import { wrapUntrustedContent } from '../../../../domain/security/UntrustedContent.js';
@@ -135,6 +136,11 @@ export interface ContextEngineOptions {
   sessionAnchorService?: SessionAnchorService | null;
   /** Project facts asked through the gateway. */
   scopeResolver?: MemoryScopeResolver | null;
+  /**
+   * Evaluates the scope of a single turn, so a turn can carry a narrower scope
+   * than the session anchor it belongs to.
+   */
+  cognitiveScopeEvaluator?: CognitiveScopeEvaluationService | null;
 }
 
 export class ContextEngine {
@@ -161,6 +167,7 @@ export class ContextEngine {
   private readonly scopeBySession: Map<string, SessionAnchorBinding> = new Map();
   private readonly scopeResolver: MemoryScopeResolver;
   private readonly sessionAnchorService: SessionAnchorService | null;
+  private readonly cognitiveScopeEvaluator: CognitiveScopeEvaluationService;
 
   constructor(options: ContextEngineOptions = {}) {
     this.now = options.now || (() => new Date());
@@ -188,6 +195,7 @@ export class ContextEngine {
     });
     this.personaEngine = new AdaptivePersonaEngine();
     this.scopeResolver = options.scopeResolver ?? new MemoryScopeResolver();
+    this.cognitiveScopeEvaluator = options.cognitiveScopeEvaluator ?? new CognitiveScopeEvaluationService();
     this.sessionAnchorService = options.sessionAnchorService ?? null;
   }
 
@@ -632,8 +640,19 @@ export class ContextEngine {
     sessionContext?: SessionAnchorRequest | null,
   ): Promise<ContextEngineDecision> {
     const key = this.sessionKey(chatId, userId);
-    const anchor = await this.resolveSessionScope(key, surface, sessionContext);
-    this.scopeBySession.set(key, anchor);
+    const baseAnchor = await this.resolveSessionScope(key, surface, sessionContext);
+    const profileId = resolveProfileId(baseAnchor.scope.identity.profileId || sessionContext?.profileId);
+    const turnScope = await this.cognitiveScopeEvaluator.evaluateTurnScope({
+      message: userMessage,
+      sessionAnchor: baseAnchor,
+      profileId,
+    });
+    const effectiveScope = turnScope.effectiveScope;
+    this.scopeBySession.set(key, {
+      ...baseAnchor,
+      scope: effectiveScope,
+      canonicalScopeId: turnScope.canonicalScopeId,
+    });
     const firewallDecision = await this.firewall.evaluateAsync(userMessage, allTools, { sessionId: key });
 
     // Adaptive Persona Engine - Dynamic persona resolution based on intent
@@ -685,7 +704,7 @@ export class ContextEngine {
       const recall = await this.episodicBridge.recall(
         userMessage,
         userId,
-        this.scopeResolver.recallScopeIds(anchor.scope),
+        this.scopeResolver.recallScopeIds(effectiveScope),
       );
       if (recall.contextBlock) {
         messages.push({

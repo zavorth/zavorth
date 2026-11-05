@@ -22,6 +22,10 @@ import {
   type CognitiveFirewallSkillMap,
 } from '../domain/ecosystem/skills/CognitiveFirewallSkillProjection.js';
 import { setDynamicIntentToolMap } from '../domain/security/cognitive-firewall/ToolGatekeeper.js';
+import { SessionAnchorService } from '../domain/memory/application/scope/SessionAnchorService.js';
+import { MemoryScopeResolver } from '../domain/memory/application/scope/MemoryScopeResolver.js';
+import { RepositorySignatureReader } from '../domain/memory/infrastructure/workspace/RepositorySignatureReader.js';
+import { CognitiveScopeEvaluationService } from '../domain/memory/application/scope/CognitiveScopeEvaluationService.js';
 import { EpisodicMemoryBridge } from '../domain/memory/application/context-engine/EpisodicMemoryBridge.js';
 import { canActorWriteLearning } from '../domain/security/application/ZavorthLearningWriteAuth.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
@@ -68,10 +72,22 @@ export function createContextEngineRuntime(logRepo: LogRepository): ContextEngin
   }
 
   // 2. Create the ContextEngine with all cognitive firewall improvements enabled.
+  const scopeResolver = new MemoryScopeResolver();
+  const repositorySignatures = new RepositorySignatureReader();
+  const sessionAnchorService = new SessionAnchorService(
+    scopeResolver,
+    null,
+    repositorySignatures,
+  );
+  const cognitiveScopeEvaluator = new CognitiveScopeEvaluationService();
+
   const contextEngine = new ContextEngine({
-    compactMode: true, // Lazy tool definitions (~80% fewer tokens per tool)
-    clusterMode: true, // Tool clustering (group related tools)
-    cacheEnabled: true, // Tool result caching (avoid re-execution)
+    compactMode: true,
+    clusterMode: true,
+    cacheEnabled: true,
+    sessionAnchorService,
+    scopeResolver,
+    cognitiveScopeEvaluator,
   });
 
   // 3. Create the legacy conversational adapter connected to ContextEngine.
@@ -95,6 +111,8 @@ export function createContextEngineRuntime(logRepo: LogRepository): ContextEngin
     skillLoader,
     skillLoadResult,
     episodicMemoryBridge,
+    sessionAnchorService,
+    cognitiveScopeEvaluator,
   };
 }
 
@@ -133,23 +151,53 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
       contextEngine,
     });
     const resolvedSurface = String(surface || 'unknown');
+    const profileId = typeof metadata?.profileId === 'string' && metadata.profileId.trim().length > 0
+      ? metadata.profileId.trim()
+      : String(userId || 'default').trim() || 'default';
+
+    const boundProjectId =
+      typeof metadata?.projectId === 'string' && metadata.projectId.trim().length > 0
+        ? metadata.projectId.trim()
+        : (typeof metadata?.workspaceContext === 'string' && metadata.workspaceContext.trim().length > 0
+            ? metadata.workspaceContext.trim()
+            : null);
+
+    const cwd = typeof metadata?.cwd === 'string' && metadata.cwd.trim().length > 0 ? metadata.cwd.trim() : null;
+
+    const anchor = input.sessionAnchorService
+      ? await input.sessionAnchorService.anchorFor({
+          sessionId: chatId,
+          surface: resolvedSurface,
+          profileId,
+          boundProjectId,
+          cwd,
+        })
+      : null;
+
+    const sessionContext = anchor
+      ? {
+          sessionId: chatId,
+          surface: resolvedSurface,
+          profileId,
+          boundProjectId,
+          cwd,
+        }
+      : null;
+
     const response = await convAgent.chat(message, inlineData, {
       mode: 'direct',
       requireContextEngine: true,
       userId,
       chatId,
-      // Pass-through of the originating surface (telegram, discord, whatsapp, desktop, future…).
-      // Role setup is asked on this surface when the agent decides it is needed.
       surface: resolvedSurface,
       allowLearningWrite: canActorWriteLearning({
         surface: resolvedSurface,
         userId,
         chatId,
-        // Legacy gateway callback carries a surface-supplied userId with no
-        // loopback/auth proof here, so no role is claimed and the gate denies.
         actorRole: null,
       }),
-      workspaceContext: resolveLegacyUnifiedGatewayWorkspaceContext(metadata),
+      sessionContext,
+      workspaceContext: anchor ? anchor.canonicalScopeId : null,
       styleHints: [
         ...(isVoiceInput
           ? [
@@ -179,10 +227,6 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
   logRepo.log('info', 'ContextEngine', 'LegacyUnifiedGatewayAdapter agent callback connected in central bootstrap.');
 }
 
-function resolveLegacyUnifiedGatewayWorkspaceContext(metadata?: Record<string, unknown>): string | null {
-  const workspaceContext = metadata?.workspaceContext;
-  return typeof workspaceContext === 'string' && workspaceContext.trim().length > 0 ? workspaceContext.trim() : null;
-}
 
 /**
  * Voice-reply product activation is structured-only.
