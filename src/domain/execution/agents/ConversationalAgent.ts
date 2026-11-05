@@ -30,6 +30,7 @@ import { ToolResultCache } from '../../security/cognitive-firewall/ToolResultCac
 import { ContextAwareInjector } from '../../security/cognitive-firewall/ContextAwareInjector.js';
 import { toCompact } from '../../security/cognitive-firewall/LazyToolDefinition.js';
 import type { ContextEngine } from '../../memory/application/context-engine/ContextEngine.js';
+import type { SessionAnchorRequest } from '../../memory/application/scope/SessionAnchorService.js';
 import {
   createStructuredAgentRunAction,
   type AgentRunAction,
@@ -126,7 +127,11 @@ type ConversationalChatOptions = {
   chatId?: string | null;
   /** Active chat surface for this turn (telegram, discord, whatsapp, desktop, cli, future ids…). */
   surface?: string | null;
-  workspaceContext?: string | null;
+  /**
+   * The facts of the session, asked by the core: the anchor of this session
+   * is derived from them, never from a path a caller names.
+   */
+  sessionContext?: SessionAnchorRequest | null;
   requireContextEngine?: boolean;
   executionEscalation?: ConversationalStructuredEscalation | null;
   /** When false, post-turn durable learning write is skipped (e.g. non-operator Telegram). */
@@ -1313,8 +1318,8 @@ const hallucinationSignals = classifyHallucinationTurn({
       options?.surface || 'cli',
       allTools,
       systemInstruction,
-      options?.workspaceContext || null,
       inlineData,
+      options?.sessionContext || null,
     );
   }
 

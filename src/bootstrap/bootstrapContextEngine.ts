@@ -16,6 +16,7 @@ import { logger } from '../logger.js';
 import { ConversationalAgent } from '../domain/execution/agents/ConversationalAgent.js';
 import { ContextEngine } from '../domain/memory/application/context-engine/ContextEngine.js';
 import { LegacyUnifiedGatewayAdapter } from '../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import { resolveProfileId } from '../domain/memory/application/scope/SessionAnchorService.js';
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import {
   projectCognitiveFirewallSkillMap,
@@ -149,7 +150,13 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
         // loopback/auth proof here, so no role is claimed and the gate denies.
         actorRole: null,
       }),
-      workspaceContext: resolveLegacyUnifiedGatewayWorkspaceContext(metadata),
+      // The anchor of the session comes from the facts of the session. The
+      // core derives it: no surface names the workspace it wants to read.
+      sessionContext: {
+        sessionId: chatId,
+        surface: resolvedSurface,
+        profileId: resolveProfileId(process.env.ZAVORTH_PROFILE),
+      },
       styleHints: [
         ...(isVoiceInput
           ? [
@@ -177,11 +184,6 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
   });
 
   logRepo.log('info', 'ContextEngine', 'LegacyUnifiedGatewayAdapter agent callback connected in central bootstrap.');
-}
-
-function resolveLegacyUnifiedGatewayWorkspaceContext(metadata?: Record<string, unknown>): string | null {
-  const workspaceContext = metadata?.workspaceContext;
-  return typeof workspaceContext === 'string' && workspaceContext.trim().length > 0 ? workspaceContext.trim() : null;
 }
 
 /**

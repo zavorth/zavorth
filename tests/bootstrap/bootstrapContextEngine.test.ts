@@ -65,9 +65,6 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
       text: 'me explique o plano',
       isGroup: false,
       reply,
-      metadata: {
-        workspaceContext: 'workspace extra',
-      },
     });
 
     expect(contextEngine.prepareAsync).toHaveBeenCalledWith(
@@ -77,8 +74,11 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
       'web',
       [],
       expect.stringContaining('You are **Zavorth**'),
-      'workspace extra',
       undefined,
+      expect.objectContaining({
+        sessionId: 'web:session-1',
+        surface: 'web',
+      }),
     );
     expect(llmRuntime.chatDetailed).toHaveBeenCalledWith(
       expect.any(Array),

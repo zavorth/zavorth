@@ -112,6 +112,13 @@ escopo "aparece por acidente" quando a superfície lembra de mandar. Zero decis�
 
 **Remove quando:** o resolver for a única origem de contexto de sessão.
 
+**Fechamento (Fase 1.8.C):** `resolveLegacyUnifiedGatewayWorkspaceContext` foi apagado do
+bootstrap, e com ele o prompt `CONTEXTO DE WORKSPACE:` do `ContextEngine`.
+`ContextWindow.workspaceContext` e o parâmetro `workspaceContext` de `prepare`/`prepareAsync`/
+`getContextWindow` não existem mais. O `ConversationalAgent` carrega `sessionContext`
+(`SessionAnchorRequest`), e o bootstrap monta `{ sessionId, surface, profileId }`: a âncora é
+derivada pelo núcleo, nunca nomeada por uma superfície.
+
 ---
 
 ## L7. Coleção Chroma única sem escopo `[P1]`
