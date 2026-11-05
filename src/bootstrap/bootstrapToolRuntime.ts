@@ -27,6 +27,7 @@ import { runPluginOsHook, setPluginOsHookPipeline } from '../domain/ecosystem/ap
 import { setPluginOsMcpRuntime as clearMcp } from '../domain/ecosystem/application/PluginOsMcpRuntimeAccess.js';
 import {
   registerCoreToolCategory,
+  registerCoreCommandTools,
   registerCoreCommandAndCapabilityTools,
   registerCoreBoardTools,
   bindCoreMemoryConsolidator,
@@ -48,6 +49,7 @@ import { registerExternalAgentTools } from './bootstrapToolRuntime.ExternalAgent
 
 export {
   registerCoreToolCategory,
+  registerCoreCommandTools,
   registerCoreCommandAndCapabilityTools,
   registerCoreBoardTools,
   bindCoreMemoryConsolidator,
@@ -76,7 +78,10 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
 
   bindCoreMemoryConsolidator();
 
-  const { commandToolsRegistered } = registerCoreCommandAndCapabilityTools(toolRegistry);
+  // Synchronous on purpose: the runtime is handed to its caller at the end of
+  // this function, and a command tool that only appears after the CLI bridge
+  // resolves would be invisible to the executor built below.
+  const commandToolsRegistered = registerCoreCommandTools(toolRegistry);
 
   toolRegistry.register(new ZavorthPackageManagementTool(), undefined);
   toolRegistry.assertNoFallbackSecurityDefinitions();

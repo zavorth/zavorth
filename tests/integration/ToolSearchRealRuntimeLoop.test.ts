@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository.js';
 import { createBootstrapToolRuntime } from '../../src/bootstrap/bootstrapToolRuntime.js';
 import { ToolExposurePolicy } from '../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
-import { initializeBuiltinCommands } from '../../src/adapters/codex/index.js';
+import { initializeBuiltinCommands } from '../../src/domain/execution/infrastructure/commands/index.js';
 
 describe('ToolSearch Real Runtime Loop Integration (No Mocks)', () => {
   it('boots the official ToolRuntime and verifies tool_search is registered in the live registry and Ring Zero safe profile', () => {

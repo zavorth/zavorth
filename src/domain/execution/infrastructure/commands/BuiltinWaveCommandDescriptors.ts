@@ -60,6 +60,7 @@ import { defaultAutomationSchedulerCommandDescriptor } from './builtin/Automatio
 import { defaultDistributedRelayCommandDescriptor } from './builtin/DistributedRelayCommandDescriptor.js';
 import { defaultToolSearchCommandDescriptor } from './builtin/ToolSearchToolDescriptor.js';
 import { defaultCompanionModeCommandDescriptor } from './builtin/CompanionModeCommandDescriptor.js';
+import { defaultProviderAuthoringCommandDescriptor } from './builtin/ProviderAuthoringCommandDescriptor.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -865,6 +866,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
     defaultDistributedRelayCommandDescriptor,
     defaultToolSearchCommandDescriptor,
     defaultCompanionModeCommandDescriptor,
+    defaultProviderAuthoringCommandDescriptor,
   ];
 }
 

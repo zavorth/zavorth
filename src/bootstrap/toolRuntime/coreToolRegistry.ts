@@ -60,14 +60,20 @@ export interface CoreCommandCapabilityReport {
 }
 
 /**
- * Registers universal command-backed tools and capability tools.
+ * Registers the universal command-backed tools already present in the registry.
  *
- * Must be invoked after every other category registry: pre-registered tool
- * names win over colliding command descriptors (the loop skips them).
+ * `initializeBuiltinCommands` publishes the builtin wave descriptors before
+ * its first `await`, so the command registry holds everything the runtime
+ * needs the moment it is built. Only the CLI-bridge continuation is deferred,
+ * and that failure must never take the boot down with it — a CLI command that
+ * cannot be loaded is not a reason to leave the rest of the registry empty.
  */
-export async function registerCoreCommandAndCapabilityTools(toolRegistry: ToolRegistry): Promise<CoreCommandCapabilityReport> {
-  await initializeBuiltinCommands();
-  let commandToolsRegistered = 0;
+function registerCommandBackedTools(toolRegistry: ToolRegistry): number {
+  void initializeBuiltinCommands().catch((error: unknown) => {
+    logger.warn(`[BOOT] deferred command catalog initialization failed: ${error instanceof Error ? error.message : String(error)}`);
+  });
+
+  let registered = 0;
   for (const descriptor of globalCommandRegistry.listAll()) {
     if (toolRegistry.getTool(descriptor.toolName)) {
       logger.warn(`[BOOT] command tool name collision, skipping: ${descriptor.toolName}`);
@@ -77,8 +83,31 @@ export async function registerCoreCommandAndCapabilityTools(toolRegistry: ToolRe
       new CommandBackedTool(descriptor),
       buildCommandSecurityDefinition(descriptor),
     );
-    commandToolsRegistered += 1;
+    registered += 1;
   }
+  return registered;
+}
+
+/**
+ * Registers the command-backed tools synchronously.
+ *
+ * A caller that hands the runtime on immediately — the composition root, and
+ * every assertion that inspects the registry right after boot — needs the
+ * command tools present now, not after the CLI bridge resolves.
+ */
+export function registerCoreCommandTools(toolRegistry: ToolRegistry): number {
+  return registerCommandBackedTools(toolRegistry);
+}
+
+/**
+ * Registers universal command-backed tools and capability tools.
+ *
+ * Must be invoked after every other category registry: pre-registered tool
+ * names win over colliding command descriptors (the loop skips them).
+ */
+export async function registerCoreCommandAndCapabilityTools(toolRegistry: ToolRegistry): Promise<CoreCommandCapabilityReport> {
+  await initializeBuiltinCommands();
+  const commandToolsRegistered = registerCommandBackedTools(toolRegistry);
 
   {
     const capabilityRuntime = capabilityRuntimeRegistry.get();

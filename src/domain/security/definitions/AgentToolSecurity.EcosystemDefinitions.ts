@@ -474,6 +474,14 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     description: 'Pin, update, or unpin living dashboard widgets across Web Control, Desktop, CLI, and mobile Mini Apps.',
   },
   {
+    toolName: 'org_command',
+    surface: 'native-tool',
+    capabilities: ['filesystem'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Organization management - create orgs, assign sparks to roles, decide approvals and set budgets over the local organization store; reads are passive, but an approval or a budget is a real governance decision.',
+  },
+  {
     toolName: 'zavorth_show_widget',
     surface: 'native-tool',
     capabilities: ['execution', 'local-observation'],
