@@ -15,6 +15,7 @@ import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/Pr
 import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
 import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
+import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
 
 /** Raw OpenAI-style usage object as returned by chat-completions or responses APIs. */
 export interface OpenAiUsage {
@@ -144,6 +145,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     if (options?.maxTokens !== undefined) {
       body.max_tokens = options.maxTokens;
     }
+    Object.assign(body, buildOpenAiReasoningEffortBody(options));
     if (config.extra) {
       const { headers: _headers, ...rest } = config.extra;
       Object.assign(body, rest);

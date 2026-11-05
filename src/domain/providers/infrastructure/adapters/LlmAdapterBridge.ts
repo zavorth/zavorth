@@ -29,6 +29,7 @@ import type {
   ProviderChatOptions,
   ToolCall as ProtocolToolCall,
 } from '../../domain/ports/ILanguageModelProvider.js';
+import { reasoningEffortFromThinkingOptions } from './reasoningEffortPayload.js';
 
 export interface LlmAdapterBridgeOptions {
   /** Adapter id used for registry lookups (e.g. `openai`, `anthropic`). */
@@ -154,11 +155,13 @@ export class LlmAdapterBridge implements LLMAdapter {
   }
 
   private toProviderOptions(options: CompletionOptions): ProviderChatOptions {
+    const reasoningEffort = reasoningEffortFromThinkingOptions(options.thinking);
     return {
       modelName: options.model,
       temperature: options.temperature,
       maxTokens: options.maxTokens,
       signal: options.signal,
+      ...(reasoningEffort ? { reasoningEffort } : {}),
     };
   }
 

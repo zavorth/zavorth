@@ -5,8 +5,14 @@ import path from 'node:path';
 import { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import { InterjectionQueue } from '../../../src/domain/execution/infrastructure/agent/InterjectionQueue.js';
 import { translateThinkingBudget } from '../../../src/ai-gateway/open-sse/services/thinkingBudget.js';
-import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter.js';
-import { OpenAICompatibleAdapter } from '../../../src/adapters/llm/providers/OpenAICompatibleAdapter.js';
+import { AnthropicAdapter } from '../../../src/domain/providers/infrastructure/adapters/AnthropicAdapter.js';
+import { OpenAICompatibleAdapter } from '../../../src/domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
+import type { AdapterConfig } from '../../../src/domain/providers/infrastructure/protocols/ProtocolAdapter.js';
+import type {
+  ChatMessage,
+  ProviderChatOptions,
+  ToolDefinition,
+} from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import { AgentRunSteeringFlows } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringFlows.js';
 import { AgentRunSteeringStream } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringStream';;
 import type { UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
@@ -17,6 +23,60 @@ type AnyAsPartial = {
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+/** Protocol request body built by the provider adapters. */
+type ProviderRequestBody = Record<string, unknown>;
+
+/** Typed access to the adapter request builders (private by design). */
+type RequestBodyBuilder = (
+  config: AdapterConfig,
+  messages: ChatMessage[],
+  tools: ToolDefinition[] | undefined,
+  options: ProviderChatOptions | undefined,
+  stream: boolean,
+) => ProviderRequestBody;
+
+const ANTHROPIC_CONFIG: AdapterConfig = {
+  providerId: 'anthropic',
+  protocol: 'claude_native',
+  baseUrl: 'https://api.anthropic.com',
+  apiKey: 'test-key',
+  defaultModel: 'claude-sonnet-4-5',
+};
+
+const OPENAI_COMPATIBLE_CONFIG: AdapterConfig = {
+  providerId: 'openai-compatible',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.openai.com',
+  apiKey: 'test-key',
+  defaultModel: 'gpt-5.1',
+};
+
+function buildAnthropicRequestBody(options: ProviderChatOptions): ProviderRequestBody {
+  const adapter = new AnthropicAdapter();
+  const builder = (adapter as unknown as { buildRequestBody: RequestBodyBuilder }).buildRequestBody;
+  return builder.call(
+    adapter,
+    ANTHROPIC_CONFIG,
+    [{ role: 'user', content: 'Hello' }],
+    undefined,
+    options,
+    false,
+  );
+}
+
+function buildOpenAiRequestBody(options: ProviderChatOptions): ProviderRequestBody {
+  const adapter = new OpenAICompatibleAdapter();
+  const builder = (adapter as unknown as { buildRequestBody: RequestBodyBuilder }).buildRequestBody;
+  return builder.call(
+    adapter,
+    OPENAI_COMPATIBLE_CONFIG,
+    [{ role: 'user', content: 'Hello' }],
+    undefined,
+    options,
+    false,
+  );
+}
 
 describe('Autonomy Cron Authority, Thinking & Steer Deduplication (F17.4)', () => {
   let tempDir: string;
@@ -99,34 +159,24 @@ describe('Autonomy Cron Authority, Thinking & Steer Deduplication (F17.4)', () =
     });
 
     it('preserves reasoning in AnthropicAdapter when effort is configured', () => {
-      const adapter = new AnthropicAdapter({ apiKey: 'test-key' });
-      const payload = (adapter as any).buildRequestBody(
-        '',
-        [{ role: 'user', content: 'Hello' }],
-        {
-          model: 'claude-3-7-sonnet-20250219',
-          thinking: { effort: 'high' },
-        },
-        false,
-      );
+      const payload = buildAnthropicRequestBody({
+        modelName: 'claude-3-7-sonnet-20250219',
+        reasoningEffort: 'high',
+      });
 
       expect(payload.thinking).toEqual({
         type: 'enabled',
-        budget_tokens: 16384,
+        budget_tokens: 10_000,
       });
       expect(payload.temperature).toBe(1.0);
+      expect(payload.max_tokens).toBe(11_024);
     });
 
-    it('preserves reasoning in OpenAICompatibleAdapter when budgetTokens is configured', () => {
-      const adapter = new OpenAICompatibleAdapter({ apiKey: 'test-key' });
-      const payload = (adapter as any).buildRequestBody(
-        [{ role: 'user', content: 'Hello' }],
-        {
-          model: 'o3-mini',
-          thinking: { budgetTokens: 16384 },
-        },
-        false,
-      );
+    it('preserves reasoning in OpenAICompatibleAdapter when effort is configured', () => {
+      const payload = buildOpenAiRequestBody({
+        modelName: 'o3-mini',
+        reasoningEffort: 'high',
+      });
 
       expect(payload.reasoning_effort).toBe('high');
     });
