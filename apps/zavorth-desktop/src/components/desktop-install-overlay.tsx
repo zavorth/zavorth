@@ -54,7 +54,7 @@ import { FirstRunRemoteForm } from './first-run-remote-form'
  * they're expected to come back as skipped=true (install.ps1 short-circuits
  * them under -NonInteractive). The post-install configuration flow that
  * those stages cover (API key, model, persona, gateway autostart) is handled
- * by the existing DesktopOnboardingOverlay, NOT by the install overlay.
+ * by the Chat-First onboarding stream, NOT by the install overlay.
  */
 
 interface DesktopInstallOverlayProps {
@@ -825,3 +825,4 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
     </div>
   )
 }
+
