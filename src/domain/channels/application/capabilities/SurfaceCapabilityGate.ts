@@ -7,6 +7,11 @@ import {
   type ChannelCapabilityEvidenceSource,
 } from './ChannelCapabilityEvidenceStore.js';
 
+export type {
+  ChannelCapabilityEvidenceStore,
+  ChannelCapabilityEvidenceSource,
+} from './ChannelCapabilityEvidenceStore.js';
+
 /**
  * Presentation contract enforced from declared capabilities: surfaces either
  * render interactive cards natively, fall back to the numbered-text approval

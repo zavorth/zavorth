@@ -15,7 +15,7 @@
  */
 import { config } from '../../../shared/config/index.js';
 import { DynamicModelCatalogService } from './DynamicModelCatalogService.js';
-import { createClaudeAgentSdkRuntimeFromEnv } from '../../../adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
+import { createClaudeAgentSdkRuntimeFromEnv } from '../infrastructure/adapters/ClaudeAgentSdkRuntimeAdapter.js';
 import { selectModel } from '../infrastructure/selection/index.js';
 import type { ProviderProtocol } from '../../../contracts/runtime/model/index.js';
 

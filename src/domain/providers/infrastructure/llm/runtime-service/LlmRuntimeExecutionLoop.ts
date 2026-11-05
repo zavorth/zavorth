@@ -19,7 +19,7 @@ import { runPluginOsHook } from '../../../../ecosystem/application/PluginOsHookP
 import { uniqueProvidersFromHops } from '../UserStackProviderChain.js';
 import { ProviderHotPathCircuitBreaker } from '../ProviderHotPathCircuitBreaker.js';
 import { getFabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';
-import { createClaudeAgentSdkRuntimeFromEnv } from '../../../../../adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
+import { createClaudeAgentSdkRuntimeFromEnv } from '../../adapters/ClaudeAgentSdkRuntimeAdapter.js';
 import {
   abortableDelay,
   isAbortError,

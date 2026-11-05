@@ -1,4 +1,4 @@
-import { asMemoryBackendV2, type IMemoryBackendV2 } from '../../domain/services/MemoryBackendCompat.js';
+import { asMemoryBackendV2, type IMemoryBackendV2 } from '../../domain/services/ScopedMemoryBackendAdapter.js';
 import type { IMemoryBackend, MemoryRecord, MemoryWriteOptions } from '../../domain/ports/IMemoryBackend.js';
 import { logger } from '../../../../logger.js';
 

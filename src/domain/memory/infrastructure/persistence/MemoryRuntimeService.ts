@@ -8,7 +8,7 @@ import {
   type MemoryRecord,
   type MemoryWriteOptions,
 } from '../../domain/ports/IMemoryBackend.js';
-import { asMemoryBackendV2, type IMemoryBackendV2 } from '../../domain/services/MemoryBackendCompat.js';
+import { asMemoryBackendV2, type IMemoryBackendV2 } from '../../domain/services/ScopedMemoryBackendAdapter.js';
 import { LocalMemoryBackend } from './LocalMemoryBackend.js';
 import { Mem0MemoryBackend } from './Mem0MemoryBackend.js';
 import { logger } from '../../../../logger.js';
@@ -261,7 +261,7 @@ export class MemoryRuntimeService {
   }
 
   public async recall(userId: string, key: string, scopeId: string): Promise<string | null> {
-    return this.localBackend.getMemoryService().recall(userId, key, scopeId);
+    return this.localBackend.getMemoryService().recall(userId, key, [scopeId]);
   }
 
   public async listAll(userId: string, scopeIds: string[]): Promise<MemoryEntry[]> {
@@ -291,7 +291,7 @@ export class MemoryRuntimeService {
   }
 
   public async forget(userId: string, key: string, scopeId: string): Promise<boolean> {
-    return this.localBackend.getMemoryService().forget(userId, key, scopeId);
+    return this.localBackend.getMemoryService().forget(userId, key, [scopeId]);
   }
 
   public getLocalMemoryService(): MemoryService {

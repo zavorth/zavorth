@@ -409,7 +409,7 @@ export class ZavorthExternalAgentMigrationPackService {
         } else if (asset.kind === 'memory') {
           const memoryKey = `imported_${slug(asset.label).replace(/[^a-z0-9_-]/g, '_')}`;
           const memoryService = new MemoryService();
-          void memoryService.remember('cli-operator', memoryKey, body, 'imported').then(() => {
+          void memoryService.remember('cli-operator', memoryKey, body, 'imported', { scopeId: 'system' }).then(() => {
             logger.info(`[Migration] Imported memory "${memoryKey}" registered in SQLite.`);
           }).catch((err) => {
             logger.warn(`[Migration] Failed to register memory in SQLite: ${err}`);

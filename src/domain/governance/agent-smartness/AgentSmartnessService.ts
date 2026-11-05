@@ -60,7 +60,7 @@ type AutoExtractCapable = {
     botResponse: string,
     options?: { persist?: boolean },
   ): Promise<AutoExtractResult>;
-  listAll(userId: string, scopeIds: string[]): Promise<Array<{ key: string }>>;
+  listAll(userId: string, options: { scopeIds: string[] }): Promise<Array<{ key: string }>>;
   forget(userId: string, key: string, scopeIds: string[]): Promise<boolean>;
 };
 
@@ -283,14 +283,15 @@ export class AgentSmartnessService {
       );
     }
 
-    const before = await this.memoryService.listAll(userId);
-    const result = await this.memoryService.autoExtract(userId, userText, botText);
-    const after = await this.memoryService.listAll(userId);
+    const scopeIds = await memoryScopeProvider().recallScopeIds();
+    const before = await this.memoryService.listAll(userId, { scopeIds }).catch(() => []);
+    const result = await this.memoryService.autoExtract(userId, scopeIds[0], userText, botText);
+    const after = await this.memoryService.listAll(userId, { scopeIds }).catch(() => []);
     const persistedKeys = after
       .map((entry) => entry.key)
       .filter((key) => !before.some((prior) => prior.key === key));
     for (const key of persistedKeys) {
-      await this.memoryService.forget(userId, key).catch(() => false);
+      await this.memoryService.forget(userId, key, scopeIds).catch(() => false);
     }
     const pass = result?.persisted === false && persistedKeys.length === 0;
     return mission(

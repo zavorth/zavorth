@@ -419,6 +419,7 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
           finalCode: currentCode,
         }),
         'loop_engineering',
+        { scopeId: 'system' },
       );
     } catch (error: unknown) {// Memory persistence is best effort in test environments.
       logger.warn('[Loop Engineering] operation failed', error);
