@@ -41,8 +41,16 @@ describe('P0-002c CoreMessageTool reconciliation', () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(result.run.toolExposure.tools).toEqual([]);
-    expect(result.run.toolExposure.summary).toBe('No tools were exposed for this execution.');
+    // Intrinsic meta-tools are always exposed (safe governance surface)
+    const intrinsicToolIds = new Set([
+      'system_introspect', 'system_config', 'ui_extension',
+      'subagent_spawn', 'selfmod', 'knowledge_recall',
+      'remember_fact', 'conversation_recall',
+    ]);
+    const exposedIds = result.run.toolExposure.tools.map(t => t.id);
+    const nonIntrinsic = exposedIds.filter(id => !intrinsicToolIds.has(id));
+    expect(nonIntrinsic).toEqual([]);
+    expect(result.run.toolExposure.summary).toContain('tools exposed');
     expect(result.run.events).toEqual(expect.arrayContaining([
       expect.objectContaining({
         kind: 'reply',

@@ -81,13 +81,13 @@ describe('ZavorthAgentGateway smoke', () => {
     ]));
     expect(result.run.toolExposure).toEqual(expect.objectContaining({
       mode: 'safe',
-      tools: [
+      tools: expect.arrayContaining([
         expect.objectContaining({
           id: 'read_file',
           risk: 'safe',
           requiresApproval: false,
         }),
-      ],
+      ]),
     }));
     expect(result.run.metadata).toEqual(expect.objectContaining({
       traceId: 'trace-smoke-gateway',

@@ -1,5 +1,6 @@
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type { UniversalAgentRun, UniversalToolExposure } from './UniversalAgentRuntimeTypes.js';
+import { isIntrinsicMetaTool } from './IntrinsicMetaTools.js';
 
 export const ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION = '2026-05-03.track-42' as const;
 
@@ -196,9 +197,15 @@ export class AskBeforeAssumptionPolicyService {
       .sort((left, right) => severityRank(right.severity) - severityRank(left.severity))
       .slice(0, 12);
     const assumptions = seeds.map((seed, index) => this.toAssumption(run, seed, index));
-    const questions = assumptions.map((assumption, index) => this.toQuestion(seeds[index], assumption));
+    // Only assumptions that require an answer become questions; advisory
+    // (informational) assumptions stay visible in `assumptions` without
+    // inflating the blocking question count.
+    const questions = assumptions
+      .map((assumption, index) => ({ assumption, question: this.toQuestion(seeds[index], assumption) }))
+      .filter(({ assumption }) => assumption.requiresAnswer)
+      .map(({ question }) => question);
     const status = this.resolveStatus(assumptions);
-    const receipts = this.buildReceipts(run, assumptions);
+    const receipts = this.buildReceipts(run, assumptions, questions.length);
     const highestSeverity = assumptions[0]?.severity || 'info';
 
     return {
@@ -261,6 +268,22 @@ export class AskBeforeAssumptionPolicyService {
     ]);
   }
 
+  /**
+   * Tools the request actually scoped.
+   *
+   * The Tier-0 intrinsic meta-tools are exposed to EVERY run: they are the
+   * agent's own governance surface, not a capability the user asked for.
+   * Reading them as risky or mutable would make every plain conversation
+   * inherit the heaviest tool of the set (selfmod) and open a blocking
+   * question that no user action can satisfy. Their own governance lives in
+   * the dedicated flows (selfmod preview, config proposals).
+   */
+  private requestScopedTools(run: UniversalAgentRun): UniversalToolExposure[] {
+    return (run.toolExposure.tools || []).filter(
+      (tool: UniversalToolExposure) => !isIntrinsicMetaTool(tool.id),
+    );
+  }
+
   private explicitAssumptions(run: UniversalAgentRun): AssumptionSeed[] {
     const raw = recordOrNull(run.metadata.askBeforeAssumptionPolicy);
     return listRecords(raw?.assumptions).map((entry) =>
@@ -289,7 +312,7 @@ export class AskBeforeAssumptionPolicyService {
   private vagueTargetAssumptions(run: UniversalAgentRun): AssumptionSeed[] {
     const text = normalizeSearchText(run.input);
     const mutableToolIdPatterns = ['workspace.write', 'workspace.delete', 'workspace.move', 'selfmod'];
-    const toolIds = (run.toolExposure.tools || []).map((t: UniversalToolExposure) => t.id);
+    const toolIds = this.requestScopedTools(run).map((t: UniversalToolExposure) => t.id);
     const requestedTools: ReadonlyArray<string> = toolIds;
     const hasMutableRequest = requestedTools.some((id: string) => mutableToolIdPatterns.some((pattern: string) => id.includes(pattern)));
     const hasVagueReference = hasMutableRequest && !this.hasExplicitTarget(text);
@@ -326,10 +349,11 @@ export class AskBeforeAssumptionPolicyService {
   }
 
   private mutableToolAssumptions(run: UniversalAgentRun): AssumptionSeed[] {
-    const riskyTools = (run.toolExposure.tools || [])
+    const scopedTools = this.requestScopedTools(run);
+    const riskyTools = scopedTools
       .filter((tool: UniversalToolExposure) => tool.requiresApproval || tool.risk === 'danger' || tool.risk === 'attention')
       .slice(0, 8);
-    const riskyRequestedIds = (run.toolExposure.tools || [])
+    const riskyRequestedIds = scopedTools
       .map((t: UniversalToolExposure) => t.id)
       .filter((toolId: string) => toolId.includes('write') || toolId.includes('delete') || toolId.includes('selfmod'))
       .slice(0, 8);
@@ -584,7 +608,11 @@ export class AskBeforeAssumptionPolicyService {
     };
   }
 
-  private buildReceipts(run: UniversalAgentRun, assumptions: AskBeforeAssumption[]): AskBeforeAssumptionReceipt[] {
+  private buildReceipts(
+    run: UniversalAgentRun,
+    assumptions: AskBeforeAssumption[],
+    questionCount: number,
+  ): AskBeforeAssumptionReceipt[] {
     return [
       {
         id: `ask-policy-receipt:${run.id}:preview`,
@@ -621,8 +649,8 @@ export class AskBeforeAssumptionPolicyService {
         id: `ask-policy-receipt:${run.id}:questions`,
         kind: 'policy',
         source: 'AskBeforeAssumptionPolicyService',
-        detail: `${assumptions.length} question(s)/assumption(s) prepared without running action.`,
-        status: assumptions.length > 0 ? 'needs-answer' : 'ready',
+        detail: `${questionCount} question(s)/assumption(s) prepared without running action.`,
+        status: questionCount > 0 ? 'needs-answer' : 'ready',
       },
       {
         id: `ask-policy-receipt:${run.id}:surface`,

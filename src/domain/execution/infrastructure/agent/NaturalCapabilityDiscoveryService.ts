@@ -16,19 +16,15 @@ import {
 } from '../../../../domain/ecosystem/tools/ToolExecutionFailure.js';
 import type { ToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 import { resolveToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
+import { TIER_0_INTRINSIC_META_TOOLS } from './IntrinsicMetaTools.js';
 
 export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capability-discovery' as const;
 
-export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
-  'system_introspect',
-  'system_config',
-  'ui_extension',
-  'subagent_spawn',
-  'selfmod',
-  'knowledge_recall',
-  'remember_fact',
-  'conversation_recall',
-] as const;
+/**
+ * Tier-0 intrinsic meta-tool ids — always exposed, never request-scoped.
+ * Re-exported from the canonical module so existing imports keep working.
+ */
+export { TIER_0_INTRINSIC_META_TOOLS };
 
 /**
  * Candidate id prefix of the always-on Tier-0 intrinsic meta-tool

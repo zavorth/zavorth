@@ -40,7 +40,16 @@ describe('WhatsApp group tool exposure boundary', () => {
     expect(result.run.metadata.channelFields).toEqual(expect.objectContaining({
       channelUserIdAllowed: false,
     }));
-    expect(result.run.toolExposure.tools.map((tool) => tool.id)).toEqual(['read_file']);
+    // Intrinsic meta-tools are always exposed regardless of channel policy
+    const intrinsicToolIds = new Set([
+      'system_introspect', 'system_config', 'ui_extension',
+      'subagent_spawn', 'selfmod', 'knowledge_recall',
+      'remember_fact', 'conversation_recall',
+    ]);
+    const exposedNonIntrinsic = result.run.toolExposure.tools
+      .map(t => t.id)
+      .filter(id => !intrinsicToolIds.has(id));
+    expect(exposedNonIntrinsic).toEqual(['read_file']);
     expect(result.run.toolExposure.blockedTools).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'write_file', reason: 'unauthorized-user-in-group' }),
       expect.objectContaining({ id: 'unknown_tool', reason: 'unauthorized-user-in-group' }),

@@ -121,6 +121,9 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
           'ui_extension',
           'subagent_spawn',
           'selfmod',
+          'knowledge_recall',
+          'remember_fact',
+          'conversation_recall',
         ]);
       }
     });
