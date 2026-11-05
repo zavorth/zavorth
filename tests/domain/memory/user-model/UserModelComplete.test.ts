@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { UserModelConfidenceEngine } from '../../../../src/domain/memory/user-model/UserModelConfidenceEngine.js';
 import { UserModelFactStore } from '../../../../src/domain/memory/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../../../../src/domain/memory/user-model/UserModelLegacyMigrationService.js';
+import { UserModelDocumentImportService } from '../../../../src/domain/memory/user-model/UserModelDocumentImportService.js';
 import { UserModelTrajectoryReflectionService } from '../../../../src/domain/memory/user-model/UserModelTrajectoryReflectionService.js';
 import type { UserModelFact } from '../../../../src/contracts/user-model/UserModelFactContract.js';
 
@@ -196,13 +196,13 @@ describe('UserModelCoreV2 — Complete Integration Suite', () => {
         'utf8',
       );
 
-      const migration = new UserModelLegacyMigrationService({
+      const migration = new UserModelDocumentImportService({
         projectRoot: tmpDir,
         homeRoot: tmpDir,
         factStore,
       });
 
-      const result = await migration.runMigration('dev-user');
+      const result = await migration.runImport('dev-user');
       expect(result.migrated).toBe(true);
       expect(result.factsCount).toBe(2);
 

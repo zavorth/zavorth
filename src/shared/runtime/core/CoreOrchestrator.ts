@@ -21,7 +21,7 @@ import {
 
 import type { ZavorthResponseDecision } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { ContextEngine } from '../../../domain/memory/application/context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { UnifiedGatewayAdapter } from '../../../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
 import { NaturalLanguageRouter } from '../../../domain/security/cognitive-firewall/NaturalLanguageRouter.js';
 import type {
   SurfaceApprovalDecisionAction,
@@ -50,7 +50,7 @@ type CoreOrchestratorPipelineState = {
   ctx: IMessageContext;
   rawText: string;
   parsed: ParsedCoreCommand | null;
-  shouldUseLegacyUnifiedGatewayIngress: boolean;
+  shouldUseUnifiedGatewayIngress: boolean;
 };
 
 type CoreOrchestratorPipelineHandler = {
@@ -71,7 +71,7 @@ export class CoreOrchestrator implements IMessageBroker {
   private sharedSurfaceCommandService: SurfaceCommandBoundary | null = null;
   private readonly discordSurfacePolicyService: DiscordSurfacePolicyService;
   private contextEngine: ContextEngine | null = null;
-  private legacyUnifiedGateway: Pick<LegacyUnifiedGatewayAdapter, 'recordEvent' | 'handleEvent'> | null = null;
+  private unifiedGateway: Pick<UnifiedGatewayAdapter, 'recordEvent' | 'handleEvent'> | null = null;
   private agentGateway: Pick<ZavorthAgentGateway, 'handle'> | null = null;
   private outputStage: Pick<OutputStageService, 'deliver'> | null = null;
   private readonly naturalRouter = new NaturalLanguageRouter();
@@ -112,11 +112,11 @@ export class CoreOrchestrator implements IMessageBroker {
     this.logRepo.log('info', 'CoreOrchestrator', 'ContextEngine connected to CoreOrchestrator.');
   }
 
-  public attachLegacyUnifiedGatewayAdapter(
-    gateway: Pick<LegacyUnifiedGatewayAdapter, 'recordEvent' | 'handleEvent'>,
+  public attachUnifiedGatewayAdapter(
+    gateway: Pick<UnifiedGatewayAdapter, 'recordEvent' | 'handleEvent'>,
   ): void {
-    this.legacyUnifiedGateway = gateway;
-    this.logRepo.log('info', 'CoreOrchestrator', 'LegacyUnifiedGatewayAdapter connected as ingress fallback.');
+    this.unifiedGateway = gateway;
+    this.logRepo.log('info', 'CoreOrchestrator', 'UnifiedGatewayAdapter connected as ingress fallback.');
   }
 
   public attachAgentGateway(gateway: Pick<ZavorthAgentGateway, 'handle'> | null): void {
@@ -205,7 +205,7 @@ export class CoreOrchestrator implements IMessageBroker {
       ctx,
       rawText,
       parsed,
-      shouldUseLegacyUnifiedGatewayIngress: this.shouldUseLegacyUnifiedGatewayIngress(ctx, rawText),
+      shouldUseUnifiedGatewayIngress: this.shouldUseUnifiedGatewayIngress(ctx, rawText),
     };
     for (const handler of this.buildPreflightPipeline()) {
       if (await handler.handle(preflightState)) {
@@ -222,9 +222,9 @@ export class CoreOrchestrator implements IMessageBroker {
       return;
     }
 
-    const shouldUseLegacyUnifiedGatewayIngress = this.shouldUseLegacyUnifiedGatewayIngress(ctx, rawText);
+    const shouldUseUnifiedGatewayIngress = this.shouldUseUnifiedGatewayIngress(ctx, rawText);
 
-    if ((this.legacyUnifiedGateway || this.contextEngine) && rawText && !shouldUseLegacyUnifiedGatewayIngress) {
+    if ((this.unifiedGateway || this.contextEngine) && rawText && !shouldUseUnifiedGatewayIngress) {
       const event = {
         id: randomUUID(),
         timestamp: new Date().toISOString(),
@@ -235,8 +235,8 @@ export class CoreOrchestrator implements IMessageBroker {
         content: rawText,
         inlineData: ctx.inlineData,
       } as const;
-      if (this.legacyUnifiedGateway) {
-        this.legacyUnifiedGateway.recordEvent(event);
+      if (this.unifiedGateway) {
+        this.unifiedGateway.recordEvent(event);
       } else {
         this.contextEngine?.pushEvent(event);
       }
@@ -258,8 +258,8 @@ export class CoreOrchestrator implements IMessageBroker {
       return;
     }
 
-    if (shouldUseLegacyUnifiedGatewayIngress) {
-      await this.legacyUnifiedGateway!.handleEvent({
+    if (shouldUseUnifiedGatewayIngress) {
+      await this.unifiedGateway!.handleEvent({
         surface: ctx.platform,
         chatId: ctx.chatId,
         userId: ctx.userId,
@@ -270,7 +270,7 @@ export class CoreOrchestrator implements IMessageBroker {
           await this.deliverOutput(ctx, text, rawText);
         },
         metadata: {
-          stage: 'legacy-unified-conversation-fallback-v1',
+          stage: 'unified-conversation-fallback-v1',
           transport: ctx.transport || 'text',
           messageId: ctx.messageId || null,
           channelId: ctx.channelId || null,
@@ -333,7 +333,7 @@ export class CoreOrchestrator implements IMessageBroker {
       ctx: captureRepliesOnContext(context, replies),
       rawText: commandText,
       parsed: parsedCommand,
-      shouldUseLegacyUnifiedGatewayIngress: false,
+      shouldUseUnifiedGatewayIngress: false,
     };
 
     const handledBySharedBoundary = await this.handleSharedSurfaceCommandApi(state);
@@ -527,8 +527,8 @@ export class CoreOrchestrator implements IMessageBroker {
     return isSharedSurfaceCommandType(commandType, Boolean(this.sharedSurfaceCommandService));
   }
 
-  private shouldUseLegacyUnifiedGatewayIngress(ctx: IMessageContext, rawText: string): boolean {
-    if (!this.legacyUnifiedGateway || !rawText || rawText.startsWith('/')) {
+  private shouldUseUnifiedGatewayIngress(ctx: IMessageContext, rawText: string): boolean {
+    if (!this.unifiedGateway || !rawText || rawText.startsWith('/')) {
       return false;
     }
 
@@ -615,8 +615,8 @@ export class CoreOrchestrator implements IMessageBroker {
             naturalRoute: ctx.__naturalRoute || null,
             responseDecision,
             artifactPolicy: responseDecision.artifactPolicy,
-            legacyUnifiedGatewayAvailable: Boolean(this.legacyUnifiedGateway),
-            legacyUnifiedGatewayBypassed: Boolean(this.legacyUnifiedGateway),
+            unifiedGatewayAvailable: Boolean(this.unifiedGateway),
+            unifiedGatewayBypassed: Boolean(this.unifiedGateway),
             surfaceTaskDispatcherAvailable: Boolean(this.surfaceTaskDispatcher),
             surfaceTaskDispatcherDeferred: shouldBridgeToSurfaceDispatcher,
             allowLearningWrite: canActorWriteLearning({
@@ -635,7 +635,7 @@ export class CoreOrchestrator implements IMessageBroker {
       this.logRepo.log(
         'warn',
         'CoreOrchestrator',
-        `ZavorthAgentGateway failed on natural ingress; keeping the legacy fallback: ${errorMessage(error)}`,
+        `ZavorthAgentGateway failed on natural ingress; keeping the unified fallback: ${errorMessage(error)}`,
       );
       return false;
     }

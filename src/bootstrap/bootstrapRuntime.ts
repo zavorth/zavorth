@@ -68,7 +68,7 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
     taskManager: foundation.taskManager,
     mcpRuntimeService: foundation.mcpRuntime,
     mcpCapabilityControlPlaneService: foundation.mcpCapabilityControlPlaneService,
-    legacyUnifiedGateway: foundation.legacyUnifiedGateway ?? null,
+    unifiedGateway: foundation.unifiedGateway ?? null,
     agentGateway: foundation.agentGateway,
     toolRuntime: foundation.toolRuntime,
   });

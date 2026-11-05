@@ -18,7 +18,7 @@ import { OperationsReportService } from "../../../../../surface/application/Oper
 import { ProductObservabilityService } from "../../../../../observability/application/ProductObservabilityService.js";
 import { SessionContinuityService } from "../../../../../surface/application/services/session/SessionContinuityService.js";
 import { WorkflowRunService } from "../../../../../execution/application/WorkflowRunService.js";
-import type { LegacyUnifiedGatewayAdapter } from "../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js";
+import type { UnifiedGatewayAdapter } from "../../../../../memory/application/context-engine/UnifiedGatewayAdapter.js";
 import type { ZavorthAgentGateway } from "../../../../../../runtime/agent/index.js";
 import type { McpRuntimeService } from "../../../../../../domain/ecosystem/mcp/McpRuntimeService.js";
 import type { McpCapabilityControlPlaneService } from "../../../../../ecosystem/application/McpCapabilityControlPlaneService.js";
@@ -33,7 +33,7 @@ import type { ExecutionGateway } from "../../../../../../domain/execution/infras
 type TelegramOperationsRuntimeOptions = {
   mcpRuntimeService?: McpRuntimeService;
   mcpCapabilityControlPlaneService?: McpCapabilityControlPlaneService;
-  legacyUnifiedGateway?: Pick<LegacyUnifiedGatewayAdapter, 'handleEvent'> | null;
+  unifiedGateway?: Pick<UnifiedGatewayAdapter, 'handleEvent'> | null;
   agentGateway?: Pick<ZavorthAgentGateway, 'handle' | 'buildSnapshot'> | null;
 };
 
@@ -121,7 +121,7 @@ export function initializeTelegramOperationsServices(
     productObservabilityService,
     channelActionService,
     mcpRuntimeService: runtimeOptions?.mcpRuntimeService,
-    legacyUnifiedGateway: runtimeOptions?.legacyUnifiedGateway || null,
+    unifiedGateway: runtimeOptions?.unifiedGateway || null,
     agentGateway: runtimeOptions?.agentGateway || null,
     outputStage: gateway.outputStage || null,
     mcpCapabilityControlPlaneService:

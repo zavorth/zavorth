@@ -201,9 +201,9 @@ export async function processTextMessage(
     return;
   }
 
-  // Legacy unified conversation is the explicit AgentGateway-absent fallback.
+  // The unified conversation is the explicit AgentGateway-absent fallback.
   if (
-    await tryHandleNaturalConversationThroughLegacyUnifiedGateway(
+    await tryHandleNaturalConversationThroughUnifiedGateway(
       runtime,
       ctx,
       effectiveText,
@@ -435,8 +435,8 @@ async function tryHandleNaturalConversationThroughAgentGateway(
       responseDecision,
       artifactPolicy: responseDecision.artifactPolicy,
       telegramThinAdapterPolicy: telegramLegacySurfacePolicyService.buildThinAdapterMetadata(),
-      legacyUnifiedGatewayAvailable: Boolean(runtime.legacyUnifiedGateway),
-      legacyUnifiedGatewayBypassed: Boolean(runtime.legacyUnifiedGateway),
+      unifiedGatewayAvailable: Boolean(runtime.unifiedGateway),
+      unifiedGatewayBypassed: Boolean(runtime.unifiedGateway),
     },
   });
   const sentReply = await ctx.reply(result.text);
@@ -482,7 +482,7 @@ function captureTelegramApprovalPromptMessage(
   });
 }
 
-async function tryHandleNaturalConversationThroughLegacyUnifiedGateway(
+async function tryHandleNaturalConversationThroughUnifiedGateway(
   runtime: BotGatewaySupportRuntime,
   ctx: Context,
   effectiveText: string,
@@ -493,13 +493,13 @@ async function tryHandleNaturalConversationThroughLegacyUnifiedGateway(
   inlineData?: Array<{ mimeType: string; data: string }>,
   ingressMetadata?: NaturalConversationIngressMetadata,
 ): Promise<boolean> {
-  const legacyUnifiedGateway = runtime.legacyUnifiedGateway || null;
-  if (runtime.agentGateway || !legacyUnifiedGateway || effectiveText.trim().startsWith('/')) {
+  const unifiedGateway = runtime.unifiedGateway || null;
+  if (runtime.agentGateway || !unifiedGateway || effectiveText.trim().startsWith('/')) {
     return false;
   }
 
   const hasExecutionAttachment = hasExecutionAttachmentPayload(inlineData, ingressMetadata);
-  // When AgentGateway is absent, LegacyUnifiedGateway is the conversation fallback for all
+  // When AgentGateway is absent, the unified gateway is the conversation fallback for all
   // non-slash natural ingress (including voice). Keep decideResponse for diagnostics only.
   const responseDecision = await resolveSurfaceOperationalIntentService(runtime).decideResponse({
     surface: 'telegram',
@@ -516,7 +516,7 @@ async function tryHandleNaturalConversationThroughLegacyUnifiedGateway(
     inlineData,
     ingressMetadata,
   );
-  await legacyUnifiedGateway.handleEvent({
+  await unifiedGateway.handleEvent({
     surface: 'telegram',
     chatId,
     userId,
@@ -526,7 +526,7 @@ async function tryHandleNaturalConversationThroughLegacyUnifiedGateway(
     reply: surfaceContext.reply,
     metadata: {
       channel: 'telegram',
-      phase: 'legacy-unified-conversation-fallback-v1',
+      phase: 'unified-conversation-fallback-v1',
       chatHint: telegramContract.chatHint,
       threadId: telegramContract.threadId,
       transport: ingressMetadata?.transport || telegramContract.transport,

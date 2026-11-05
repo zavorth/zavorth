@@ -7766,14 +7766,10 @@
       "EpisodicMemoryBridgeConfig",
       "GatewayIncomingEvent",
       "GatewayResult",
-      "LegacyGatewayIncomingEvent",
-      "LegacyGatewayResult",
-      "LegacyUnifiedGatewayAdapter",
       "RecallResult",
-      "SkillLoadResult",
-      "SkillLoader",
       "SkillManifest",
-      "SkillScanner"
+      "SkillScanner",
+      "UnifiedGatewayAdapter"
     ],
     "src/domain/memory/application/dreaming/index.ts": [
       "DreamConsolidator",

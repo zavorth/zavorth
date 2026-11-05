@@ -122,7 +122,7 @@ function createTelegramGateway(sharedSurfaceCommandService: unknown) {
   gateway.surfaceTaskDispatcher = {
     dispatchTaskMessage: jest.fn().mockResolvedValue(undefined),
   };
-  gateway.legacyUnifiedGateway = null;
+  gateway.unifiedGateway = null;
   return gateway;
 }
 

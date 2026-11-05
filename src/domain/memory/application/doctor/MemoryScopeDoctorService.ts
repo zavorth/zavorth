@@ -204,7 +204,7 @@ export class MemoryScopeDoctorService {
           ? null
           : repairable
             ? 'Run `zavorth doctor --fix` to recreate the scope index.'
-            : 'The legacy schema must be recreated: memory starts empty by launch decision.',
+            : 'The previous schema must be recreated: memory starts empty by launch decision.',
         repaired: false,
       },
       repair: repairable
@@ -777,7 +777,7 @@ const describeIndexHealth = (health: {
     return 'Memory has not been created yet: there is nothing to audit.';
   }
   if (!health.scopedColumns) {
-    return 'The memory table has no scope columns: it still carries the legacy schema.';
+    return 'The memory table has no scope columns: it still carries the previous schema.';
   }
   if (!health.compositeIndex) {
     return 'The scope index does not exist and scoped reads degrade into a full scan.';

@@ -26,7 +26,7 @@ type SharedSupportDefaults = Pick<
   BotGatewaySupportRuntime,
   | 'priorityCommandService'
   | 'surfaceTaskDispatcher'
-  | 'legacyUnifiedGateway'
+  | 'unifiedGateway'
   | 'agentGateway'
   | 'surfaceIdentityService'
   | 'workspaceProfileService'
@@ -51,7 +51,7 @@ function resolveSharedSupportDefaults(
   return {
     priorityCommandService: gateway.priorityCommandService || { handle: async () => false },
     surfaceTaskDispatcher: gateway.surfaceTaskDispatcher || { dispatchTaskMessage: async () => undefined },
-    legacyUnifiedGateway: gateway.legacyUnifiedGateway || null,
+    unifiedGateway: gateway.unifiedGateway || null,
     agentGateway: gateway.agentGateway || null,
     surfaceIdentityService: gateway.surfaceIdentityService || { linkIdentity: () => undefined },
     workspaceProfileService: gateway.workspaceProfileService || { getProfile: async () => null },

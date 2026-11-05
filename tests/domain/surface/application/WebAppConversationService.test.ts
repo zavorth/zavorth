@@ -242,10 +242,10 @@ describe('WebAppConversationService natural-first routing', () => {
     expect(result.taskId).toBeNull();
   });
 
-  it('uses LegacyUnifiedGatewayAdapter as a web fallback when AgentGateway is absent', async () => {
+  it('uses UnifiedGatewayAdapter as a web fallback when AgentGateway is absent', async () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'task-web-legacy' }));
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply(`Gateway web: ${event.text}`);
         return {
@@ -259,7 +259,7 @@ describe('WebAppConversationService natural-first routing', () => {
     };
     const runtime = {
       ...createRuntime(),
-      legacyUnifiedGateway,
+      unifiedGateway,
     };
     const service = new WebAppConversationService({
       runtime: asPartial(runtime),
@@ -273,14 +273,14 @@ describe('WebAppConversationService natural-first routing', () => {
       message: 'me explique o plano atual',
     });
 
-    expect(legacyUnifiedGateway.handleEvent).toHaveBeenCalledWith(
+    expect(unifiedGateway.handleEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         surface: 'web',
         userId: 'web-user',
         chatId: 'web:session-web-gateway',
         text: 'me explique o plano atual',
         metadata: expect.objectContaining({
-          phase: 'legacy-unified-conversation-fallback-v1',
+          phase: 'unified-conversation-fallback-v1',
           sessionId: 'session-web-gateway',
         }),
       }),
@@ -304,7 +304,7 @@ describe('WebAppConversationService natural-first routing', () => {
         return { delivered: 'text' };
       }),
     };
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply(`Gateway web: ${event.text}`);
         return {
@@ -318,7 +318,7 @@ describe('WebAppConversationService natural-first routing', () => {
     };
     const runtime = {
       ...createRuntime(),
-      legacyUnifiedGateway,
+      unifiedGateway,
       outputStage,
     };
     const service = new WebAppConversationService({
@@ -412,7 +412,7 @@ describe('WebAppConversationService natural-first routing', () => {
   it('routes low-signal conversation through the Universal Agent Runtime without opening a task', async () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'should-not-open' }));
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Ol?! Como posso ajudar voc? hoje?');
         return {
@@ -435,7 +435,7 @@ describe('WebAppConversationService natural-first routing', () => {
       })(),
     });
     const service = new WebAppConversationService({
-      runtime: asPartial({ ...createRuntime(), legacyUnifiedGateway }),
+      runtime: asPartial({ ...createRuntime(), unifiedGateway }),
       realtime: asPartial(realtime),
       getGatewaySessionTools: () => asPartial(({ sendToSession })),
       getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
@@ -447,7 +447,7 @@ describe('WebAppConversationService natural-first routing', () => {
       message: 'ol?',
     });
 
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(sendToSession).not.toHaveBeenCalled();
     expect(result.taskId).toBeNull();
     expect(result.responseDecision).toEqual(
@@ -466,8 +466,8 @@ describe('WebAppConversationService natural-first routing', () => {
           responseDecision: expect.objectContaining({
             responsePath: 'fast-chat',
           }),
-          legacyUnifiedGatewayAvailable: true,
-          legacyUnifiedGatewayBypassed: true,
+          unifiedGatewayAvailable: true,
+          unifiedGatewayBypassed: true,
         }),
       }),
     );
@@ -579,7 +579,7 @@ describe('WebAppConversationService natural-first routing', () => {
   it('answers text attachments as conversation instead of opening an artifact run', async () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'should-not-run' }));
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         expect(event.text).toContain('Content:');
         expect(event.text).toContain('QvSxjZLRMQHD');
@@ -602,7 +602,7 @@ describe('WebAppConversationService natural-first routing', () => {
       idFactory: (prefix: string) => `${prefix}-text-attachment`,
     });
     const service = new WebAppConversationService({
-      runtime: asPartial({ ...createRuntime(), legacyUnifiedGateway }),
+      runtime: asPartial({ ...createRuntime(), unifiedGateway }),
       realtime: asPartial(realtime),
       getGatewaySessionTools: () => asPartial(({ sendToSession })),
       getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
@@ -638,12 +638,12 @@ describe('WebAppConversationService natural-first routing', () => {
               expect.objectContaining({ name: 'token.txt', text: expect.stringContaining('QvSxjZLRMQHD') }),
             ],
           }),
-          legacyUnifiedGatewayAvailable: true,
-          legacyUnifiedGatewayBypassed: true,
+          unifiedGatewayAvailable: true,
+          unifiedGatewayBypassed: true,
         }),
       }),
     );
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(realtime.recordUserMessage).toHaveBeenCalledWith(
       'session-dashboard-text-attachment',
       'me diga o que tem nesse arquivo',

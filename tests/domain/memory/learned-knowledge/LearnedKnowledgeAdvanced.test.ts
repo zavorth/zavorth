@@ -38,7 +38,7 @@ describe('LearnedKnowledgeAdvanced', () => {
     expect(status.fileIndex.available).toBe(false);
     expect(status.fileIndex.vaultPath).toBeNull();
     expect(status.fileIndex.fileCount).toBeNull();
-    expect(status.fileIndex.dockerConsentPath).toMatch(/enable_mnemos|PlanMnemosScope|mnemos_vault|plan_mnemos/i);
+    expect(status.fileIndex.dockerConsentPath).toMatch(/enable_mnemos|PlanMnemosScope|plan_mnemos/i);
     expect(status.fileIndex.cli).toBeTruthy();
     expect(status.fileIndex.summary).toMatch(/not found|enable_mnemos|vault/i);
     expect(status.fileIndex.setupHint).toBeTruthy();

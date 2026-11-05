@@ -6,7 +6,7 @@ import type { TelegramChannelContractService } from '../TelegramChannelContractS
 import type { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/core/IMessageBroker.js';
 import type { AudioSynthesisOptions } from '../../../../application/AudioSynthesisService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { UnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
 import type { OutputStageService } from '../../../../../surface/application/OutputStageService.js';
 import type { SurfaceOperationalIntentService } from '../../../../../surface/application/SurfaceOperationalIntentService.js';
@@ -139,7 +139,7 @@ export type BotGatewaySupportRuntime = {
     handleDocument: (ctx: Context) => Promise<void>;
   };
   surfaceTaskDispatcher: SurfaceTaskDispatcher;
-  legacyUnifiedGateway?: LegacyUnifiedGatewayAdapter | null;
+  unifiedGateway?: UnifiedGatewayAdapter | null;
   agentGateway?: Pick<
     ZavorthAgentGateway,
     'handle' | 'buildSnapshot' | 'resolveApprovalIntent' | 'registerChannelMeshApprovalMenu'

@@ -8,8 +8,8 @@ import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ZavorthChannelActionService } from '../../src/domain/channels/application/services/ZavorthChannelActionService.js';
 import { OperationsReportService } from '../../src/domain/surface/application/OperationsReportService.js';
 import { ProductObservabilityService } from '../../src/domain/observability/application/ProductObservabilityService.js';
-import { WorkflowRunService } from '../../src/domain/execution/application/WorkflowRunService.js';;
-import { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService';;
+import { WorkflowRunService } from '../../src/domain/execution/application/WorkflowRunService.js';
+import { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService';
 import type { ZavorthControlService } from '../../src/application/services/ZavorthControlService.js';
 
 type AnyAsService = {
@@ -25,7 +25,7 @@ function foundationDeps(): Parameters<typeof composeOperatorSurface>[0] {
     taskManager: asService({ marker: 'task-manager' }),
     mcpRuntimeService: asService({ marker: 'mcp' }),
     mcpCapabilityControlPlaneService: asService({ marker: 'control-plane' }),
-    legacyUnifiedGateway: null,
+    unifiedGateway: null,
     agentGateway: asService({ marker: 'agent-gateway' }),
   };
 }

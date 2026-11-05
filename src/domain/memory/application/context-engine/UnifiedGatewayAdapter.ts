@@ -1,9 +1,10 @@
 
 /**
- * LegacyUnifiedGatewayAdapter
+ * UnifiedGatewayAdapter
  *
- * Legacy adapter for the old UnifiedGateway. It remains only as a compatibility
- * fallback for surfaces that have not attached the canonical ZavorthAgentGateway yet.
+ * The ingress of the unified gateway into the context engine. It is the
+ * fallback for surfaces that have not attached the canonical
+ * ZavorthAgentGateway yet, and the only shape they need to know.
  */
 
 import { randomUUID } from 'crypto';
@@ -13,7 +14,7 @@ import type { MessageChannel } from '../../../../contracts/core/PlatformContract
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { logger } from '../../../../logger.js';
 
-export interface LegacyGatewayIncomingEvent {
+export interface GatewayIncomingEvent {
   /** Origin surface */
   surface: MessageChannel;
   /** Platform chat ID */
@@ -32,7 +33,7 @@ export interface LegacyGatewayIncomingEvent {
   metadata?: Record<string, unknown>;
 }
 
-export interface LegacyGatewayResult {
+export interface GatewayResult {
   /** Generated text response */
   responseText: string;
   /** Origin surface */
@@ -45,9 +46,9 @@ export interface LegacyGatewayResult {
   fastModelSuggested: boolean;
 }
 
-type LegacyGatewayAgentAction = Record<string, unknown> | null | undefined;
+type GatewayAgentAction = Record<string, unknown> | null | undefined;
 
-type LegacyGatewayAgentCallback = (
+type GatewayAgentCallback = (
   message: string,
   userId: string,
   chatId: string,
@@ -55,11 +56,11 @@ type LegacyGatewayAgentCallback = (
   tools: unknown[],
   inlineData?: Array<{ mimeType: string; data: string }>,
   metadata?: Record<string, unknown>,
-) => Promise<{ text: string; action?: LegacyGatewayAgentAction }>;
+) => Promise<{ text: string; action?: GatewayAgentAction }>;
 
-export class LegacyUnifiedGatewayAdapter {
+export class UnifiedGatewayAdapter {
   private readonly contextEngine: ContextEngine;
-  private agentCallback: LegacyGatewayAgentCallback | null = null;
+  private agentCallback: GatewayAgentCallback | null = null;
 
   constructor(contextEngine?: ContextEngine) {
     this.contextEngine = contextEngine || new ContextEngine();
@@ -70,7 +71,7 @@ export class LegacyUnifiedGatewayAdapter {
    * The adapter is agent-agnostic: it only needs a function that
    * receives text + tools and returns a response.
    */
-  public setAgentCallback(callback: LegacyGatewayAgentCallback): void {
+  public setAgentCallback(callback: GatewayAgentCallback): void {
     this.agentCallback = callback;
   }
 
@@ -79,16 +80,16 @@ export class LegacyUnifiedGatewayAdapter {
   }
 
   /**
-   * Legacy universal entry point. Any surface not migrated yet calls
-   * this method while ZavorthAgentGateway owns the canonical path.
+   * The universal entry point of the gateway. Every surface calls this
+   * method while ZavorthAgentGateway owns the canonical path.
    *
    * Flow:
    * 1. Records the event in ContextEngine.
-   * 2. Calls the legacy conversational agent.
+   * 2. Calls the conversational agent.
    * 3. Records the response in ContextEngine.
    * 4. Replies through the surface callback.
    */
-  public async handleEvent(event: LegacyGatewayIncomingEvent): Promise<LegacyGatewayResult> {
+  public async handleEvent(event: GatewayIncomingEvent): Promise<GatewayResult> {
     const { surface, chatId, userId, text, inlineData, reply } = event;
 
     const userEvent: ContextEvent = {
@@ -160,11 +161,8 @@ export class LegacyUnifiedGatewayAdapter {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const message = error instanceof Error ? err.message : String(error);
-      logger.error('[LegacyUnifiedGatewayAdapter] Agent error', { error: message });
+      logger.error('[UnifiedGatewayAdapter] Agent error', { error: message });
       return `Error while processing your message: ${message}`;
     }
   }
 }
-
-export type GatewayIncomingEvent = LegacyGatewayIncomingEvent;
-export type GatewayResult = LegacyGatewayResult;

@@ -6,7 +6,7 @@ import { logger } from '../logger.js';
  * 1. Load the canonical skill catalog (CanonicalSkillLoader, single loader)
  *    and project the Cognitive Firewall dynamic map from the same skills.
  * 2. Start the ContextEngine for short-term memory.
- * 3. Start LegacyUnifiedGatewayAdapter as the legacy conversational fallback.
+ * 3. Start UnifiedGatewayAdapter as the conversational fallback.
  * 4. Create the EpisodicMemoryBridge from short-term to long-term memory.
  * 5. Log discovered skill statistics.
  *
@@ -15,7 +15,7 @@ import { logger } from '../logger.js';
 
 import { ConversationalAgent } from '../domain/execution/agents/ConversationalAgent.js';
 import { ContextEngine } from '../domain/memory/application/context-engine/ContextEngine.js';
-import { LegacyUnifiedGatewayAdapter } from '../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import { UnifiedGatewayAdapter } from '../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
 import { resolveProfileId } from '../domain/memory/application/scope/SessionAnchorService.js';
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import {
@@ -35,13 +35,13 @@ export const GlobalContextReloadEvents = {
 
 export interface ContextEngineRuntime {
   contextEngine: ContextEngine;
-  legacyUnifiedGateway: LegacyUnifiedGatewayAdapter;
+  unifiedGateway: UnifiedGatewayAdapter;
   skillLoader: CanonicalSkillLoader;
   skillLoadResult: CognitiveFirewallSkillMap;
   episodicMemoryBridge: EpisodicMemoryBridge;
 }
 
-type LegacyUnifiedGatewayAgentRuntime = {
+type UnifiedGatewayAgentRuntime = {
   getToolRuntime(): ToolRuntimeService;
   getLlmRuntime(): LlmRuntimeService;
 };
@@ -75,8 +75,8 @@ export function createContextEngineRuntime(logRepo: LogRepository): ContextEngin
     cacheEnabled: true, // Tool result caching (avoid re-execution)
   });
 
-  // 3. Create the legacy conversational adapter connected to ContextEngine.
-  const legacyUnifiedGateway = new LegacyUnifiedGatewayAdapter(contextEngine);
+  // 3. Create the conversational gateway adapter connected to ContextEngine.
+  const unifiedGateway = new UnifiedGatewayAdapter(contextEngine);
 
   // 4. Create the EpisodicMemoryBridge and attach it to ContextEngine.
   const episodicMemoryBridge = new EpisodicMemoryBridge();
@@ -85,29 +85,29 @@ export function createContextEngineRuntime(logRepo: LogRepository): ContextEngin
   logRepo.log(
     'info',
     'ContextEngine',
-    'ContextEngine + LegacyUnifiedGatewayAdapter + SkillScanner + EpisodicMemoryBridge initialized. Cognitive Firewall active.',
+    'ContextEngine + UnifiedGatewayAdapter + SkillScanner + EpisodicMemoryBridge initialized. Cognitive Firewall active.',
   );
 
   logger.info('[BOOT] context-engine-ready');
 
   return {
     contextEngine,
-    legacyUnifiedGateway,
+    unifiedGateway,
     skillLoader,
     skillLoadResult,
     episodicMemoryBridge,
   };
 }
 
-export function wireLegacyUnifiedGatewayAgentCallback(input: {
+export function wireUnifiedGatewayAgentCallback(input: {
   logRepo: Pick<LogRepository, 'log'>;
   contextEngine: ContextEngine;
-  legacyUnifiedGateway: LegacyUnifiedGatewayAdapter;
-  runtimeComposition: LegacyUnifiedGatewayAgentRuntime;
+  unifiedGateway: UnifiedGatewayAdapter;
+  runtimeComposition: UnifiedGatewayAgentRuntime;
 }): void {
-  const { logRepo, contextEngine, legacyUnifiedGateway, runtimeComposition } = input;
+  const { logRepo, contextEngine, unifiedGateway, runtimeComposition } = input;
 
-  legacyUnifiedGateway.setAgentCallback(async (message, userId, chatId, surface, _tools, inlineData, metadata) => {
+  unifiedGateway.setAgentCallback(async (message, userId, chatId, surface, _tools, inlineData, metadata) => {
     const isVoiceInput =
       metadata?.isVoiceInput === true ||
       Boolean(inlineData?.some((entry) => String(entry.mimeType || '').startsWith('audio/')));
@@ -146,7 +146,7 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
         surface: resolvedSurface,
         userId,
         chatId,
-        // Legacy gateway callback carries a surface-supplied userId with no
+        // The gateway callback carries a surface-supplied userId with no
         // loopback/auth proof here, so no role is claimed and the gate denies.
         actorRole: null,
       }),
@@ -183,7 +183,7 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
     };
   });
 
-  logRepo.log('info', 'ContextEngine', 'LegacyUnifiedGatewayAdapter agent callback connected in central bootstrap.');
+  logRepo.log('info', 'ContextEngine', 'UnifiedGatewayAdapter agent callback connected in central bootstrap.');
 }
 
 /**

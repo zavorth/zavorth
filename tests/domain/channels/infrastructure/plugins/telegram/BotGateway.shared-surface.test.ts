@@ -55,7 +55,7 @@ describe('BotGateway shared surface fallback', () => {
     gateway.surfaceTaskDispatcher = {
       dispatchTaskMessage: jest.fn().mockResolvedValue(undefined),
     };
-    gateway.legacyUnifiedGateway = null;
+    gateway.unifiedGateway = null;
     return gateway;
   }
 
@@ -145,9 +145,9 @@ describe('BotGateway shared surface fallback', () => {
     expect(gateway.surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
   });
 
-  it('uses LegacyUnifiedGatewayAdapter only as a fallback when AgentGateway is absent', async () => {
+  it('uses UnifiedGatewayAdapter only as a fallback when AgentGateway is absent', async () => {
     const gateway = createGatewayHarness(null);
-    gateway.legacyUnifiedGateway = {
+    gateway.unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Resposta pelo gateway unificado.');
         return {
@@ -163,14 +163,14 @@ describe('BotGateway shared surface fallback', () => {
 
     await gateway.processTextMessage(ctx, 'consegue me ouvir?', [{ mimeType: 'audio/ogg', data: 'abc' }]);
 
-    expect(gateway.legacyUnifiedGateway.handleEvent).toHaveBeenCalledWith(expect.objectContaining({
+    expect(gateway.unifiedGateway.handleEvent).toHaveBeenCalledWith(expect.objectContaining({
       surface: 'telegram',
       chatId: '99',
       userId: '42',
       text: 'consegue me ouvir?',
       inlineData: [{ mimeType: 'audio/ogg', data: 'abc' }],
       metadata: expect.objectContaining({
-        phase: 'legacy-unified-conversation-fallback-v1',
+        phase: 'unified-conversation-fallback-v1',
         isVoiceInput: true,
       }),
     }));
@@ -180,7 +180,7 @@ describe('BotGateway shared surface fallback', () => {
 
   it('marks voice ingress as voice input even without forwarding raw audio', async () => {
     const gateway = createGatewayHarness(null);
-    gateway.legacyUnifiedGateway = {
+    gateway.unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Resposta pelo gateway unificado.');
         return {
@@ -200,9 +200,9 @@ describe('BotGateway shared surface fallback', () => {
       traceId: 'trace-voice-1',
     });
 
-    expect(gateway.legacyUnifiedGateway.handleEvent).toHaveBeenCalledWith(expect.objectContaining({
+    expect(gateway.unifiedGateway.handleEvent).toHaveBeenCalledWith(expect.objectContaining({
       metadata: expect.objectContaining({
-        phase: 'legacy-unified-conversation-fallback-v1',
+        phase: 'unified-conversation-fallback-v1',
         isVoiceInput: true,
         preferredLanguageCode: 'en-US',
         traceId: 'trace-voice-1',

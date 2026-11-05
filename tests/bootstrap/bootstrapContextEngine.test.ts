@@ -1,5 +1,5 @@
-import { LegacyUnifiedGatewayAdapter } from '../../src/domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
-import { wireLegacyUnifiedGatewayAgentCallback } from '../../src/bootstrap/bootstrapContextEngine.js';
+import { UnifiedGatewayAdapter } from '../../src/domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
+import { wireUnifiedGatewayAgentCallback } from '../../src/bootstrap/bootstrapContextEngine.js';
 import { config } from '../../src/shared/config/index.js';
 
 type AnyAsPartial = {
@@ -9,7 +9,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-describe('wireLegacyUnifiedGatewayAgentCallback', () => {
+describe('wireUnifiedGatewayAgentCallback', () => {
   const originalLlmProvider = asPartial<{ llmProvider?: string }>(config).llmProvider;
 
   beforeEach(() => {
@@ -45,12 +45,12 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
       executeTool: jest.fn(),
     };
     const logRepo = { log: jest.fn() };
-    const legacyUnifiedGateway = new LegacyUnifiedGatewayAdapter(asPartial(contextEngine));
+    const unifiedGateway = new UnifiedGatewayAdapter(asPartial(contextEngine));
 
-    wireLegacyUnifiedGatewayAgentCallback({
+    wireUnifiedGatewayAgentCallback({
       logRepo: asPartial(logRepo),
       contextEngine: asPartial(contextEngine),
-      legacyUnifiedGateway,
+      unifiedGateway,
       runtimeComposition: {
         getLlmRuntime: () => asPartial(llmRuntime),
         getToolRuntime: () => asPartial(toolRuntime),
@@ -58,7 +58,7 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
     });
 
     const reply = jest.fn(async () => undefined);
-    const result = await legacyUnifiedGateway.handleEvent({
+    const result = await unifiedGateway.handleEvent({
       surface: 'web',
       chatId: 'web:session-1',
       userId: 'web-user',
@@ -93,7 +93,7 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
     expect(logRepo.log).toHaveBeenCalledWith(
       'info',
       'ContextEngine',
-      'LegacyUnifiedGatewayAdapter agent callback connected in central bootstrap.',
+      'UnifiedGatewayAdapter agent callback connected in central bootstrap.',
     );
   });
 });

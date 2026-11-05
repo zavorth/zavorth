@@ -15,7 +15,7 @@ export function registerBootstrapFoundationServices(foundation: BootstrapFoundat
   registerOnce(ServiceTokens.FoundationTaskManager, foundation.taskManager);
   registerOnce(ServiceTokens.FoundationMcpRuntimeService, foundation.mcpRuntime);
   registerOnce(ServiceTokens.FoundationMcpCapabilityControlPlaneService, foundation.mcpCapabilityControlPlaneService);
-  registerOnce(ServiceTokens.FoundationLegacyUnifiedGateway, foundation.legacyUnifiedGateway);
+  registerOnce(ServiceTokens.FoundationUnifiedGateway, foundation.unifiedGateway);
   registerOnce(ServiceTokens.FoundationAgentGateway, foundation.agentGateway);
 }
 

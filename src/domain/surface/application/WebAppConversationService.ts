@@ -220,7 +220,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
 
     const personalizationService = new FirstRunPersonalizationService({ projectRoot: this.deps.runtime.projectRoot });
     const personalizationStatus =
-      Boolean((process.env.JEST_WORKER_ID || process.env.NODE_ENV === 'test') && !this.deps.runtime.projectRoot)
+      (process.env.JEST_WORKER_ID || process.env.NODE_ENV === 'test') && !this.deps.runtime.projectRoot
         ? { pending: false }
         : personalizationService.getStatus();
     if (personalizationStatus.pending) {
@@ -475,11 +475,11 @@ private readonly audioTranscription = new AudioTranscriptionService({
       };
     }
 
-    const legacyUnifiedGatewayHandled =
+    const unifiedGatewayHandled =
       this.composerContext.hasContextualMentions(normalizedComposerPayload.mentions) ||
       responseDecision.responsePath !== 'fast-chat'
         ? false
-        : await this.maybeHandleLegacyUnifiedGatewayIngress(sessionId, message, responseDecision, {
+        : await this.maybeHandleUnifiedGatewayIngress(sessionId, message, responseDecision, {
             mentions: normalizedComposerPayload.mentions,
             attachments: normalizedComposerPayload.attachments,
             selectedSkills: normalizedComposerPayload.selectedSkills,
@@ -487,7 +487,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
             ...providerRouteOverride,
             ...composerRuntimeHints,
           });
-    if (legacyUnifiedGatewayHandled) {
+    if (unifiedGatewayHandled) {
       await this.deps.realtime.captureBaseline(sessionId);
       return {
         sessionId,
@@ -904,7 +904,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       return true;
     }
 
-    const handledByGateway = await this.maybeHandleLegacyUnifiedGatewayIngress(
+    const handledByGateway = await this.maybeHandleUnifiedGatewayIngress(
       sessionId,
       modelPrompt,
       null,
@@ -987,7 +987,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       return true;
     }
 
-    const handledByGateway = await this.maybeHandleLegacyUnifiedGatewayIngress(
+    const handledByGateway = await this.maybeHandleUnifiedGatewayIngress(
       sessionId,
       prompt,
       null,
@@ -1285,8 +1285,8 @@ private readonly audioTranscription = new AudioTranscriptionService({
         modelName: input.composerPayload?.modelName || null,
         allowProviderFallback: input.composerPayload?.allowProviderFallback !== false,
         executionEngineDecision: input.executionEngineDecision || null,
-        legacyUnifiedGatewayAvailable: Boolean(this.resolveLegacyUnifiedGateway()),
-        legacyUnifiedGatewayBypassed: Boolean(this.resolveLegacyUnifiedGateway()),
+        unifiedGatewayAvailable: Boolean(this.resolveUnifiedGateway()),
+        unifiedGatewayBypassed: Boolean(this.resolveUnifiedGateway()),
       },
     });
     if (!result) {
@@ -1464,21 +1464,21 @@ private readonly audioTranscription = new AudioTranscriptionService({
     return true;
   }
 
-  private async maybeHandleLegacyUnifiedGatewayIngress(
+  private async maybeHandleUnifiedGatewayIngress(
     sessionId: string,
     message: string,
     responseDecision?: ZavorthResponseDecision | null,
     composerPayload?: RuntimeRecord | null,
     options: { userVisibleText?: string; kind?: string } = {},
   ): Promise<boolean> {
-    const legacyUnifiedGateway = this.deps.agentGateway ? null : this.resolveLegacyUnifiedGateway();
+    const unifiedGateway = this.deps.agentGateway ? null : this.resolveUnifiedGateway();
     const text = String(message || '').trim();
-    if (!legacyUnifiedGateway || !text || text.startsWith('/')) {
+    if (!unifiedGateway || !text || text.startsWith('/')) {
       return false;
     }
     const inlineData = extractInlineDataFromComposerPayload(composerPayload);
 
-    await legacyUnifiedGateway.handleEvent({
+    await unifiedGateway.handleEvent({
       surface: 'web',
       chatId: this.deps.realtime.getChatId(sessionId),
       userId: this.deps.runtime.webUserId,
@@ -1494,7 +1494,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
         );
       },
       metadata: {
-        phase: 'legacy-unified-conversation-fallback-v1',
+        phase: 'unified-conversation-fallback-v1',
         transport: 'text',
         sessionId,
         channelId: sessionId,
@@ -1507,8 +1507,8 @@ private readonly audioTranscription = new AudioTranscriptionService({
     return true;
   }
 
-  private resolveLegacyUnifiedGateway(): SharedSurfaceRuntime['legacyUnifiedGateway'] {
-    return this.deps.runtime.legacyUnifiedGateway || null;
+  private resolveUnifiedGateway(): SharedSurfaceRuntime['unifiedGateway'] {
+    return this.deps.runtime.unifiedGateway || null;
   }
 
   private recordModeEscalationMessage(sessionId: string, evaluation: ModeEscalationEvaluation): void {

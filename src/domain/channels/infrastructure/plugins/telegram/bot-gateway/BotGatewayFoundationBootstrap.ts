@@ -53,7 +53,7 @@ import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import type { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import type { ContextEngine } from '../../../../../memory/application/context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { UnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
 import type { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { HoneypotMonitor } from '../../../../../observability/monitoring/HoneypotMonitor.js';
@@ -71,7 +71,7 @@ type BotGatewayFoundationTarget = {
   zavorthBridgePromptService: ZavorthBridgePromptService;
   runtimeComposition: RuntimeCompositionService;
   contextEngine: ContextEngine | null;
-  legacyUnifiedGateway: LegacyUnifiedGatewayAdapter | null;
+  unifiedGateway: UnifiedGatewayAdapter | null;
   agentGateway: ZavorthAgentGateway | null;
   runtimeProfileService: RuntimeProfileService;
   capabilityLifecycleService: CapabilityLifecycleService;
@@ -133,7 +133,7 @@ export function initializeBotGatewayFoundation(
   gateway.zavorthBridgePromptService = new ZavorthBridgePromptService(logRepo);
   gateway.runtimeComposition = runtimeComposition || new RuntimeCompositionService();
   gateway.contextEngine = runtimeOptions?.contextEngine || null;
-  gateway.legacyUnifiedGateway = runtimeOptions?.legacyUnifiedGateway || null;
+  gateway.unifiedGateway = runtimeOptions?.unifiedGateway || null;
   gateway.agentGateway = runtimeOptions?.agentGateway || null;
   gateway.runtimeProfileService =
     runtimeOptions?.runtimeProfileService || new RuntimeProfileService();

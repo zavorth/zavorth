@@ -154,7 +154,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     const dispatcher = {
       dispatchTaskMessage: jest.fn().mockResolvedValue({ task: { task_id: 'task-should-not-run' } }),
     };
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       recordEvent: jest.fn(),
       handleEvent: jest.fn(async (event: { reply: (message: string) => Promise<void>; text: string }) => {
         await event.reply(`Legacy: ${event.text}`);
@@ -174,7 +174,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       })),
     };
     orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
-    orchestrator.attachLegacyUnifiedGatewayAdapter(asPartial(legacyUnifiedGateway));
+    orchestrator.attachUnifiedGatewayAdapter(asPartial(unifiedGateway));
     orchestrator.attachAgentGateway(asPartial(agentGateway));
 
     await orchestrator.processMessage({
@@ -196,8 +196,8 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
         metadata: expect.objectContaining({
           source: 'core-orchestrator',
           platform: 'discord',
-          legacyUnifiedGatewayAvailable: true,
-          legacyUnifiedGatewayBypassed: true,
+          unifiedGatewayAvailable: true,
+          unifiedGatewayBypassed: true,
           surfaceTaskDispatcherAvailable: true,
           responseDecision: expect.objectContaining({
             responsePath: 'fast-chat',
@@ -207,8 +207,8 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       {},
     );
     expect(reply).toHaveBeenCalledWith('Agent: hello, explain the current state');
-    expect(legacyUnifiedGateway.recordEvent).not.toHaveBeenCalled();
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.recordEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(dispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
   });
 
@@ -323,7 +323,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     expect(reply).toHaveBeenCalledWith('Agent wrapped dispatch');
   });
 
-  it('routes Discord natural conversation through LegacyUnifiedGatewayAdapter fallback before the legacy dispatcher', async () => {
+  it('routes Discord natural conversation through UnifiedGatewayAdapter fallback before the legacy dispatcher', async () => {
     const logRepo = createTestLogRepo();
     const orchestrator = new CoreOrchestrator(
       logRepo,
@@ -336,7 +336,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     const dispatcher = {
       dispatchTaskMessage: jest.fn().mockResolvedValue({ task: { task_id: 'task-legacy' } }),
     };
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       recordEvent: jest.fn(),
       handleEvent: jest.fn(async (event: { reply: (message: string) => Promise<void>; text: string; surface: string }) => {
         await event.reply(`Gateway: ${event.text}`);
@@ -351,7 +351,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     };
 
     orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
-    orchestrator.attachLegacyUnifiedGatewayAdapter(asPartial(legacyUnifiedGateway));
+    orchestrator.attachUnifiedGatewayAdapter(asPartial(unifiedGateway));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -364,24 +364,24 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       editMessage: jest.fn().mockResolvedValue(undefined),
     });
 
-    expect(legacyUnifiedGateway.handleEvent).toHaveBeenCalledWith(
+    expect(unifiedGateway.handleEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         surface: 'discord',
         userId: 'discord-user',
         chatId: 'discord:dm:42',
         text: 'me explique o plano atual',
         metadata: expect.objectContaining({
-          stage: 'legacy-unified-conversation-fallback-v1',
+          stage: 'unified-conversation-fallback-v1',
           transport: 'text',
         }),
       }),
     );
-    expect(legacyUnifiedGateway.recordEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.recordEvent).not.toHaveBeenCalled();
     expect(reply).toHaveBeenCalledWith('Gateway: me explique o plano atual');
     expect(dispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
   });
 
-  it('passes LegacyUnifiedGatewayAdapter replies through the Echo output stage', async () => {
+  it('passes UnifiedGatewayAdapter replies through the Echo output stage', async () => {
     const logRepo = createTestLogRepo();
     const orchestrator = new CoreOrchestrator(
       logRepo,
@@ -400,7 +400,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
         return { delivered: 'text' };
       }),
     };
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       recordEvent: jest.fn(),
       handleEvent: jest.fn(async (event: { reply: (message: string) => Promise<void>; text: string; surface: string }) => {
         await event.reply(`Gateway: ${event.text}`);
@@ -414,7 +414,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       }),
     };
 
-    orchestrator.attachLegacyUnifiedGatewayAdapter(asPartial(legacyUnifiedGateway));
+    orchestrator.attachUnifiedGatewayAdapter(asPartial(unifiedGateway));
     orchestrator.attachEchoOutputStage(asPartial(outputStage));
 
     await orchestrator.processMessage({

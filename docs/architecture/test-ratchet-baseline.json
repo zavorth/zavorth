@@ -2177,7 +2177,7 @@
     "tests/domain/memory/user-model/UserModelConfidenceEngine.test.ts": 9,
     "tests/domain/memory/user-model/UserModelContextInjectionService.test.ts": 3,
     "tests/domain/memory/user-model/UserModelFactStore.test.ts": 7,
-    "tests/domain/memory/user-model/UserModelLegacyMigrationService.test.ts": 3,
+    "tests/domain/memory/user-model/UserModelDocumentImportService.test.ts": 3,
     "tests/domain/memory/user-model/UserModelMnemosProceduralBridgeService.test.ts": 12,
     "tests/domain/memory/user-model/UserModelTrajectoryReflectionService.test.ts": 4,
     "tests/domain/memory/ZavorthMnemosWikiBaseline.test.ts": 3,

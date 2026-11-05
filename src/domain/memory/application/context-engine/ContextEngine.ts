@@ -66,7 +66,7 @@ export interface ContextWindow {
 export interface ContextEngineDecision {
   /** Messages formatted for the LLM payload. */
   messages: ChatMessage[];
-  /** Tools recommended by the Cognitive Firewall; legacy compatibility, not the final gate. */
+  /** Tools recommended by the Cognitive Firewall; an advisory, not the final gate. */
   tools: ToolDefinition[];
   /** Hint profile consumable by the agent loop/policy. */
   toolHintProfile: FirewallDecision['toolHintProfile'];

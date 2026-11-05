@@ -23,7 +23,7 @@ import type {
   MemoryDreamingPhaseYaml,
   MemoryDreamingYamlConfig,
 } from '../../../../shared/config/zavorthYaml.js';
-import { createDefaultDreamCycleRunner, defaultDreamingPhaseReceiptWriter } from '../../infrastructure/adapters/MnemosDreamingLegacyAdapters.js';
+import { createDefaultDreamCycleRunner, defaultDreamingPhaseReceiptWriter } from '../../infrastructure/adapters/MnemosDreamingAdapters.js';
 import { MnemosRemReplayService } from './MnemosRemReplayService.js';
 import {
   DREAMING_PHASE_NAMES,

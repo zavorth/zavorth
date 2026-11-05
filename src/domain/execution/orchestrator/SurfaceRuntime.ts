@@ -3,7 +3,7 @@ import type { MessageChannel, TaskSource } from '../../../contracts/core/Platfor
 import type { WebComposerMention } from '../../../contracts/ui/WebComposer.js';
 import type { MessageTransportKind } from '../../../contracts/core/IMessageBroker.js';
 import type { TenantContext } from '../../../contracts/core/TenantContext.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { UnifiedGatewayAdapter } from '../../memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { OutputStageService } from '../../surface/application/OutputStageService.js';
 import type { ParsedCommand } from '../../channels/application/commands/ChannelCommandParser.js';
 
@@ -141,7 +141,7 @@ export type SharedSurfaceRuntime = {
   permissionController: PermissionControllerLike;
   workflowController?: WorkflowControllerLike;
   surfaceTaskDispatcher?: SurfaceTaskDispatcherLike;
-  legacyUnifiedGateway?: Pick<LegacyUnifiedGatewayAdapter, 'handleEvent'> | null;
+  unifiedGateway?: Pick<UnifiedGatewayAdapter, 'handleEvent'> | null;
   outputStage?: Pick<OutputStageService, 'deliver'> | null;
   hostIdentityService?: HostIdentityServiceLike | null;
   webUserId: string;
