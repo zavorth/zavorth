@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 
-const PROJECT_ROOT = path.resolve(__dirname, '../..');
+const PROJECT_ROOT = path.resolve(__dirname, '../../..');
 
 const CANONICAL_AGENTS_MD = `# AGENTS.md
 
