@@ -14,7 +14,7 @@ import {
 
 export class LocalMemoryBackend implements IMemoryBackend {
   public readonly name = 'local';
-  public readonly contractVersion = 2 as const;
+  public readonly contractVersion = 3 as const;
 
   constructor(private readonly memoryService: MemoryService = new MemoryService()) {}
 

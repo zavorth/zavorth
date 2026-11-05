@@ -1,6 +1,6 @@
 import { StructuredPlanner } from '../../src/domain/execution/agents/StructuredPlanner';
 import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory';
-import { config } from '../../src/config';
+import { config } from '../../src/shared/config/sections/configFactory.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -12,22 +12,32 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 describe('StructuredPlanner', () => {
   const originalConfig = {
     llmProvider: (asPartial(config)).llmProvider,
-    geminiApiKey: (asPartial(config)).geminiApiKey,
-    geminiApiKeys: (asPartial(config)).geminiApiKeys,
-    deepseekApiKey: (asPartial(config)).deepseekApiKey,
     echoLlmFallbackOrder: (asPartial(config)).echoLlmFallbackOrder,
+  };
+  const originalEnv = {
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
   };
 
   afterEach(() => {
     jest.restoreAllMocks();
     (asPartial(config)).llmProvider = originalConfig.llmProvider;
-    (asPartial(config)).geminiApiKey = originalConfig.geminiApiKey;
-    (asPartial(config)).geminiApiKeys = originalConfig.geminiApiKeys;
-    (asPartial(config)).deepseekApiKey = originalConfig.deepseekApiKey;
     (asPartial(config)).echoLlmFallbackOrder = originalConfig.echoLlmFallbackOrder;
+    for (const [name, value] of Object.entries(originalEnv)) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
   });
 
   beforeEach(() => {
+    // Provider availability is derived from the environment by
+    // `getProviderSettings`, not from the deprecated `config.geminiApiKey`
+    // compatibility properties.
+    process.env.GEMINI_API_KEY = 'gemini-key';
+    process.env.DEEPSEEK_API_KEY = 'deepseek-key';
     jest.spyOn(ProviderFactory, 'normalizeProviderName').mockImplementation((name: string) => {
       if (!name || name.trim() === '') return 'gemini';
       if (name.toLowerCase() === 'gemini') return 'gemini';
@@ -72,9 +82,6 @@ describe('StructuredPlanner', () => {
     });
 
     (asPartial(config)).llmProvider = 'gemini';
-    (asPartial(config)).geminiApiKey = 'gemini-key';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
-    (asPartial(config)).deepseekApiKey = 'deepseek-key';
     (asPartial(config)).echoLlmFallbackOrder = ['deepseek'];
 
     const planner = new StructuredPlanner();

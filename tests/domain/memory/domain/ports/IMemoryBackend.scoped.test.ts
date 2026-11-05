@@ -6,10 +6,7 @@ import {
   type IMemoryBackend,
   type MemoryRecord,
 } from '../../../../../src/domain/memory/domain/ports/IMemoryBackend';
-import {
-  asMemoryBackendV2,
-  MemoryBackendCompatAdapter,
-} from '../../../../../src/domain/memory/domain/services/MemoryBackendCompat';
+import { asMemoryBackendV2, MemoryBackendCompatAdapter } from '../../../../../src/domain/memory/domain/services/ScopedMemoryBackendAdapter.js';
 import { LocalMemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/LocalMemoryBackend';
 import { Mem0MemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/Mem0MemoryBackend';
 
@@ -38,13 +35,19 @@ function sampleRecord(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
   };
 }
 
-describe('IMemoryBackend v2 contract helpers', () => {
+const SCOPE = 'scope-a';
+
+describe('IMemoryBackend scoped contract helpers', () => {
   it('normalizes limit number and options object', () => {
-    expect(normalizeMemoryQueryOptions(7)).toEqual({ limit: 7 });
-    expect(normalizeMemoryQueryOptions({ limit: 3, filter: { category: 'x' } })).toEqual({
+    // v3: every query carries the scopes it may read — never "read everything".
+    expect(normalizeMemoryQueryOptions(7)).toEqual({ limit: 7, scopeIds: [] });
+    expect(normalizeMemoryQueryOptions({ limit: 3, filter: { category: 'x' }, scopeIds: [SCOPE] })).toEqual({
       limit: 3,
       filter: { category: 'x' },
+      scopeIds: [SCOPE],
     });
+    expect(normalizeMemoryQueryOptions({ scopeIds: [SCOPE] }).scopeIds).toEqual([SCOPE]);
+    expect(normalizeMemoryQueryOptions().scopeIds).toEqual([]);
     expect(resolveMemoryQueryLimit({}, 5)).toBe(5);
     expect(resolveMemoryQueryLimit({ limit: 200 })).toBe(100);
   });
@@ -62,7 +65,7 @@ describe('IMemoryBackend v2 contract helpers', () => {
     expect(matchesMemoryFilter(deleted, { includeDeleted: true })).toBe(true);
   });
 
-  it('detects v2 support', () => {
+  it('detects structured support', () => {
     expect(supportsMemoryBackendV2(new LocalMemoryBackend())).toBe(true);
     expect(supportsMemoryBackendV2(new Mem0MemoryBackend(''))).toBe(true);
     const v1Only: IMemoryBackend = {
@@ -94,31 +97,36 @@ describe('MemoryBackendCompatAdapter', () => {
     const record = await v2.addMemoryRecord('u1', 'usuario gosta de cafe', {
       metadata: { category: 'preference', tags: ['food'], key: 'likes_coffee' },
       key: 'likes_coffee',
+      scopeId: SCOPE,
     });
     expect(record.metadata.category).toBe('preference');
     expect(record.metadata.tags).toEqual(['food']);
+    expect(record.scopeId).toBe(SCOPE);
     expect(store).toContain('usuario gosta de cafe');
 
-    const hits = await v2.searchMemoryRecords('u1', 'cafe', { limit: 5 });
-    expect(hits.length).toBeGreaterThanOrEqual(1);
-    expect(hits[0].record.metadata.key).toBe('likes_coffee');
+    // A backend that cannot honour a scope is refused, never answered without one.
+    await expect(v2.searchMemoryRecords('u1', 'cafe', { scopeIds: [SCOPE], limit: 5 })).rejects.toThrow(
+      /refusing to return unscoped results/,
+    );
 
-    await expect(v2.deleteMemory('u1', 'likes_coffee', { mode: 'soft' })).resolves.toBe(true);
-    const listed = await v2.listMemoryRecords('u1', { filter: { includeDeleted: true } });
+    await expect(v2.deleteMemory('u1', 'likes_coffee', { mode: 'soft', scopeId: SCOPE })).resolves.toBe(true);
+    const listed = await v2.listMemoryRecords('u1', { filter: { includeDeleted: true }, scopeIds: [SCOPE] });
     expect(listed.some((r) => r.deletedAt)).toBe(true);
 
-    await expect(v2.restoreMemory('u1', 'likes_coffee')).resolves.toBe(true);
-    const restored = await v2.getMemoryRecord('u1', 'likes_coffee');
+    await expect(v2.restoreMemory('u1', 'likes_coffee', SCOPE)).resolves.toBe(true);
+    const restored = await v2.getMemoryRecord('u1', 'likes_coffee', SCOPE);
     expect(restored?.deletedAt).toBeNull();
   });
 
-  it('returns native backend when already full v2', () => {
+  it('returns native backend when already full scoped', () => {
     const local = new LocalMemoryBackend();
     expect(asMemoryBackendV2(local)).toBe(local);
+    const mem0 = new Mem0MemoryBackend('');
+    expect(asMemoryBackendV2(mem0)).toBe(mem0);
   });
 });
 
-describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
+describe('LocalMemoryBackend scoped (mocked MemoryService)', () => {
   it('writes metadata, soft-deletes, and filters by category/tags', async () => {
     const rows = new Map<string, Record<string, unknown>>();
     const memoryService = {
@@ -132,12 +140,14 @@ describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
           created_at: '2026-07-01T00:00:00.000Z',
           updated_at: '2026-07-01T00:00:00.000Z',
           deleted_at: null,
+          scope_id: options?.scopeId,
           metadata_json: options?.metadata ? JSON.stringify(options.metadata) : null,
         });
       }),
-      getByKey: jest.fn(async (userId: string, key: string, opts?: { includeDeleted?: boolean }) => {
+      getByKey: jest.fn(async (userId: string, key: string, scopeId: string, opts?: { includeDeleted?: boolean }) => {
         const row = rows.get(`${userId}:${key}`);
         if (!row) return null;
+        if (row.scope_id && row.scope_id !== scopeId) return null;
         if (!opts?.includeDeleted && row.deleted_at) return null;
         return row;
       }),
@@ -149,16 +159,19 @@ describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
           (r) => r.user_id === userId && (opts?.includeDeleted || !r.deleted_at),
         ),
       ),
-      softDelete: jest.fn(async (userId: string, key: string) => {
+      softDelete: jest.fn(async (userId: string, key: string, scopeId?: string) => {
         const row = rows.get(`${userId}:${key}`);
         if (!row || row.deleted_at) return false;
         row.deleted_at = '2026-07-02T00:00:00.000Z';
+        row.soft_deleted_scope = scopeId;
         return true;
       }),
-      hardDelete: jest.fn(async (userId: string, key: string) => rows.delete(`${userId}:${key}`)),
-      restore: jest.fn(async (userId: string, key: string) => {
+      hardDelete: jest.fn(async (userId: string, key: string, scopeId?: string) =>
+        rows.delete(`${userId}:${key}`),
+      ),
+      restore: jest.fn(async (userId: string, key: string, scopeId?: string) => {
         const row = rows.get(`${userId}:${key}`);
-        if (!row?.deleted_at) return false;
+        if (!row?.deleted_at || (row.scope_id && row.scope_id !== scopeId)) return false;
         row.deleted_at = null;
         return true;
       }),
@@ -172,43 +185,49 @@ describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
     };
 
     const backend = new LocalMemoryBackend(asPartial(memoryService));
-    expect(backend.contractVersion).toBe(2);
+    expect(backend.contractVersion).toBe(3);
 
     const record = await backend.addMemoryRecord('u1', 'respostas curtas', {
       key: 'pref_short',
       metadata: { category: 'preference', tags: ['style'], source: 'test' },
+      scopeId: SCOPE,
     });
     expect(record.metadata.tags).toEqual(['style']);
+    expect(record.scopeId).toBe(SCOPE);
     expect(memoryService.remember).toHaveBeenCalled();
 
     const hits = await backend.searchMemoryRecords('u1', 'curtas', {
       limit: 5,
       filter: { category: 'preference', tags: ['style'] },
+      scopeIds: [SCOPE],
     });
     expect(hits).toHaveLength(1);
     expect(hits[0].content).toContain('preference');
 
-    await expect(backend.deleteMemory('u1', 'pref_short', { mode: 'soft' })).resolves.toBe(true);
-    expect(memoryService.softDelete).toHaveBeenCalledWith('u1', 'pref_short');
+    await expect(
+      backend.deleteMemory('u1', 'pref_short', { mode: 'soft', scopeId: SCOPE }),
+    ).resolves.toBe(true);
+    expect(memoryService.softDelete).toHaveBeenCalledWith('u1', 'pref_short', SCOPE);
 
-    const active = await backend.listMemoryRecords('u1');
+    const active = await backend.listMemoryRecords('u1', { scopeIds: [SCOPE] });
     expect(active).toHaveLength(0);
 
     const withDeleted = await backend.listMemoryRecords('u1', {
       filter: { includeDeleted: true },
+      scopeIds: [SCOPE],
     });
     expect(withDeleted).toHaveLength(1);
     expect(withDeleted[0].deletedAt).toBeTruthy();
 
-    await expect(backend.restoreMemory('u1', 'pref_short')).resolves.toBe(true);
+    await expect(backend.restoreMemory('u1', 'pref_short', SCOPE)).resolves.toBe(true);
   });
 });
 
-describe('Mem0MemoryBackend v2', () => {
+describe('Mem0MemoryBackend scoped', () => {
   it('forwards metadata and soft-deletes in local index', async () => {
     const add = jest.fn().mockResolvedValue({ id: 'remote-1' });
     const search = jest.fn().mockResolvedValue([
-      { id: 'remote-1', memory: 'usuario prefere respostas curtas', score: 0.9 },
+      { id: 'remote-1', memory: 'usuario prefere respostas curtas', score: 0.9, metadata: { scope_id: SCOPE } },
     ]);
     const importer = jest.fn().mockResolvedValue({
       MemoryClient: class {
@@ -220,6 +239,7 @@ describe('Mem0MemoryBackend v2', () => {
 
     const record = await backend.addMemoryRecord('u1', 'usuario prefere respostas curtas', {
       metadata: { category: 'preference', tags: ['style'] },
+      scopeId: SCOPE,
     });
     expect(record.id).toBe('remote-1');
     expect(add).toHaveBeenCalledWith(
@@ -230,11 +250,11 @@ describe('Mem0MemoryBackend v2', () => {
       }),
     );
 
-    const hits = await backend.searchMemoryRecords('u1', 'respostas', { limit: 5 });
+    const hits = await backend.searchMemoryRecords('u1', 'respostas', { limit: 5, scopeIds: [SCOPE] });
     expect(hits[0].content).toContain('respostas curtas');
 
-    await backend.deleteMemory('u1', 'remote-1', { mode: 'soft' });
-    const after = await backend.searchMemoryRecords('u1', 'respostas', { limit: 5 });
+    await backend.deleteMemory('u1', 'remote-1', { mode: 'soft', scopeId: SCOPE });
+    const after = await backend.searchMemoryRecords('u1', 'respostas', { limit: 5, scopeIds: [SCOPE] });
     expect(after).toHaveLength(0);
   });
 });

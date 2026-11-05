@@ -3,12 +3,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ToolRuntimeService } from '../../../../src/domain/ecosystem/tools/tools/ToolRuntimeService.js';
+import { Database } from '../../../../src/shared/infrastructure/storage/Database.js';
 
-import {
-  WorkspaceListTool,
-  WorkspaceReadTool,
-  WorkspaceWriteTool,
-} from '../../../../src/adapters/codex/index.js';
+import { WorkspaceListTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceListTool.js';
+import { WorkspaceReadTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceReadTool.js';
+import { WorkspaceWriteTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceWriteTool.js';
 
 describe('Workspace tool adapters', () => {
   const originalCwd = path.resolve(__dirname, '../../../../');
@@ -23,6 +22,10 @@ describe('Workspace tool adapters', () => {
 
   afterEach(() => {
     process.chdir(originalCwd);
+    // The write tool opens the shared SQLite store, which the artifacts place
+    // inside the current workspace and keeps the file open for the singleton's
+    // lifetime. Close it, otherwise Windows refuses to remove the directory.
+    Database.resetForTests();
     if (tempDir) {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }

@@ -10,7 +10,7 @@ import { UniversalApprovalIntentResolver } from '../../../../../src/domain/execu
  * coupling to the plugin package.
  */
 type TelegramZavorthBridgeControlServiceModule = typeof import(
-  '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js'
+  '../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js'
 );
 type TelegramZavorthBridgeControlService = TelegramZavorthBridgeControlServiceModule['TelegramZavorthBridgeControlService'];
 let TelegramZavorthBridgeControlServiceClass: TelegramZavorthBridgeControlService;
@@ -37,7 +37,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 beforeAll(async () => {
   ({ TelegramZavorthBridgeControlService: TelegramZavorthBridgeControlServiceClass } = await import(
-    '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js'
+    '../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js'
   ));
 });
 describe('Free-text → product feature residuals (agent-first honesty)', () => {
@@ -153,11 +153,21 @@ describe('Free-text → product feature residuals (agent-first honesty)', () => 
     }
   });
 
-  it('learned knowledge intent scorer never keyword-skews pillars', () => {
+  it('learned knowledge intent scorer never starves a pillar', () => {
     const equal = equalPillarWeights();
-    expect(scoreLearnedKnowledgeIntent('what did we discuss about providers?')).toEqual(equal);
-    expect(scoreLearnedKnowledgeIntent('run the release checklist step by step')).toEqual(equal);
-    expect(scoreLearnedKnowledgeIntent('I prefer short answers')).toEqual(equal);
+    // Signals only grow a pillar's hit budget within the equal baseline; no
+    // phrase can drop or remove one (that would be keyword routing).
+    for (const weights of [
+      scoreLearnedKnowledgeIntent('what did we discuss about providers?'),
+      scoreLearnedKnowledgeIntent('run the release checklist step by step'),
+      scoreLearnedKnowledgeIntent('I prefer short answers'),
+    ]) {
+      expect(Object.keys(weights).sort()).toEqual(Object.keys(equal).sort());
+      expect(weights.workflows).toBeGreaterThanOrEqual(equal.workflows);
+      expect(weights.conversation).toBeGreaterThanOrEqual(equal.conversation);
+      expect(weights['about-you']).toBeGreaterThanOrEqual(equal['about-you']);
+      expect(weights.knowledge).toBeGreaterThanOrEqual(equal.knowledge);
+    }
     const pack = new LearnedKnowledgePlaneService().buildPack({
       userId: 'purity-user',
       userMessage: 'arbitrary free text with no special words',

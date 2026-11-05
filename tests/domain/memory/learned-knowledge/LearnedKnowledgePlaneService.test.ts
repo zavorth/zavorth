@@ -1,13 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  LearnedKnowledgePlaneService,
-  scoreLearnedKnowledgeIntent,
-  equalPillarWeights,
-  captureConversationTurn,
-  resetConversationContinuumCache,
-} from '../../../../src/adapters/codex/index.js';
+import { LearnedKnowledgePlaneService, scoreLearnedKnowledgeIntent, equalPillarWeights } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.js';
+import { captureConversationTurn, resetConversationContinuumCache } from '../../../../src/domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 import { ExperienceSkillLearningLoopService } from '../../../../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
 
 describe('LearnedKnowledgePlaneService (no keyword routing)', () => {
@@ -38,16 +33,32 @@ describe('LearnedKnowledgePlaneService (no keyword routing)', () => {
     }
   });
 
-  it('does not keyword-route free text — equal pillar weights for any phrasing', () => {
-    const a = scoreLearnedKnowledgeIntent('what did we discuss about providers last time?');
-    const b = scoreLearnedKnowledgeIntent('how to run the release checklist step by step');
-    const c = scoreLearnedKnowledgeIntent('I prefer short answers and my name is Grey');
+  it('never keyword-skews a pillar away — signals only lift a hit budget', () => {
     const equal = equalPillarWeights();
-    expect(a).toEqual(equal);
-    expect(b).toEqual(equal);
-    expect(c).toEqual(equal);
-    expect(a.workflows).toBe(a.conversation);
-    expect(a.knowledge).toBe(a['about-you']);
+    const neutral = scoreLearnedKnowledgeIntent('what did we discuss about providers last time?');
+    const procedure = scoreLearnedKnowledgeIntent('how to run the release checklist step by step');
+    const preference = scoreLearnedKnowledgeIntent('I prefer short answers and my name is Grey');
+    const phrasings = [neutral, procedure, preference];
+
+    // The safety rule: a phrase can never drop a pillar below the equal
+    // baseline, and never removes one — that would be keyword routing.
+    for (const weights of phrasings) {
+      expect(Object.keys(weights).sort()).toEqual(Object.keys(equal).sort());
+      expect(weights.workflows).toBeGreaterThanOrEqual(equal.workflows);
+      expect(weights.conversation).toBeGreaterThanOrEqual(equal.conversation);
+      expect(weights['about-you']).toBeGreaterThanOrEqual(equal['about-you']);
+      expect(weights.knowledge).toBeGreaterThanOrEqual(equal.knowledge);
+    }
+
+    // Budget allocation only: a procedure signal lifts workflows, a preference
+    // signal lifts about-you, every other pillar stays at the baseline.
+    expect(neutral).toEqual(equal);
+    expect(procedure.workflows).toBeGreaterThan(equal.workflows);
+    expect(procedure.conversation).toBe(equal.conversation);
+    expect(procedure['about-you']).toBe(equal['about-you']);
+    expect(preference['about-you']).toBeGreaterThan(equal['about-you']);
+    expect(preference.workflows).toBe(equal.workflows);
+    expect(preference.knowledge).toBe(equal.knowledge);
   });
 
   it('always queries all pillars regardless of phrasing', () => {

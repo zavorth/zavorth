@@ -614,7 +614,9 @@ export function buildProviderConfig(projectRoot?: string) {
     configurable: true,
     get: () => providerOverride ?? resolveLiveProviderId(projectRoot),
     set: (value: unknown) => {
-      providerOverride = String(value ?? '').trim().toLowerCase();
+      // An empty selection clears the override so the live resolution
+      // (environment, then persisted preference) takes over again.
+      providerOverride = String(value ?? '').trim().toLowerCase() || null;
     },
   });
   Object.defineProperty(providerConfig, 'providerConfigured', {

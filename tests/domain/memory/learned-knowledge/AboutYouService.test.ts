@@ -1,11 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
- AboutYouService,
- formatAboutYouInject,
- isUserModelEnabled,
-} from '../../../../src/adapters/codex/index.js';
+import { AboutYouService, formatAboutYouInject } from '../../../../src/domain/memory/learned-knowledge/AboutYouService.js';
+import { isUserModelEnabled } from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeFlags.js';
 
 describe('AboutYouService (Learned Knowledge)', () => {
  let tmp: string;
@@ -38,11 +35,20 @@ describe('AboutYouService (Learned Knowledge)', () => {
  }
  });
 
- it('builds snapshot merging USER.md fields', () => {
+ it('merges USER.md fields for the operator identity', () => {
+ const snap = new AboutYouService({ projectRoot: tmp }).buildSnapshot('owner');
+ expect(snap.pillar).toBe('about-you');
+ expect(snap.userId).toBe('owner');
+ expect(snap.facts.some((f) => /name/i.test(f.key) && /Test Operator/i.test(f.value))).toBe(true);
+ expect(snap.injectEnabled).toBe(false);
+ expect(snap.injectBlock).toBe('');
+ });
+
+ it('never exposes operator USER.md fields to a foreign identity', () => {
  const snap = new AboutYouService({ projectRoot: tmp }).buildSnapshot('user-a');
  expect(snap.pillar).toBe('about-you');
  expect(snap.userId).toBe('user-a');
- expect(snap.facts.some((f) => /name/i.test(f.key) && /Test Operator/i.test(f.value))).toBe(true);
+ expect(snap.facts.some((f) => /name/i.test(f.key) && /Test Operator/i.test(f.value))).toBe(false);
  expect(snap.injectEnabled).toBe(false);
  expect(snap.injectBlock).toBe('');
  });
