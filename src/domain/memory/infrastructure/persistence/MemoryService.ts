@@ -225,6 +225,52 @@ export class MemoryService {
         [userId, scopeId, scopeIdentity, scopeLabel, normalizedKey, encryptedValue, normalizedCategory, embedding, now, now, metadataJson],
       );
     }
+
+    // The receipt of the write: the scope it belongs to, the session it came
+    // from and how sure the classification was. A write never fails because
+    // of its receipt, but a write without one is visible to the doctor.
+    this.writeProvenanceReceipt({
+      userId,
+      key: normalizedKey,
+      value: normalizedValue,
+      category: normalizedCategory,
+      scopeId,
+      metadata: options.metadata ?? null,
+    });
+  }
+
+  /**
+   * Records the provenance of a memory write. The receipt is what makes the
+   * write auditable: without it, the doctor sees a fact with no proof of
+   * where it came from.
+   */
+  private writeProvenanceReceipt(input: {
+    userId: string;
+    key: string;
+    value: string;
+    category: string;
+    scopeId: string;
+    metadata: Record<string, unknown> | null;
+  }): void {
+    try {
+      const metadata = input.metadata ?? {};
+      const decision = isRecord(metadata.scopeDecision) ? metadata.scopeDecision : null;
+      const confidence = typeof decision?.confidence === 'number' ? decision.confidence : undefined;
+      writeGovernedMemoryProvenance({
+        userId: input.userId,
+        key: input.key,
+        value: input.value,
+        category: input.category,
+        scopeId: input.scopeId,
+        sessionId: typeof metadata.sessionId === 'string' ? metadata.sessionId : null,
+        surface: typeof metadata.surface === 'string' ? metadata.surface : null,
+        confidence,
+      });
+    } catch (error: unknown) {
+      // The receipt never blocks the write: the memory is already stored, and
+      // the doctor reports the missing receipt instead.
+      logger.warn('[Memory] The provenance of the memory was not recorded', error);
+    }
   }
 
   public async recall(userId: string, key: string, scopeIds: string[]): Promise<string | null> {
@@ -544,12 +590,13 @@ export class MemoryService {
           key: candidate.key,
           value: candidate.value,
           category,
+          scopeId: normalizedScope,
           surface: 'memory-auto-extract',
           eventId: `auto-extract-${Date.now()}`,
           confidence: 0.5,
         });
-      } catch {
-        // provenance bridge optional
+      } catch (error: unknown) {
+        logger.warn('[Memory] The provenance of the extracted memory was not recorded', error);
       }
     }
     return {
@@ -578,12 +625,13 @@ export class MemoryService {
         key: item.key,
         value: item.value,
         category: item.category,
+        scopeId: requireScopeId(item.scopeId),
         surface: 'memory-draft-promote',
         eventId: `promote-${id}`,
         confidence: 0.75,
       });
-    } catch {
-      // provenance bridge optional
+    } catch (error: unknown) {
+      logger.warn('[Memory] The provenance of the promoted memory was not recorded', error);
     }
     return this.draftStore.promote(id, { actorUserId: options.actorUserId || item.userId });
   }
@@ -881,6 +929,11 @@ function requireScopeIds(scopeIds: readonly string[] | null | undefined): string
 function optionalScopeText(value: string | null | undefined): string | null {
   const normalized = String(value ?? '').trim();
   return normalized || null;
+}
+
+/** A plain object, the only shape a metadata bag can have. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function userListFilterClause(options: MemoryListOptions): { clause: string; params: unknown[] } {

@@ -472,14 +472,15 @@ export class ZavorthWorkspaceMemoryOsService {
         } else if (this.containsSecret(value)) {
           summary = 'Value blocked: it appears to contain a secret/token/credential.';
         } else {
-          const scopeId = await memoryScopeProvider().writeScopeIdFor({
+          const decision = await memoryScopeProvider().writeScopeFor({
             userId,
             key,
             value: this.redactText(value, 240),
             category: input.category || 'preference',
           });
           await this.memoryService.remember(userId, key, this.redactText(value, 240), input.category || 'preference', {
-            scopeId,
+            scopeId: decision.scopeId,
+            metadata: { scopeDecision: decision },
           });
           ok = true;
           status = 'applied';

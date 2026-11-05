@@ -10,9 +10,12 @@
 
 import { MemoryScope, canonicalScopeId } from '../../domain/scope/MemoryScope.js';
 import { profileScopeId } from '../../domain/scope/MemoryScopeLadder.js';
+import type { MemoryWriteDecision } from '../../domain/scope/MemoryWriteEvidence.js';
 import { MemoryScopeResolver } from './MemoryScopeResolver.js';
 import { MemoryWriteScopeResolver } from './MemoryWriteScopeResolver.js';
 import { resolveProfileId } from './SessionAnchorService.js';
+
+export type { MemoryWriteDecision };
 
 export class MemoryScopeProvider {
   constructor(
@@ -26,6 +29,14 @@ export class MemoryScopeProvider {
     return this.runtimeProfileId;
   }
 
+  /**
+   * The resolver of the runtime. The doctor of the memory plane asks it for
+   * the facts of the projects, so both read the same truth.
+   */
+  public get scopeResolver(): MemoryScopeResolver {
+    return this.resolver;
+  }
+
   /** The scope of an operation with no session anchor. */
   public async scope(): Promise<MemoryScope> {
     return this.resolver.scopeForProfile(this.runtimeProfileId);
@@ -37,28 +48,46 @@ export class MemoryScopeProvider {
   }
 
   /**
-   * The scope a write belongs to.
+   * The scope a write belongs to, and why.
    *
    * The scope is decided from the evidence of the write, not from a guess:
    * a fact bound to the project stays with the project, a fact the operator
    * reuses across projects reaches the personal profile. Without evidence the
    * write stays in the anchor, the scope that cannot leak into another
    * project.
+   *
+   * The decision travels with the write: the level, the reason and the
+   * confidence are what the doctor reads when it reviews a classification
+   * that was not sure.
    */
-  public async writeScopeIdFor(input: {
+  public async writeScopeFor(input: {
     userId: string;
     key: string;
     value?: string;
     category?: string;
-  }): Promise<string> {
+  }): Promise<MemoryWriteDecision> {
     const scope = await this.scope();
     const anchorScopeId = this.resolver.writeScopeId(scope);
 
-    if (!this.writeResolver || scope.level === 'profile') {
-      return anchorScopeId;
+    if (scope.level === 'profile') {
+      return {
+        scopeId: anchorScopeId,
+        level: 'profile',
+        reason: 'personal-anchor',
+        confidence: 1,
+      };
     }
 
-    const decision = await this.writeResolver.resolve({
+    if (!this.writeResolver) {
+      return {
+        scopeId: anchorScopeId,
+        level: 'anchor',
+        reason: 'safe-default-anchor',
+        confidence: 0.5,
+      };
+    }
+
+    return this.writeResolver.resolve({
       userId: input.userId,
       key: input.key,
       value: input.value ?? '',
@@ -67,7 +96,16 @@ export class MemoryScopeProvider {
       profileScopeId: profileScopeId(scope.identity.profileId),
       projectRoot: scope.rootPath,
     });
+  }
 
+  /** The scope a write belongs to. */
+  public async writeScopeIdFor(input: {
+    userId: string;
+    key: string;
+    value?: string;
+    category?: string;
+  }): Promise<string> {
+    const decision = await this.writeScopeFor(input);
     return decision.scopeId;
   }
 

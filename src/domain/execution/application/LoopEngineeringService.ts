@@ -416,7 +416,7 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
       finalCode: currentCode,
     });
     try {
-      const scopeId = await memoryScopeProvider().writeScopeIdFor({
+      const decision = await memoryScopeProvider().writeScopeFor({
         userId,
         key,
         value: criteria,
@@ -427,7 +427,7 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
         key,
         criteria,
         'loop_engineering',
-        { scopeId },
+        { scopeId: decision.scopeId, metadata: { scopeDecision: decision } },
       );
     } catch (error: unknown) {// Memory persistence is best effort in test environments.
       logger.warn('[Loop Engineering] operation failed', error);

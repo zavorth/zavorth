@@ -413,13 +413,16 @@ export class ZavorthExternalAgentMigrationPackService {
           // The scope is resolved first: a memory without a scope would be
           // visible to every project of the operator.
           void memoryScopeProvider()
-            .writeScopeIdFor({
+            .writeScopeFor({
               userId: 'cli-operator',
               key: memoryKey,
               value: body,
               category: 'imported',
             })
-            .then((scopeId) => memoryService.remember('cli-operator', memoryKey, body, 'imported', { scopeId }))
+            .then((decision) => memoryService.remember('cli-operator', memoryKey, body, 'imported', {
+              scopeId: decision.scopeId,
+              metadata: { scopeDecision: decision },
+            }))
             .then(() => {
               logger.info(`[Migration] Imported memory "${memoryKey}" registered in SQLite.`);
             }).catch((err) => {

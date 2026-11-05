@@ -30,8 +30,16 @@ function workspaceIdFromRoot(root = process.cwd()): string {
   return `workspace-${digest}`;
 }
 
-function memoryId(userId: string, key: string): string {
-  return sha256Hex(`${userId}::${key}`).slice(0, 32);
+/**
+ * The identity of the receipt of one memory.
+ *
+ * The scope belongs to the identity: the same key written in two scopes is
+ * two facts, and each one owns its receipt. Without the scope in the id, the
+ * receipt of the last write would overwrite the receipt of the other scope
+ * and the provenance of the first fact would be lost.
+ */
+export function memoryReceiptId(userId: string, key: string, scopeId: string): string {
+  return sha256Hex(`${userId}::${key}::${scopeId}`).slice(0, 32);
 }
 
 function repairQueueFile(root: string): string {
@@ -48,6 +56,8 @@ export function writeGovernedMemoryProvenance(input: {
   eventId?: string | null;
   confidence?: number;
   projectRoot?: string;
+  /** The scope the memory belongs to. A receipt without a scope proves nothing. */
+  scopeId?: string | null;
 }): GovernedMemoryProvenanceResult {
   const userId = String(input.userId || '').trim();
   const key = String(input.key || '').trim();
@@ -63,10 +73,15 @@ export function writeGovernedMemoryProvenance(input: {
   const userHash = sha256Hex(userId).slice(0, 16);
   const sessionRaw = String(input.sessionId || input.surface || userId);
   const sessionHash = `session-${sha256Hex(sessionRaw).slice(0, 16)}`;
+  const scopeId = String(input.scopeId || '').trim();
+  // A write outside a conversation has no session: the receipt then names the
+  // actor, not a session. The marker tells the doctor which of the two it is,
+  // so a synthetic session never looks like a session that drifted.
+  const sessionKind = input.sessionId ? 'real' : 'synthetic';
 
   const writePayload: AgentMemoryWriteInput = {
     workspaceId: workspaceIdFromRoot(root),
-    memoryId: memoryId(userId, key),
+    memoryId: memoryReceiptId(userId, key, scopeId),
     kind: input.category === 'preference' ? 'preference' : 'fact',
     text: `memory-content-sha256:${contentHash}`,
     confidence: typeof input.confidence === 'number' ? input.confidence : 0.55,
@@ -78,6 +93,8 @@ export function writeGovernedMemoryProvenance(input: {
         `user-sha256:${userHash}`,
         `category:${String(input.category || 'general')}`,
         `surface:${String(input.surface || 'memory')}`,
+        `session-kind:${sessionKind}`,
+        ...(scopeId ? [`scope:${scopeId}`] : []),
       ],
     },
     expiresAt: null,

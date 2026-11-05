@@ -161,6 +161,7 @@ def _scope_collections_status() -> list[dict[str, Any]]:
             "scope_id": scope_id,
             "collection": collection.name,
             "documents": collection.count(),
+            "exists": True,
         })
     return sorted(statuses, key=lambda entry: entry["scope_id"])
 
@@ -1020,7 +1021,12 @@ async def _handle_vault_status(args: dict) -> list[TextContent]:
         scopes = [entry for entry in scopes if entry["scope_id"] in requested_scopes]
         for scope_id in requested_scopes:
             if not any(entry["scope_id"] == scope_id for entry in scopes):
-                scopes.append({"scope_id": scope_id, "collection": _scope_collection_name(scope_id), "documents": 0})
+                scopes.append({
+                    "scope_id": scope_id,
+                    "collection": _scope_collection_name(scope_id),
+                    "documents": 0,
+                    "exists": False,
+                })
         scopes.sort(key=lambda entry: entry["scope_id"])
 
     # Calculate DB disk usage

@@ -40,6 +40,23 @@ export type PluginOsMcpRuntimeHandle = {
     tool: string,
     args?: Record<string, unknown>,
   ): Promise<PluginOsMcpInvokeResult | unknown>;
+  /**
+   * Calls a remote tool without the runtime enrichment, so the caller asks
+   * the server the question it means instead of the question of the current
+   * session.
+   */
+  invokeTrusted?(input: {
+    serverId: string;
+    tool: string;
+    args?: Record<string, unknown>;
+  }): Promise<{
+    ok: boolean;
+    serverId: string;
+    tool: string;
+    result?: string;
+    reason?: string;
+    message?: string;
+  }>;
   healthProbe?(serverId: string): Promise<PluginOsMcpHealthResult | null>;
   readSnapshot?(): {
     generatedAt?: string;

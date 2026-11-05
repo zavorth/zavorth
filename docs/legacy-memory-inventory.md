@@ -132,7 +132,7 @@ ela migra para o caminho único; se não houver, a tabela morre com o schema nov
 
 ---
 
-## L9. Sugestão órfã `zavorth doctor memory-repair` `[P3]`
+## L9. Sugestão órfã `zavorth doctor memory-repair` `[P3]` — **FECHADO na Fase 1.6**
 
 **Onde:** `src/presentation/cli/doctor/ZavorthDoctorCheckRegistry.ts` (`fixCommand`), afirmado pelo
 teste `tests/cli/doctor/MemoryCorpusDoctorCheck.test.ts:46`.
@@ -140,9 +140,16 @@ teste `tests/cli/doctor/MemoryCorpusDoctorCheck.test.ts:46`.
 **Defeito:** o doctor sugere um subcomando que **não existe** — `zavorth doctor` no topo cai no
 caminho de providers e falha sem ID. O usuário recebe uma instrução que não funciona.
 
-**Substituto:** ligar a sugestão ao handler real do premium doctor (ou removê-la).
+**Substituto:** ligado ao handler real do premium doctor (ou removida).
 
 **Remove quando:** o comando existir e o teste verificar o comportamento real (não a string).
+
+**Fechamento (Fase 1.6):** o comando real é `zavorth doctor --fix` (também `--repair`), ligado ao
+`MemoryScopeDoctorService` — o reparo rebaixa, esconde e re-homed, nunca apaga. O registro que
+sugeria `zavorth doctor memory-repair` não existe mais na árvore, e o teste que afirmava a
+string foi removido: o comportamento real é provado por
+`tests/cli/doctor/MemoryDoctorCommand.test.ts` (o `--fix`/`--repair` chega ao reparo) e por
+`tests/memory/MemoryScopeDoctorService.test.ts` (o que o reparo faz).
 
 ---
 

@@ -66,13 +66,16 @@ export class TelegramKnowledgeController {
 
     const key = trimmedArgs.substring(0, separatorIndex).trim();
     const value = trimmedArgs.substring(separatorIndex + 1).trim();
-    const scopeId = await memoryScopeProvider().writeScopeIdFor({
+    const decision = await memoryScopeProvider().writeScopeFor({
       userId,
       key,
       value,
       category: 'general',
     });
-    await this.memoryService.remember(userId, key, value, 'general', { scopeId });
+    await this.memoryService.remember(userId, key, value, 'general', {
+      scopeId: decision.scopeId,
+      metadata: { scopeDecision: decision },
+    });
     await ctx.reply(`Remembered: ${key} = ${value}`);
   }
 

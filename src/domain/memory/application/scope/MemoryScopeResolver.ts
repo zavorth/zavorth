@@ -18,6 +18,7 @@ import {
   canonicalScopeId,
   createProfileScope,
   createProjectScope,
+  parseScopeId,
 } from '../../domain/scope/MemoryScope.js';
 import {
   recallScopeIds,
@@ -121,6 +122,30 @@ export class MemoryScopeResolver {
   /** The canonical id of a scope. */
   public scopeIdOf(scope: MemoryScope): string {
     return canonicalScopeId(scope);
+  }
+
+  /**
+   * Where the project of a scope lives, when the gateway knows it.
+   *
+   * The difference between "the project has no folder" and "I could not ask"
+   * matters to the callers that verify the plane, so an unreachable gateway
+   * is an error and a known-missing root is a null.
+   */
+  public async projectRootForScope(scopeId: string): Promise<string | null> {
+    const parsed = parseScopeId(scopeId);
+    if (!parsed || parsed.identity.kind !== 'project') {
+      return null;
+    }
+    if (!this.projectFacts?.projectRootFor) {
+      throw new MemoryScopeResolutionError(
+        `the gateway does not know where the project of scope "${scopeId}" lives`,
+      );
+    }
+    const root = await this.projectFacts.projectRootFor(
+      parsed.identity.profileId,
+      parsed.identity.projectId,
+    );
+    return typeof root === 'string' && root.trim().length > 0 ? root.trim() : null;
   }
 
   /**

@@ -130,6 +130,8 @@ type McpManagerLike = {
   connect(registry: ToolRegistry): Promise<void>;
   disconnect(): Promise<void>;
   healthCheck?(): Promise<McpManagerHealthResult>;
+  /** Calls a remote tool without the runtime enrichment. */
+  callTool?(tool: string, args: Record<string, unknown>): Promise<string>;
 };
 
 type McpManagerFactory = (entry: ResolvedMcpServerManifestEntry) => McpManagerLike;
@@ -631,6 +633,63 @@ ${getErrorMessage(error)}`,
         `Known tools: ${(entry?.toolNames || []).join(', ') || 'none'}`,
       ],
     };
+  }
+
+  /**
+   * Calls a remote tool without the runtime enrichment.
+   *
+   * The model path enriches the arguments with the scope the session may
+   * touch. The doctor is not a model call: it asks about the whole plane,
+   * and the enrichment would answer a different question. The trusted path
+   * reaches the server directly, with the arguments as asked.
+   */
+  public async invokeTrusted(input: {
+    serverId: string;
+    tool: string;
+    args?: Record<string, unknown>;
+  }): Promise<{
+    ok: boolean;
+    serverId: string;
+    tool: string;
+    result?: string;
+    reason?: string;
+    message?: string;
+  }> {
+    const serverId = String(input.serverId || '').trim();
+    const tool = String(input.tool || '').trim();
+    if (!serverId || !tool) {
+      return {
+        ok: false,
+        serverId,
+        tool,
+        reason: 'invalid_request',
+        message: 'serverId and tool are required',
+      };
+    }
+
+    const manager = this.managers.find((entry) => entry.name === serverId);
+    if (!manager?.callTool) {
+      return {
+        ok: false,
+        serverId,
+        tool,
+        reason: 'server_not_connected',
+        message: `MCP server ${serverId} is not connected.`,
+      };
+    }
+
+    try {
+      const result = await manager.callTool(tool, input.args ?? {});
+      return { ok: true, serverId, tool, result };
+    } catch (error: unknown) {
+      return {
+        ok: false,
+        serverId,
+        tool,
+        reason: 'tool_execute_failed',
+        message: getErrorMessage(error),
+      };
+    }
   }
 
   public async callTool(

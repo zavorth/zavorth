@@ -273,6 +273,33 @@ export class McpClientManager {
   }
 
   /**
+   * Calls a remote tool without the runtime enrichment.
+   *
+   * The enrichment is what a model call needs: the scope the runtime
+   * resolved for it. The doctor is not a model call — it asks about the whole
+   * plane, and the enrichment would narrow the question to the scope of the
+   * current session. The trusted path answers the question as asked.
+   */
+  public async callTool(
+    remoteName: string,
+    args: Record<string, unknown> = {},
+  ): Promise<string> {
+    const client = this.client;
+    if (!client) {
+      throw new Error(`MCP server ${this.name} is not connected`);
+    }
+
+    const response = await client.callTool({ name: remoteName, arguments: args });
+    const text = extractTextBlocks(response.content)
+      .map((block) => block.text)
+      .join('\n');
+    if (response.isError) {
+      throw new Error(`[MCP Tool Error] ${text}`);
+    }
+    return text;
+  }
+
+  /**
    * Gracefully disconnects the transport (closes the stdio child or the
    * remote connection).
    */
@@ -295,6 +322,20 @@ export function normalizeMcpToolName(name: string): string {
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
     .slice(0, 64);
+}
+
+/** The text blocks of an MCP answer, in the order the server sent them. */
+function extractTextBlocks(content: unknown): { text: string }[] {
+  if (!Array.isArray(content)) {
+    return [];
+  }
+  return content.filter((entry): entry is { text: string } => {
+    if (!entry || typeof entry !== 'object') {
+      return false;
+    }
+    const candidate = entry as { type?: unknown; text?: unknown };
+    return candidate.type === 'text' && typeof candidate.text === 'string';
+  });
 }
 
 /** Slug suitable for declarative categories/tags (lowercase alnum + hyphens). */

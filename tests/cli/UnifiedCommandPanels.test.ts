@@ -86,8 +86,8 @@ describe('Unified command terminal panels', () => {
     const panel = lines.join('\n');
 
     expect(panel).toContain('Diagnostics');
-    expect(panel).toContain('Health');
-    expect(panel).toContain('Database');
+    expect(panel).toContain('Memory scope');
+    expect(panel).toContain('scope-index-health');
     for (const line of lines) {
       expect(line).toHaveLength(80);
     }

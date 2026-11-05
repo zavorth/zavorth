@@ -61,13 +61,16 @@ export class Mem0Tool extends BaseTool {
     try {
       if (action === 'add') {
         const key = contentKey(content);
-        const scopeId = await memoryScopeProvider().writeScopeIdFor({
+        const decision = await memoryScopeProvider().writeScopeFor({
           userId,
           key,
           value: content,
           category: 'general',
         });
-        return this.memoryRuntime.addMemory(userId, content, { backend, write: { scopeId, key } });
+        return this.memoryRuntime.addMemory(userId, content, {
+          backend,
+          write: { scopeId: decision.scopeId, key, metadata: { scopeDecision: decision } },
+        });
       }
 
       const scopeIds = await memoryScopeProvider().recallScopeIds();
