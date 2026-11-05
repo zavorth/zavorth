@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 /**
  * CI Env Boundary Ratchet (the freeze).
@@ -16,9 +17,15 @@ import { fileURLToPath } from 'node:url';
  * .env and travel as SecretRef; behavior lives in zavorth.yml. New direct env
  * reads outside src/config/** fail CI."
  *
- * Metric: files outside src/config/** containing at least one direct
+ * Metric: versioned files outside src/config/** containing at least one direct
  * process.env read (tests/mocks/specs excluded, same as agnostic-ratchet).
  * Ceilings only decrease via --update-baseline (monotonic, like agnostic).
+ *
+ * The file list comes from git, not from walking the filesystem. Compiled `.js`
+ * artefacts sit next to their `.ts` sources under `src/**` (they are gitignored
+ * since the initial baseline), and counting both shapes the same violation
+ * twice — which is exactly what a filesystem walk did, and why `npm run build`
+ * used to make this gate fail on a tree nobody had changed.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,29 +70,49 @@ function loadConfig() {
   return JSON.parse(fs.readFileSync(configPath, 'utf8'));
 }
 
-function walk(dir, ignoredDirs) {
-  let files = [];
-  try {
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (ignoredDirs.has(ent.name)) continue;
-      const full = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        files = files.concat(walk(full, ignoredDirs));
-      } else if (ent.isFile()) {
-        if (
-          /\.(ts|tsx|js|mjs|cjs)$/.test(ent.name) &&
-          !ent.name.includes('.test.') &&
-          !ent.name.includes('.spec.') &&
-          !ent.name.includes('.mock.')
-        ) {
-          files.push(full);
-        }
-      }
+/**
+ * Versioned source files under `src`, relative to the repo root and posix-named.
+ *
+ * Derived from git's index rather than the filesystem on purpose: a directory
+ * walk cannot tell a source from the compiled `.js` copied beside it, and this
+ * gate's whole value is measuring sources. `--cached` also means a pending
+ * deletion is the one place disk and index can disagree, so the reader below
+ * falls back to the index for it: removing a file must not silently remove its
+ * violations from the count until that deletion is actually staged.
+ */
+function listVersionedSources(scopes, ignoredDirs) {
+  const listed = execFileSync('git', ['ls-files', '--cached', '-z', '--', ...scopes], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+  const files = [];
+  for (const rel of listed.split('\0')) {
+    if (!rel) continue;
+    const name = rel.slice(rel.lastIndexOf('/') + 1);
+    const isIgnoredDir = scopes.some((scope) => {
+      const rest = rel.startsWith(`${scope}/`) ? rel.slice(scope.length + 1) : rel;
+      return rest.split('/').some((segment) => ignoredDirs.has(segment));
+    });
+    if (isIgnoredDir) continue;
+    if (
+      /\.(ts|tsx|js|mjs|cjs)$/.test(name) &&
+      !name.includes('.test.') &&
+      !name.includes('.spec.') &&
+      !name.includes('.mock.')
+    ) {
+      files.push(rel);
     }
-  } catch {
-    // Gracefully handle unreadable directories
   }
   return files;
+}
+
+/** Reads a versioned source, preferring the working copy over the index. */
+function readVersionedFile(relPath) {
+  const absPath = path.join(repoRoot, relPath);
+  if (fs.existsSync(absPath)) {
+    return fs.readFileSync(absPath, 'utf8');
+  }
+  return execFileSync('git', ['show', `:${relPath}`], { cwd: repoRoot, encoding: 'utf8' });
 }
 
 function classifyVar(name) {
@@ -100,7 +127,7 @@ function scanFiles(config) {
   const boundaryPaths = Array.isArray(config.boundaryPaths) && config.boundaryPaths.length > 0
     ? config.boundaryPaths
     : ['src/config/'];
-  const allSourceFiles = walk(path.join(repoRoot, 'src'), ignoredSet);
+  const allSourceFiles = listVersionedSources(['src'], ignoredSet);
 
   const categories = Object.keys(config.ceilings);
   const results = {};
@@ -108,11 +135,10 @@ function scanFiles(config) {
     results[category] = { category, ceiling: config.ceilings[category], filesCount: 0, violations: [] };
   }
 
-  for (const absPath of allSourceFiles) {
-    const relPath = toPosix(path.relative(repoRoot, absPath));
+  for (const relPath of allSourceFiles) {
     if (boundaryPaths.some((prefix) => relPath.startsWith(prefix))) continue;
 
-    const content = fs.readFileSync(absPath, 'utf8');
+    const content = readVersionedFile(relPath);
     const lines = content.split(/\r?\n/);
     const foundCategories = new Set();
     const fileViolations = [];
