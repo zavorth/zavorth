@@ -63,11 +63,15 @@ describe('ZavorthControl Tool Rehearsal Tool Rehearsal', () => {
 
     expect(viewModel.toolRehearsal).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.tool-rehearsal',
-      status: 'blocked',
+      // The rehearsal budget guard allows the realistic chain (S5 wiring makes
+      // the system tools agent-visible), so the proposal is actionable instead
+      // of dead-ending at 'blocked'.
+      status: 'proposal',
       summary: expect.objectContaining({
         callCount: expect.any(Number),
         scopeApproved: true,
         approvalRequired: true,
+        budgetAllowed: true,
       }),
       policy: expect.objectContaining({
         noToolExecuted: true,
@@ -112,10 +116,13 @@ describe('ZavorthControl Tool Rehearsal Tool Rehearsal', () => {
 
     expect(projection.toolRehearsal).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.tool-rehearsal',
-      status: 'blocked',
+      // After the scope approval the rehearsal asks the operator for the
+      // rehearsal approval — not the dead-end 'blocked' state.
+      status: 'waiting-approval',
       summary: expect.objectContaining({
         callCount: expect.any(Number),
         scopeApproved: true,
+        budgetAllowed: true,
       }),
     }));
     expect(projection.toolRehearsal?.summary.callCount).toBeGreaterThanOrEqual(3);
