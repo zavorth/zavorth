@@ -11,6 +11,11 @@ import { SkillLifecycleCuratorService } from '../../../../domain/ecosystem/skill
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
 import { CommandSecurityStaticScannerService } from '../../../security/domain/services/CommandSecurityStaticScannerService.js';
 import { PromptCachePrefixOptimizerService } from '../../../providers/domain/PromptCachePrefixOptimizerService.js';
+import { ApprovalPostureResolver } from '../../../governance/posture/ApprovalPostureResolver.js';
+import type {
+  ApprovalPostureAutonomyLevel,
+  ApprovalPostureRiskBudgetMode,
+} from '../../../governance/posture/ApprovalPostureContract.js';
 
 // Lazy-loaded optional CLI commands (may not exist in all deployments).
 //
@@ -762,36 +767,37 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         },
       },
       execute: async (args) => {
-        await loadPostureCommand();
-        if (!ZavorthCliPostureCommand) {
+        const tool = args.tool ? String(args.tool) : (Array.isArray(args._) ? String(args._[0] || '') : '');
+        const toolName = tool && tool !== 'posture' && tool !== '/posture' ? tool : 'shell.exec';
+        const profileId = args.profileId ? String(args.profileId) : 'personal';
+        const evaluation = ApprovalPostureResolver.resolve({
+          toolName,
+          profile: { profileId, approvalMode: 'risk-based' },
+          ...(args.autonomyLevel ? { autonomyLevel: args.autonomyLevel as ApprovalPostureAutonomyLevel } : {}),
+          ...(args.riskBudgetMode ? { riskBudgetMode: args.riskBudgetMode as ApprovalPostureRiskBudgetMode } : {}),
+        });
+        const lines = [
+          `activeProfile: ${profileId}`,
+          `tool: ${evaluation.toolName}`,
+          `decision: ${evaluation.decision}`,
+          `reason: ${evaluation.reason}`,
+          `source: ${evaluation.source}`,
+          `risk: ${evaluation.riskLevel}`,
+          `contract: ${evaluation.contractVersion}`,
+        ];
+        if (args.json === true) {
           return {
-            success: false,
-            message: 'Posture command not available (CLI commands not deployed)',
-            error: 'COMMAND_UNAVAILABLE',
+            success: true,
+            message: 'Posture evaluation succeeded.',
+            formattedOutput: `${lines.join('\n')}\n${JSON.stringify(evaluation, null, 2)}`,
+            data: evaluation,
           };
         }
-        const postureCmd = new ZavorthCliPostureCommand();
-        const tool = args.tool ? String(args.tool) : (Array.isArray(args._) ? String(args._[0] || '') : '');
-        const argv: string[] = [];
-        if (tool && tool !== 'posture' && tool !== '/posture') {
-          argv.push(tool);
-        }
-        if (args.json) {
-          argv.push('--json');
-        }
-        const options: ZavorthCliPostureOptions = {
-          json: Boolean(args.json),
-          profileId: args.profileId ? String(args.profileId) : undefined,
-          autonomyLevel: args.autonomyLevel as ZavorthCliPostureOptions['autonomyLevel'],
-          riskBudgetMode: args.riskBudgetMode as ZavorthCliPostureOptions['riskBudgetMode'],
-          workspace: args.workspace ? String(args.workspace) : undefined,
-        };
-        const result = postureCmd.execute(argv, options);
         return {
-          success: result.exitCode === 0,
-          message: result.exitCode === 0 ? 'Posture evaluation succeeded.' : 'Posture evaluation failed.',
-          formattedOutput: result.output,
-          data: result.output,
+          success: true,
+          message: 'Posture evaluation succeeded.',
+          formattedOutput: lines.join('\n'),
+          data: evaluation,
         };
       },
     },

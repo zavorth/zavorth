@@ -14,7 +14,7 @@ import {
   paintCliDivider,
   paintCliTone,
   renderCliWordmarkStrip,
-} from '../../../../../../../Projetos/Zavorth/.zavorth/worktrees/tool_wt_1792856014626/src/presentation/cli/ZavorthCliVisualTheme.js';
+} from '../../../../presentation/cli/ZavorthCliVisualTheme.js';
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import type {
   ProviderInterviewQuestionDefinition,
