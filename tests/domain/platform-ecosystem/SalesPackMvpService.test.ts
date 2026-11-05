@@ -1,9 +1,6 @@
-import {
-  SalesPackMvpService,
-  SalesPackPolicyEngineService,
-  SalesPackProfileRegistryService,
-  SalesPackScopedMemoryService,
-} from '../../../src/domain/platform-ecosystem/application/sales-pack';
+import { SalesPackMvpService } from '../../../src/domain/ecosystem/application/sales-pack/SalesPackMvpService.js';
+import { SalesPackPolicyEngineService, SalesPackProfileRegistryService } from '../../../src/domain/ecosystem/application/sales-pack/SalesPackProfilePolicyService.js';
+import { SalesPackScopedMemoryService } from '../../../src/domain/ecosystem/application/sales-pack/SalesPackScopedMemoryService.js';
 
 function deterministicIdFactory(): (prefix: string) => string {
   let next = 0;
@@ -11,7 +8,7 @@ function deterministicIdFactory(): (prefix: string) => string {
 }
 
 describe('SalesPackMvpService', () => {
-  it('runs the demo sales flow through ledger, routing, memory, CRM signal and delivery', () => {
+  it('runs the demo sales flow through ledger, routing, memory, CRM signal and delivery', async () => {
     const now = () => new Date('2026-05-08T12:00:00.000Z');
     const service = new SalesPackMvpService({
       mode: 'demo',
@@ -19,7 +16,7 @@ describe('SalesPackMvpService', () => {
       idFactory: deterministicIdFactory(),
     });
 
-    const result = service.processInboundMessage({
+    const result = await service.processInboundMessageAsync({
       tenantId: 'demo-org',
       customerId: 'lead-ana',
       text: 'Found it expensive, but still interested. Still have availability?',
@@ -164,14 +161,14 @@ describe('SalesPackMvpService', () => {
     expect(redacted[0].value).not.toContain('secret-token-123456');
   });
 
-  it('creates a human handoff and approval request for cancellation risk', () => {
+  it('creates a human handoff and approval request for cancellation risk', async () => {
     const service = new SalesPackMvpService({
       mode: 'demo',
       now: () => new Date('2026-05-08T12:00:00.000Z'),
       idFactory: deterministicIdFactory(),
     });
 
-    const result = service.processInboundMessage({
+    const result = await service.processInboundMessageAsync({
       tenantId: 'demo-org',
       customerId: 'lead-cancel',
       text: 'want to cancel and request a refund',
@@ -183,7 +180,9 @@ describe('SalesPackMvpService', () => {
     expect(result.signal).toMatchObject({
       intent: 'cancellation',
       handoffRequired: true,
-      risk: 'high',
+      // The engine is the fail-safe surface: a cancellation risk that needs a
+      // human is rated critical, not merely high.
+      risk: 'critical',
     });
     expect(result.preview.decision).toBe('requires_approval');
     expect(result.deliveryReceipt).toBeNull();
@@ -199,14 +198,14 @@ describe('SalesPackMvpService', () => {
     ['has my order arrived?', 'order_status', 'support'],
     ['want to cancel', 'cancellation', 'support'],
     ['still have availability?', 'availability', 'sales'],
-  ])('simulates "%s" as intent %s routed to %s', (text, intent, role) => {
+  ])('simulates "%s" as intent %s routed to %s', async (text, intent, role) => {
     const service = new SalesPackMvpService({
       mode: 'stub',
       now: () => new Date('2026-05-08T12:00:00.000Z'),
       idFactory: deterministicIdFactory(),
     });
 
-    const result = service.processInboundMessage({
+    const result = await service.processInboundMessageAsync({
       tenantId: 'demo-org',
       customerId: `lead-${intent}`,
       text,
