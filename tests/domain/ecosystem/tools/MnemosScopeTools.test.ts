@@ -10,7 +10,7 @@ describe('Mnemos scope tools', () => {
     const tool = new PlanMnemosScopeTool();
     const raw = await tool.execute({
       user_text: 'You can search my entire PC',
-      vault_dir: 'data/mnemos_vault',
+      vault_dir: 'data/memory_vault',
     });
     const parsed = JSON.parse(raw);
 
@@ -23,7 +23,7 @@ describe('Mnemos scope tools', () => {
   it('blocks root scan configuration until wide scope is confirmed', async () => {
     const tool = new EnableMnemosTool();
     const raw = await tool.execute({
-      vault_dir: 'data/mnemos_vault',
+      vault_dir: 'data/memory_vault',
       scan_dirs: 'C:\\',
     });
 

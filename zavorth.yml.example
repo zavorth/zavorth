@@ -57,7 +57,7 @@ channels:
 memory:
   recallScoring: live
   windowSize: 20              # Recent memories kept in working context
-  vaultDir: ""                # Mnemos vault override (default: data/mnemos_vault)
+  vaultDir: ""                # Vault override (default: data/memory_vault)
 
 # Visual Computer Use & Browser Isolation
 computerUse:

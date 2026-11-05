@@ -2,8 +2,17 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import yaml from 'js-yaml';
 
 const IMAGE = process.env.MNEMOS_DOCKER_IMAGE || 'mnemos-cognitive-engine:latest';
+
+// The vault belongs to Zavorth, not to the engine that indexes it. The
+// project names it in zavorth.yml; this env var carries that answer across
+// the process boundary. The default is the folder the project owns.
+// Keep in sync with src/shared/config/memoryVault.ts - the launcher test
+// asserts both answers agree.
+const VAULT_ENV_KEY = 'ZAVORTH_MEMORY_VAULT_DIR';
+const DEFAULT_VAULT_RELATIVE_PATH = 'data/memory_vault';
 
 function splitScanDirs(value) {
   return String(value || '')
@@ -17,8 +26,38 @@ function resolveDir(value, fallback) {
   return path.resolve(raw);
 }
 
+/** The vault the project configured, when it configured one. */
+function readConfiguredVaultDir(projectRoot) {
+  for (const name of ['zavorth.yml', 'zavorth.yaml']) {
+    const configPath = path.join(projectRoot, name);
+    if (!fs.existsSync(configPath)) {
+      continue;
+    }
+    try {
+      const parsed = yaml.load(fs.readFileSync(configPath, 'utf8')) ?? {};
+      const dir = parsed?.memory?.vaultDir;
+      if (typeof dir === 'string' && dir.trim()) {
+        return dir.trim();
+      }
+    } catch {
+      // A broken configuration falls through to the default answer.
+    }
+    break;
+  }
+  return '';
+}
+
+/** Where the vault lives: configuration first, process boundary, default. */
+export function resolveVaultDir(env = process.env, projectRoot = process.cwd()) {
+  const configured = readConfiguredVaultDir(projectRoot) || String(env[VAULT_ENV_KEY] || '').trim();
+  if (configured) {
+    return path.resolve(projectRoot, configured);
+  }
+  return path.resolve(projectRoot, DEFAULT_VAULT_RELATIVE_PATH);
+}
+
 export function buildDockerArgs(env = process.env) {
-  const vaultDir = resolveDir(env.MNEMOS_VAULT_DIR, path.join(process.cwd(), 'data', 'mnemos_vault'));
+  const vaultDir = resolveVaultDir(env);
   const dbDir = resolveDir(env.MNEMOS_DB_DIR, path.join(process.cwd(), 'data', 'mnemos_db'));
   const scanDirs = splitScanDirs(env.MNEMOS_SCAN_DIRS);
   const args = [

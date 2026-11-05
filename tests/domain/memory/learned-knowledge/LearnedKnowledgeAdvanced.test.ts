@@ -3,29 +3,29 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   buildLearnedKnowledgeAdvanced,
+  scanVaultInventory,
+} from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';
+import {
   writeDreamLastPreview,
   readDreamLastPreview,
+} from '../../../../src/domain/memory/learned-knowledge/LearnedKnowledgeDreamReceipt.js';
+import {
   readDreamingPhaseReceipts,
   writeDreamingPhaseReceipt,
-  scanVaultInventory,
-} from '../../../../src/adapters/codex/index.js';
+} from '../../../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';
 
 describe('LearnedKnowledgeAdvanced', () => {
   let tmp: string;
-  const prevVault = process.env.MNEMOS_VAULT_DIR;
+  const prevVault = process.env.ZAVORTH_MEMORY_VAULT_DIR;
 
   beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-advanced-'));
-    delete process.env.MNEMOS_VAULT_DIR;
-    delete process.env.ZAVORTH_MNEMOS_VAULT;
-    delete process.env.ZAVORTH_MNEMOS_VAULT_DIR;
+    delete process.env.ZAVORTH_MEMORY_VAULT_DIR;
   });
 
   afterEach(() => {
-    if (prevVault === undefined) delete process.env.MNEMOS_VAULT_DIR;
-    else process.env.MNEMOS_VAULT_DIR = prevVault;
-    delete process.env.ZAVORTH_MNEMOS_VAULT;
-    delete process.env.ZAVORTH_MNEMOS_VAULT_DIR;
+    if (prevVault === undefined) delete process.env.ZAVORTH_MEMORY_VAULT_DIR;
+    else process.env.ZAVORTH_MEMORY_VAULT_DIR = prevVault;
     try {
       fs.rmSync(tmp, { recursive: true, force: true });
     } catch {
@@ -54,7 +54,7 @@ describe('LearnedKnowledgeAdvanced', () => {
   });
 
   it('detects vault and reports file metrics', () => {
-    const vault = path.join(tmp, 'data', 'mnemos_vault');
+    const vault = path.join(tmp, 'data', 'memory_vault');
     fs.mkdirSync(vault, { recursive: true });
     fs.writeFileSync(path.join(vault, 'note.txt'), 'hello vault', 'utf8');
     fs.mkdirSync(path.join(vault, 'nested'), { recursive: true });
@@ -68,25 +68,41 @@ describe('LearnedKnowledgeAdvanced', () => {
     const status = buildLearnedKnowledgeAdvanced({ projectRoot: tmp });
     expect(status.fileIndex.available).toBe(true);
     // Public path is project-relative (no absolute host path leak).
-    expect(status.fileIndex.vaultPath).toBe('data/mnemos_vault');
+    expect(status.fileIndex.vaultPath).toBe('data/memory_vault');
     expect(status.fileIndex.fileCount).toBeGreaterThanOrEqual(2);
     expect(status.fileIndex.summary).toMatch(/present|file/i);
     expect(status.fileIndex.summary).not.toMatch(/^[A-Za-z]:\\/);
   });
 
-  it('prefers MNEMOS_VAULT_DIR when it exists (public path sanitized)', () => {
+  it('prefers the vault named by the process boundary when it exists (public path sanitized)', () => {
     const custom = path.join(tmp, 'custom-vault');
     fs.mkdirSync(custom, { recursive: true });
-    process.env.MNEMOS_VAULT_DIR = custom;
+    process.env.ZAVORTH_MEMORY_VAULT_DIR = custom;
     const status = buildLearnedKnowledgeAdvanced({ projectRoot: tmp });
     expect(status.fileIndex.available).toBe(true);
     expect(status.fileIndex.vaultPath).toBe('custom-vault');
   });
 
+  it('prefers the vault named by zavorth.yml over the process boundary', () => {
+    const configured = path.join(tmp, 'configured-vault');
+    const boundary = path.join(tmp, 'boundary-vault');
+    fs.mkdirSync(configured, { recursive: true });
+    fs.mkdirSync(boundary, { recursive: true });
+    fs.writeFileSync(
+      path.join(tmp, 'zavorth.yml'),
+      `memory:\n  vaultDir: ${configured.replace(/\\/g, '/')}\n`,
+      'utf8',
+    );
+    process.env.ZAVORTH_MEMORY_VAULT_DIR = boundary;
+    const status = buildLearnedKnowledgeAdvanced({ projectRoot: tmp });
+    expect(status.fileIndex.available).toBe(true);
+    expect(status.fileIndex.vaultPath).toBe('configured-vault');
+  });
+
   it('does not leak absolute paths for vault outside project root', () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-vault-out-'));
     fs.writeFileSync(path.join(outside, 'x.txt'), 'x', 'utf8');
-    process.env.MNEMOS_VAULT_DIR = outside;
+    process.env.ZAVORTH_MEMORY_VAULT_DIR = outside;
     const status = buildLearnedKnowledgeAdvanced({ projectRoot: tmp });
     expect(status.fileIndex.available).toBe(true);
     expect(status.fileIndex.vaultPath).toMatch(/^\(external\)\//);

@@ -47,7 +47,7 @@ describe('Mnemos MCP E2E', () => {
       env: {
         ...process.env,
         MNEMOS_CONTAINER_NAME: `mnemos-e2e-${Date.now()}`,
-        MNEMOS_VAULT_DIR: vault,
+        ZAVORTH_MEMORY_VAULT_DIR: vault,
         MNEMOS_DB_DIR: db,
         MNEMOS_SCAN_DIRS: scan,
       },

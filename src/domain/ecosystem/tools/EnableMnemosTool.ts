@@ -8,6 +8,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { logger } from '../../../logger.js';
+import { loadZavorthYaml } from '../../../shared/config/zavorthYaml.js';
+import { MEMORY_VAULT_ENV_KEY, selectMemoryVaultDir } from '../../../shared/config/memoryVault.js';
 
 const execFilePromise = util.promisify(execFile);
 
@@ -72,7 +74,23 @@ export class EnableMnemosTool extends BaseTool {
     return path.resolve(projectRoot, trimmed);
   }
 
+  /**
+   * The vault the project configured, when it configured one.
+   *
+   * The configuration is the canonical answer: a project that named its
+   * vault keeps it, and a project that named none gets the default folder.
+   */
+  private readConfiguredVaultDir(projectRoot: string): string | null {
+    try {
+      return loadZavorthYaml(projectRoot).memory?.vaultDir ?? null;
+    } catch (error: unknown) {
+      logger.warn('[Enable Mnemos] The configured vault could not be read', error);
+      return null;
+    }
+  }
+
   public async execute(args: Record<string, unknown>): Promise<string> {
+    const projectRoot = process.cwd();
     const rawVaultDir = String(args.vault_dir || '').trim();
     const rawScanDirs = String(args.scan_dirs || '').trim();
     const wideScopeConfirmed = args.wide_scope_confirmed === true
@@ -80,13 +98,16 @@ export class EnableMnemosTool extends BaseTool {
 
     const vaultDir = rawVaultDir
       ? this.resolveSmartPath(rawVaultDir)
-      : path.resolve(process.cwd(), 'data', 'mnemos_vault');
+      : selectMemoryVaultDir({
+          yamlDir: this.readConfiguredVaultDir(projectRoot),
+          projectRoot,
+        }).dir;
 
     const scanDirList = rawScanDirs
       ? rawScanDirs.split(';').map(d => this.resolveSmartPath(d)).filter(Boolean)
       : [];
     const scanDirs = scanDirList.join(';');
-    const dbDir = path.resolve(process.cwd(), 'data', 'mnemos_db');
+    const dbDir = path.resolve(projectRoot, 'data', 'mnemos_db');
 
     const output: string[] = [];
     output.push('Starting Mnemos activation routine...');
@@ -132,17 +153,20 @@ export class EnableMnemosTool extends BaseTool {
       return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Enable Mnemos vault directory creation' }));
     }
 
-    const envPath = path.resolve(process.cwd(), '.env');
+    const envPath = path.resolve(projectRoot, '.env');
     if (fs.existsSync(envPath)) {
       try {
         let envContent = fs.readFileSync(envPath, 'utf8');
 
         let changed = false;
-        if (!envContent.includes('MNEMOS_VAULT_DIR')) {
-          envContent += `\n\n# Mnemos Cognitive Engine\nMNEMOS_VAULT_DIR="${vaultDir}"\nMNEMOS_SCAN_DIRS="${scanDirs}"\nMNEMOS_DB_DIR="${dbDir}"\nMNEMOS_EMBEDDING_MODEL="all-MiniLM-L6-v2"\n`;
+        if (!envContent.includes(MEMORY_VAULT_ENV_KEY)) {
+          envContent += `\n\n# Mnemos Cognitive Engine\n${MEMORY_VAULT_ENV_KEY}="${vaultDir}"\nMNEMOS_SCAN_DIRS="${scanDirs}"\nMNEMOS_DB_DIR="${dbDir}"\nMNEMOS_EMBEDDING_MODEL="all-MiniLM-L6-v2"\n`;
           changed = true;
         } else {
-          envContent = envContent.replace(/MNEMOS_VAULT_DIR=.*/, `MNEMOS_VAULT_DIR="${vaultDir}"`);
+          envContent = envContent.replace(
+            new RegExp(`${MEMORY_VAULT_ENV_KEY}=.*`),
+            `${MEMORY_VAULT_ENV_KEY}="${vaultDir}"`,
+          );
           envContent = envContent.replace(/MNEMOS_SCAN_DIRS=.*/, `MNEMOS_SCAN_DIRS="${scanDirs}"`);
           envContent = envContent.replace(/MNEMOS_DB_DIR=.*/, `MNEMOS_DB_DIR="${dbDir}"`);
           changed = true;

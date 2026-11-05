@@ -19,7 +19,7 @@ export class PlanMnemosScopeTool extends BaseTool {
       },
       vault_dir: {
         type: 'string',
-        description: 'Optional. Desired Mnemos vault path. If absent, uses data/mnemos_vault in the workspace.',
+        description: 'Optional. Desired vault path. If absent, uses data/memory_vault in the workspace.',
       },
     },
     required: ['user_text'],

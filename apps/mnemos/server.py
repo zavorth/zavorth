@@ -36,7 +36,7 @@ from mcp.types import TextContent, Tool
 
 CHROMA_DB_DIR = os.environ.get("MNEMOS_CHROMA_DB_DIR", "/app/data/vector_db")
 SCAN_VOLUMES_BASE = os.environ.get("MNEMOS_SCAN_VOLUMES", "/scan_volumes")
-VAULT_DIR = os.environ.get("MNEMOS_VAULT_DIR", "/app/data/vault")
+VAULT_DIR = os.environ.get("ZAVORTH_MEMORY_VAULT_DIR", "/app/data/vault")
 EMBEDDING_MODEL = os.environ.get("MNEMOS_EMBEDDING_MODEL", "all-MiniLM-L6-v2")
 MAX_SCAN_DEPTH = int(os.environ.get("MNEMOS_MAX_SCAN_DEPTH", "5"))
 MAX_RESULTS = int(os.environ.get("MNEMOS_MAX_RESULTS", "10"))
