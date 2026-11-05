@@ -451,29 +451,31 @@ export class ToolGroupCatalog {
   }
 
   public async get(toolId: string): Promise<ToolGroupCatalogEntry | null> {
+    return this.getSync(toolId);
+  }
+
+  /**
+   * Synchronous lookup over the same merged view `list()` returns. It exists
+   * because every consumer of the catalog is synchronous — the tool resolver,
+   * the exposure ranking, the CLI projection — while command registration is
+   * an async boot step that has already run by then. Returning a Promise from
+   * a function typed as sync is what made `resolveToolGroupCatalogEntry` hand
+   * its callers a Promise that reads as an entry with every field undefined:
+   * `group`, `risk` and `policyTags` all came back undefined, and the
+   * `not.toBeNull()` guard passed because a Promise is not null.
+   */
+  public getSync(toolId: string): ToolGroupCatalogEntry | null {
     const normalized = normalizeToolId(toolId);
     if (!normalized) {
       return null;
     }
-
-    await initializeBuiltinCommands();
-    const entry = TOOL_GROUP_ENTRIES.find((candidate) => normalizeToolId(candidate.id) === normalized);
-    if (entry) {
-      return { ...entry, policyTags: [...entry.policyTags] };
-    }
-
-    const command = globalCommandRegistry.getByToolName(normalized);
-    if (command) {
-      return CommandToToolAdapter.toToolGroupCatalogEntry(command);
-    }
-
-    return null;
+    return this.listSync().find((entry) => normalizeToolId(entry.id) === normalized) ?? null;
   }
 }
 
 const defaultToolGroupCatalog = new ToolGroupCatalog();
 
 export function resolveToolGroupCatalogEntry(toolId: string): ToolGroupCatalogEntry | null {
-  return defaultToolGroupCatalog.get(toolId);
+  return defaultToolGroupCatalog.getSync(toolId);
 }
 

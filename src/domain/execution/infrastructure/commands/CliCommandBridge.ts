@@ -23,14 +23,28 @@ import type { RuntimeAgentToolGroup } from '../../../../shared/runtime/agent/too
 import { UniversalCommandRegistry, globalCommandRegistry } from './UniversalCommandRegistry.js';
 import type { CommandSchemaExport } from '../../../../presentation/cli/descriptor/CommandDescriptorContract.js';
 
-// Lazy-loaded LazyCommandRegistry (may not exist in all deployments)
+// Lazy-loaded LazyCommandRegistry (may not exist in all deployments).
+//
+// The load is synchronous on purpose: the universal command surface is built
+// synchronously by its consumers (the test contract calls the registration
+// and reads the count in the same tick), so an async loader would hand them a
+// Promise where a number is due. It uses the guarded require the repo already
+// uses for optional modules — absent deployment stays a null registry, never
+// a thrown load.
 let LazyCommandRegistry: typeof import('../../../../presentation/cli/registry/LazyCommandRegistry.js').LazyCommandRegistry | null = null;
 
-async function loadLazyCommandRegistry() {
+function loadLazyCommandRegistry() {
   if (!LazyCommandRegistry) {
     try {
-      const mod = await import('../../../../presentation/cli/registry/LazyCommandRegistry.js');
-      LazyCommandRegistry = mod.LazyCommandRegistry;
+      const dynamicRequire: NodeRequire | undefined = typeof require === 'function' ? require : undefined;
+      if (!dynamicRequire) {
+        LazyCommandRegistry = null;
+        return;
+      }
+      const mod = dynamicRequire('../../../../presentation/cli/registry/LazyCommandRegistry.js') as {
+        LazyCommandRegistry?: typeof LazyCommandRegistry;
+      };
+      LazyCommandRegistry = mod.LazyCommandRegistry ?? null;
     } catch {
       LazyCommandRegistry = null;
     }
@@ -144,13 +158,13 @@ let bridged = false;
  * can be bridged independently for tests. Returns the number of commands
  * registered.
  */
-export async function registerCliCommandsInUniversalRegistry(
+export function registerCliCommandsInUniversalRegistry(
   target: UniversalCommandRegistry = globalCommandRegistry,
 ): Promise<number> {
   if (target === globalCommandRegistry && bridged) {
     return 0;
   }
-  await loadLazyCommandRegistry();
+  loadLazyCommandRegistry();
   if (!LazyCommandRegistry) {
     return 0; // CLI registry not available in this deployment
   }
