@@ -995,7 +995,6 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
   } = {}): Promise<MemoryStatusDTO> {
     return readMemoryStatus(this.runtime, this.support, input);
   }
@@ -1004,24 +1003,20 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
     query?: string | null;
     limit?: number;
   } = {}): Promise<MemorySearchResultsDTO> {
     return searchMemory(this.runtime, this.support, input);
   }
 
-  public async readMemoryProcedures(input: {
-    workspaceHint?: string | null;
-  } = {}): Promise<MemoryProceduresDTO> {
-    return readMemoryProcedures(this.runtime, this.support, input);
+  public async readMemoryProcedures(): Promise<MemoryProceduresDTO> {
+    return readMemoryProcedures(this.runtime, this.support);
   }
 
   public async readMemoryMetrics(input: {
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
   } = {}): Promise<MemoryMetricsDTO> {
     return readMemoryMetrics(this.runtime, this.support, input);
   }
@@ -1031,7 +1026,7 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
+    workspace?: string | null;
   } = {}): Promise<OpsQualityDTO> {
     return readOpsQuality(input, {
       readLearningMetrics: (query) => this.readLearningMetrics(query),

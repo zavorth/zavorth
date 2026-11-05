@@ -212,7 +212,6 @@ export class ZavorthReplayLearningControlPlaneService {
       platform: nullableText(input.platform),
       chatId: nullableText(input.chatId),
       sessionId: nullableText(input.sessionId),
-      workspaceHint: workspace,
     };
     const [
       memoryPlane,
@@ -225,7 +224,7 @@ export class ZavorthReplayLearningControlPlaneService {
       safeAsync(() => this.memoryPlane.buildSnapshot(context), null),
       safeAsync(() => this.layeredMemory.buildStatus?.(context), null),
       safeAsync(() => this.layeredMemory.readMetrics?.(context), null),
-      safeAsync(() => this.layeredMemory.readProcedures?.({ workspaceHint: workspace }), null),
+      safeAsync(() => this.layeredMemory.readProcedures?.({ workspace }), null),
       safeAsync(() => this.learningPlane.buildSnapshot?.({ workspace }), null),
       safeAsync(() => this.learningPlane.readMetrics?.({ workspace }), null),
     ]);

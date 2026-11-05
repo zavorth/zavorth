@@ -100,6 +100,7 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
             latestHistoricalAt: null,
           },
           replay: null,
+          scope: { workspace },
           artifacts: {
             recent: [
               {
@@ -266,7 +267,18 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
       'idioma_preferido',
       'responda em portugues direto',
       'preference',
-      { scopeId: expect.any(String) },
+      {
+        scopeId: expect.any(String),
+        // The decision travels with the write: the scope it landed on and
+        // why are what the doctor reads when the classification was unsure.
+        metadata: {
+          scopeDecision: expect.objectContaining({
+            scopeId: expect.any(String),
+            level: expect.any(String),
+            reason: expect.any(String),
+          }),
+        },
+      },
     );
     expect(blocked.ok).toBe(false);
     expect(blocked.summary).toContain('secret');

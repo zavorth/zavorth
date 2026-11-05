@@ -454,10 +454,11 @@ export class ZavorthRuntimeReadinessService {
   }
 
   private async buildMemorySnapshot(input: ZavorthRuntimeReadinessInput): Promise<ZavorthMemoryPlaneSnapshot> {
+    // The memory plane resolves its own scope: the readiness check never
+    // points a recall at a workspace.
     const request = {
       userId: input.userId || 'local-user',
       sessionId: input.sessionId || 'readiness',
-      workspaceHint: input.workspaceHint || this.projectRoot,
       platform: 'cli',
     };
     if (this.memoryPlane.buildSnapshotFast) {

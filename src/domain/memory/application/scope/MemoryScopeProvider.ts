@@ -48,6 +48,18 @@ export class MemoryScopeProvider {
   }
 
   /**
+   * Where the project of the current operation lives, when it knows one.
+   *
+   * The workspace is a fact of the scope, never a hint from a surface: the
+   * core answers it, so a recall cannot be pointed at another project by a
+   * caller that simply knows a path.
+   */
+  public async workspaceRoot(): Promise<string | null> {
+    const scope = await this.scope();
+    return scope.rootPath;
+  }
+
+  /**
    * The scope a write belongs to, and why.
    *
    * The scope is decided from the evidence of the write, not from a guess:

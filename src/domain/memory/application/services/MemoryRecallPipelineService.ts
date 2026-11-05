@@ -17,7 +17,6 @@ export interface MemoryRecallPipelineInput {
   readonly userId?: string | null;
   readonly platform?: string | null;
   readonly chatId?: string | null;
-  readonly workspaceHint?: string | null;
   /** Provenance workspace scope for the optional gated write-back. */
   readonly workspaceId?: string | null;
   /** Surface used by the learning write gate. */
@@ -104,7 +103,6 @@ export class MemoryRecallPipelineService {
       userId: input.userId,
       platform: input.platform,
       chatId: input.chatId,
-      workspaceHint: input.workspaceHint,
       limit: input.limit,
     });
     warnings.push(...hybrid.warnings);

@@ -889,15 +889,6 @@ export class MemoryService {
       return null;
     }
   }
-
-  private ensureColumn(tableName: string, columnName: string, definition: string): void {
-    const columns = this.db.all<{ name: string }>(`PRAGMA table_info(${tableName})`);
-    if (columns.some((column) => column.name === columnName)) {
-      return;
-    }
-
-    this.db.run(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${definition}`);
-  }
 }
 
 function requireScopeId(scope: string | null | undefined): string {

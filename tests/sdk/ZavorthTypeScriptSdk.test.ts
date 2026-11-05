@@ -62,9 +62,9 @@ describe('Zavorth TypeScript SDK', () => {
     await client.getLearningMetrics({ workspace: 'workspace-a' });
     await client.promoteLearningCandidate('candidate:wf-1');
     await client.searchMemory({ query: 'gateway release', sessionId: 'sess-1' });
-    await client.getMemoryProcedures({ workspaceHint: 'workspace-a' });
+    await client.getMemoryProcedures();
     await client.getMemoryMetrics({ sessionId: 'sess-1' });
-    await client.getOpsQuality({ live: true, sessionId: 'sess-1', workspaceHint: 'workspace-a' });
+    await client.getOpsQuality({ live: true, sessionId: 'sess-1', workspace: 'workspace-a' });
 
     expect(calls[0].url).toContain('/api/v1/learning/candidates?');
     expect(calls[0].url).toContain('workspace=workspace-a');
@@ -83,8 +83,8 @@ describe('Zavorth TypeScript SDK', () => {
     expect(calls[3].url).toContain('/api/v1/memory/search?');
     expect(calls[3].url).toContain('q=gateway+release');
     expect(calls[3].url).toContain('sessionId=sess-1');
-    expect(calls[4].url).toContain('/api/v1/memory/procedures?');
-    expect(calls[4].url).toContain('workspace=workspace-a');
+    expect(calls[4].url).toContain('/api/v1/memory/procedures');
+    expect(calls[4].url).not.toContain('workspace=');
     expect(calls[5].url).toContain('/api/v1/memory/metrics?');
     expect(calls[5].url).toContain('sessionId=sess-1');
     expect(calls[6].url).toContain('/api/v1/ops/quality?');

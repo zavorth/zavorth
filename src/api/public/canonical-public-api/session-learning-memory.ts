@@ -252,7 +252,6 @@ export async function readMemoryStatus(
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
   } = {},
 ): Promise<MemoryStatusDTO> {
   const layeredMemory = runtime.getLayeredMemory();
@@ -278,7 +277,6 @@ export async function readMemoryStatus(
     userId: support.resolveUserId(input.userId),
     sessionId: support.normalizeValue(input.sessionId),
     chatId: support.normalizeValue(input.chatId),
-    workspaceHint: support.normalizeValue(input.workspaceHint),
   });
 }
 
@@ -289,7 +287,6 @@ export async function searchMemory(
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
     query?: string | null;
     limit?: number;
   } = {},
@@ -308,7 +305,6 @@ export async function searchMemory(
     userId: support.resolveUserId(input.userId),
     sessionId: support.normalizeValue(input.sessionId),
     chatId: support.normalizeValue(input.chatId),
-    workspaceHint: support.normalizeValue(input.workspaceHint),
     query: String(input.query || '').trim(),
     limit: input.limit,
   });
@@ -316,10 +312,7 @@ export async function searchMemory(
 
 export async function readMemoryProcedures(
   runtime: CanonicalPublicApiRuntime,
-  support: CanonicalPublicApiSharedSupport,
-  input: {
-    workspaceHint?: string | null;
-  } = {},
+  _support: CanonicalPublicApiSharedSupport,
 ): Promise<MemoryProceduresDTO> {
   const layeredMemory = runtime.getLayeredMemory();
   if (!layeredMemory || typeof layeredMemory.readProcedures !== 'function') {
@@ -330,9 +323,9 @@ export async function readMemoryProcedures(
     };
   }
 
-  return layeredMemory.readProcedures({
-    workspaceHint: support.normalizeValue(input.workspaceHint),
-  });
+  // The procedures of a session belong to the scope of that session: the
+  // caller never names the workspace it wants to read.
+  return layeredMemory.readProcedures();
 }
 
 interface ProcedureEntry {
@@ -348,7 +341,6 @@ export async function readMemoryMetrics(
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
   } = {},
 ): Promise<MemoryMetricsDTO> {
   const layeredMemory = runtime.getLayeredMemory();
@@ -383,7 +375,6 @@ export async function readMemoryMetrics(
       userId: support.resolveUserId(input.userId),
       sessionId: support.normalizeValue(input.sessionId),
       chatId: support.normalizeValue(input.chatId),
-      workspaceHint: support.normalizeValue(input.workspaceHint),
     });
   }
 
@@ -392,11 +383,8 @@ export async function readMemoryMetrics(
       userId: support.resolveUserId(input.userId),
       sessionId: support.normalizeValue(input.sessionId),
       chatId: support.normalizeValue(input.chatId),
-      workspaceHint: support.normalizeValue(input.workspaceHint),
     }) || Promise.resolve(null),
-    layeredMemory.readProcedures?.({
-      workspaceHint: support.normalizeValue(input.workspaceHint),
-    }) || Promise.resolve(null),
+    layeredMemory.readProcedures?.() || Promise.resolve(null),
   ]);
   const budgets = status?.budgets || {
     perLayer: 0,

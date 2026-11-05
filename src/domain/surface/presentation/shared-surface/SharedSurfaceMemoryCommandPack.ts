@@ -90,7 +90,6 @@ export class SharedSurfaceMemoryCommandPack {
       platform: ctx.platform,
       chatId: String(ctx.chatId || '').trim() || null,
       sessionId: String(ctx.chatId || '').trim() || null,
-      workspaceHint: null,
     };
 
     try {
@@ -137,9 +136,7 @@ export class SharedSurfaceMemoryCommandPack {
       }
 
       if (mode === 'procedures' || mode === 'procedure') {
-        const procedures = await this.deps.layeredMemoryService.readProcedures({
-          workspaceHint: null,
-        });
+        const procedures = await this.deps.layeredMemoryService.readProcedures();
         const lines = ['Zavorth procedural memory', '', `Procedures: ${procedures.total}.`];
         for (const procedure of procedures.data.slice(0, 5)) {
           lines.push(`- ${procedure.label} (${procedure.source}) conf=${procedure.confidence.toFixed(2)}`);

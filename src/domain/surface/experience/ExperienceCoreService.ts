@@ -323,7 +323,7 @@ export class ExperienceCoreService {
       this.selfHealingReceipts.toExperienceReceipts(6),
       this.buildReceipts(activeRun, runs, approvals),
     );
-    const memorySignals = this.buildMemorySignals(activeRun, workspace);
+    const memorySignals = this.buildMemorySignals(activeRun);
     const llmBrain = recordOrNull(activeRun?.metadata?.zavorthLlmBrain) as ZavorthLlmBrainSnapshot | null;
     const nativeAutonomySpine = this.buildNativeAutonomySpineProjection(
       recordOrNull(activeRun?.metadata?.nativeAutonomySpine),
@@ -1156,8 +1156,8 @@ export class ExperienceCoreService {
     return this.projectionSupport.buildReceipts(activeRun, runs, approvals);
   }
 
-  public buildMemorySignals(activeRun: UniversalAgentRun | null, workspace: string | null): ExperienceMemorySignal[] {
-    return this.projectionSupport.buildMemorySignals(activeRun, workspace);
+  public buildMemorySignals(activeRun: UniversalAgentRun | null): ExperienceMemorySignal[] {
+    return this.projectionSupport.buildMemorySignals(activeRun);
   }
 
   public buildLlmBrainLearningCandidates(

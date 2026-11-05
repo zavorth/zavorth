@@ -58,6 +58,15 @@ isolamento; a superfície decide o que mandar (ou não manda nada).
 **Remove quando:** todo consumidor de recall passar `scope` (não `workspaceHint`) e o e2e de
 zero vazamento entre 2 projetos/1 usuário estiver verde.
 
+**Fechamento (Fase 1.8.B):** `workspaceHint` saiu de todo o caminho de memória — contrato
+(`HybridMemoryRecallInput`), serviços (`HybridMemoryService`, `ZavorthMemoryPlaneService`,
+`ZavorthLayeredMemoryService`, `ZavorthWorkspaceMemoryOsService`, `MemoryRecallPipelineService`),
+API pública (`CanonicalPublicApiService`, `endpoints.ts`), web-app, power packs e SDK
+TypeScript. O isolamento vem sempre do escopo: `memoryScopeProvider().recallScopeIds()` para
+ler, `memoryScopeProvider().workspaceRoot()` para saber a raiz do projeto. O `workspace`
+sobrevive apenas onde a semântica é explicitamente por workspace (o learning plane, via
+`readOpsQuality({ workspace })`).
+
 ---
 
 ## L4. Filtro `NULL = global` + coluna `workspace` semântica antiga `[P1]`

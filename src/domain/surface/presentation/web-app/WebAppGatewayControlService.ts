@@ -64,7 +64,6 @@ export class WebAppGatewayControlService {
         sessionId,
         chatId,
         sourceUserId: input.sourceUserId || sessionId,
-        workspaceHint: input.workspaceHint || null,
         query,
         limit: input.limit,
         contextTokenBudget: input.contextTokenBudget,
@@ -77,7 +76,7 @@ export class WebAppGatewayControlService {
   }
 
   public async listGatewayMemorySources(
-    input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform' | 'workspaceHint'>,
+    input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform'>,
     deps: WebAppRuntimeRouteDeps,
   ): Promise<HybridMemorySourcesResult> {
     const sessionId = String(input.sessionId || '').trim() || 'default';
@@ -98,7 +97,6 @@ export class WebAppGatewayControlService {
         platform: input.platform || 'web',
         sessionId,
         chatId,
-        workspaceHint: input.workspaceHint || null,
       });
     } catch (error: unknown) {logger.warn('[Web App way Control] operation failed', error);
     return {

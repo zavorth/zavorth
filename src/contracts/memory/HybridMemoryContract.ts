@@ -27,13 +27,20 @@ export type HybridMemorySourceKind =
   | 'memory'
   | 'vector';
 
+/**
+ * The input of a recall.
+ *
+ * The caller says who is asking and what is being asked; it never says which
+ * memory may be read. The scopes of a read are resolved by the core from the
+ * anchor of the session, so a caller cannot widen a recall by naming a
+ * workspace.
+ */
 export type HybridMemoryRecallInput = {
   sessionId: string;
   chatId?: string | null;
   userId?: string | null;
   sourceUserId?: string | null;
   platform?: string | null;
-  workspaceHint?: string | null;
   query?: string | null;
   limit?: number | null;
   contextTokenBudget?: number | null;

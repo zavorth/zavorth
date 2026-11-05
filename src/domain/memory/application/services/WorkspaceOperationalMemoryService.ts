@@ -43,17 +43,17 @@ export class WorkspaceOperationalMemoryService {
     this.workflowAnalytics = this.workflowRunService;
   }
 
-  public async getMemory(workspaceHint: string | null | undefined, userId?: string): Promise<WorkspaceOperationalMemory | null> {
-    if (!workspaceHint || !this.taskManager || typeof this.permissionService?.listApprovedRequests !== 'function') {
+  public async getMemory(workspace: string | null | undefined, userId?: string): Promise<WorkspaceOperationalMemory | null> {
+    if (!workspace || !this.taskManager || typeof this.permissionService?.listApprovedRequests !== 'function') {
       return null;
     }
 
-    const workspace = WorkspaceResolver.resolve(workspaceHint);
-    const recentTasks = this.taskManager.getRecentTasks(120, userId).filter((task) => this.workspaceMemoryTaskBelongsToWorkspace(task, workspace));
-    const approvedPolicies = collectApprovedPoliciesFromRequests(await this.permissionService.listApprovedRequests(undefined, undefined, workspace));
+    const resolvedWorkspace = WorkspaceResolver.resolve(workspace);
+    const recentTasks = this.taskManager.getRecentTasks(120, userId).filter((task) => this.workspaceMemoryTaskBelongsToWorkspace(task, resolvedWorkspace));
+    const approvedPolicies = collectApprovedPoliciesFromRequests(await this.permissionService.listApprovedRequests(undefined, undefined, resolvedWorkspace));
     const approvedPaths = buildApprovedPathsFromPolicies(approvedPolicies);
     const memory = buildWorkspaceOperationalMemorySnapshot({
-      workspace,
+      workspace: resolvedWorkspace,
       recentTasks,
       approvedPaths,
       approvedPolicies,

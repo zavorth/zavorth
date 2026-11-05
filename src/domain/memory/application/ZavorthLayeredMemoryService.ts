@@ -87,7 +87,6 @@ type LayeredMemoryInput = {
   platform?: string | null;
   chatId?: string | null;
   sessionId?: string | null;
-  workspaceHint?: string | null;
 };
 
 export class ZavorthLayeredMemoryService {
@@ -113,12 +112,9 @@ export class ZavorthLayeredMemoryService {
         platform: input.platform || null,
         chatId: input.chatId || null,
         sessionId: input.sessionId || null,
-        workspaceHint: input.workspaceHint || null,
       }),
       input.userId ? this.memoryService.listAll(input.userId, { scopeIds }) : Promise.resolve([]),
-      this.readProcedures({
-        workspaceHint: input.workspaceHint,
-      }),
+      this.readProcedures(),
     ]);
 
     const episodicCount = (memoryPlaneSnapshot.timeline?.recent.length || 0)
@@ -152,9 +148,7 @@ export class ZavorthLayeredMemoryService {
   public async readMetrics(input: LayeredMemoryInput = {}): Promise<LayeredMemoryMetricsSnapshot> {
     const [status, procedures] = await Promise.all([
       this.buildStatus(input),
-      this.readProcedures({
-        workspaceHint: input.workspaceHint,
-      }),
+      this.readProcedures(),
     ]);
     const averageBudgetUsage = Number((
       (status.budgets.episodicUsage + status.budgets.semanticUsage + status.budgets.proceduralUsage) / 3
@@ -204,7 +198,6 @@ export class ZavorthLayeredMemoryService {
         platform: input.platform || null,
         chatId: input.chatId || null,
         sessionId: input.sessionId || null,
-        workspaceHint: input.workspaceHint || null,
       }),
       input.userId
         ? this.memoryService.listRelevant(input.userId, query, limit, { scopeIds })
@@ -212,9 +205,7 @@ export class ZavorthLayeredMemoryService {
       input.userId
         ? this.memoryService.listHistoricalRelevant(input.userId, scopeIds, query, limit)
         : Promise.resolve([]),
-      this.readProcedures({
-        workspaceHint: input.workspaceHint,
-      }),
+      this.readProcedures(),
     ]);
 
     const entries: LayeredMemorySearchEntry[] = [
@@ -250,25 +241,34 @@ export class ZavorthLayeredMemoryService {
     };
   }
 
-  public async readProcedures(input: { workspaceHint?: string | null } = {}): Promise<LayeredMemoryProcedureSnapshot> {
-    const workspace = String(input.workspaceHint || '').trim();
-    const learningSnapshot = this.learningPlane.buildSnapshot({
-      workspace: workspace || null,
-    });
+  /**
+   * The procedures of the workspace this operation belongs to.
+   *
+   * The workspace is a fact of the scope, never a hint from a caller: the
+   * core answers it. When the core knows no workspace, nothing is read: a
+   * procedure of another project is not the memory of this session.
+   */
+  public async readProcedures(input: { workspace?: string | null } = {}): Promise<LayeredMemoryProcedureSnapshot> {
+    const workspace = await this.resolveWorkspace(input.workspace);
+    const learningSnapshot = workspace
+      ? this.learningPlane.buildSnapshot({ workspace })
+      : null;
     const entries = new Map<string, LayeredMemoryProcedureSnapshot['data'][number]>();
 
-    for (const candidate of learningSnapshot.candidates) {
+    for (const candidate of learningSnapshot?.candidates ?? []) {
       if (!['approved', 'pending'].includes(candidate.reviewState) && candidate.lifecycle !== 'trusted_local') {
         continue;
       }
       entries.set(candidate.id, this.fromLearningCandidate(candidate));
     }
 
-    for (const run of this.workflowRuns.listRuns({
-      workspace: workspace || null,
-      limit: config.layeredMemoryBudgetPerLayer || 12,
-      statuses: ['completed'],
-    })) {
+    for (const run of workspace
+      ? this.workflowRuns.listRuns({
+          workspace,
+          limit: config.layeredMemoryBudgetPerLayer || 12,
+          statuses: ['completed'],
+        })
+      : []) {
       const procedureId = `workflow:${run.workflow_run_id}`;
       if (entries.has(procedureId)) {
         continue;
@@ -312,6 +312,25 @@ export class ZavorthLayeredMemoryService {
       total: data.length,
       data,
     };
+  }
+
+  /**
+   * The workspace of the operation, when the core knows one.
+   *
+   * An explicit workspace wins: the caller that owns a run knows its
+   * workspace. Otherwise the scope answers it, because the scope is what
+   * decides which facts this session may read.
+   */
+  private async resolveWorkspace(explicit?: string | null): Promise<string | null> {
+    const given = String(explicit || '').trim();
+    if (given) {
+      return given;
+    }
+    try {
+      return await memoryScopeProvider().workspaceRoot();
+    } catch {
+      return null;
+    }
   }
 
   private fromLearningCandidate(

@@ -137,7 +137,7 @@ export class HybridMemoryService {
     };
   }
 
-  public async listSources(input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform' | 'workspaceHint'>): Promise<HybridMemorySourcesResult> {
+  public async listSources(input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform'>): Promise<HybridMemorySourcesResult> {
     const sessionId = this.normalizeText(input.sessionId, 'default');
     const warnings: string[] = [];
     const inventory: HybridMemorySourceInventoryItem[] = [];
@@ -216,7 +216,6 @@ export class HybridMemoryService {
           platform: input.platform || null,
           chatId: input.chatId || null,
           sessionId: input.sessionId || null,
-          workspaceHint: input.workspaceHint || null,
           query,
           limit,
         });
@@ -328,7 +327,7 @@ export class HybridMemoryService {
   }
 
   private async safeMemoryPlane(
-    input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform' | 'workspaceHint'>,
+    input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform'>,
     warnings: string[],
   ): Promise<ZavorthMemoryPlaneSnapshot | null> {
     if (!this.memoryPlane) {
@@ -341,7 +340,6 @@ export class HybridMemoryService {
         chatId: input.chatId || null,
         sessionId: input.sessionId || null,
         sourceUserId: input.sessionId || null,
-        workspaceHint: input.workspaceHint || null,
       });
     } catch (error: unknown) {
       const err = asErrorLike(error);

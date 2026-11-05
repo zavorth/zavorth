@@ -7,7 +7,12 @@ export async function readOpsQuality(
     userId?: string | null;
     sessionId?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
+    /**
+     * The workspace of the learning plane, which is scoped by workspace by
+     * design. The memory metrics below never take it: the memory of a
+     * session is read through the scope of that session.
+     */
+    workspace?: string | null;
   },
   deps: {
     readLearningMetrics: (query: { workspace?: string | null }) => LearningMetricsDTO;
@@ -15,7 +20,6 @@ export async function readOpsQuality(
       userId?: string | null;
       sessionId?: string | null;
       chatId?: string | null;
-      workspaceHint?: string | null;
     }) => Promise<MemoryMetricsDTO>;
     readOpsHealth: (mode?: 'fast' | 'live') => OpsHealthDTO;
     readPlatformStatus: () => PlatformStatusDTO;
@@ -23,13 +27,12 @@ export async function readOpsQuality(
   },
 ): Promise<OpsQualityDTO> {
   const learning = deps.readLearningMetrics({
-    workspace: deps.normalizeValue(input.workspaceHint),
+    workspace: deps.normalizeValue(input.workspace),
   });
   const memory = await deps.readMemoryMetrics({
     userId: input.userId,
     sessionId: input.sessionId,
     chatId: input.chatId,
-    workspaceHint: input.workspaceHint,
   });
   const ops = deps.readOpsHealth(input.mode || 'fast');
   const platform = deps.readPlatformStatus();
