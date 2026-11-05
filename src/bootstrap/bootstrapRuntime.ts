@@ -14,6 +14,7 @@ import { attachCompanionToScheduler, registerCompanionServices } from './compani
 import { registerSparkServices, registerCrmServices, registerContainerEngineSubsystemInRegistry } from './sparkComposition.js';
 import { composeSurfaceRuntime, registerShutdownHandlers, startChannelGateways, startZavorthControlSurface, startRuntimeWatchers } from './bootstrapSurface.js';
 import { createBootstrapSupervisor, printBootstrapBanner, runInitialRuntimeMaintenance } from './bootstrapSupervisor.js';
+import { configureRuntimeMemoryScope } from './memoryScopeComposition.js';
 
 export async function bootstrapZavorthRuntime(): Promise<void> {
   printBootstrapBanner();
@@ -21,6 +22,10 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
   // Composition root first: environment-derived defaults and disposable
   // core-service registrations precede anything that could read them.
   ServiceCompositionRoot.bootstrap();
+
+  // The memory scope is a runtime-wide concern: every surface writes through
+  // it, so it is wired before any surface is composed.
+  configureRuntimeMemoryScope();
 
   try {
     await ensureProviderPluginsLoaded();

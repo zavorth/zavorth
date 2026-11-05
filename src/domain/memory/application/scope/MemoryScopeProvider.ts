@@ -8,14 +8,17 @@
  * scope when the gateway cannot be reached.
  */
 
-import { MemoryScope } from '../../domain/scope/MemoryScope.js';
+import { MemoryScope, canonicalScopeId } from '../../domain/scope/MemoryScope.js';
+import { profileScopeId } from '../../domain/scope/MemoryScopeLadder.js';
 import { MemoryScopeResolver } from './MemoryScopeResolver.js';
+import { MemoryWriteScopeResolver } from './MemoryWriteScopeResolver.js';
 import { resolveProfileId } from './SessionAnchorService.js';
 
 export class MemoryScopeProvider {
   constructor(
     private readonly resolver: MemoryScopeResolver,
     private readonly runtimeProfileId: string,
+    private readonly writeResolver: MemoryWriteScopeResolver | null = null,
   ) {}
 
   /** The profile this runtime serves. */
@@ -33,9 +36,44 @@ export class MemoryScopeProvider {
     return this.resolver.recallScopeIds(await this.scope());
   }
 
-  /** The scope a write belongs to. */
-  public async writeScopeId(): Promise<string> {
-    return this.resolver.writeScopeId(await this.scope());
+  /**
+   * The scope a write belongs to.
+   *
+   * The scope is decided from the evidence of the write, not from a guess:
+   * a fact bound to the project stays with the project, a fact the operator
+   * reuses across projects reaches the personal profile. Without evidence the
+   * write stays in the anchor, the scope that cannot leak into another
+   * project.
+   */
+  public async writeScopeIdFor(input: {
+    userId: string;
+    key: string;
+    value?: string;
+    category?: string;
+  }): Promise<string> {
+    const scope = await this.scope();
+    const anchorScopeId = this.resolver.writeScopeId(scope);
+
+    if (!this.writeResolver || scope.level === 'profile') {
+      return anchorScopeId;
+    }
+
+    const decision = await this.writeResolver.resolve({
+      userId: input.userId,
+      key: input.key,
+      value: input.value ?? '',
+      category: input.category ?? 'general',
+      anchorScopeId,
+      profileScopeId: profileScopeId(scope.identity.profileId),
+      projectRoot: scope.rootPath,
+    });
+
+    return decision.scopeId;
+  }
+
+  /** The canonical id of a scope of this runtime. */
+  public scopeIdOf(scope: MemoryScope): string {
+    return canonicalScopeId(scope);
   }
 }
 

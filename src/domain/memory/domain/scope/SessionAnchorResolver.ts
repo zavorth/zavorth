@@ -102,28 +102,43 @@ export const resolveSessionAnchor = (facts: SessionAnchorFacts): SessionAnchorDe
   }
 
   const boundProjectId = optionalText(facts.boundProjectId);
+  const cwdProjectId = optionalText(facts.cwdProjectId);
+  const workspaceRoot = optionalText(facts.workspaceRoot);
+  const repositorySignature = optionalText(facts.repositorySignature);
+
+  // The root of the project is a hint for evidence gathering, never part of
+  // the identity: it tells the classifier which files belong to the project
+  // the session is working in.
   if (boundProjectId) {
     return {
-      scope: createProjectScope({ profileId, projectId: boundProjectId, label: boundProjectId }),
+      scope: createProjectScope({
+        profileId,
+        projectId: boundProjectId,
+        rootPath: workspaceRoot,
+        label: boundProjectId,
+      }),
       source: 'session-project',
     };
   }
 
-  const cwdProjectId = optionalText(facts.cwdProjectId);
   if (cwdProjectId) {
     return {
-      scope: createProjectScope({ profileId, projectId: cwdProjectId, label: cwdProjectId }),
+      scope: createProjectScope({
+        profileId,
+        projectId: cwdProjectId,
+        rootPath: workspaceRoot,
+        label: cwdProjectId,
+      }),
       source: 'cwd-project',
     };
   }
 
-  const workspaceRoot = optionalText(facts.workspaceRoot);
-  const repositorySignature = optionalText(facts.repositorySignature);
   if (workspaceRoot && repositorySignature) {
     return {
       scope: createRepositoryScope({
         profileId,
         repositorySignature,
+        rootPath: workspaceRoot,
         label: repositorySignature,
       }),
       source: 'repository',

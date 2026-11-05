@@ -409,17 +409,23 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
     await this.saveSessionState(state);
 
     const key = `loop_criteria_${this.slugify(task)}`;
+    const criteria = JSON.stringify({
+      task,
+      rubric,
+      history: state.history,
+      finalCode: currentCode,
+    });
     try {
-      const scopeId = await memoryScopeProvider().writeScopeId();
+      const scopeId = await memoryScopeProvider().writeScopeIdFor({
+        userId,
+        key,
+        value: criteria,
+        category: 'loop_engineering',
+      });
       await this.memory.remember(
         userId,
         key,
-        JSON.stringify({
-          task,
-          rubric,
-          history: state.history,
-          finalCode: currentCode,
-        }),
+        criteria,
         'loop_engineering',
         { scopeId },
       );

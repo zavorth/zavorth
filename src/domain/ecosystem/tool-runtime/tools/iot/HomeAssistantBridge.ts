@@ -264,7 +264,12 @@ export class HomeAssistantBridge implements IZavorthTool {
         if (entityId.startsWith('alarm_') || entityId.startsWith('lock.') || entityId.startsWith('climate.') || entityId.includes('presence')) {
             const insightKey = `iot_anomaly_${entityId}`;
             const insightValue = `Physical device ${entityId} changed its state to ${newState} now.`;
-            const scopeId = await memoryScopeProvider().writeScopeId();
+            const scopeId = await memoryScopeProvider().writeScopeIdFor({
+              userId: 'system',
+              key: insightKey,
+              value: insightValue,
+              category: 'iot_feedback',
+            });
             await this.memoryService.remember('system', insightKey, insightValue, 'iot_feedback', { scopeId });
             logger.info(`[Physical IoT -> Echo Memory] Recording episodic event: ${insightValue}`);
         }

@@ -45,6 +45,12 @@ export interface ProjectFactsPort {
   ): Promise<{ projectId: string | null; cwd: string; branch?: string | null } | null>;
   /** Active project of the profile (projects.set_active / projects.db). */
   activeProjectForProfile(profileId: string): Promise<string | null>;
+  /**
+   * Where the project lives on this machine, when the gateway knows it.
+   * Optional: a gateway that does not answer leaves the evidence gathering
+   * without a root, and the write stays in the anchor.
+   */
+  projectRootFor?(profileId: string, projectId: string): Promise<string | null>;
 }
 
 export type MemoryScopeResolverOptions = {
@@ -93,7 +99,11 @@ export class MemoryScopeResolver {
 
     const activeProjectId = await this.activeProjectOf(profile);
     if (activeProjectId) {
-      return createProjectScope({ profileId: profile, projectId: activeProjectId });
+      return createProjectScope({
+        profileId: profile,
+        projectId: activeProjectId,
+        rootPath: await this.projectRootOf(profile, activeProjectId),
+      });
     }
     return createProfileScope({ profileId: profile });
   }
@@ -127,6 +137,23 @@ export class MemoryScopeResolver {
       return typeof projectId === 'string' && projectId.trim().length > 0 ? projectId.trim() : null;
     } catch {
       // The gateway is unreachable: the personal scope keeps the memory safe.
+      return null;
+    }
+  }
+
+  /**
+   * Where the project lives, when the gateway knows it. A gateway that cannot
+   * answer leaves the scope without a root: the evidence gathering then finds
+   * nothing to prove, and the write stays in the anchor.
+   */
+  private async projectRootOf(profileId: string, projectId: string): Promise<string | null> {
+    if (!this.projectFacts?.projectRootFor) {
+      return null;
+    }
+    try {
+      const rootPath = await this.projectFacts.projectRootFor(profileId, projectId);
+      return typeof rootPath === 'string' && rootPath.trim().length > 0 ? rootPath.trim() : null;
+    } catch {
       return null;
     }
   }
