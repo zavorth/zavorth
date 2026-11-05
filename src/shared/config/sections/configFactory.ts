@@ -62,18 +62,24 @@ export function buildZavorthConfig() {
     defaultProfile,
   );
 
-  return {
+  const providerConfig = buildProviderConfig(projectRoot);
+  const built = {
     projectRoot,
     ...buildSurfaceConfig(projectRoot, publicTunnelStateFileFallback),
     ...buildChannelConfig(projectRoot),
     ...buildWebRuntimeConfig(projectRoot),
     ...buildDiscordBridgeConfig(projectRoot),
-    ...buildProviderConfig(projectRoot),
     ...buildExecutionHostConfig(projectRoot, defaultProfile, defaultProductMode),
     ...buildRuntimePathConfig(projectRoot, publicTunnelStateFileFallback),
     ...buildLocaleConfig(),
     ...buildInstanceConfig(),
   };
+
+  // Provider selection is late-bound: keep the accessors instead of copying
+  // their values, so an operator switch is observed without a restart.
+  Object.defineProperties(built, Object.getOwnPropertyDescriptors(providerConfig));
+
+  return built;
 }
 
 export type ZavorthConfig = ReturnType<typeof buildZavorthConfig>;

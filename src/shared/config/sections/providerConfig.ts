@@ -163,6 +163,25 @@ function readPersistedProviderPreference(projectRoot?: string): PersistedProvide
   }
 }
 
+/**
+ * Provider selection resolved on every read.
+ *
+ * The operator can choose a provider while the process runs (environment
+ * change or a persisted preference), and the canonical runtime must observe
+ * that choice without a restart — freezing the value when the config was
+ * built would keep routing calls to a provider that is no longer selected.
+ */
+function resolveLiveProviderId(projectRoot: string | undefined): string {
+  const envProvider = getEnv(
+    'LLM_PROVIDER',
+    getEnv('ZAVORTH_PROVIDER', getEnv('ZAVORTH_LLM_PROVIDER', '')),
+  ).trim().toLowerCase();
+  if (envProvider) {
+    return envProvider;
+  }
+  return readPersistedProviderPreference(projectRoot)?.providerId ?? '';
+}
+
 export function buildProviderConfig(projectRoot?: string) {
   const persistedPreference = readPersistedProviderPreference(projectRoot);
   const directProviderDebug = getEnvBool('ZAVORTH_DIRECT_PROVIDER_DEBUG', false);
@@ -245,7 +264,7 @@ export function buildProviderConfig(projectRoot?: string) {
       ? yamlConfig.providers.echoFallbackOrder
       : [...DEFAULT_ECHO_LLM_FALLBACK_ORDER];
 
-  return {
+  const providerConfig = {
     // Generic Providers Map & Resolution
     providers,
     getProviderSettings,
@@ -511,4 +530,24 @@ export function buildProviderConfig(projectRoot?: string) {
       },
     },
   };
+
+  // Live selection: a governed provider switch (runtime override) wins over
+  // the environment and the persisted preference, both of which are re-read
+  // on every access so a late change is never ignored.
+  let providerOverride: string | null = null;
+  Object.defineProperty(providerConfig, 'llmProvider', {
+    enumerable: true,
+    configurable: true,
+    get: () => providerOverride ?? resolveLiveProviderId(projectRoot),
+    set: (value: unknown) => {
+      providerOverride = String(value ?? '').trim().toLowerCase();
+    },
+  });
+  Object.defineProperty(providerConfig, 'providerConfigured', {
+    enumerable: true,
+    configurable: true,
+    get: () => Boolean(providerConfig.llmProvider),
+  });
+
+  return providerConfig;
 }
