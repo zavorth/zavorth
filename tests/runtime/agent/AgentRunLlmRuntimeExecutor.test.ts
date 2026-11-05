@@ -4,6 +4,7 @@ import type {
   UniversalAgentRun,
 } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
+import type { LlmRuntimeRouteReceipt } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -11,6 +12,190 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+/** Canonical route receipt the runtime returns for every served turn. */
+function route(providerName = 'gemini', modelName = 'test-model'): LlmRuntimeRouteReceipt {
+  return {
+    source: 'LlmRuntimeService',
+    requestedProviderName: providerName,
+    primaryProviderName: providerName,
+    providerName,
+    modelName,
+    fallbackAllowed: true,
+    fallbackUsed: false,
+    providerChain: [providerName],
+    attempts: [],
+    request: {
+      messageCount: 2,
+      toolCount: 1,
+      inputChars: 100,
+    },
+  };
+}
+
+function request(): UniversalAgentRequest {
+  return {
+    userId: 'user-1',
+    channel: 'cli',
+    text: 'Analise o README.',
+    requestedTools: [],
+  };
+}
+
+function run(): UniversalAgentRun {
+  return {
+    id: 'run-1',
+    traceId: 'trace-1',
+    requestId: 'request-1',
+    sessionId: 'session-1',
+    userId: 'user-1',
+    channel: 'cli',
+    title: 'Analise o README.',
+    input: 'Analise o README.',
+    status: 'running',
+    createdAt: '2026-05-21T00:00:00.000Z',
+    updatedAt: '2026-05-21T00:00:00.000Z',
+    summary: '',
+    events: [],
+    toolExposure: {
+      mode: 'safe',
+      summary: 'Read tools exposed.',
+      tools: [],
+    },
+    replyPorts: [],
+    modelProfile: {
+      providerLabel: 'gemini',
+      modelLabel: 'test-model',
+      routingPolicy: 'direct',
+    },
+    approvals: [],
+    artifacts: [],
+    memorySignals: [],
+    metadata: { productSurfacePrompt: 'No saved product-surface context for this isolated test.' },
+  };
+}
+
+function readFileTool(): ToolDefinition {
+  return {
+    name: 'read_file',
+    description: 'Read file',
+    parameters: {
+      type: 'object',
+      properties: {
+        filePath: {
+          type: 'string',
+          description: 'File path',
+        },
+      },
+      required: ['filePath'],
+    },
+  };
+}
+
+function writeFileTool(): ToolDefinition {
+  return {
+    name: 'write_file',
+    description: 'Write file',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: {
+          type: 'string',
+          description: 'File path',
+        },
+        content: {
+          type: 'string',
+          description: 'File content',
+        },
+      },
+      required: ['path', 'content'],
+    },
+  };
+}
+
+function shellExecTool(): ToolDefinition {
+  return {
+    name: 'shell.exec',
+    description: 'Run shell command',
+    parameters: {
+      type: 'object',
+      properties: {
+        command: {
+          type: 'string',
+          description: 'Command to run',
+        },
+      },
+      required: ['command'],
+    },
+  };
+}
+
+function webSearchTool(): ToolDefinition {
+  return {
+    name: 'web_search',
+    description: 'Search public web evidence',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Search query',
+        },
+        mode: {
+          type: 'string',
+          description: 'Search mode',
+        },
+      },
+      required: ['query'],
+    },
+  };
+}
+
+function mutationPlan(id: string) {
+  return {
+    id,
+    domain: 'selfmod',
+    actionId: 'effect-boundary:run-1:call-write',
+    title: 'Effect Boundary: write_file',
+    summary: 'Plan',
+    createdAt: '2026-05-22T00:00:00.000Z',
+    updatedAt: '2026-05-22T00:00:00.000Z',
+    expiresAt: '2026-05-23T00:00:00.000Z',
+    payloadHash: 'hash',
+    status: 'waiting_approval',
+    requestedBy: 'user-1',
+    sourceSurface: 'agent-run:cli',
+    riskLevel: 'medium',
+    approval: {
+      required: true,
+      status: 'pending',
+      defaultScope: 'once',
+      availableScopes: ['once'],
+      permissionId: null,
+      requestedBy: 'user-1',
+      reason: 'approval',
+    },
+    resourceImpact: {
+      ramMb: 0,
+      diskMb: 1,
+      processCount: 0,
+      externalExposure: 'none',
+      recurring: false,
+      notes: [],
+    },
+    readinessGates: [],
+    retentionPolicy: {
+      ttlMs: null,
+      maxBytes: null,
+      cleanupOnSuccess: false,
+      cleanupOnBoot: false,
+      notes: [],
+    },
+    validationPlan: [],
+    rollbackPlan: [],
+    payload: {},
+    audit: [],
+  };
+}
 
 describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
   it('forwards provider-native token deltas to the runtime event stream', async () => {
@@ -157,7 +342,10 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     const result = await executor.executeIfAvailable(run(), request());
 
     expect(llmRuntime.chatDetailed).toHaveBeenCalledTimes(2);
-    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual([expect.objectContaining({ name: 'read_file' })]);
+    // The intrinsic catalog meta-tool is always exposed next to the governed tool.
+    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'read_file' })]),
+    );
     expect(toolRuntime.executeTool).toHaveBeenCalledWith(
       'read_file',
       expect.objectContaining({
@@ -187,7 +375,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
         safeObservations: 1,
         effectBoundaryDenied: 0,
         sideEffectsDeferred: 0,
-        toolsExposed: ['read_file'],
+        toolsExposed: expect.arrayContaining(['read_file']),
       }),
     );
     expect(result?.events).toEqual(
@@ -700,7 +888,9 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       requestedTools: ['web_search'],
     });
 
-    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual([expect.objectContaining({ name: 'web_search' })]);
+    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'web_search' })]),
+    );
     expect(llmRuntime.chatDetailed.mock.calls[0][2]).toEqual(
       expect.objectContaining({
         providerNativeTools: [
