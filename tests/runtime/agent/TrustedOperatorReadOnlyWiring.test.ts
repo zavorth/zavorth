@@ -136,7 +136,10 @@ describe('Trusted Operator read-only wiring', () => {
 
   it('keeps DiskMutationGate phrase and path re-validation invariants intact', () => {
     const gate = readFileSync(
-      path.resolve(__dirname, '../../../src/services/DiskMutationGateService.ts'),
+      path.resolve(
+        __dirname,
+        '../../../src/domain/governance/infrastructure/control-planes/DiskMutationGateService.ts',
+      ),
       'utf8',
     );
     expect(gate).toMatch(/approvalPhrase/);

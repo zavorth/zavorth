@@ -3,7 +3,9 @@
  * Uses real ChannelCompletenessService when constructable (no network).
  */
 
+import { describe, it, expect, beforeAll } from '@jest/globals';
 import { ChannelGatewayFactory } from '../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
+import { loadChannelGatewayModules } from '../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import {
   CHANNEL_COMPLETENESS_CONTRACT_VERSION,
   ChannelCompletenessService,
@@ -28,6 +30,12 @@ const LONG_TAIL_CANDIDATES = [
 ] as const;
 
 describe('Channel long-tail contract parity ( A5)', () => {
+  // The factory resolves channels exclusively through the plugin registry, so
+  // the scan loader must populate it before any channel inventory is read.
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+  });
+
   it('exports stable completeness contract version', () => {
     expect(CHANNEL_COMPLETENESS_CONTRACT_VERSION).toBe('channel-completeness/1');
   });
