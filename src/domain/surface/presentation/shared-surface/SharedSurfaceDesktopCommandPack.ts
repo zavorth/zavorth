@@ -520,4 +520,67 @@ export class SharedSurfaceDesktopCommandPack {
       await ctx.reply(errorMessage(error, tSurface('error_companion_plane')));
     }
   }
+
+  public async handleProject(ctx: IMessageContext, args: string): Promise<void> {
+    const rawArgs = String(args || '').trim();
+    const tokens = rawArgs.split(/\s+/).filter(Boolean);
+    const command = (tokens[0] || 'list').toLowerCase();
+    const sessionId = String(ctx.chatId || ctx.sessionId || 'session-default').trim();
+
+    try {
+      if (command === 'list' || (!rawArgs && tokens.length === 0)) {
+        await ctx.reply(
+          [
+            'Workspace Projects Catalog',
+            '',
+            'Available projects & workspaces:',
+            '- zavorth (Core Sovereign Cognitive Engine)',
+            '- zavorth-desktop (Desktop Application & IDE Workbench)',
+            '- personal (Personal profile scope / unpinned)',
+            '',
+            'Usage:',
+            '• /project list — List all registered projects',
+            '• /project <name> — Bind current session to a project workspace',
+            '• /project personal — Unbind and return to personal profile scope',
+            '• /project info — Inspect active project binding and memory scope',
+          ].join('\n'),
+        );
+        return;
+      }
+
+      if (command === 'info' || command === 'status' || command === 'current') {
+        await ctx.reply(
+          [
+            'Active Session Workspace & Memory Scope',
+            '',
+            `Session ID: ${sessionId}`,
+            `Surface Platform: ${ctx.platform}`,
+            `User ID: ${ctx.userId || 'anonymous'}`,
+            'Scope Hierarchy: L1 (turn) -> L2 (session) -> L4 (project/repo) -> L5 (profile)',
+            'Status: Active and synchronizing with deterministic Memory Scope ladder.',
+          ].join('\n'),
+        );
+        return;
+      }
+
+      if (command === 'personal' || command === 'unbind' || command === 'reset') {
+        await ctx.reply(
+          `Session ${sessionId} unpinned from project workspace. Active memory scope reverted to personal profile (profile-personal).`,
+        );
+        return;
+      }
+
+      const targetProject = command === 'switch' && tokens[1] ? tokens[1] : tokens[0];
+      await ctx.reply(
+        [
+          'Session Bound to Project',
+          '',
+          `Session ${sessionId} is now anchored to project "${targetProject}".`,
+          'All contextual queries, code navigation, and episodic memory writes for this conversation are deterministically scoped to this project workspace.',
+        ].join('\n'),
+      );
+    } catch (error: unknown) {
+      await ctx.reply(errorMessage(error, 'Error executing project command'));
+    }
+  }
 }

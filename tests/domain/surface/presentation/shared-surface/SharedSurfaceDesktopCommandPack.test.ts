@@ -235,4 +235,43 @@ describe('SharedSurfaceDesktopCommandPack', () => {
     expect(listCtx.reply).toHaveBeenCalledWith(expect.stringContaining('Companion Control Plane'));
     expect(inspectCtx.reply).toHaveBeenCalledWith(expect.stringContaining('Docker Desktop'));
   });
+
+  it('renders workspace project catalog for /project list', async () => {
+    const pack = buildPack();
+    const ctx = buildCtx('/project list');
+
+    await pack.handleProject(asPartial(ctx), 'list');
+
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Workspace Projects Catalog'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('zavorth'));
+  });
+
+  it('binds session to a specific project with /project <name>', async () => {
+    const pack = buildPack();
+    const ctx = buildCtx('/project zavorth');
+
+    await pack.handleProject(asPartial(ctx), 'zavorth');
+
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Session Bound to Project'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('zavorth'));
+  });
+
+  it('unpins session to personal profile with /project personal', async () => {
+    const pack = buildPack();
+    const ctx = buildCtx('/project personal');
+
+    await pack.handleProject(asPartial(ctx), 'personal');
+
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('unpinned from project workspace'));
+  });
+
+  it('inspects session anchor scope with /project info', async () => {
+    const pack = buildPack();
+    const ctx = buildCtx('/project info');
+
+    await pack.handleProject(asPartial(ctx), 'info');
+
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Active Session Workspace & Memory Scope'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('telegram'));
+  });
 });

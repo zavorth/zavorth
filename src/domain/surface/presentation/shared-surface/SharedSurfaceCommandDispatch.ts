@@ -209,7 +209,7 @@ export type SharedSurfaceBuiltinDispatchContext = {
   >;
   desktopCommandPack: Pick<
     SharedSurfaceDesktopCommandPack,
-    'handleDoctor' | 'handleProductMode' | 'handleCompanion' | 'handleWorkspace'
+    'handleDoctor' | 'handleProductMode' | 'handleCompanion' | 'handleWorkspace' | 'handleProject'
   >;
   gatewayToolingCommandPack: Pick<
     SharedSurfaceGatewayToolingCommandPack,
@@ -258,6 +258,9 @@ export async function dispatchSharedSurfaceBuiltinCommand(deps: SharedSurfaceBui
     case '/workspace':
       await deps.desktopCommandPack.handleWorkspace(ctx, command_args);
       return true;
+    case '/project':
+      await deps.desktopCommandPack.handleProject(ctx, command_args);
+      return true;
     case '/models':
       await deps.gatewayToolingCommandPack.handleModels(ctx);
       return true;
@@ -300,7 +303,7 @@ export async function dispatchSharedSurfaceBuiltinCommand(deps: SharedSurfaceBui
       await deps.gatewayToolingCommandPack.handleHooks(ctx, command_args);
       return true;
     case '/runtime':
-      await ctx.reply(deps.presentationCommandPack.formatSecurityMeshReply());
+      await ctx.reply(await deps.presentationCommandPack.formatSecurityMeshReply());
       return true;
     case '/approve':
       await deps.taskControlCommandPack.handleTaskApprovalCommand(ctx, command_args);

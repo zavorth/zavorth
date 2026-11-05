@@ -838,6 +838,30 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     fallbackVisible: false,
     discordSlashVisibility: 'none',
   },
+  {
+    commandType: '/project',
+    surfaceCommand: '/project',
+    handler: 'shared-service',
+    fallbackVisible: true,
+    discordSlashVisibility: 'none',
+    description: 'Assign, list, or bind active session to a project workspace [list|<name>|personal|info]',
+  },
+  {
+    commandType: '/advisor',
+    surfaceCommand: '/advisor',
+    handler: 'shared-service',
+    fallbackVisible: true,
+    discordSlashVisibility: 'none',
+    description: 'Escalate critical query to flagship advisor reasoning model [query]',
+  },
+  {
+    commandType: '/outputstyle',
+    surfaceCommand: '/outputstyle',
+    handler: 'shared-service',
+    fallbackVisible: true,
+    discordSlashVisibility: 'none',
+    description: 'Configure agent persona and response style [concise|senior|code_only|formal|explanatory|default]',
+  },
 ];
 
 function normalizeCommandType(commandType: string): string {
