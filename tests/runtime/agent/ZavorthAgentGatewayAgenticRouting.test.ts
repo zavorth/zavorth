@@ -1,4 +1,4 @@
-import { config } from '../../../src/config';
+import { config } from '@zavorth/shared/config';
 import { ZavorthAgentGateway } from '../../../src/runtime/agent';
 
 type AnyAsPartial = {

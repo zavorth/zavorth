@@ -1,4 +1,4 @@
-import { config } from '../../../src/config';
+import { config } from '@zavorth/shared/config';
 import { AgenticRouteClassifier } from '../../../src/domain/execution/infrastructure/agent/AgenticRouteClassifier';;
 import { NaturalFirstRunClassifier } from '../../../src/domain/execution/infrastructure/agent/NaturalFirstRunClassifier';
 

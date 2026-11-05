@@ -288,7 +288,7 @@ export class UnifiedToolSearchEngine {
         /* no-op */
       }
     }
-    const entries = this.catalog.list();
+    const entries = this.catalog.listSync();
     const records: IndexedToolRecord[] = [];
 
     for (const entry of entries) {

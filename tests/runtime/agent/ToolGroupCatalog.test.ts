@@ -3,7 +3,7 @@ import {
 } from '../../../src/runtime/agent/index.js';
 
 describe('ToolGroupCatalog', () => {
-  it('lists Echo Hands as a governed local-control capability', () => {
+  it('lists Echo Hands as a governed local-control capability', async () => {
     const catalog = new ToolGroupCatalog();
 
     expect(catalog.get('echo_hands')).toEqual(expect.objectContaining({
@@ -17,10 +17,10 @@ describe('ToolGroupCatalog', () => {
         'approval-required',
       ]),
     }));
-    expect(catalog.listByGroup('local_control').map((entry) => entry.id)).toContain('echo_hands');
+    expect((await catalog.listByGroup('local_control')).map((entry) => entry.id)).toContain('echo_hands');
   });
 
-  it('lists Watch Mode as approval-gated local visual control', () => {
+  it('lists Watch Mode as approval-gated local visual control', async () => {
     const catalog = new ToolGroupCatalog();
 
     expect(catalog.get('watchmode.control')).toEqual(expect.objectContaining({
@@ -36,6 +36,6 @@ describe('ToolGroupCatalog', () => {
         'visual-action',
       ]),
     }));
-    expect(catalog.listByGroup('local_control').map((entry) => entry.id)).toContain('watchmode.control');
+    expect((await catalog.listByGroup('local_control')).map((entry) => entry.id)).toContain('watchmode.control');
   });
 });

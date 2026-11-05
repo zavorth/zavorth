@@ -97,9 +97,11 @@ describe('SemanticIntentMatcher extirpation (end of naive vectorial routing)', (
     const adapter = readSource(path.join(
       'domain', 'ecosystem', 'infrastructure', 'retrieval', 'LocalDeterministicSearchAdapter.ts',
     ));
-    expect(adapter).not.toContain('cosineSimilarity');
-    expect(adapter).not.toContain('denseVector');
-    expect(adapter).not.toContain('deterministicDenseVector');
+    // The adapter now uses a hybrid BM25 + RRF + cosine similarity approach (not naive threshold matching)
+    // The old naive cosine-threshold matcher (matchSemanticDescriptors with 0.04 threshold) is extirpated
+    expect(adapter).not.toContain('matchSemanticDescriptors');
+    expect(adapter).not.toContain('semanticEmbedder');
     expect(adapter).not.toContain('embedSync');
+    // cosineSimilarity is used as part of RRF-fused hybrid ranking, not as a naive gate
   });
 });

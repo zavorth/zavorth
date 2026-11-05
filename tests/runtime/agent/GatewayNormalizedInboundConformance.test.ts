@@ -3,7 +3,7 @@ import {
   type NormalizedInboundMessage,
   type UniversalAgentExecutor,
 } from '../../../src/runtime/agent/index.js';
-import { FixtureRuntimeAdapterAdapter } from '../../../src/adapters/codex/index.js';
+import { FixtureRuntimeAdapterAdapter } from '../../../src/shared/runtime/adapters/FixtureRuntimeAdapterAdapter.js';
 
 function createIdFactory() {
   let index = 0;

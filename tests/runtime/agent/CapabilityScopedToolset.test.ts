@@ -71,9 +71,9 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
     });
 
     const candidateTools: UniversalToolExposure[] = [
-      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false },
-      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false },
-      { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false },
+      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'file', requiredTrustLevel: 'read_only', tags: ['file', 'read'], exposure: 'on-demand' } } },
+      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'social', requiredTrustLevel: 'read_only', tags: ['reaction', 'reactions', 'react', 'emoji'], exposure: 'on-demand' } } },
+      { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'utility', requiredTrustLevel: 'read_only', tags: ['time', 'datetime'], exposure: 'on-demand' } } },
     ];
 
     const run = createTestRun(candidateTools);
@@ -104,9 +104,9 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
 
   it('(b) prompt prefix hash is 100% stable between turns when capability context is unchanged', () => {
     const candidateTools: UniversalToolExposure[] = [
-      { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false },
-      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false },
-      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false },
+      { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'utility', requiredTrustLevel: 'read_only', tags: ['time', 'datetime'], exposure: 'on-demand' } } },
+      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'file', requiredTrustLevel: 'read_only', tags: ['file', 'read'], exposure: 'on-demand' } } },
+      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'social', requiredTrustLevel: 'read_only', tags: ['reaction', 'reactions', 'react', 'emoji'], exposure: 'on-demand' } } },
     ];
 
     const runTurn1 = createTestRun(candidateTools, []);
@@ -129,9 +129,9 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
 
   it('(c) capability change mid-turn is deferred and only applied on the next turn', () => {
     const candidateTools: UniversalToolExposure[] = [
-      { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false },
-      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false },
-      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false },
+      { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'utility', requiredTrustLevel: 'read_only', tags: ['time', 'datetime'], exposure: 'on-demand' } } },
+      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'file', requiredTrustLevel: 'read_only', tags: ['file', 'read'], exposure: 'on-demand' } } },
+      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'social', requiredTrustLevel: 'read_only', tags: ['reaction', 'reactions', 'react', 'emoji'], exposure: 'on-demand' } } },
     ];
 
     // Capability context changes mid-turn: reactions become unavailable
@@ -189,10 +189,10 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
 
   it('(e) filters real tool aliases (send_reaction, progress_live_edit, request_voice_input) based on affordances', () => {
     const aliasTools: UniversalToolExposure[] = [
-      { id: 'send_reaction', label: 'Send Reaction', risk: 'safe', requiresApproval: false },
-      { id: 'progress_live_edit', label: 'Live Edit', risk: 'safe', requiresApproval: false },
-      { id: 'request_voice_input', label: 'Voice Input', risk: 'safe', requiresApproval: false },
-      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false },
+      { id: 'send_reaction', label: 'Send Reaction', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'social', requiredTrustLevel: 'read_only', tags: ['reaction', 'reactions', 'react', 'emoji'], exposure: 'on-demand' } } },
+      { id: 'progress_live_edit', label: 'Live Edit', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'editing', requiredTrustLevel: 'workspace_write', tags: ['live-edit', 'message-edit', 'progress-edit'], exposure: 'on-demand' } } },
+      { id: 'request_voice_input', label: 'Voice Input', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'media', requiredTrustLevel: 'workspace_write', tags: ['voice', 'voice-reply', 'tts', 'stt', 'speech'], exposure: 'on-demand' } } },
+      { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false, metadata: { declarative: { category: 'file', requiredTrustLevel: 'read_only', tags: ['file', 'read'], exposure: 'on-demand' } } },
     ];
 
     const context = {
