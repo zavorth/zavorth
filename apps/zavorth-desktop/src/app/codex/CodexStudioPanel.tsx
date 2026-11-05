@@ -80,6 +80,37 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
     }
   }, [isPlaying, playbackSpeed])
 
+  // Dynamic audio spectrum frequency simulation driven by natural human voice intonation
+  const [audioSpectrum, setAudioSpectrum] = useState<number[]>(() =>
+    Array.from({ length: 48 }, (_, i) => Math.sin(i * 0.35) * 18 + 32)
+  )
+
+  useEffect(() => {
+    if (!isPlaying) {
+      setAudioSpectrum(Array.from({ length: 48 }, (_, i) => Math.sin(i * 0.35) * 18 + 32))
+      return
+    }
+
+    let animationFrameId: number
+    const animateSpectrum = () => {
+      const t = Date.now() / 140
+      setAudioSpectrum(
+        Array.from({ length: 48 }, (_, i) => {
+          const formant1 = Math.sin((i - 12) * 0.45) * 24
+          const formant2 = Math.cos((i - 28) * 0.38) * 18
+          const cadence = Math.sin(t * 1.6 + i * 0.28) * 20
+          const syllableJitter = Math.sin(t * 4.5 + i * 0.9) * 10
+          const dynamicHeight = 32 + formant1 + formant2 + cadence + syllableJitter
+          return Math.max(12, Math.min(94, dynamicHeight))
+        })
+      )
+      animationFrameId = requestAnimationFrame(animateSpectrum)
+    }
+
+    animationFrameId = requestAnimationFrame(animateSpectrum)
+    return () => cancelAnimationFrame(animationFrameId)
+  }, [isPlaying])
+
   const activeSources = sources.filter((s) => s.isActive)
   const activeSourcesCount = activeSources.length
   const activeSourceNames = activeSources.map((s) => s.title).join(', ')
@@ -516,15 +547,19 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
 
       {/* Rich In-App Desktop Artifact Viewer */}
       {viewingArtifact && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 sm:p-6 backdrop-blur-xs select-none">
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-background) shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 sm:p-6 backdrop-blur-md select-none">
+          <div
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-(--ui-stroke-secondary) bg-(--ui-background) shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+          >
             {/* Header */}
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/70 px-5 bg-(--ui-control-background)/30">
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary)/70 bg-(--ui-control-background)/30 px-5">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="rounded-full bg-(--ui-control-background) border border-(--ui-stroke-tertiary) px-2.5 py-0.5 text-xs font-mono uppercase text-foreground">
-                  {viewingArtifact.artifactType.replace('_', ' ')}
+                <span className="rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-2.5 py-0.5 text-xs font-mono uppercase text-(--ui-text-secondary)">
+                  {viewingArtifact.artifactType === 'audio_overview' ? 'Áudio' : viewingArtifact.artifactType.replace('_', ' ')}
                 </span>
-                <h3 className="text-sm font-semibold text-foreground truncate max-w-md">{viewingArtifact.title}</h3>
+                <h3 className="text-sm font-semibold truncate max-w-md text-foreground">
+                  {viewingArtifact.title}
+                </h3>
               </div>
 
               <div className="flex items-center gap-2">
@@ -534,7 +569,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                     openStudio()
                     alert(`Artefato conectado ao Zavorth Studio!`)
                   }}
-                  className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground hover:bg-(--ui-control-hover-background)"
+                  className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground hover:bg-(--ui-control-hover-background) transition-all cursor-pointer"
                 >
                   <ZavorthStudioGlyph className="size-3.5" />
                   <span>Abrir no Zavorth Studio</span>
@@ -543,7 +578,7 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                 <button
                   type="button"
                   onClick={() => setViewingArtifact(null)}
-                  className="rounded-xl p-1.5 text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background)"
+                  className="rounded-xl p-1.5 text-(--ui-text-tertiary) hover:text-foreground hover:bg-(--ui-control-hover-background) transition-all cursor-pointer"
                 >
                   <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <path d="M18 6 6 18" />
@@ -593,54 +628,38 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                 </div>
               )}
 
-              {/* PODCAST / AUDIO VIEWER (PREMIER ACOUSTIC STUDIO DECK) */}
+              {/* PODCAST / AUDIO VIEWER (REFINED NATIVE MODERN PLAYER) */}
               {viewingArtifact.artifactType === 'audio_overview' && (
                 <div className="flex flex-1 flex-col justify-between gap-6 p-2">
-                  {/* Top Deck: Track Metadata & Studio Tag */}
+                  {/* Track Metadata & Controls */}
                   <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                      <div className="relative flex size-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-linear-to-br from-zinc-800 to-zinc-950 shadow-inner">
-                        <svg className="size-6 text-foreground stroke-[1.75]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                          <line x1="12" x2="12" y1="19" y2="22" />
-                        </svg>
-                        {isPlaying && (
-                          <span className="absolute -top-1 -right-1 flex size-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                            <span className="relative inline-flex rounded-full size-3 bg-emerald-500" />
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] uppercase font-mono tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                            Neural Acoustic Master
-                          </span>
-                          <span className="text-[10px] font-mono text-(--ui-text-tertiary)">48 kHz • 320 kbps</span>
-                        </div>
-                        <h4 className="text-base font-semibold text-foreground tracking-tight">
-                          {viewingArtifact.title}
-                        </h4>
-                        <span className="text-xs text-(--ui-text-secondary)">
-                          Apresentadores: Elena (Host) & Lucas (Especialista) • Aterrado em fontes ativas
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-(--ui-text-secondary) bg-(--ui-control-background) border border-(--ui-stroke-tertiary) px-2 py-0.5 rounded-md font-medium">
+                          48kHz • 320 kbps
                         </span>
+                        <span className="text-[10px] font-mono text-(--ui-text-tertiary)">Spatial AAC</span>
                       </div>
+                      <h4 className="text-base font-semibold text-foreground tracking-tight">
+                        {viewingArtifact.title}
+                      </h4>
+                      <p className="text-xs text-(--ui-text-secondary)">
+                        Elena (Host) & Lucas (Especialista) • Aterramento documental rigoroso
+                      </p>
                     </div>
 
-                    {/* Speed Controls */}
-                    <div className="flex items-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) p-1 text-[11px] font-mono">
+                    {/* Playback Speed Controls */}
+                    <div className="flex items-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/80 p-0.5 text-xs font-mono">
                       {[1, 1.25, 1.5, 2].map((spd) => (
                         <button
                           key={spd}
                           type="button"
                           onClick={() => setPlaybackSpeed(spd)}
                           className={cn(
-                            'rounded-lg px-2 py-1 transition-all cursor-pointer',
+                            'rounded-lg px-2.5 py-1 transition-all cursor-pointer font-medium',
                             playbackSpeed === spd
                               ? 'bg-foreground text-background font-semibold shadow-xs'
-                              : 'text-(--ui-text-tertiary) hover:text-foreground'
+                              : 'text-(--ui-text-secondary) hover:text-foreground'
                           )}
                         >
                           {spd}x
@@ -649,43 +668,39 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                     </div>
                   </div>
 
-                  {/* Center Acoustic Spectrum / Dynamic Visualizer */}
-                  <div className="relative flex h-28 w-full flex-col justify-end rounded-2xl border border-(--ui-stroke-secondary) bg-zinc-950 p-4 shadow-inner overflow-hidden">
-                    <div className="absolute inset-0 bg-radial from-emerald-500/5 via-transparent to-transparent pointer-events-none" />
-
-                    {/* Spectrum Frequency Bars */}
-                    <div className="flex h-16 items-end justify-between gap-1 w-full z-10">
-                      {Array.from({ length: 42 }).map((_, i) => {
+                  {/* Center Acoustic Spectrum / Dynamic Vocal Intonation Visualizer */}
+                  <div className="flex h-28 w-full flex-col justify-end rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background)/30 p-4">
+                    {/* Dynamic Frequency Bars based on vocal intonation */}
+                    <div className="flex h-16 items-end justify-between gap-1 w-full">
+                      {Array.from({ length: 48 }).map((_, i) => {
                         const progressRatio = playbackTime / Math.max(1, totalDuration)
-                        const isBarPassed = i / 42 <= progressRatio
-                        const heightPercent = isPlaying
-                          ? Math.sin((i + playbackTime * 4) * 0.5) * 35 + 50
-                          : Math.sin(i * 0.35) * 30 + 45
+                        const isBarPassed = i / 48 <= progressRatio
+                        const barHeight = isPlaying ? (audioSpectrum[i] ?? 35) : Math.sin(i * 0.35) * 18 + 32
 
                         return (
                           <div
                             key={i}
-                            style={{ height: `${Math.max(12, Math.min(95, heightPercent))}%` }}
+                            style={{ height: `${Math.max(10, Math.min(95, barHeight))}%` }}
                             className={cn(
-                              'w-full rounded-full transition-all duration-150',
+                              'w-full rounded-full transition-all duration-100',
                               isBarPassed
-                                ? 'bg-gradient-to-t from-emerald-400 to-teal-300 shadow-[0_0_8px_rgba(52,211,153,0.3)]'
-                                : 'bg-white/15 hover:bg-white/30'
+                                ? 'bg-foreground'
+                                : 'bg-(--ui-stroke-secondary) hover:bg-(--ui-stroke-tertiary)'
                             )}
                           />
                         )
                       })}
                     </div>
 
-                    {/* Timeline Time labels */}
-                    <div className="flex items-center justify-between text-[11px] font-mono text-(--ui-text-tertiary) pt-2 z-10 border-t border-white/5 mt-2">
-                      <span className="text-emerald-400 font-semibold">{formatTime(playbackTime)}</span>
-                      <span>Total: {formatTime(totalDuration)}</span>
+                    {/* Timeline Labels */}
+                    <div className="flex items-center justify-between text-[11px] font-mono pt-2.5 border-t border-(--ui-stroke-tertiary)/50 mt-2">
+                      <span className="text-foreground font-semibold tabular-nums">{formatTime(playbackTime)}</span>
+                      <span className="text-(--ui-text-tertiary) tabular-nums">Total: {formatTime(totalDuration)}</span>
                     </div>
                   </div>
 
                   {/* Scrubber Progress Track */}
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1">
                     <div
                       role="slider"
                       aria-valuenow={playbackTime}
@@ -697,64 +712,67 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                         const clickPos = (e.clientX - rect.left) / rect.width
                         setPlaybackTime(Math.round(clickPos * totalDuration))
                       }}
-                      className="group relative h-2.5 w-full rounded-full bg-(--ui-control-background) border border-(--ui-stroke-tertiary) cursor-pointer overflow-hidden transition-all hover:h-3"
+                      className="group relative h-2 w-full rounded-full bg-(--ui-stroke-tertiary)/60 cursor-pointer overflow-hidden transition-all hover:h-2.5"
                     >
                       <div
-                        className="h-full bg-linear-to-r from-emerald-400 via-teal-400 to-foreground transition-all duration-150"
+                        className="h-full bg-foreground transition-all duration-150"
                         style={{ width: `${(playbackTime / Math.max(1, totalDuration)) * 100}%` }}
                       />
                     </div>
                   </div>
 
-                  {/* Tactile Bottom Transport Deck */}
-                  <div className="flex items-center justify-between pt-2 border-t border-(--ui-stroke-tertiary)/60">
-                    <div className="flex items-center gap-2">
+                  {/* Refined Tactile Transport Deck (Clean, Native, Human) */}
+                  <div className="flex items-center justify-between pt-3 border-t border-(--ui-stroke-tertiary)/50">
+                    {/* Responsive Mute Control */}
+                    <div className="flex items-center">
                       <button
                         type="button"
                         onClick={() => setIsMuted(!isMuted)}
-                        title={isMuted ? 'Desmutar' : 'Mutar som'}
-                        className="flex size-9 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background) transition-colors cursor-pointer"
+                        title={isMuted ? 'Desmutar áudio' : 'Mutar áudio'}
+                        className={cn(
+                          'flex size-10 items-center justify-center rounded-full border transition-all cursor-pointer active:scale-95',
+                          isMuted
+                            ? 'border-red-500/30 bg-red-500/10 text-red-400'
+                            : 'border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background)'
+                        )}
                       >
                         {isMuted ? (
-                          <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <svg className="size-4.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <line x1="1" y1="1" x2="23" y2="23" />
                             <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
                             <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
                           </svg>
                         ) : (
-                          <svg className="size-4 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <svg className="size-4.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                             <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                           </svg>
                         )}
                       </button>
-
-                      <span className="text-xs text-(--ui-text-tertiary) font-mono">
-                        {isMuted ? 'Mudo' : 'Estéreo'}
-                      </span>
                     </div>
 
-                    {/* Center Transport Buttons */}
+                    {/* Center Transport Controls (Sleek, Tactile Controls) */}
                     <div className="flex items-center gap-3">
+                      {/* Round -10s */}
                       <button
                         type="button"
                         onClick={() => setPlaybackTime(Math.max(0, playbackTime - 10))}
                         title="Voltar 10 segundos"
-                        className="flex size-9 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-xs font-mono font-medium text-foreground hover:bg-(--ui-control-hover-background) active:scale-95 transition-all cursor-pointer"
+                        className="group flex size-10 items-center justify-center rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background) active:scale-95 transition-all cursor-pointer"
                       >
-                        -10s
+                        <svg className="size-4.5 stroke-[2] group-hover:-translate-x-0.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <polyline points="1 4 1 10 7 10" />
+                          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                        </svg>
+                        <span className="sr-only">Voltar 10s</span>
                       </button>
 
+                      {/* Tactile Solid Play/Pause Button (No AI neon glow) */}
                       <button
                         type="button"
                         onClick={() => setIsPlaying(!isPlaying)}
-                        className={cn(
-                          'flex size-12 shrink-0 items-center justify-center rounded-full transition-all cursor-pointer',
-                          isPlaying
-                            ? 'bg-foreground text-background shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95'
-                            : 'bg-foreground text-background hover:scale-105 active:scale-95 shadow-md'
-                        )}
+                        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer font-bold"
                         title={isPlaying ? 'Pausar' : 'Reproduzir'}
                       >
                         {isPlaying ? (
@@ -769,22 +787,27 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                         )}
                       </button>
 
+                      {/* Round +10s */}
                       <button
                         type="button"
                         onClick={() => setPlaybackTime(Math.min(totalDuration, playbackTime + 10))}
                         title="Avançar 10 segundos"
-                        className="flex size-9 items-center justify-center rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-xs font-mono font-medium text-foreground hover:bg-(--ui-control-hover-background) active:scale-95 transition-all cursor-pointer"
+                        className="group flex size-10 items-center justify-center rounded-full border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background) active:scale-95 transition-all cursor-pointer"
                       >
-                        +10s
+                        <svg className="size-4.5 stroke-[2] group-hover:translate-x-0.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <polyline points="23 4 23 10 17 10" />
+                          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                        </svg>
+                        <span className="sr-only">Avançar 10s</span>
                       </button>
                     </div>
 
-                    {/* Action Hub */}
-                    <div className="flex items-center gap-2">
+                    {/* Export Action */}
+                    <div className="flex items-center">
                       <button
                         type="button"
-                        onClick={() => alert(`Exportando arquivo de áudio de alta fidelidade (.mp3)...`)}
-                        className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-2 text-xs font-medium text-foreground hover:bg-(--ui-control-hover-background) transition-colors cursor-pointer"
+                        onClick={() => alert('Exportando arquivo de áudio (.mp3)...')}
+                        className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3.5 py-2 text-xs font-medium text-(--ui-text-secondary) hover:text-foreground hover:bg-(--ui-control-hover-background) transition-all cursor-pointer"
                       >
                         <svg className="size-3.5 stroke-[2]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -828,7 +851,14 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
             </div>
 
             {/* Modal Footer */}
-            <div className="flex h-13 shrink-0 items-center justify-between border-t border-(--ui-stroke-tertiary) px-5 bg-(--ui-control-background)/20">
+            <div
+              className={cn(
+                'flex h-13 shrink-0 items-center justify-between px-5',
+                viewingArtifact.artifactType === 'audio_overview'
+                  ? 'border-t border-white/[0.08] bg-white/[0.02] backdrop-blur-md'
+                  : 'border-t border-(--ui-stroke-tertiary) bg-(--ui-control-background)/20'
+              )}
+            >
               <span className="text-[11px] text-(--ui-text-tertiary)">
                 Sintetizado com aterramento estrito sobre {activeSourcesCount} fontes ativas
               </span>
@@ -846,7 +876,12 @@ export function CodexStudioPanel({ codexId, artifacts, sources }: CodexStudioPan
                     alert('Artefato instalado no projeto!')
                     setViewingArtifact(null)
                   }}
-                  className="rounded-xl bg-foreground text-background px-4 py-1.5 text-xs font-medium shadow-xs hover:opacity-90"
+                  className={cn(
+                    'rounded-xl px-4 py-1.5 text-xs font-medium transition-all cursor-pointer shadow-xs',
+                    viewingArtifact.artifactType === 'audio_overview'
+                      ? 'bg-white text-zinc-950 font-semibold hover:bg-zinc-200'
+                      : 'bg-foreground text-background hover:opacity-90'
+                  )}
                 >
                   Instalar no Projeto
                 </button>
