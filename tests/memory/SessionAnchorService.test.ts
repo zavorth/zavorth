@@ -27,7 +27,6 @@ describe('SessionAnchorService (Fase 1.0 — the anchor ladder, end to end)', ()
     it('prefers the project bound to the session', async () => {
       const service = new SessionAnchorService(
         new MemoryScopeResolver({ projectFacts: noFacts }),
-        noFacts,
         new RepositorySignatureReader(),
       );
 
@@ -45,11 +44,12 @@ describe('SessionAnchorService (Fase 1.0 — the anchor ladder, end to end)', ()
 
     it('uses the project the gateway resolves for the working directory', async () => {
       const service = new SessionAnchorService(
-        new MemoryScopeResolver({ projectFacts: noFacts }),
-        {
-          ...noFacts,
-          projectForCwd: async () => ({ projectId: 'proj-cwd', cwd: 'C:\\work\\api' }),
-        },
+        new MemoryScopeResolver({
+          projectFacts: {
+            ...noFacts,
+            projectForCwd: async () => ({ projectId: 'proj-cwd', cwd: 'C:\\work\\api' }),
+          },
+        }),
         new RepositorySignatureReader(),
       );
 
@@ -67,7 +67,6 @@ describe('SessionAnchorService (Fase 1.0 — the anchor ladder, end to end)', ()
     it('falls back to the working directory when the gateway knows no project', async () => {
       const service = new SessionAnchorService(
         new MemoryScopeResolver({ projectFacts: noFacts }),
-        noFacts,
         new RepositorySignatureReader(),
       );
 
@@ -84,7 +83,6 @@ describe('SessionAnchorService (Fase 1.0 — the anchor ladder, end to end)', ()
     it('falls back to the personal profile when the session has no working directory', async () => {
       const service = new SessionAnchorService(
         new MemoryScopeResolver({ projectFacts: noFacts }),
-        noFacts,
         new RepositorySignatureReader(),
       );
 
@@ -97,15 +95,51 @@ describe('SessionAnchorService (Fase 1.0 — the anchor ladder, end to end)', ()
       expect(anchor.source).toBe('profile-personal');
     });
 
+    it('anchors a channel on the active project of the profile', async () => {
+      const service = new SessionAnchorService(
+        new MemoryScopeResolver({
+          projectFacts: { ...noFacts, activeProjectForProfile: async () => 'proj-active' },
+        }),
+        new RepositorySignatureReader(),
+      );
+
+      const anchor = await service.anchorFor({
+        sessionId: 's1',
+        surface: 'telegram',
+        profileId: 'p1',
+      });
+
+      expect(anchor.source).toBe('profile-active-project');
+      expect(anchor.scope.label).toBe('proj-active');
+    });
+
+    it('never anchors a channel on the project of another profile', async () => {
+      const service = new SessionAnchorService(
+        new MemoryScopeResolver({
+          projectFacts: { ...noFacts, activeProjectForProfile: async () => 'proj-of-p2' },
+        }),
+        new RepositorySignatureReader(),
+      );
+
+      const anchor = await service.anchorFor({
+        sessionId: 's1',
+        surface: 'telegram',
+        profileId: 'p1',
+      });
+
+      expect(anchor.scope.identity.profileId).toBe('p1');
+    });
+
     it('degrades to the personal profile when the gateway fails', async () => {
       const service = new SessionAnchorService(
-        new MemoryScopeResolver({ projectFacts: noFacts }),
-        {
-          ...noFacts,
-          projectForCwd: async () => {
-            throw new Error('gateway offline');
+        new MemoryScopeResolver({
+          projectFacts: {
+            ...noFacts,
+            projectForCwd: async () => {
+              throw new Error('gateway offline');
+            },
           },
-        },
+        }),
         new RepositorySignatureReader(),
       );
 
@@ -124,7 +158,6 @@ describe('SessionAnchorService (Fase 1.0 — the anchor ladder, end to end)', ()
     it('anchors on the remote signature when the working directory is a repository', async () => {
       const service = new SessionAnchorService(
         new MemoryScopeResolver({ projectFacts: noFacts }),
-        noFacts,
         new RepositorySignatureReader(),
       );
 
@@ -145,7 +178,6 @@ describe('SessionAnchorService (Fase 1.0 — the anchor ladder, end to end)', ()
     it('keeps the first anchor when the session moves to another folder', async () => {
       const service = new SessionAnchorService(
         new MemoryScopeResolver({ projectFacts: noFacts }),
-        noFacts,
         new RepositorySignatureReader(),
       );
 

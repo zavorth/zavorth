@@ -1130,6 +1130,10 @@ const hallucinationSignals = classifyHallucinationTurn({
         allowLearningWrite,
         actorRole,
         chatId: chatId || null,
+        // The turn belongs to a session. A durable fact written from this
+        // turn is attributable to that session, which is what lets the
+        // doctor prove that a session stayed inside its anchor.
+        sessionId: chatId || null,
       });
     } catch (error: unknown) { logger.debug('Product surface scheduling skipped', { error: asErrorLike(error) }); }
   }

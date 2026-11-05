@@ -35,6 +35,20 @@ export const SESSION_ANCHOR_SURFACES = [
 
 export type SessionAnchorSurface = (typeof SESSION_ANCHOR_SURFACES)[number];
 
+/**
+ * The surfaces that run inside a workspace the user opened.
+ *
+ * A channel has no workspace: nobody opened a folder, so the anchor of a
+ * channel is the active project of the profile and, without one, the personal
+ * profile. The folder the runtime itself runs from is not a workspace of the
+ * user, and using it would pin every channel of every user to the same path.
+ */
+export const WORKSPACE_ANCHOR_SURFACES = ['desktop', 'cli', 'tui', 'web'] as const;
+
+/** Whether the surface works inside a workspace of the user. */
+export const isWorkspaceAnchorSurface = (surface: SessionAnchorSurface): boolean =>
+  (WORKSPACE_ANCHOR_SURFACES as readonly string[]).includes(surface);
+
 export type SessionAnchorSource =
   | 'session-project'
   | 'cwd-project'

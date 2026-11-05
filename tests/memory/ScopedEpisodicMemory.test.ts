@@ -191,7 +191,6 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
       const engine = new ContextEngine({
         sessionAnchorService: new SessionAnchorService(
           new MemoryScopeResolver({ projectFacts: noFacts }),
-          noFacts,
           new RepositorySignatureReader(),
         ),
       });

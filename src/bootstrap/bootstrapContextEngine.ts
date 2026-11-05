@@ -16,7 +16,12 @@ import { logger } from '../logger.js';
 import { ConversationalAgent } from '../domain/execution/agents/ConversationalAgent.js';
 import { ContextEngine } from '../domain/memory/application/context-engine/ContextEngine.js';
 import { UnifiedGatewayAdapter } from '../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
-import { resolveProfileId } from '../domain/memory/application/scope/SessionAnchorService.js';
+import {
+  resolveAnchorSurface,
+  resolveProfileId,
+} from '../domain/memory/application/scope/SessionAnchorService.js';
+import { isWorkspaceAnchorSurface } from '../domain/memory/domain/scope/SessionAnchorResolver.js';
+import { runtimeMemoryScope } from './memoryScopeComposition.js';
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import {
   projectCognitiveFirewallSkillMap,
@@ -69,10 +74,17 @@ export function createContextEngineRuntime(logRepo: LogRepository): ContextEngin
   }
 
   // 2. Create the ContextEngine with all cognitive firewall improvements enabled.
+  // The scope of a session is decided by the shared resolver of the runtime:
+  // the anchor of a session and the scope of an operation come from the same
+  // instance, so a surface and a tool call never disagree about where a
+  // memory belongs.
+  const memoryScope = runtimeMemoryScope();
   const contextEngine = new ContextEngine({
     compactMode: true, // Lazy tool definitions (~80% fewer tokens per tool)
     clusterMode: true, // Tool clustering (group related tools)
     cacheEnabled: true, // Tool result caching (avoid re-execution)
+    scopeResolver: memoryScope.resolver,
+    sessionAnchorService: memoryScope.anchorService,
   });
 
   // 3. Create the conversational gateway adapter connected to ContextEngine.
@@ -156,6 +168,7 @@ export function wireUnifiedGatewayAgentCallback(input: {
         sessionId: chatId,
         surface: resolvedSurface,
         profileId: resolveProfileId(process.env.ZAVORTH_PROFILE),
+        cwd: sessionWorkspaceRoot(resolvedSurface),
       },
       styleHints: [
         ...(isVoiceInput
@@ -184,6 +197,18 @@ export function wireUnifiedGatewayAgentCallback(input: {
   });
 
   logRepo.log('info', 'ContextEngine', 'UnifiedGatewayAdapter agent callback connected in central bootstrap.');
+}
+
+/**
+ * The workspace of a session, for the surfaces that work inside one.
+ *
+ * A channel has no workspace: nobody opened a folder, so its anchor is the
+ * active project of the profile, never the folder the runtime happens to run
+ * from. A surface that works in a folder anchors on that folder, which is the
+ * boundary the runtime already enforces.
+ */
+function sessionWorkspaceRoot(surface: string): string | null {
+  return isWorkspaceAnchorSurface(resolveAnchorSurface(surface)) ? process.cwd() : null;
 }
 
 /**

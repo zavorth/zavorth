@@ -98,7 +98,7 @@ export class MemoryScopeResolver {
       throw new MemoryScopeResolutionError('memory scope resolution requires a non-empty profile id');
     }
 
-    const activeProjectId = await this.activeProjectOf(profile);
+    const activeProjectId = await this.activeProjectIdForProfile(profile);
     if (activeProjectId) {
       return createProjectScope({
         profileId: profile,
@@ -107,6 +107,52 @@ export class MemoryScopeResolver {
       });
     }
     return createProfileScope({ profileId: profile });
+  }
+
+  /**
+   * The active project of the profile, as reported by the gateway.
+   *
+   * A gateway that cannot answer leaves the profile on its personal scope,
+   * which is always valid: the question is whether the profile works in a
+   * project right now, and an unanswered question is not a project.
+   */
+  public async activeProjectIdForProfile(profileId: string): Promise<string | null> {
+    const profile = String(profileId ?? '').trim();
+    if (!profile || !this.projectFacts) {
+      return null;
+    }
+    try {
+      const projectId = await this.projectFacts.activeProjectForProfile(profile);
+      return typeof projectId === 'string' && projectId.trim().length > 0 ? projectId.trim() : null;
+    } catch {
+      // The gateway is unreachable: the personal scope keeps the memory safe.
+      return null;
+    }
+  }
+
+  /**
+   * The project the gateway resolves for a working directory, if it can.
+   *
+   * The gateway owns the truth about projects: this service asks and takes
+   * the answer, it never infers a project from a folder.
+   */
+  public async projectIdForCwd(profileId: string, cwd: string): Promise<string | null> {
+    const profile = String(profileId ?? '').trim();
+    const folder = String(cwd ?? '').trim();
+    if (!profile || !folder || !this.projectFacts) {
+      return null;
+    }
+    try {
+      const resolved = await this.projectFacts.projectForCwd(profile, folder);
+      const projectId = resolved?.projectId;
+      return typeof projectId === 'string' && projectId.trim().length > 0
+        ? projectId.trim()
+        : null;
+    } catch {
+      // The gateway cannot answer: the anchor keeps working with what the
+      // runtime knows.
+      return null;
+    }
   }
 
   /** Scopes a read may touch for the given scope, most specific first. */
@@ -146,24 +192,6 @@ export class MemoryScopeResolver {
       parsed.identity.projectId,
     );
     return typeof root === 'string' && root.trim().length > 0 ? root.trim() : null;
-  }
-
-  /**
-   * The active project of the profile, as reported by the gateway. A gateway
-   * that cannot answer leaves the profile on its personal scope, which is
-   * always valid.
-   */
-  private async activeProjectOf(profileId: string): Promise<string | null> {
-    if (!this.projectFacts) {
-      return null;
-    }
-    try {
-      const projectId = await this.projectFacts.activeProjectForProfile(profileId);
-      return typeof projectId === 'string' && projectId.trim().length > 0 ? projectId.trim() : null;
-    } catch {
-      // The gateway is unreachable: the personal scope keeps the memory safe.
-      return null;
-    }
   }
 
   /**

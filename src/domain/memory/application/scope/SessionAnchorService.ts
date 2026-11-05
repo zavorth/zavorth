@@ -12,10 +12,7 @@
  * scope of the profile — never to a scope shared with other projects.
  */
 
-import {
-  MemoryScopeResolver,
-  ProjectFactsPort,
-} from './MemoryScopeResolver.js';
+import { MemoryScopeResolver } from './MemoryScopeResolver.js';
 import {
   SESSION_ANCHOR_SURFACES,
   SessionAnchorBinding,
@@ -60,7 +57,6 @@ export type SessionAnchorRequest = {
 export class SessionAnchorService {
   constructor(
     private readonly resolver: MemoryScopeResolver,
-    private readonly projectFacts: ProjectFactsPort | null,
     private readonly repositorySignatures: RepositorySignatureReader,
   ) {}
 
@@ -72,8 +68,15 @@ export class SessionAnchorService {
     const profileId = resolveProfileId(request.profileId);
     const cwd = String(request.cwd ?? '').trim() || null;
 
-    const cwdProjectId = await this.projectForCwd(profileId, cwd);
+    const cwdProjectId = cwd ? await this.resolver.projectIdForCwd(profileId, cwd) : null;
     const repositorySignature = cwd ? this.repositorySignatures.signatureFor(cwd) : null;
+    // A session with no workspace has no project of its own. The gateway
+    // knows which project the profile works in right now, and that is the
+    // anchor of the session; without an active project it is the personal
+    // profile, which never crosses a profile boundary.
+    const activeProjectId = cwd
+      ? null
+      : await this.resolver.activeProjectIdForProfile(profileId);
 
     return this.resolver.anchorForSession({
       sessionId: request.sessionId,
@@ -81,29 +84,9 @@ export class SessionAnchorService {
       profileId,
       boundProjectId: request.boundProjectId ?? null,
       cwdProjectId,
+      activeProjectId,
       workspaceRoot: cwd,
       repositorySignature,
     });
-  }
-
-  /** The project the gateway resolves for a working directory, if it can. */
-  private async projectForCwd(
-    profileId: string,
-    cwd: string | null,
-  ): Promise<string | null> {
-    if (!cwd || !this.projectFacts) {
-      return null;
-    }
-    try {
-      const resolved = await this.projectFacts.projectForCwd(profileId, cwd);
-      const projectId = resolved?.projectId;
-      return typeof projectId === 'string' && projectId.trim().length > 0
-        ? projectId.trim()
-        : null;
-    } catch {
-      // The gateway cannot answer: the anchor keeps working with what the
-      // runtime knows.
-      return null;
-    }
   }
 }
