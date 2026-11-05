@@ -2077,7 +2077,7 @@
     "tests/domain/memory/application/context-engine/EpisodicMemoryBridgeWritePipeline.test.ts": 3,
     "tests/domain/memory/application/context-engine/MemoryRecallIndicator.test.ts": 3,
     "tests/domain/memory/application/context-engine/WorkspaceScopedEpisodicMemory.test.ts": 4,
-    "tests/domain/memory/application/curation/MemoryCurationService.test.ts": 5,
+    "tests/domain/memory/application/governance/MemoryPlaneGovernance.test.ts": 5,
     "tests/domain/memory/application/DecisionCausalityService.test.ts": 11,
     "tests/domain/memory/application/dreaming/MemoryDreamService.test.ts": 8,
     "tests/domain/memory/application/EncryptedStorage.test.ts": 5,

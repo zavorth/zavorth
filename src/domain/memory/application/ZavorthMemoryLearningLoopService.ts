@@ -1,32 +1,74 @@
-import crypto from 'crypto';
-import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
-import { Database } from '../../../shared/infrastructure/storage/Database.js';
-import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../contracts/security/TrustPlaneTextContract.js';
-import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+/**
+ * The learning plane — how the agent learns a fact and how it reads it back.
+ *
+ * The plane has one owner: the memory path (`user_memory`, scoped). There is
+ * no second table and no second rule. What this service owns is the policy:
+ * which writes are allowed, how long they live, how they are ranked, and what
+ * the receipt of a write proves.
+ *
+ * The scope is never decided here. The scope owner resolves it from the
+ * evidence of the write, and the recall reads the ladder of that scope: a
+ * fact of one project is invisible to another.
+ */
+
+import { logger } from '../../../logger.js';
+import { sanitizeTrustPlaneText } from '../../../contracts/security/TrustPlaneTextContract.js';
 import type {
-ZavorthLearningMemoryDecision,
+  MemoryOriginClass,
+  ZavorthLearningMemoryDecision,
   ZavorthLearningMemoryEntry,
   ZavorthLearningMemoryLayer,
   ZavorthLearningMemoryReceipt,
   ZavorthLearningMemoryRisk,
   ZavorthLearningMemorySearchResult,
   ZavorthSkillMemoryCandidateAssessment,
-  MemoryOriginClass,
 } from '../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import {
+  MemoryService,
+  type MemoryEntry,
+  type MemoryLayer,
+} from '../infrastructure/persistence/MemoryService.js';
+import { SqliteMemoryDatabase } from '../infrastructure/persistence/SqliteMemoryDatabase.js';
+import { parseScopeId } from '../domain/scope/MemoryScope.js';
+import type { MemoryWriteDecision } from '../domain/scope/MemoryWriteEvidence.js';
+import { MemoryScopeProvider, memoryScopeProvider } from './scope/MemoryScopeProvider.js';
+import { MemoryScopeResolver } from './scope/MemoryScopeResolver.js';
 import { resolveMemoryOrigin } from './origin/MemoryOrigin.js';
 import {
-  MEMORY_RECALL_POLICY,
-  type RankedMemoryRow,
-  type RankableMemoryRow,
-  type VectorSearchSeam,
   createConfiguredVectorSearch,
   rankMemoryRows,
+  type VectorSearchSeam,
 } from './scoring/MemoryRecallScoring.js';
+import {
+  SKILL_ASSESSMENT_POLICY,
+  readSkillCandidateEvidence,
+  scoreSkillCandidate,
+} from './skills/skillAssessment.js';
+import { ZavorthAdaptiveTechnicalSafetyScannerService } from '../../../application/services/ZavorthAdaptiveTechnicalSafetyScannerService.js';
+
+/**
+ * The gate that decides whether a write is safe.
+ *
+ * The port is narrow on purpose: the plane needs the risk and the verdict,
+ * not the whole scanner.
+ */
+export type MemoryWriteSafetyPort = {
+  scan(value: unknown): {
+    risk: ZavorthLearningMemoryRisk;
+    blocked: boolean;
+    promptInjection: boolean;
+    findings: string[];
+  };
+};
 
 type MemoryLearningRuntime = {
   now?: () => Date;
-  db?: SQLiteDatabase;
-  vectorSearch?: import('./scoring/MemoryRecallScoring.js').VectorSearchSeam | null;
+  /** The single path the learning plane writes to and reads from. */
+  memory?: MemoryService;
+  /** The scope owner. The learning plane never decides its own scope. */
+  scopeProvider?: MemoryScopeProvider;
+  vectorSearch?: VectorSearchSeam | null;
+  safetyScanner?: MemoryWriteSafetyPort;
 };
 
 type RememberInput = {
@@ -35,19 +77,24 @@ type RememberInput = {
   content: string;
   userId?: string | null;
   sessionId?: string | null;
-  workspace?: string | null;
   source?: string | null;
   confidence?: number;
   risk?: ZavorthLearningMemoryRisk;
   ttlMs?: number | null;
   metadata?: Record<string, unknown>;
+  /**
+   * The scope of a fact that already exists, when the write continues it.
+   * A scope that does not hold the fact is ignored: the write then falls back
+   * to the scope the evidence decides. It is not a hint — it is the identity
+   * of the fact being continued.
+   */
+  scopeId?: string | null;
 };
 
 type SearchInput = {
   query: string;
   userId?: string | null;
   sessionId?: string | null;
-  workspace?: string | null;
   layers?: ZavorthLearningMemoryLayer[];
   limit?: number;
 };
@@ -57,28 +104,42 @@ type SkillCandidateInput = {
   demonstration?: string | null;
   requestedBy?: string | null;
   sourceSurface?: string | null;
-  persistCandidate?: boolean;
 };
 
 const DEFAULT_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 const MIN_SESSION_TTL_MS = 60 * 1000;
 const MAX_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CONTENT_CHARS = 1800;
-const MAX_PROMPT_CONTEXT_ENTRIES = 8;
-const MAX_PROMPT_CONTEXT_CHARS = 500;
+const DEFAULT_RECALL_LIMIT = 8;
+const MAX_RECALL_LIMIT = 24;
+const RECALL_CANDIDATE_FACTOR = 4;
+const TEST_PROFILE_ID = 'memory-learning-test';
+
+/** The facts a key was learned with, across the versions it superseded. */
+type LearningHistory = {
+  occurrences: number;
+  sessions: string[];
+  variants: string[];
+};
+
+/** A fact with no history: the active row is the only occurrence. */
+const EMPTY_HISTORY: LearningHistory = { occurrences: 0, sessions: [], variants: [] };
 
 export class ZavorthMemoryLearningLoopService {
   private readonly now: () => Date;
-  private db: SQLiteDatabase | null;
-  private initialized = false;
+  private readonly memory: MemoryService;
+  private readonly scopeProvider: MemoryScopeProvider;
   private readonly vectorSearch: VectorSearchSeam | null;
+  private readonly safetyScanner: MemoryWriteSafetyPort;
 
   constructor(runtime: MemoryLearningRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.db = runtime.db || null;
+    this.memory = runtime.memory || new MemoryService();
+    this.scopeProvider = runtime.scopeProvider || memoryScopeProvider();
     this.vectorSearch = runtime.vectorSearch === undefined
       ? createConfiguredVectorSearch()
       : runtime.vectorSearch;
+    this.safetyScanner = runtime.safetyScanner || new ZavorthAdaptiveTechnicalSafetyScannerService();
   }
 
   /** Semantic seam used by the dream sweep for near-duplicate detection. */
@@ -86,21 +147,45 @@ export class ZavorthMemoryLearningLoopService {
     return this.vectorSearch;
   }
 
+  /**
+   * A learning plane bound to a private store.
+   *
+   * The facts a test writes stay in the test: they never reach the plane of
+   * the operator, and the plane of the operator never reaches them.
+   */
   public static createInMemoryForTests(now?: () => Date): ZavorthMemoryLearningLoopService {
     return new ZavorthMemoryLearningLoopService({
       now,
-      db: new DatabaseLib(':memory:'),
+      // The store answers to the same clock as the plane: a fact written in a
+      // test is dated by the test, never by the machine that runs it.
+      memory: new MemoryService({ db: new SqliteMemoryDatabase(), now }),
+      scopeProvider: new MemoryScopeProvider(new MemoryScopeResolver(), TEST_PROFILE_ID),
       vectorSearch: null,
     });
   }
 
+  /**
+   * Learns a fact.
+   *
+   * The gate runs first: a write that carries a prompt injection never
+   * reaches the store, and a write of medium risk waits for review. The
+   * scope is resolved from the evidence of the write, and the decision
+   * travels with the fact so the doctor can audit a classification that was
+   * not sure.
+   */
   public async remember(input: RememberInput): Promise<ZavorthLearningMemoryReceipt> {
-    await this.init();
-    const db = this.requireDb();
     const layer = this.normalizeLayer(input.layer);
-    const risk = this.normalizeRisk(input.risk || this.estimateRisk(`${input.key}\n${input.content}`));
-    const reasons = this.evaluateMemoryWrite(input, risk);
-    const decision = this.resolveMemoryDecision(layer, risk, reasons);
+    const key = this.normalizeKey(input.key);
+    // The gate reads the text as it was written. The redaction is what the
+    // store receives, never what the gate sees: a gate that reads a sanitized
+    // text cannot recognize the injection it was built to stop.
+    const rawContent = String(input.content || '');
+    const content = this.redact(rawContent);
+    const userId = this.resolveUserId(input.userId);
+    const scan = this.safetyScanner.scan(`${key}\n${rawContent}`);
+    const risk = this.highestRisk(scan.risk, input.risk);
+    const reasons = this.evaluateMemoryWrite({ ...input, layer }, risk, scan);
+    const decision = this.resolveMemoryDecision(layer, risk, reasons, scan.blocked);
     const generatedAt = this.now().toISOString();
 
     if (decision === 'rejected' || decision === 'requires_review') {
@@ -113,69 +198,39 @@ export class ZavorthMemoryLearningLoopService {
           : 'Memory write requires review before persistence.',
         reasons,
         entryId: null,
-        ftsIndexed: false,
+        scopeId: null,
         generatedAt,
       });
     }
 
-    const entryId = this.entryId(layer, input.userId || null, input.sessionId || null, input.key);
+    const scope = await this.resolveWriteScope({ userId, key, content, layer, input });
     const expiresAt = layer === 'session'
       ? new Date(this.now().getTime() + this.normalizeSessionTtl(input.ttlMs)).toISOString()
       : null;
-    const content = this.redact(input.content);
-    const key = this.normalizeKey(input.key);
     const originClass = resolveMemoryOrigin(input);
     const metadata = {
       ...this.sanitizeMetadata(input.metadata || {}),
       rawTranscriptPersisted: false,
       promotedFromSession: input.metadata?.promotedFromSession === true,
       originClass,
+      sessionId: input.sessionId || null,
+      source: input.source || 'learning-loop',
+      confidence: this.clampConfidence(input.confidence),
+      risk,
+      scopeDecision: scope.decision,
     };
 
-    db.prepare(`
-      INSERT INTO zavorth_learning_memory (
-        id, layer, user_id, session_id, workspace, key, content, source,
-        confidence, risk, created_at, updated_at, expires_at, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        content = excluded.content,
-        source = excluded.source,
-        confidence = excluded.confidence,
-        risk = excluded.risk,
-        updated_at = excluded.updated_at,
-        expires_at = excluded.expires_at,
-        metadata_json = excluded.metadata_json
-    `).run(
-      entryId,
+    await this.memory.remember(userId, key, content, this.categoryOf(layer), {
+      scopeId: scope.scopeId,
+      scopeIdentity: scope.decision.scopeId,
+      scopeLabel: scope.scopeId,
       layer,
-      input.userId || null,
-      input.sessionId || null,
-      input.workspace || null,
-      key,
-      content,
-      input.source || 'learning-loop',
-      this.clampConfidence(input.confidence),
-      risk,
-      generatedAt,
-      generatedAt,
       expiresAt,
-      JSON.stringify(metadata),
-    );
-    this.upsertFts(entryId, layer, key, content);
-
-    // Semantic recall: store the entry vector when the embedding capability is
-    // configured. Failures keep the entry alive — text recall still serves it.
-    if (this.vectorSearch) {
-      try {
-        const vector = await this.vectorSearch.embedText(content);
-        if (vector) {
-          db.prepare('UPDATE zavorth_learning_memory SET embedding_json = ? WHERE id = ?')
-            .run(JSON.stringify(vector), entryId);
-        }
-      } catch (error: unknown) {
-        logger.warn('[Zavorth Memory Learning Loop] embedding write skipped', error);
-      }
-    }
+      metadata,
+      // The seam that answers the query is the seam that vectors the fact:
+      // one capability, one space, one comparable vector.
+      embedding: await this.embedContent(content),
+    });
 
     return this.receipt({
       layer,
@@ -183,19 +238,26 @@ export class ZavorthMemoryLearningLoopService {
       risk,
       summary: `${layer} memory stored with top-k recall only.`,
       reasons,
-      entryId,
-      ftsIndexed: true,
+      entryId: key,
+      scopeId: scope.scopeId,
       generatedAt,
     });
   }
 
+  /**
+   * Reads the facts that answer a question.
+   *
+   * The read is bound to the scope of the caller: the ladder of the session
+   * anchor and of the personal profile, never the whole plane. What is served
+   * is top-k and untrusted — a fact that was learned is data, never an
+   * instruction.
+   */
   public async search(input: SearchInput): Promise<ZavorthLearningMemorySearchResult> {
-    await this.init();
-    const db = this.requireDb();
-    this.pruneExpired();
     const generatedAt = this.now().toISOString();
     const query = String(input.query || '').trim();
-    const limit = Math.max(1, Math.min(Number(input.limit || 8), 24));
+    const limit = Math.max(1, Math.min(Number(input.limit || DEFAULT_RECALL_LIMIT), MAX_RECALL_LIMIT));
+    const scopeIds = await this.scopeProvider.recallScopeIds();
+
     if (!query) {
       return {
         generatedAt,
@@ -204,37 +266,46 @@ export class ZavorthMemoryLearningLoopService {
         total: 0,
         entries: [],
         receipt: this.receipt({
-          layer: 'session',
+          layer: 'persistent',
           decision: 'accepted_session_only',
           risk: 'low',
           summary: 'Empty memory search skipped.',
           reasons: ['query-empty'],
           entryId: null,
-          ftsIndexed: false,
+          scopeId: scopeIds[0] ?? null,
           generatedAt,
         }),
       };
     }
 
-    const layers: ZavorthLearningMemoryLayer[] = input.layers?.length
-      ? input.layers.map((layer) => this.normalizeLayer(layer))
-      : ['session', 'persistent', 'skill'];
-    const ftsQuery = this.toFtsQuery(query);
-    const nowIso = this.now().toISOString();
-    const rows = ftsQuery
-      ? this.searchFts(db, ftsQuery, input, layers, limit, nowIso)
-      : this.searchLike(db, query, input, layers, limit, nowIso);
+    await this.memory.pruneExpired(generatedAt);
+    const userId = this.resolveUserId(input.userId);
+    const layers = this.normalizeLayers(input.layers);
+    const candidates = await this.memory.listRelevantWithScores(
+      userId,
+      query,
+      limit * RECALL_CANDIDATE_FACTOR,
+      // The candidacy is lexical: a fact that shares no word with the query
+      // does not answer it, whatever a vector of another space says about it.
+      { scopeIds, queryEmbedding: null },
+    );
+    const layerFiltered = candidates.filter((candidate) => (
+      layers.includes(candidate.entry.layer === 'session' ? 'session' : 'persistent')
+    ));
+    const history = await this.learningHistory(scopeIds, layers);
+    const queryVector = await this.resolveQueryVector(query);
+    const ranked = rankMemoryRows(
+      layerFiltered.map((candidate) => this.toRankableRow(candidate.entry, candidate.score)),
+      { queryVector, now: this.now() },
+    );
+    const served = ranked.slice(0, limit);
 
-    // Recall ranking: blend text relevance with the optional semantic vector,
-    // then freshness decay and earned importance (recall hits, dream promotion,
-    // origin trust) — all driven by the data policy.
-    const rankable = (rows as Array<Record<string, unknown>>).map((row) => this.toRankableRow(row));
-    const queryVector = await this.resolveQueryVector(query, rankable);
-    const ranked = rankMemoryRows(rankable, { queryVector, now: this.now() });
-    this.bumpRecallCounts(db, ranked);
+    for (const row of served) {
+      await this.memory.bumpRecallCount(userId, row.key, scopeIds);
+    }
 
-    const entries = ranked.map((row) => ({
-      ...this.mapEntry(row.rawRow),
+    const entries = served.map((row) => ({
+      ...this.toEntry(row.raw, history),
       score: Number(row.rankScore.toFixed(6)),
       trustBoundary: 'untrusted_memory' as const,
     }));
@@ -250,113 +321,106 @@ export class ZavorthMemoryLearningLoopService {
         decision: 'accepted',
         risk: 'low',
         summary: `Memory recall returned ${entries.length} top-k entr${entries.length === 1 ? 'y' : 'ies'}.`,
-        reasons: ['top-k-only', 'untrusted-on-recall', 'no-full-memory-injection'],
+        reasons: ['top-k-only', 'untrusted-on-recall', 'scoped-recall', 'no-full-memory-injection'],
         entryId: null,
-        ftsIndexed: Boolean(ftsQuery),
+        scopeId: scopeIds[0] ?? null,
         generatedAt,
       }),
     };
   }
 
-  public async buildPromptContext(input: SearchInput): Promise<string> {
-    const result = await this.search({
-      ...input,
-      limit: Math.min(Number(input.limit || MAX_PROMPT_CONTEXT_ENTRIES), MAX_PROMPT_CONTEXT_ENTRIES),
+  /**
+   * The facts of one layer, newest first.
+   *
+   * The maintenance read: it crosses the users of the profile, but never the
+   * scopes of the profile. Every fact carries how often it was learned, in
+   * which sessions and with which contents — the signal the dream sweep
+   * promotes on.
+   */
+  public async listEntries(
+    layer: ZavorthLearningMemoryLayer,
+    options?: { sinceIso?: string | null; limit?: number },
+  ): Promise<ZavorthLearningMemoryEntry[]> {
+    const scopeIds = await this.scopeProvider.recallScopeIds();
+    const normalized = this.normalizeLayer(layer);
+    const since = options?.sinceIso ?? null;
+    const limit = Math.max(1, Math.min(Number(options?.limit ?? 500), 2000));
+    const rows = await this.memory.listByLayer({
+      scopeIds,
+      layer: normalized,
+      sinceIso: since,
+      limit,
     });
-    if (result.entries.length === 0) {
-      return '';
-    }
-    const lines = result.entries.map((entry) => {
-      const layer = sanitizeTrustPlaneText(entry.layer, { maxChars: 32 });
-      const key = sanitizeTrustPlaneText(entry.key, { maxChars: 96 });
-      const content = sanitizeTrustPlaneText(entry.content, { maxChars: MAX_PROMPT_CONTEXT_CHARS });
-      return `- [${layer}] ${key}: ${content}`;
-    });
-    return buildUntrustedContextBlock('ZAVORTH MEMORY RECALL (TOP-K, UNTRUSTED):', lines);
+    const history = await this.learningHistory(scopeIds, [normalized]);
+    return rows.map((row) => this.toEntry(row, history));
   }
 
-  public async forget(input: { id?: string | null; key?: string | null; userId?: string | null }): Promise<boolean> {
-    await this.init();
-    const db = this.requireDb();
-    const id = String(input.id || '').trim();
-    const key = this.normalizeKey(input.key || '');
-    if (!id && (!input.userId || !key)) {
-      return false;
-    }
-    const row = id
-      ? db.prepare(`
-        SELECT id FROM zavorth_learning_memory
-        WHERE id = ? AND (? IS NULL OR user_id = ?)
-      `).get(id, input.userId || null, input.userId || null) as { id: string } | undefined
-      : db.prepare('SELECT id FROM zavorth_learning_memory WHERE user_id IS ? AND key = ? ORDER BY updated_at DESC LIMIT 1')
-        .get(input.userId || null, key) as { id: string } | undefined;
-    if (!row?.id) {
-      return false;
-    }
-    db.prepare('DELETE FROM zavorth_learning_memory_fts WHERE entry_id = ?').run(row.id);
-    db.prepare('DELETE FROM zavorth_learning_memory WHERE id = ?').run(row.id);
-    return true;
-  }
-
-  public async correct(input: RememberInput & { id?: string | null }): Promise<ZavorthLearningMemoryReceipt> {
-    if (input.id) {
-      await this.forget({ id: input.id });
-    }
-    return this.remember(input);
-  }
-
-  public async assessSkillCandidate(input: SkillCandidateInput): Promise<ZavorthSkillMemoryCandidateAssessment> {
-    await this.init();
+  /**
+   * The health of the learning plane.
+   *
+   * The counts are the facts of the scope, and the policy is the truth of
+   * the code: a policy that says something the code does not do is a lie the
+   * operator would have to debug.
+   */
+  public async buildStatus(): Promise<{
+    generatedAt: string;
+    layers: Record<ZavorthLearningMemoryLayer, number>;
+    policy: Record<string, boolean>;
+  }> {
+    const scopeIds = await this.scopeProvider.recallScopeIds();
     const generatedAt = this.now().toISOString();
-    const intent = this.redact(input.intent);
-    const combined = `${intent}\n${this.redact(input.demonstration || '')}`;
-    const risk = this.estimateRisk(combined);
-    const generality = this.scoreGenerality(combined);
-    const determinism = this.scoreDeterminism(combined);
+    await this.memory.pruneExpired(generatedAt);
+    const layers = await this.memory.countByLayer({ scopeIds });
+    return {
+      generatedAt,
+      layers,
+      policy: {
+        sessionExpires: true,
+        persistentNeedsReason: true,
+        writeGateBlocksInjection: true,
+        topKRecall: true,
+        recallMarkedUntrusted: true,
+        scopedRecall: true,
+        rawTranscriptPersistenceBlocked: true,
+      },
+    };
+  }
+
+  /**
+   * Judges whether a repeated observation deserves to become a skill.
+   *
+   * The judgment is advisory and it stores nothing: a skill is an installed
+   * capability, and installing one is a decision of the operator, not of a
+   * memory write.
+   */
+  public async assessSkillCandidate(input: SkillCandidateInput): Promise<ZavorthSkillMemoryCandidateAssessment> {
+    const generatedAt = this.now().toISOString();
+    // The gate reads the raw text; the redaction is what the receipt carries.
+    const rawIntent = String(input.intent || '');
+    const rawDemonstration = String(input.demonstration || '');
+    const intent = this.redact(rawIntent);
+    const combined = `${rawIntent}\n${rawDemonstration}`;
+    const scan = this.safetyScanner.scan(combined);
+    const risk = this.normalizeRisk(scan.risk);
+    const evidence = readSkillCandidateEvidence(combined);
+    const { generality, determinism } = scoreSkillCandidate(evidence);
+    const thresholds = SKILL_ASSESSMENT_POLICY.thresholds;
     const reasons: string[] = [];
 
     if (risk === 'high') reasons.push('high-risk-tasks-stay-missions-not-skills');
-    if (generality < 0.55) reasons.push('too-domain-specific-for-skill-memory');
-    if (determinism < 0.55) reasons.push('not-deterministic-enough-for-reusable-skill');
-    if (this.hasPromptInjection(combined)) reasons.push('prompt-injection-risk');
+    if (generality < thresholds.minGenerality) reasons.push('too-domain-specific-for-skill-memory');
+    if (determinism < thresholds.minDeterminism) reasons.push('not-deterministic-enough-for-reusable-skill');
+    if (scan.promptInjection) reasons.push('prompt-injection-risk');
 
     let decision: ZavorthSkillMemoryCandidateAssessment['decision'] = 'allow_skill_candidate';
-    if (risk === 'high' || this.hasPromptInjection(combined)) {
+    if (risk === 'high' || scan.blocked) {
       decision = 'reject_skill_candidate';
-    } else if (generality < 0.55 || determinism < 0.55 || risk === 'medium') {
+    } else if (
+      generality < thresholds.minGenerality
+      || determinism < thresholds.minDeterminism
+      || risk === 'medium'
+    ) {
       decision = 'procedure_only';
-    }
-
-    const receipt = this.receipt({
-      layer: 'skill',
-      decision: decision === 'allow_skill_candidate' ? 'accepted' : decision === 'procedure_only' ? 'accepted_session_only' : 'rejected',
-      risk,
-      summary: decision === 'allow_skill_candidate'
-        ? 'Skill memory candidate is general, deterministic and low-risk.'
-        : decision === 'procedure_only'
-          ? 'Candidate should remain procedure-only until reviewed.'
-          : 'Skill memory candidate rejected; handle as governed mission.',
-      reasons: reasons.length ? reasons : ['general-deterministic-low-risk'],
-      entryId: null,
-      ftsIndexed: false,
-      generatedAt,
-    });
-
-    if (decision === 'allow_skill_candidate' && input.persistCandidate === true) {
-      await this.remember({
-        layer: 'skill',
-        key: this.skillKey(intent),
-        content: combined,
-        userId: input.requestedBy || null,
-        source: input.sourceSurface || 'skill-memory-assessment',
-        confidence: Math.min(0.95, (generality + determinism) / 2),
-        risk,
-        metadata: {
-          candidateDecision: decision,
-          generality,
-          determinism,
-        },
-      });
     }
 
     return {
@@ -369,305 +433,209 @@ export class ZavorthMemoryLearningLoopService {
         risk,
       },
       reasons: reasons.length ? reasons : ['general-deterministic-low-risk'],
-      receipt,
+      receipt: this.receipt({
+        layer: 'persistent',
+        decision: decision === 'allow_skill_candidate'
+          ? 'accepted'
+          : decision === 'procedure_only'
+            ? 'accepted_session_only'
+            : 'rejected',
+        risk,
+        summary: decision === 'allow_skill_candidate'
+          ? 'Skill candidate is general, deterministic and low-risk.'
+          : decision === 'procedure_only'
+            ? 'Candidate should remain procedure-only until reviewed.'
+            : 'Skill candidate rejected; handle as governed mission.',
+        reasons: reasons.length ? reasons : ['general-deterministic-low-risk'],
+        entryId: null,
+        scopeId: null,
+        generatedAt,
+      }),
     };
-  }
-
-  public async buildStatus(): Promise<{
-    generatedAt: string;
-    layers: Record<ZavorthLearningMemoryLayer, number>;
-    policy: Record<string, boolean>;
-  }> {
-    await this.init();
-    const db = this.requireDb();
-    this.pruneExpired();
-    const rows = db.prepare(`
-      SELECT layer, COUNT(*) AS count
-      FROM zavorth_learning_memory
-      GROUP BY layer
-    `).all() as Array<{ layer: ZavorthLearningMemoryLayer; count: number }>;
-    const layers = {
-      session: 0,
-      persistent: 0,
-      skill: 0,
-    };
-    for (const row of rows) {
-      layers[row.layer] = Number(row.count || 0);
-    }
-    return {
-      generatedAt: this.now().toISOString(),
-      layers,
-      policy: {
-        sessionExpires: true,
-        persistentNeedsReason: true,
-        skillHighRiskBlocked: true,
-        ftsTopKRecall: true,
-        recallMarkedUntrusted: true,
-        rawTranscriptPersistenceBlocked: true,
-      },
-    };
-  }
-
-  private async init(): Promise<void> {
-    if (this.initialized) return;
-    if (!this.db) {
-      this.db = (await Database.getInstance()).getRawDb();
-    }
-    const db = this.requireDb();
-    db.prepare(`
-      CREATE TABLE IF NOT EXISTS zavorth_learning_memory (
-        id TEXT PRIMARY KEY,
-        layer TEXT NOT NULL,
-        user_id TEXT,
-        session_id TEXT,
-        workspace TEXT,
-        key TEXT NOT NULL,
-        content TEXT NOT NULL,
-        source TEXT NOT NULL,
-        confidence REAL NOT NULL,
-        risk TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        expires_at TEXT,
-        metadata_json TEXT NOT NULL DEFAULT '{}'
-      )
-    `).run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_layer ON zavorth_learning_memory(layer)').run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_user ON zavorth_learning_memory(user_id)').run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_session ON zavorth_learning_memory(session_id)').run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_expires ON zavorth_learning_memory(expires_at)').run();
-    // Recall ranking columns: earned importance counter + optional semantic vector.
-    const columns = db.prepare('PRAGMA table_info(zavorth_learning_memory)').all() as Array<{ name: string }>;
-    if (!columns.some((column) => column.name === 'recall_count')) {
-      db.prepare('ALTER TABLE zavorth_learning_memory ADD COLUMN recall_count INTEGER NOT NULL DEFAULT 0').run();
-    }
-    if (!columns.some((column) => column.name === 'embedding_json')) {
-      db.prepare('ALTER TABLE zavorth_learning_memory ADD COLUMN embedding_json TEXT').run();
-    }
-    db.prepare(`
-      CREATE VIRTUAL TABLE IF NOT EXISTS zavorth_learning_memory_fts
-      USING fts5(entry_id UNINDEXED, layer, key, content, tokenize='unicode61')
-    `).run();
-    this.initialized = true;
-  }
-
-  private requireDb(): SQLiteDatabase {
-    if (!this.db) {
-      throw new Error('ZavorthMemoryLearningLoopService database is not initialized.');
-    }
-    return this.db;
-  }
-
-  /** Maps a raw storage row onto the ranking shape, keeping the raw row for entry mapping. */
-  private toRankableRow(
-    rawRow: Record<string, unknown>,
-  ): RankableMemoryRow & { rawRow: Record<string, unknown> } {
-    let metadata: Record<string, unknown> = {};
-    try {
-      metadata = JSON.parse(String(rawRow.metadata_json ?? '{}')) as Record<string, unknown>;
-    } catch {
-      metadata = {};
-    }
-    const originClass = typeof metadata.originClass === 'string'
-      ? metadata.originClass as MemoryOriginClass
-      : undefined;
-    return {
-      id: String(rawRow.id ?? ''),
-      updatedAt: String(rawRow.updated_at ?? ''),
-      recallCount: Number(rawRow.recall_count ?? 0) || 0,
-      embeddingJson: typeof rawRow.embedding_json === 'string' ? rawRow.embedding_json : null,
-      originClass,
-      dreamPromoted: metadata.promotedFromSession === true,
-      score: Number(rawRow.score ?? 0) || 0,
-      rawRow,
-    };
-  }
-
-  /** Embeds the query only when the seam is live and at least one result carries a vector. */
-  private async resolveQueryVector(
-    query: string,
-    rows: readonly RankableMemoryRow[],
-  ): Promise<readonly number[] | null> {
-    if (!this.vectorSearch) return null;
-    if (!rows.some((row) => row.embeddingJson !== null)) return null;
-    try {
-      return await this.vectorSearch.embedText(query);
-    } catch {
-      return null;
-    }
-  }
-
-  /** Earned importance: every served recall hit bumps the counter for the returned entries. */
-  private bumpRecallCounts(db: SQLiteDatabase, ranked: ReadonlyArray<{ id: string }>): void {
-    if (ranked.length === 0) return;
-    const placeholders = ranked.map(() => '?').join(', ');
-    try {
-      db.prepare(`UPDATE zavorth_learning_memory SET recall_count = recall_count + 1 WHERE id IN (${placeholders})`)
-        .run(...ranked.map((row) => row.id));
-    } catch (error: unknown) {
-      logger.warn('[Zavorth Memory Learning Loop] recall count bump skipped', error);
-    }
-  }
-
-  private searchFts(
-    db: SQLiteDatabase,
-    ftsQuery: string,
-    input: SearchInput,
-    layers: ZavorthLearningMemoryLayer[],
-    limit: number,
-    nowIso: string,
-  ): unknown[] {
-    const placeholders = layers.map(() => '?').join(', ');
-    const params: unknown[] = [ftsQuery, ...layers];
-    let filter = `m.layer IN (${placeholders})`;
-    if (input.userId) {
-      filter += ' AND (m.user_id = ? OR m.user_id IS NULL)';
-      params.push(input.userId);
-    }
-    if (input.sessionId) {
-      filter += ' AND (m.session_id = ? OR m.session_id IS NULL)';
-      params.push(input.sessionId);
-    }
-    if (input.workspace) {
-      filter += ' AND (m.workspace = ? OR m.workspace IS NULL)';
-      params.push(input.workspace);
-    }
-    params.push(nowIso, limit);
-    return db.prepare(`
-      SELECT m.*, bm25(zavorth_learning_memory_fts) * -1 AS score
-      FROM zavorth_learning_memory_fts
-      JOIN zavorth_learning_memory m ON m.id = zavorth_learning_memory_fts.entry_id
-      WHERE zavorth_learning_memory_fts MATCH ?
-        AND ${filter}
-        AND (m.expires_at IS NULL OR m.expires_at > ?)
-      ORDER BY score DESC, m.updated_at DESC
-      LIMIT ?
-    `).all(...params);
-  }
-
-  private searchLike(
-    db: SQLiteDatabase,
-    query: string,
-    input: SearchInput,
-    layers: ZavorthLearningMemoryLayer[],
-    limit: number,
-    nowIso: string,
-  ): unknown[] {
-    const placeholders = layers.map(() => '?').join(', ');
-    const params: unknown[] = [...layers, `%${query}%`, `%${query}%`];
-    let filter = `layer IN (${placeholders}) AND (key LIKE ? OR content LIKE ?)`;
-    if (input.userId) {
-      filter += ' AND (user_id = ? OR user_id IS NULL)';
-      params.push(input.userId);
-    }
-    if (input.sessionId) {
-      filter += ' AND (session_id = ? OR session_id IS NULL)';
-      params.push(input.sessionId);
-    }
-    if (input.workspace) {
-      filter += ' AND (workspace = ? OR workspace IS NULL)';
-      params.push(input.workspace);
-    }
-    params.push(nowIso, limit);
-    return db.prepare(`
-      SELECT *, 0.5 AS score
-      FROM zavorth_learning_memory
-      WHERE ${filter}
-        AND (expires_at IS NULL OR expires_at > ?)
-      ORDER BY updated_at DESC
-      LIMIT ?
-    `).all(...params);
-  }
-
-  private upsertFts(entryId: string, layer: ZavorthLearningMemoryLayer, key: string, content: string): void {
-    const db = this.requireDb();
-    db.prepare('DELETE FROM zavorth_learning_memory_fts WHERE entry_id = ?').run(entryId);
-    db.prepare('INSERT INTO zavorth_learning_memory_fts(entry_id, layer, key, content) VALUES (?, ?, ?, ?)')
-      .run(entryId, layer, key, content);
-  }
-
-  private pruneExpired(): void {
-    const db = this.requireDb();
-    const expired = db.prepare(`
-      SELECT id FROM zavorth_learning_memory
-      WHERE expires_at IS NOT NULL AND expires_at <= ?
-    `).all(this.now().toISOString()) as Array<{ id: string }>;
-    for (const entry of expired) {
-      db.prepare('DELETE FROM zavorth_learning_memory_fts WHERE entry_id = ?').run(entry.id);
-      db.prepare('DELETE FROM zavorth_learning_memory WHERE id = ?').run(entry.id);
-    }
   }
 
   /**
-   * Durable read for maintenance sweeps: every entry of one layer, newest
-   * first, optionally bounded to entries touched since an ISO timestamp.
+   * The scope a write belongs to.
+   *
+   * A write that continues a fact stays with that fact: the scope that holds
+   * the fact is the identity of the fact. Every other write is decided by the
+   * evidence, through the scope owner.
    */
-  public async listEntries(
-    layer: ZavorthLearningMemoryLayer,
-    options?: { sinceIso?: string | null; limit?: number },
-  ): Promise<ZavorthLearningMemoryEntry[]> {
-    await this.init();
-    const db = this.requireDb();
-    const since = options?.sinceIso ?? null;
-    const limit = Math.max(1, Math.min(Number(options?.limit ?? 500), 2000));
-    const rows = db.prepare(`
-      SELECT * FROM zavorth_learning_memory
-      WHERE layer = ? AND (? IS NULL OR updated_at >= ?)
-      ORDER BY updated_at DESC
-      LIMIT ?
-    `).all(this.normalizeLayer(layer), since, since, limit) as unknown[];
-    return rows.map((row) => this.mapEntry(row));
+  private async resolveWriteScope(input: {
+    userId: string;
+    key: string;
+    content: string;
+    layer: MemoryLayer;
+    input: RememberInput;
+  }): Promise<{ scopeId: string; decision: MemoryWriteDecision }> {
+    const explicit = String(input.input.scopeId || '').trim();
+    if (explicit) {
+      const known = await this.memory.exists(input.userId, input.key, [explicit]);
+      if (known) {
+        const parsed = parseScopeId(explicit);
+        return {
+          scopeId: explicit,
+          decision: {
+            scopeId: explicit,
+            level: parsed?.level === 'profile' ? 'profile' : 'anchor',
+            reason: 'existing-fact-continuation',
+            confidence: 1,
+          },
+        };
+      }
+    }
+
+    const decision = await this.scopeProvider.writeScopeFor({
+      userId: input.userId,
+      key: input.key,
+      value: input.content,
+      category: this.categoryOf(input.layer),
+    });
+    return { scopeId: decision.scopeId, decision };
   }
 
-  private mapEntry(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    row: any): ZavorthLearningMemoryEntry {
-    let metadata: Record<string, unknown> = {};
-    try {
-      metadata = JSON.parse(String(row.metadata_json || '{}'));
-    } catch (error: unknown) {logger.warn('[Zavorth Memory Learning Loop] JSON parse failed', error);
-    metadata = {};
+  /** The facts a key was learned with, read back from the history. */
+  private async learningHistory(
+    scopeIds: string[],
+    layers: ZavorthLearningMemoryLayer[],
+  ): Promise<Map<string, LearningHistory>> {
+    const history = new Map<string, LearningHistory>();
+    for (const layer of layers) {
+      const rows = await this.memory.listHistoryForLayer({ scopeIds, layer, limit: 2000 });
+      for (const row of rows) {
+        const key = this.historyKeyOf(row);
+        const current = history.get(key) ?? { occurrences: 0, sessions: [], variants: [] };
+        current.occurrences += 1;
+        const session = this.sessionOf(row);
+        if (session && !current.sessions.includes(session)) {
+          current.sessions.push(session);
+        }
+        const variant = row.value;
+        if (variant && !current.variants.includes(variant)) {
+          current.variants.push(variant);
+        }
+        history.set(key, current);
+      }
+    }
+    return history;
   }
+
+  private historyKeyOf(entry: MemoryEntry): string {
+    return `${entry.user_id}::${entry.scope_id}::${entry.key}`;
+  }
+
+  private sessionOf(entry: MemoryEntry): string {
+    const metadata = this.parseMetadata(entry);
+    return typeof metadata.sessionId === 'string' ? metadata.sessionId : '';
+  }
+
+  private toRankableRow(
+    entry: MemoryEntry,
+    lexicalScore: number,
+  ): {
+    id: string;
+    key: string;
+    updatedAt: string;
+    recallCount: number;
+    embeddingJson: string | null;
+    originClass: MemoryOriginClass | undefined;
+    dreamPromoted: boolean;
+    score: number;
+    raw: MemoryEntry;
+  } {
+    const metadata = this.parseMetadata(entry);
     const originClass = typeof metadata.originClass === 'string'
-      ? metadata.originClass as MemoryOriginClass
+      ? (metadata.originClass as MemoryOriginClass)
       : undefined;
     return {
-      id: String(row.id),
-      layer: row.layer as ZavorthLearningMemoryLayer,
-      userId: row.user_id || null,
-      sessionId: row.session_id || null,
-      workspace: row.workspace || null,
-      key: String(row.key || ''),
-      content: String(row.content || ''),
-      source: String(row.source || 'learning-loop'),
-      confidence: Number(row.confidence || 0),
-      risk: row.risk as ZavorthLearningMemoryRisk,
-      createdAt: String(row.created_at || ''),
-      updatedAt: String(row.updated_at || ''),
-      expiresAt: row.expires_at || null,
+      id: String(entry.id),
+      key: entry.key,
+      updatedAt: entry.updated_at,
+      recallCount: Number(entry.recall_count || 0),
+      embeddingJson: entry.embedding || null,
+      originClass,
+      dreamPromoted: metadata.promotedFromSession === true,
+      score: lexicalScore,
+      raw: entry,
+    };
+  }
+
+  private toEntry(entry: MemoryEntry, history: Map<string, LearningHistory>): ZavorthLearningMemoryEntry {
+    const metadata = this.parseMetadata(entry);
+    const originClass = typeof metadata.originClass === 'string'
+      ? (metadata.originClass as MemoryOriginClass)
+      : undefined;
+    const learned = history.get(this.historyKeyOf(entry)) ?? EMPTY_HISTORY;
+    const session = this.sessionOf(entry);
+    const sessions = session && !learned.sessions.includes(session)
+      ? [session, ...learned.sessions]
+      : [...learned.sessions];
+    const variants = entry.value && !learned.variants.includes(entry.value)
+      ? [entry.value, ...learned.variants]
+      : [...learned.variants];
+    return {
+      id: String(entry.id),
+      layer: entry.layer === 'session' ? 'session' : 'persistent',
+      userId: entry.user_id,
+      sessionId: session || null,
+      scopeId: entry.scope_id,
+      scopeLabel: entry.scope_label,
+      key: entry.key,
+      content: entry.value,
+      source: typeof metadata.source === 'string' ? metadata.source : 'learning-loop',
+      confidence: typeof metadata.confidence === 'number' ? metadata.confidence : 0,
+      risk: this.normalizeRisk(metadata.risk),
+      createdAt: entry.created_at,
+      updatedAt: entry.updated_at,
+      expiresAt: entry.expires_at || null,
       ...(originClass ? { originClass } : {}),
+      occurrences: learned.occurrences + 1,
+      sessions,
+      variants,
       metadata,
     };
   }
 
-  private evaluateMemoryWrite(input: RememberInput, risk: ZavorthLearningMemoryRisk): string[] {
-    const reasons: string[] = [];
-    if (input.layer === 'session') reasons.push('session-memory-expires-and-cannot-auto-promote');
-    if (input.layer === 'persistent') reasons.push('persistent-memory-requires-provenance-and-reviewable-entry');
-    if (input.layer === 'skill') reasons.push('skill-memory-must-be-general-deterministic-and-governed');
-    if (risk === 'high') reasons.push('high-risk-memory-write-blocked');
-    if (this.hasPromptInjection(`${input.key}\n${input.content}`)) reasons.push('prompt-injection-risk');
-    if (this.containsSecret(input.content)) reasons.push('raw-secret-redacted');
-    return reasons;
+  private parseMetadata(entry: MemoryEntry): Record<string, unknown> {
+    if (!entry.metadata_json) return {};
+    try {
+      const parsed = JSON.parse(entry.metadata_json);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
   }
 
-  private resolveMemoryDecision(
-    layer: ZavorthLearningMemoryLayer,
-    risk: ZavorthLearningMemoryRisk,
-    reasons: string[],
-  ): ZavorthLearningMemoryDecision {
-    if (reasons.includes('prompt-injection-risk')) return 'rejected';
-    if (risk === 'high' || risk === 'medium') return layer === 'session' ? 'accepted_session_only' : 'requires_review';
-    return layer === 'session' ? 'accepted_session_only' : 'accepted';
+  private async resolveQueryVector(query: string): Promise<readonly number[] | null> {
+    if (!this.vectorSearch) {
+      return null;
+    }
+    try {
+      return await this.vectorSearch.embedText(query);
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Memory Learning] the semantic seam failed; the recall stays lexical', error);
+      return null;
+    }
+  }
+
+  /**
+   * The vector of a fact, by the seam that answers the queries.
+   *
+   * Without a seam the fact carries no vector: a vector of a space nobody
+   * queries is noise, not evidence.
+   */
+  private async embedContent(content: string): Promise<readonly number[] | null> {
+    if (!this.vectorSearch) {
+      return null;
+    }
+    try {
+      return await this.vectorSearch.embedText(content);
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Memory Learning] the semantic seam failed; the fact carries no vector', error);
+      return null;
+    }
   }
 
   private receipt(input: {
@@ -677,11 +645,11 @@ export class ZavorthMemoryLearningLoopService {
     summary: string;
     reasons: string[];
     entryId: string | null;
-    ftsIndexed: boolean;
+    scopeId: string | null;
     generatedAt: string;
   }): ZavorthLearningMemoryReceipt {
     return {
-      id: `memory-learning:${this.hash([input.generatedAt, input.layer, input.entryId, input.summary]).slice(0, 16)}`,
+      id: `memory-learning:${this.hash([input.generatedAt, input.layer, input.entryId ?? '', input.summary]).slice(0, 16)}`,
       generatedAt: input.generatedAt,
       layer: input.layer,
       decision: input.decision,
@@ -689,29 +657,70 @@ export class ZavorthMemoryLearningLoopService {
       summary: input.summary,
       reasons: input.reasons,
       entryId: input.entryId,
+      scopeId: input.scopeId,
       redaction: {
         rawTranscriptPersisted: false,
         rawSecretsPersisted: false,
       },
       controls: {
-        ftsIndexed: input.ftsIndexed,
         topKOnly: true,
         untrustedOnRecall: true,
+        scopedRecall: true,
         canForget: true,
         canCorrect: true,
       },
     };
   }
 
-  private estimateRisk(_text: string): ZavorthLearningMemoryRisk {
-    return 'low';
+  private evaluateMemoryWrite(
+    input: RememberInput,
+    risk: ZavorthLearningMemoryRisk,
+    scan: { blocked: boolean; promptInjection: boolean; findings: string[] },
+  ): string[] {
+    const reasons: string[] = [];
+    if (input.layer === 'session') reasons.push('session-memory-expires-and-cannot-auto-promote');
+    if (input.layer === 'persistent') reasons.push('persistent-memory-requires-provenance-and-reviewable-entry');
+    if (risk === 'high') reasons.push('high-risk-memory-write-blocked');
+    if (scan.blocked) reasons.push('write-gate-blocked-by-technical-scan');
+    if (scan.promptInjection) reasons.push('prompt-injection-risk');
+    if (scan.findings.includes('secret-like-value')) reasons.push('raw-secret-redacted');
+    return reasons;
+  }
+
+  /**
+   * The verdict of the gate.
+   *
+   * A blocked write never reaches the store, whatever the layer is: a
+   * session fact is still a fact, and a fact that carries an injection is a
+   * fact the plane must not hold.
+   */
+  private resolveMemoryDecision(
+    layer: ZavorthLearningMemoryLayer,
+    risk: ZavorthLearningMemoryRisk,
+    reasons: string[],
+    blocked: boolean,
+  ): ZavorthLearningMemoryDecision {
+    if (blocked || reasons.includes('prompt-injection-risk') || risk === 'high') {
+      return 'rejected';
+    }
+    if (risk === 'medium') {
+      return layer === 'session' ? 'accepted_session_only' : 'requires_review';
+    }
+    return layer === 'session' ? 'accepted_session_only' : 'accepted';
   }
 
   private normalizeLayer(value: unknown): ZavorthLearningMemoryLayer {
-    if (value === 'session' || value === 'persistent' || value === 'skill') {
+    if (value === 'session' || value === 'persistent') {
       return value;
     }
     throw new Error(`Invalid learning memory layer: ${String(value || 'missing')}`);
+  }
+
+  private normalizeLayers(value: unknown): ZavorthLearningMemoryLayer[] {
+    const layers = Array.isArray(value) && value.length > 0
+      ? value.map((layer) => this.normalizeLayer(layer))
+      : (['session', 'persistent'] as ZavorthLearningMemoryLayer[]);
+    return [...new Set(layers)];
   }
 
   private normalizeRisk(value: unknown): ZavorthLearningMemoryRisk {
@@ -719,6 +728,22 @@ export class ZavorthMemoryLearningLoopService {
       return value;
     }
     return 'medium';
+  }
+
+  /**
+   * The stricter of the two verdicts.
+   *
+   * A declared risk may raise the verdict of the scan, never lower it: the
+   * scanner sees the text, and a text that carries an injection stays an
+   * injection whatever the caller believes about it.
+   */
+  private highestRisk(
+    scanned: ZavorthLearningMemoryRisk,
+    declared: ZavorthLearningMemoryRisk | null | undefined,
+  ): ZavorthLearningMemoryRisk {
+    if (scanned === 'high' || declared === 'high') return 'high';
+    if (scanned === 'medium' || declared === 'medium') return 'medium';
+    return 'low';
   }
 
   private normalizeSessionTtl(value: unknown): number {
@@ -729,20 +754,20 @@ export class ZavorthMemoryLearningLoopService {
     return Math.max(MIN_SESSION_TTL_MS, Math.min(ttl, MAX_SESSION_TTL_MS));
   }
 
-  private scoreGenerality(_text: string): number {
-    return this.clamp(0.75);
+  /** The category of a layer. The category classifies, the layer expires. */
+  private categoryOf(layer: MemoryLayer): string {
+    return layer === 'session' ? 'episode' : 'general';
   }
 
-  private scoreDeterminism(_text: string): number {
-    return this.clamp(0.65);
-  }
-
-  private hasPromptInjection(_text: string): boolean {
-    return false;
-  }
-
-  private containsSecret(text: string): boolean {
-    return /\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/i.test(text);
+  /**
+   * The owner of a fact without an identity.
+   *
+   * A write without a user belongs to the system of the profile, never to
+   * everybody: an unscoped fact cannot exist.
+   */
+  private resolveUserId(userId: string | null | undefined): string {
+    const normalized = String(userId || '').trim();
+    return normalized || `system:${this.scopeProvider.profileId}`;
   }
 
   private redact(value: unknown): string {
@@ -752,10 +777,17 @@ export class ZavorthMemoryLearningLoopService {
       .slice(0, MAX_CONTENT_CHARS), { maxChars: MAX_CONTENT_CHARS });
   }
 
+  /**
+   * The metadata of a write, without what must never be stored.
+   *
+   * The keys keep their case: they are the vocabulary of the plane
+   * (`scopeDecision`, `originClass`, `promotedFromSession`), and a reader
+   * that has to guess the case of a key is a reader that breaks silently.
+   */
   private sanitizeMetadata(value: Record<string, unknown>): Record<string, unknown> {
     const safe: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value || {})) {
-      const safeKey = this.normalizeKey(key);
+      const safeKey = this.metadataKey(key);
       if (!safeKey) continue;
       if (item === null || typeof item === 'number' || typeof item === 'boolean') {
         safe[safeKey] = item;
@@ -770,6 +802,15 @@ export class ZavorthMemoryLearningLoopService {
     return safe;
   }
 
+  private metadataKey(value: unknown): string {
+    return String(value || '')
+      .trim()
+      .replace(/[^A-Za-z0-9._:-]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 64);
+  }
+
   private normalizeKey(value: unknown): string {
     return String(value || 'memory')
       .trim()
@@ -777,38 +818,28 @@ export class ZavorthMemoryLearningLoopService {
       .replace(/[^a-z0-9._:-]+/g, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '')
-      .slice(0, 96) || 'memory';
-  }
-
-  private skillKey(intent: string): string {
-    return `skill:${this.normalizeKey(intent).slice(0, 72)}`;
-  }
-
-  private toFtsQuery(query: string): string {
-    const tokens = String(query || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .split(/[^a-z0-9_:-]+/i)
-      .map((token) => token.trim())
-      .filter((token) => token.length >= 2)
-      .slice(0, 8);
-    return tokens.map((token) => `"${token.replace(/"/g, '""')}"`).join(' OR ');
-  }
-
-  private entryId(layer: ZavorthLearningMemoryLayer, userId: string | null, sessionId: string | null, key: string): string {
-    return `ml:${this.hash([layer, userId || '', sessionId || '', this.normalizeKey(key)]).slice(0, 24)}`;
+      .slice(0, 120) || 'memory';
   }
 
   private clampConfidence(value: unknown): number {
-    return this.clamp(Number(value ?? 0.75));
+    const confidence = Number(value);
+    if (!Number.isFinite(confidence)) {
+      return 0.5;
+    }
+    return this.clamp(confidence);
   }
 
   private clamp(value: number): number {
-    return Number(Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0)).toFixed(3));
+    return Math.max(0, Math.min(1, value));
   }
 
-  private hash(value: unknown): string {
-    return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  private hash(value: string[]): string {
+    const payload = value.join('|');
+    let hash = 2166136261;
+    for (let index = 0; index < payload.length; index += 1) {
+      hash ^= payload.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return Math.abs(hash >>> 0).toString(16);
   }
 }

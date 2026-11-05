@@ -957,6 +957,10 @@ export class ZavorthMemoryPlaneService {
         scope_id: c.scopeId || anchorScopeId,
         scope_identity: c.scopeId || anchorScopeId,
         scope_label: c.scopeId || anchorScopeId,
+        // A recall candidate is served as durable context: the layer says how
+        // long the fact lives, and the served fact outlives the turn.
+        layer: 'persistent',
+        recall_count: 0,
       }));
     }
 
@@ -1003,6 +1007,10 @@ export class ZavorthMemoryPlaneService {
         scope_id: res.candidate.scopeId || anchorScopeId,
         scope_identity: res.candidate.scopeId || anchorScopeId,
         scope_label: res.candidate.scopeId || anchorScopeId,
+        // A recall candidate is served as durable context: the layer says how
+        // long the fact lives, and the served fact outlives the turn.
+        layer: 'persistent',
+        recall_count: 0,
       }));
     } catch (error: unknown) {
       logger.warn('[MemoryPlane] Failed to score candidates via MemoryRecallScorer:', error);
@@ -1020,6 +1028,10 @@ export class ZavorthMemoryPlaneService {
         scope_id: c.scopeId || anchorScopeId,
         scope_identity: c.scopeId || anchorScopeId,
         scope_label: c.scopeId || anchorScopeId,
+        // A recall candidate is served as durable context: the layer says how
+        // long the fact lives, and the served fact outlives the turn.
+        layer: 'persistent',
+        recall_count: 0,
       }));
     }
   }

@@ -25,6 +25,7 @@ import type {
   ZavorthLearningMemoryRisk,
 } from '../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { ZavorthMemoryLearningLoopService } from '../../domain/memory/application/ZavorthMemoryLearningLoopService.js';
+import { hasRoutineSignal } from '../../domain/memory/application/skills/routineSignals.js';
 import { ZavorthAdaptiveMultilingualRecallService } from './ZavorthAdaptiveMultilingualRecallService.js';
 
 import {
@@ -58,11 +59,6 @@ type IngestObservationInput = {
 
 
 
-
-const SKILL_SIGNAL_PATTERNS: RegExp[] = [
-  /\b(after successful runs|repeat(?:ed|able)? workflow|workflow|github|pull request|\bpr\b|changed files|test gaps|summari[sz]e)\b/i,
-  /\b(create a skill|turn this into a skill|procedure|playbook|checklist)\b/i,
-];
 
 export class ZavorthAdaptiveLearningOsService {
   private readonly now: () => Date;
@@ -158,7 +154,6 @@ export class ZavorthAdaptiveLearningOsService {
         content: records[0].claim,
         userId: input.userId || null,
         sessionId: input.sessionId || null,
-        workspace: input.workspace || null,
         source: input.sourceSurface || 'adaptive-learning-os',
         confidence: records[0].confidence,
         risk: 'low',
@@ -195,7 +190,6 @@ export class ZavorthAdaptiveLearningOsService {
         intent: this.redact(observation),
         requestedBy: input.userId || null,
         sourceSurface: input.sourceSurface || 'adaptive-learning-os',
-        persistCandidate: false,
       });
       const shadowSkill = this.shadowSkill(observation, generatedAt, assessment.decision);
       const procedure = this.procedureDraft(observation, generatedAt);
@@ -559,7 +553,7 @@ export class ZavorthAdaptiveLearningOsService {
 
   private looksLikeSkillOrProcedure(observation: string): boolean {
     const normalized = this.normalizeForPolicy(observation);
-    return SKILL_SIGNAL_PATTERNS.some((pattern) => pattern.test(normalized));
+    return hasRoutineSignal(normalized);
   }
 
   private touchesSecurityPolicy(observation: string): boolean {

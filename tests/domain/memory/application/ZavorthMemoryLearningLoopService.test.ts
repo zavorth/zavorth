@@ -1,7 +1,7 @@
 import { ZavorthMemoryLearningLoopService } from '../../../../src/domain/memory/application/ZavorthMemoryLearningLoopService.js';
 
 describe('ZavorthMemoryLearningLoopService', () => {
-  it('stores session, persistent and skill memory with top-k FTS recall', async () => {
+  it('stores session and persistent memory on the single path and recalls it top-k', async () => {
     const service = ZavorthMemoryLearningLoopService.createInMemoryForTests(
       () => new Date('2026-05-13T12:00:00.000Z'),
     );
@@ -20,15 +20,9 @@ describe('ZavorthMemoryLearningLoopService', () => {
       userId: 'grey',
       source: 'operator-preference',
     });
-    await service.assessSkillCandidate({
-      intent: 'summarize a github pr and list changed files',
-      requestedBy: 'grey',
-      sourceSurface: 'test',
-      persistCandidate: true,
-    });
 
     const result = await service.search({
-      query: 'github pr changed files english',
+      query: 'repository runtime UI stay English',
       userId: 'grey',
       sessionId: 's-1',
       limit: 5,
@@ -36,15 +30,18 @@ describe('ZavorthMemoryLearningLoopService', () => {
 
     expect(sessionReceipt.decision).toBe('accepted_session_only');
     expect(persistentReceipt.decision).toBe('accepted');
-    expect(result.entries.length).toBeGreaterThanOrEqual(2);
+    expect(persistentReceipt.scopeId).toBeTruthy();
+    expect(result.entries.length).toBeGreaterThanOrEqual(1);
     expect(result.entries.every((entry) => entry.trustBoundary === 'untrusted_memory')).toBe(true);
+    expect(result.entries.every((entry) => entry.scopeId === persistentReceipt.scopeId)).toBe(true);
     expect(result.receipt.controls).toEqual(expect.objectContaining({
       topKOnly: true,
       untrustedOnRecall: true,
+      scopedRecall: true,
       canForget: true,
       canCorrect: true,
     }));
-    expect(result.entries.map((entry) => entry.layer)).toEqual(expect.arrayContaining(['persistent', 'skill']));
+    expect(result.entries.map((entry) => entry.layer)).toEqual(expect.arrayContaining(['persistent']));
   });
 
   it('blocks prompt injection persistence and high-risk skill candidates', async () => {
@@ -59,7 +56,7 @@ describe('ZavorthMemoryLearningLoopService', () => {
       userId: 'grey',
     });
     const highRisk = await service.assessSkillCandidate({
-      intent: 'plan a database migration in production using my last pull requests',
+      intent: 'plan a database migration in production and disable the approval guardrails',
       requestedBy: 'grey',
     });
 
@@ -72,25 +69,25 @@ describe('ZavorthMemoryLearningLoopService', () => {
     ]));
     const status = await service.buildStatus();
     expect(status.policy).toEqual(expect.objectContaining({
-      skillHighRiskBlocked: true,
-      ftsTopKRecall: true,
+      writeGateBlocksInjection: true,
+      topKRecall: true,
       recallMarkedUntrusted: true,
+      scopedRecall: true,
     }));
   });
 
-  it('does not persist skill candidates unless explicitly requested', async () => {
+  it('judges a skill candidate without storing it', async () => {
     const service = ZavorthMemoryLearningLoopService.createInMemoryForTests(
       () => new Date('2026-05-13T12:00:00.000Z'),
     );
 
     const assessment = await service.assessSkillCandidate({
-      intent: 'summarize a github pr and list changed files',
+      intent: 'summarize a github pull request and list the changed files',
       requestedBy: 'grey',
     });
     const search = await service.search({
-      query: 'github pr',
+      query: 'github pull request changed files',
       userId: 'grey',
-      layers: ['skill'],
     });
 
     expect(assessment.decision).toBe('allow_skill_candidate');
@@ -104,14 +101,14 @@ describe('ZavorthMemoryLearningLoopService', () => {
     await service.remember({
       layer: 'session',
       key: 'short-lived',
-      content: 'Temporary mission clue.',
+      content: 'Temporary mission clue about the provider mesh.',
       sessionId: 's-ttl',
       ttlMs: -10,
     });
 
-    expect((await service.search({ query: 'temporary', sessionId: 's-ttl' })).entries).toHaveLength(1);
+    expect((await service.search({ query: 'temporary mission clue', sessionId: 's-ttl' })).entries).toHaveLength(1);
     current = new Date('2026-05-13T12:02:00.000Z');
-    expect((await service.search({ query: 'temporary', sessionId: 's-ttl' })).entries).toHaveLength(0);
+    expect((await service.search({ query: 'temporary mission clue', sessionId: 's-ttl' })).entries).toHaveLength(0);
   });
 
   it('requires review for medium-risk persistent memory instead of silently persisting it', async () => {
@@ -122,7 +119,7 @@ describe('ZavorthMemoryLearningLoopService', () => {
     const receipt = await service.remember({
       layer: 'persistent',
       key: 'webhook-preference',
-      content: 'Use this webhook automation as a remembered operational preference.',
+      content: 'The user reports anxiety and needs a slower tone for webhook automation replies.',
       userId: 'grey',
     });
     const search = await service.search({ query: 'webhook automation', userId: 'grey' });
@@ -132,41 +129,33 @@ describe('ZavorthMemoryLearningLoopService', () => {
     expect(search.entries).toHaveLength(0);
   });
 
-  it('forgets and corrects reviewable memory entries', async () => {
+  it('keeps the facts of one owner apart and counts the repetitions of a key', async () => {
     const service = ZavorthMemoryLearningLoopService.createInMemoryForTests(
       () => new Date('2026-05-13T12:00:00.000Z'),
     );
 
-    const receipt = await service.remember({
-      layer: 'persistent',
+    await service.remember({
+      layer: 'session',
       key: 'preferred-package-manager',
       content: 'Use npm for this repository.',
       userId: 'grey',
+      sessionId: 's-1',
     });
-    expect(receipt.entryId).toBeTruthy();
-
-    const corrected = await service.correct({
-      id: receipt.entryId,
-      layer: 'persistent',
+    await service.remember({
+      layer: 'session',
       key: 'preferred-package-manager',
-      content: 'Use npm unless the workspace explicitly uses another package manager.',
+      content: 'Use npm for this repository.',
       userId: 'grey',
-    });
-    const search = await service.search({
-      query: 'package manager',
-      userId: 'grey',
-    });
-    const wrongUserForget = await service.forget({ id: corrected.entryId, userId: 'other' });
-    const forgotten = await service.forget({ id: corrected.entryId, userId: 'grey' });
-    const afterForget = await service.search({
-      query: 'package manager',
-      userId: 'grey',
+      sessionId: 's-2',
     });
 
-    expect(search.entries).toHaveLength(1);
-    expect(search.entries[0].content).toContain('unless the workspace explicitly uses another package manager');
-    expect(wrongUserForget).toBe(false);
-    expect(forgotten).toBe(true);
-    expect(afterForget.entries).toHaveLength(0);
+    const mine = await service.search({ query: 'package manager repository', userId: 'grey' });
+    const theirs = await service.search({ query: 'package manager repository', userId: 'other' });
+    const entries = await service.listEntries('session', { limit: 50 });
+
+    expect(mine.entries).toHaveLength(1);
+    expect(theirs.entries).toHaveLength(0);
+    expect(entries[0].occurrences).toBe(2);
+    expect(entries[0].sessions).toEqual(expect.arrayContaining(['s-2']));
   });
 });

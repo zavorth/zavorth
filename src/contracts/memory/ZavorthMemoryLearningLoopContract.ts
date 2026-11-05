@@ -1,4 +1,14 @@
-export type ZavorthLearningMemoryLayer = 'session' | 'persistent' | 'skill';
+/**
+ * Contract of the learning plane — the facts the agent learns, and the
+ * receipts that prove how it learned them.
+ *
+ * The learning plane has one owner: the memory path (`user_memory`, scoped).
+ * There is no second table and no second rule. A layer says how long a fact
+ * lives, not where it is stored: `session` expires, `persistent` does not.
+ */
+
+/** How long a learned fact lives. The scope says where it belongs. */
+export type ZavorthLearningMemoryLayer = 'session' | 'persistent';
 
 export type ZavorthLearningMemoryRisk = 'low' | 'medium' | 'high';
 
@@ -17,14 +27,20 @@ export type ZavorthLearningMemoryReceipt = {
   summary: string;
   reasons: string[];
   entryId: string | null;
+  /**
+   * The scope the write belongs to. Null only when the write never happened
+   * (rejected or waiting for review): a stored fact always has one.
+   */
+  scopeId: string | null;
   redaction: {
     rawTranscriptPersisted: false;
     rawSecretsPersisted: false;
   };
   controls: {
-    ftsIndexed: boolean;
     topKOnly: true;
     untrustedOnRecall: true;
+    /** The recall is bound to the scope: it never reads another project. */
+    scopedRecall: true;
     canForget: true;
     canCorrect: true;
   };
@@ -38,7 +54,10 @@ export type ZavorthLearningMemoryEntry = {
   layer: ZavorthLearningMemoryLayer;
   userId: string | null;
   sessionId: string | null;
-  workspace: string | null;
+  /** The scope of the fact. Never null: an unscoped fact cannot exist. */
+  scopeId: string;
+  /** Human-readable scope, for display only. */
+  scopeLabel: string;
   key: string;
   content: string;
   source: string;
@@ -48,6 +67,15 @@ export type ZavorthLearningMemoryEntry = {
   updatedAt: string;
   expiresAt: string | null;
   originClass?: MemoryOriginClass;
+  /**
+   * How many times the fact was learned: the active row plus every version it
+   * superseded. The repetition is the signal the dream sweep promotes on.
+   */
+  occurrences: number;
+  /** The sessions the fact was learned in. */
+  sessions: string[];
+  /** The distinct contents the fact was learned with, newest first. */
+  variants: string[];
   metadata: Record<string, unknown>;
 };
 

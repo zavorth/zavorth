@@ -47,7 +47,6 @@ export function createMemoryDreamTickListener(runtime: TickRuntime): SchedulerTi
         content: report.sweptAt,
         userId: null,
         sessionId: null,
-        workspace: null,
         source: 'memory-dream-state',
         confidence: 1,
         risk: 'low',
@@ -56,7 +55,7 @@ export function createMemoryDreamTickListener(runtime: TickRuntime): SchedulerTi
 
       if (report.promotions.length > 0 || report.blockedByOrigin.length > 0) {
         logger.info(
-          `[memory-dream] sweep promoted ${report.promotions.length}, blocked ${report.blockedByOrigin.length} by origin, skipped ${report.skippedAsDurable.length} durable`,
+          `[memory-dream] sweep promoted ${report.promotions.length}, blocked ${report.blockedByOrigin.length} by origin`,
         );
       }
     } catch (error: unknown) {

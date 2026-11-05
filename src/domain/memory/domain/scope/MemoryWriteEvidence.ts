@@ -38,7 +38,8 @@ export type MemoryWriteReason =
   | 'classifier-anchor'
   | 'promotion-by-reuse'
   | 'personal-anchor'
-  | 'safe-default-anchor';
+  | 'safe-default-anchor'
+  | 'existing-fact-continuation';
 
 /** An entity a write is bound to, and the kind of evidence that bound it. */
 export type MemoryBoundEntity = {

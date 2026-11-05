@@ -303,7 +303,7 @@ export class ZavorthRuntimeOperationalSpineService {
         runtimeDomain: input.domain,
         runtimeAction: input.action,
       },
-    } as never);
+    });
     return extractReceiptId(receipt);
   }
 

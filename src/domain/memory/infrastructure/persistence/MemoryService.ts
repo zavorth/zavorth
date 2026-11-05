@@ -9,6 +9,24 @@ import { logger } from '../../../../logger.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 const VECTOR_DIMENSIONS = 768;
 
+/**
+ * How long a fact lives. The layer says nothing about where the fact belongs:
+ * that is the scope, and the scope is never optional.
+ */
+export type MemoryLayer = 'session' | 'persistent';
+
+/**
+ * The storage the memory path writes to.
+ *
+ * The shared database is the runtime default. A test may hand a private
+ * handle instead, and then the memory never leaves the store it was given.
+ */
+export type MemoryDatabase = {
+  run(sql: string, params?: unknown[]): void;
+  get<T = Record<string, unknown>>(sql: string, params?: unknown[]): T | undefined;
+  all<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];
+};
+
 export interface MemoryEntry {
   id: number;
   user_id: string;
@@ -30,6 +48,12 @@ export interface MemoryEntry {
   scope_identity: string;
   /** Human-readable scope label, for display only. */
   scope_label: string;
+  /** The layer the fact belongs to: the session that learned it, or the durable one. */
+  layer: MemoryLayer;
+  /** When the fact expires (ISO). Null: it does not expire. */
+  expires_at?: string | null;
+  /** How many times the fact was served. Importance is earned, never declared. */
+  recall_count: number;
 }
 
 export type MemoryRememberOptions = {
@@ -40,6 +64,19 @@ export type MemoryRememberOptions = {
   scopeIdentity?: string | null;
   /** Scope label for display. */
   scopeLabel?: string | null;
+  /** The layer the fact belongs to. Default: persistent. */
+  layer?: MemoryLayer;
+  /** When the fact expires (ISO). */
+  expiresAt?: string | null;
+  /**
+   * The vector of the fact, when the caller owns the embedding capability.
+   *
+   * Absent: the store generates the vector with its own capability. Null: the
+   * fact carries no vector. A vector: the caller decided the vector, and the
+   * store persists exactly that one — the only way a caller that embeds the
+   * query with its own capability can read back a comparable vector.
+   */
+  embedding?: readonly number[] | null;
 };
 
 export type MemoryListOptions = {
@@ -52,6 +89,16 @@ export type MemoryListOptions = {
    * query, not "read everything".
    */
   scopeIds: string[];
+  /** The layer the read may touch. Absent: both layers. */
+  layer?: MemoryLayer | null;
+  /**
+   * The vector of the query, when the caller owns the embedding capability.
+   *
+   * Absent: the store embeds the query with its own capability. Null: the read
+   * is lexical only — no vector may admit a fact that does not answer the
+   * question.
+   */
+  queryEmbedding?: readonly number[] | null;
 };
 
 type MemoryCandidate = {
@@ -72,17 +119,24 @@ type EmbeddingGenerator = Pick<VectorEmbeddingService, 'generate'>;
  * Persistent memory with local vector retrieval.
  */
 export class MemoryService {
-  private db!: Database;
+  private db!: MemoryDatabase;
   private initialized = false;
   private secureStorage = new SecureStorageService();
   private embeddingService: EmbeddingGenerator;
   private hasCustomEmbeddingService: boolean;
   private draftStore: MemoryDraftStoreService;
+  private readonly injectedDb: MemoryDatabase | null;
+  /** The clock of the plane. A caller that owns a clock owns the timestamps. */
+  private readonly now: () => Date;
 
   constructor(
     options: {
       draftStore?: MemoryDraftStoreService;
       embeddingService?: EmbeddingGenerator;
+      /** A private store. When it is absent the shared database is used. */
+      db?: MemoryDatabase;
+      /** The clock that dates the facts. The system clock when it is absent. */
+      now?: () => Date;
     } = {},
   ) {
     this.draftStore = options.draftStore || new MemoryDraftStoreService();
@@ -91,11 +145,13 @@ export class MemoryService {
       options.embeddingService ||
       VectorEmbeddingService.createForConfiguredMode() ||
       new VectorEmbeddingService();
+    this.injectedDb = options.db || null;
+    this.now = options.now || (() => new Date());
   }
 
   public async init(): Promise<void> {
     if (this.initialized) return;
-    this.db = await Database.getInstance();
+    this.db = this.injectedDb ?? (await Database.getInstance());
     // Scope columns are part of the identity contract, so the table is recreated
     // instead of migrated: a row without a scope must not be able to exist, and
     // the previous (user_id, key) uniqueness silently collapsed different scopes
@@ -111,6 +167,9 @@ export class MemoryService {
         key TEXT NOT NULL,
         value TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'general',
+        layer TEXT NOT NULL DEFAULT 'persistent',
+        expires_at TEXT,
+        recall_count INTEGER NOT NULL DEFAULT 0,
         embedding TEXT,
         metadata_json TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -121,6 +180,7 @@ export class MemoryService {
     `);
     this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_deleted_at ON user_memory(user_id, deleted_at)');
     this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_scope ON user_memory(user_id, scope_id, updated_at DESC)');
+    this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_layer ON user_memory(user_id, scope_id, layer, updated_at DESC)');
     // History keeps the scope of the row it replaced: a memory that was
     // superseded must not lose its belonging when it is read back.
     this.db.run('DROP TABLE IF EXISTS user_memory_history');
@@ -134,6 +194,9 @@ export class MemoryService {
         key TEXT NOT NULL,
         value TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'general',
+        layer TEXT NOT NULL DEFAULT 'persistent',
+        expires_at TEXT,
+        recall_count INTEGER NOT NULL DEFAULT 0,
         embedding TEXT,
         metadata_json TEXT,
         event_type TEXT NOT NULL DEFAULT 'superseded',
@@ -146,6 +209,11 @@ export class MemoryService {
     this.db.run(
       'CREATE INDEX IF NOT EXISTS idx_user_memory_history_archived_at ON user_memory_history(archived_at DESC)',
     );
+
+    // The parallel learning store is gone: the memory plane has one owner.
+    // The tables are dropped from the live database, not only from the code.
+    this.db.run('DROP TABLE IF EXISTS zavorth_learning_memory_fts');
+    this.db.run('DROP TABLE IF EXISTS zavorth_learning_memory');
 
     // Nexo Cognitivo - MCC Schema
     this.db.run(`
@@ -195,10 +263,15 @@ export class MemoryService {
     }
 
     const encryptedValue = this.secureStorage.encryptString(normalizedValue);
-    const vector = await this.generateEmbedding(`${normalizedKey}\n${normalizedCategory}\n${normalizedValue}`);
-    const embedding = this.serializeEmbedding(vector);
+    const embedding = await this.resolveEmbedding(options.embedding, [
+      normalizedKey,
+      normalizedCategory,
+      normalizedValue,
+    ]);
     const metadataJson = options.metadata ? JSON.stringify(options.metadata) : null;
-    const now = new Date().toISOString();
+    const now = this.now().toISOString();
+    const layer: MemoryLayer = options.layer === 'session' ? 'session' : 'persistent';
+    const expiresAt = options.expiresAt || null;
 
     const existing = this.db.get<MemoryEntry>(
       'SELECT * FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ?',
@@ -211,18 +284,25 @@ export class MemoryService {
         String(existing.category || '')
           .trim()
           .toLowerCase() || 'general';
-      if (existingValue !== normalizedValue || existingCategory !== normalizedCategory) {
+      const existingLayer = existing.layer === 'session' ? 'session' : 'persistent';
+      // A session fact is archived on every rewrite, even when the text is
+      // the same: the repetition across sessions is the signal the dream
+      // sweep promotes on, and the history is where that signal lives.
+      if (existingLayer === 'session'
+        || existingLayer !== layer
+        || existingValue !== normalizedValue
+        || existingCategory !== normalizedCategory) {
         this.archiveEntry(existing, 'superseded');
       }
       // Re-write clears soft-delete (undelete on remember)
       this.db.run(
-        'UPDATE user_memory SET value = ?, category = ?, embedding = ?, updated_at = ?, deleted_at = NULL, metadata_json = COALESCE(?, metadata_json), scope_identity = ?, scope_label = ? WHERE user_id = ? AND scope_id = ? AND key = ?',
-        [encryptedValue, normalizedCategory, embedding, now, metadataJson, scopeIdentity, scopeLabel, userId, scopeId, normalizedKey],
+        'UPDATE user_memory SET value = ?, category = ?, layer = ?, expires_at = ?, embedding = ?, updated_at = ?, deleted_at = NULL, metadata_json = COALESCE(?, metadata_json), scope_identity = ?, scope_label = ? WHERE user_id = ? AND scope_id = ? AND key = ?',
+        [encryptedValue, normalizedCategory, layer, expiresAt, embedding, now, metadataJson, scopeIdentity, scopeLabel, userId, scopeId, normalizedKey],
       );
     } else {
       this.db.run(
-        'INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, embedding, created_at, updated_at, deleted_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
-        [userId, scopeId, scopeIdentity, scopeLabel, normalizedKey, encryptedValue, normalizedCategory, embedding, now, now, metadataJson],
+        'INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, layer, expires_at, recall_count, embedding, created_at, updated_at, deleted_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?)',
+        [userId, scopeId, scopeIdentity, scopeLabel, normalizedKey, encryptedValue, normalizedCategory, layer, expiresAt, embedding, now, now, metadataJson],
       );
     }
 
@@ -307,6 +387,26 @@ export class MemoryService {
     limit: number = 8,
     options: MemoryListOptions,
   ): Promise<MemoryEntry[]> {
+    const scored = await this.listRelevantWithScores(userId, query, limit, options);
+    return scored.map((item) => item.entry);
+  }
+
+  /**
+   * The candidates of a recall, with the score that made them candidates.
+   *
+   * The score is part of the result because the ranking policy of the plane
+   * (decay, earned importance, semantic blend) needs it: a caller that
+   * re-ranks must not have to guess why a row was served. The lexical score
+   * travels with it, so a caller that owns the embedding capability can rank
+   * the candidates by the vector without letting the vector decide who is a
+   * candidate at all.
+   */
+  public async listRelevantWithScores(
+    userId: string,
+    query: string,
+    limit: number = 8,
+    options: MemoryListOptions,
+  ): Promise<Array<{ entry: MemoryEntry; score: number; lexicalScore: number }>> {
     await this.init();
     const normalizedQuery = String(query || '')
       .trim()
@@ -320,7 +420,9 @@ export class MemoryService {
       return [];
     }
 
-    const queryEmbedding = await this.generateEmbedding(normalizedQuery);
+    const queryEmbedding = options.queryEmbedding === undefined
+      ? await this.generateEmbedding(normalizedQuery)
+      : (options.queryEmbedding ? [...options.queryEmbedding] : null);
     const includeDeleted = options.includeDeleted === true;
     const scopeFilter = userListFilterClause(options);
     const entries = this.db
@@ -335,14 +437,165 @@ export class MemoryService {
     const filtered = this.filterEntriesByCategory(entries, options.category);
 
     return filtered
-      .map((entry) => ({
-        entry,
-        score: this.scoreMemoryEntry(entry, queryTokens, queryEmbedding),
-      }))
+      .map((entry) => {
+        const lexicalScore = this.lexicalScoreOf(entry, queryTokens);
+        return {
+          entry,
+          lexicalScore,
+          score: this.scoreMemoryEntry(entry, queryTokens, queryEmbedding, lexicalScore),
+        };
+      })
       .filter((item) => item.score > 0.45)
       .sort((left, right) => right.score - left.score)
-      .slice(0, limit)
-      .map((item) => item.entry);
+      .slice(0, limit);
+  }
+
+  /**
+   * The facts of one layer, newest first.
+   *
+   * The scope is always required. The user may be omitted only by a
+   * maintenance sweep of the whole profile, which reads every user inside the
+   * scopes it owns and never outside them.
+   */
+  public async listByLayer(options: {
+    userId?: string | null;
+    scopeIds: string[];
+    layer: MemoryLayer;
+    sinceIso?: string | null;
+    limit?: number;
+  }): Promise<MemoryEntry[]> {
+    await this.init();
+    const scopes = requireScopeIds(options.scopeIds);
+    const limit = Math.max(1, Math.min(Number(options.limit ?? 500), 2000));
+    const since = options.sinceIso ?? null;
+    const placeholders = scopes.map(() => '?').join(', ');
+    const params: unknown[] = options.userId ? [options.userId] : [];
+    params.push(...scopes, options.layer, since, since, limit);
+    return this.db
+      .all<MemoryEntry>(
+        `SELECT * FROM user_memory
+         WHERE ${options.userId ? 'user_id = ?' : '1 = 1'}
+           AND scope_id IN (${placeholders})
+           AND layer = ?
+           AND (deleted_at IS NULL OR deleted_at = '')
+           AND (? IS NULL OR updated_at >= ?)
+         ORDER BY updated_at DESC
+         LIMIT ?`,
+        params,
+      )
+      .map((entry) => this.mapEntry(entry));
+  }
+
+  /**
+   * The versions a fact superseded, newest first.
+   *
+   * The history is the memory of the repetitions: a fact learned in three
+   * sessions keeps three versions, and the dream sweep reads them to know how
+   * often the fact came back.
+   */
+  public async listHistoryForLayer(options: {
+    userId?: string | null;
+    scopeIds: string[];
+    layer: MemoryLayer;
+    limit?: number;
+  }): Promise<MemoryEntry[]> {
+    await this.init();
+    const scopes = requireScopeIds(options.scopeIds);
+    const limit = Math.max(1, Math.min(Number(options.limit ?? 500), 2000));
+    const placeholders = scopes.map(() => '?').join(', ');
+    const params: unknown[] = options.userId ? [options.userId] : [];
+    params.push(...scopes, options.layer, limit);
+    return this.db
+      .all<MemoryEntry>(
+        `SELECT * FROM user_memory_history
+         WHERE ${options.userId ? 'user_id = ?' : '1 = 1'}
+           AND scope_id IN (${placeholders})
+           AND layer = ?
+         ORDER BY archived_at DESC, updated_at DESC
+         LIMIT ?`,
+        params,
+      )
+      .map((entry) => this.mapEntry(entry));
+  }
+
+  /** Whether a fact exists in one of the scopes. */
+  public async exists(userId: string, key: string, scopeIds: string[]): Promise<boolean> {
+    await this.init();
+    const scopes = requireScopeIds(scopeIds);
+    const placeholders = scopes.map(() => '?').join(', ');
+    const row = this.db.get<{ id: number }>(
+      `SELECT id FROM user_memory WHERE user_id = ? AND scope_id IN (${placeholders}) AND key = ?`,
+      [userId, ...scopes, key.trim().toLowerCase()],
+    );
+    return Boolean(row);
+  }
+
+  /**
+   * Removes the facts whose time is over.
+   *
+   * An expired fact is archived before it is deleted: the doctor still has to
+   * be able to say what the plane held and when it died.
+   */
+  public async pruneExpired(nowIso: string): Promise<number> {
+    await this.init();
+    const expired = this.db.all<{ id: number }>(
+      `SELECT id FROM user_memory
+       WHERE expires_at IS NOT NULL AND expires_at != '' AND expires_at <= ?`,
+      [nowIso],
+    );
+    for (const row of expired) {
+      const entry = this.db.get<MemoryEntry>('SELECT * FROM user_memory WHERE id = ?', [row.id]);
+      if (entry) {
+        this.archiveEntry(entry, 'expired');
+      }
+      this.db.run('DELETE FROM user_memory WHERE id = ?', [row.id]);
+    }
+    return expired.length;
+  }
+
+  /**
+   * Counts one more recall of a fact.
+   *
+   * Importance is earned by being useful: the counter is the only source of
+   * it, and it lives in a column so two concurrent recalls cannot lose one.
+   */
+  public async bumpRecallCount(userId: string, key: string, scopeIds: string[]): Promise<boolean> {
+    await this.init();
+    const scopes = requireScopeIds(scopeIds);
+    const placeholders = scopes.map(() => '?').join(', ');
+    this.db.run(
+      `UPDATE user_memory SET recall_count = recall_count + 1
+       WHERE user_id = ? AND scope_id IN (${placeholders}) AND key = ?`,
+      [userId, ...scopes, key.trim().toLowerCase()],
+    );
+    return true;
+  }
+
+  /** How many facts of each layer the plane holds inside the scopes. */
+  public async countByLayer(options: {
+    userId?: string | null;
+    scopeIds: string[];
+  }): Promise<Record<MemoryLayer, number>> {
+    await this.init();
+    const scopes = requireScopeIds(options.scopeIds);
+    const placeholders = scopes.map(() => '?').join(', ');
+    const params: unknown[] = options.userId ? [options.userId] : [];
+    params.push(...scopes);
+    const rows = this.db.all<{ layer: string; total: number }>(
+      `SELECT layer, COUNT(*) AS total FROM user_memory
+       WHERE ${options.userId ? 'user_id = ?' : '1 = 1'}
+         AND scope_id IN (${placeholders})
+         AND (deleted_at IS NULL OR deleted_at = '')
+       GROUP BY layer`,
+      params,
+    );
+    const counts: Record<MemoryLayer, number> = { session: 0, persistent: 0 };
+    for (const row of rows) {
+      if (row.layer === 'session' || row.layer === 'persistent') {
+        counts[row.layer] = Number(row.total) || 0;
+      }
+    }
+    return counts;
   }
 
   public async listHistory(
@@ -393,10 +646,13 @@ export class MemoryService {
       .map((entry) => this.mapEntry(entry));
 
     return entries
-      .map((entry) => ({
-        entry,
-        score: this.scoreMemoryEntry(entry, queryTokens, queryEmbedding),
-      }))
+      .map((entry) => {
+        const lexicalScore = this.lexicalScoreOf(entry, queryTokens);
+        return {
+          entry,
+          score: this.scoreMemoryEntry(entry, queryTokens, queryEmbedding, lexicalScore),
+        };
+      })
       .filter((item) => item.score > 0.2)
       .sort((left, right) => right.score - left.score)
       .slice(0, limit)
@@ -646,6 +902,9 @@ export class MemoryService {
       value: this.secureStorage.decryptString(entry.value) || '',
       deleted_at: entry.deleted_at || null,
       metadata_json: entry.metadata_json || null,
+      layer: entry.layer === 'session' ? 'session' : 'persistent',
+      expires_at: entry.expires_at || null,
+      recall_count: Number(entry.recall_count || 0),
     };
   }
 
@@ -675,7 +934,7 @@ export class MemoryService {
     return `- [${category}] ${key}: ${value}`;
   }
 
-  private archiveEntry(entry: MemoryEntry, eventType: 'superseded' | 'forgotten'): void {
+  private archiveEntry(entry: MemoryEntry, eventType: 'superseded' | 'forgotten' | 'expired'): void {
     this.db.run(
       `INSERT INTO user_memory_history (
         user_id,
@@ -685,13 +944,16 @@ export class MemoryService {
         key,
         value,
         category,
+        layer,
+        expires_at,
+        recall_count,
         embedding,
         metadata_json,
         event_type,
         created_at,
         updated_at,
         archived_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         entry.user_id,
         entry.scope_id,
@@ -700,6 +962,9 @@ export class MemoryService {
         entry.key,
         entry.value,
         entry.category,
+        entry.layer === 'session' ? 'session' : 'persistent',
+        entry.expires_at || null,
+        Number(entry.recall_count || 0),
         entry.embedding || null,
         entry.metadata_json || null,
         eventType,
@@ -753,7 +1018,8 @@ export class MemoryService {
       || char === '-';
   }
 
-  private scoreMemoryEntry(entry: MemoryEntry, queryTokens: string[], queryEmbedding: number[]): number {
+  /** The lexical score of a fact for a query: the words they share. */
+  private lexicalScoreOf(entry: MemoryEntry, queryTokens: string[]): number {
     const haystack = `${entry.key} ${entry.value} ${entry.category}`.toLowerCase();
     let lexicalScore = 0;
 
@@ -763,8 +1029,26 @@ export class MemoryService {
       }
     }
 
-    const storedEmbedding = this.parseEmbedding(entry.embedding);
-    const vectorScore = storedEmbedding ? this.cosineSimilarity(queryEmbedding, storedEmbedding) : 0;
+    return lexicalScore;
+  }
+
+  /**
+   * The score of a fact for a query.
+   *
+   * The vector adds evidence; it never removes it. A negative similarity
+   * means "not similar", not "less true": a fact that answers the question
+   * must not be dropped because a vector of another space said no.
+   */
+  private scoreMemoryEntry(
+    entry: MemoryEntry,
+    queryTokens: string[],
+    queryEmbedding: number[] | null,
+    lexicalScore: number,
+  ): number {
+    const storedEmbedding = queryEmbedding ? this.parseEmbedding(entry.embedding) : null;
+    const vectorScore = storedEmbedding
+      ? Math.max(0, this.cosineSimilarity(queryEmbedding ?? [], storedEmbedding))
+      : 0;
 
     let score = lexicalScore * 0.3 + vectorScore * 10;
 
@@ -850,6 +1134,27 @@ export class MemoryService {
     return dot / Math.sqrt(leftNorm * rightNorm);
   }
 
+  /**
+   * The vector the store persists for a fact.
+   *
+   * A caller that owns the embedding capability decides the vector: the store
+   * persists it as it is, so the vector of the query and the vector of the
+   * fact always come from the same capability.
+   */
+  private async resolveEmbedding(
+    provided: readonly number[] | null | undefined,
+    parts: readonly string[],
+  ): Promise<string | null> {
+    if (provided === null) {
+      return null;
+    }
+    if (provided !== undefined) {
+      return provided.length ? this.serializeEmbedding([...provided]) : null;
+    }
+    const vector = await this.generateEmbedding(parts.join('\n'));
+    return this.serializeEmbedding(vector);
+  }
+
   private async generateEmbedding(text: string): Promise<number[]> {
     if (
       (!this.hasCustomEmbeddingService && Boolean(process.env.JEST_WORKER_ID)) ||
@@ -929,8 +1234,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function userListFilterClause(options: MemoryListOptions): { clause: string; params: unknown[] } {
   const scopes = requireScopeIds(options.scopeIds);
+  const layer = options.layer === 'session' || options.layer === 'persistent' ? options.layer : null;
   return {
-    clause: ` AND scope_id IN (${scopes.map(() => '?').join(', ')})`,
-    params: scopes,
+    clause: ` AND scope_id IN (${scopes.map(() => '?').join(', ')})${layer ? ' AND layer = ?' : ''}`,
+    params: layer ? [...scopes, layer] : scopes,
   };
 }

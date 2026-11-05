@@ -1,16 +1,31 @@
 import { describe, expect, it } from '@jest/globals';
 import { ZavorthMemoryLearningLoopService } from '../../../../../src/domain/memory/application/ZavorthMemoryLearningLoopService.js';
 import { MemoryDreamService } from '../../../../../src/domain/memory/application/dreaming/MemoryDreamService.js';
+import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
+import { SqliteMemoryDatabase } from '../../../../../src/domain/memory/infrastructure/persistence/SqliteMemoryDatabase.js';
 import {
   cosineSimilarity,
   decayFactor,
   importanceMultiplier,
   rankMemoryRows,
+  type VectorSearchSeam,
 } from '../../../../../src/domain/memory/application/scoring/MemoryRecallScoring.js';
 import { MEMORY_RECALL_POLICY } from '../../../../../src/domain/memory/application/scoring/memoryRecallPolicy.js';
 
 const BASE = new Date('2026-10-27T12:00:00.000Z');
 const clock = () => BASE;
+
+/** A private plane: the facts of a test never reach the plane of the operator. */
+function createLoop(
+  now: () => Date,
+  vectorSearch?: VectorSearchSeam | null,
+): ZavorthMemoryLearningLoopService {
+  return new ZavorthMemoryLearningLoopService({
+    now,
+    memory: new MemoryService({ db: new SqliteMemoryDatabase(), now }),
+    vectorSearch: vectorSearch ?? null,
+  });
+}
 
 /** Deterministic vector seam for tests: text direction decides similarity. */
 function fakeVectorSeam(directionFor: (text: string) => readonly number[]): {
@@ -40,7 +55,6 @@ async function seed(
     content: options.content,
     userId: 'operator',
     sessionId: options.sessionId,
-    workspace: 'zavorth',
     source: 'seeded',
     confidence: 0.8,
     risk: 'low',
@@ -163,40 +177,31 @@ describe('memory recall through the real loop', () => {
 
 describe('semantic recall (vector seam live)', () => {
   it('blends the semantic channel into ranking without changing offline behavior', async () => {
-    const loop = new ZavorthMemoryLearningLoopService({
-      now: clock,
-      db: new (require('better-sqlite3'))(':memory:'),
-      vectorSearch: fakeVectorSeam((text) => {
-        if (text.includes('evidencia')) return [0.9, 0.1];
-        if (text.includes('arquivos')) return [0.1, 0.9];
-        return [1, 0];
-      }),
-    } as never);
+    const loop = createLoop(clock, fakeVectorSeam((text) => {
+      if (text.includes('evidencia')) return [0.9, 0.1];
+      if (text.includes('arquivos')) return [0.1, 0.9];
+      return [1, 0];
+    }));
     await seed(loop, { key: 'user-preference:style', content: 'prefiro respostas com evidencia', sessionId: 's1', originClass: 'agent', updatedAt: BASE });
     await seed(loop, { key: 'user-preference:files', content: 'respostas sobre arquivos do projeto', sessionId: 's2', originClass: 'agent', updatedAt: BASE });
 
-    // FTS matches both via "respostas"; the semantic channel decides which is closer.
+    // The semantic channel decides which of the two matching facts is closer.
     const result = await loop.search({ query: 'respostas', userId: 'operator' });
     expect(result.entries).toHaveLength(2);
     expect(result.entries[0].key).toBe('user-preference:style');
   });
 
   it('dream dedup: near-duplicate phrasings merge into one variant through the seam', async () => {
-    const loop = new ZavorthMemoryLearningLoopService({
-      now: clock,
-      db: new (require('better-sqlite3'))(':memory:'),
-      vectorSearch: fakeVectorSeam(() => [1, 0]),
-    } as never);
-    const past = new Date(BASE.getTime() - 3 * 60 * 60 * 1000);
+    const loop = createLoop(clock, fakeVectorSeam(() => [1, 0]));
     await loop.remember({
       layer: 'session', key: 'user-preference:answers', content: 'User prefers concise evidence.',
-      userId: 'operator', sessionId: 's1', workspace: 'w', source: 'seeded',
+      userId: 'operator', sessionId: 's1', source: 'seeded',
       confidence: 0.8, risk: 'low', metadata: { originClass: 'agent' },
     });
     // Shift the clock so the second write lands at a different time.
     await loop.remember({
       layer: 'session', key: 'user-preference:answers', content: 'User prefers concise evidence with sources.',
-      userId: 'operator', sessionId: 's2', workspace: 'w', source: 'seeded',
+      userId: 'operator', sessionId: 's2', source: 'seeded',
       confidence: 0.8, risk: 'low', metadata: { originClass: 'agent' },
     });
 
@@ -211,6 +216,5 @@ describe('semantic recall (vector seam live)', () => {
     const promoted = persistent.find((entry) => entry.key === 'user-preference:answers');
     // Two phrasings merged into one semantic variant.
     expect(promoted?.metadata.dreamvariants).toBe(1);
-    void past;
   });
 });
