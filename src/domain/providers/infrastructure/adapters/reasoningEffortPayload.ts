@@ -40,6 +40,43 @@ export function buildAnthropicThinkingHint(
   return { type: 'enabled', budget_tokens: budget };
 }
 
+/**
+ * Thinking shape used by the legacy adapter contract (`CompletionOptions.thinking`).
+ * The protocol contract only carries an effort level, so budgets collapse into
+ * the nearest effort the provider payloads understand.
+ */
+export type ThinkingOptions = {
+  enabled?: boolean;
+  budgetTokens?: number;
+  effort?: string;
+};
+
+/**
+ * Collapse the legacy thinking options into a canonical reasoning effort.
+ * Returns `undefined` when the caller asked for no reasoning at all.
+ */
+export function reasoningEffortFromThinkingOptions(
+  thinking?: ThinkingOptions | null,
+): OpenAiStyleReasoningEffort | undefined {
+  if (!thinking) {
+    return undefined;
+  }
+  if (thinking.enabled === false) {
+    return 'none';
+  }
+  const fromEffort = normalizeEffort(thinking.effort);
+  if (fromEffort) {
+    return fromEffort;
+  }
+  const budget = Number(thinking.budgetTokens);
+  if (Number.isFinite(budget) && budget > 0) {
+    if (budget >= 8_000) return 'high';
+    if (budget >= 3_000) return 'medium';
+    return 'low';
+  }
+  return thinking.enabled === true ? 'medium' : undefined;
+}
+
 export function normalizeEffort(
   value: unknown,
 ): OpenAiStyleReasoningEffort | null {

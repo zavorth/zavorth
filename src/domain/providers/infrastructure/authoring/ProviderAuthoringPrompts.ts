@@ -8,7 +8,7 @@
  * provider plugin module.
  */
 
-import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type {
   ProviderAuthoringIterationLog,
   ProviderAuthoringBrief,

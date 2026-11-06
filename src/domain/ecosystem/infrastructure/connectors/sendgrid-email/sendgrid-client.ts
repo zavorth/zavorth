@@ -1,0 +1,305 @@
+/**
+ * SendGrid Email Connector Client
+ * 
+ * Handles email sending via SendGrid API.
+ */
+
+import { createHash } from 'node:crypto';
+import type {
+  ConnectorCapability,
+  ConnectorExecutionResult,
+  ConnectorValidationResult,
+  ConnectorHealth,
+  ConnectorMetadata,
+  PluginContext,
+} from '../types.js';
+import { connectorCredentials } from '@zavorth/config/credentials';
+
+interface SendGridConfig {
+  apiKey: string;
+  fromEmail: string;
+  fromName?: string;
+}
+
+class SendGridEmailClient {
+  private sgMail: any = null;
+  private config: SendGridConfig;
+  private _isHealthy = true;
+  private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
+
+  constructor(config: SendGridConfig) {
+    this.config = config;
+  }
+
+  get id(): string { return 'sendgrid-email'; }
+  get name(): string { return 'SendGrid Email Sender'; }
+  get version(): string { return '1.0.0'; }
+  get supportedActions(): readonly string[] { return ['send_email', 'send_template', 'send_batch'] as const; }
+  get capabilities(): readonly ConnectorCapability[] {
+    return [
+      { type: 'send_email', description: 'Send transactional emails' },
+      { type: 'send_template', description: 'Send templated emails' },
+      { type: 'send_batch', description: 'Send batch emails' },
+      { type: 'tracking', description: 'Open/click tracking' },
+      { type: 'suppression', description: 'Suppression list management' },
+    ];
+  }
+  get requiredCredentials(): readonly string[] { return ['SENDGRID_API_KEY']; }
+  get isHealthy(): boolean { return this._isHealthy; }
+  get health(): ConnectorHealth { return this._health; }
+  get metadata(): ConnectorMetadata {
+    return {
+      id: 'sendgrid-email',
+      name: 'SendGrid Email Sender',
+      version: '1.0.0',
+      description: 'Sends transactional and marketing emails via SendGrid',
+      category: 'email',
+      tags: ['email', 'sendgrid', 'template', 'batch'],
+      author: 'Zavorth Team',
+      homepage: 'https://sendgrid.com/docs/api',
+      documentation: 'https://sendgrid.com/docs/api',
+      icon: 'sendgrid',
+      deprecated: false,
+    };
+  }
+
+  private async getClient() {
+    if (!this.sgMail) {
+      const sgMail = await import('@sendgrid/mail');
+      sgMail.setApiKey(this.config.apiKey);
+      this.sgMail = sgMail;
+    }
+    return this.sgMail;
+  }
+
+  async validate(action: any): Promise<any> {
+    const errors: any[] = [];
+    const warnings: any[] = [];
+
+    if (!['send_email', 'send_template', 'send_batch'].includes(action.actionKind)) {
+      return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
+    }
+
+    if (!this.config.apiKey) {
+      return { valid: false, errors: [{ field: 'credentials', code: 'MISSING_CREDENTIAL', message: 'SENDGRID_API_KEY not configured' }], warnings: [] };
+    }
+
+    if (action.actionKind === 'send_email') {
+      const validation = this.validateRequiredFields(action.payload, ['to', 'subject']);
+      if (!validation.valid) {
+        errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
+      }
+    }
+
+    if (action.actionKind === 'send_template') {
+      const validation = this.validateRequiredFields(action.payload, ['to', 'templateId', 'dynamicTemplateData']);
+      if (!validation.valid) {
+        errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
+      }
+    }
+
+    if (action.actionKind === 'send_batch') {
+      const validation = this.validateRequiredFields(action.payload, ['messages']);
+      if (!validation.valid) {
+        errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
+      }
+    }
+
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  async execute(action: any): Promise<any> {
+    const startTime = Date.now();
+    const executionId = this.generateExecutionId(action.actionKind);
+
+    try {
+      const sgMail = await this.getClient();
+      let result: any;
+
+      switch (action.actionKind) {
+        case 'send_email':
+          result = await this.sendEmail(action.payload);
+          break;
+        case 'send_template':
+          result = await this.sendTemplate(action.payload);
+          break;
+        case 'send_batch':
+          result = await this.sendBatch(action.payload);
+          break;
+        default:
+          throw new Error(`Unsupported action: ${action.actionKind}`);
+      }
+
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: Date.now() - startTime,
+        data: result,
+        metadata: { connector: this.id },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: Date.now() - startTime,
+        error: error instanceof Error ? error.message : String(error),
+        metadata: { connector: this.id },
+      };
+    }
+  }
+
+  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+    if (action.actionKind === 'send_email' && result.data?.messageId) {
+      await this.addToSuppressionList(action.payload.to);
+      return {
+        success: true,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        data: { message: 'Added recipient to suppression list as compensation' },
+      };
+    }
+    return {
+      success: true,
+      actionId: action.metadata?.id ?? 'unknown',
+      executionId: `exec_compensate_${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      durationMs: 0,
+      data: { message: 'No compensation possible for sent emails' },
+    };
+  }
+
+  async healthCheck(): Promise<ConnectorHealth> {
+    try {
+      if (!this.config.apiKey) {
+        this._isHealthy = false;
+        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'SENDGRID_API_KEY not configured' };
+        return this._health;
+      }
+
+      const response = await fetch('https://api.sendgrid.com/v3/user/profile', {
+        headers: { Authorization: `Bearer ${this.config.apiKey}` },
+      });
+
+      if (!response.ok) {
+        throw new Error(`SendGrid API error: ${response.status}`);
+      }
+
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      return this._health;
+    } catch (error) {
+      this._isHealthy = false;
+      this._health = { healthy: false, lastCheck: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
+      return this._health;
+    }
+  }
+
+  getMetadata() {
+    return {
+      id: 'sendgrid-email',
+      name: 'SendGrid Email Sender',
+      version: '1.0.0',
+      description: 'Sends transactional and marketing emails via SendGrid',
+      category: 'email',
+      tags: ['email', 'sendgrid', 'template', 'batch'],
+      author: 'Zavorth Team',
+      homepage: 'https://sendgrid.com/docs/api',
+      documentation: 'https://sendgrid.com/docs/api',
+      icon: 'sendgrid',
+      deprecated: false,
+    };
+  }
+
+  private async sendEmail(payload: any): Promise<any> {
+    const sgMail = await this.getClient();
+    const msg = {
+      to: payload.to,
+      from: { email: payload.fromEmail ?? this.config.fromEmail, name: payload.fromName ?? this.config.fromName },
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      customArgs: payload.customArgs,
+      categories: payload.categories,
+      ipPoolName: payload.ipPoolName,
+    };
+    const response = await this.sgMail.send(msg);
+    return { messageId: response[0].headers['x-message-id'], statusCode: response[0].statusCode };
+  }
+
+  private async sendTemplate(payload: any): Promise<any> {
+    const sgMail = await this.getClient();
+    const msg = {
+      to: payload.to,
+      from: { email: payload.fromEmail ?? this.config.fromEmail, name: payload.fromName ?? this.config.fromName },
+      templateId: payload.templateId,
+      dynamicTemplateData: payload.dynamicTemplateData,
+    };
+    const response = await this.sgMail.send(msg);
+    return { messageId: response[0].headers['x-message-id'], statusCode: response[0].statusCode };
+  }
+
+  private async sendBatch(payload: any): Promise<any> {
+    const sgMail = await this.getClient();
+    const messages = payload.messages.map((msg: any) => ({
+      to: msg.to,
+      from: { email: msg.fromEmail ?? this.config.fromEmail, name: msg.fromName ?? this.config.fromName },
+      subject: msg.subject,
+      text: msg.text,
+      html: msg.html,
+      customArgs: msg.customArgs,
+    }));
+    const response = await this.sgMail.send(messages);
+    return { sent: response.length, results: response.map((r: any) => ({ messageId: r.headers['x-message-id'], statusCode: r.statusCode })) };
+  }
+
+  private async addToSuppressionList(email: string): Promise<void> {
+    const response = await fetch(`https://api.sendgrid.com/v3/asm/suppressions/global`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recipient_emails: [email] }),
+    });
+    if (!response.ok) throw new Error(`Failed to add to suppression list: ${response.status}`);
+  }
+
+  private validateRequiredFields(payload: Record<string, unknown>, requiredFields: string[]): { valid: boolean; errors: string[] } {
+    const errors: string[] = [];
+    for (const field of requiredFields) {
+      if (payload[field] === undefined || payload[field] === null || payload[field] === '') {
+        errors.push(`Required field '${field}' is missing`);
+      }
+    }
+    return { valid: errors.length === 0, errors };
+  }
+
+  private generateExecutionId(actionKind: string): string {
+    const { createHash } = require('node:crypto');
+    return `exec_${createHash('sha256').update(`sendgrid-email:${actionKind}:${Date.now()}`).digest('hex').slice(0, 16)}`;
+  }
+}
+
+export async function register(ctx: PluginContext): Promise<void> {
+  const config: SendGridConfig = {
+    apiKey: connectorCredentials.require('SENDGRID_API_KEY'),
+    fromEmail: connectorCredentials.get('SENDGRID_FROM_EMAIL') ?? 'noreply@zavorth.io',
+    fromName: connectorCredentials.get('SENDGRID_FROM_NAME') ?? 'Zavorth',
+  };
+
+  const client = new SendGridEmailClient(config);
+
+  ctx.bindCapability('send_email', async (action: any) => client.execute({ ...action, actionKind: 'send_email' }));
+  ctx.bindCapability('send_template', async (action: any) => client.execute({ ...action, actionKind: 'send_template' }));
+  ctx.bindCapability('send_batch', async (action: any) => client.execute({ ...action, actionKind: 'send_batch' }));
+  
+  ctx.bindCapability('health_check', async () => client.healthCheck());
+  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+}

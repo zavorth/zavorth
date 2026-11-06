@@ -8,7 +8,7 @@
  * what the schema rejects ÔÇö never silently rewriting into a phantom shape.
  */
 
-import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 
 export type ToolParametersSchema = ToolDefinition['parameters'];
 

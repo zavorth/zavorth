@@ -4,7 +4,7 @@ import type {
   ProviderChatOptions,
 } from '../../domain/ports/ILanguageModelProvider.js';
 import type { IUniversalDocumentExtractorPort } from '../../../surface/contracts/UniversalDocumentExtractorContract.js';
-import { UniversalDocumentExtractionAdapter } from '../../../../adapters/documents/UniversalDocumentExtractionAdapter.js';
+import { UniversalDocumentExtractionAdapter } from '../../../ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js';
 import {
   ImageDescriberService,
   getImageDescriber,

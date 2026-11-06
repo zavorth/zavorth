@@ -23,6 +23,7 @@ import { ProviderProbeLadderService, type ProviderProbeInput } from './ProviderP
 import { ProviderInterviewStateStore } from './ProviderInterviewStateStore.js';
 import { DeclarativeWireSchemaCompiler } from './DeclarativeWireSchemaCompiler.js';
 import { updateProviderInZavorthYaml } from '../../../../shared/config/zavorthYaml.js';
+import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import {
@@ -99,7 +100,7 @@ export class ProviderInterviewService {
 
     // 2. Happy Path: Fully OpenAI-compatible
     if (probeResult.observation === 'okCompatible' && !input.forceInterview) {
-      this.registerOpenAiCompatibleProvider(providerId, cleanBaseUrl, apiKey, defaultModel, input.projectRoot);
+      await this.registerOpenAiCompatibleProvider(providerId, cleanBaseUrl, apiKey, defaultModel, input.projectRoot);
 
       const session: ProviderInterviewSession = {
         id: crypto.randomUUID(),
@@ -270,11 +271,12 @@ export class ProviderInterviewService {
     session.appliedPatches.push(validatedPatch);
 
     // 2. Persist patch into zavorth.yml
+    const secretRef = await this.persistProviderCredential(session.providerId, session.apiKey);
     updateProviderInZavorthYaml(
       session.providerId,
       {
         baseUrl: session.baseUrl,
-        apiKey: session.apiKey,
+        ...(secretRef ? { secretRef } : {}),
         defaultModel: validatedPatch.defaultModel,
         extra: validatedPatch.extra,
       },
@@ -352,7 +354,7 @@ export class ProviderInterviewService {
     });
 
     if (probeResult.observation === 'okCompatible') {
-      this.registerOpenAiCompatibleProvider(
+      await this.registerOpenAiCompatibleProvider(
         session.providerId,
         session.baseUrl,
         session.apiKey,
@@ -492,18 +494,19 @@ export class ProviderInterviewService {
     });
   }
 
-  private registerOpenAiCompatibleProvider(
+  private async registerOpenAiCompatibleProvider(
     providerId: string,
     baseUrl: string,
     apiKey?: string,
     defaultModel?: string,
     projectRoot?: string,
-  ): void {
+  ): Promise<void> {
+    const secretRef = await this.persistProviderCredential(providerId, apiKey);
     updateProviderInZavorthYaml(
       providerId,
       {
         baseUrl,
-        apiKey,
+        ...(secretRef ? { secretRef } : {}),
         defaultModel: defaultModel || 'default',
       },
       projectRoot,
@@ -516,5 +519,21 @@ export class ProviderInterviewService {
       apiKeyEnv: `${providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`,
       defaultModel: defaultModel || 'default',
     });
+  }
+
+  /**
+   * Stores the provider credential in the encrypted vault and returns its
+   * reference. The plaintext never reaches `zavorth.yml` — only the vault
+   * reference is persisted.
+   */
+  private async persistProviderCredential(
+    providerId: string,
+    apiKey?: string | null,
+  ): Promise<string | undefined> {
+    const cleanKey = String(apiKey || '').trim();
+    if (!cleanKey) {
+      return undefined;
+    }
+    return ProviderCredentialResolver.storeSecret(providerId, cleanKey);
   }
 }
