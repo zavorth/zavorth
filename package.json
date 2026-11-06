@@ -283,6 +283,8 @@
         "test:ci:domain-zavorthControl": "node scripts/run-jest-ci-groups.mjs --group=domain-zavorthControl",
         "test:ci:e2e": "node scripts/run-jest-ci-groups.mjs --group=e2e",
         "test:ci:integration": "node scripts/run-jest-ci-groups.mjs --group=integration",
+        "test:ci:memory": "node scripts/run-jest-ci-groups.mjs --group=memory",
+        "test:ci:memory-bench": "node scripts/run-jest-ci-groups.mjs --group=memory-bench",
         "test:ci:platform": "node scripts/run-jest-ci-groups.mjs --group=platform",
         "test:ci:runtime-agent": "node scripts/run-jest-ci-groups.mjs --group=runtime-agent",
         "test:ci:runtime-other": "node scripts/run-jest-ci-groups.mjs --group=runtime-other",
