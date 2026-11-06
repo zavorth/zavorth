@@ -9,6 +9,8 @@ import { useEffect } from 'react'
 import { FirstBuildCard, HandoffCard, ProgressCard } from '@/components/onboarding-chat/cards/build'
 import type { CardProps } from '@/components/onboarding-chat/cards/frame'
 import { ConnectorsCard, LayoutCard, LookCard } from '@/components/onboarding-chat/cards/setup'
+import { ProfileCard } from '@/components/onboarding-chat/cards/profile'
+import { ProviderCard } from '@/components/onboarding-chat/cards/provider'
 import { $onboardingAnswers, setOnboardingAnswers } from '@/store/onboarding-answers'
 
 /** Steps that only carry data, mapped to the answer field each one writes. The runbook names the context step
@@ -22,6 +24,8 @@ const DATA_STEPS = new Map<string, AnswerField>([
 
 /** Unrecognized steps are silent, including the greeting acknowledgement. */
 const STEP_CARDS = new Map<string, (props: CardProps) => React.ReactNode>([
+  ['profile', ProfileCard],
+  ['provider', ProviderCard],
   ['connectors', ConnectorsCard],
   ['first', FirstBuildCard],
   ['handoff', HandoffCard],
