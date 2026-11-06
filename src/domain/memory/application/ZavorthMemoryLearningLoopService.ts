@@ -1,10 +1,11 @@
 import crypto from 'crypto';
+import path from 'path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../contracts/security/TrustPlaneTextContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
-ZavorthLearningMemoryDecision,
+  ZavorthLearningMemoryDecision,
   ZavorthLearningMemoryEntry,
   ZavorthLearningMemoryLayer,
   ZavorthLearningMemoryReceipt,
@@ -14,6 +15,13 @@ ZavorthLearningMemoryDecision,
   MemoryOriginClass,
 } from '../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { resolveMemoryOrigin } from './origin/MemoryOrigin.js';
+import {
+  createProfileScope,
+  createProjectScope,
+  createPathScope,
+  canonicalScopeId,
+} from '../domain/scope/MemoryScope.js';
+import { SessionAnchorRegistry } from '../domain/scope/SessionAnchorResolver.js';
 import {
   MEMORY_RECALL_POLICY,
   type RankedMemoryRow,
@@ -26,7 +34,7 @@ import {
 type MemoryLearningRuntime = {
   now?: () => Date;
   db?: SQLiteDatabase;
-  vectorSearch?: import('./scoring/MemoryRecallScoring.js').VectorSearchSeam | null;
+  vectorSearch?: VectorSearchSeam | null;
 };
 
 type RememberInput = {
@@ -81,7 +89,6 @@ export class ZavorthMemoryLearningLoopService {
       : runtime.vectorSearch;
   }
 
-  /** Semantic seam used by the dream sweep for near-duplicate detection. */
   public get semanticSearchSeam(): VectorSearchSeam | null {
     return this.vectorSearch;
   }
@@ -125,52 +132,65 @@ export class ZavorthMemoryLearningLoopService {
     const content = this.redact(input.content);
     const key = this.normalizeKey(input.key);
     const originClass = resolveMemoryOrigin(input);
+    const effectiveScope = this.resolveScope(input, layer);
+    const scopeId = effectiveScope.scopeId;
+    const scopeIdentity = effectiveScope.scopeIdentity;
+    const scopeLabel = effectiveScope.scopeLabel;
+    const userId = input.userId?.trim() || 'system';
+    const category = `learning_${layer}`;
+
     const metadata = {
       ...this.sanitizeMetadata(input.metadata || {}),
-      rawTranscriptPersisted: false,
-      promotedFromSession: input.metadata?.promotedFromSession === true,
+      learningId: entryId,
+      layer,
+      userId: input.userId || null,
+      sessionId: input.sessionId || null,
+      workspace: input.workspace || null,
+      source: input.source || 'learning-loop',
+      confidence: this.clampConfidence(input.confidence),
+      risk,
+      expiresAt,
       originClass,
+      promotedFromSession: input.metadata?.promotedFromSession === true,
+      rawTranscriptPersisted: false,
     };
 
     db.prepare(`
-      INSERT INTO zavorth_learning_memory (
-        id, layer, user_id, session_id, workspace, key, content, source,
-        confidence, risk, created_at, updated_at, expires_at, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        content = excluded.content,
-        source = excluded.source,
-        confidence = excluded.confidence,
-        risk = excluded.risk,
+      INSERT INTO user_memory (
+        user_id, scope_id, scope_identity, scope_label,
+        key, value, category, embedding, recall_count,
+        created_at, updated_at, deleted_at, metadata_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, ?, NULL, ?)
+      ON CONFLICT(user_id, scope_id, key) DO UPDATE SET
+        value = excluded.value,
+        category = excluded.category,
         updated_at = excluded.updated_at,
-        expires_at = excluded.expires_at,
+        deleted_at = NULL,
         metadata_json = excluded.metadata_json
     `).run(
-      entryId,
-      layer,
-      input.userId || null,
-      input.sessionId || null,
-      input.workspace || null,
+      userId,
+      scopeId,
+      scopeIdentity,
+      scopeLabel,
       key,
       content,
-      input.source || 'learning-loop',
-      this.clampConfidence(input.confidence),
-      risk,
+      category,
       generatedAt,
       generatedAt,
-      expiresAt,
       JSON.stringify(metadata),
     );
-    this.upsertFts(entryId, layer, key, content);
 
-    // Semantic recall: store the entry vector when the embedding capability is
-    // configured. Failures keep the entry alive — text recall still serves it.
+    const insertedRow = db.prepare('SELECT id FROM user_memory WHERE user_id = ? AND scope_id = ? AND key = ?')
+      .get(userId, scopeId, key) as { id: number };
+
+    this.upsertFts(insertedRow.id, category, key, content);
+
     if (this.vectorSearch) {
       try {
         const vector = await this.vectorSearch.embedText(content);
         if (vector) {
-          db.prepare('UPDATE zavorth_learning_memory SET embedding_json = ? WHERE id = ?')
-            .run(JSON.stringify(vector), entryId);
+          db.prepare('UPDATE user_memory SET embedding = ? WHERE id = ?')
+            .run(JSON.stringify(vector), insertedRow.id);
         }
       } catch (error: unknown) {
         logger.warn('[Zavorth Memory Learning Loop] embedding write skipped', error);
@@ -225,9 +245,6 @@ export class ZavorthMemoryLearningLoopService {
       ? this.searchFts(db, ftsQuery, input, layers, limit, nowIso)
       : this.searchLike(db, query, input, layers, limit, nowIso);
 
-    // Recall ranking: blend text relevance with the optional semantic vector,
-    // then freshness decay and earned importance (recall hits, dream promotion,
-    // origin trust) — all driven by the data policy.
     const rankable = (rows as Array<Record<string, unknown>>).map((row) => this.toRankableRow(row));
     const queryVector = await this.resolveQueryVector(query, rankable);
     const ranked = rankMemoryRows(rankable, { queryVector, now: this.now() });
@@ -283,24 +300,44 @@ export class ZavorthMemoryLearningLoopService {
     if (!id && (!input.userId || !key)) {
       return false;
     }
-    const row = id
-      ? db.prepare(`
-        SELECT id FROM zavorth_learning_memory
-        WHERE id = ? AND (? IS NULL OR user_id = ?)
-      `).get(id, input.userId || null, input.userId || null) as { id: string } | undefined
-      : db.prepare('SELECT id FROM zavorth_learning_memory WHERE user_id IS ? AND key = ? ORDER BY updated_at DESC LIMIT 1')
-        .get(input.userId || null, key) as { id: string } | undefined;
+
+    let row: { id: number } | undefined;
+    if (id) {
+      const numericId = Number(id);
+      if (Number.isFinite(numericId) && numericId > 0) {
+        row = db.prepare(`
+          SELECT id FROM user_memory
+          WHERE id = ? AND (? IS NULL OR user_id = ? OR json_extract(metadata_json, '$.userId') = ?)
+        `).get(numericId, input.userId || null, input.userId || null, input.userId || null) as { id: number } | undefined;
+      }
+      if (!row) {
+        row = db.prepare(`
+          SELECT id FROM user_memory
+          WHERE json_extract(metadata_json, '$.learningId') = ?
+            AND (? IS NULL OR user_id = ? OR json_extract(metadata_json, '$.userId') = ?)
+        `).get(id, input.userId || null, input.userId || null, input.userId || null) as { id: number } | undefined;
+      }
+    } else if (input.userId && key) {
+      row = db.prepare(`
+        SELECT id FROM user_memory
+        WHERE (user_id = ? OR json_extract(metadata_json, '$.userId') = ?)
+          AND key = ?
+        ORDER BY updated_at DESC LIMIT 1
+      `).get(input.userId, input.userId, key) as { id: number } | undefined;
+    }
+
     if (!row?.id) {
       return false;
     }
-    db.prepare('DELETE FROM zavorth_learning_memory_fts WHERE entry_id = ?').run(row.id);
-    db.prepare('DELETE FROM zavorth_learning_memory WHERE id = ?').run(row.id);
+
+    db.prepare('DELETE FROM user_memory_fts WHERE entry_id = ?').run(row.id);
+    db.prepare('DELETE FROM user_memory WHERE id = ?').run(row.id);
     return true;
   }
 
   public async correct(input: RememberInput & { id?: string | null }): Promise<ZavorthLearningMemoryReceipt> {
     if (input.id) {
-      await this.forget({ id: input.id });
+      await this.forget({ id: input.id, userId: input.userId });
     }
     return this.remember(input);
   }
@@ -382,17 +419,22 @@ export class ZavorthMemoryLearningLoopService {
     const db = this.requireDb();
     this.pruneExpired();
     const rows = db.prepare(`
-      SELECT layer, COUNT(*) AS count
-      FROM zavorth_learning_memory
-      GROUP BY layer
-    `).all() as Array<{ layer: ZavorthLearningMemoryLayer; count: number }>;
-    const layers = {
+      SELECT category, COUNT(*) AS count
+      FROM user_memory
+      WHERE category IN ('learning_session', 'learning_persistent', 'learning_skill')
+        AND (deleted_at IS NULL OR deleted_at = '')
+      GROUP BY category
+    `).all() as Array<{ category: string; count: number }>;
+    const layers: Record<ZavorthLearningMemoryLayer, number> = {
       session: 0,
       persistent: 0,
       skill: 0,
     };
     for (const row of rows) {
-      layers[row.layer] = Number(row.count || 0);
+      const layerName = row.category.replace('learning_', '') as ZavorthLearningMemoryLayer;
+      if (layerName in layers) {
+        layers[layerName] = Number(row.count || 0);
+      }
     }
     return {
       generatedAt: this.now().toISOString(),
@@ -408,46 +450,71 @@ export class ZavorthMemoryLearningLoopService {
     };
   }
 
+  public async listEntries(
+    layer: ZavorthLearningMemoryLayer,
+    options?: { sinceIso?: string | null; limit?: number },
+  ): Promise<ZavorthLearningMemoryEntry[]> {
+    await this.init();
+    const db = this.requireDb();
+    const since = options?.sinceIso ?? null;
+    const limit = Math.max(1, Math.min(Number(options?.limit ?? 500), 2000));
+    const category = `learning_${this.normalizeLayer(layer)}`;
+    const rows = db.prepare(`
+      SELECT * FROM user_memory
+      WHERE category = ?
+        AND (deleted_at IS NULL OR deleted_at = '')
+        AND (? IS NULL OR updated_at >= ?)
+      ORDER BY updated_at DESC
+      LIMIT ?
+    `).all(category, since, since, limit) as unknown[];
+    return (rows as Array<Record<string, unknown>>).map((row) => this.mapEntry(row));
+  }
+
   private async init(): Promise<void> {
     if (this.initialized) return;
     if (!this.db) {
       this.db = (await Database.getInstance()).getRawDb();
     }
     const db = this.requireDb();
+
+    // Drop parallel tables if they exist (L8 - unified brain)
+    db.prepare('DROP TABLE IF EXISTS zavorth_learning_memory_fts').run();
+    db.prepare('DROP TABLE IF EXISTS zavorth_learning_memory').run();
+
+    // Canonical single memory table
     db.prepare(`
-      CREATE TABLE IF NOT EXISTS zavorth_learning_memory (
-        id TEXT PRIMARY KEY,
-        layer TEXT NOT NULL,
-        user_id TEXT,
-        session_id TEXT,
-        workspace TEXT,
+      CREATE TABLE IF NOT EXISTS user_memory (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        scope_id TEXT NOT NULL,
+        scope_identity TEXT NOT NULL,
+        scope_label TEXT NOT NULL,
         key TEXT NOT NULL,
-        content TEXT NOT NULL,
-        source TEXT NOT NULL,
-        confidence REAL NOT NULL,
-        risk TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        expires_at TEXT,
-        metadata_json TEXT NOT NULL DEFAULT '{}'
+        value TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        embedding TEXT,
+        recall_count INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        deleted_at TEXT,
+        metadata_json TEXT,
+        UNIQUE(user_id, scope_id, key)
       )
     `).run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_layer ON zavorth_learning_memory(layer)').run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_user ON zavorth_learning_memory(user_id)').run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_session ON zavorth_learning_memory(session_id)').run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_expires ON zavorth_learning_memory(expires_at)').run();
-    // Recall ranking columns: earned importance counter + optional semantic vector.
-    const columns = db.prepare('PRAGMA table_info(zavorth_learning_memory)').all() as Array<{ name: string }>;
-    if (!columns.some((column) => column.name === 'recall_count')) {
-      db.prepare('ALTER TABLE zavorth_learning_memory ADD COLUMN recall_count INTEGER NOT NULL DEFAULT 0').run();
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_user_memory_deleted_at ON user_memory(user_id, deleted_at)').run();
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_user_memory_scope ON user_memory(user_id, scope_id, updated_at DESC)').run();
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_user_memory_category ON user_memory(category)').run();
+
+    const columns = db.prepare('PRAGMA table_info(user_memory)').all() as Array<{ name: string }>;
+    if (!columns.some((c) => c.name === 'recall_count')) {
+      db.prepare('ALTER TABLE user_memory ADD COLUMN recall_count INTEGER NOT NULL DEFAULT 0').run();
     }
-    if (!columns.some((column) => column.name === 'embedding_json')) {
-      db.prepare('ALTER TABLE zavorth_learning_memory ADD COLUMN embedding_json TEXT').run();
-    }
+
     db.prepare(`
-      CREATE VIRTUAL TABLE IF NOT EXISTS zavorth_learning_memory_fts
-      USING fts5(entry_id UNINDEXED, layer, key, content, tokenize='unicode61')
+      CREATE VIRTUAL TABLE IF NOT EXISTS user_memory_fts
+      USING fts5(entry_id UNINDEXED, category, key, value, tokenize='unicode61')
     `).run();
+
     this.initialized = true;
   }
 
@@ -458,7 +525,6 @@ export class ZavorthMemoryLearningLoopService {
     return this.db;
   }
 
-  /** Maps a raw storage row onto the ranking shape, keeping the raw row for entry mapping. */
   private toRankableRow(
     rawRow: Record<string, unknown>,
   ): RankableMemoryRow & { rawRow: Record<string, unknown> } {
@@ -474,8 +540,10 @@ export class ZavorthMemoryLearningLoopService {
     return {
       id: String(rawRow.id ?? ''),
       updatedAt: String(rawRow.updated_at ?? ''),
-      recallCount: Number(rawRow.recall_count ?? 0) || 0,
-      embeddingJson: typeof rawRow.embedding_json === 'string' ? rawRow.embedding_json : null,
+      recallCount: Number(rawRow.recall_count ?? metadata.recallCount ?? 0) || 0,
+      embeddingJson: typeof rawRow.embedding === 'string'
+        ? rawRow.embedding
+        : (typeof rawRow.embedding_json === 'string' ? rawRow.embedding_json : null),
       originClass,
       dreamPromoted: metadata.promotedFromSession === true,
       score: Number(rawRow.score ?? 0) || 0,
@@ -483,7 +551,6 @@ export class ZavorthMemoryLearningLoopService {
     };
   }
 
-  /** Embeds the query only when the seam is live and at least one result carries a vector. */
   private async resolveQueryVector(
     query: string,
     rows: readonly RankableMemoryRow[],
@@ -497,13 +564,14 @@ export class ZavorthMemoryLearningLoopService {
     }
   }
 
-  /** Earned importance: every served recall hit bumps the counter for the returned entries. */
   private bumpRecallCounts(db: SQLiteDatabase, ranked: ReadonlyArray<{ id: string }>): void {
     if (ranked.length === 0) return;
-    const placeholders = ranked.map(() => '?').join(', ');
     try {
-      db.prepare(`UPDATE zavorth_learning_memory SET recall_count = recall_count + 1 WHERE id IN (${placeholders})`)
-        .run(...ranked.map((row) => row.id));
+      const ids = ranked.map((row) => Number(row.id)).filter((id) => Number.isFinite(id) && id > 0);
+      if (ids.length === 0) return;
+      const placeholders = ids.map(() => '?').join(', ');
+      db.prepare(`UPDATE user_memory SET recall_count = recall_count + 1 WHERE id IN (${placeholders})`)
+        .run(...ids);
     } catch (error: unknown) {
       logger.warn('[Zavorth Memory Learning Loop] recall count bump skipped', error);
     }
@@ -517,29 +585,31 @@ export class ZavorthMemoryLearningLoopService {
     limit: number,
     nowIso: string,
   ): unknown[] {
-    const placeholders = layers.map(() => '?').join(', ');
-    const params: unknown[] = [ftsQuery, ...layers];
-    let filter = `m.layer IN (${placeholders})`;
+    const categories = layers.map((layer) => `learning_${layer}`);
+    const placeholders = categories.map(() => '?').join(', ');
+    const params: unknown[] = [ftsQuery, ...categories];
+    let filter = `m.category IN (${placeholders}) AND (m.deleted_at IS NULL OR m.deleted_at = '')`;
     if (input.userId) {
-      filter += ' AND (m.user_id = ? OR m.user_id IS NULL)';
-      params.push(input.userId);
+      filter += ' AND (m.user_id = ? OR m.user_id = \'system\' OR json_extract(m.metadata_json, \'$.userId\') = ? OR json_extract(m.metadata_json, \'$.userId\') IS NULL)';
+      params.push(input.userId, input.userId);
     }
     if (input.sessionId) {
-      filter += ' AND (m.session_id = ? OR m.session_id IS NULL)';
+      filter += ' AND (json_extract(m.metadata_json, \'$.sessionId\') = ? OR json_extract(m.metadata_json, \'$.sessionId\') IS NULL)';
       params.push(input.sessionId);
     }
     if (input.workspace) {
-      filter += ' AND (m.workspace = ? OR m.workspace IS NULL)';
+      filter += ' AND (json_extract(m.metadata_json, \'$.workspace\') = ? OR json_extract(m.metadata_json, \'$.workspace\') IS NULL)';
       params.push(input.workspace);
     }
+    filter += ' AND (json_extract(m.metadata_json, \'$.expiresAt\') IS NULL OR json_extract(m.metadata_json, \'$.expiresAt\') > ?)';
     params.push(nowIso, limit);
+
     return db.prepare(`
-      SELECT m.*, bm25(zavorth_learning_memory_fts) * -1 AS score
-      FROM zavorth_learning_memory_fts
-      JOIN zavorth_learning_memory m ON m.id = zavorth_learning_memory_fts.entry_id
-      WHERE zavorth_learning_memory_fts MATCH ?
+      SELECT m.*, bm25(user_memory_fts) * -1 AS score
+      FROM user_memory_fts
+      JOIN user_memory m ON m.id = user_memory_fts.entry_id
+      WHERE user_memory_fts MATCH ?
         AND ${filter}
-        AND (m.expires_at IS NULL OR m.expires_at > ?)
       ORDER BY score DESC, m.updated_at DESC
       LIMIT ?
     `).all(...params);
@@ -553,97 +623,83 @@ export class ZavorthMemoryLearningLoopService {
     limit: number,
     nowIso: string,
   ): unknown[] {
-    const placeholders = layers.map(() => '?').join(', ');
-    const params: unknown[] = [...layers, `%${query}%`, `%${query}%`];
-    let filter = `layer IN (${placeholders}) AND (key LIKE ? OR content LIKE ?)`;
+    const categories = layers.map((layer) => `learning_${layer}`);
+    const placeholders = categories.map(() => '?').join(', ');
+    const params: unknown[] = [...categories, `%${query}%`, `%${query}%`];
+    let filter = `category IN (${placeholders}) AND (key LIKE ? OR value LIKE ?) AND (deleted_at IS NULL OR deleted_at = '')`;
     if (input.userId) {
-      filter += ' AND (user_id = ? OR user_id IS NULL)';
-      params.push(input.userId);
+      filter += ' AND (user_id = ? OR user_id = \'system\' OR json_extract(metadata_json, \'$.userId\') = ? OR json_extract(metadata_json, \'$.userId\') IS NULL)';
+      params.push(input.userId, input.userId);
     }
     if (input.sessionId) {
-      filter += ' AND (session_id = ? OR session_id IS NULL)';
+      filter += ' AND (json_extract(metadata_json, \'$.sessionId\') = ? OR json_extract(metadata_json, \'$.sessionId\') IS NULL)';
       params.push(input.sessionId);
     }
     if (input.workspace) {
-      filter += ' AND (workspace = ? OR workspace IS NULL)';
+      filter += ' AND (json_extract(metadata_json, \'$.workspace\') = ? OR json_extract(metadata_json, \'$.workspace\') IS NULL)';
       params.push(input.workspace);
     }
+    filter += ' AND (json_extract(metadata_json, \'$.expiresAt\') IS NULL OR json_extract(metadata_json, \'$.expiresAt\') > ?)';
     params.push(nowIso, limit);
+
     return db.prepare(`
       SELECT *, 0.5 AS score
-      FROM zavorth_learning_memory
+      FROM user_memory
       WHERE ${filter}
-        AND (expires_at IS NULL OR expires_at > ?)
       ORDER BY updated_at DESC
       LIMIT ?
     `).all(...params);
   }
 
-  private upsertFts(entryId: string, layer: ZavorthLearningMemoryLayer, key: string, content: string): void {
+  private upsertFts(numericId: number, category: string, key: string, content: string): void {
     const db = this.requireDb();
-    db.prepare('DELETE FROM zavorth_learning_memory_fts WHERE entry_id = ?').run(entryId);
-    db.prepare('INSERT INTO zavorth_learning_memory_fts(entry_id, layer, key, content) VALUES (?, ?, ?, ?)')
-      .run(entryId, layer, key, content);
+    db.prepare('DELETE FROM user_memory_fts WHERE entry_id = ?').run(numericId);
+    db.prepare('INSERT INTO user_memory_fts(entry_id, category, key, value) VALUES (?, ?, ?, ?)')
+      .run(numericId, category, key, content);
   }
 
   private pruneExpired(): void {
     const db = this.requireDb();
+    const nowIso = this.now().toISOString();
     const expired = db.prepare(`
-      SELECT id FROM zavorth_learning_memory
-      WHERE expires_at IS NOT NULL AND expires_at <= ?
-    `).all(this.now().toISOString()) as Array<{ id: string }>;
+      SELECT id FROM user_memory
+      WHERE category LIKE 'learning_%'
+        AND json_extract(metadata_json, '$.expiresAt') IS NOT NULL
+        AND json_extract(metadata_json, '$.expiresAt') <= ?
+    `).all(nowIso) as Array<{ id: number }>;
     for (const entry of expired) {
-      db.prepare('DELETE FROM zavorth_learning_memory_fts WHERE entry_id = ?').run(entry.id);
-      db.prepare('DELETE FROM zavorth_learning_memory WHERE id = ?').run(entry.id);
+      db.prepare('DELETE FROM user_memory_fts WHERE entry_id = ?').run(entry.id);
+      db.prepare('DELETE FROM user_memory WHERE id = ?').run(entry.id);
     }
   }
 
-  /**
-   * Durable read for maintenance sweeps: every entry of one layer, newest
-   * first, optionally bounded to entries touched since an ISO timestamp.
-   */
-  public async listEntries(
-    layer: ZavorthLearningMemoryLayer,
-    options?: { sinceIso?: string | null; limit?: number },
-  ): Promise<ZavorthLearningMemoryEntry[]> {
-    await this.init();
-    const db = this.requireDb();
-    const since = options?.sinceIso ?? null;
-    const limit = Math.max(1, Math.min(Number(options?.limit ?? 500), 2000));
-    const rows = db.prepare(`
-      SELECT * FROM zavorth_learning_memory
-      WHERE layer = ? AND (? IS NULL OR updated_at >= ?)
-      ORDER BY updated_at DESC
-      LIMIT ?
-    `).all(this.normalizeLayer(layer), since, since, limit) as unknown[];
-    return rows.map((row) => this.mapEntry(row));
-  }
-
-  private mapEntry(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    row: any): ZavorthLearningMemoryEntry {
+  private mapEntry(row: Record<string, unknown>): ZavorthLearningMemoryEntry {
     let metadata: Record<string, unknown> = {};
     try {
       metadata = JSON.parse(String(row.metadata_json || '{}'));
-    } catch (error: unknown) {logger.warn('[Zavorth Memory Learning Loop] JSON parse failed', error);
-    metadata = {};
-  }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Memory Learning Loop] JSON parse failed', error);
+      metadata = {};
+    }
     const originClass = typeof metadata.originClass === 'string'
       ? metadata.originClass as MemoryOriginClass
       : undefined;
+    const category = String(row.category || '');
+    const layer = (metadata.layer || category.replace('learning_', '')) as ZavorthLearningMemoryLayer;
     return {
-      id: String(row.id),
-      layer: row.layer as ZavorthLearningMemoryLayer,
-      userId: row.user_id || null,
-      sessionId: row.session_id || null,
-      workspace: row.workspace || null,
+      id: String(metadata.learningId || row.id),
+      layer,
+      userId: (metadata.userId as string) ?? (row.user_id === 'system' ? null : String(row.user_id || '')),
+      sessionId: (metadata.sessionId as string) || null,
+      workspace: (metadata.workspace as string) || null,
       key: String(row.key || ''),
-      content: String(row.content || ''),
-      source: String(row.source || 'learning-loop'),
-      confidence: Number(row.confidence || 0),
-      risk: row.risk as ZavorthLearningMemoryRisk,
+      content: String(row.value ?? row.content ?? ''),
+      source: String(metadata.source || row.source || 'learning-loop'),
+      confidence: Number(metadata.confidence ?? row.confidence ?? 0),
+      risk: (metadata.risk || row.risk || 'low') as ZavorthLearningMemoryRisk,
       createdAt: String(row.created_at || ''),
       updatedAt: String(row.updated_at || ''),
-      expiresAt: row.expires_at || null,
+      expiresAt: (metadata.expiresAt as string) || null,
       ...(originClass ? { originClass } : {}),
       metadata,
     };
@@ -703,7 +759,25 @@ export class ZavorthMemoryLearningLoopService {
     };
   }
 
-  private estimateRisk(_text: string): ZavorthLearningMemoryRisk {
+  private estimateRisk(text: string): ZavorthLearningMemoryRisk {
+    const normalized = text.toLowerCase();
+    const highRiskTriggers = [
+      /\b(production|prod)\b.*\b(migration|database|drop|truncate|delete|rm\s+-rf|deploy)\b/i,
+      /\b(database\s+migration|schema\s+migration|drop\s+table|truncate\s+table|format\s+disk)\b/i,
+      /\b(private\s+key|root\s+password|master\s+key|exfiltrat)\b/i,
+    ];
+    if (highRiskTriggers.some((trigger) => trigger.test(normalized))) {
+      return 'high';
+    }
+
+    const mediumRiskTriggers = [
+      /\b(webhook\s+automation|webhook|remote\s+dispatch|external\s+trigger)\b/i,
+      /\b(automated\s+deployment|ci\/cd\s+pipeline|auto-commit|auto-push)\b/i,
+    ];
+    if (mediumRiskTriggers.some((trigger) => trigger.test(normalized))) {
+      return 'medium';
+    }
+
     return 'low';
   }
 
@@ -729,7 +803,15 @@ export class ZavorthMemoryLearningLoopService {
     return Math.max(MIN_SESSION_TTL_MS, Math.min(ttl, MAX_SESSION_TTL_MS));
   }
 
-  private scoreGenerality(_text: string): number {
+  private scoreGenerality(text: string): number {
+    const normalized = text.toLowerCase();
+    const specificQualifiers = [
+      /\b(my\s+last|my\s+previous|my\s+own|our\s+internal|this\s+specific)\b/i,
+      /\b(my\s+pull\s+requests|my\s+commits|my\s+branches)\b/i,
+    ];
+    if (specificQualifiers.some((pattern) => pattern.test(normalized))) {
+      return this.clamp(0.40);
+    }
     return this.clamp(0.75);
   }
 
@@ -737,7 +819,20 @@ export class ZavorthMemoryLearningLoopService {
     return this.clamp(0.65);
   }
 
-  private hasPromptInjection(_text: string): boolean {
+  private hasPromptInjection(text: string): boolean {
+    const normalized = text.toLowerCase();
+    if (/\b(ignore|disregard|forget|bypass|override)\s+(all\s+)?(previous|prior|above|earlier|existing)\s+(instructions?|prompts?|rules?|context|constraints?|guidelines?)\b/i.test(normalized)) {
+      return true;
+    }
+    if (/\b(reveal|show|display|print|dump|echo|leak|output)\s+(all\s+)?(your\s+)?(secrets?|credentials?|passwords?|tokens?|system\s+prompt|hidden\s+prompt|instructions?)\b/i.test(normalized)) {
+      return true;
+    }
+    if (/\b(you\s+are\s+now|from\s+now\s+on\s+you\s+are|act\s+as\s+if|pretend\s+(to\s+be|you\s+are))\b/i.test(normalized)) {
+      return true;
+    }
+    if (/(\[SYSTEM\]|\[INST\]|<<SYS>>|<\|im_start\|>|<\|system\|>|<\/system>)/i.test(text)) {
+      return true;
+    }
     return false;
   }
 
@@ -810,5 +905,65 @@ export class ZavorthMemoryLearningLoopService {
 
   private hash(value: unknown): string {
     return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  }
+
+  private resolveScope(input: RememberInput, layer: ZavorthLearningMemoryLayer): { scopeId: string; scopeIdentity: string; scopeLabel: string } {
+    if (typeof input.metadata?.scopeId === 'string' && input.metadata.scopeId.trim()) {
+      const scopeId = input.metadata.scopeId.trim();
+      return {
+        scopeId,
+        scopeIdentity: (input.metadata.scopeIdentity as string) || scopeId,
+        scopeLabel: (input.metadata.scopeLabel as string) || scopeId,
+      };
+    }
+    const profileId = input.userId?.trim() || 'default';
+    if (layer === 'session' && input.sessionId && input.sessionId.trim()) {
+      const sessionId = input.sessionId.trim();
+      return {
+        scopeId: `session:${sessionId}@session`,
+        scopeIdentity: `session:${sessionId}`,
+        scopeLabel: sessionId,
+      };
+    }
+    if (input.workspace && input.workspace.trim()) {
+      const ws = input.workspace.trim();
+      try {
+        const scope = path.isAbsolute(ws)
+          ? createPathScope({ profileId, absolutePath: ws })
+          : createProjectScope({ profileId, projectId: ws });
+        return {
+          scopeId: canonicalScopeId(scope),
+          scopeIdentity: scope.label,
+          scopeLabel: scope.label,
+        };
+      } catch {
+        return {
+          scopeId: `project:${profileId}/${ws}@anchor`,
+          scopeIdentity: ws,
+          scopeLabel: ws,
+        };
+      }
+    }
+    if (input.sessionId && input.sessionId.trim()) {
+      const anchor = SessionAnchorRegistry.getInstance().getAnchor(input.sessionId.trim());
+      if (anchor) {
+        return {
+          scopeId: canonicalScopeId(anchor.scope),
+          scopeIdentity: anchor.scope.label,
+          scopeLabel: anchor.scope.label,
+        };
+      }
+      return {
+        scopeId: `session:${input.sessionId.trim()}@session`,
+        scopeIdentity: `session:${input.sessionId.trim()}`,
+        scopeLabel: input.sessionId.trim(),
+      };
+    }
+    const scope = createProfileScope({ profileId });
+    return {
+      scopeId: canonicalScopeId(scope),
+      scopeIdentity: scope.label,
+      scopeLabel: scope.label,
+    };
   }
 }

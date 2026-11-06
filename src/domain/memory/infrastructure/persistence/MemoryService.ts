@@ -96,6 +96,10 @@ export class MemoryService {
   public async init(): Promise<void> {
     if (this.initialized) return;
     this.db = await Database.getInstance();
+    // Drop parallel tables if they exist (L8 - unified brain)
+    this.db.run('DROP TABLE IF EXISTS zavorth_learning_memory_fts');
+    this.db.run('DROP TABLE IF EXISTS zavorth_learning_memory');
+
     // Scope columns are part of the identity contract, so the table is recreated
     // instead of migrated: a row without a scope must not be able to exist, and
     // the previous (user_id, key) uniqueness silently collapsed different scopes
@@ -112,6 +116,7 @@ export class MemoryService {
         value TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'general',
         embedding TEXT,
+        recall_count INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now')),
         deleted_at TEXT,
@@ -121,6 +126,7 @@ export class MemoryService {
     `);
     this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_deleted_at ON user_memory(user_id, deleted_at)');
     this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_scope ON user_memory(user_id, scope_id, updated_at DESC)');
+    this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_category ON user_memory(category)');
     // History keeps the scope of the row it replaced: a memory that was
     // superseded must not lose its belonging when it is read back.
     this.db.run('DROP TABLE IF EXISTS user_memory_history');

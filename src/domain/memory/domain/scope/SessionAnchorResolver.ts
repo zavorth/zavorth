@@ -30,6 +30,7 @@ export const SESSION_ANCHOR_SURFACES = [
   'signal',
   'slack',
   'email',
+  'test',
   'unknown',
 ] as const;
 

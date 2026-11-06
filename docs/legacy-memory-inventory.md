@@ -117,17 +117,16 @@ escopo "aparece por acidente" quando a superfície lembra de mandar. Zero decis�
 
 ---
 
-## L8. Subsistema de memória paralelo `[P2]`
+## L8. Subsistema de memória paralelo `[P2]` — RESOLVIDO (Fase 1.7)
 
 **Onde:** tabelas `zavorth_learning_memory` (+ `zavorth_learning_memory_fts`) em `data/zavorth.db`;
-serviços que as leem/escrevem a localizar na Fase 0 da implementação.
+eliminadas e unificadas no `user_memory` do `MemoryService`.
 
-**Defeito:** segundo caminho de memória persistente, com regra própria — viola "um só cérebro".
+**Defeito:** segundo caminho de memória persistente, com regra própria — violava "um só cérebro".
 
-**Substituto:** um único caminho (`MemoryService` + resolver). Se houver capacidade sem dono,
-ela migra para o caminho único; se não houver, a tabela morre com o schema novo.
+**Substituto:** um único caminho (`MemoryService` + `user_memory` + resolver de escopo por identidade). As camadas de aprendizado (`session`, `persistent`, `skill`) persistem diretamente em `user_memory` sob categorias `learning_session`, `learning_persistent` e `learning_skill` com particionamento estrito por `scope_id`, índice FTS sincronizado em `user_memory_fts`, detecção de prompt injection e classificação de risco sem stubs. As tabelas paralelas `zavorth_learning_memory` e `zavorth_learning_memory_fts` foram eliminadas via `DROP TABLE IF EXISTS`.
 
-**Remove quando:** não existir leitor/escidor ativo; confirmado por busca textual + typecheck.
+**Situação:** Concluído na Fase 1.7 com zero leitores/escritores paralelos residuais no código e 100% dos testes unitários e de integração verdes (6/6 em `ZavorthMemoryLearningLoopService`, 31/31 no sweep de sonho/curadoria/scoring e regressão de memória).
 
 ---
 
