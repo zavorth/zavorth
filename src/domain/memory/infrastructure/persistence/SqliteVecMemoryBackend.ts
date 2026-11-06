@@ -12,6 +12,7 @@ import type {
 } from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import BetterSqlite3 from 'better-sqlite3';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes?: number };
@@ -674,7 +675,7 @@ export function resolveAtRestEncryptionKey(input: {
     return normalizeAtRestKey(input.key);
   }
 
-  const envKey = process.env.ZAVORTH_MEMORY_AT_REST_KEY || process.env.ZAVORTH_MEMORY_ENCRYPTION_KEY;
+  const envKey = vaultKey.memoryAtRestKey() || vaultKey.memoryAtRestKey();
   if (envKey) {
     return normalizeAtRestKey(envKey);
   }
@@ -775,7 +776,7 @@ function resolveFullFileEncryptionKey(input: {
     return { key: normalizeAtRestKey(input.key), storage: 'runtime' };
   }
 
-  const envKey = process.env.ZAVORTH_MEMORY_SQLCIPHER_KEY || process.env.ZAVORTH_MEMORY_FULL_FILE_ENCRYPTION_KEY;
+  const envKey = vaultKey.memorySqlcipherKey() || vaultKey.memoryFullFileEncryptionKey();
   if (envKey) {
     return { key: normalizeAtRestKey(envKey), storage: 'env' };
   }
@@ -784,7 +785,7 @@ function resolveFullFileEncryptionKey(input: {
     return { key: crypto.randomBytes(32), storage: 'runtime' };
   }
 
-  const requestedStore = input.keyStore || normalizeKeyStore(process.env.ZAVORTH_MEMORY_FULL_FILE_KEY_STORE) || 'auto';
+  const requestedStore = input.keyStore || normalizeKeyStore(vaultKey.memoryFullFileKeyStore()) || 'auto';
   const keyPath = path.resolve(input.keyPath || input.dbPath.replace(/\.sqlite$/i, '.sqlcipher.key'));
   if (requestedStore !== 'file') {
     const protectedKey = resolveOsProtectedKey(keyPath, requestedStore === 'os');

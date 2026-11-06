@@ -4,6 +4,7 @@ import path from 'path';
 import { config } from '../../../shared/config/index.js';
 import { generateZavorthControlToken, isWeakZavorthControlToken } from '../../../application/services/ZavorthControlTokenService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import {
 TrustedDeviceAccessService,
   type TrustedDeviceAccessScope,
@@ -252,8 +253,8 @@ export class ZavorthControlAuthService {
 
   private getJwtSecret(): string {
     return String(
-      process.env.ZAVORTH_CONTROL_JWT_SECRET
-      || process.env.ZAVORTH_WEB_AUTH_JWT_SECRET
+      secrets.get('ZAVORTH_CONTROL_JWT_SECRET')
+      || surfaceTokens.webAuthJwtSecret()
       || '',
     ).trim();
   }

@@ -14,6 +14,8 @@ import {
 import type { TaskRouteEffort, TaskRouteRole } from '../../../contracts/runtime/TaskRouteContract.js';
 import path from 'path';
 import { logger } from '../../../logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 function envPrefix(providerId: string): string {
   return providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -759,9 +761,9 @@ Use "set" to save the change.`,
 
 
 function resolveGeminiCredential(): string {
-  return String(process.env.GEMINI_API_KEY || '').trim();
+  return String(providerKeys.resolve('gemini') || '').trim();
 }
 
 function resolveGeminiModel(): string {
-  return String(process.env.GEMINI_MODEL || '').trim();
+  return String(envString('GEMINI_MODEL') || '').trim();
 }

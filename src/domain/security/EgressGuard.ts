@@ -1,5 +1,6 @@
 import { lookup } from "dns/promises";
-import { isIP } from "net";export interface EgressGuardOptions {
+import { isIP } from "net";
+import { envString } from '@zavorth/config/runtimeEnv';export interface EgressGuardOptions {
   allowHttp?: boolean;
   allowPrivateEnvVar?: string;
   serviceName?: string;
@@ -53,7 +54,7 @@ export function isPrivateNetworkAddress(address: string): boolean {
 }
 
 function privateTargetsAllowed(envVar?: string): boolean {
-  if (process.env.ALLOW_PRIVATE_EGRESS_TARGETS === "true") {
+  if (envString('ALLOW_PRIVATE_EGRESS_TARGETS') === "true") {
     return true;
   }
   return Boolean(envVar && process.env[envVar] === "true");

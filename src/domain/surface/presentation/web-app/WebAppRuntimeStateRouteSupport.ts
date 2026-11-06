@@ -11,6 +11,7 @@ import type {
   ZavorthExternalAgentNetworkMode,
 } from '../../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { logger } from '../../../../logger';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export type RuntimeRecord = Record<string, unknown>;
 
@@ -97,7 +98,7 @@ export function isExternalAgentApiApprovalAccepted(
 ): boolean {
   if (!isExternalAgentApiApprovalRequested(body)) return false;
   const expected = text(
-    process.env.ZAVORTH_EXTERNAL_AGENT_API_APPROVAL_TOKEN || process.env.ZAVORTH_ZAVORTH_CONTROL_OPERATOR_TOKEN,
+    surfaceTokens.externalAgentApprovalToken() || surfaceTokens.controlOperatorToken(),
   );
   if (expected.length < 16) return false;
   const provided = readHeaderValue(req, 'x-zavorth-operator-approval');

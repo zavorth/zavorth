@@ -9,6 +9,7 @@ import type http from 'http';
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import type { WebAppSupervisionRouteContext } from './types.js';
 import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../../../shared/config/computerUseGate.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 interface EngineeringWebBody {
   sessionId?: string;
@@ -131,9 +132,9 @@ export function isStrongWebOperatorApprovalAccepted(
     return false;
   }
   const expected = String(
-    process.env.ZAVORTH_OPERATOR_APPROVAL_TOKEN
-    || process.env.ZAVORTH_RUNTIME_ADAPTER_API_APPROVAL_TOKEN
-    || process.env.ZAVORTH_ZAVORTH_CONTROL_OPERATOR_TOKEN
+    surfaceTokens.operatorApprovalToken()
+    || surfaceTokens.runtimeAdapterApprovalToken()
+    || surfaceTokens.controlOperatorToken()
     || '',
   ).trim();
   if (expected.length < 16) {

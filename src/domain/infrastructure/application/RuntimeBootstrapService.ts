@@ -8,6 +8,7 @@ import { ModelPickerContractService } from '../../providers/infrastructure/Model
 import { PlatformCapabilityService } from '../../ecosystem/application/PlatformCapabilityService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asRecordLike } from '../../../utils/metadataAccess.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import {
 SupervisedRuntimeService,
   type SupervisedRuntimeInspection,
@@ -508,7 +509,7 @@ export class RuntimeBootstrapService {
     }
 
     return Boolean(
-      String(process.env.GEMINI_API_KEY || '')
+      String(providerKeys.resolve('gemini') || '')
       || config.aiStudioApiKey
       || config.deepseekApiKey
       || config.openaiApiKey

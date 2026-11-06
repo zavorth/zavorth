@@ -4,6 +4,7 @@ import { getLocalVoiceTTS } from '../../../domain/channels/voice/LocalVoiceTTS.j
 import { VoiceStatusService } from '../../../domain/channels/voice/VoiceStatusService.js';
 import { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsentService.js';
 import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export type DoctorCheckStatus = 'ok' | 'warning' | 'error';
 
@@ -119,9 +120,9 @@ export class ZavorthUnifiedDoctorService {
   }
 
   private auditModelProviders(): DoctorCheckItem {
-    const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-    const openaiKey = process.env.OPENAI_API_KEY;
-    const anthropicKey = process.env.ANTHROPIC_API_KEY;
+    const geminiKey = providerKeys.resolve('gemini') || providerKeys.resolve('gemini');
+    const openaiKey = providerKeys.resolve('openai');
+    const anthropicKey = providerKeys.resolve('anthropic');
     const hasAnyKey = Boolean(geminiKey || openaiKey || anthropicKey);
 
     if (hasAnyKey) {

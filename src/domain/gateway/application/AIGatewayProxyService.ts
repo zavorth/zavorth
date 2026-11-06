@@ -8,6 +8,8 @@ import { config, getModelForProvider } from '../../../shared/config/index.js';
 import { GEMINI_PROVIDER_ID } from '../../providers/infrastructure/adapters/ids.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 export type AIGatewayProxyStatus = {
   enabled: boolean;
@@ -629,10 +631,9 @@ export class AIGatewayProxyService {
   }
 
   private resolveGoogleAiStudioApiKeys(): string[] {
-    const rawPool = process.env.GEMINI_API_KEYS
-      ? process.env.GEMINI_API_KEYS.split(',').map((k) => k.trim()).filter(Boolean)
-      : [];
-    const single = String(process.env.GEMINI_API_KEY || '').trim();
+    const pool = envString('GEMINI_API_KEYS');
+    const rawPool = pool ? pool.split(',').map((k) => k.trim()).filter(Boolean) : [];
+    const single = String(providerKeys.resolve('gemini') || '').trim();
     const keys = rawPool.length > 0 ? rawPool : (single ? [single] : []);
     return Array.from(new Set(keys));
   }
@@ -713,9 +714,9 @@ function isRetryableGoogleAiStudioStatus(status: number): boolean {
 
 
 function resolveGeminiCredential(): string {
-  return String(process.env.GEMINI_API_KEY || '').trim();
+  return String(providerKeys.resolve('gemini') || '').trim();
 }
 
 function resolveGeminiModel(): string {
-  return String(process.env.GEMINI_MODEL || '').trim();
+  return String(envString('GEMINI_MODEL') || '').trim();
 }

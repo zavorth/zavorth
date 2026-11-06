@@ -5,6 +5,7 @@ import { config as defaultConfig } from '../../../shared/config/index.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { errorMessage } from '../../../utils/errorLike.js';
+import { secrets } from '@zavorth/config/credentials';
 export type ZavorthManagedConfigStatus = 'ready' | 'attention' | 'blocked' | 'applied';
 
 export type ZavorthManagedConfigFinding = {
@@ -102,7 +103,7 @@ export class ZavorthManagedConfigService {
       });
     }
 
-    const deploymentKeyVerified = this.verifyDeploymentKey(document, input.deploymentKey || process.env.ZAVORTH_DEPLOYMENT_KEY || null);
+    const deploymentKeyVerified = this.verifyDeploymentKey(document, input.deploymentKey || secrets.get('ZAVORTH_DEPLOYMENT_KEY') || null);
     if (deploymentKeyVerified === false) {
       findings.push({ id: 'deployment-key-mismatch', severity: 'high', message: 'Deployment key does not match the managed config hash.' });
     }

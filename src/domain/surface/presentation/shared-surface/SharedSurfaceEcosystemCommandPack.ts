@@ -32,6 +32,7 @@ import { ZavorthAndroidAdbBridgeService } from '../../../platform-ecosystem/appl
 import type { ZavorthAndroidAdbInput } from '../../../../contracts/external/ZavorthAndroidAdbBridgeContract.js';
 import { ZavorthPerceptionInvocationRouter } from '../../../gateway/application/ZavorthPerceptionInvocationRouter.js';
 import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type SharedSurfaceEcosystemCommandPackDeps = {
   platformActionService: Pick<ZavorthPlatformActionService, 'execute'>;
@@ -127,7 +128,7 @@ export class SharedSurfaceEcosystemCommandPack {
     if (actionId === 'publish' && entryId) {
       const result = await this.deps.platformPublisherService.publishDetailed({
         packagePath: entryId,
-        authToken: process.env.ZAVORTH_PLATFORM_PUBLISH_TOKEN || '',
+        authToken: surfaceTokens.platformPublishToken() || '',
         signLocal: true,
       });
       await ctx.reply(

@@ -6,6 +6,7 @@ import { logger } from '../../../../../logger.js';
 import type { UniversalMailboxAdapter } from './UniversalMailboxContract.js';
 import type { UniversalCalendarAdapter } from './UniversalCalendarContract.js';
 import type { GatewayChannelAdapter } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export type PhysicalAdapterType = 'email' | 'calendar' | 'whatsapp';
 
@@ -69,8 +70,8 @@ export class PhysicalAdapterRegistry {
 
   private constructor(projectRoot: string) {
     this.storePath = path.join(projectRoot, 'data', 'credentials', 'physical-adapters.json');
-    const secret = process.env.ZAVORTH_CRED_SECRET ?? 'zavorth-local-default-secret';
-    if (!process.env.ZAVORTH_CRED_SECRET && !process.env.ZAVORTH_QUIET) {
+    const secret = vaultKey.credSecret() ?? 'zavorth-local-default-secret';
+    if (!vaultKey.credSecret() && !process.env.ZAVORTH_QUIET) {
       logger.warn('[PhysicalAdapterRegistry] Using machine-scoped default credential secret (set ZAVORTH_CRED_SECRET in production)');
     }
     this.key = deriveKey(secret);

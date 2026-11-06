@@ -1,6 +1,7 @@
 import { createRequire } from 'module';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { logger } from '../../../logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 const localRequire = createRequire(__filename);
 
@@ -29,8 +30,8 @@ export class LangfuseObservability {
 
     // If Langfuse keys do not exist because the host uses self-hosted Docker
     // or has opted out of cost tracking, keep the app running.
-    const pk = process.env.LANGFUSE_PUBLIC_KEY || process.env.VITE_LANGFUSE_PUBLIC_KEY;
-    const sk = process.env.LANGFUSE_SECRET_KEY;
+    const pk = secrets.get('LANGFUSE_PUBLIC_KEY') || secrets.get('VITE_LANGFUSE_PUBLIC_KEY');
+    const sk = secrets.get('LANGFUSE_SECRET_KEY');
     const burl = process.env.LANGFUSE_BASEURL || 'https://cloud.langfuse.com';
 
     if (!pk || !sk) {

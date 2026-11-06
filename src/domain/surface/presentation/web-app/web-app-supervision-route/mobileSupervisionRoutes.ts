@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WebAppSupervisionRouteContext, WebAppSupervisionRouteHandler } from './types.js';
 import { getRequestedBy } from './helpers.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import {
   ZavorthMobileSupervisionService,
 } from '../../../../execution/application/ZavorthMobileSupervisionService.js';
@@ -401,9 +402,9 @@ export const handleMobileSupervisionRoutes: WebAppSupervisionRouteHandler = asyn
   if (pathname === '/api/web/mobile/auth' && req.method === 'POST') {
     // Require operator approval token header
     const expected = String(
-      process.env.ZAVORTH_OPERATOR_APPROVAL_TOKEN
-      || process.env.ZAVORTH_RUNTIME_ADAPTER_API_APPROVAL_TOKEN
-      || process.env.ZAVORTH_ZAVORTH_CONTROL_OPERATOR_TOKEN
+      surfaceTokens.operatorApprovalToken()
+      || surfaceTokens.runtimeAdapterApprovalToken()
+      || surfaceTokens.controlOperatorToken()
       || '',
     ).trim();
     const provided = String(

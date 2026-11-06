@@ -1,6 +1,7 @@
 import * as http from 'http';
 import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteService.js';
 import { errorMessage } from '../../../utils/errorLike.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type SurfaceToolingDynamic = {
   [key: string]: unknown;
@@ -181,7 +182,7 @@ export class WebAppSurfaceToolingRouteService {
       try {
         const body = await deps.readJsonBody(req);
         const packagePath = String(body?.packagePath || '').trim();
-        const authToken = String(body?.authToken || process.env.ZAVORTH_PLATFORM_PUBLISH_TOKEN || '').trim();
+        const authToken = String(body?.authToken || surfaceTokens.platformPublishToken() || '').trim();
         const signLocal = body?.signLocal !== false;
         if (!packagePath) {
           deps.writeJson(res, { ok: false, error: 'packagePath required.' }, 400);

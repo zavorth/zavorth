@@ -4,6 +4,7 @@ import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILan
 import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export class VideoGenerationTool extends BaseTool {
   public readonly name = 'generate_video';
@@ -67,7 +68,7 @@ export class VideoGenerationTool extends BaseTool {
     }
 
     const endpoint = String(process.env.ZAVORTH_VIDEO_GENERATION_ENDPOINT || '').trim();
-    const apiKey = String(process.env.ZAVORTH_VIDEO_GENERATION_API_KEY || '').trim();
+    const apiKey = String(toolKeys.get('ZAVORTH_VIDEO_GENERATION_API_KEY') || '').trim();
     if (!endpoint) {
       return 'Error: video backend is not configured. Configure ZAVORTH_VIDEO_GENERATION_ENDPOINT to run real generation.';
     }

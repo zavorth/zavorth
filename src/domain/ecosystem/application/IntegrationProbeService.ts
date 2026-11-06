@@ -17,6 +17,7 @@ import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { SidecarStatusService } from '../../../application/services/SidecarStatusService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 type ProbeFetch = typeof fetch;
 
 type IntegrationProbeRuntime = {
@@ -148,7 +149,7 @@ export class IntegrationProbeService {
   }
 
   private async runOpenRouterProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
-    const apiKey = String(config.openRouterApiKey || process.env.OPENROUTER_API_KEY || '').trim();
+    const apiKey = String(config.openRouterApiKey || providerKeys.resolve('openrouter') || '').trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
         status: 'not_configured',
@@ -174,7 +175,7 @@ export class IntegrationProbeService {
   }
 
   private async runOpenAiProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
-    const apiKey = String(config.openaiApiKey || process.env.OPENAI_API_KEY || '').trim();
+    const apiKey = String(config.openaiApiKey || providerKeys.resolve('openai') || '').trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
         status: 'not_configured',
@@ -200,7 +201,7 @@ export class IntegrationProbeService {
   }
 
   private async runMiniMaxProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
-    const apiKey = String(config.minimaxApiKey || process.env.MINIMAX_API_KEY || '').trim();
+    const apiKey = String(config.minimaxApiKey || providerKeys.resolve('minimax') || '').trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
         status: 'not_configured',
@@ -227,7 +228,7 @@ export class IntegrationProbeService {
 
   private async runGeminiProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
     const apiKey = String(
-      config.aiStudioApiKey || String(process.env.GEMINI_API_KEY || '') || process.env.AISTUDIO_API_KEY || process.env.GEMINI_API_KEY || '',
+      config.aiStudioApiKey || String(providerKeys.resolve('gemini') || '') || providerKeys.resolve('aistudio') || providerKeys.resolve('gemini') || '',
     ).trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
@@ -260,7 +261,7 @@ export class IntegrationProbeService {
       config.cloudflareTunnelPublicHostname || config.zavorthPublicBaseUrl || '',
     ).trim();
     const gatewayReady = Boolean(config.cloudflareAiGatewayEnabled);
-    const geminiReady = Boolean(String(process.env.GEMINI_API_KEY || '') || config.aiStudioApiKey);
+    const geminiReady = Boolean(String(providerKeys.resolve('gemini') || '') || config.aiStudioApiKey);
 
     if (!tunnelHostname || !gatewayReady || !geminiReady) {
       return this.createSnapshot(manifest, {

@@ -66,6 +66,7 @@ import type { TaskManager } from '../../../../../domain/execution/orchestrator/T
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { LiveChannelGatewayContract } from '../../../../../contracts/core/PlatformContract.js';
 import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../../../../execution/application/ZavorthControlToolRuntimeRouteService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type RuntimeAwareChannelGateway = LiveChannelGatewayContract;
 export interface ZavorthControlFacadeCompat {
@@ -760,7 +761,7 @@ export function routeRequest(
     }
 
     if (pathname === '/') {
-      const token = String(config.zavorthWebAuthToken || process.env.ZAVORTH_WEB_AUTH_TOKEN || '').trim();
+      const token = String(config.zavorthWebAuthToken || surfaceTokens.webAuthToken() || '').trim();
       const html =
         `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_SESSION_TOKEN__="${token.replace(/"/g, '\\"')}";window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
       service.responseWriter.writeText(res, html, 200);

@@ -3,6 +3,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export class ZavorthNotificationTool extends BaseTool {
   public readonly name = 'zavorth_notification';
@@ -185,7 +186,7 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       const result = execFileSync('curl', [
         '-s', '-X', 'POST',
         'https://api.mailgun.net/v3/messages',
-        '-u', `api:${String(args.token || process.env.MAILGUN_API_KEY || '')}`,
+        '-u', `api:${String(args.token || toolKeys.mailgun() || '')}`,
         '-F', `from=${String(args.from || 'Zavorth <notifications@zavorth.dev>')}`,
         '-F', `to=${to}`,
         '-F', `subject=${title}`,
@@ -208,8 +209,8 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       const { execFileSync } = await import('child_process');
       const result = execFileSync('curl', [
         '-s', '-X', 'POST',
-        `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID || ''}/Messages.json`,
-        '-u', `${process.env.TWILIO_ACCOUNT_SID || ''}:${process.env.TWILIO_AUTH_TOKEN || String(args.token || '')}`,
+        `https://api.twilio.com/2010-04-01/Accounts/${connectorCredentials.get('TWILIO_ACCOUNT_SID') || ''}/Messages.json`,
+        '-u', `${connectorCredentials.get('TWILIO_ACCOUNT_SID') || ''}:${connectorCredentials.get('TWILIO_AUTH_TOKEN') || String(args.token || '')}`,
         '-F', `To=${to}`,
         '-F', `From=${String(args.from || process.env.TWILIO_PHONE_NUMBER || '')}`,
         '-F', `Body=${message}`,
@@ -297,7 +298,7 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
   }
 
   private async telegramNotification(args: Record<string, unknown>): Promise<string> {
-    const token = String(args.token || process.env.TELEGRAM_BOT_TOKEN || '');
+    const token = String(args.token || connectorCredentials.telegram() || '');
     const chatId = String(args.chat_id || process.env.TELEGRAM_CHAT_ID || '');
     const { title, message } = this.resolveTemplate(args);
     if (!token || !chatId) return 'Error: "token" and "chat_id" are required for Telegram.';
@@ -403,10 +404,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       `  Desktop: ${process.platform === 'win32' ? 'Windows Toast' : process.platform === 'darwin' ? 'macOS Notification' : 'notify-send'}`,
       `  Slack: ${process.env.SLACK_WEBHOOK_URL ? 'configured' : 'not configured'}`,
       `  Discord: ${process.env.DISCORD_WEBHOOK_URL ? 'configured' : 'not configured'}`,
-      `  Telegram: ${process.env.TELEGRAM_BOT_TOKEN ? 'configured' : 'not configured'}`,
+      `  Telegram: ${connectorCredentials.telegram() ? 'configured' : 'not configured'}`,
       `  Teams: ${process.env.TEAMS_WEBHOOK_URL ? 'configured' : 'not configured'}`,
-      `  Email (Mailgun): ${process.env.MAILGUN_API_KEY ? 'configured' : 'not configured'}`,
-      `  SMS (Twilio): ${process.env.TWILIO_ACCOUNT_SID ? 'configured' : 'not configured'}`,
+      `  Email (Mailgun): ${toolKeys.mailgun() ? 'configured' : 'not configured'}`,
+      `  SMS (Twilio): ${connectorCredentials.get('TWILIO_ACCOUNT_SID') ? 'configured' : 'not configured'}`,
     ].join('\n');
   }
 

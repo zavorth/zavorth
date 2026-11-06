@@ -24,6 +24,7 @@ import type { ZavorthTransactionActionKind } from '../../../../contracts/transac
 import type { ZavorthTransactionPreview } from '../../../../contracts/transaction/ZavorthTransactionPreviewContract.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
 import { resolveToolApprovalSigningKeyDetails } from '../../../security/ApprovalSigningKeyService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type ApprovalLedgerRuntime = {
   ledgerFile?: string;
@@ -363,7 +364,7 @@ export class ZavorthTransactionApprovalLedgerService {
       };
     }
 
-    const envKey = String(process.env.ZAVORTH_TRANSACTION_APPROVAL_SIGNING_KEY || '').trim();
+    const envKey = String(secrets.get('ZAVORTH_TRANSACTION_APPROVAL_SIGNING_KEY') || '').trim();
     if (envKey.length >= 32) {
       return {
         key: envKey,

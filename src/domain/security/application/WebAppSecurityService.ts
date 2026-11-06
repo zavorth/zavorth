@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { config } from '../../../shared/config/index.js';
 import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 type UpgradeTicket = {
   expiresAt: number;
@@ -69,7 +70,7 @@ export class WebAppSecurityService {
       ? authorization.slice('bearer '.length).trim()
       : '';
     const headerToken = String(req.headers['x-zavorth-token'] || '').trim();
-    const allowQueryToken = String(process.env.ZAVORTH_ALLOW_QUERY_AUTH_TOKEN || '').trim().toLowerCase() === 'true';
+    const allowQueryToken = String(envString('ZAVORTH_ALLOW_QUERY_AUTH_TOKEN') || '').trim().toLowerCase() === 'true';
     const queryToken = allowQueryToken && url ? String(url.searchParams.get('token') || '').trim() : '';
     return bearer || headerToken || queryToken;
   }

@@ -9,6 +9,7 @@ import type { ZavorthApprovalActionCard } from '../../../../contracts/ui/Zavorth
 import type { ZavorthTransactionApprovalLedgerEntry } from '../../../../contracts/transaction/ZavorthTransactionApprovalContract.js';
 import type { ZavorthTransactionPreview } from '../../../../contracts/transaction/ZavorthTransactionPreviewContract.js';
 import { ZavorthTransactionApprovalLedgerService } from './ZavorthTransactionApprovalLedgerService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export const TRANSACTION_CREDENTIAL_MISSING_MESSAGE =
   'Credential not found. Configure your provider keys in .env or send them through the vault.';
@@ -84,24 +85,24 @@ export class TransactionCredentialResolverService {
     vaultService?: UserCredentialVaultService,
   ): PixBaaSCredentialStatus {
     const interClientId = process.env.INTER_CLIENT_ID?.trim();
-    const interClientSecret = process.env.INTER_CLIENT_SECRET?.trim();
+    const interClientSecret = connectorCredentials.get('INTER_CLIENT_SECRET')?.trim();
     if (interClientId && interClientSecret) {
       return {
         available: true,
         provider: 'inter',
         clientId: interClientId,
-        sourceKey: process.env.INTER_CERT_PATH?.trim(),
+        sourceKey: connectorCredentials.get('INTER_CERT_PATH')?.trim(),
       };
     }
 
     const celcoinClientId = process.env.CELCOIN_CLIENT_ID?.trim();
-    const celcoinClientSecret = process.env.CELCOIN_CLIENT_SECRET?.trim();
+    const celcoinClientSecret = connectorCredentials.get('CELCOIN_CLIENT_SECRET')?.trim();
     if (celcoinClientId && celcoinClientSecret) {
       return {
         available: true,
         provider: 'celcoin',
         clientId: celcoinClientId,
-        sourceKey: process.env.PIX_DEFAULT_SOURCE_KEY?.trim(),
+        sourceKey: connectorCredentials.get('PIX_DEFAULT_SOURCE_KEY')?.trim(),
       };
     }
 
@@ -140,17 +141,17 @@ export class TransactionCredentialResolverService {
   public static resolveCardIssuanceCredentials(
     vaultService?: UserCredentialVaultService,
   ): CardIssuanceCredentialStatus {
-    const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
+    const stripeKey = connectorCredentials.stripe()?.trim();
     if (stripeKey) {
       return { available: true, provider: 'stripe', apiKey: stripeKey };
     }
 
-    const lithicKey = process.env.LITHIC_API_KEY?.trim();
+    const lithicKey = connectorCredentials.get('LITHIC_API_KEY')?.trim();
     if (lithicKey) {
       return { available: true, provider: 'lithic', apiKey: lithicKey };
     }
 
-    const baasCardKey = (process.env.BAAS_CARD_API_KEY || process.env.CARD_ISSUANCE_API_KEY)?.trim();
+    const baasCardKey = (connectorCredentials.get('BAAS_CARD_API_KEY') || connectorCredentials.get('CARD_ISSUANCE_API_KEY'))?.trim();
     if (baasCardKey) {
       return { available: true, provider: 'baas_card', apiKey: baasCardKey };
     }
@@ -192,7 +193,7 @@ export class TransactionCredentialResolverService {
       process.env[`${netUpper}_RPC_URL`]?.trim() ||
       process.env.WEB3_RPC_URL?.trim();
 
-    const envPrivKey = process.env.WEB3_PRIVATE_KEY?.trim();
+    const envPrivKey = connectorCredentials.get('WEB3_PRIVATE_KEY')?.trim();
     if (envPrivKey) {
       return {
         available: true,

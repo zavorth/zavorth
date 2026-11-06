@@ -7,6 +7,7 @@ import { ZavorthAgentReviewService, type ZavorthAgentReviewSnapshot } from '../.
 import { ZavorthProviderModelCatalogService } from '../../domain/providers/application/services/ZavorthProviderModelCatalogService.js';
 import { ZavorthSkillCuratorLiveLoopService } from '../../domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
 import type { UniversalAgentRun } from '../../domain/execution/infrastructure/agent/index.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export const ZAVORTH_DAILY_USE_SCENARIO_TEST_CONTRACT_VERSION =
   'zavorth-daily-use-scenario-test/1' as const;

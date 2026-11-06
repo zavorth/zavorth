@@ -32,6 +32,7 @@ import { sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlan
 import { wrapUntrustedContent } from '../../../../domain/security/UntrustedContent.js';
 import { countTokens } from '../../../../utils/tokenCounter.js';
 import { createLogger } from '../../../../logger.js';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 const log = createLogger('ContextEngine');
 
@@ -109,7 +110,7 @@ const COMPACTION_TRIGGER_EVENTS = Math.ceil(MAX_WINDOW_EVENTS * 2);
 /** Minimum ms between compactions for the same session (anti-thrash). */
 const COMPACTION_COOLDOWN_MS = 15_000;
 /** Residual: also compact when estimated window tokens exceed this floor. */
-const COMPACTION_TOKEN_FLOOR = Number(process.env.ZAVORTH_COMPACTION_TOKEN_FLOOR || 2_500) || 2_500;
+const COMPACTION_TOKEN_FLOOR = Number(envString('ZAVORTH_COMPACTION_TOKEN_FLOOR') || 2_500) || 2_500;
 
 const DEFAULT_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 const DEFAULT_MAX_SESSIONS = 1000;

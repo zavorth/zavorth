@@ -3,6 +3,7 @@ import path from 'path';
 import { config } from '../../../shared/config/index.js';
 import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type SecurityCheckSnapshot = {
   available: boolean;
@@ -142,7 +143,7 @@ export class OperationalSecurityService {
   }
 
   private resolveMailboxSecretSource(): 'env' | 'runtime-file' | 'missing' {
-    const envSecret = String(process.env.ZAVORTH_MAILBOX_SECRET || '').trim();
+    const envSecret = String(vaultKey.mailboxSecret() || '').trim();
     if (envSecret) {
       return 'env';
     }

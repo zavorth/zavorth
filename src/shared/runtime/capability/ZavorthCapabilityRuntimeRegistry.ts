@@ -2,6 +2,7 @@ import { ZavorthCapabilityRuntime, type CapabilityProvider } from './ZavorthCapa
 import { GoogleMailCapabilityProvider, MsGraphCapabilityProvider } from './ZavorthCapabilityLiveAdapters.js';
 import { ZavorthCapabilityOAuthService } from './ZavorthCapabilityOAuthService.js';
 import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 /**
  * Process-wide registry for the universal capability runtime.
@@ -37,13 +38,13 @@ export function buildDefaultCapabilityProviders(): Record<string, CapabilityProv
     secureStorage,
     oauth,
     oauthClientId: process.env.ZAVORTH_GOOGLE_OAUTH_CLIENT_ID || process.env.GOOGLE_OAUTH_CLIENT_ID || null,
-    oauthClientSecret: process.env.ZAVORTH_GOOGLE_OAUTH_CLIENT_SECRET || process.env.GOOGLE_OAUTH_CLIENT_SECRET || null,
+    oauthClientSecret: secrets.get('ZAVORTH_GOOGLE_OAUTH_CLIENT_SECRET') || secrets.get('GOOGLE_OAUTH_CLIENT_SECRET') || null,
   });
   const microsoft = new MsGraphCapabilityProvider({
     secureStorage,
     oauth,
     oauthClientId: process.env.ZAVORTH_MICROSOFT_OAUTH_CLIENT_ID || process.env.MICROSOFT_OAUTH_CLIENT_ID || null,
-    oauthClientSecret: process.env.ZAVORTH_MICROSOFT_OAUTH_CLIENT_SECRET || process.env.MICROSOFT_OAUTH_CLIENT_SECRET || null,
+    oauthClientSecret: secrets.get('ZAVORTH_MICROSOFT_OAUTH_CLIENT_SECRET') || secrets.get('MICROSOFT_OAUTH_CLIENT_SECRET') || null,
     tenantId: process.env.ZAVORTH_MICROSOFT_TENANT_ID || process.env.MICROSOFT_TENANT_ID || null,
   });
   const providers: CapabilityProvider[] = [google, microsoft];

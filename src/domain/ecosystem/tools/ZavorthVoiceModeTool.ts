@@ -7,6 +7,7 @@ import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILan
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { getModelForProvider } from '../../../shared/config/index.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import {
   GEMINI_DISPLAY_NAME,
   GEMINI_PROVIDER_ID,
@@ -435,7 +436,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         return null;
       }
       case 'elevenlabs': {
-        const apiKey = process.env.ELEVENLABS_API_KEY;
+        const apiKey = toolKeys.elevenlabs();
         if (!apiKey) throw new Error('ELEVENLABS_API_KEY not configured.');
         const voice = options.voiceId || '21m00Tcm4TlvDq8ikWAM';
         const payload = JSON.stringify({
@@ -460,7 +461,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         return outputPath;
       }
       case 'azure': {
-        const apiKey = process.env.AZURE_SPEECH_KEY;
+        const apiKey = toolKeys.get('AZURE_SPEECH_KEY');
         const region = process.env.AZURE_SPEECH_REGION;
         if (!apiKey || !region) throw new Error('AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are not configured.');
         const voice = options.voiceId || 'en-US-GuyNeural';
@@ -494,7 +495,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
 
     switch (options.backend) {
       case 'whisper': {
-        const apiKey = process.env.OPENAI_API_KEY;
+        const apiKey = providerKeys.resolve('openai');
         if (!apiKey) throw new Error('OPENAI_API_KEY is not configured for Whisper.');
         const result = execFileSync('curl', [
           '-s', '-X', 'POST',
@@ -510,7 +511,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         } catch (error: unknown) {logger.warn('[Zavorth Voice Mode] JSON parse failed', error); return result; }
       }
       case 'deepgram': {
-        const apiKey = process.env.DEEPGRAM_API_KEY;
+        const apiKey = toolKeys.get('DEEPGRAM_API_KEY');
         if (!apiKey) throw new Error('DEEPGRAM_API_KEY not configured.');
         const result = execFileSync('curl', [
           '-s', '-X', 'POST',
@@ -525,7 +526,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         } catch (error: unknown) {logger.warn('[Zavorth Voice Mode] JSON parse failed', error); return result; }
       }
       case GEMINI_PROVIDER_ID: {
-        const apiKey = process.env.GEMINI_API_KEY;
+        const apiKey = providerKeys.resolve('gemini');
         if (!apiKey) throw new Error('GEMINI_API_KEY not configured.');
         const audioBase64 = fs.readFileSync(audioPath).toString('base64');
         const maxBase64 = MAX_GEMINI_AUDIO_BASE64_BYTES;

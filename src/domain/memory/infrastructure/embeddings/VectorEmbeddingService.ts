@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { LocalEmbeddingService } from './LocalEmbeddingService.js';
 import { MemoryModeRouter } from '../../application/MemoryModeRouter.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export const VECTOR_DIMENSIONS = 768;
 const DEFAULT_GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001';
@@ -245,6 +246,6 @@ export class VectorEmbeddingService {
 
 
 function resolveGeminiCredential(): string {
-  return String(process.env.GEMINI_API_KEY || '').trim();
+  return String(providerKeys.resolve('gemini') || '').trim();
 }
 

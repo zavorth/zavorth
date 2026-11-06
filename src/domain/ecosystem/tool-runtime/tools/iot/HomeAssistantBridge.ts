@@ -18,6 +18,7 @@ import {
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { computeRetryDelayMs } from '../../../../providers/infrastructure/protocols/RetryPolicyEngine.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 
 import type {
@@ -114,7 +115,7 @@ export class HomeAssistantBridge implements IZavorthTool {
      */
     public startListeningEvents(): void {
         const haUrl = process.env.HOME_ASSISTANT_URL || 'http://localhost:8123';
-        const haToken = process.env.HOME_ASSISTANT_TOKEN;
+        const haToken = toolKeys.homeAssistant();
 
         this.listening = true;
         this.updateState({
@@ -280,7 +281,7 @@ export class HomeAssistantBridge implements IZavorthTool {
         attributes?: Record<string, unknown>;
     }, context?: Record<string, unknown>): Promise<ToolExecutionResult> {
         const haUrl = process.env.HOME_ASSISTANT_URL || 'http://localhost:8123';
-        const haToken = process.env.HOME_ASSISTANT_TOKEN;
+        const haToken = toolKeys.homeAssistant();
         const endpointPolicy = this.resolveEndpointPolicy(haUrl);
 
         try {

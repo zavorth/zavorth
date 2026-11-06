@@ -22,6 +22,7 @@ import { SkillWorkerDiscoveryService } from '../application/SkillWorkerDiscovery
 import { WorkerMeshService } from '../../../application/services/WorkerMeshService.js';
 import { SkillRegistryOpsService } from '../application/SkillRegistryOpsService.js';
 import { getTrustedSkillGitDomains } from '../skills/marketplace/SkillGitRegistry.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export class ZavorthSkillMarketplaceTool extends BaseTool {
   public readonly name = 'zavorth_skill_marketplace';
@@ -680,7 +681,7 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
       ].join(' ');
     }
     const skillDir = String(args.skill_dir || args.source || '').trim();
-    const key = String(args.signing_key || args.token || process.env.ZAVORTH_SKILL_SIGNING_KEY || '').trim();
+    const key = String(args.signing_key || args.token || secrets.get('ZAVORTH_SKILL_SIGNING_KEY') || '').trim();
     if (!skillDir) return 'Error: "skill_dir" (or source) is required for sign.';
     if (!key) {
       return 'Error: provide signing_key / token or set ZAVORTH_SKILL_SIGNING_KEY (operator secret).';

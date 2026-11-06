@@ -4,6 +4,7 @@ import yaml from 'js-yaml';
 import { loadZavorthYaml, ZavorthYamlSchema } from '../../../../../shared/config/zavorthYaml.js';
 import { findProjectRoot } from '../../../../../shared/config/configHelpers.js';
 import { logger } from '../../../../../logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export interface DesktopEnvVarInfo {
   readonly key: string;
@@ -140,11 +141,11 @@ export class DesktopConfigBridgeService {
     const sourceValues: Record<string, string | undefined> = {
       ZAVORTH_DEFAULT_PROVIDER: process.env.ZAVORTH_DEFAULT_PROVIDER,
       ZAVORTH_DEFAULT_MODEL: process.env.ZAVORTH_DEFAULT_MODEL,
-      GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-      OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-      ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+      GEMINI_API_KEY: providerKeys.resolve('gemini'),
+      OPENAI_API_KEY: providerKeys.resolve('openai'),
+      ANTHROPIC_API_KEY: providerKeys.resolve('anthropic'),
       OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
-      GROQ_API_KEY: process.env.GROQ_API_KEY,
+      GROQ_API_KEY: providerKeys.resolve('groq'),
     };
 
     const result: Record<string, DesktopEnvVarInfo> = {};
@@ -175,19 +176,19 @@ export class DesktopConfigBridgeService {
         process.env.ZAVORTH_DEFAULT_MODEL = value;
         return { ok: true };
       case 'GEMINI_API_KEY':
-        process.env.GEMINI_API_KEY = value;
+        providerKeys.resolve('gemini') = value;
         return { ok: true };
       case 'OPENAI_API_KEY':
-        process.env.OPENAI_API_KEY = value;
+        providerKeys.resolve('openai') = value;
         return { ok: true };
       case 'ANTHROPIC_API_KEY':
-        process.env.ANTHROPIC_API_KEY = value;
+        providerKeys.resolve('anthropic') = value;
         return { ok: true };
       case 'OLLAMA_BASE_URL':
         process.env.OLLAMA_BASE_URL = value;
         return { ok: true };
       case 'GROQ_API_KEY':
-        process.env.GROQ_API_KEY = value;
+        providerKeys.resolve('groq') = value;
         return { ok: true };
       default:
         return { ok: false };

@@ -13,6 +13,8 @@ import {
   ExternalAgentSecretRef,
 } from '../../../domain/security/vault/UserCredentialVaultService.js';
 import { logger } from '../../../logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 interface VaultManageParams {
   action: 'status' | 'unlock' | 'lock' | 'list' | 'store' | 'generate_totp' | 'delete' | 'import';
@@ -109,7 +111,7 @@ export class VaultManageTool implements IZavorthTool {
         }
 
         case 'unlock': {
-          const key = args.masterKey || process.env.ZAVORTH_VAULT_KEY || process.env.VAULT_MASTER_KEY;
+          const key = args.masterKey || vaultKey.masterKey() || envString('VAULT_MASTER_KEY');
           if (!key) {
             return {
               success: false,

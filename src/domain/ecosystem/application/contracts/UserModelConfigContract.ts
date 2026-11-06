@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 export const userModelSourceWeightsSchema = z.object({
   explicit: z.number().min(0).max(1).default(1.0),
@@ -44,7 +45,7 @@ function parseOptionalBoolean(value: string | undefined): boolean | undefined {
 export function resolveUserModelConfig(overrides?: Partial<UserModelConfig>): UserModelConfig {
   const envConfig: Partial<UserModelConfig> = {
     enabled: parseOptionalBoolean(process.env.ZAVORTH_USER_MODEL_ENABLED),
-    maxInjectionTokens: parseOptionalNumber(process.env.ZAVORTH_USER_MODEL_TOKEN_BUDGET),
+    maxInjectionTokens: parseOptionalNumber(envString('ZAVORTH_USER_MODEL_TOKEN_BUDGET')),
     decayHalfLifeDays: parseOptionalNumber(process.env.ZAVORTH_USER_MODEL_DECAY_DAYS),
     activationConfidenceThreshold: parseOptionalNumber(process.env.ZAVORTH_USER_MODEL_ACTIVATION_THRESHOLD),
     proceduralPromotionThreshold: parseOptionalNumber(process.env.ZAVORTH_USER_MODEL_PROCEDURAL_THRESHOLD),

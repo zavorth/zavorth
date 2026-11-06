@@ -4,6 +4,7 @@ import path from 'node:path';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../contracts/core/PluginManifestContract.js';
 import type { ZavorthPluginManifest } from '../../../contracts/core/PluginManifestContract.js';
 import { PluginSignatureService } from './PluginSignatureService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export type McpServerCandidate = {
   id: string;
@@ -267,8 +268,8 @@ export class PluginMcpBridgeService {
     const shouldSign = options.sign !== false;
     if (shouldSign) {
       try {
-        const privateKey = process.env.ZAVORTH_PLUGIN_ED25519_PRIVATE_KEY
-          || process.env.ZAVORTH_PLUGIN_HMAC_SECRET;
+        const privateKey = secrets.get('ZAVORTH_PLUGIN_ED25519_PRIVATE_KEY')
+          || secrets.get('ZAVORTH_PLUGIN_HMAC_SECRET');
         if (privateKey) {
           const result = this.signatureService.signPackage(packageDir, { yes: true });
           signed = result.ok;

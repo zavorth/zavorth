@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { stripNonCode } from './lib/strip-non-code.mjs';
 
 /**
  * CI Env Boundary Ratchet (the freeze).
@@ -26,6 +27,11 @@ import { execFileSync } from 'node:child_process';
  * since the initial baseline), and counting both shapes the same violation
  * twice — which is exactly what a filesystem walk did, and why `npm run build`
  * used to make this gate fail on a tree nobody had changed.
+ *
+ * Source text is read through `stripNonCode`, because a regex over raw source
+ * counts an example inside a string literal. A security-guidance record that
+ * documents `example_safe: "process.env.API_KEY"` was counted as a direct
+ * environment read until it did not.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -138,7 +144,7 @@ function scanFiles(config) {
   for (const relPath of allSourceFiles) {
     if (boundaryPaths.some((prefix) => relPath.startsWith(prefix))) continue;
 
-    const content = readVersionedFile(relPath);
+    const content = stripNonCode(readVersionedFile(relPath));
     const lines = content.split(/\r?\n/);
     const foundCategories = new Set();
     const fileViolations = [];

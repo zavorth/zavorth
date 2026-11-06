@@ -22,6 +22,8 @@ import { TtsTransportFactory } from '../../../../channels/infrastructure/adapter
 import { getProviderSettings } from '../../../../../shared/config/sections/providerConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { GEMINI_BACKEND_ID, VOICE_BACKENDS } from './manifests/voiceBackends.manifest.js';
+import { providerKeys, toolKeys, secrets } from '@zavorth/config/credentials';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = ['tests/runtime/actions/ZavorthProductizationPackActions.test.ts'];
@@ -388,10 +390,10 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
 
   const voice = text(input.args.voice, 'default');
   const voiceConfig = selected.id === 'elevenlabs'
-    ? { adapterId: 'elevenlabs-tts', providerId: 'elevenlabs', synthesizeUrl: configuredUrl('ELEVENLABS_TTS_URL') || `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(text(process.env.ELEVENLABS_VOICE_ID, voice))}`, apiKey: text(process.env.ELEVENLABS_API_KEY || process.env.XI_API_KEY), modelId: text(process.env.ELEVENLABS_TTS_MODEL, 'eleven_multilingual_v2'), voiceId: voice, requestStyle: 'elevenlabs' as const, authHeaderName: 'xi-api-key', authScheme: null }
+    ? { adapterId: 'elevenlabs-tts', providerId: 'elevenlabs', synthesizeUrl: configuredUrl('ELEVENLABS_TTS_URL') || `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(text(envString('ELEVENLABS_VOICE_ID'), voice))}`, apiKey: text(toolKeys.elevenlabs() || secrets.get('XI_API_KEY')), modelId: text(envString('ELEVENLABS_TTS_MODEL'), 'eleven_multilingual_v2'), voiceId: voice, requestStyle: 'elevenlabs' as const, authHeaderName: 'xi-api-key', authScheme: null }
     : selected.id === 'minimax'
-      ? { adapterId: 'minimax-tts', providerId: 'minimax', synthesizeUrl: configuredUrl('MINIMAX_TTS_URL', 'ZAVORTH_MINIMAX_TTS_URL'), apiKey: text(process.env.MINIMAX_API_KEY), modelId: text(process.env.MINIMAX_TTS_MODEL, 'speech-2.8-hd'), voiceId: voice, requestStyle: 'json-text' as const }
-      : { adapterId: 'neutts', providerId: 'neutts', synthesizeUrl: configuredUrl('ZAVORTH_NEUTTS_ENDPOINT'), apiKey: text(process.env.ZAVORTH_NEUTTS_API_KEY), modelId: text(process.env.ZAVORTH_NEUTTS_MODEL), voiceId: voice, requestStyle: 'json-text' as const };
+      ? { adapterId: 'minimax-tts', providerId: 'minimax', synthesizeUrl: configuredUrl('MINIMAX_TTS_URL', 'ZAVORTH_MINIMAX_TTS_URL'), apiKey: text(providerKeys.resolve('minimax')), modelId: text(envString('MINIMAX_TTS_MODEL'), 'speech-2.8-hd'), voiceId: voice, requestStyle: 'json-text' as const }
+      : { adapterId: 'neutts', providerId: 'neutts', synthesizeUrl: configuredUrl('ZAVORTH_NEUTTS_ENDPOINT'), apiKey: text(secrets.get('ZAVORTH_NEUTTS_API_KEY')), modelId: text(envString('ZAVORTH_NEUTTS_MODEL')), voiceId: voice, requestStyle: 'json-text' as const };
   if (!voiceConfig.synthesizeUrl) return block(input, `${selected.id} TTS needs a live endpoint.`, [selected.id === 'minimax' ? 'Set MINIMAX_TTS_URL or ZAVORTH_MINIMAX_TTS_URL.' : 'Set the provider TTS endpoint environment variable.']);
   const runtime = new SpeechRuntimeService({ artifactDir: outDir, synthesizeAdapter: new HttpSpeechSynthesisLiveAdapter(voiceConfig) });
   const synthesized = await runtime.synthesizeLive({ text: speechText, voiceId: voice, format: 'mp3' });

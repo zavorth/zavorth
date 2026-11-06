@@ -6,6 +6,7 @@ import type {
   SelfConfigValidation,
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import { logger } from '../../../../../logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export interface ChannelRecord {
   channelId: string;
@@ -33,7 +34,7 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
         channelId: 'telegram',
         name: 'Telegram Bot',
         enabled: true,
-        tokenConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
+        tokenConfigured: Boolean(connectorCredentials.telegram()),
       },
     ],
     [
@@ -42,7 +43,7 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
         channelId: 'discord',
         name: 'Discord Gateway',
         enabled: true,
-        tokenConfigured: Boolean(process.env.DISCORD_BOT_TOKEN),
+        tokenConfigured: Boolean(connectorCredentials.discordBotToken()),
       },
     ],
     [
@@ -51,7 +52,7 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
         channelId: 'whatsapp',
         name: 'WhatsApp Cloud / Baileys',
         enabled: true,
-        tokenConfigured: Boolean(process.env.WHATSAPP_TOKEN),
+        tokenConfigured: Boolean(connectorCredentials.whatsappToken()),
       },
     ],
     [

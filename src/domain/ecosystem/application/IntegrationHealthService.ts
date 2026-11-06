@@ -15,6 +15,7 @@ import { IntegrationProbeService } from './IntegrationProbeService.js';
 import { getChannelSetupGuidanceRegistry } from '../../channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { SidecarStatusService } from '../../../application/services/SidecarStatusService.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 const EXTERNAL_EXECUTOR_ID = 'external_executor';
 
@@ -466,17 +467,17 @@ export class IntegrationHealthService {
       case 'ollama':
         return Boolean(this.resolveOllamaHost());
       case 'composio':
-        return Boolean(String(process.env.COMPOSIO_API_KEY || '').trim());
+        return Boolean(String(connectorCredentials.get('COMPOSIO_API_KEY') || '').trim());
       case 'nango':
-        return Boolean(String(process.env.NANGO_SECRET_KEY || process.env.NANGO_ACTION_EXECUTE_URL || '').trim());
+        return Boolean(String(connectorCredentials.get('NANGO_SECRET_KEY') || process.env.NANGO_ACTION_EXECUTE_URL || '').trim());
       case 'pipedream':
-        return Boolean(String(process.env.PIPEDREAM_API_KEY || process.env.PIPEDREAM_HEALTH_URL || process.env.PIPEDREAM_EXECUTE_URL || '').trim());
+        return Boolean(String(connectorCredentials.get('PIPEDREAM_API_KEY') || process.env.PIPEDREAM_HEALTH_URL || process.env.PIPEDREAM_EXECUTE_URL || '').trim());
       case 'zapier':
-        return Boolean(String(process.env.ZAPIER_API_KEY || process.env.ZAPIER_HEALTH_URL || process.env.ZAPIER_EXECUTE_URL || '').trim());
+        return Boolean(String(connectorCredentials.get('ZAPIER_API_KEY') || process.env.ZAPIER_HEALTH_URL || process.env.ZAPIER_EXECUTE_URL || '').trim());
       case 'n8n':
         return Boolean(String(process.env.N8N_BASE_URL || process.env.N8N_HEALTH_URL || process.env.N8N_EXECUTE_URL || '').trim());
       case 'workato':
-        return Boolean(String(process.env.WORKATO_API_TOKEN || process.env.WORKATO_HEALTH_URL || process.env.WORKATO_EXECUTE_URL || '').trim());
+        return Boolean(String(connectorCredentials.get('WORKATO_API_TOKEN') || process.env.WORKATO_HEALTH_URL || process.env.WORKATO_EXECUTE_URL || '').trim());
       case 'copilot':
         return false;
       default:
@@ -547,6 +548,6 @@ export class IntegrationHealthService {
 
 
 function resolveGeminiCredential(): string {
-  return String(process.env.GEMINI_API_KEY || '').trim();
+  return String(providerKeys.resolve('gemini') || '').trim();
 }
 

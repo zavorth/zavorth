@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { Task } from '../../../contracts/core/TaskContract.js';
 import { logger } from '../../../logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 export type MailboxAgent = 'ZAVORTH_BRIDGE' | 'CODEX';
 
 type SignedEnvelopeFields = {
@@ -76,13 +77,13 @@ export class MailboxProtocol {
   }
 
   public static resolveMailboxSecret(): string {
-    const explicitSecret = String(process.env.ZAVORTH_MAILBOX_SECRET || '').trim();
+    const explicitSecret = String(vaultKey.mailboxSecret() || '').trim();
     if (explicitSecret) {
       return explicitSecret;
     }
 
     const secretFilePath =
-      String(process.env.ZAVORTH_MAILBOX_SECRET_FILE || '').trim() ||
+      String(secrets.get('ZAVORTH_MAILBOX_SECRET_FILE') || '').trim() ||
       path.join(MailboxProtocol.findProjectRoot(), 'data', 'runtime', 'mailbox-secret.key');
     const secretDir = path.dirname(secretFilePath);
     fs.mkdirSync(secretDir, { recursive: true });

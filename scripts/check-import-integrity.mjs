@@ -20,7 +20,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-
+import { stripComments } from './lib/strip-non-code.mjs';
 const repoRoot = process.argv[2] ?? process.cwd();
 const SCAN_ROOTS = ['src', 'devtools'];
 const SOURCE_EXT = /\.(ts|tsx|mts|cts)$/;
@@ -112,41 +112,6 @@ const MODULE_SPECIFIER =
   /(?:^|[^\w$.])(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"](\.[^'"]*)['"]/g;
 const DYNAMIC_IMPORT = /\bimport\s*\(\s*['"](\.[^'"]*)['"]\s*\)/g;
 
-/**
- * Strips comments so commented-out example code is never reported. A naive
- * regex leaves `// await import('./gone.js')` looking live, which produced
- * three false positives on its first run.
- */
-function stripComments(src) {
-  let out = '';
-  let i = 0;
-  const n = src.length;
-  while (i < n) {
-    const two = src.slice(i, i + 2);
-    if (two === '/*') {
-      const end = src.indexOf('*/', i + 2);
-      i = end === -1 ? n : end + 2;
-      out += ' ';
-      continue;
-    }
-    if (two === '//') {
-      const end = src.indexOf('\n', i + 2);
-      i = end === -1 ? n : end;
-      continue;
-    }
-    const ch = src[i];
-    if (ch === '"' || ch === "'" || ch === '`') {
-      const close = src.indexOf(ch, i + 1);
-      const stop = close === -1 ? n : close;
-      out += src.slice(i, stop + 1);
-      i = stop + 1;
-      continue;
-    }
-    out += ch;
-    i += 1;
-  }
-  return out;
-}
 
 const files = [];
 for (const scope of SCAN_ROOTS) {
