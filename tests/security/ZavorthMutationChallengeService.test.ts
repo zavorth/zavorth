@@ -5,6 +5,7 @@ import path from 'node:path';
 describe('ZavorthMutationChallengeService', () => {
   const repositoryRoot = path.resolve(__dirname, '..', '..');
   const securityDir = path.join(repositoryRoot, 'src', 'security');
+  const domainSecurityDir = path.join(repositoryRoot, 'src', 'domain', 'security');
 
   it('confirms the standalone mutation challenge service module was removed', () => {
     const modulePath = path.join(securityDir, 'ZavorthMutationChallengeService.ts');
@@ -12,11 +13,15 @@ describe('ZavorthMutationChallengeService', () => {
   });
 
   it('does not export ZavorthMutationCthere isllengeService from any security module', () => {
-    const files = fs.readdirSync(securityDir).filter((f) => f.endsWith('.ts'));
-    for (const file of files) {
-      const content = fs.readFileSync(path.join(securityDir, file), 'utf8');
-      expect(content).not.toMatch(/export\s+class\s+ZavorthMutationChallengeService/);
-      expect(content).not.toMatch(/mutation_challenge_context_not_acyclic/);
+    // Check both old and new security directories
+    const dirsToCheck = [securityDir, domainSecurityDir].filter(fs.existsSync);
+    for (const dir of dirsToCheck) {
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts'));
+      for (const file of files) {
+        const content = fs.readFileSync(path.join(dir, file), 'utf8');
+        expect(content).not.toMatch(/export\s+class\s+ZavorthMutationChallengeService/);
+        expect(content).not.toMatch(/mutation_challenge_context_not_acyclic/);
+      }
     }
   });
 

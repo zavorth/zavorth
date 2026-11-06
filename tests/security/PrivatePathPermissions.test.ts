@@ -5,6 +5,7 @@ import path from 'node:path';
 describe('PrivatePathPermissions', () => {
   const repositoryRoot = path.resolve(__dirname, '..', '..');
   const securityDir = path.join(repositoryRoot, 'src', 'security');
+  const domainSecurityDir = path.join(repositoryRoot, 'src', 'domain', 'security');
 
   it('confirms the standalone PrivatePathPermissions module was removed', () => {
     const modulePath = path.join(securityDir, 'PrivatePathPermissions.ts');
@@ -12,12 +13,16 @@ describe('PrivatePathPermissions', () => {
   });
 
   it('does not export PrivatePathPermissionError, protectPrivatePathSync, or writePrivateFileExclusiveSync from any security module', () => {
-    const files = fs.readdirSync(securityDir).filter((f) => f.endsWith('.ts'));
-    for (const file of files) {
-      const content = fs.readFileSync(path.join(securityDir, file), 'utf8');
-      expect(content).not.toMatch(/export\s+(?:class|function|const)\s+PrivatePathPermissionError/);
-      expect(content).not.toMatch(/export\s+function\s+protectPrivatePathSync/);
-      expect(content).not.toMatch(/export\s+function\s+writePrivateFileExclusiveSync/);
+    // Check both old and new security directories
+    const dirsToCheck = [securityDir, domainSecurityDir].filter(fs.existsSync);
+    for (const dir of dirsToCheck) {
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts'));
+      for (const file of files) {
+        const content = fs.readFileSync(path.join(dir, file), 'utf8');
+        expect(content).not.toMatch(/export\s+(?:class|function|const)\s+PrivatePathPermissionError/);
+        expect(content).not.toMatch(/export\s+function\s+protectPrivatePathSync/);
+        expect(content).not.toMatch(/export\s+function\s+writePrivateFileExclusiveSync/);
+      }
     }
   });
 

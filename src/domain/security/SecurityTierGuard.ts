@@ -13,7 +13,8 @@
  * a mislabeled tool or shell command from bypassing the tier check even when
  * the tier itself comes from the wrong source.
  */
-import { SecurityTier, TIER_RANK } from '../modes/index.js';
+import { SecurityTier } from '../../../packages/code/shared/src/modes/SecurityTier.js';
+import { TIER_RANK } from '../../../packages/code/shared/src/modes/SecurityTier.js';
 
 /**
  * Structurally typed guard contract shared by the legacy ModeGuard and this

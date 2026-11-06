@@ -5,6 +5,7 @@ import path from 'node:path';
 describe('ZavorthApprovalProofService', () => {
   const repositoryRoot = path.resolve(__dirname, '..', '..');
   const securityDir = path.join(repositoryRoot, 'src', 'security');
+  const domainSecurityDir = path.join(repositoryRoot, 'src', 'domain', 'security');
 
   it('confirms the standalone approval proof service module was removed', () => {
     const modulePath = path.join(securityDir, 'ZavorthApprovalProofService.ts');
@@ -12,11 +13,15 @@ describe('ZavorthApprovalProofService', () => {
   });
 
   it('does not export issueZavorthApprovalProof or consumeZavorthApprovalProof from any security module', () => {
-    const files = fs.readdirSync(securityDir).filter((f) => f.endsWith('.ts'));
-    for (const file of files) {
-      const content = fs.readFileSync(path.join(securityDir, file), 'utf8');
-      expect(content).not.toMatch(/export\s+(?:async\s+)?function\s+issueZavorthApprovalProof/);
-      expect(content).not.toMatch(/export\s+(?:async\s+)?function\s+consumeZavorthApprovalProof/);
+    // Check both old and new security directories
+    const dirsToCheck = [securityDir, domainSecurityDir].filter(fs.existsSync);
+    for (const dir of dirsToCheck) {
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts'));
+      for (const file of files) {
+        const content = fs.readFileSync(path.join(dir, file), 'utf8');
+        expect(content).not.toMatch(/export\s+(?:async\s+)?function\s+issueZavorthApprovalProof/);
+        expect(content).not.toMatch(/export\s+(?:async\s+)?function\s+consumeZavorthApprovalProof/);
+      }
     }
   });
 

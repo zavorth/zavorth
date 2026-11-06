@@ -7,6 +7,9 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { SecurityTierGuard, SecurityTierGuardError } from '../../security/SecurityTierGuard.js';
+import { SecurityTier } from '../../modes/index.js';
+import { SecurityTier as SecurityTierDirect } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -27,6 +30,9 @@ const SHELL_CONFIGS: Record<ShellBackend, ShellConfig> = {
 };
 
 export class MultiBackendTerminalTool extends BaseTool {
+  private tierGuard: InstanceType<typeof import('../../security/SecurityTierGuard.js').SecurityTierGuard> | null = null;
+  private tierProvider: (() => import('../../../../packages/code/shared/src/modes/SecurityTier.js').SecurityTier) | null = null;
+
   public readonly name = 'terminal_backend';
 
   public readonly description =
@@ -55,6 +61,36 @@ export class MultiBackendTerminalTool extends BaseTool {
     required: ['command'],
   };
 
+  public constructor(
+    tierProviderOrGuard?: () => import('../../../../packages/code/shared/src/modes/SecurityTier.js').SecurityTier | InstanceType<typeof import('../../security/SecurityTierGuard.js').SecurityTierGuard>,
+  ) {
+    super();
+    if (tierProviderOrGuard && typeof tierProviderOrGuard === 'function') {
+      // Check if it's a tier provider function (returns SecurityTier) or a SecurityTierGuard instance
+      const result = tierProviderOrGuard();
+      if (result && typeof result === 'object' && 'assertToolAllowed' in result) {
+        // It's a SecurityTierGuard instance
+        this.tierGuard = result as InstanceType<typeof import('../../security/SecurityTierGuard.js').SecurityTierGuard>;
+      } else {
+        // It's a tier provider function
+        this.tierProvider = tierProviderOrGuard as () => import('../../../../packages/code/shared/src/modes/SecurityTier.js').SecurityTier;
+      }
+    } else {
+      // Use require for synchronous access to SecurityTier.Workspace
+      const { SecurityTier } = require('../../../../packages/code/shared/src/modes/SecurityTier.js');
+      this.tierProvider = () => SecurityTier.Workspace;
+    }
+  }
+
+  private getTierGuard(): InstanceType<typeof import('../../security/SecurityTierGuard.js').SecurityTierGuard> {
+    if (!this.tierGuard) {
+      const { SecurityTierGuard: SG } = require('../../security/SecurityTierGuard.js');
+      const { SecurityTier } = require('../../../../packages/code/shared/src/modes/SecurityTier.js');
+      this.tierGuard = new SG(this.tierProvider ?? (() => SecurityTier.Workspace));
+    }
+    return this.tierGuard;
+  }
+
   public async execute(args: Record<string, unknown>): Promise<string> {
     const command = String(args.command || '');
     if (!command) {
@@ -65,6 +101,18 @@ export class MultiBackendTerminalTool extends BaseTool {
     const validBackends: ShellBackend[] = ['bash', 'zsh', 'powershell', 'cmd', 'fish', 'nushell'];
     if (!validBackends.includes(backend)) {
       return `Error: invalid backend "${backend}" is invalid. Use: ${validBackends.join(', ')}.`;
+    }
+
+    // Enforce security tier before executing any shell command
+    try {
+      const tierGuard = this.getTierGuard();
+      tierGuard.assertToolAllowed('terminal_backend', args);
+      tierGuard.assertCommandAllowed(command);
+    } catch (error) {
+      if (error instanceof SecurityTierGuardError) {
+        return `Security tier violation: ${error.message}`;
+      }
+      throw error;
     }
 
     let timeoutMs = typeof args.timeout_ms === 'number' ? args.timeout_ms : 30000;

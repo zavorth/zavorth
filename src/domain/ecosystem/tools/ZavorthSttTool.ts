@@ -325,7 +325,7 @@ export class ZavorthSttTool extends BaseTool {
   }
 
   private describeApiKey(adapter: ISpeechTranscriptionAdapter): string {
-    const config = builtinSttProviderConfigs().find((c) => c.providerId === adapter.providerId);
+    const config = builtinSttProviderConfigs.find((c) => c.providerId === adapter.providerId);
     if (config && config.apiKeyEnvVar) {
       return config.apiKeyEnvVar;
     }
@@ -337,7 +337,7 @@ export class ZavorthSttTool extends BaseTool {
 
   private buildDefaultRegistry(): SttBackendRegistry {
     const registry = new SttBackendRegistry();
-    for (const config of builtinSttProviderConfigs()) {
+    for (const config of builtinSttProviderConfigs) {
       registry.registerConfig(config);
     }
     return registry;

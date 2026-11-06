@@ -42,6 +42,9 @@ describe('SecurityTierGuard terminal tool policy', () => {
   it('MultiBackendTerminalTool fails closed at workspace before spawning any shell', async () => {
     const tool = new MultiBackendTerminalTool(guardIn(SecurityTier.Workspace));
 
-    await expect(tool.execute({ command: 'echo hello' })).rejects.toThrow(SecurityTierGuardError);
+    const result = await tool.execute({ command: 'echo hello' });
+    expect(result).toContain('Security tier violation');
+    expect(result).toContain('Current tier: workspace');
+    expect(result).toContain('Required tier: execute');
   });
 });

@@ -1,4 +1,5 @@
 import { MultiBackendTerminalTool } from '../../../../src/domain/ecosystem/tools/MultiBackendTerminalTool';
+import { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier';
 
 
 describe('MultiBackendTerminalTool', () => {
@@ -8,7 +9,8 @@ describe('MultiBackendTerminalTool', () => {
   jest.setTimeout(90_000);
 
   beforeEach(() => {
-    tool = new MultiBackendTerminalTool();
+    // Provide Execute tier to allow shell commands
+    tool = new MultiBackendTerminalTool(() => SecurityTier.Execute);
   });
 
   it('exposes correct name and parameters', () => {
