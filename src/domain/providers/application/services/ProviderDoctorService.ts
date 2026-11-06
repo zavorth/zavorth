@@ -1,6 +1,12 @@
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import type { ModelPickerContract } from '../../../../contracts/provider/ModelPickerContract.js';
 import { ModelPickerContractService } from '../../infrastructure/ModelPickerContractService.js';
+import { UNIVERSAL_PROVIDER_CATALOG } from '../../catalog/UniversalProviderCatalog.js';
+import type {
+  ProviderStatusSummary,
+  ContentNegotiationAudit,
+  ProviderDoctorReport as UniversalProviderDoctorReport,
+} from '../../domain/models/ProviderDoctorModels.js';
 import {
   ProviderControlPlaneService,
   type ProviderCatalogEntry,
@@ -186,5 +192,91 @@ export class ProviderDoctorService {
       return order.join(' -> ');
     }
     return `${order.slice(0, limit).join(' -> ')} -> (+${order.length - limit} more configured)`;
+  }
+
+  public auditUniversalProviders(env: NodeJS.ProcessEnv = process.env): UniversalProviderDoctorReport {
+    const multimodalKnown = new Set([
+      'openai',
+      'anthropic',
+      'anthropic-direct',
+      'anthropic-vertex',
+      'bedrock-claude',
+      'gemini',
+      'google-genai',
+    ]);
+
+    const summaries: ProviderStatusSummary[] = [];
+    const multimodalReady: string[] = [];
+    const textOnlyReady: string[] = [];
+
+    for (const entry of UNIVERSAL_PROVIDER_CATALOG) {
+      const secretEnvKeys = entry.envKeys && entry.envKeys.length ? entry.envKeys : [entry.envKey];
+      const activeKey = secretEnvKeys.find((k) => Boolean(env[k] && String(env[k]).trim().length > 0));
+      const configured = Boolean(activeKey);
+      const supportsVision = multimodalKnown.has(entry.id);
+
+      if (configured) {
+        if (supportsVision) {
+          multimodalReady.push(entry.name);
+        } else {
+          textOnlyReady.push(entry.name);
+        }
+      }
+
+      summaries.push({
+        id: entry.id,
+        name: entry.name,
+        category: entry.category,
+        configured,
+        secretEnvKeys,
+        activeSecretKey: activeKey,
+        defaultModel: entry.defaultModel,
+        modelHint: entry.defaultModel || 'auto',
+        source: configured ? 'env' : 'missing',
+        protocol: entry.protocol,
+        supportsVision,
+        healthStatus: configured ? 'healthy' : 'unconfigured',
+      });
+    }
+
+    const configuredCount = summaries.filter((s) => s.configured).length;
+    const ready = configuredCount > 0;
+    const recommendations: string[] = [];
+    const nextActions: string[] = [];
+
+    if (!ready) {
+      recommendations.push('No AI provider credentials detected in environment.');
+      recommendations.push('Run `zavorth setup` to configure a provider (e.g. Gemini, OpenAI, or Anthropic).');
+      nextActions.push('zavorth setup');
+    } else {
+      recommendations.push(`${configuredCount} provider(s) configured and ready for execution.`);
+      nextActions.push('zavorth chat');
+    }
+
+    const contentNegotiationRecommendations: string[] = [];
+    if (multimodalReady.length === 0 && ready) {
+      contentNegotiationRecommendations.push(
+        'No native multimodal provider is active. Image inputs will be converted or routed via text representations.',
+      );
+    }
+
+    const contentNegotiation: ContentNegotiationAudit = {
+      active: multimodalReady.length > 0,
+      multimodalReadyProviders: multimodalReady,
+      textOnlyProviders: textOnlyReady,
+      extractorReady: true,
+      recommendations: contentNegotiationRecommendations,
+    };
+
+    return {
+      timestamp: new Date().toISOString(),
+      ready,
+      configuredCount,
+      totalProvidersCount: summaries.length,
+      providers: summaries,
+      recommendations,
+      nextActions,
+      contentNegotiation,
+    };
   }
 }
