@@ -14,6 +14,7 @@ import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/Pr
 import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
 import { buildAnthropicToolUseConstrainedPayload } from '../llm/constrained/AnthropicToolUseFormatter.js';
+import { buildAnthropicThinkingHint } from './reasoningEffortPayload.js';
 
 /** Raw Anthropic usage object as returned by the messages API. */
 export interface AnthropicUsage {
@@ -51,6 +52,7 @@ interface AnthropicRequest {
   messages: AnthropicMessage[];
   stream: boolean;
   temperature?: number;
+  thinking?: { type: 'enabled'; budget_tokens: number };
   [key: string]: unknown;
 }
 
@@ -138,6 +140,14 @@ export class AnthropicAdapter implements ProtocolAdapter {
     };
     if (options?.temperature !== undefined) {
       body.temperature = options.temperature;
+    }
+    const thinkingHint = buildAnthropicThinkingHint(options);
+    if (thinkingHint) {
+      // Anthropic contract: extended thinking needs a completion budget above
+      // the thinking budget and a temperature pinned to 1.
+      body.thinking = thinkingHint;
+      body.max_tokens = Math.max(body.max_tokens, thinkingHint.budget_tokens + 1024);
+      body.temperature = 1.0;
     }
     if (config.extra) {
       const { headers: _headers, ...rest } = config.extra;

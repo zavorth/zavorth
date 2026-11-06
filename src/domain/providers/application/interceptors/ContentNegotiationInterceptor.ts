@@ -10,7 +10,7 @@ import type {
 import type {
   IUniversalDocumentExtractorPort,
 } from '../../../surface/contracts/UniversalDocumentExtractorContract.js';
-import { UniversalDocumentExtractionAdapter } from '../../../../adapters/documents/UniversalDocumentExtractionAdapter.js';
+import { UniversalDocumentExtractionAdapter } from '../../../ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js';
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { logger } from '../../../../logger.js';

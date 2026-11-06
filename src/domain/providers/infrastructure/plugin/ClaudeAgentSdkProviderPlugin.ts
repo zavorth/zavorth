@@ -11,7 +11,7 @@
 import {
   createClaudeAgentSdkRuntimeFromEnv,
   CLAUDE_AGENT_SDK_DEFAULT_MODEL,
-} from '../../../../adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
+} from '../adapters/ClaudeAgentSdkRuntimeAdapter.js';
 import type {
   ChatMessage,
   ILlmProvider,
