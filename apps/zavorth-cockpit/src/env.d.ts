@@ -1,0 +1,54 @@
+/// <reference types="react" />
+
+declare module 'react-dom/client' {
+  import { ReactNode } from 'react';
+  export interface Root {
+    render(children: ReactNode): void;
+    unmount(): void;
+  }
+  export function createRoot(container: Element | DocumentFragment): Root;
+}
+
+declare module '@tabler/icons-react' {
+  import { FC, SVGProps } from 'react';
+  export interface IconProps extends SVGProps<SVGSVGElement> {
+    size?: number | string;
+    stroke?: number | string;
+    color?: string;
+    className?: string;
+  }
+  export type Icon = FC<IconProps>;
+
+  export const IconActivity: Icon;
+  export const IconAlertTriangle: Icon;
+  export const IconBolt: Icon;
+  export const IconBookmark: Icon;
+  export const IconBooks: Icon;
+  export const IconBrain: Icon;
+  export const IconCheck: Icon;
+  export const IconChevronDown: Icon;
+  export const IconChevronRight: Icon;
+  export const IconClock: Icon;
+  export const IconCoins: Icon;
+  export const IconCpu: Icon;
+  export const IconDatabase: Icon;
+  export const IconEye: Icon;
+  export const IconFileCode: Icon;
+  export const IconMessage2: Icon;
+  export const IconMoon: Icon;
+  export const IconPaperclip: Icon;
+  export const IconPlayerStop: Icon;
+  export const IconPlus: Icon;
+  export const IconRefresh: Icon;
+  export const IconSearch: Icon;
+  export const IconSend: Icon;
+  export const IconServer: Icon;
+  export const IconServer2: Icon;
+  export const IconShield: Icon;
+  export const IconShieldCheck: Icon;
+  export const IconSparkles: Icon;
+  export const IconSun: Icon;
+  export const IconTerminal: Icon;
+  export const IconTerminal2: Icon;
+  export const IconX: Icon;
+}
