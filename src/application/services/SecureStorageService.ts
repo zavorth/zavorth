@@ -7,7 +7,44 @@ import { asErrorLike } from '../../utils/errorLike.js';
 
 const ENCRYPTION_PREFIX = 'enc:v1:';
 
+/**
+ * How long the derived key is trusted before the file behind it is checked
+ * again.
+ *
+ * A recall decrypts every fact of its window, and the check of the file is
+ * cheaper than the decryption but not free: the window of a read is one
+ * check per fact when there is no window at all. Half a second is short
+ * enough for a rotated key to be picked up almost at once, and long enough
+ * for the facts of one read to share a single check.
+ */
+const KEY_REVALIDATION_INTERVAL_MS = 500;
+
+/** The derived key, with the identity of the source it was derived from. */
+type CachedKey = {
+  /** What identifies the source: the secret itself, or the file that holds it. */
+  source: string;
+  /** The derived key. */
+  key: Buffer;
+  /** When the source was last checked. */
+  checkedAt: number;
+};
+
 export class SecureStorageService {
+  /**
+   * The key of this process, derived once.
+   *
+   * The key of the plane lives in a file, and reading that file costs more
+   * than the encryption itself: a memory write reads it, and a recall reads
+   * it once per fact it serves. The key is therefore derived when it is
+   * needed and kept while the file behind it does not change.
+   *
+   * The file is still watched: the identity of the file (its size and the
+   * moment it was written) decides whether the key in memory is still the
+   * key of the plane. A rotated key is picked up on the next check, and a
+   * key that never rotates is read from the disk exactly once.
+   */
+  private cachedKey: CachedKey | null = null;
+
   public isEnabled(): boolean {
     return this.getKeyBuffer() !== null;
   }
@@ -126,17 +163,71 @@ export class SecureStorageService {
     return this.writeSecretStore(store);
   }
 
+  /**
+   * The key of the plane, derived from the configuration.
+   *
+   * The configured secret wins over the file: an operator who exports the
+   * secret expects the file to be ignored. The derived key is kept while the
+   * source behind it does not change.
+   */
   private getKeyBuffer(): Buffer | null {
     const rawKey = String(config.dbEncryptionKey || '').trim();
-    if (!rawKey) {
-      const fileKey = this.getOrCreateFileKey();
-      if (!fileKey) {
-        return null;
+    if (rawKey) {
+      const source = `env:${rawKey}`;
+      if (this.cachedKey?.source !== source) {
+        this.cachedKey = {
+          source,
+          key: crypto.createHash('sha256').update(rawKey).digest(),
+          checkedAt: Date.now(),
+        };
       }
-      return crypto.createHash('sha256').update(fileKey).digest();
+      return this.cachedKey.key;
     }
 
-    return crypto.createHash('sha256').update(rawKey).digest();
+    const keyFile = String(config.dbEncryptionKeyFile || '').trim();
+    if (!keyFile) {
+      return null;
+    }
+
+    const now = Date.now();
+    if (this.cachedKey && now - this.cachedKey.checkedAt < KEY_REVALIDATION_INTERVAL_MS) {
+      return this.cachedKey.key;
+    }
+
+    const identity = this.keyFileIdentity(keyFile);
+    if (identity && this.cachedKey?.source === identity) {
+      this.cachedKey.checkedAt = now;
+      return this.cachedKey.key;
+    }
+
+    const fileKey = this.getOrCreateFileKey();
+    if (!fileKey) {
+      return null;
+    }
+
+    this.cachedKey = {
+      source: this.keyFileIdentity(keyFile) ?? `file:${keyFile}`,
+      key: crypto.createHash('sha256').update(fileKey).digest(),
+      checkedAt: now,
+    };
+    return this.cachedKey.key;
+  }
+
+  /**
+   * The identity of the key file: what tells a rotated key from the one the
+   * process already holds. Null when the file cannot be seen, so the caller
+   * reads the file and finds the truth itself.
+   */
+  private keyFileIdentity(keyFile: string): string | null {
+    try {
+      const stats = fs.statSync(keyFile, { throwIfNoEntry: false });
+      if (!stats) {
+        return null;
+      }
+      return `file:${keyFile}:${stats.size}:${stats.mtimeMs}`;
+    } catch {
+      return null;
+    }
   }
 
   private getOrCreateFileKey(): string | null {
