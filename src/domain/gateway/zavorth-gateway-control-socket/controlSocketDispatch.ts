@@ -13,6 +13,7 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
+import { handlePersonasMethod, isPersonasMethod } from './controlSocketPersonasDispatch.js';
 
 // Screen/Bot Screen imports
 import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
@@ -546,6 +547,20 @@ export async function handleGatewayControlSocketMessage(input: {
       const payload = await handleCronManage(params, {
         getUserId: () => input.deps.getUserId() || 'gateway:operator',
       });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (isPersonasMethod(method)) {
+      const payload = await handlePersonasMethod(method, params, {
+        personas: input.deps.getPersonasService?.() ?? null,
+      });
+      if (payload.success === false) {
+        const code = String(payload.code || 'request_failed');
+        const message = String(payload.error || 'Personas request failed.');
+        input.sendError(requestId, code, message);
+        return;
+      }
       input.sendResponse(requestId, payload);
       return;
     }

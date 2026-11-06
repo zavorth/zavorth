@@ -277,6 +277,7 @@ export type GatewayControlSocketDeps = {
   spawnSession: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   /** Bot Screen service accessor (composition-owned). Optional — missing replies with typed error. */
   getScreenService?: () => BrowserScreenService | null | undefined;
+  getPersonasService?: () => import('../../../application/personas/PersonaService.js').PersonaService | null | undefined;
   heartbeatIntervalMs?: number;
 };
 

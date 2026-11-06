@@ -24,6 +24,7 @@ export interface CircleTurn {
   readonly body: string;
   readonly at: string;
   readonly isPass: boolean;
+  readonly round: number;
 }
 
 export interface Circle {
@@ -35,6 +36,7 @@ export interface Circle {
   readonly turns: readonly CircleTurn[];
   readonly round: number;
   readonly continuationsUsed: number;
+  readonly paused: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -76,6 +78,7 @@ export function validateCircle(input: CreateCircleInput): void {
 
 export function createCircle(input: CreateCircleInput): Circle {
   validateCircle(input);
+  if (!isValidCircleId(input.id)) throw new Error(`Invalid circle id: ${input.id}`);
   const now = new Date().toISOString();
   return {
     id: input.id.trim(),
@@ -86,8 +89,74 @@ export function createCircle(input: CreateCircleInput): Circle {
     turns: [],
     round: 1,
     continuationsUsed: 0,
+    paused: false,
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+const CIRCLE_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+
+export function isValidCircleId(value: string): boolean {
+  return CIRCLE_ID_PATTERN.test(value.trim());
+}
+
+export function renameCircle(circle: Circle, displayName: string): Circle {
+  const normalized = displayName.trim();
+  if (!normalized) throw new Error('Circle displayName is required.');
+  return { ...circle, displayName: normalized, updatedAt: new Date().toISOString() };
+}
+
+export function pauseCircle(circle: Circle): Circle {
+  if (circle.paused) return circle;
+  return { ...circle, paused: true, updatedAt: new Date().toISOString() };
+}
+
+export function resumeCircle(circle: Circle): Circle {
+  if (!circle.paused) return circle;
+  return { ...circle, paused: false, updatedAt: new Date().toISOString() };
+}
+
+export function chooseSeats(circle: Circle, seatPersonaIds: readonly string[]): Circle {
+  validateSeatList(seatPersonaIds);
+  return {
+    ...circle,
+    seatPersonaIds: [...seatPersonaIds],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export interface PostTurnInput {
+  readonly authorPersonaId: string;
+  readonly body: string;
+  readonly turnId?: string;
+  readonly at?: string;
+}
+
+export function postTurn(circle: Circle, input: PostTurnInput): Circle {
+  if (circle.paused) throw new Error('Circle is paused.');
+  if (!circle.seatPersonaIds.includes(input.authorPersonaId)) {
+    throw new Error(`Persona ${input.authorPersonaId} has no seat in circle ${circle.id}.`);
+  }
+  const body = input.body.trim();
+  if (!body) throw new Error('Circle turn body is required.');
+  if (body.length > 8000) throw new Error('Circle turn body exceeds 8000 characters.');
+  const turnCountThisRound = circle.turns.filter((turn) => turn.round === circle.round).length;
+  if (turnCountThisRound >= circle.policy.maxMessagesPerTurn) {
+    throw new Error('Circle message budget reached for this turn.');
+  }
+  const turn: CircleTurn = {
+    id: input.turnId ? input.turnId.trim() : nextTurnId(circle),
+    authorPersonaId: input.authorPersonaId,
+    body,
+    at: input.at ?? new Date().toISOString(),
+    isPass: body.toLowerCase() === 'pass',
+    round: circle.round,
+  };
+  return {
+    ...circle,
+    turns: [...circle.turns, turn],
+    updatedAt: new Date().toISOString(),
   };
 }
 
