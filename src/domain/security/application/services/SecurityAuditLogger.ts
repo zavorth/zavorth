@@ -1,7 +1,10 @@
 import { logger } from '../../../../logger.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
+import { resolveAuditHashKey } from '../../../../shared/security/auditHashKey.js';
 import crypto from 'crypto';
-import path from 'path';// Typed metadata for audit events: allows structured values
+import path from 'path';
+
+// Typed metadata for audit events: allows structured values
 type AuditMetadata = Record<
   string,
   string | number | boolean | undefined | Record<string, unknown> | unknown[]
@@ -19,14 +22,7 @@ export class SecurityAuditLogger {
 
   // HMAC-SHA256 hashing using the local key ZAVORTH_AUDIT_HASH_KEY or secure fallback
   private hashId(id: string): string {
-    const key = process.env.ZAVORTH_AUDIT_HASH_KEY;
-    if (!key) {
-      if (process.env.NODE_ENV === 'production') {
-        throw new Error('ZAVORTH_AUDIT_HASH_KEY environment variable is required in production.');
-      }
-      return crypto.createHmac('sha256', 'default-zavorth-audit-key-please-change-in-production').update(id).digest('hex');
-    }
-    return crypto.createHmac('sha256', key).update(id).digest('hex');
+    return crypto.createHmac('sha256', resolveAuditHashKey()).update(id).digest('hex');
   }
 
   private getSuffix(id: string): string {

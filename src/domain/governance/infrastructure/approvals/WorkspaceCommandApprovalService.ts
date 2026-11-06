@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
+import { resolveAuditHashKey } from '../../../../shared/security/auditHashKey.js';
 import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 
 /**
@@ -33,14 +34,7 @@ export class WorkspaceCommandApprovalService {
   }
 
   private hashValue(val: string): string {
-    const key = process.env.ZAVORTH_AUDIT_HASH_KEY;
-    if (!key) {
-      if (process.env.NODE_ENV === 'production') {
-        throw new Error('ZAVORTH_AUDIT_HASH_KEY environment variable is required in production.');
-      }
-      return crypto.createHmac('sha256', 'default-zavorth-command-key-please-change-in-production').update(val).digest('hex');
-    }
-    return crypto.createHmac('sha256', key).update(val).digest('hex');
+    return crypto.createHmac('sha256', resolveAuditHashKey()).update(val).digest('hex');
   }
 
   /**

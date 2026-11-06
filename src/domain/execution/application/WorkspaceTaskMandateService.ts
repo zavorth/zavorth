@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { SecurityAuditLogger } from '../../security/application/services/SecurityAuditLogger.js';
 import { globalContainedSessionRegistry } from '../../security/sentinel/ContainedSessionRegistry.js';
 import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
+import { resolveAuditHashKey } from '../../../shared/security/auditHashKey.js';
 import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 import { getUnifiedApprovalHarness } from '../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import type { MandateWorkspaceLimits } from '../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -122,14 +123,7 @@ export class WorkspaceTaskMandateService {
   }
 
   private hashValue(val: string): string {
-    const key = process.env.ZAVORTH_AUDIT_HASH_KEY;
-    if (!key) {
-      if (process.env.NODE_ENV === 'production') {
-        throw new Error('ZAVORTH_AUDIT_HASH_KEY environment variable is required in production.');
-      }
-      return crypto.createHmac('sha256', 'default-zavorth-mandate-key-please-change-in-production').update(val).digest('hex');
-    }
-    return crypto.createHmac('sha256', key).update(val).digest('hex');
+    return crypto.createHmac('sha256', resolveAuditHashKey()).update(val).digest('hex');
   }
 
   private getRelativePath(absolutePath: string, workspaceRoot: string): string {

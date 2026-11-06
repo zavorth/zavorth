@@ -4,6 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
+import { resolveAuditHashKey } from '../../../../shared/security/auditHashKey.js';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 import { WorkspaceTaskMandateService } from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { logger } from '../../../../logger.js';
@@ -119,17 +120,7 @@ export class TemporaryDirectoryTrustService {
   // ── Hashing ──────────────────────────────────────────────────────────────
 
   private hashValue(val: string): string {
-    const key = process.env.ZAVORTH_AUDIT_HASH_KEY;
-    if (!key) {
-      if (process.env.NODE_ENV === 'production') {
-        throw new Error('ZAVORTH_AUDIT_HASH_KEY environment variable is required in production.');
-      }
-      return crypto
-        .createHmac('sha256', 'default-zavorth-tmp-trust-key-please-change-in-production')
-        .update(val)
-        .digest('hex');
-    }
-    return crypto.createHmac('sha256', key).update(val).digest('hex');
+    return crypto.createHmac('sha256', resolveAuditHashKey()).update(val).digest('hex');
   }
 
   // ── OS Temp Path Validation ───────────────────────────────────────────────
