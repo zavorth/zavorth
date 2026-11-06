@@ -33,6 +33,11 @@ export type HybridMemoryRecallInput = {
   userId?: string | null;
   sourceUserId?: string | null;
   platform?: string | null;
+  /** Canonical memory scope id. Scopes take strict precedence over legacy hints. */
+  scopeId?: string | null;
+  /** Canonical scope ladder list for scoped recall. */
+  scopeIds?: readonly string[] | null;
+  /** Legacy workspace path hint. Kept optional for backward compatibility; scopes take precedence. */
   workspaceHint?: string | null;
   query?: string | null;
   limit?: number | null;

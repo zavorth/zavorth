@@ -44,7 +44,7 @@ export class MnemosScopeConsentService {
     const userText = String(input.userText || '').trim();
     const cwd = path.resolve(input.cwd || process.cwd());
     const homeDir = path.resolve(input.homeDir || os.homedir());
-    const vaultDir = this.resolvePath(input.vaultDir || path.join(cwd, 'data', 'mnemos_vault'), cwd, homeDir);
+    const vaultDir = this.resolvePath(input.vaultDir || path.join(cwd, 'data', 'mnemos'), cwd, homeDir);
     const wholeComputerRequested = this.isWholeComputerRequest(userText);
     const labels: string[] = [];
     const scanDirs: string[] = [];

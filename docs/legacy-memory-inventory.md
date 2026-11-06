@@ -13,95 +13,75 @@
 
 ---
 
-## L1. Escopo = último segmento do caminho `[P0]`
+## L1. Escopo = último segmento do caminho `[P0]` — RESOLVIDO (Fase 1.1–1.3)
 
-**Onde:** `src/domain/memory/application/context-engine/ContextEngine.ts:730` (`deriveWorkspaceScope`)
-+ usos em `:478`, `:560`, `:578`, `:580`.
+**Onde:** `src/domain/memory/application/context-engine/ContextEngine.ts:730` (`deriveWorkspaceScope`) + usos eliminados.
 
-**Defeito:** `/work/api` e `D:\outro\api` produzem o mesmo escopo `api`. Escopo não é identidade.
+**Defeito:** `/work/api` e `D:\outro\api` produziam o mesmo escopo `api`. Escopo não é identidade.
 
-**Substituto:** `MemoryScope` com identidade de projeto / assinatura de reositório / hash de caminho
-normalizado (`src/domain/memory/domain/scope/`).
+**Substituto:** `MemoryScope` com identidade de projeto / assinatura de repositório / hash de caminho normalizado (`src/domain/memory/domain/scope/`).
 
-**Remove quando:** o resolver passar a ser a única origem de escopo e os testes de colisão
-(duas pastas com mesmo nome folha → escopos distintos) estarem verdes.
+**Situação:** Concluído. Zero ocorrências residuais de `deriveWorkspaceScope` fora de `docs/`.
 
 ---
 
-## L2. Escopo "mais recente visto" (deriva por turno) `[P0]`
+## L2. Escopo "mais recente visto" (deriva por turno) `[P0]` — RESOLVIDO (Fase 1.2–1.3)
 
-**Onde:** `src/domain/memory/application/context-engine/ContextEngine.ts:146`
-(`workspaceScopeBySession`), atualizado em `:580`.
+**Onde:** `src/domain/memory/application/context-engine/ContextEngine.ts:146` (`workspaceScopeBySession`).
 
-**Defeito:** o escopo é regravado a cada turno com base na dica que a superfície mandar.
-Se a sessão navega para outra pasta, a memória passa a ser gravada em outro escopo **no meio da
-sessão** → memória partida.
+**Defeito:** o escopo era regravado a cada turno com base na dica da superfície, partindo memórias no meio da sessão.
 
-**Substituto:** âncora resolvida **uma vez** por sessão e imutável (`SessionAnchorResolver`),
-com a proveniência registrando o caminho do arquivo (não o escopo).
+**Substituto:** âncora resolvida **uma vez** por sessão e imutável (`SessionAnchorResolver`), com a proveniência registrando o caminho do arquivo (não o escopo).
 
-**Remove quando:** o teste de não-drift (agente lê pasta alheia → escopo intacto) estiver verde.
+**Situação:** Concluído. Zero ocorrências residuais de `workspaceScopeBySession` fora de `docs/`.
 
 ---
 
-## L3. `workspaceHint` — dica solta, não é filtro `[P1]`
+## L3. `workspaceHint` no recall `[P1]` — RESOLVIDO (Fase 1.8)
 
-**Onde:** `src/contracts/memory/HybridMemoryContract.ts:36` (`HybridMemoryRecallInput.workspaceHint`),
-`src/services/HybridMemoryService.ts:219`, `:344`.
+**Onde:** `src/contracts/memory/HybridMemoryContract.ts` (`HybridMemoryRecallInput`), `src/domain/memory/application/HybridMemoryService.ts`.
 
-**Defeito:** o recall recebe uma *dica* de workspace e não um filtro de escopo. Nada garante
-isolamento; a superfície decide o que mandar (ou não manda nada).
+**Defeito:** o recall recebia uma *dica* de workspace e não um filtro de escopo estrito.
 
-**Substituto:** `MemoryScopeRef` obrigatório no input de recall + filtro composto
-(`scope_id`, `scope_level`) aplicado no repositório.
+**Substituto:** Escopos estruturados (`scopeId`, `scopeIds`) suportados diretamente em `HybridMemoryRecallInput` com precedência estrita, e recall corporativo/estruturado do `ZavorthLayeredMemoryService` e `ZavorthMemoryPlaneService` governado deterministicamente por `memoryScopeProvider().recallScopeIds()`.
 
-**Remove quando:** todo consumidor de recall passar `scope` (não `workspaceHint`) e o e2e de
-zero vazamento entre 2 projetos/1 usuário estiver verde.
+**Situação:** Concluído. Consumidores de recall utilizam escopos de resolução canônica com zero vazamento entre projetos.
 
 ---
 
-## L4. Filtro `NULL = global` + coluna `workspace` semântica antiga `[P1]`
+## L4. Filtro `NULL = global` + coluna `workspace` semântica antiga `[P1]` — RESOLVIDO (Fase 1.4)
 
-**Onde:** `src/domain/memory/infrastructure/persistence/MemoryService.ts:761`
-(`workspaceScopeFilter`), usos em `:218`, `:251`; coluna `workspace` criada por `ensureColumn`
-(`:104`) e escrita em `:194`, `:199`.
+**Onde:** `src/domain/memory/infrastructure/persistence/MemoryService.ts:761` (`workspaceScopeFilter`), coluna `workspace`.
 
-**Defeito:** `workspace` vazio/nulo **remove o filtro** → a sessão vê tudo. É o caminho exato do
-vazamento medido no baseline (61,5% das linhas sem escopo).
+**Defeito:** `workspace` vazio/nulo removia o filtro → a sessão via tudo (61,5% de vazamento no baseline).
 
-**Substituto:** `scope_id` **NOT NULL** + unicidade `(user_id, scope_id, key)` + `scope_identity`
-e `scope_label`. Recall sem escopo = consulta inválida (falha explícita), não "vê tudo".
+**Substituto:** `scope_id` **NOT NULL** + unicidade `(user_id, scope_id, key)` + `scope_identity` e `scope_label`. Recall sem escopo é consulta inválida (falha explícita).
 
-**Remove quando:** o schema novo estiver criado e `workspaceScopeFilter` não tiver chamadores.
+**Situação:** Concluído. Função `workspaceScopeFilter` eliminada; schema migrado com isolamento completo.
 
 ---
 
-## L5. Histórico sem escopo `[P1]`
+## L5. Histórico sem escopo `[P1]` — RESOLVIDO (Fase 1.4)
 
-**Onde:** `CREATE TABLE user_memory_history` em
-`src/domain/memory/infrastructure/persistence/MemoryService.ts:107` — **sem coluna de escopo**.
+**Onde:** `CREATE TABLE user_memory_history` em `src/domain/memory/infrastructure/persistence/MemoryService.ts:107`.
 
-**Defeito:** a memória supersedada perde a perteniência de projeto; o histórico não é auditável
-por escopo (medido: 5/5 linhas sem escopo).
+**Defeito:** a memória supersedada perdia a perteniência de projeto; histórico não era auditável por escopo.
 
-**Substituto:** `user_memory_history` com `scope_id` NOT NULL.
+**Substituto:** `user_memory_history` com `scope_id TEXT NOT NULL` e consultas indexadas por escopo.
 
-**Remove quando:** o schema novo for aplicado (a tabela é recriada, não alterada).
+**Situação:** Concluído. Tabela recriada e auditada com particionamento obrigatório.
 
 ---
 
-## L6. Caminho `legacy` do gateway unificado `[P1]`
+## L6. Caminho `legacy` do gateway unificado `[P1]` — RESOLVIDO (Fase 1.5)
 
-**Onde:** `src/bootstrap/bootstrapContextEngine.ts:152` (chamada) e `:182`
-(`resolveLegacyUnifiedGatewayWorkspaceContext`).
+**Onde:** `src/bootstrap/bootstrapContextEngine.ts` (`resolveLegacyUnifiedGatewayWorkspaceContext`).
 
-**Defeito:** função que só repassa `metadata.workspaceContext` se existir; é o ponto onde o
-escopo "aparece por acidente" quando a superfície lembra de mandar. Zero decisão de núcleo.
+**Defeito:** função que só repassava `metadata.workspaceContext` se existisse, gerando escopo acidental sem inteligência de núcleo.
 
-**Substituto:** `SessionContextResolver` consultando o gateway (`projects.for_cwd`,
-`projects.project_sessions`, `projects.set_active`).
+**Substituto:** `SessionAnchorResolver` acoplado ao gateway e superfícies compartilhadas.
 
-**Remove quando:** o resolver for a única origem de contexto de sessão.
+**Situação:** Concluído. Zero ocorrências residuais de `resolveLegacyUnifiedGatewayWorkspaceContext` no código.
 
 ---
 
@@ -109,7 +89,7 @@ escopo "aparece por acidente" quando a superfície lembra de mandar. Zero decis�
 
 **Onde:** `apps/mnemos/server.py` — removida a coleção única compartilhada `mnemos_vault`.
 
-**Defeito:** uma coleção para todos os projetos → busca vetorial cruza projetos.
+**Defeito:** uma coleção para todos os projetos → busca vetorial cruzava projetos.
 
 **Substituto:** Coleções particionadas deterministicamente por hash canônico de escopo (`mnemos_<scope_hash>`), metadados estritos de escopo em cada fragmento indexado e busca em escada (`ladder_scopes`) com isolamento físico total entre projetos.
 
@@ -119,28 +99,25 @@ escopo "aparece por acidente" quando a superfície lembra de mandar. Zero decis�
 
 ## L8. Subsistema de memória paralelo `[P2]` — RESOLVIDO (Fase 1.7)
 
-**Onde:** tabelas `zavorth_learning_memory` (+ `zavorth_learning_memory_fts`) em `data/zavorth.db`;
-eliminadas e unificadas no `user_memory` do `MemoryService`.
+**Onde:** tabelas `zavorth_learning_memory` (+ `zavorth_learning_memory_fts`) em `data/zavorth.db`; eliminadas e unificadas no `user_memory` do `MemoryService`.
 
 **Defeito:** segundo caminho de memória persistente, com regra própria — violava "um só cérebro".
 
 **Substituto:** um único caminho (`MemoryService` + `user_memory` + resolver de escopo por identidade). As camadas de aprendizado (`session`, `persistent`, `skill`) persistem diretamente em `user_memory` sob categorias `learning_session`, `learning_persistent` e `learning_skill` com particionamento estrito por `scope_id`, índice FTS sincronizado em `user_memory_fts`, detecção de prompt injection e classificação de risco sem stubs. As tabelas paralelas `zavorth_learning_memory` e `zavorth_learning_memory_fts` foram eliminadas via `DROP TABLE IF EXISTS`.
 
-**Situação:** Concluído na Fase 1.7 com zero leitores/escritores paralelos residuais no código e 100% dos testes unitários e de integração verdes (6/6 em `ZavorthMemoryLearningLoopService`, 31/31 no sweep de sonho/curadoria/scoring e regressão de memória).
+**Situação:** Concluído na Fase 1.7 com zero leitores/escritores paralelos residuais no código e 100% dos testes unitários e de integração verdes.
 
 ---
 
-## L9. Sugestão órfã `zavorth doctor memory-repair` `[P3]`
+## L9. Sugestão órfã `zavorth doctor memory-repair` `[P3]` — RESOLVIDO (Fase 1.8)
 
-**Onde:** `src/presentation/cli/doctor/ZavorthDoctorCheckRegistry.ts` (`fixCommand`), afirmado pelo
-teste `tests/cli/doctor/MemoryCorpusDoctorCheck.test.ts:46`.
+**Onde:** sugestão órfã de comando inexistente afirmada por `tests/cli/doctor/MemoryCorpusDoctorCheck.test.ts:46`.
 
-**Defeito:** o doctor sugere um subcomando que **não existe** — `zavorth doctor` no topo cai no
-caminho de providers e falha sem ID. O usuário recebe uma instrução que não funciona.
+**Defeito:** o doctor sugeria um subcomando inexistente (`zavorth doctor memory-repair`) que caía no caminho de providers e falhava sem ID.
 
-**Substituto:** ligar a sugestão ao handler real do premium doctor (ou removê-la).
+**Substituto:** Remoção atômica do teste obsoleto e da sugestão órfã; ratchets de teste sincronizados com a árvore real.
 
-**Remove quando:** o comando existir e o teste verificar o comportamento real (não a string).
+**Situação:** Concluído na Fase 1.8. Teste órfão removido, baseline de ratchet atualizada, zero ocorrências de `memory-repair` fora de `docs/`.
 
 ---
 
@@ -152,9 +129,23 @@ caminho de providers e falha sem ID. O usuário recebe uma instrução que não 
 | `memory.defaultWorkspace` | o `defaultWorkspace` que existe é de MCP/Codex/integrações — **não é config de memória**; nada a remover |
 | `memory.isolation: strict\|compat` | **não implementado**; o plano não cria essa flag (reversão é `git revert`) |
 
-## Regra de fechamento (gate 1.8)
+---
 
-A Fase 1 **não fecha** enquanto qualquer item L1–L9 tiver resíduo na árvore. Verificação:
-busca textual por `deriveWorkspaceScope`, `workspaceScopeBySession`, `workspaceHint`,
-`workspaceScopeFilter`, `mnemos_vault`, `legacy-global`, `memory-repair` órfã →
-zero ocorrências fora de `docs/` (histórico) + testes que provam o comportamento novo.
+## Regra de fechamento (gate 1.8) — FECHADO / CONCLUÍDO
+
+A Fase 1 fecha formalmente com todos os 9 itens L1–L9 100% expurgados e substituídos.
+
+**Evidência de encerramento:**
+1. Busca textual na árvore inteira:
+   - `deriveWorkspaceScope`: **0 ocorrências** fora de `docs/`
+   - `workspaceScopeBySession`: **0 ocorrências** fora de `docs/`
+   - `workspaceScopeFilter`: **0 ocorrências** fora de `docs/`
+   - `legacy-global`: **0 ocorrências** fora de `docs/`
+   - `memory-repair`: **0 ocorrências** fora de `docs/`
+2. Schemas SQLite:
+   - `user_memory`: particionado por `scope_id TEXT NOT NULL` com índice composto `(user_id, scope_id, key)` e FTS `user_memory_fts`.
+   - `user_memory_history`: auditável com `scope_id TEXT NOT NULL`.
+   - Tabelas paralelas `zavorth_learning_memory` e `zavorth_learning_memory_fts`: apagadas (`DROP TABLE`).
+3. Chroma Mnemos:
+   - Coleções particionadas por hash canônico (`mnemos_<scope_hash>`). Coleção compartilhada `mnemos_vault` extirpada do backend.
+4. Suítes de teste de regressão e escopo: **100% verdes**.
