@@ -166,7 +166,7 @@ function yamlPathForRef(ref: SecretRef): string[] {
 export const providerKeys = {
   /** Resolve a provider API key. Prefers explicit > env > zavorth.yml. */
   resolve(
-    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter',
+    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter' | 'minimax' | 'aistudio',
     explicit?: string,
   ): string | undefined {
     const envMap: Record<string, string> = {
@@ -179,6 +179,8 @@ export const providerKeys = {
       huggingface: 'HUGGINGFACE_API_KEY',
       elevenlabs: 'ELEVENLABS_API_KEY',
       puter: 'PUTER_AUTH_TOKEN',
+      minimax: 'MINIMAX_API_KEY',
+      aistudio: 'AISTUDIO_API_KEY',
     };
     const ref: SecretRef = { name: envMap[provider], domain: 'provider', description: `${provider} LLM API key` };
     return resolveString(explicit, envMap[provider], yamlPathForRef(ref), ref);
@@ -186,7 +188,7 @@ export const providerKeys = {
 
   /** Require a provider API key (throws if missing). */
   require(
-    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter',
+    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter' | 'minimax' | 'aistudio',
     explicit?: string,
   ): string {
     const envMap: Record<string, string> = {
@@ -199,6 +201,8 @@ export const providerKeys = {
       huggingface: 'HUGGINGFACE_API_KEY',
       elevenlabs: 'ELEVENLABS_API_KEY',
       puter: 'PUTER_AUTH_TOKEN',
+      minimax: 'MINIMAX_API_KEY',
+      aistudio: 'AISTUDIO_API_KEY',
     };
     const ref: SecretRef = { name: envMap[provider], domain: 'provider', description: `${provider} LLM API key (required)` };
     return requireString(explicit, envMap[provider], yamlPathForRef(ref), ref);
@@ -216,6 +220,8 @@ export const providerKeys = {
       huggingface: 'HUGGINGFACE_API_KEY',
       elevenlabs: 'ELEVENLABS_API_KEY',
       puter: 'PUTER_AUTH_TOKEN',
+      minimax: 'MINIMAX_API_KEY',
+      aistudio: 'AISTUDIO_API_KEY',
     };
     const ref: SecretRef = { name: envMap[provider] || provider, domain: 'provider' };
     return isConfigured(ref);
@@ -274,6 +280,14 @@ export const surfaceTokens = {
   requireWebAuthToken(explicit?: string): string {
     const ref: SecretRef = { name: 'ZAVORTH_WEB_AUTH_TOKEN', domain: 'surface', description: 'Web app authentication token (required)' };
     return requireString(explicit, 'ZAVORTH_WEB_AUTH_TOKEN', yamlPathForRef(ref), ref);
+  },
+  runtimeAdapterApprovalToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_RUNTIME_ADAPTER_API_APPROVAL_TOKEN', domain: 'surface', description: 'Runtime adapter API approval token' };
+    return resolveString(explicit, 'ZAVORTH_RUNTIME_ADAPTER_API_APPROVAL_TOKEN', yamlPathForRef(ref), ref);
+  },
+  webAuthJwtSecret(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_WEB_AUTH_JWT_SECRET', domain: 'surface', description: 'Web auth JWT signing secret' };
+    return resolveString(explicit, 'ZAVORTH_WEB_AUTH_JWT_SECRET', yamlPathForRef(ref), ref);
   },
 };
 
@@ -480,6 +494,19 @@ export const vaultKey = {
   requireMasterKey(explicit?: string): string {
     const ref: SecretRef = { name: 'ZAVORTH_VAULT_KEY', domain: 'vault', description: 'Vault master encryption key (required)' };
     return requireString(explicit, 'ZAVORTH_VAULT_KEY', yamlPathForRef(ref), ref);
+  },
+  memoryFullFileEncryptionKey(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_MEMORY_FULL_FILE_ENCRYPTION_KEY', domain: 'vault', description: 'Memory full-file encryption key' };
+    return resolveString(explicit, 'ZAVORTH_MEMORY_FULL_FILE_ENCRYPTION_KEY', yamlPathForRef(ref), ref);
+  },
+  memoryFullFileKeyStore(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_MEMORY_FULL_FILE_KEY_STORE', domain: 'vault', description: 'Memory full-file key store' };
+    return resolveString(explicit, 'ZAVORTH_MEMORY_FULL_FILE_KEY_STORE', yamlPathForRef(ref), ref);
+  },
+  /** Generic accessor for vault keys without a dedicated method. */
+  get(name: string, explicit?: string): string | undefined {
+    const ref: SecretRef = { name, domain: 'vault', description: `${name} vault key` };
+    return resolveString(explicit, name, yamlPathForRef(ref), ref);
   },
 };
 

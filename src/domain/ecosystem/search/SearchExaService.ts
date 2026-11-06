@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export interface ExaSearchResult {
   id: string;
@@ -41,7 +42,7 @@ export class SearchExaService {
   }
 
   public async search(options: ExaSearchOptions): Promise<string> {
-    const apiKey = process.env.EXA_API_KEY;
+    const apiKey = toolKeys.exa();
     if (!apiKey) return 'Error: EXA_API_KEY not configured. Get at https://exa.ai';
 
     if (!options.query) return 'Error: query is required.';
@@ -118,7 +119,7 @@ export class SearchExaService {
   }
 
   public async findSimilar(url: string, options?: { num_results?: number }): Promise<string> {
-    const apiKey = process.env.EXA_API_KEY;
+    const apiKey = toolKeys.exa();
     if (!apiKey) return 'Error: EXA_API_KEY not configured.';
 
     try {
@@ -154,7 +155,7 @@ export class SearchExaService {
   }
 
   public async getContents(urls: string[], options?: { max_characters?: number }): Promise<string> {
-    const apiKey = process.env.EXA_API_KEY;
+    const apiKey = toolKeys.exa();
     if (!apiKey) return 'Error: EXA_API_KEY not configured.';
 
     try {

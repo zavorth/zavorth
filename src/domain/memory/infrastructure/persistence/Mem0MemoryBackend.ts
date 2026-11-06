@@ -10,6 +10,7 @@ import {
   type MemoryRecord,
   type MemoryWriteOptions,
 } from '../../domain/ports/IMemoryBackend.js';
+import { secrets } from '@zavorth/config/credentials';
 
 type Mem0Entity = {
   id?: string;
@@ -60,7 +61,7 @@ export class Mem0MemoryBackend implements IMemoryBackend {
   private readonly softDeleted = new Set<string>();
 
   constructor(
-    private readonly apiKey: string = process.env.MEM0_API_KEY || '',
+    private readonly apiKey: string = secrets.get('MEM0_API_KEY') || '',
     private readonly importer: ModuleImporter = async () => {
       const moduleName = 'mem0ai';
       return import(moduleName) as Promise<Mem0Module>;

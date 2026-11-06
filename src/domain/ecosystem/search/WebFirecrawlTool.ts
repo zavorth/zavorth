@@ -4,6 +4,7 @@ import path from 'path';
 import { BaseTool } from '../tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export class WebFirecrawlTool extends BaseTool {
   public readonly name = 'zavorth_firecrawl';
@@ -50,7 +51,7 @@ export class WebFirecrawlTool extends BaseTool {
     const action = String(args.action || '');
     if (!action) return 'Error: the "action" parameter is required.';
 
-    const apiKey = process.env.FIRECRAWL_API_KEY;
+    const apiKey = toolKeys.firecrawl();
     if (!apiKey && action !== 'check_status') return 'Error: FIRECRAWL_API_KEY not configured. Get one at https://firecrawl.dev';
 
     switch (action) {

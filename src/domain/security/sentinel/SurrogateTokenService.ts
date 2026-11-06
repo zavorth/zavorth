@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { logger } from '../../../logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export interface SurrogateLeaseGrant {
   leaseId: string;
@@ -40,7 +41,7 @@ export class SurrogateTokenService {
   }
 
   private resolveEdgeSecret(): string {
-    const secret = this.configuredSecret ?? process.env.SENTINEL_EDGE_SECRET ?? '';
+    const secret = this.configuredSecret ?? vaultKey.sentinelEdgeSecret() ?? '';
     if (!secret) {
       throw new SurrogateTokenServiceError(
         'missing-edge-secret',

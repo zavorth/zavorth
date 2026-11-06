@@ -4,6 +4,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export class SpotifyPlayerTool extends BaseTool {
   public readonly name = 'zavorth_spotify';
@@ -54,7 +55,7 @@ export class SpotifyPlayerTool extends BaseTool {
     const action = String(args.action || '');
     if (!action) return "Error: 'action' parameter is required.";
 
-    const accessToken = process.env.SPOTIFY_ACCESS_TOKEN;
+    const accessToken = toolKeys.spotify();
     if (!accessToken) {
       return 'Error: SPOTIFY_ACCESS_TOKEN not configured. Get via OAuth at https://developer.spotify.com/zavorthControl';
     }

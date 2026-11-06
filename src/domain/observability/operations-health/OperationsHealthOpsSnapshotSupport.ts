@@ -4,6 +4,7 @@ import { config } from '../../../shared/config/index.js';
 import type { SystemLog } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { isWeakZavorthControlToken } from '../../../application/services/ZavorthControlTokenService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import type {
 MaintenanceSnapshot,
   StorageSnapshot,
@@ -159,7 +160,7 @@ export class OperationsHealthOpsSnapshotSupport {
         ? ('env' as const)
         : (this.existsSync(config.zavorthWebAuthTokenFile) ? ('runtime-file' as const) : ('missing' as const));
     const mailboxSource =
-      String(process.env.ZAVORTH_MAILBOX_SECRET || '').trim()
+      String(vaultKey.mailboxSecret() || '').trim()
         ? ('env' as const)
         : (this.existsSync(config.mailboxSecretFile) ? ('runtime-file' as const) : ('missing' as const));
     const dbSource =
