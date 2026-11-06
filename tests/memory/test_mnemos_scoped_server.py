@@ -1,10 +1,13 @@
 """
-Unit and integration tests for Mnemos scoped collections and hierarchical ladder recall (Fase 1.6).
-Verifies:
-- Partitioning of ChromaDB collections by canonical scope hash.
-- Strict project isolation and zero vector leakage.
-- Hierarchical ladder search (project -> personal profile).
-- Tool definitions and parameter schemas.
+Tests of the Mnemos scoped server: one collection per scope, a read that
+touches only the scopes of the ladder, and no document of another project.
+
+The server is the vector face of the memory plane. The rules it proves are
+the rules of the plane: a scope is always present, a collection belongs to
+exactly one scope, and a read reaches the scopes it was given and nothing
+else.
+
+Run: python -m unittest tests/memory/test_mnemos_scoped_server.py
 """
 
 import sys
@@ -67,145 +70,135 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 import server
 
 
+PROJECT_SCOPE = "project:developer/app@anchor"
+PROFILE_SCOPE = "profile:developer@profile"
+OTHER_PROJECT_SCOPE = "project:developer/other@anchor"
+
+
 class TestMnemosScopedServer(unittest.IsolatedAsyncioTestCase):
+    """The vector face of the memory plane keeps the rules of the plane."""
 
-    def test_scope_hash_and_collection_naming(self):
-        scope_proj = "project:developer/zavorth@anchor"
-        scope_prof = "profile:developer@profile"
+    def test_every_scope_owns_its_own_collection(self):
+        project_name = server._scope_collection_name(PROJECT_SCOPE)
+        profile_name = server._scope_collection_name(PROFILE_SCOPE)
 
-        hash_proj = server._scope_hash(scope_proj)
-        hash_prof = server._scope_hash(scope_prof)
+        self.assertTrue(project_name.startswith(server.SCOPE_COLLECTION_PREFIX))
+        self.assertTrue(profile_name.startswith(server.SCOPE_COLLECTION_PREFIX))
+        self.assertNotEqual(project_name, profile_name)
 
-        self.assertEqual(len(hash_proj), 16)
-        self.assertEqual(len(hash_prof), 16)
-        self.assertNotEqual(hash_proj, hash_prof)
+        # The name of a collection is a function of the scope: the same scope
+        # always lands in the same collection, and the scope itself is never
+        # part of the name (the alphabet of Chroma is restricted).
+        self.assertEqual(project_name, server._scope_collection_name(PROJECT_SCOPE))
+        self.assertNotIn(PROJECT_SCOPE, project_name)
 
-        name_proj = server._scope_collection_name(scope_proj)
-        name_prof = server._scope_collection_name(scope_prof)
+    def test_a_scope_is_never_optional(self):
+        self.assertIsNone(server._require_scope_id(None))
+        self.assertIsNone(server._require_scope_id(""))
+        self.assertIsNone(server._require_scope_id("   "))
+        self.assertEqual(server._require_scope_id(f"  {PROJECT_SCOPE}  "), PROJECT_SCOPE)
 
-        self.assertTrue(name_proj.startswith("mnemos_"))
-        self.assertTrue(name_prof.startswith("mnemos_"))
-        self.assertEqual(len(name_proj), 23)
-        self.assertNotEqual(name_proj, name_prof)
+        self.assertEqual(server._require_scope_ids(None), [])
+        self.assertEqual(server._require_scope_ids([]), [])
+        self.assertEqual(server._require_scope_ids([PROJECT_SCOPE]), [PROJECT_SCOPE])
 
-        # Default scope fallback
-        name_default = server._scope_collection_name(None)
-        self.assertTrue(name_default.startswith("mnemos_"))
+        # The ladder keeps its order and does not repeat a scope.
+        self.assertEqual(
+            server._require_scope_ids([PROJECT_SCOPE, PROFILE_SCOPE, PROJECT_SCOPE]),
+            [PROJECT_SCOPE, PROFILE_SCOPE],
+        )
 
-    def test_canonical_scope_id(self):
-        self.assertEqual(server._canonical_scope_id(None), "profile:default@profile")
-        self.assertEqual(server._canonical_scope_id(""), "profile:default@profile")
-        self.assertEqual(server._canonical_scope_id("  project:dev/app@anchor  "), "project:dev/app@anchor")
-
-    async def test_tool_definitions_include_scope_parameters(self):
+    async def test_tool_definitions_carry_the_scope(self):
         tools = await server.list_tools()
-        tools_by_name = {t.name: t for t in tools}
+        tools_by_name = {tool.name: tool for tool in tools}
 
         self.assertIn("search_memory", tools_by_name)
-        search_props = tools_by_name["search_memory"].inputSchema["properties"]
-        self.assertIn("scope_id", search_props)
-        self.assertIn("ladder_scopes", search_props)
+        self.assertIn("scope_ids", tools_by_name["search_memory"].inputSchema["properties"])
 
         self.assertIn("index_file", tools_by_name)
-        index_props = tools_by_name["index_file"].inputSchema["properties"]
-        self.assertIn("scope_id", index_props)
+        self.assertIn("scope_id", tools_by_name["index_file"].inputSchema["properties"])
 
         self.assertIn("vault_status", tools_by_name)
-        status_props = tools_by_name["vault_status"].inputSchema["properties"]
-        self.assertIn("scope_id", status_props)
+        self.assertIn("scope_ids", tools_by_name["vault_status"].inputSchema["properties"])
 
         self.assertIn("delete_memory", tools_by_name)
-        delete_props = tools_by_name["delete_memory"].inputSchema["properties"]
-        self.assertIn("scope_id", delete_props)
+        self.assertIn("scope_id", tools_by_name["delete_memory"].inputSchema["properties"])
 
-    async def test_hierarchical_ladder_recall_logic(self):
-        project_scope = "project:developer/app@anchor"
-        profile_scope = "profile:developer@profile"
+    async def test_a_read_without_a_scope_reads_nothing(self):
+        results = await server._handle_search_memory({"query": "architecture"})
+        payload = json.loads(results[0].text)
 
-        mock_project_coll = MagicMock()
-        mock_project_coll.count.return_value = 1
-        mock_project_coll.query.return_value = {
+        self.assertIn("error", payload)
+        self.assertNotIn("hits", payload)
+
+    async def test_the_read_walks_the_ladder_and_nothing_else(self):
+        project_collection = MagicMock()
+        project_collection.count.return_value = 1
+        project_collection.query.return_value = {
             "documents": [["Architecture diagram of project app"]],
-            "metadatas": [[{"source": "arch.md", "source_path": "/app/arch.md", "chunk_index": 0, "scope_id": project_scope}]],
-            "distances": [[0.1]],  # relevance = 0.9
+            "metadatas": [[{"source": "arch.md", "chunk_index": 0, "scope_id": PROJECT_SCOPE}]],
+            "distances": [[0.1]],
         }
 
-        mock_profile_coll = MagicMock()
-        mock_profile_coll.count.return_value = 1
-        mock_profile_coll.query.return_value = {
+        profile_collection = MagicMock()
+        profile_collection.count.return_value = 1
+        profile_collection.query.return_value = {
             "documents": [["User prefers python and typescript"]],
-            "metadatas": [[{"source": "profile.md", "source_path": "/home/profile.md", "chunk_index": 0, "scope_id": profile_scope}]],
-            "distances": [[0.2]],  # relevance = 0.8
+            "metadatas": [[{"source": "profile.md", "chunk_index": 0, "scope_id": PROFILE_SCOPE}]],
+            "distances": [[0.2]],
         }
 
-        def fake_get_collection(scope_id=None):
-            if scope_id == project_scope:
-                return mock_project_coll
-            if scope_id == profile_scope:
-                return mock_profile_coll
-            return MagicMock(count=MagicMock(return_value=0))
+        def fake_find_collection(scope_id):
+            if scope_id == PROJECT_SCOPE:
+                return project_collection
+            if scope_id == PROFILE_SCOPE:
+                return profile_collection
+            return None
 
-        with patch.object(server, "_get_collection", side_effect=fake_get_collection):
+        with patch.object(server, "_find_collection", side_effect=fake_find_collection):
             results = await server._handle_search_memory({
                 "query": "architecture preferences",
                 "limit": 5,
-                "ladder_scopes": [project_scope, profile_scope],
+                "scope_ids": [PROJECT_SCOPE, PROFILE_SCOPE],
             })
 
-            self.assertEqual(len(results), 1)
-            payload = json.loads(results[0].text)
+        payload = json.loads(results[0].text)
+        hits = payload["hits"]
 
-            self.assertIn("hits", payload)
-            hits = payload["hits"]
-            self.assertEqual(len(hits), 2)
+        self.assertEqual(len(hits), 2)
+        self.assertEqual(hits[0]["scope_id"], PROJECT_SCOPE)
+        self.assertEqual(hits[0]["source"], "arch.md")
+        self.assertEqual(hits[1]["scope_id"], PROFILE_SCOPE)
+        self.assertEqual(hits[1]["source"], "profile.md")
+        self.assertEqual(payload["scopes"], [PROJECT_SCOPE, PROFILE_SCOPE])
 
-            # Hit 0: primary project scope
-            self.assertEqual(hits[0]["scope_id"], project_scope)
-            self.assertEqual(hits[0]["scope_level"], "anchor")
-            self.assertEqual(hits[0]["source"], "arch.md")
-
-            # Hit 1: fallback personal scope
-            self.assertEqual(hits[1]["scope_id"], profile_scope)
-            self.assertEqual(hits[1]["scope_level"], "profile")
-            self.assertEqual(hits[1]["source"], "profile.md")
-
-            self.assertEqual(payload["ladder_scopes_consulted"], [project_scope, profile_scope])
-
-    async def test_cross_project_isolation_in_server(self):
-        project_a = "project:developer/projectA@anchor"
-        project_b = "project:developer/projectB@anchor"
-
-        # Mock collection for project A
-        mock_coll_a = MagicMock()
-        mock_coll_a.count.return_value = 1
-        mock_coll_a.query.return_value = {
-            "documents": [["Secret formula for Project A"]],
-            "metadatas": [[{"source": "secret.txt", "scope_id": project_a}]],
+    async def test_the_read_of_a_project_never_sees_another_project(self):
+        other_collection = MagicMock()
+        other_collection.count.return_value = 1
+        other_collection.query.return_value = {
+            "documents": [["The secret of the other project"]],
+            "metadatas": [[{"source": "secret.txt", "scope_id": OTHER_PROJECT_SCOPE}]],
             "distances": [[0.05]],
         }
 
-        # Mock collection for project B (empty)
-        mock_coll_b = MagicMock()
-        mock_coll_b.count.return_value = 0
+        def fake_find_collection(scope_id):
+            if scope_id == OTHER_PROJECT_SCOPE:
+                return other_collection
+            return None
 
-        def fake_get_coll(scope_id=None):
-            if scope_id == project_a:
-                return mock_coll_a
-            if scope_id == project_b:
-                return mock_coll_b
-            return MagicMock(count=MagicMock(return_value=0))
-
-        with patch.object(server, "_get_collection", side_effect=fake_get_coll):
-            # Query within Project B
+        with patch.object(server, "_find_collection", side_effect=fake_find_collection):
             results = await server._handle_search_memory({
-                "query": "secret formula",
-                "scope_id": project_b,
+                "query": "secret",
+                "scope_ids": [PROJECT_SCOPE],
             })
-            payload = json.loads(results[0].text)
 
-            # Invariant: Project B query must NOT see Project A's document
-            self.assertEqual(len(payload["hits"]), 0)
-            self.assertEqual(payload["ladder_scopes_consulted"], [project_b])
+        payload = json.loads(results[0].text)
+
+        # The document of the other project is not in the answer, and the
+        # other project was not even consulted.
+        self.assertEqual(payload["hits"], [])
+        self.assertEqual(payload["scopes"], [PROJECT_SCOPE])
+        self.assertEqual(payload["total_documents"], 0)
 
 
 if __name__ == "__main__":
