@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+
 import { logger } from '../../logger.js';
+import enCatalog from '../catalogs/temporal/relativeDatePatterns.en.json';
+import esCatalog from '../catalogs/temporal/relativeDatePatterns.es.json';
+import ptCatalog from '../catalogs/temporal/relativeDatePatterns.pt.json';
 
 export type RelativeDatePatternDefinition = {
   readonly id: string;
@@ -32,14 +36,78 @@ export interface ITemporalDateAnchoringService {
   ): DateAnchoringResult;
 }
 
+/**
+ * The catalogs the product ships.
+ *
+ * They are part of the module, not files the process looks for: a catalog
+ * that lives next to the code cannot drift away from it, and the anchored
+ * text of a machine is the anchored text of a developer.
+ */
+const BUILTIN_CATALOGS: Readonly<Record<string, unknown>> = {
+  en: enCatalog,
+  es: esCatalog,
+  pt: ptCatalog,
+};
+
+/** The locale every other locale falls back to. */
+const FALLBACK_LOCALE = 'en';
+
+/**
+ * Whether a value is a pattern of a catalog.
+ *
+ * The catalogs are data: a pattern that does not describe itself is not a
+ * pattern, and a pattern that cannot be applied is not a truth about the
+ * text. Both are refused here, where the catalog enters the product.
+ */
+function isPatternDefinition(value: unknown): value is RelativeDatePatternDefinition {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.id !== 'string' || candidate.id.length === 0) {
+    return false;
+  }
+  if (typeof candidate.regex !== 'string' || candidate.regex.length === 0) {
+    return false;
+  }
+  if (typeof candidate.format !== 'string' || !candidate.format.includes('{date}')) {
+    return false;
+  }
+  if (candidate.offsetDays !== undefined && typeof candidate.offsetDays !== 'number') {
+    return false;
+  }
+  if (candidate.matchGroup !== undefined && typeof candidate.matchGroup !== 'number') {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * The patterns of a catalog, when the catalog holds them.
+ *
+ * A catalog that cannot be read is not a catalog: the caller falls back to
+ * the catalog of the product instead of anchoring nothing.
+ */
+function patternsOfCatalog(raw: unknown): readonly RelativeDatePatternDefinition[] | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return null;
+  }
+  const candidate = raw as { patterns?: unknown };
+  if (!Array.isArray(candidate.patterns)) {
+    return null;
+  }
+  const patterns = candidate.patterns.filter(isPatternDefinition);
+  return patterns.length > 0 ? patterns : null;
+}
+
 export class TemporalDateAnchoringService implements ITemporalDateAnchoringService {
   private readonly catalogs = new Map<string, readonly RelativeDatePatternDefinition[]>();
-  private readonly catalogBaseDir: string;
+  /** The directory of catalogs that replace the ones of the product. */
+  private readonly customCatalogDir: string | null;
 
   constructor(customCatalogDir?: string) {
-    this.catalogBaseDir =
-      customCatalogDir ||
-      path.join(process.cwd(), 'src', 'services', 'localization', 'catalogs', 'temporal');
+    const custom = String(customCatalogDir || '').trim();
+    this.customCatalogDir = custom ? path.resolve(custom) : null;
   }
 
   public anchorDates(
@@ -53,9 +121,9 @@ export class TemporalDateAnchoringService implements ITemporalDateAnchoringServi
 
     const localesToTry: string[] = [];
     if (locale) {
-      localesToTry.push(locale.toLowerCase().split(/[-_]/)[0] || 'en');
+      localesToTry.push(locale.toLowerCase().split(/[-_]/)[0] || FALLBACK_LOCALE);
     } else {
-      localesToTry.push('en', 'pt', 'es');
+      localesToTry.push(FALLBACK_LOCALE, 'pt', 'es');
     }
 
     let result = text;
@@ -67,48 +135,48 @@ export class TemporalDateAnchoringService implements ITemporalDateAnchoringServi
     for (const curLocale of localesToTry) {
       const patterns = this.loadPatternsForLocale(curLocale);
       for (const pattern of patterns) {
-      try {
-        if (pattern.type === 'dynamic_days_ago') {
-          const testRegex = new RegExp(pattern.regex, 'i');
-          const match = testRegex.exec(result);
-          if (match) {
-            const groupIndex = pattern.matchGroup ?? 1;
-            const capturedCountStr = match[groupIndex];
-            if (capturedCountStr) {
-              const count = Number.parseInt(capturedCountStr, 10);
-              if (Number.isFinite(count) && count >= 0) {
-                const targetDate = toIsoDate(
-                  new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000),
-                );
-                const replacement = pattern.format.replace('{date}', targetDate);
-                const replaceRegex = new RegExp(pattern.regex, 'gi');
-                result = result.replace(replaceRegex, replacement);
-                modified = true;
-                matchedPatterns.push(pattern.id);
+        try {
+          if (pattern.type === 'dynamic_days_ago') {
+            const testRegex = new RegExp(pattern.regex, 'i');
+            const match = testRegex.exec(result);
+            if (match) {
+              const groupIndex = pattern.matchGroup ?? 1;
+              const capturedCountStr = match[groupIndex];
+              if (capturedCountStr) {
+                const count = Number.parseInt(capturedCountStr, 10);
+                if (Number.isFinite(count) && count >= 0) {
+                  const targetDate = toIsoDate(
+                    new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000),
+                  );
+                  const replacement = pattern.format.replace('{date}', targetDate);
+                  const replaceRegex = new RegExp(pattern.regex, pattern.flags || 'gi');
+                  result = result.replace(replaceRegex, replacement);
+                  modified = true;
+                  matchedPatterns.push(pattern.id);
+                }
               }
             }
+          } else {
+            const testRegex = new RegExp(pattern.regex, 'i');
+            if (testRegex.test(result)) {
+              const offsetDays = pattern.offsetDays ?? 0;
+              const targetDate = toIsoDate(
+                new Date(referenceDate.getTime() + offsetDays * 24 * 60 * 60 * 1000),
+              );
+              const replacement = pattern.format.replace('{date}', targetDate);
+              const replaceRegex = new RegExp(pattern.regex, pattern.flags || 'gi');
+              result = result.replace(replaceRegex, replacement);
+              modified = true;
+              matchedPatterns.push(pattern.id);
+            }
           }
-        } else {
-          const testRegex = new RegExp(pattern.regex, 'i');
-          if (testRegex.test(result)) {
-            const offsetDays = pattern.offsetDays ?? 0;
-            const targetDate = toIsoDate(
-              new Date(referenceDate.getTime() + offsetDays * 24 * 60 * 60 * 1000),
-            );
-            const replacement = pattern.format.replace('{date}', targetDate);
-            const replaceRegex = new RegExp(pattern.regex, 'gi');
-            result = result.replace(replaceRegex, replacement);
-            modified = true;
-            matchedPatterns.push(pattern.id);
-          }
+        } catch (error: unknown) {
+          logger.warn(
+            `[TemporalDateAnchoringService] Failed to evaluate pattern ${pattern.id} for locale ${curLocale}:`,
+            error,
+          );
         }
-      } catch (error: unknown) {
-        logger.warn(
-          `[TemporalDateAnchoringService] Failed to evaluate pattern ${pattern.id} for locale ${curLocale}:`,
-          error,
-        );
       }
-    }
     }
 
     return {
@@ -118,60 +186,45 @@ export class TemporalDateAnchoringService implements ITemporalDateAnchoringServi
     };
   }
 
+  /**
+   * The patterns of a locale.
+   *
+   * The catalog of the operator wins over the catalog of the product: the
+   * operator knows the words of their own language. A locale without a
+   * catalog of its own falls back to English, so a text in an unknown
+   * language is still anchored in the dates it names.
+   */
   private loadPatternsForLocale(locale: string): readonly RelativeDatePatternDefinition[] {
     const cached = this.catalogs.get(locale);
     if (cached) {
       return cached;
     }
 
-    const catalogPath = path.join(this.catalogBaseDir, `relativeDatePatterns.${locale}.json`);
-    if (fs.existsSync(catalogPath)) {
-      try {
-        const raw = fs.readFileSync(catalogPath, 'utf8');
-        const parsed: RelativeDateCatalog = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.patterns)) {
-          this.catalogs.set(locale, parsed.patterns);
-          return parsed.patterns;
-        }
-      } catch (error: unknown) {
-        logger.warn(`[TemporalDateAnchoringService] Failed reading catalog from ${catalogPath}:`, error);
-      }
-    }
+    const patterns =
+      this.readCustomCatalog(locale) ??
+      patternsOfCatalog(BUILTIN_CATALOGS[locale]) ??
+      patternsOfCatalog(BUILTIN_CATALOGS[FALLBACK_LOCALE]) ??
+      [];
 
-    // Embedded locale-specific patterns - enables zero-config operation
-    const localePatterns: Record<string, readonly RelativeDatePatternDefinition[]> = {
-      en: [
-        { id: 'yesterday', regex: '\\byesterday\\b', type: 'fixed_offset', offsetDays: -1, format: '{date}' },
-        { id: 'today', regex: '\\btoday\\b', type: 'fixed_offset', offsetDays: 0, format: '{date}' },
-        { id: 'tomorrow', regex: '\\btomorrow\\b', type: 'fixed_offset', offsetDays: 1, format: '{date}' },
-        { id: 'days_ago', regex: '\\b(\\d+)\\s*days?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
-        { id: 'day_ago', regex: '\\b(\\d+)\\s*day\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
-        { id: 'weeks_ago', regex: '\\b(\\d+)\\s*weeks?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
-        { id: 'months_ago', regex: '\\b(\\d+)\\s*months?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
-        { id: 'years_ago', regex: '\\b(\\d+)\\s*years?\\s*ago\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'on {date}' },
-      ],
-      pt: [
-        { id: 'ontem', regex: '\\bontem\\b', type: 'fixed_offset', offsetDays: -1, format: '{date}' },
-        { id: 'hoje', regex: '\\bhoje\\b', type: 'fixed_offset', offsetDays: 0, format: '{date}' },
-        { id: 'amanha', regex: '\\bamanh[ãa]\\b', type: 'fixed_offset', offsetDays: 1, format: '{date}' },
-        { id: 'dias_atras', regex: '\\b(\\d+)\\s*dias?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
-        { id: 'semanas_atras', regex: '\\b(\\d+)\\s*semanas?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
-        { id: 'meses_atras', regex: '\\b(\\d+)\\s*meses?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
-        { id: 'anos_atras', regex: '\\b(\\d+)\\s*anos?\\s*atr[aá]s\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'em {date}' },
-      ],
-      es: [
-        { id: 'ayer', regex: '\\bayer\\b', type: 'fixed_offset', offsetDays: -1, format: '{date}' },
-        { id: 'hoy', regex: '\\bhoy\\b', type: 'fixed_offset', offsetDays: 0, format: '{date}' },
-        { id: 'manana', regex: '\\bmañana\\b', type: 'fixed_offset', offsetDays: 1, format: '{date}' },
-        { id: 'dias_atras', regex: '\\b(\\d+)\\s*días?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
-        { id: 'semanas_atras', regex: '\\b(\\d+)\\s*semanas?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
-        { id: 'meses_atras', regex: '\\b(\\d+)\\s*meses?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
-        { id: 'anos_atras', regex: '\\b(\\d+)\\s*años?\\s*atrás\\b', type: 'dynamic_days_ago', matchGroup: 1, format: 'en {date}' },
-      ],
-    };
-
-    const patterns = localePatterns[locale] || localePatterns.en;
     this.catalogs.set(locale, patterns);
     return patterns;
+  }
+
+  /** The patterns of a locale, when the operator ships a catalog for it. */
+  private readCustomCatalog(locale: string): readonly RelativeDatePatternDefinition[] | null {
+    if (!this.customCatalogDir) {
+      return null;
+    }
+    const catalogPath = path.join(this.customCatalogDir, `relativeDatePatterns.${locale}.json`);
+    if (!fs.existsSync(catalogPath)) {
+      return null;
+    }
+    try {
+      const raw = fs.readFileSync(catalogPath, 'utf8');
+      return patternsOfCatalog(JSON.parse(raw));
+    } catch (error: unknown) {
+      logger.warn(`[TemporalDateAnchoringService] Failed reading catalog from ${catalogPath}:`, error);
+      return null;
+    }
   }
 }
