@@ -30,6 +30,8 @@ import {
 } from '../domain/memory/application/scope/SessionAnchorService.js';
 import { MemoryEvidenceService } from '../domain/memory/infrastructure/workspace/MemoryEvidenceService.js';
 import { RepositorySignatureReader } from '../domain/memory/infrastructure/workspace/RepositorySignatureReader.js';
+import { GatewayProjectFactsAdapter } from '../domain/memory/infrastructure/workspace/GatewayProjectFactsAdapter.js';
+import { GatewayWebSocketTransport } from '../domain/memory/infrastructure/workspace/GatewayWebSocketTransport.js';
 
 /** The scope of the running runtime: one resolver, one anchor service. */
 export type RuntimeMemoryScope = {
@@ -37,10 +39,31 @@ export type RuntimeMemoryScope = {
   readonly anchorService: SessionAnchorService;
 };
 
+/**
+ * The endpoint of the gateway that owns the projects.
+ *
+ * The host that runs the gateway decides where it listens; the memory plane
+ * only learns the address. Without it, the plane answers with what the
+ * runtime knows: the repository the session works in and the personal
+ * profile, the scope that cannot leak into another project.
+ */
+const PROJECT_FACTS_ENDPOINT_ENV = 'ZAVORTH_PROJECT_FACTS_GATEWAY_URL';
+const PROJECT_FACTS_TOKEN_ENV = 'ZAVORTH_PROJECT_FACTS_GATEWAY_TOKEN';
+
 let runtimeScope: RuntimeMemoryScope | null = null;
 
-const createRuntimeMemoryScope = (): RuntimeMemoryScope => {
-  const resolver = new MemoryScopeResolver();
+const createRuntimeMemoryScope = (env: NodeJS.ProcessEnv): RuntimeMemoryScope => {
+  const endpoint = String(env[PROJECT_FACTS_ENDPOINT_ENV] ?? '').trim();
+  const transport = endpoint
+    ? new GatewayWebSocketTransport({
+        endpoint,
+        token: env[PROJECT_FACTS_TOKEN_ENV] ?? null,
+      })
+    : null;
+
+  const resolver = new MemoryScopeResolver({
+    projectFacts: transport ? new GatewayProjectFactsAdapter(transport) : null,
+  });
   const anchorService = new SessionAnchorService(resolver, new RepositorySignatureReader());
 
   return { resolver, anchorService };
@@ -53,9 +76,9 @@ const createRuntimeMemoryScope = (): RuntimeMemoryScope => {
  * a tool) gets the same instance built on demand, so there is never a second
  * resolver answering a different question.
  */
-export const runtimeMemoryScope = (): RuntimeMemoryScope => {
+export const runtimeMemoryScope = (env: NodeJS.ProcessEnv = process.env): RuntimeMemoryScope => {
   if (!runtimeScope) {
-    runtimeScope = createRuntimeMemoryScope();
+    runtimeScope = createRuntimeMemoryScope(env);
   }
   return runtimeScope;
 };
