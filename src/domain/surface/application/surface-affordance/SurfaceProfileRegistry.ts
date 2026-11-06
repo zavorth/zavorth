@@ -448,6 +448,37 @@ export function getSurfaceProfile(id: string): SurfaceProfile | null {
   return customProfiles.get(id) ?? builtinProfiles.get(id) ?? null;
 }
 
+/**
+ * The profile that was actually registered for a channel, or null when nobody
+ * registered one.
+ *
+ * `resolveSurfaceProfileForChannel` always answers - for a channel it does
+ * not know it synthesizes a "plain" profile, so projection never has to
+ * branch on "no profile". A caller that must fail closed when no channel
+ * plugin or surface owner declared the channel needs the honest answer
+ * instead of that synthesized default: a built-in profile counts as a
+ * declaration for the channels the product knows, and nothing counts for the
+ * ones it does not.
+ */
+export function findRegisteredSurfaceProfile(channel: string): SurfaceProfile | null {
+  const raw = String(channel ?? '').trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase();
+  const normalized = normalizeChannelId(raw);
+  const channelId = normalized ?? key;
+
+  const customById = customProfiles.get(raw) ?? customProfiles.get(key) ?? customProfiles.get(channelId);
+  if (customById) return customById;
+  for (const profile of customProfiles.values()) {
+    if (profile.channel === channelId) return profile;
+  }
+
+  // A built-in profile declares the channels the product knows. For any other
+  // channel the "plain" profile is a synthesized default, not a declaration.
+  if (!normalized) return null;
+  return builtinProfiles.get(channelId) ?? null;
+}
+
 export function listSurfaceProfiles(): SurfaceProfile[] {
   const byId = new Map<string, SurfaceProfile>();
   for (const profile of builtinProfiles.values()) {

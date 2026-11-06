@@ -1,10 +1,12 @@
 import type { ChannelFeatureSet } from '../../../../contracts/channel/ChannelMeshContract.js';
+import type { SurfaceAffordanceId } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
 import type { ChannelApprovalMessageKey } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { formatChannelApprovalStringViaPort } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityEvidenceSource,
+  type ResolvedChannelAffordance,
 } from './ChannelCapabilityEvidenceStore.js';
 
 export type {
@@ -98,11 +100,25 @@ export function resolveSurfaceCapabilityPresentation(input: SurfaceCapabilityInp
   const inlineButtonState = ops.getAffordanceLimits(profile, 'inline_buttons');
   const store = input.evidenceStore ?? ChannelCapabilityEvidenceStore.getInstance();
 
-  const buttonAffordance = store.resolveAffordance(platform, 'inline_buttons', chatId);
-  const buttonRowsAffordance = store.resolveAffordance(platform, 'button_rows', chatId);
-  const slashAffordance = store.resolveAffordance(platform, 'slash_commands', chatId);
-  const textAffordance = store.resolveAffordance(platform, 'text', chatId);
-  const reactionsAffordance = store.resolveAffordance(platform, 'reactions', chatId);
+  const capabilityOf = (affordanceId: SurfaceAffordanceId): ResolvedChannelAffordance => {
+    const evidence = store.resolveAffordance(platform, affordanceId, chatId);
+    if (evidence.available || store.resolveDeclarationOwner(platform, affordanceId) !== 'none') {
+      return evidence;
+    }
+    // Nobody declared this affordance for the platform. That is the absence of
+    // a declaration, not the absence of render capability: an unknown surface
+    // still has to render, and the resolved profile (plain for an unknown
+    // channel) says how. The profile is a rendering floor here and never a
+    // declaration - a channel whose owner declared an affordance off keeps it
+    // off.
+    return { ...evidence, available: ops.isAffordanceEnabled(profile, affordanceId) };
+  };
+
+  const buttonAffordance = capabilityOf('inline_buttons');
+  const buttonRowsAffordance = capabilityOf('button_rows');
+  const slashAffordance = capabilityOf('slash_commands');
+  const textAffordance = capabilityOf('text');
+  const reactionsAffordance = capabilityOf('reactions');
 
   const supportsInlineButtons = buttonAffordance.available || buttonRowsAffordance.available;
   const supportsSlashCommands = slashAffordance.available;

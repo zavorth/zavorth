@@ -9,6 +9,7 @@ export {
 export {
   registerSurfaceProfile,
   getSurfaceProfile,
+  findRegisteredSurfaceProfile,
   listSurfaceProfiles,
   resolveSurfaceProfileForChannel,
   resetSurfaceProfileRegistryForTests,

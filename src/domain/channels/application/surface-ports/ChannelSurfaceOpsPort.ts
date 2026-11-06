@@ -414,6 +414,19 @@ export type ChannelApprovalCardPresentation = {
 export interface ChannelSurfaceOpsPort {
   /** Resolve the surface profile for a channel (= resolveSurfaceProfileForChannel). */
   resolveProfileForChannel(channel: string): SurfaceProfile;
+  /**
+   * The registered profile for a channel, or null when nobody registered one.
+   *
+   * `resolveProfileForChannel` always answers - it synthesizes a default
+   * profile so projection never has to branch on "no profile". A caller that
+   * must fail closed when no channel plugin or surface owner declared the
+   * channel needs the honest answer instead of that default.
+   *
+   * Optional on purpose: an adapter that predates this lookup simply does not
+   * declare anything, and the caller falls back to the fail-closed answer
+   * instead of crediting a synthesized default.
+   */
+  findRegisteredProfile?(channel: string): SurfaceProfile | null;
 
   /** Register a custom surface profile in the surface registry (= registerSurfaceProfile). */
   registerProfile(input: RegisterSurfaceProfileInput): SurfaceProfile;

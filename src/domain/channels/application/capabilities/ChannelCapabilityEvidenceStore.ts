@@ -564,7 +564,12 @@ export class ChannelCapabilityEvidenceStore {
     }
     try {
       const ops = resolveChannelSurfaceOps();
-      const profile = ops.resolveProfileForChannel(channelId);
+      // Only a profile someone actually registered counts as a declaration.
+      // `resolveProfileForChannel` synthesizes a default for any channel, and
+      // crediting that default would answer for a channel whose owner never
+      // declared anything - the exact leak the fail-closed branch below exists
+      // to prevent. An adapter without the honest lookup declares nothing.
+      const profile = ops.findRegisteredProfile?.(channelId) ?? null;
       if (profile) {
         return {
           available: ops.isAffordanceEnabled(profile, affordanceId),
@@ -584,6 +589,22 @@ export class ChannelCapabilityEvidenceStore {
       source: 'none',
       reason: 'no channel plugin or surface owner declared this affordance (registration adoption required)',
     };
+  }
+
+  /**
+   * Who declared this affordance for this channel: the adopted plugin
+   * registration, a registered surface profile, or nobody.
+   *
+   * `resolveAffordance` reports both "the owner said no" and "no owner said
+   * anything" as an unavailable declaration. A caller that renders on surfaces
+   * nobody declared needs them apart - the first is a decision to respect, the
+   * second is a capability question the surface profile can still answer.
+   */
+  public resolveDeclarationOwner(
+    channelId: string,
+    affordanceId: SurfaceAffordanceId,
+  ): 'adopted' | 'profile' | 'none' {
+    return this.resolveDeclared(channelId, affordanceId).source;
   }
 
   /**

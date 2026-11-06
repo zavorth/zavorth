@@ -57,6 +57,7 @@ import type {
 import { ChannelSurfaceOpsRegistry } from '../../../../domain/channels/application/surface-ports/ChannelSurfaceOpsRegistry.js';
 export { resolveChannelSurfaceOps } from '../../../../domain/channels/application/surface-ports/ChannelSurfaceOpsResolver.js';
 import {
+  findRegisteredSurfaceProfile,
   getAffordanceLimits,
   isAffordanceEnabled,
   registerSurfaceProfile,
@@ -107,6 +108,10 @@ const approvalCardEngine = new ApprovalCardEngine();
 export class ChannelSurfaceOpsAdapter implements ChannelSurfaceOpsPort {
   public resolveProfileForChannel(channel: string) {
     return resolveSurfaceProfileForChannel(channel);
+  }
+
+  public findRegisteredProfile(channel: string) {
+    return findRegisteredSurfaceProfile(channel);
   }
 
   public registerProfile(input: RegisterSurfaceProfileInput): SurfaceProfile {
