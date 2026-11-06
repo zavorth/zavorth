@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-03T01:28:14.826Z",
+  "generatedAt": "2026-11-06T17:06:17.305Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/index.ts": [
@@ -9233,17 +9233,32 @@
       "toPluginRegisterExport"
     ],
     "src/shared/config/index.ts": [
+      "CredentialError",
       "LiveProviderDefaults",
       "LiveProviderFamily",
+      "MissingCredentialError",
       "ProviderModelRequiredError",
       "ProviderSettings",
       "ProviderSettingsSchema",
+      "SecretRef",
       "ZavorthConfig",
       "ZavorthEnv",
       "ZavorthYamlConfig",
       "ZavorthYamlSchema",
+      "auditKey",
       "buildZavorthConfig",
+      "channelCredentials",
       "config",
+      "connectorCredentials",
+      "credentials",
+      "envBoolean",
+      "envList",
+      "envNumber",
+      "envNumberOr",
+      "envPresent",
+      "envString",
+      "envStringOr",
+      "envValueWithOverride",
       "findModelForProvider",
       "getAnthropicRouteIds",
       "getAnthropicRouteIdsSet",
@@ -9259,7 +9274,12 @@
       "loadYamlFile",
       "loadYamlFileSync",
       "loadZavorthYaml",
-      "parseEnv"
+      "parseEnv",
+      "providerKeys",
+      "secrets",
+      "surfaceTokens",
+      "toolKeys",
+      "vaultKey"
     ],
     "src/shared/infrastructure/external-agents/index.ts": [
       "AcpTransportProbe",
