@@ -59,7 +59,7 @@ export function formatKnowledgeHomeReportFromHub(
     maxChars?: number;
   } = {},
 ): string {
-  // Keep normalize for forward-compat / call-site contracts; body stays EN.
+  // Keep normalize for forward-compatible / call-site contracts; body stays EN.
   void normalizeReportLocale(options.locale);
   const flags = resolveLearnedKnowledgeFlags();
   const maxEvents = Math.max(0, Math.min(12, Number(options.maxEvents ?? 6) || 6));

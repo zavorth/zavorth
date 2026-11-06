@@ -27,6 +27,12 @@ export type MemoryScope = {
   readonly aliases: readonly string[];
   /** Human-readable label for display only. Never part of identity. */
   readonly label: string;
+  /**
+   * Where the project lives on this machine. A hint for evidence gathering,
+   * never part of the identity: the same project may be reached from another
+   * folder, and the memory must follow the project, not the path.
+   */
+  readonly rootPath: string | null;
 };
 
 export class InvalidMemoryScopeError extends Error {
@@ -109,6 +115,14 @@ const identityFingerprint = (identity: MemoryScopeIdentity): string => {
   }
 };
 
+/**
+ * The identity of a scope, as it is persisted beside the facts that belong to
+ * it. It never carries the level: the level is the rung of the ladder, not
+ * the identity of the project the fact is about.
+ */
+export const scopeIdentityOf = (identity: MemoryScopeIdentity): string =>
+  identityFingerprint(identity);
+
 const sameIdentity = (left: MemoryScopeIdentity, right: MemoryScopeIdentity): boolean =>
   left.kind === right.kind && identityFingerprint(left) === identityFingerprint(right);
 
@@ -117,11 +131,13 @@ const buildScope = (input: {
   identity: MemoryScopeIdentity;
   aliases?: readonly string[];
   label?: string;
+  rootPath?: string | null;
 }): MemoryScope => ({
   level: input.level,
   identity: input.identity,
   aliases: Object.freeze([...(input.aliases ?? [])].filter((alias) => alias.trim().length > 0)),
   label: input.label?.trim() || identityFingerprint(input.identity),
+  rootPath: input.rootPath?.trim() || null,
 });
 
 export const createProfileScope = (input: { profileId: string; label?: string }): MemoryScope =>
@@ -134,7 +150,7 @@ export const createProfileScope = (input: { profileId: string; label?: string })
 export const createProjectScope = (input: {
   profileId: string;
   projectId: string;
-  rootPath?: string;
+  rootPath?: string | null;
   label?: string;
 }): MemoryScope =>
   buildScope({
@@ -144,13 +160,14 @@ export const createProjectScope = (input: {
       profileId: requiredText(input.profileId, 'profileId'),
       projectId: requiredText(input.projectId, 'projectId'),
     },
+    rootPath: input.rootPath ?? null,
     label: input.label,
   });
 
 export const createRepositoryScope = (input: {
   profileId: string;
   repositorySignature: string;
-  rootPath?: string;
+  rootPath?: string | null;
   label?: string;
 }): MemoryScope =>
   buildScope({
@@ -160,6 +177,7 @@ export const createRepositoryScope = (input: {
       profileId: requiredText(input.profileId, 'profileId'),
       repositorySignature: requiredText(input.repositorySignature, 'repositorySignature'),
     },
+    rootPath: input.rootPath ?? null,
     label: input.label,
   });
 
@@ -178,6 +196,7 @@ export const createPathScope = (input: {
       pathHash: hashPath(input.absolutePath),
     },
     aliases: input.knownPathHashes,
+    rootPath: input.absolutePath,
     label: input.label,
   });
 
@@ -231,6 +250,7 @@ export const withAlias = (scope: MemoryScope, aliasIdentity: string): MemoryScop
     level: scope.level,
     identity: scope.identity,
     aliases: [...scope.aliases, aliasIdentity],
+    rootPath: scope.rootPath,
     label: scope.label,
   });
 
@@ -240,7 +260,69 @@ export const serializeScope = (scope: MemoryScope): string =>
     identity: scope.identity,
     aliases: scope.aliases,
     label: scope.label,
+    rootPath: scope.rootPath,
   });
+
+/** A canonical scope id read back into the identity it stands for. */
+export type ParsedMemoryScope = {
+  readonly identity: MemoryScopeIdentity;
+  readonly level: MemoryScopeLevel;
+};
+
+const isScopeLevel = (value: string): value is MemoryScopeLevel =>
+  value === 'session' || value === 'anchor' || value === 'profile';
+
+/**
+ * Reads a canonical scope id back into the identity it stands for.
+ *
+ * The canonical id is the persisted form of a scope, so a service that only
+ * holds the id (a row read from the database, a scope carried in a receipt)
+ * can still know which project and which profile it belongs to. An id that
+ * does not follow the format yields null instead of a guessed identity.
+ */
+export const parseScopeId = (scopeId: string): ParsedMemoryScope | null => {
+  const trimmed = String(scopeId ?? '').trim();
+  const separator = trimmed.lastIndexOf('@');
+  if (separator <= 0 || separator === trimmed.length - 1) {
+    return null;
+  }
+
+  const fingerprint = trimmed.slice(0, separator);
+  const level = trimmed.slice(separator + 1);
+  if (!isScopeLevel(level)) {
+    return null;
+  }
+
+  const colon = fingerprint.indexOf(':');
+  if (colon <= 0) {
+    return null;
+  }
+
+  const kind = fingerprint.slice(0, colon);
+  const rest = fingerprint.slice(colon + 1);
+
+  if (kind === 'profile') {
+    return rest ? { identity: { kind: 'profile', profileId: rest }, level } : null;
+  }
+
+  const slash = rest.indexOf('/');
+  if (slash <= 0 || slash === rest.length - 1) {
+    return null;
+  }
+  const profileId = rest.slice(0, slash);
+  const token = rest.slice(slash + 1);
+
+  if (kind === 'project') {
+    return { identity: { kind: 'project', profileId, projectId: token }, level };
+  }
+  if (kind === 'repo') {
+    return { identity: { kind: 'repository', profileId, repositorySignature: token }, level };
+  }
+  if (kind === 'path') {
+    return { identity: { kind: 'path', profileId, pathHash: token }, level };
+  }
+  return null;
+};
 
 const isIdentity = (value: unknown): value is MemoryScopeIdentity => {
   if (typeof value !== 'object' || value === null) {

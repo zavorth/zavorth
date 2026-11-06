@@ -1,0 +1,295 @@
+# Inspirações — Memória por Escada (Fase 1)
+
+> Regra da casa: **parafrase total**. Toda inspiração passa por (1) entender a
+> feature a fundo → (2) engenharia reversa (modelo, invariantes, limites) →
+> (3) reescrever o DNA por completo → (4) só então aplicar ao núcleo do Zavorth.
+> Proibido: copiar/colar, renomear por cima, adaptar arquivo alheio.
+>
+> Este registro existe para que a origem de cada decisão seja auditável e
+> para que ninguém confunda uma referência com uma cópia. **Nenhum código de
+> terceiros foi copiado para este repositório.**
+
+---
+
+## 1. Origem: escopo derivado do último segmento do caminho
+
+**Onde apareceu:** em ferramentas de memória que guardavam, junto do fato, uma
+string com o nome da pasta (`api`, `proj-alpha`, `zavorth`).
+
+**O que aprendemos (o modelo, não a implementação):**
+- O rótulo de uma pasta é uma **convenção de apresentação**, não uma
+  identidade. Dois diretórios com o mesmo nome de folha em discos diferentes
+  são projetos diferentes, e um projeto renomeado continua sendo o mesmo
+  projeto.
+- Identidade de armazenamento precisa ser **derivada de algo estável** (o id do
+  projeto, a assinatura do remote do repositório) e o caminho serve apenas
+  como **pista de resolução**.
+- Separar *identidade* de *rótulo* desde o começo custa quase nada; separar
+  depois custa uma migração de dados e uma reescrita de todas as consultas.
+
+**O que descartamos:**
+- O "último segmento do caminho" como escopo. Descartado por ser ambíguo por
+  construção: `D:\outro\api` e `/work/api` produziam o mesmo escopo.
+- O caminho absoluto como parte da chave de unicidade. Descartado porque
+  transformaria um rename em perda de memória.
+
+**Como o Zavorth reescreveu o DNA:**
+- `MemoryScope` (`src/domain/memory/domain/scope/MemoryScope.ts`) separa
+  `identity` (`profile` / `project` / `repository` / `path`) de `label` e de
+  `rootPath`. A `label` é exclusivamente para exibição.
+- A assinatura do repositório vem de `RepositorySignatureReader`, que lê
+  `.git/config` — **sem subprocesso** e **sem credenciais**: o reader normaliza
+  a URL do remote e descarta usuário, senha, porta, esquema e sufixo `.git`.
+- O caminho puro (`path`) é o último recurso, com `sha256` do caminho
+  normalizado, e é reversível por *alias*: o hash de um caminho antigo fica
+  registrado como apelido do mesmo escopo.
+
+---
+
+## 2. Origem: "o escopo mais recente visto vence"
+
+**Onde apareceu:** em agentes que re-derivavam o escopo do usuário a cada
+turno, a partir de uma dica que a superfície mandava.
+
+**O que aprendemos:**
+- Um escopo que se reescreve durante a conversa **parte a memória no meio**:
+  a primeira metade fica no projeto A, a segunda no projeto B, e nenhuma
+  consulta futura encontra as duas.
+- Uma dica (*hint*) é um **palpite**; um filtro é uma **restrição**. Uma
+  superfície que "às vezes manda o workspace" é uma superfície que às vezes
+  vaza.
+- A decisão de escopo precisa de **uma casa só** e de **uma vez por sessão**,
+  com a procedência registrada ("de onde veio este escopo"), para que uma
+  decisão possa ser auditada e contestada.
+
+**O que descartamos:**
+- "Último escopo visto" como regra de escrita. Descartado: é uma fonte de
+  vazamento silencioso.
+- `workspaceHint` como parâmetro de recall. Descartado: o recall não pode
+  receber do chamador o poder de escolher o que ele enxerga.
+
+**Como o Zavorth reescreveu o DNA:**
+- `SessionAnchorResolver` (`src/domain/memory/domain/scope/SessionAnchorResolver.ts`)
+  é a **única** casa da decisão, com uma escada explícita e ordenada: projeto
+  vinculado à sessão → projeto resolvido pelo `cwd` → assinatura do
+  repositório → raiz do workspace → projeto ativo do perfil → escopo pessoal.
+- `SessionAnchorRegistry` fixa a âncora no primeiro bind e **nunca** a
+  re-deriva. A âncora é imutável enquanto a sessão viver.
+- O campo `source` (`SessionAnchorSource`) viaja com a âncora: a procedência
+  é parte do dado, não um log.
+
+---
+
+## 3. Origem: filtro "escopo vazio = global"
+
+**Onde apareceu:** em consultas de memória que aplicavam
+`WHERE workspace = ? OR workspace IS NULL` — a linha sem escopo era tratada
+como "de todos".
+
+**O que aprendemos:**
+- Um filtro que **trata a ausência como permissão** é um filtro que não
+  filtra. A forma mais comum de vazamento em memória não é um bug de
+  comparação: é a **semântica do nulo**.
+- "Sem escopo" precisa ser **um estado ilegal**, não um estado permissivo.
+  A regra se escreve no schema (NOT NULL), não na consulta.
+- A unicidade da chave precisa incluir a dimensão de pertencimento. Com
+  `(user_id, key)` únicos, dois projetos que aprenderem o mesmo `key` se
+  sobrescrevem — e o fato "errado" é o do projeto que escreveu por último.
+
+**O que descartamos:**
+- O `NULL = global`. Descartado: é a semântica que produziu 61,5% da
+  memória visível em qualquer projeto (medido em `docs/memory-audit.md`).
+- A unicidade sem escopo. Descartada: ela não isola, ela só sobrescreve.
+
+**Como o Zavorth reescreveu o DNA:**
+- `scope_id TEXT NOT NULL` + `UNIQUE(user_id, scope_id, key)` no schema.
+- O histórico (`user_memory_history`) carrega o escopo da linha que
+  substituiu: uma memória supersedida não perde a pertenência.
+- Uma leitura sem escopo é uma **consulta inválida** (`scopeIds` é
+  obrigatório e nunca vazio), não "veja tudo".
+
+---
+
+## 4. Origem: coleções vetoriais únicas com filtro por metadado
+
+**Onde apareceu:** em vaults vetoriais (Chroma e afins) com **uma** coleção
+global e metadados de projeto dentro de cada documento.
+
+**O que aprendemos:**
+- Uma coleção única + filtro por metadado funciona **enquanto o filtro é
+  exato**. O risco não é o filtro: é o caminho de *candidatura* (a busca
+  vetorial devolve candidatos *antes* do filtro, e um filtro aplicado tarde
+  já deixou o candidato influenciar o ranking).
+- Coleção por escopo é mais caro de gerenciar (uma coleção por pasta) e
+  elimina a categoria inteira de erro.
+- O nome da coleção não pode ser o id do escopo cru: Chroma restringe o
+  alfabeto. O id travels nos metadados; o nome carrega um **hash** do id.
+
+**O que descartamos:**
+- A coleção global `mnemos_vault`. Descartada: uma busca vetorial cruzava
+  projetos.
+- O filtro por metadado como **única** barreira. Descartado: barreira
+  tardia.
+
+**Como o Zavorth reescreveu o DNA:**
+- `apps/mnemos/server.py`: `mnemos_scope_<hash(scope_id)>`, com `scope_id`
+  nos metadados. Uma escrita exige `scope_id`; uma leitura exige `scope_ids`.
+  Sem escopo, a requisição é **recusada** — nunca global.
+- No caminho TypeScript, a regra geral: **a candidatura da leitura é
+  lexical** (a query vetorial é `null` no store) e o vetor apenas
+  **reordena** os candidatos. Um vetor de outro espaço não pode admitir um
+  fato que não responde à pergunta.
+
+---
+
+## 5. Origem: um segundo armazenamento "de aprendizado"
+
+**Onde apareceu:** em sistemas que mantêm, ao lado da memória do usuário, uma
+tabela separada (`learning_memory`) com seu próprio FTS, seus próprios
+campos de TTL e seus próprios contadores de recall.
+
+**O que aprendemos:**
+- Dois armazenamentos significam **duas regras**. Uma regra implementada em
+  um caminho e esquecida no outro é um vazamento esperando o momento em que o
+  segundo caminho for exercitado.
+- TTL, camada de vida ("session" vs "persistent") e contagem de recall são
+  **atributos do fato**, não atributos de um armazenamento. Modelá-los como
+  coluna da tabela do fato elimina a duplicação por construção.
+- O "segundo caminho" costuma existir por uma capacidade concreta (promoção,
+  curadoria, importação). A pergunta certa não é "como mantenho os dois",
+  é "**quem é o dono desta capacidade agora**".
+
+**O que descartamos:**
+- A tabela paralela e o FTS paralelo. Descartados: dois donos do mesmo fato.
+- O serviço de curadoria que só existia para consertar o caminho paralelo.
+  Descartado: órfão depois da dissolução (a governança passou a ser provada
+  por `MemoryPlaneGovernance.test.ts`).
+
+**Como o Zavorth reescreveu o DNA:**
+- O learning loop passou a ler e escrever pelo `MemoryService`
+  (`user_memory`): `layer`, `expires_at` e `recall_count` são **colunas**.
+- `sessionId`, `source`, `confidence`, `risk` e `scopeDecision` passaram para
+  `metadata_json` — metadado de fato, não esquema de armazenamento.
+- A camada `skill` **morreu**: uma skill é um *candidato*, não um fato
+  persistido. A promoção deixou de criar um gêmeo durável e passou a ser a
+  **transição de camada do mesmo fato**.
+
+---
+
+## 6. Origem: consentimento do usuário para governar memória
+
+**Onde apareceu:** em produtos que perguntavam "esta informação vale para
+todos os projetos?" ou que exigiam o usuário manter uma lista de
+"workspaces confiáveis".
+
+**O que aprendemos:**
+- Governança que depende do usuário **falha em silêncio**: o usuário aprova o
+  que não leu, ou deixa de usar a feature. O custo real não é a pergunta, é
+  o abandono silencioso.
+- Quem deve governar a memória é o **sistema**, porque só o sistema sabe a
+  qual projeto um fato pertence (binding estrutural, grafo de entidades,
+  acúmulo de reuso entre âncoras).
+- Uma governança automática precisa ser **auditável**: cada decisão carrega
+  nível, motivo e confiança, para que um revisor possa discordar.
+
+**O que descartamos:**
+- A whitelist de workspaces e o `defaultWorkspace` de memória. Descartados:
+  não são config de memória em lugar nenhum do repositório.
+- A aprovação humana por fato. Descartada: o plano exige zero intervenção.
+
+**Como o Zavorth reescreveu o DNA:**
+- `MemoryWriteDecision` (`src/domain/memory/domain/scope/MemoryWriteEvidence.ts`)
+  persiste a decisão no `metadata_json.scopeDecision` do fato: nível, motivo
+  e confiança.
+- A assimetria é explícita: **escrita** sem evidência fica no `anchor`
+  (o escopo que não vaza); **promoção** para `profile` exige evidência
+  forte.
+- O `zavorth doctor` é o único caminho de governança: ele lê, relata e
+  repara. O reparo **rebaixa, esconde e re-homed** — nunca apaga. Um check
+  que não conseguiu rodar é `skipped`, nunca "saudável".
+
+---
+
+## 7. Origem: o guard de escrita que lê o texto já higienizado
+
+**Onde apareceu:** em pipelines que aplicavam redação/sanitização **antes**
+de rodar o scanner de segurança, e portantoavam o scanner com o texto
+limpo.
+
+**O que aprendemos:**
+- A ordem importa: **o gate precisa ver o texto cru**. Um gate que lê a
+  versão higienizada não consegue reconhecer a injeção que ele existe para
+  parar — a redação pode justamente remover o padrão que o scanner procura.
+- A redação é o que **o armazenamento recebe**, nunca o que **o judge
+  recebe**.
+- "Risco declarado" e "risco detectado" podem divergir; quando divergem, o
+  **pior** caso precisa vencer, senão o declarar vira um caminho de
+  contorno.
+
+**O que descartamos:**
+- Redigir antes de julgar. Descartado por ordem de operações.
+- O scanner como autoridade única. Descartado: um chamador que declara risco
+  baixo não pode rebaixar o veredito.
+
+**Como o Zavorth reescreveu o DNA:**
+- Em `ZavorthMemoryLearningLoopService.remember`: o scanner roda sobre
+  `` `${key}\n${rawContent}` `` (texto cru) e a redação é aplicada só na
+  persistência.
+- `highestRisk(scan.risk, input.risk)`: o declarado **eleva** o veredito,
+  nunca o baixa.
+- Uma escrita bloqueada **não persiste, em qualquer camada** — inclusive na
+  efêmera.
+
+---
+
+## 8. Inspiração transversal: o gate textual como memória do forbid
+
+**Onde apareceu:** em pipelines de CI que falhavam quando um literal
+proibido voltava para a árvore.
+
+**O que aprendemos:**
+- Um gate **textual** pega o que o compilador não pega: uma string que
+  chega ao banco em runtime não é erro de tipo.
+- O gate precisa de **escopo**: procurar um literal proibido na árvore
+  inteira produz falsos positivos (o nome de uma variável de outro domínio
+  não é um caminho morto).
+- O gate precisa de **exceções declaradas**: a única linha que apaga a
+  tabela antiga tem, por definição, que nomear a tabela antiga.
+
+**O que descartamos:**
+- A busca global sem escopo. Descartada: `workspaceHint` existe em domínios
+  legítimos (rota de voz, contexto de engenharia) e não é resíduo de memória.
+- O gate que só roda "quando alguém lembrar". Descartado: um gate manual
+  não é um gate.
+
+**Como o Zavorth reescreveu o DNA:**
+- `scripts/check-memory-legacy-purge.ts`: 9 literais de resíduo na árvore de
+  código + 4 marcadores dentro do plano de memória
+  (`@deprecated`, `TODO-legacy`, `compat`, `legacy`) + os **nomes de arquivo**
+  do plano de memória.
+- Escopos distintos por regra: os literais de memória valem em toda a
+  árvore; `workspaceHint` vale nas **superfícies de recall**
+  (`src/domain/memory`, `src/contracts/memory`, `src/api/public`,
+  `sdk/typescript/src`); os marcadores valem só dentro do plano de memória.
+- Exceção única e explícita: `zavorth_learning_memory` só pode aparecer na
+  linha do `DROP TABLE IF EXISTS`.
+- O gate roda no `npm run gate`: **resíduo falha o build**.
+
+---
+
+## Princípios que sobreviveram a todas as inspirações
+
+1. **Um dono por decisão.** Escopo: `SessionAnchorResolver`. Fato:
+   `MemoryService`. Classificação: `MemoryWriteScopeResolver`. Governança:
+   `zavorth doctor`.
+2. **Ausência não é permissão.** `scope_id` é `NOT NULL`; recall sem escopo
+   é consulta inválida.
+3. **Identidade ≠ rótulo ≠ caminho.** O `scope_label` nunca participa de
+   identidade nem de unicidade.
+4. **A decisão é auditável.** Nível, motivo e confiança viajam com o fato.
+5. **O rebaixamento é o caminho padrão.** O doctor e o GC **nunca** apagam
+   um fato do usuário; rebaixam, escondem ou re-homed.
+6. **A ausência de fato é `skipped`, não saudável.** Um check que não pôde
+   rodar é `skipped`.
+7. **O gate é executável.** A regra vira código de CI, não um parágrafo de
+   documentação.

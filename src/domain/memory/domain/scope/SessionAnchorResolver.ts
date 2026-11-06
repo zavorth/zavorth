@@ -36,6 +36,20 @@ export const SESSION_ANCHOR_SURFACES = [
 
 export type SessionAnchorSurface = (typeof SESSION_ANCHOR_SURFACES)[number];
 
+/**
+ * The surfaces that run inside a workspace the user opened.
+ *
+ * A channel has no workspace: nobody opened a folder, so the anchor of a
+ * channel is the active project of the profile and, without one, the personal
+ * profile. The folder the runtime itself runs from is not a workspace of the
+ * user, and using it would pin every channel of every user to the same path.
+ */
+export const WORKSPACE_ANCHOR_SURFACES = ['desktop', 'cli', 'tui', 'web'] as const;
+
+/** Whether the surface works inside a workspace of the user. */
+export const isWorkspaceAnchorSurface = (surface: SessionAnchorSurface): boolean =>
+  (WORKSPACE_ANCHOR_SURFACES as readonly string[]).includes(surface);
+
 export type SessionAnchorSource =
   | 'session-project'
   | 'cwd-project'
@@ -103,28 +117,43 @@ export const resolveSessionAnchor = (facts: SessionAnchorFacts): SessionAnchorDe
   }
 
   const boundProjectId = optionalText(facts.boundProjectId);
+  const cwdProjectId = optionalText(facts.cwdProjectId);
+  const workspaceRoot = optionalText(facts.workspaceRoot);
+  const repositorySignature = optionalText(facts.repositorySignature);
+
+  // The root of the project is a hint for evidence gathering, never part of
+  // the identity: it tells the classifier which files belong to the project
+  // the session is working in.
   if (boundProjectId) {
     return {
-      scope: createProjectScope({ profileId, projectId: boundProjectId, label: boundProjectId }),
+      scope: createProjectScope({
+        profileId,
+        projectId: boundProjectId,
+        rootPath: workspaceRoot,
+        label: boundProjectId,
+      }),
       source: 'session-project',
     };
   }
 
-  const cwdProjectId = optionalText(facts.cwdProjectId);
   if (cwdProjectId) {
     return {
-      scope: createProjectScope({ profileId, projectId: cwdProjectId, label: cwdProjectId }),
+      scope: createProjectScope({
+        profileId,
+        projectId: cwdProjectId,
+        rootPath: workspaceRoot,
+        label: cwdProjectId,
+      }),
       source: 'cwd-project',
     };
   }
 
-  const workspaceRoot = optionalText(facts.workspaceRoot);
-  const repositorySignature = optionalText(facts.repositorySignature);
   if (workspaceRoot && repositorySignature) {
     return {
       scope: createRepositoryScope({
         profileId,
         repositorySignature,
+        rootPath: workspaceRoot,
         label: repositorySignature,
       }),
       source: 'repository',

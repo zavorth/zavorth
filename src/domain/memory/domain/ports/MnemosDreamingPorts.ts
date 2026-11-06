@@ -3,7 +3,7 @@
  *
  * The dreaming phases application service drives the dream cycle and writes
  * preview receipts through these seams; the concrete engine and the receipt
- * module stay in their legacy roots until their owning drain lands.
+ * module stay in their current roots until their owning drain lands.
  */
 import type {
   MnemosDreamCycleInput,

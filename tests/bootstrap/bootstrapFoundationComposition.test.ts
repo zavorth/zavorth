@@ -52,7 +52,7 @@ function fakeFoundation(): BootstrapFoundation {
     taskManager: { marker: 'task-manager' },
     mcpRuntime: { marker: 'mcp-runtime' },
     mcpCapabilityControlPlaneService: { marker: 'mcp-control-plane' },
-    legacyUnifiedGateway: { marker: 'legacy-gateway' },
+    unifiedGateway: { marker: 'legacy-gateway' },
     agentGateway: { marker: 'agent-gateway' },
   });
 }
@@ -77,7 +77,7 @@ describe('bootstrapFoundationComposition', () => {
     expect(ServiceRegistry.get(ServiceTokens.FoundationTaskManager)).toBe(foundation.taskManager);
     expect(ServiceRegistry.get(ServiceTokens.FoundationMcpRuntimeService)).toBe(foundation.mcpRuntime);
     expect(ServiceRegistry.get(ServiceTokens.FoundationMcpCapabilityControlPlaneService)).toBe(foundation.mcpCapabilityControlPlaneService);
-    expect(ServiceRegistry.get(ServiceTokens.FoundationLegacyUnifiedGateway)).toBe(foundation.legacyUnifiedGateway);
+    expect(ServiceRegistry.get(ServiceTokens.FoundationUnifiedGateway)).toBe(foundation.unifiedGateway);
     expect(ServiceRegistry.get(ServiceTokens.FoundationAgentGateway)).toBe(foundation.agentGateway);
   });
 
@@ -102,7 +102,7 @@ describe('bootstrapFoundationComposition', () => {
       taskManager: foundation.taskManager,
       mcpRuntimeService: foundation.mcpRuntime,
       mcpCapabilityControlPlaneService: foundation.mcpCapabilityControlPlaneService,
-      legacyUnifiedGateway: foundation.legacyUnifiedGateway,
+      unifiedGateway: foundation.unifiedGateway,
       agentGateway: foundation.agentGateway,
     }));
   });

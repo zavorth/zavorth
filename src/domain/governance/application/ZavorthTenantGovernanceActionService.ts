@@ -163,7 +163,7 @@ export class ZavorthTenantGovernanceActionService {
         return this.buildResponse(snapshot, descriptor, tenantId, {
           note: 'Memory plane atualizado para o tenant selecionado.',
           memoryPlane: await this.memoryPlane.buildSnapshot(
-            this.buildTenantPlaneInput(tenant, input.workspace || null),
+            this.buildTenantPlaneInput(tenant),
           ),
           targetPanel: 'workspace-panel',
           targetWorkspaceView: 'history',
@@ -172,7 +172,7 @@ export class ZavorthTenantGovernanceActionService {
         return this.buildResponse(snapshot, descriptor, tenantId, {
           note: 'Session plane atualizado para resumptions do tenant.',
           sessionPlane: await this.sessionPlane.buildSnapshot({
-            ...this.buildTenantPlaneInput(tenant, input.workspace || null),
+            ...this.buildTenantPlaneInput(tenant),
             userId: this.resolveTenantRuntimeUserId(tenant),
             limit: 8,
           }),
@@ -308,14 +308,12 @@ export class ZavorthTenantGovernanceActionService {
 
   private buildTenantPlaneInput(
     tenant: ZavorthTenantGovernanceSnapshot['tenants'][number],
-    workspace: string | null,
   ): {
     userId: string;
     platform: string | null;
     chatId: string | null;
     sessionId: string | null;
     sourceUserId: string | null;
-    workspaceHint: string | null;
   } {
     return {
       userId: this.resolveTenantRuntimeUserId(tenant),
@@ -323,7 +321,6 @@ export class ZavorthTenantGovernanceActionService {
       chatId: tenant.channelId || tenant.scopeId || tenant.guildId || tenant.threadId || null,
       sessionId: tenant.sessionId || null,
       sourceUserId: tenant.sourceUserId || null,
-      workspaceHint: workspace,
     };
   }
 

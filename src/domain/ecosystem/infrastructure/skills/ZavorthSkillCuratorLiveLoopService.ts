@@ -1033,7 +1033,7 @@ function isSkippedUsageDirectory(name: string, fullPath: string): boolean {
   return [
     'node_modules',
     'mnemos_db',
-    'mnemos_vault',
+    'memory_vault',
     'temp',
     'tmp',
     'skill-curator',

@@ -24,7 +24,7 @@ RUN mkdir -p /app/data/vector_db /app/data/vault
 # Default variables; override with docker run -e
 ENV MNEMOS_CHROMA_DB_DIR=/app/data/vector_db
 ENV MNEMOS_SCAN_VOLUMES=/scan_volumes
-ENV MNEMOS_VAULT_DIR=/app/data/vault
+ENV ZAVORTH_MEMORY_VAULT_DIR=/app/data/vault
 ENV MNEMOS_EMBEDDING_MODEL=all-MiniLM-L6-v2
 ENV MNEMOS_MAX_SCAN_DEPTH=5
 ENV MNEMOS_MAX_RESULTS=10

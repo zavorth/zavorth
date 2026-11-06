@@ -4,27 +4,27 @@ import type { UserModelFact } from '../../../contracts/user-model/UserModelFactC
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type { UserModelFactStore } from './UserModelFactStore.js';
 
-export type MigrationDeps = {
+export type UserModelImportDeps = {
   projectRoot?: string;
   homeRoot?: string;
   factStore: UserModelFactStore;
   now?: () => Date;
 };
 
-export type MigrationResult = {
+export type UserModelImportResult = {
   migrated: boolean;
   factsCount: number;
   reason?: string;
 };
 
-export class UserModelLegacyMigrationService {
+export class UserModelDocumentImportService {
   private readonly projectRoot: string;
   private readonly homeRoot: string;
   private readonly factStore: UserModelFactStore;
   private readonly now: () => Date;
   private readonly markerPath: string;
 
-  public constructor(deps: MigrationDeps) {
+  public constructor(deps: UserModelImportDeps) {
     this.projectRoot = deps.projectRoot || process.cwd();
     this.homeRoot = deps.homeRoot || this.projectRoot;
     this.factStore = deps.factStore;
@@ -32,7 +32,7 @@ export class UserModelLegacyMigrationService {
     this.markerPath = path.join(this.projectRoot, 'data', 'runtime', 'user-model', '.migration_completed');
   }
 
-  public async runMigration(defaultUserId = 'local-user'): Promise<MigrationResult> {
+  public async runImport(defaultUserId = 'local-user'): Promise<UserModelImportResult> {
     if (fs.existsSync(this.markerPath)) {
       return { migrated: false, factsCount: 0, reason: 'already_completed' };
     }
@@ -233,7 +233,7 @@ export class UserModelLegacyMigrationService {
             confidence: 0.5,
             evidence: [
               {
-                citation: `Legacy inferred trait for ${category}`,
+                citation: `Inferred trait for ${category}`,
                 timestamp,
               },
             ],
@@ -247,7 +247,7 @@ export class UserModelLegacyMigrationService {
         }
       }
     } catch (err: unknown) {
-      logger.warn('Failed to parse legacy dialectic profile during migration', {
+      logger.warn('Failed to parse the dialectic profile during the import', {
         error: err instanceof Error ? err.message : String(err),
       });
     }

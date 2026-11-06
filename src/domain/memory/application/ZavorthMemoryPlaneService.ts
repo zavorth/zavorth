@@ -66,7 +66,6 @@ type ZavorthMemoryPlaneInput = {
   chatId?: string | null;
   sessionId?: string | null;
   sourceUserId?: string | null;
-  workspaceHint?: string | null;
   query?: string | null;
 };
 
@@ -125,6 +124,14 @@ export type ZavorthMemoryPlaneSnapshot = {
     latestHistoricalAt: string | null;
   };
   replay: SessionReplaySnapshot | null;
+  /**
+   * Where this read was bound. The workspace is a fact of the scope: the
+   * session continuity first, the scope of the profile when the session
+   * knows none.
+   */
+  scope: {
+    workspace: string | null;
+  };
   artifacts: {
     recent: SessionReplayArtifactSnapshot[];
     kinds: string[];
@@ -300,7 +307,7 @@ export class ZavorthMemoryPlaneService {
       relevantMemories: [],
       historicalRelevantMemories: [],
       workspaceMemory: null,
-      workspaceHint: String(input.workspaceHint || '').trim() || null,
+      workspace: null,
     });
   }
 
@@ -314,7 +321,7 @@ export class ZavorthMemoryPlaneService {
           sourceUserId: input.sourceUserId || null,
         })
       : null;
-    const workspace = this.resolveWorkspace(session, String(input.workspaceHint || '').trim() || null);
+    const workspace = await this.resolveWorkspace(session);
     const userId = String(input.userId || session?.runtimeUserId || '').trim() || null;
     const relevantQuery = this.buildRelevantMemoryQuery(session, workspace, input.query);
 
@@ -331,7 +338,7 @@ export class ZavorthMemoryPlaneService {
       relevantMemories,
       historicalRelevantMemories,
       workspaceMemory,
-      workspaceHint: workspace,
+      workspace,
     });
   }
 
@@ -341,7 +348,7 @@ export class ZavorthMemoryPlaneService {
     relevantMemories: MemoryEntry[];
     historicalRelevantMemories: MemoryEntry[];
     workspaceMemory: WorkspaceOperationalMemory | null;
-    workspaceHint: string | null;
+    workspace: string | null;
   }): ZavorthMemoryPlaneSnapshot {
     const relevantMemories = this.mergeRelevantMemories(
       input.relevantMemories,
@@ -389,7 +396,7 @@ export class ZavorthMemoryPlaneService {
       artifacts,
       workspace,
       recentMemories: input.recentMemories,
-      workspaceHint: input.workspaceHint,
+      workspacePath: input.workspace,
       timelineConflicts: timeline.conflicts,
     });
 
@@ -420,6 +427,9 @@ export class ZavorthMemoryPlaneService {
       },
       timeline,
       replay,
+      scope: {
+        workspace: input.workspace,
+      },
       artifacts: {
         recent: artifacts.slice(0, 4),
         kinds: Array.from(new Set(artifacts.map((artifact) => String(artifact.kind || '').trim()).filter(Boolean))).slice(0, 6),
@@ -458,7 +468,7 @@ export class ZavorthMemoryPlaneService {
     artifacts: SessionReplayArtifactSnapshot[];
     workspace: ZavorthMemoryPlaneSnapshot['workspace'];
     recentMemories: MemoryEntry[];
-    workspaceHint: string | null;
+    workspacePath: string | null;
     timelineConflicts: ZavorthMemoryPlaneConflict[];
   }): ZavorthMemoryPlaneSnapshot['suggestedActions'] {
     const actions: ZavorthMemoryPlaneSnapshot['suggestedActions'] = [];
@@ -494,7 +504,7 @@ export class ZavorthMemoryPlaneService {
       });
     }
 
-    if (!input.workspace && input.workspaceHint) {
+    if (!input.workspace && input.workspacePath) {
       actions.push({
         id: 'workspace-build',
         label: 'Materializar memory operational',
@@ -772,16 +782,30 @@ export class ZavorthMemoryPlaneService {
     return entry.archived_at || entry.updated_at || entry.created_at || null;
   }
 
-  private resolveWorkspace(session: GatewaySessionSnapshot | null, workspaceHint: string | null): string | null {
-    return String(
-      workspaceHint
-      || session?.continuity?.focusTask?.workspace
+  /**
+   * The workspace of the session.
+   *
+   * The session continuity is the context the core owns, so the workspace
+   * comes from there. When the session knows none, the scope answers it: the
+   * workspace is a fact of the scope, never a hint from a surface.
+   */
+  private async resolveWorkspace(session: GatewaySessionSnapshot | null): Promise<string | null> {
+    const fromSession = String(
+      session?.continuity?.focusTask?.workspace
       || session?.continuity?.currentSurfaceTask?.workspace
       || session?.continuity?.latestTelegramTask?.workspace
       || session?.continuity?.latestWebTask?.workspace
       || session?.tasks?.find((task) => Boolean(task.workspace))?.workspace
       || '',
-    ).trim() || null;
+    ).trim();
+    if (fromSession) {
+      return fromSession;
+    }
+    try {
+      return await memoryScopeProvider().workspaceRoot();
+    } catch {
+      return null;
+    }
   }
 
   private buildRelevantMemoryQuery(
@@ -933,6 +957,10 @@ export class ZavorthMemoryPlaneService {
         scope_id: c.scopeId || anchorScopeId,
         scope_identity: c.scopeId || anchorScopeId,
         scope_label: c.scopeId || anchorScopeId,
+        // A recall candidate is served as durable context: the layer says how
+        // long the fact lives, and the served fact outlives the turn.
+        layer: 'persistent',
+        recall_count: 0,
       }));
     }
 
@@ -979,6 +1007,10 @@ export class ZavorthMemoryPlaneService {
         scope_id: res.candidate.scopeId || anchorScopeId,
         scope_identity: res.candidate.scopeId || anchorScopeId,
         scope_label: res.candidate.scopeId || anchorScopeId,
+        // A recall candidate is served as durable context: the layer says how
+        // long the fact lives, and the served fact outlives the turn.
+        layer: 'persistent',
+        recall_count: 0,
       }));
     } catch (error: unknown) {
       logger.warn('[MemoryPlane] Failed to score candidates via MemoryRecallScorer:', error);
@@ -996,6 +1028,10 @@ export class ZavorthMemoryPlaneService {
         scope_id: c.scopeId || anchorScopeId,
         scope_identity: c.scopeId || anchorScopeId,
         scope_label: c.scopeId || anchorScopeId,
+        // A recall candidate is served as durable context: the layer says how
+        // long the fact lives, and the served fact outlives the turn.
+        layer: 'persistent',
+        recall_count: 0,
       }));
     }
   }

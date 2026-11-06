@@ -524,7 +524,11 @@ describe('ConversationalAgent', () => {
       userId: 'user-web',
       chatId: 'web:session-1',
       surface: 'web',
-      workspaceContext: 'workspace extra',
+      sessionContext: {
+        sessionId: 'web:session-1',
+        surface: 'web',
+        profileId: 'p1',
+      },
     });
 
     expect(contextEngine.prepareAsync).toHaveBeenCalledWith(
@@ -534,8 +538,12 @@ describe('ConversationalAgent', () => {
       'web',
       toolDefinitions,
       expect.stringMatching(/You are \*\*Zavorth\*\*/i),
-      'workspace extra',
       undefined,
+      {
+        sessionId: 'web:session-1',
+        surface: 'web',
+        profileId: 'p1',
+      },
     );
     // Lazy tool catalog is injected into the system message before chatDetailed.
     expect(llmRuntime.chatDetailed).toHaveBeenCalledWith(

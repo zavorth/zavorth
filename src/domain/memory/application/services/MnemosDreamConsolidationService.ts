@@ -79,7 +79,7 @@ export interface DreamConsolidationOptions {
   readonly clock?: () => Date;
   /** Auto-attach to the chat stream reader on construction. */
   readonly autoAttachChatStream?: boolean;
-  /** Chat stream reader override; defaults to the legacy stream singleton. */
+  /** Chat stream reader override; defaults to the shared stream singleton. */
   readonly chatStream?: IChatStreamSessionReader;
 }
 

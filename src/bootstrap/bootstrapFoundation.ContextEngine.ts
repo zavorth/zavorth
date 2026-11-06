@@ -2,14 +2,14 @@ import type { RuntimeCompositionService } from '../domain/infrastructure/applica
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import {
   createContextEngineRuntime,
-  wireLegacyUnifiedGatewayAgentCallback,
+  wireUnifiedGatewayAgentCallback,
   type ContextEngineRuntime,
 } from './bootstrapContextEngine.js';
 
 /**
  * Context engine + Cognitive Firewall wiring: discovers dynamic skills and
- * tools, starts the context engine and the legacy unified gateway adapter,
- * and connects the legacy gateway's agent callback to the freshly composed
+ * tools, starts the context engine and the unified gateway adapter,
+ * and connects the gateway's agent callback to the freshly composed
  * tool runtime.
  */
 export function wireFoundationContextEngine(services: {
@@ -18,13 +18,12 @@ export function wireFoundationContextEngine(services: {
 }): ContextEngineRuntime {
   const { logRepo, runtimeComposition } = services;
   const contextEngineRuntime = createContextEngineRuntime(logRepo);
-  wireLegacyUnifiedGatewayAgentCallback({
+  wireUnifiedGatewayAgentCallback({
     logRepo,
     contextEngine: contextEngineRuntime.contextEngine,
-    legacyUnifiedGateway: contextEngineRuntime.legacyUnifiedGateway,
+    unifiedGateway: contextEngineRuntime.unifiedGateway,
     runtimeComposition,
     sessionAnchorService: contextEngineRuntime.sessionAnchorService,
-    cognitiveScopeEvaluator: contextEngineRuntime.cognitiveScopeEvaluator,
   });
   logRepo.log(
     'info',

@@ -104,6 +104,18 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
 
+      - name: Memory plane tests
+        # The isolation between projects is a contract of the plane: it runs on
+        # every pull request.
+        run: npm run test:ci:memory --silent
+
+      - name: Memory plane scale benchmark
+        # A hundred thousand facts: the recall of the operator must not grow
+        # with the plane of the operator.
+        run: npm run test:ci:memory-bench --silent
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+
       - name: Channel completeness (all factory channels first-class)
         run: npx jest tests/domain/channels/infrastructure/gateway/ChannelCompletenessService.test.ts tests/domain/channels/infrastructure/gateway/WebhookGateway.completeness.test.ts tests/domain/channels/application/services/ReachChannelSpineService.test.ts --runInBand --forceExit --coverage=false
 

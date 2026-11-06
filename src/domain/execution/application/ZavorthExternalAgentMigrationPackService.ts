@@ -15,6 +15,7 @@ import {
 import type { ZavorthExternalAgentGatewayReceipt } from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from '../../memory/application/scope/MemoryScopeProvider.js';
 import {
 ZavorthExternalAgentOnboardingService,
   type ZavorthExternalAgentOnboardingInput,
@@ -409,11 +410,24 @@ export class ZavorthExternalAgentMigrationPackService {
         } else if (asset.kind === 'memory') {
           const memoryKey = `imported_${slug(asset.label).replace(/[^a-z0-9_-]/g, '_')}`;
           const memoryService = new MemoryService();
-          void memoryService.remember('cli-operator', memoryKey, body, 'imported', { scopeId: 'system' }).then(() => {
-            logger.info(`[Migration] Imported memory "${memoryKey}" registered in SQLite.`);
-          }).catch((err) => {
-            logger.warn(`[Migration] Failed to register memory in SQLite: ${err}`);
-          });
+          // The scope is resolved first: a memory without a scope would be
+          // visible to every project of the operator.
+          void memoryScopeProvider()
+            .writeScopeFor({
+              userId: 'cli-operator',
+              key: memoryKey,
+              value: body,
+              category: 'imported',
+            })
+            .then((decision) => memoryService.remember('cli-operator', memoryKey, body, 'imported', {
+              scopeId: decision.scopeId,
+              metadata: { scopeDecision: decision },
+            }))
+            .then(() => {
+              logger.info(`[Migration] Imported memory "${memoryKey}" registered in SQLite.`);
+            }).catch((err) => {
+              logger.warn(`[Migration] Failed to register memory in SQLite: ${err}`);
+            });
         }
       } catch (error: unknown) {
         const err = asErrorLike(error);

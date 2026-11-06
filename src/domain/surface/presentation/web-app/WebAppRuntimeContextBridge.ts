@@ -103,7 +103,6 @@ export class WebAppRuntimeContextBridge {
       platform: 'web',
       sessionId,
       chatId: realtime.getChatId(sessionId),
-      workspaceHint: null,
     });
   }
 
@@ -170,7 +169,6 @@ export class WebAppRuntimeContextBridge {
       platform: 'web',
       sessionId: input.sessionId,
       chatId: realtime.getChatId(input.sessionId),
-      workspaceHint: null,
       query: input.query,
       limit: input.limit,
     });
@@ -184,9 +182,7 @@ export class WebAppRuntimeContextBridge {
       return null;
     }
 
-    return service.readProcedures({
-      workspaceHint: null,
-    });
+    return service.readProcedures();
   }
 
   public async readLayeredMemoryMetrics(
@@ -204,7 +200,6 @@ export class WebAppRuntimeContextBridge {
       platform: 'web',
       sessionId,
       chatId: realtime.getChatId(sessionId),
-      workspaceHint: null,
     });
   }
 
@@ -217,7 +212,6 @@ export class WebAppRuntimeContextBridge {
     platform?: string | null;
     chatId?: string | null;
     sourceUserId?: string | null;
-    workspaceHint?: string | null;
   }): Promise<Awaited<ReturnType<HybridMemoryService['previewRecall']>>> {
     const service = this.buildHybridMemoryService();
     const runtime = this.options.getRuntime();
@@ -239,7 +233,6 @@ export class WebAppRuntimeContextBridge {
       sessionId,
       chatId: input.chatId || realtime.getChatId(sessionId),
       sourceUserId: input.sourceUserId || sessionId,
-      workspaceHint: input.workspaceHint || null,
       query: input.query,
       limit: input.limit,
       contextTokenBudget: input.contextTokenBudget,
@@ -251,7 +244,6 @@ export class WebAppRuntimeContextBridge {
     userId?: string | null;
     platform?: string | null;
     chatId?: string | null;
-    workspaceHint?: string | null;
   }): Promise<Awaited<ReturnType<HybridMemoryService['listSources']>>> {
     const service = this.buildHybridMemoryService();
     const runtime = this.options.getRuntime();
@@ -269,7 +261,6 @@ export class WebAppRuntimeContextBridge {
       platform: input.platform || 'web',
       sessionId,
       chatId: input.chatId || realtime.getChatId(sessionId),
-      workspaceHint: input.workspaceHint || null,
     });
   }
 
@@ -283,7 +274,6 @@ export class WebAppRuntimeContextBridge {
       userId: runtime?.webUserId || null,
       sessionId,
       chatId,
-      workspaceHint: null,
     });
   }
 

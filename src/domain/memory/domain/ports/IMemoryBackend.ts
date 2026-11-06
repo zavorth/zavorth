@@ -3,7 +3,8 @@
  *
  * v1 — string add/search (required).
  * v2 — metadata, structured hits, filters, soft/hard delete (optional methods;
- *      use `supportsMemoryBackendV2` / `asMemoryBackendV2` for safe access).
+ *      use `supportsScopedMemoryBackend` / `asScopedMemoryBackend` for safe
+ *      access).
  * v3 — scope. Every read and every write names the scope it belongs to:
  *      an unscoped memory would be visible to every project of the user, so
  *      "no scope" is not a valid request. See
@@ -97,7 +98,8 @@ export type MemoryDeleteOptions = {
 /**
  * Core memory backend surface.
  * All implementations must support v1 methods.
- * v2 methods are optional; missing ones are filled by MemoryBackendCompatAdapter.
+ * The structured methods are optional; a backend that lacks them is lifted by
+ * `ScopedMemoryBackendAdapter`, which refuses the reads it cannot isolate.
  */
 export interface IMemoryBackend {
   readonly name: string;
@@ -238,9 +240,14 @@ export function matchesMemoryFilter(
   return true;
 }
 
-export function supportsMemoryBackendV2(backend: IMemoryBackend): boolean {
+/**
+ * Whether a backend already speaks the scoped contract. A backend that does
+ * not must be lifted with `asScopedMemoryBackend`, which refuses the reads it
+ * cannot isolate instead of leaking unscoped results.
+ */
+export function supportsScopedMemoryBackend(backend: IMemoryBackend): boolean {
   return (
-    backend.contractVersion === 2
+    backend.contractVersion === 3
     || typeof backend.addMemoryRecord === 'function'
     || typeof backend.searchMemoryRecords === 'function'
     || typeof backend.deleteMemory === 'function'

@@ -62,19 +62,12 @@ export class RepositorySignatureReader {
    * is not inside a repository (or the repository has no origin remote).
    */
   public signatureFor(cwd: string): string | null {
-    const gitConfigPath = this.findGitConfig(cwd);
-    if (!gitConfigPath) {
+    const configPaths = this.findGitConfigs(cwd);
+    if (configPaths.length === 0) {
       return null;
     }
 
-    let config: string;
-    try {
-      config = fs.readFileSync(gitConfigPath, 'utf8');
-    } catch {
-      return null;
-    }
-
-    const remoteUrl = this.originRemoteUrl(config);
+    const remoteUrl = this.originRemoteUrl(configPaths);
     if (!remoteUrl) {
       return null;
     }
@@ -87,11 +80,14 @@ export class RepositorySignatureReader {
   }
 
   /**
-   * Walks up from the folder looking for the repository config. A `.git`
-   * directory holds it directly; a `.git` file (worktree, submodule) points
-   * at the real git directory.
+   * Walks up from the folder looking for the repository config.
+   *
+   * A `.git` directory holds it directly. A `.git` file (linked worktree,
+   * submodule) points at a git directory that keeps only the worktree-specific
+   * fragment; the shared config — the one that holds the remotes — lives in the
+   * common git directory, which the `commondir` file names.
    */
-  private findGitConfig(cwd: string): string | null {
+  private findGitConfigs(cwd: string): string[] {
     let current = path.resolve(String(cwd ?? '').trim() || process.cwd());
 
     for (let depth = 0; depth < 64; depth += 1) {
@@ -100,11 +96,15 @@ export class RepositorySignatureReader {
       if (fs.existsSync(dotGit)) {
         const stats = fs.statSync(dotGit);
         if (stats.isDirectory()) {
-          const configPath = path.join(dotGit, 'config');
-          return fs.existsSync(configPath) ? configPath : null;
+          return this.configPathsOf(path.join(dotGit, 'config'), path.join(dotGit, 'config.worktree'));
         }
         if (stats.isFile()) {
-          return this.resolveGitDirFromFile(dotGit);
+          const gitDir = this.resolveGitDirFromFile(dotGit);
+          if (!gitDir) {
+            return [];
+          }
+          const commonDir = this.resolveCommonGitDir(gitDir);
+          return this.configPathsOf(path.join(commonDir, 'config'), path.join(gitDir, 'config.worktree'));
         }
       }
 
@@ -115,10 +115,18 @@ export class RepositorySignatureReader {
       current = parent;
     }
 
-    return null;
+    return [];
   }
 
-  /** Reads a `.git` file (`gitdir: <path>`) and returns its config path. */
+  /**
+   * The config files that describe the repository, in increasing precedence:
+   * the shared config first, the worktree fragment last (it overrides).
+   */
+  private configPathsOf(sharedConfig: string, worktreeConfig: string): string[] {
+    return [sharedConfig, worktreeConfig].filter((candidate) => fs.existsSync(candidate));
+  }
+
+  /** Reads a `.git` file (`gitdir: <path>`) and returns the git directory. */
   private resolveGitDirFromFile(dotGitFile: string): string | null {
     try {
       const contents = fs.readFileSync(dotGitFile, 'utf8');
@@ -126,46 +134,76 @@ export class RepositorySignatureReader {
       if (!match) {
         return null;
       }
-      const gitDir = path.resolve(path.dirname(dotGitFile), match[1].trim());
-      const configPath = path.join(gitDir, 'config');
-      return fs.existsSync(configPath) ? configPath : null;
+      return path.resolve(path.dirname(dotGitFile), match[1].trim());
     } catch {
       return null;
     }
   }
 
-  /** The url of the `origin` remote, as written in a git config. */
-  private originRemoteUrl(config: string): string | null {
-    let inOriginSection = false;
+  /**
+   * The shared git directory of a linked worktree. The `commondir` file holds
+   * the path (relative to the worktree git directory) of the directory that
+   * carries the repository-wide state, remotes included.
+   */
+  private resolveCommonGitDir(gitDir: string): string {
+    try {
+      const contents = fs.readFileSync(path.join(gitDir, 'commondir'), 'utf8');
+      const target = contents.trim();
+      if (!target) {
+        return gitDir;
+      }
+      return path.resolve(gitDir, target);
+    } catch {
+      return gitDir;
+    }
+  }
 
-    for (const rawLine of config.split(/\r?\n/)) {
-      const line = rawLine.trim();
-      if (!line || line.startsWith('#') || line.startsWith(';')) {
+  /**
+   * The url of the `origin` remote, as written in the git configs. The last
+   * value wins, the way git resolves a repeated key.
+   */
+  private originRemoteUrl(configPaths: string[]): string | null {
+    let remoteUrl: string | null = null;
+
+    for (const configPath of configPaths) {
+      let config: string;
+      try {
+        config = fs.readFileSync(configPath, 'utf8');
+      } catch {
         continue;
       }
 
-      if (line.startsWith('[')) {
-        inOriginSection = /^\[remote\s+"origin"\]$/i.test(line);
-        continue;
-      }
+      let inOriginSection = false;
 
-      if (!inOriginSection) {
-        continue;
-      }
+      for (const rawLine of config.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#') || line.startsWith(';')) {
+          continue;
+        }
 
-      const separator = line.indexOf('=');
-      if (separator < 0) {
-        continue;
-      }
-      const key = line.slice(0, separator).trim().toLowerCase();
-      if (key === 'url') {
-        const value = line.slice(separator + 1).trim();
-        if (value) {
-          return value;
+        if (line.startsWith('[')) {
+          inOriginSection = /^\[remote\s+"origin"\]$/i.test(line);
+          continue;
+        }
+
+        if (!inOriginSection) {
+          continue;
+        }
+
+        const separator = line.indexOf('=');
+        if (separator < 0) {
+          continue;
+        }
+        const key = line.slice(0, separator).trim().toLowerCase();
+        if (key === 'url') {
+          const value = line.slice(separator + 1).trim();
+          if (value) {
+            remoteUrl = value;
+          }
         }
       }
     }
 
-    return null;
+    return remoteUrl;
   }
 }

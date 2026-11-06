@@ -40,7 +40,6 @@ export type MemoryDreamReport = {
   candidates: MemoryDreamCandidate[];
   promotions: string[];
   blockedByOrigin: string[];
-  skippedAsDurable: string[];
   consolidationMode: 'mechanical' | 'consolidator';
 };
 
@@ -57,10 +56,17 @@ type EntryGroup = {
   entries: ZavorthLearningMemoryEntry[];
   key: string;
   userId: string | null;
+  scopeId: string;
 };
 
+/**
+ * The identity of a group of repetitions.
+ *
+ * The scope belongs to it: the same key learned in two projects is two facts,
+ * and a promotion may never carry one into the other.
+ */
 function groupKeyOf(entry: ZavorthLearningMemoryEntry): string {
-  return `${entry.userId ?? ''}::${entry.key}`;
+  return `${entry.userId ?? ''}::${entry.scopeId}::${entry.key}`;
 }
 
 /**
@@ -87,16 +93,17 @@ export class MemoryDreamService {
   public async sweep(): Promise<MemoryDreamReport> {
     const now = this.now();
     const sinceIso = new Date(now.getTime() - this.policy.thresholds.windowDays * 24 * 60 * 60 * 1000).toISOString();
-    const [sessionEntries, durableEntries] = await Promise.all([
-      this.memoryLoop.listEntries('session', { sinceIso, limit: 2000 }),
-      this.memoryLoop.listEntries('persistent', { sinceIso: null, limit: 2000 }),
-    ]);
+    const sessionEntries = await this.memoryLoop.listEntries('session', { sinceIso, limit: 2000 });
 
-    const durableKeys = new Set(durableEntries.map((entry) => groupKeyOf(entry)));
     const groups = new Map<string, EntryGroup>();
     for (const entry of sessionEntries) {
       const groupKey = groupKeyOf(entry);
-      const group = groups.get(groupKey) ?? { entries: [], key: entry.key, userId: entry.userId };
+      const group = groups.get(groupKey) ?? {
+        entries: [],
+        key: entry.key,
+        userId: entry.userId,
+        scopeId: entry.scopeId,
+      };
       group.entries.push(entry);
       groups.set(groupKey, group);
     }
@@ -104,7 +111,6 @@ export class MemoryDreamService {
     const candidates: MemoryDreamCandidate[] = [];
     const promotions: string[] = [];
     const blockedByOrigin: string[] = [];
-    const skippedAsDurable: string[] = [];
     let consolidatedVariants = false;
 
     for (const group of groups.values()) {
@@ -114,10 +120,6 @@ export class MemoryDreamService {
         if (candidate.occurrences >= this.policy.thresholds.minOccurrences) {
           blockedByOrigin.push(group.key);
         }
-        continue;
-      }
-      if (durableKeys.has(groupKeyOf(group.entries[0]))) {
-        skippedAsDurable.push(group.key);
         continue;
       }
       if (promotions.length >= this.policy.thresholds.maxPromotionsPerSweep) {
@@ -130,7 +132,7 @@ export class MemoryDreamService {
 
       const ordered = [...group.entries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       const variants = await this.mergeSemanticVariants(
-        [...new Set(ordered.map((entry) => entry.content))],
+        [...new Set(ordered.flatMap((entry) => entry.variants))],
       );
       let content = ordered[0].content;
       if (this.consolidator) {
@@ -144,14 +146,15 @@ export class MemoryDreamService {
         content,
         userId: group.userId,
         sessionId: null,
-        workspace: ordered[0].workspace,
+        // The promotion continues the fact it promotes: it stays in the scope
+        // the fact was learned in.
+        scopeId: group.scopeId,
         source: 'memory-dream',
         confidence: Math.max(...ordered.map((entry) => entry.confidence)),
         risk: 'low',
         metadata: {
           originClass,
           promotedFromSession: true,
-          // Metadata keys normalize to lowercase in the memory store.
           dreampromotedat: now.toISOString(),
           dreamoccurrences: candidate.occurrences,
           dreamscore: Number(candidate.score.toFixed(4)),
@@ -169,7 +172,6 @@ export class MemoryDreamService {
       candidates,
       promotions,
       blockedByOrigin,
-      skippedAsDurable,
       consolidationMode: consolidatedVariants ? 'consolidator' : 'mechanical',
     };
   }
@@ -209,9 +211,13 @@ export class MemoryDreamService {
   private score(group: EntryGroup, now: Date): MemoryDreamCandidate {
     const { weights, thresholds } = this.policy;
     const entries = group.entries;
-    const occurrences = entries.length;
-    const distinctSessions = new Set(entries.map((entry) => entry.sessionId ?? '')).size;
-    const variants = new Set(entries.map((entry) => entry.content));
+    // The repetition of a fact lives in its history: the active row plus the
+    // versions it superseded. The entry carries the count, the sessions and
+    // the contents, so the policy reads one truth.
+    const occurrences = Math.max(...entries.map((entry) => entry.occurrences), entries.length);
+    const sessions = new Set(entries.flatMap((entry) => entry.sessions));
+    const distinctSessions = sessions.size;
+    const variants = new Set(entries.flatMap((entry) => entry.variants));
     const distinctVariants = variants.size;
     const lastSeenAt = entries
       .map((entry) => entry.updatedAt)

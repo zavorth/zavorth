@@ -1,7 +1,7 @@
 # ADR 0002 — Session Context Anchor and Memory Scope by Identity
 
-- Status: accepted (Fase 1 in progress)
-- Date: 2026-11-03
+- Status: accepted (Fases 1.0–1.6 implemented)
+- Date: 2026-11-03 (doctor decision added 2026-11-05)
 - Author: Zavorth memory work (`feat/memory-scope`)
 
 ## Context and problem
@@ -60,6 +60,17 @@ per profile, and the runtime already enforces a workspace root (`allowedWorkspac
    filter, the legacy gateway workspace resolver, the single `mnemos_vault` collection) are
    removed in the same commit as their replacement. There is no `compat` flag and no data
    migration code; rollback is `git revert` plus a rebuild of the database.
+8. **The doctor is the only governance path.** `zavorth doctor` reads what the memory wrote and
+   reports it; `zavorth doctor --fix` (also `--repair`) repairs it. The operator is never asked
+   to classify, approve or clean a memory. The repair only **demotes, hides and re-homes**: a
+   duplicated fact becomes a shadow, a project fact in the personal profile goes back to its
+   project, a memory without a receipt gets one. Nothing is erased — the garbage collector only
+   demotes too.
+9. **A check that could not run is skipped, never healthy.** The doctor distinguishes "the facts
+   say there is nothing wrong" from "the facts were unreachable": the first is a passing check,
+   the second is a check named in `skipped`. The vector vault is inspected through a trusted
+   MCP path that bypasses the model-call enrichment, because the enrichment would answer about
+   the scope of the current session instead of the whole plane.
 
 ## Consequences
 
@@ -70,15 +81,19 @@ global by omission; every memory can be traced to the evidence that placed it.
 Negative: classification is evidence-based but still heuristic, so it can err (bounded,
 visible and auto-corrected); the resolver depends on project facts, so new facts require an
 extension of the generated gateway contract (an explicit cross-repository dependency); the old
-behaviour disappears at once instead of being retired gradually.
+behaviour disappears at once instead of being retired gradually. The doctor can only demote a
+fact towards a scope it can see in the plane: a fact of a project that has no other memory yet
+stays where it is, because the target scope has no known identity to move it to.
 
 Reversal cost: low. `git revert` restores the previous behaviour and the empty database makes
 data loss impossible; no compatibility path is left to maintain.
 
 ## Implementation status
 
-Fase 0 (audit + legacy inventory) and Fase 1.0/1.1 (`MemoryScope` value object,
-`SessionContextResolver` + `SessionAnchorRegistry`) are implemented and tested in
-`src/domain/memory/domain/scope/`. Fases 1.2–1.9 (schema, ladder recall, evidence write, Mnemos
-per scope, doctor checks, channels, legacy purge, quality) follow, gated by the previous phase
-being green plus `zavorth doctor` plus docs plus receipt.
+Fase 0 (audit + legacy inventory) and Fases 1.0–1.6 are implemented and tested: the `MemoryScope`
+value object, the `SessionContextResolver` + `SessionAnchorRegistry`, the schema with the scope
+columns and the recall ladder, the evidence-based write classification, the Mnemos vault with one
+collection per scope, and the doctor of the memory plane
+(`MemoryScopeDoctorService` + `zavorth doctor --fix`). Fases 1.7–1.9 (channels, legacy purge,
+quality gates) follow, gated by the previous phase being green plus `zavorth doctor` plus docs
+plus receipt.

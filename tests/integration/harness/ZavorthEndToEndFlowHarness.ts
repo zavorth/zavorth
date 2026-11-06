@@ -273,7 +273,7 @@ export class ZavorthEndToEndFlowHarness {
         dispatchGroupCommand: async () => false,
       },
       getSharedSurfaceCommandService: () => null,
-      legacyUnifiedGateway: null,
+      unifiedGateway: null,
       surfaceTaskDispatcher: this.surfaceTaskDispatcher,
     } as unknown as Parameters<typeof processTextMessage>[0];
   }

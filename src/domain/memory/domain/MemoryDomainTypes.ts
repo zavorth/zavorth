@@ -4,7 +4,6 @@ export type MemoryStatusInput = {
   chatId?: string | null;
   sessionId?: string | null;
   sourceUserId?: string | null;
-  workspaceHint?: string | null;
 };
 
 export type MemoryPlaneSnapshotPort = {

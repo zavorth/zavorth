@@ -194,7 +194,7 @@ describe('DiscordBridgeGateway', () => {
         channel: 'discord',
         input: 'continue a tarefa',
         metadata: expect.objectContaining({
-          legacyUnifiedGatewayBypassed: true,
+          unifiedGatewayBypassed: true,
           bridge: true,
         }),
       }));

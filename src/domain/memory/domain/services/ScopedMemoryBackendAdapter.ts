@@ -19,7 +19,7 @@ import {
   type MemoryWriteOptions,
 } from '../ports/IMemoryBackend.js';
 
-export type IMemoryBackendV2 = IMemoryBackend & {
+export type IScopedMemoryBackend = IMemoryBackend & {
   readonly contractVersion: 3;
   addMemoryRecord(
     userId: string,
@@ -56,14 +56,14 @@ export type IMemoryBackendV2 = IMemoryBackend & {
  * Lift any IMemoryBackend to the full scoped API.
  * Prefer native methods when present; synthesize the rest from v1.
  */
-export function asMemoryBackendV2(backend: IMemoryBackend): IMemoryBackendV2 {
+export function asScopedMemoryBackend(backend: IMemoryBackend): IScopedMemoryBackend {
   if (isFullScopedBackend(backend)) {
     return backend;
   }
-  return new MemoryBackendCompatAdapter(backend);
+  return new ScopedMemoryBackendAdapter(backend);
 }
 
-function isFullScopedBackend(backend: IMemoryBackend): backend is IMemoryBackendV2 {
+function isFullScopedBackend(backend: IMemoryBackend): backend is IScopedMemoryBackend {
   return (
     backend.contractVersion === 3
     && typeof backend.addMemoryRecord === 'function'
@@ -79,7 +79,7 @@ function isFullScopedBackend(backend: IMemoryBackend): backend is IMemoryBackend
  * Adapter: backend without the full scoped surface, with an in-memory
  * overlay for soft-delete and for records the backend cannot return.
  */
-export class MemoryBackendCompatAdapter implements IMemoryBackendV2 {
+export class ScopedMemoryBackendAdapter implements IScopedMemoryBackend {
   public readonly contractVersion = 3 as const;
   public readonly name: string;
 
@@ -89,7 +89,7 @@ export class MemoryBackendCompatAdapter implements IMemoryBackendV2 {
   private readonly overlay = new Map<string, MemoryRecord>();
 
   constructor(private readonly inner: IMemoryBackend) {
-    this.name = `${inner.name}+compat-scoped`;
+    this.name = `${inner.name}+scoped-adapter`;
   }
 
   public getInner(): IMemoryBackend {

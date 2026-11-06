@@ -2,18 +2,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { UserModelFactStore } from '../../../../src/domain/memory/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../../../../src/domain/memory/user-model/UserModelLegacyMigrationService.js';
+import { UserModelDocumentImportService } from '../../../../src/domain/memory/user-model/UserModelDocumentImportService.js';
 
-describe('UserModelLegacyMigrationService', () => {
+describe('UserModelDocumentImportService', () => {
   let tmpDir: string;
   let factStore: UserModelFactStore;
-  let migrationService: UserModelLegacyMigrationService;
+  let documentImportService: UserModelDocumentImportService;
 
   beforeEach(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-migration-test-'));
     factStore = new UserModelFactStore({ dataDir: path.join(tmpDir, 'data', 'runtime', 'user-model') });
     await factStore.initialize();
-    migrationService = new UserModelLegacyMigrationService({
+    documentImportService = new UserModelDocumentImportService({
       projectRoot: tmpDir,
       homeRoot: tmpDir,
       factStore,
@@ -38,7 +38,7 @@ describe('UserModelLegacyMigrationService', () => {
 
     fs.writeFileSync(path.join(tmpDir, 'USER.md'), userMdContent, 'utf8');
 
-    const result = await migrationService.runMigration('user-test');
+    const result = await documentImportService.runImport('user-test');
     expect(result.migrated).toBe(true);
     expect(result.factsCount).toBe(2);
 
@@ -79,7 +79,7 @@ describe('UserModelLegacyMigrationService', () => {
       'utf8',
     );
 
-    const result = await migrationService.runMigration('user-test');
+    const result = await documentImportService.runImport('user-test');
     expect(result.migrated).toBe(true);
     expect(result.factsCount).toBe(2);
 
@@ -99,11 +99,11 @@ describe('UserModelLegacyMigrationService', () => {
   it('is completely idempotent and skips execution if already completed', async () => {
     fs.writeFileSync(path.join(tmpDir, 'USER.md'), '- **Name**: Test Operator\n', 'utf8');
 
-    const firstRun = await migrationService.runMigration('user-test');
+    const firstRun = await documentImportService.runImport('user-test');
     expect(firstRun.migrated).toBe(true);
     expect(firstRun.factsCount).toBe(1);
 
-    const secondRun = await migrationService.runMigration('user-test');
+    const secondRun = await documentImportService.runImport('user-test');
     expect(secondRun.migrated).toBe(false);
     expect(secondRun.reason).toBe('already_completed');
     expect(secondRun.factsCount).toBe(0);

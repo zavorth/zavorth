@@ -88,7 +88,7 @@ export class ExperienceProjectionSupport {
       .slice(0, 12);
   }
 
-  public buildMemorySignals(activeRun: UniversalAgentRun | null, workspace: string | null): ExperienceMemorySignal[] {
+  public buildMemorySignals(activeRun: UniversalAgentRun | null): ExperienceMemorySignal[] {
     const runSignals = (activeRun?.memorySignals || []).map((signal) => ({
       id: signal.id,
       title: signal.title,
@@ -99,7 +99,9 @@ export class ExperienceProjectionSupport {
     if (runSignals.length > 0) return runSignals.slice(0, 8);
 
     try {
-      const snapshot = this.owner.memoryPlane?.buildSnapshot({ workspaceHint: workspace || undefined });
+      // The memory plane resolves its own scope: a projection never points a
+      // recall at another project.
+      const snapshot = this.owner.memoryPlane?.buildSnapshot();
       const record = recordOrNull(snapshot);
       const summary = recordOrNull(record?.summary);
       const artifacts = Number(summary?.artifacts || summary?.memoryArtifacts || 0);

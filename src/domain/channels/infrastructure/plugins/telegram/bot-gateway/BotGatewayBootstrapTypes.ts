@@ -4,13 +4,13 @@ import type { CapabilityLifecycleService } from '../../../../../ecosystem/applic
 import type { RuntimeProfileService } from '../../../../../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import type { ContextEngine } from '../../../../../memory/application/context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { UnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
 
 export type BotGatewayRuntimeOptions = {
   runtimeProfileService?: RuntimeProfileService;
   contextEngine?: ContextEngine;
-  legacyUnifiedGateway?: LegacyUnifiedGatewayAdapter;
+  unifiedGateway?: UnifiedGatewayAdapter;
   agentGateway?: ZavorthAgentGateway;
   capabilityLifecycleService?: CapabilityLifecycleService;
   mcpRuntimeService?: Pick<McpRuntimeService, 'readSnapshot' | 'reloadServer' | 'stopServer'>;

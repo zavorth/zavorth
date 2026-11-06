@@ -37,7 +37,6 @@ export class ZavorthAdaptiveMultilingualRecallService {
         query: candidate,
         userId: input.userId || null,
         sessionId: input.sessionId || null,
-        workspace: input.workspace || null,
         layers: input.layers,
         limit: input.limit,
       });

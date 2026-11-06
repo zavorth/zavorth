@@ -30,7 +30,7 @@ import { ToolResultCache } from '../../security/cognitive-firewall/ToolResultCac
 import { ContextAwareInjector } from '../../security/cognitive-firewall/ContextAwareInjector.js';
 import { toCompact } from '../../security/cognitive-firewall/LazyToolDefinition.js';
 import type { ContextEngine } from '../../memory/application/context-engine/ContextEngine.js';
-import type { SessionAnchorRequest } from '../../memory/domain/scope/SessionAnchorResolver.js';
+import type { SessionAnchorRequest } from '../../memory/application/scope/SessionAnchorService.js';
 import {
   createStructuredAgentRunAction,
   type AgentRunAction,
@@ -127,7 +127,11 @@ type ConversationalChatOptions = {
   chatId?: string | null;
   /** Active chat surface for this turn (telegram, discord, whatsapp, desktop, cli, future ids…). */
   surface?: string | null;
-  workspaceContext?: string | null;
+  /**
+   * The facts of the session, asked by the core: the anchor of this session
+   * is derived from them, never from a path a caller names.
+   */
+  sessionContext?: SessionAnchorRequest | null;
   requireContextEngine?: boolean;
   executionEscalation?: ConversationalStructuredEscalation | null;
   /** When false, post-turn durable learning write is skipped (e.g. non-operator Telegram). */
@@ -138,7 +142,6 @@ type ConversationalChatOptions = {
   effortHigh?: boolean | null;
   llmRole?: 'default' | 'strong' | 'background' | null;
   roleScopeId?: string | null;
-  sessionContext?: SessionAnchorRequest | null;
 };
 type ConversationalToolRuntime = {
   getToolDefinitions(): ToolDefinition[];
@@ -1127,6 +1130,10 @@ const hallucinationSignals = classifyHallucinationTurn({
         allowLearningWrite,
         actorRole,
         chatId: chatId || null,
+        // The turn belongs to a session. A durable fact written from this
+        // turn is attributable to that session, which is what lets the
+        // doctor prove that a session stayed inside its anchor.
+        sessionId: chatId || null,
       });
     } catch (error: unknown) { logger.debug('Product surface scheduling skipped', { error: asErrorLike(error) }); }
   }
@@ -1315,7 +1322,6 @@ const hallucinationSignals = classifyHallucinationTurn({
       options?.surface || 'cli',
       allTools,
       systemInstruction,
-      options?.workspaceContext || null,
       inlineData,
       options?.sessionContext || null,
     );

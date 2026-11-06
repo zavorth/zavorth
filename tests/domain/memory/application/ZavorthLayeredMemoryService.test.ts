@@ -1,4 +1,9 @@
 import { ZavorthLayeredMemoryService } from '../../../../src/domain/memory/application/ZavorthLayeredMemoryService.js';
+import {
+  configureMemoryScopeProvider,
+  MemoryScopeProvider,
+} from '../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
+import { MemoryScopeResolver } from '../../../../src/domain/memory/application/scope/MemoryScopeResolver.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -6,6 +11,31 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+const PROJECT_ROOT = 'C:/repo/demo';
+
+/**
+ * The workspace of an operation is a fact of the scope, never a hint from a
+ * caller. The test wires the same provider the composition root wires, with
+ * the gateway that knows the project of the profile.
+ */
+const scopeWithWorkspace = (rootPath: string | null): void => {
+  configureMemoryScopeProvider(
+    new MemoryScopeProvider(
+      new MemoryScopeResolver({
+        projectFacts: {
+          projectForCwd: async () => null,
+          activeProjectForProfile: async () => (rootPath ? 'proj-demo' : null),
+          projectRootFor: async () => rootPath,
+        },
+      }),
+      'p1',
+    ),
+  );
+};
+
+beforeEach(() => {
+  scopeWithWorkspace(PROJECT_ROOT);
+});
 
 describe('ZavorthLayeredMemoryService', () => {
   it('builds layered status across episodic, semantic and procedural memory', async () => {
@@ -115,7 +145,6 @@ describe('ZavorthLayeredMemoryService', () => {
       sessionId: 'session-1',
       chatId: 'web:session-1',
       platform: 'web',
-      workspaceHint: 'C:/repo/demo',
     });
 
     expect(status.summary).toEqual(
@@ -222,11 +251,8 @@ describe('ZavorthLayeredMemoryService', () => {
     const search = await service.search({
       userId: 'alice',
       query: 'stable release',
-      workspaceHint: 'C:/repo/demo',
     });
-    const procedures = await service.readProcedures({
-      workspaceHint: 'C:/repo/demo',
-    });
+    const procedures = await service.readProcedures();
 
     expect(search.total).toBeGreaterThanOrEqual(2);
     expect(search.data).toEqual(
@@ -372,7 +398,6 @@ describe('ZavorthLayeredMemoryService', () => {
 
     const metrics = await service.readMetrics({
       userId: 'alice',
-      workspaceHint: 'C:/repo/demo',
     });
 
     expect(metrics.summary).toEqual(
@@ -389,5 +414,83 @@ describe('ZavorthLayeredMemoryService', () => {
         implicit: 0,
       }),
     );
+  });
+
+  it('reads no procedure when the scope knows no workspace', async () => {
+    // The learning plane answers with the runs of a workspace. Without a
+    // known workspace it would answer with the runs of every project, so the
+    // read fails closed: no procedure at all.
+    scopeWithWorkspace(null);
+    const learningPlane = asPartial({
+      buildSnapshot: jest.fn(() => ({
+        generatedAt: '2026-04-09T15:00:00.000Z',
+        summary: {
+          total: 1,
+          pending: 0,
+          approved: 1,
+          rejected: 0,
+          promoted: 1,
+          published: 0,
+          quarantined: 0,
+          highConfidence: 1,
+        },
+        candidates: [
+          {
+            id: 'candidate:wf-1',
+            platformEntryId: 'skill:learned:ship:other:wf-1',
+            title: 'Ship playbook de outro projeto',
+            kind: 'playbook',
+            summary: 'Procedimento de outro projeto.',
+            score: 0.91,
+            reviewState: 'approved',
+            lifecycle: 'trusted_local',
+            createdAt: '2026-04-09T14:00:00.000Z',
+            updatedAt: '2026-04-09T14:40:00.000Z',
+            lastValidatedAt: '2026-04-09T14:40:00.000Z',
+            source: {
+              workflowRunId: 'wf-1',
+              workflow: 'ship',
+              workspace: 'C:/outro/repo',
+              objective: 'Publicar release.',
+              artifactCount: 1,
+              completedStages: 2,
+              totalStages: 2,
+              originTaskId: 'task-1',
+              sourceSurface: 'web',
+            },
+            steps: ['Inspect runtime', 'Publish release'],
+            details: [],
+          },
+        ],
+        narrative: {
+          headline: 'Learning pronto.',
+          operatorSummary: '1 item promovido.',
+        },
+      })),
+    });
+    const service = new ZavorthLayeredMemoryService({
+      now: () => new Date('2026-04-09T15:00:00.000Z'),
+      memoryPlaneService: asPartial({
+        buildSnapshot: jest.fn(async () => ({
+          timeline: { recent: [] },
+          replay: { timeline: [] },
+        })),
+      }),
+      memoryService: asPartial({
+        listAll: jest.fn(async () => []),
+        listRelevant: jest.fn(async () => []),
+        listHistoricalRelevant: jest.fn(async () => []),
+      }),
+      learningPlaneService: learningPlane,
+      workflowRunService: asPartial({
+        listRuns: jest.fn(() => []),
+      }),
+    });
+
+    const procedures = await service.readProcedures();
+
+    expect(procedures.total).toBe(0);
+    expect(procedures.data).toEqual([]);
+    expect(learningPlane.buildSnapshot).not.toHaveBeenCalled();
   });
 });

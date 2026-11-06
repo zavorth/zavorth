@@ -13,8 +13,15 @@
  */
 
 import type { UnifiedCommandDescriptor } from './UnifiedCommandRegistry.js';
-import type { CommandResult, CommandResultTableRow } from './CommandResult.js';
+import type {
+  CommandResult,
+  CommandResultBlock,
+  CommandResultStatus,
+  CommandResultTableRow,
+} from './CommandResult.js';
 import type { UnifiedCommandContext } from './UnifiedCommandRegistry.js';
+import type { MemoryDoctorReport } from '../../../../domain/memory/domain/doctor/MemoryDoctorTypes.js';
+import { memoryDoctorOverallStatus } from '../../../../domain/memory/domain/doctor/MemoryDoctorTypes.js';
 
 // ── Thin dispatchers: each handler delegates to the domain service and
 //    returns pure data. No formatting, no strings, no terminal codes. ──
@@ -157,52 +164,84 @@ async function dispatchDaemon(ctx: UnifiedCommandContext): Promise<CommandResult
   };
 }
 
+/**
+ * The memory plane is the part of the system that can rot silently, so the
+ * doctor reports it with real observations: what was checked, what was
+ * wrong, what was not verified and what was repaired.
+ */
 async function dispatchDoctor(ctx: UnifiedCommandContext): Promise<CommandResult> {
-  const { ProviderDoctorService } = await import('../../../providers/application/services/ProviderDoctorService.js');
-  const service = new ProviderDoctorService();
-  const report = service.auditUniversalProviders(process.env);
-
-  const rows: readonly CommandResultTableRow[] = [
-    { label: 'Database', value: 'Connected', tone: 'positive' },
-    { label: 'Gateway', value: 'Up', tone: 'positive' },
-    { label: 'Code TUI', value: 'Available', tone: 'positive' },
-    {
-      label: 'AI Providers',
-      value: `${report.configuredCount}/${report.totalProvidersCount} ready`,
-      tone: report.ready ? 'positive' : 'warning',
-    },
-    {
-      label: 'Multimodal Vision',
-      value: report.contentNegotiation.active ? 'Ready' : 'Text fallback',
-      tone: report.contentNegotiation.active ? 'positive' : 'warning',
-    },
-  ];
-
-  // `blocks` is readonly by contract: assemble the complete list up front
-  // instead of mutating it afterwards.
-  const blocks: CommandResult['blocks'] = [
-    {
-      kind: 'status',
-      state: report.ready ? 'ready' : 'standby',
-      message: report.ready
-        ? `${report.configuredCount} provider(s) active`
-        : 'No AI providers configured. Run `zavorth setup`.',
-    },
-    {
-      kind: 'table',
-      title: 'Health',
-      rows,
-    },
-    ...report.recommendations.map((rec) => ({ kind: 'hint' as const, message: rec })),
-  ];
+  const { memoryDoctor } = await import('../../../../bootstrap/memoryDoctorComposition.js');
+  const wantsRepair = wantsMemoryRepair(ctx);
+  const report = wantsRepair
+    ? await memoryDoctor().repair({ userId: ctx.userId })
+    : await memoryDoctor().audit({ userId: ctx.userId });
 
   return {
-    ok: report.ready,
+    ok: true,
     title: 'Diagnostics',
-    blocks,
+    blocks: [
+      memoryDoctorStatus(report),
+      memoryDoctorFindings(report),
+      ...memoryDoctorNotVerified(report),
+      ...memoryDoctorRepairs(report),
+    ],
     locale: ctx.locale,
-    data: { mode: 'doctor', report, args: ctx.args },
+    data: { mode: 'doctor', args: ctx.args, memory: report },
   };
+}
+
+/** Whether the operator asked the doctor to repair what it finds. */
+function wantsMemoryRepair(ctx: UnifiedCommandContext): boolean {
+  return (
+    ctx.flags.fix === true ||
+    ctx.flags.repair === true ||
+    ctx.args.includes('--fix') ||
+    ctx.args.includes('--repair')
+  );
+}
+
+function memoryDoctorStatus(report: MemoryDoctorReport): CommandResultStatus {
+  const health = memoryDoctorOverallStatus(report.findings);
+  const state = health === 'critical' ? 'error' : health === 'degraded' ? 'standby' : 'ready';
+  return {
+    kind: 'status',
+    state,
+    message: `Memory plane: ${report.summary.passed}/${report.summary.total} checks passed`,
+  };
+}
+
+function memoryDoctorFindings(report: MemoryDoctorReport): CommandResultBlock {
+  const rows: CommandResultTableRow[] = report.findings.map((finding) => ({
+    label: finding.id,
+    value: `${finding.status} - ${finding.detail}`,
+    tone: finding.status === 'ok' ? 'positive' : finding.status === 'warning' ? 'warning' : 'negative',
+  }));
+  return { kind: 'table', title: 'Memory scope', rows };
+}
+
+function memoryDoctorNotVerified(report: MemoryDoctorReport): CommandResultBlock[] {
+  if (report.skipped.length === 0) {
+    return [];
+  }
+  return [
+    {
+      kind: 'hint',
+      message: `Not verified (the facts were unreachable): ${report.skipped.join(', ')}`,
+    },
+  ];
+}
+
+function memoryDoctorRepairs(report: MemoryDoctorReport): CommandResultBlock[] {
+  if (report.repairs.length === 0) {
+    return [];
+  }
+  return [
+    {
+      kind: 'text',
+      title: 'Repairs',
+      lines: report.repairs.map((repair) => repair.detail),
+    },
+  ];
 }
 
 async function dispatchTasks(ctx: UnifiedCommandContext): Promise<CommandResult> {

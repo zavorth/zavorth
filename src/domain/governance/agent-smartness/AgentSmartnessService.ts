@@ -284,9 +284,9 @@ export class AgentSmartnessService {
     }
 
     const scopeIds = await memoryScopeProvider().recallScopeIds();
-    const before = await this.memoryService.listAll(userId, { scopeIds }).catch(() => []);
+    const before = await this.memoryService.listAll(userId, { scopeIds });
     const result = await this.memoryService.autoExtract(userId, scopeIds[0], userText, botText);
-    const after = await this.memoryService.listAll(userId, { scopeIds }).catch(() => []);
+    const after = await this.memoryService.listAll(userId, { scopeIds });
     const persistedKeys = after
       .map((entry) => entry.key)
       .filter((key) => !before.some((prior) => prior.key === key));

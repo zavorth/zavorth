@@ -42,3 +42,69 @@ describe('SecureStorageService secret store', () => {
     expect(rawStore).toContain('enc:v1:');
   });
 });
+
+describe('SecureStorageService key of the plane', () => {
+  const originalKeyFile = config.dbEncryptionKeyFile;
+  const originalKey = config.dbEncryptionKey;
+  let tempDir = '';
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-secure-key-'));
+    (asPartial(config)).dbEncryptionKey = '';
+    (asPartial(config)).dbEncryptionKeyFile = path.join(tempDir, 'field.key');
+  });
+
+  afterEach(() => {
+    (asPartial(config)).dbEncryptionKey = originalKey;
+    (asPartial(config)).dbEncryptionKeyFile = originalKeyFile;
+    fs.rmSync(tempDir, { recursive: true, force: true });
+    jest.useRealTimers();
+  });
+
+  it('derives the key from the file once for a whole batch of facts', () => {
+    const keyFile = (asPartial(config)).dbEncryptionKeyFile;
+    fs.writeFileSync(keyFile, 'a-stable-key-for-the-plane', 'utf8');
+    const exists = jest.spyOn(fs, 'existsSync');
+    const readFile = jest.spyOn(fs, 'readFileSync');
+    const storage = new SecureStorageService();
+
+    const encrypted = Array.from({ length: 50 }, (_, index) =>
+      storage.encryptString(`fact ${index}`),
+    );
+
+    // The key of the plane is derived once: the batch of facts does not read
+    // the key file once per fact.
+    const accesses = [...exists.mock.calls, ...readFile.mock.calls].filter(
+      ([target]) => String(target) === keyFile,
+    ).length;
+    expect(accesses).toBeLessThanOrEqual(2);
+
+    // Every fact of the batch answers with its own text: they share the key.
+    encrypted.forEach((value, index) => {
+      expect(storage.decryptString(value)).toBe(`fact ${index}`);
+    });
+
+    exists.mockRestore();
+    readFile.mockRestore();
+  });
+
+  it('picks up a rotated key instead of keeping the old one', () => {
+    jest.useFakeTimers();
+    const keyFile = (asPartial(config)).dbEncryptionKeyFile;
+    const storage = new SecureStorageService();
+
+    const beforeRotation = storage.encryptString('written before the rotation');
+
+    // The plane rotates its key: the file behind it now holds another secret.
+    fs.writeFileSync(keyFile, 'a-rotated-key-that-is-longer', 'utf8');
+    jest.advanceTimersByTime(1_000);
+
+    const afterRotation = storage.encryptString('written after the rotation');
+
+    // The fact written before the rotation belongs to the old key, and the
+    // fact written after it belongs to the new one: the plane did not keep
+    // encrypting with a secret that is no longer the secret of the plane.
+    expect(storage.decryptString(afterRotation)).toBe('written after the rotation');
+    expect(storage.decryptString(beforeRotation)).not.toBe('written before the rotation');
+  });
+});

@@ -8,7 +8,7 @@ import {
   type MemoryRecord,
   type MemoryWriteOptions,
 } from '../../domain/ports/IMemoryBackend.js';
-import { asMemoryBackendV2, type IMemoryBackendV2 } from '../../domain/services/ScopedMemoryBackendAdapter.js';
+import { asScopedMemoryBackend, type IScopedMemoryBackend } from '../../domain/services/ScopedMemoryBackendAdapter.js';
 import { LocalMemoryBackend } from './LocalMemoryBackend.js';
 import { Mem0MemoryBackend } from './Mem0MemoryBackend.js';
 import { logger } from '../../../../logger.js';
@@ -30,8 +30,8 @@ type MemorySearchOptions = {
 export class MemoryRuntimeService {
   private readonly localBackend: LocalMemoryBackend;
   private readonly mem0Backend: IMemoryBackend;
-  private readonly localV2: IMemoryBackendV2;
-  private readonly mem0V2: IMemoryBackendV2;
+  private readonly localScoped: IScopedMemoryBackend;
+  private readonly mem0Scoped: IScopedMemoryBackend;
 
   constructor(
     localBackend: LocalMemoryBackend = new LocalMemoryBackend(),
@@ -39,8 +39,8 @@ export class MemoryRuntimeService {
   ) {
     this.localBackend = localBackend;
     this.mem0Backend = mem0Backend;
-    this.localV2 = asMemoryBackendV2(localBackend);
-    this.mem0V2 = asMemoryBackendV2(mem0Backend);
+    this.localScoped = asScopedMemoryBackend(localBackend);
+    this.mem0Scoped = asScopedMemoryBackend(mem0Backend);
   }
 
   public async addMemory(
@@ -77,7 +77,7 @@ export class MemoryRuntimeService {
     return tService('memory_runtime.local_saved');
   }
 
-  /** Memory runtime: — structured write via local (and optional mem0 sync in auto). */
+  /** Memory runtime: structured write via local (and optional mem0 sync in auto). */
   public async addMemoryRecord(
     userId: string,
     content: string,
@@ -87,17 +87,17 @@ export class MemoryRuntimeService {
     const write = options.write;
 
     if (backend === 'mem0') {
-      const remote = await this.mem0V2.addMemoryRecord(userId, content, write);
-      await this.localV2.addMemoryRecord(userId, content, write);
+      const remote = await this.mem0Scoped.addMemoryRecord(userId, content, write);
+      await this.localScoped.addMemoryRecord(userId, content, write);
       return remote;
     }
 
-    const local = await this.localV2.addMemoryRecord(userId, content, write);
+    const local = await this.localScoped.addMemoryRecord(userId, content, write);
     if (backend === 'local') return local;
 
     if (await this.mem0Backend.isAvailable()) {
       try {
-        await this.mem0V2.addMemoryRecord(userId, content, write);
+        await this.mem0Scoped.addMemoryRecord(userId, content, write);
       } catch (error: unknown) {
         logger.warn('[Memory Runtime] v2 remote sync failed', error);
       }
@@ -142,7 +142,7 @@ export class MemoryRuntimeService {
     }
   }
 
-  /** Memory runtime: — structured search with filters. */
+  /** Memory runtime: structured search with filters. */
   public async searchMemoryRecords(
     userId: string,
     query: string,
@@ -156,18 +156,18 @@ export class MemoryRuntimeService {
     };
 
     if (backend === 'local') {
-      return this.localV2.searchMemoryRecords(userId, query, queryOptions);
+      return this.localScoped.searchMemoryRecords(userId, query, queryOptions);
     }
     if (backend === 'mem0') {
-      return this.mem0V2.searchMemoryRecords(userId, query, queryOptions);
+      return this.mem0Scoped.searchMemoryRecords(userId, query, queryOptions);
     }
 
-    const localHits = await this.localV2.searchMemoryRecords(userId, query, queryOptions);
+    const localHits = await this.localScoped.searchMemoryRecords(userId, query, queryOptions);
     if (!(await this.mem0Backend.isAvailable())) {
       return localHits;
     }
     try {
-      const remoteHits = await this.mem0V2.searchMemoryRecords(userId, query, queryOptions);
+      const remoteHits = await this.mem0Scoped.searchMemoryRecords(userId, query, queryOptions);
       const seen = new Set(localHits.map((h) => h.content));
       const merged = [...localHits];
       for (const hit of remoteHits) {
@@ -189,9 +189,9 @@ export class MemoryRuntimeService {
   ): Promise<boolean> {
     const backend = options.backend || 'local';
     if (backend === 'mem0') {
-      return this.mem0V2.deleteMemory(userId, idOrKey, options);
+      return this.mem0Scoped.deleteMemory(userId, idOrKey, options);
     }
-    return this.localV2.deleteMemory(userId, idOrKey, options);
+    return this.localScoped.deleteMemory(userId, idOrKey, options);
   }
 
   public async restoreMemory(
@@ -201,16 +201,16 @@ export class MemoryRuntimeService {
   ): Promise<boolean> {
     const backend = options.backend || 'local';
     if (backend === 'mem0') {
-      return this.mem0V2.restoreMemory(userId, idOrKey, options.scopeId);
+      return this.mem0Scoped.restoreMemory(userId, idOrKey, options.scopeId);
     }
-    return this.localV2.restoreMemory(userId, idOrKey, options.scopeId);
+    return this.localScoped.restoreMemory(userId, idOrKey, options.scopeId);
   }
 
   public async listMemoryRecords(
     userId: string,
     options: MemorySearchOptions,
   ): Promise<MemoryRecord[]> {
-    return this.localV2.listMemoryRecords(userId, {
+    return this.localScoped.listMemoryRecords(userId, {
       limit: options.limit,
       filter: options.filter,
       scopeIds: options.scopeIds,
@@ -225,12 +225,12 @@ export class MemoryRuntimeService {
     return this.mem0Backend.isAvailable();
   }
 
-  public getLocalBackendV2(): IMemoryBackendV2 {
-    return this.localV2;
+  public getLocalScopedBackend(): IScopedMemoryBackend {
+    return this.localScoped;
   }
 
-  public getMem0BackendV2(): IMemoryBackendV2 {
-    return this.mem0V2;
+  public getMem0ScopedBackend(): IScopedMemoryBackend {
+    return this.mem0Scoped;
   }
 
   public async getMemoryContext(
@@ -260,8 +260,8 @@ export class MemoryRuntimeService {
     await this.localBackend.getMemoryService().remember(userId, key, value, category, { scopeId });
   }
 
-  public async recall(userId: string, key: string, scopeId: string): Promise<string | null> {
-    return this.localBackend.getMemoryService().recall(userId, key, [scopeId]);
+  public async recall(userId: string, key: string, scopeIds: string[]): Promise<string | null> {
+    return this.localBackend.getMemoryService().recall(userId, key, scopeIds);
   }
 
   public async listAll(userId: string, scopeIds: string[]): Promise<MemoryEntry[]> {
@@ -290,8 +290,8 @@ export class MemoryRuntimeService {
     return this.localBackend.getMemoryService().listHistoricalRelevant(userId, scopeIds, query, limit);
   }
 
-  public async forget(userId: string, key: string, scopeId: string): Promise<boolean> {
-    return this.localBackend.getMemoryService().forget(userId, key, [scopeId]);
+  public async forget(userId: string, key: string, scopeIds: string[]): Promise<boolean> {
+    return this.localBackend.getMemoryService().forget(userId, key, scopeIds);
   }
 
   public getLocalMemoryService(): MemoryService {

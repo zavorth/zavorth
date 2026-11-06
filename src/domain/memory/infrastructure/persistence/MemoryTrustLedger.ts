@@ -47,7 +47,7 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
     this.db = new BetterSqlite3(resolvedDbPath);
     this.configurePragmas();
     this.ensureSchema();
-    this.migrateLegacyJsonIfNeeded();
+    this.seedFromJsonMirrorIfNeeded();
   }
 
   private resolveDatabasePath(options: MemoryTrustLedgerOptions): string {
@@ -92,7 +92,13 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
     `);
   }
 
-  private migrateLegacyJsonIfNeeded(): void {
+  /**
+   * Seeds the ledger from its JSON mirror.
+   *
+   * The mirror is written by this same class, so this is not a path from an
+   * older system: it is the mirror that fills a fresh database.
+   */
+  private seedFromJsonMirrorIfNeeded(): void {
     if (!this.persistencePath || !fs.existsSync(this.persistencePath)) {
       return;
     }
@@ -163,7 +169,7 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
 
       tx(parsed);
     } catch (error: unknown) {
-      logger.warn('[MemoryTrustLedger] Failed to migrate legacy JSON ledger to SQLite:', error);
+      logger.warn('[MemoryTrustLedger] Failed to seed the ledger from its JSON mirror:', error);
     }
   }
 

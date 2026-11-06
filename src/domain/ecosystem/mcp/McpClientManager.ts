@@ -5,6 +5,7 @@ import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguage
 import { createMcpAgentToolSecurityDefinition } from '../../../domain/security/AgentToolSecurityCatalog.js';
 import { McpToolWrapper } from '../tools/McpToolWrapper.js';
 import { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { McpToolArgumentEnricher } from './McpToolArgumentEnricher.js';
 import { inferCapabilityRiskClass } from '../../../shared/runtime/capability/McpCapabilityBridge.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../tools/ToolDeclarativeMetadata.js';
@@ -63,6 +64,7 @@ export class McpClientManager {
   private readonly spec: McpManagerSpec;
   private readonly transportFactory: Pick<McpTransportFactory, 'create'>;
   private readonly reconnectPolicy: McpReconnectPolicy;
+  private readonly argumentEnricher: McpToolArgumentEnricher | undefined;
   private client: Client | null = null;
   private transport: Transport | null = null;
 
@@ -71,6 +73,8 @@ export class McpClientManager {
     options?: {
       transportFactory?: Pick<McpTransportFactory, 'create'>;
       reconnectPolicy?: McpReconnectPolicy;
+      /** Adds the runtime facts a remote tool needs before the call leaves. */
+      argumentEnricher?: McpToolArgumentEnricher;
     },
   ) {
     this.name = String(spec.id || '').trim();
@@ -78,6 +82,7 @@ export class McpClientManager {
     this.spec = spec;
     this.transportFactory = options?.transportFactory ?? new McpTransportFactory();
     this.reconnectPolicy = options?.reconnectPolicy ?? DEFAULT_HTTP_RECONNECT_POLICY;
+    this.argumentEnricher = options?.argumentEnricher;
   }
 
   /**
@@ -236,6 +241,8 @@ export class McpClientManager {
           source: 'mcp',
           [TOOL_DECLARATIVE_METADATA_KEY]: buildMcpToolDeclarativeMetadata(this.name, tool.name),
         },
+        this.argumentEnricher,
+        this.name,
       );
 
       registry.register(
@@ -266,6 +273,33 @@ export class McpClientManager {
   }
 
   /**
+   * Calls a remote tool without the runtime enrichment.
+   *
+   * The enrichment is what a model call needs: the scope the runtime
+   * resolved for it. The doctor is not a model call — it asks about the whole
+   * plane, and the enrichment would narrow the question to the scope of the
+   * current session. The trusted path answers the question as asked.
+   */
+  public async callTool(
+    remoteName: string,
+    args: Record<string, unknown> = {},
+  ): Promise<string> {
+    const client = this.client;
+    if (!client) {
+      throw new Error(`MCP server ${this.name} is not connected`);
+    }
+
+    const response = await client.callTool({ name: remoteName, arguments: args });
+    const text = extractTextBlocks(response.content)
+      .map((block) => block.text)
+      .join('\n');
+    if (response.isError) {
+      throw new Error(`[MCP Tool Error] ${text}`);
+    }
+    return text;
+  }
+
+  /**
    * Gracefully disconnects the transport (closes the stdio child or the
    * remote connection).
    */
@@ -288,6 +322,20 @@ export function normalizeMcpToolName(name: string): string {
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
     .slice(0, 64);
+}
+
+/** The text blocks of an MCP answer, in the order the server sent them. */
+function extractTextBlocks(content: unknown): { text: string }[] {
+  if (!Array.isArray(content)) {
+    return [];
+  }
+  return content.filter((entry): entry is { text: string } => {
+    if (!entry || typeof entry !== 'object') {
+      return false;
+    }
+    const candidate = entry as { type?: unknown; text?: unknown };
+    return candidate.type === 'text' && typeof candidate.text === 'string';
+  });
 }
 
 /** Slug suitable for declarative categories/tags (lowercase alnum + hyphens). */

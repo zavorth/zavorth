@@ -23,6 +23,26 @@ const makeRepo = (root: string, remoteUrl: string): void => {
   );
 };
 
+/**
+ * A linked worktree: the folder carries a `.git` file that points at the
+ * worktree git directory, and the remotes live in the shared config the
+ * `commondir` file names.
+ */
+const makeWorktree = (repoRoot: string, worktreeRoot: string, remoteUrl: string): void => {
+  makeRepo(repoRoot, remoteUrl);
+
+  const worktreeGitDir = path.join(repoRoot, '.git', 'worktrees', 'wt');
+  fs.mkdirSync(worktreeGitDir, { recursive: true });
+  fs.writeFileSync(path.join(worktreeGitDir, 'commondir'), '../..\n', 'utf8');
+
+  fs.mkdirSync(worktreeRoot, { recursive: true });
+  fs.writeFileSync(
+    path.join(worktreeRoot, '.git'),
+    `gitdir: ${worktreeGitDir.replace(/\\/g, '/')}\n`,
+    'utf8',
+  );
+};
+
 describe('RepositorySignatureReader (Fase 1.1 — the scope survives a folder move)', () => {
   let root: string;
 
@@ -95,6 +115,39 @@ describe('RepositorySignatureReader (Fase 1.1 — the scope survives a folder mo
       expect(
         new RepositorySignatureReader().signatureFor(path.join(root, 'missing', 'deep')),
       ).toBeNull();
+    });
+
+    it('reads the remote of a linked worktree from the shared config', () => {
+      const repoRoot = path.join(root, 'repo');
+      const worktreeRoot = path.join(root, 'worktree');
+      makeWorktree(repoRoot, worktreeRoot, 'git@github.com:acme/api.git');
+
+      expect(new RepositorySignatureReader().signatureFor(worktreeRoot)).toBe('github.com/acme/api');
+    });
+
+    it('reads the remote of a nested folder inside a linked worktree', () => {
+      const repoRoot = path.join(root, 'repo');
+      const worktreeRoot = path.join(root, 'worktree');
+      makeWorktree(repoRoot, worktreeRoot, 'https://github.com/acme/api.git');
+      const nested = path.join(worktreeRoot, 'src', 'deep');
+      fs.mkdirSync(nested, { recursive: true });
+
+      expect(new RepositorySignatureReader().signatureFor(nested)).toBe('github.com/acme/api');
+    });
+
+    it('lets the worktree fragment override the remote of the shared config', () => {
+      const repoRoot = path.join(root, 'repo');
+      const worktreeRoot = path.join(root, 'worktree');
+      makeWorktree(repoRoot, worktreeRoot, 'git@github.com:acme/api.git');
+
+      const worktreeGitDir = path.join(repoRoot, '.git', 'worktrees', 'wt');
+      fs.writeFileSync(
+        path.join(worktreeGitDir, 'config.worktree'),
+        '[remote "origin"]\n\turl = git@github.com:acme/fork.git\n',
+        'utf8',
+      );
+
+      expect(new RepositorySignatureReader().signatureFor(worktreeRoot)).toBe('github.com/acme/fork');
     });
   });
 });

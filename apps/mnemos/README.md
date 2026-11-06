@@ -9,6 +9,23 @@ Mnemos is the Zavorth memory service. It exposes semantic search, metadata scann
 /app/data/vector_db  <- persistent vector database
 ```
 
+## Scopes
+
+The vector database holds **one collection per scope**. A document indexed in
+the collection of a scope is only visible to a read that names that scope, so
+the vault never mixes the documents of two projects.
+
+- `index_file` and `delete_memory` receive one `scope_id`: the scope the write
+  belongs to.
+- `search_memory` and `vault_status` receive `scope_ids`: the scopes the read
+  may touch, most specific first (the session anchor, then the personal
+  profile of the same profile).
+
+The Zavorth core resolves those scopes and injects them with the call. The
+model does not choose a scope, and the operator is never asked for one: a
+request without a scope is refused instead of falling back to a global
+collection.
+
 ## Supported Inputs
 
 Text, code, HTML, and CSV files are read directly. Other formats require a configured extractor.

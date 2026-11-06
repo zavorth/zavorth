@@ -101,14 +101,15 @@ export class ZavorthClient {
     userId?: string;
     sessionId?: string;
     chatId?: string;
-    workspaceHint?: string;
+    /** Workspace of the learning plane, which is scoped by workspace by design. */
+    workspace?: string;
   } = {}): Promise<OpsQualityDTO> {
     return this.getJson<OpsQualityDTO>('/api/v1/ops/quality', {
       live: options.live ? 'true' : undefined,
       userId: options.userId,
       sessionId: options.sessionId,
       chatId: options.chatId,
-      workspace: options.workspaceHint,
+      workspace: options.workspace,
     });
   }
 
@@ -171,13 +172,11 @@ export class ZavorthClient {
     userId?: string;
     sessionId?: string;
     chatId?: string;
-    workspaceHint?: string;
   } = {}): Promise<LayeredMemoryStatusDTO> {
     return this.getJson<LayeredMemoryStatusDTO>('/api/v1/memory/status', {
       userId: options.userId,
       sessionId: options.sessionId,
       chatId: options.chatId,
-      workspace: options.workspaceHint,
     });
   }
 
@@ -185,13 +184,11 @@ export class ZavorthClient {
     userId?: string;
     sessionId?: string;
     chatId?: string;
-    workspaceHint?: string;
   } = {}): Promise<LayeredMemoryMetricsDTO> {
     return this.getJson<LayeredMemoryMetricsDTO>('/api/v1/memory/metrics', {
       userId: options.userId,
       sessionId: options.sessionId,
       chatId: options.chatId,
-      workspace: options.workspaceHint,
     });
   }
 
@@ -200,7 +197,6 @@ export class ZavorthClient {
     userId?: string;
     sessionId?: string;
     chatId?: string;
-    workspaceHint?: string;
     limit?: number;
   }): Promise<LayeredMemorySearchDTO> {
     return this.getJson<LayeredMemorySearchDTO>('/api/v1/memory/search', {
@@ -208,15 +204,12 @@ export class ZavorthClient {
       userId: options.userId,
       sessionId: options.sessionId,
       chatId: options.chatId,
-      workspace: options.workspaceHint,
       limit: options.limit,
     });
   }
 
-  public async getMemoryProcedures(options: { workspaceHint?: string } = {}): Promise<LayeredMemoryProcedureDTO> {
-    return this.getJson<LayeredMemoryProcedureDTO>('/api/v1/memory/procedures', {
-      workspace: options.workspaceHint,
-    });
+  public async getMemoryProcedures(): Promise<LayeredMemoryProcedureDTO> {
+    return this.getJson<LayeredMemoryProcedureDTO>('/api/v1/memory/procedures');
   }
 
   public async listNodes(options: { selectedId?: string } = {}): Promise<NodeListDTO> {

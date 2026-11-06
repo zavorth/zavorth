@@ -414,7 +414,7 @@ export function configureCanonicalPublicApi(
       userId: auth.userId,
       sessionId: url.searchParams.get('sessionId'),
       chatId: url.searchParams.get('chatId'),
-      workspaceHint: url.searchParams.get('workspace'),
+      workspace: url.searchParams.get('workspace'),
     }));
   });
 
@@ -513,7 +513,6 @@ export function configureCanonicalPublicApi(
       userId: auth.userId,
       sessionId: url.searchParams.get('sessionId'),
       chatId: url.searchParams.get('chatId'),
-      workspaceHint: url.searchParams.get('workspace'),
     }));
   });
 
@@ -524,17 +523,13 @@ export function configureCanonicalPublicApi(
       userId: auth.userId,
       sessionId: url.searchParams.get('sessionId'),
       chatId: url.searchParams.get('chatId'),
-      workspaceHint: url.searchParams.get('workspace'),
       query: url.searchParams.get('q'),
       limit: readNullableNumber(url, 'limit'),
     }));
   });
 
-  router.register('GET', /^\/api\/v1\/memory\/procedures$/, async (req, res) => {
-    const url = resolveUrl(req);
-    PublicApiRouter.sendJson(res, 200, await service.readMemoryProcedures({
-      workspaceHint: url.searchParams.get('workspace'),
-    }));
+  router.register('GET', /^\/api\/v1\/memory\/procedures$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await service.readMemoryProcedures());
   });
 
   router.register('GET', /^\/api\/v1\/memory\/metrics$/, async (req, res) => {
@@ -544,7 +539,6 @@ export function configureCanonicalPublicApi(
       userId: auth.userId,
       sessionId: url.searchParams.get('sessionId'),
       chatId: url.searchParams.get('chatId'),
-      workspaceHint: url.searchParams.get('workspace'),
     }));
   });
 

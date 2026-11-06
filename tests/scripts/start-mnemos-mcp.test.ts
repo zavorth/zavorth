@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { DEFAULT_MEMORY_VAULT_RELATIVE_PATH } from '../../src/shared/config/memoryVault';
 
 
 function readLauncherPlan(env: Record<string, string>) {
@@ -10,7 +11,9 @@ function readLauncherPlan(env: Record<string, string>) {
     ['../../scripts/start-mnemos-mcp.mjs', '--print-args'],
     {
       cwd: __dirname,
-      env: { ...process.env, ...env },
+      // The vault answer is what the launcher is asked about: an empty value
+      // leaves the launcher with no boundary answer to read.
+      env: { ...process.env, ZAVORTH_MEMORY_VAULT_DIR: '', ...env },
       encoding: 'utf8',
     },
   );
@@ -42,7 +45,7 @@ describe('start-mnemos-mcp launcher', () => {
     const scanB = tempDir('mnemos-scan-b-');
 
     const plan = readLauncherPlan({
-      MNEMOS_VAULT_DIR: vault,
+      ZAVORTH_MEMORY_VAULT_DIR: vault,
       MNEMOS_DB_DIR: db,
       MNEMOS_SCAN_DIRS: `${scanA};${scanB}`,
     });
@@ -73,5 +76,20 @@ describe('start-mnemos-mcp launcher', () => {
 
     expect(plan.scanDirs).toEqual([]);
     expect(plan.args.some((arg) => arg.includes('/scan_volumes/0'))).toBe(false);
+  });
+
+  it('falls back to the vault folder the project owns', () => {
+    const plan = readLauncherPlan({});
+
+    expect(plan.vaultDir).toBe(path.resolve(__dirname, 'data', 'memory_vault'));
+  });
+
+  it('agrees with the vault the core resolves', () => {
+    // The launcher is a process boundary: it repeats the default answer, and
+    // this test is what keeps both answers the same one.
+    const coreDefault = DEFAULT_MEMORY_VAULT_RELATIVE_PATH;
+    const launcherDefault = readLauncherPlan({}).vaultDir;
+
+    expect(path.normalize(path.relative(__dirname, launcherDefault))).toBe(path.normalize(coreDefault));
   });
 });

@@ -1,30 +1,16 @@
 /**
  * Context Engine barrel export.
  *
- * Exposes ContextEngine, skill loading, episodic memory, and the explicit
- * LegacyUnifiedGatewayAdapter compatibility fallback.
+ * Exposes ContextEngine, skill loading, episodic memory, and the ingress of
+ * the unified gateway.
  */
 
 export { ContextEngine, type ContextEvent, type ContextWindow, type ContextEngineDecision } from './ContextEngine.js';
 export {
-  LegacyUnifiedGatewayAdapter,
-  type LegacyGatewayIncomingEvent,
-  type LegacyGatewayResult,
+  UnifiedGatewayAdapter,
   type GatewayIncomingEvent,
   type GatewayResult,
-} from './LegacyUnifiedGatewayAdapter.js';
+} from './UnifiedGatewayAdapter.js';
 export { SkillScanner, type SkillManifest } from './SkillScanner.js';
-/**
- * @deprecated F4-3b unification: the bridge loader class was eliminated.
- * Use `CanonicalSkillLoader` from `domain/ecosystem/skills` — the single
- * canonical skill loader. This alias only preserves the public surface
- * through the deprecation cycle.
- */
-export { CanonicalSkillLoader as SkillLoader } from '../../../../domain/ecosystem/skills/CanonicalSkillLoader.js';
-/**
- * @deprecated F4-3b unification: shape-compatible successor is
- * `CognitiveFirewallSkillMap` from `CognitiveFirewallSkillProjection`.
- */
-export type { CognitiveFirewallSkillMap as SkillLoadResult } from '../../../../domain/ecosystem/skills/CognitiveFirewallSkillProjection.js';
 export { EpisodicMemoryBridge, type EpisodicMemoryBridgeConfig, type ConsolidatedEpisode, type RecallResult } from './EpisodicMemoryBridge.js';
 

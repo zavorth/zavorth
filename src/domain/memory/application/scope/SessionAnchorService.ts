@@ -12,11 +12,9 @@
  * scope of the profile — never to a scope shared with other projects.
  */
 
+import { MemoryScopeResolver } from './MemoryScopeResolver.js';
 import {
-  MemoryScopeResolver,
-  ProjectFactsPort,
-} from './MemoryScopeResolver.js';
-import {
+  SESSION_ANCHOR_SURFACES,
   SessionAnchorBinding,
   SessionAnchorSurface,
 } from '../../domain/scope/SessionAnchorResolver.js';
@@ -29,6 +27,21 @@ export const DEFAULT_PROFILE_ID = 'default';
 export const resolveProfileId = (profileId?: string | null): string => {
   const trimmed = String(profileId ?? '').trim();
   return trimmed || DEFAULT_PROFILE_ID;
+};
+
+/**
+ * The surface of a session, mapped to the ones the domain models.
+ *
+ * The surface is a label: it never takes part in the identity of a scope, so
+ * a surface the domain does not know cannot widen a read. Bucketing it as
+ * 'unknown' keeps a new channel working instead of breaking its memory.
+ */
+export const resolveAnchorSurface = (surface: string | null | undefined): SessionAnchorSurface => {
+  const normalized = String(surface ?? '').trim().toLowerCase();
+  if ((SESSION_ANCHOR_SURFACES as readonly string[]).includes(normalized)) {
+    return normalized as SessionAnchorSurface;
+  }
+  return 'unknown';
 };
 
 export type SessionAnchorRequest = {
@@ -44,7 +57,6 @@ export type SessionAnchorRequest = {
 export class SessionAnchorService {
   constructor(
     private readonly resolver: MemoryScopeResolver,
-    private readonly projectFacts: ProjectFactsPort | null,
     private readonly repositorySignatures: RepositorySignatureReader,
   ) {}
 
@@ -56,38 +68,25 @@ export class SessionAnchorService {
     const profileId = resolveProfileId(request.profileId);
     const cwd = String(request.cwd ?? '').trim() || null;
 
-    const cwdProjectId = await this.projectForCwd(profileId, cwd);
+    const cwdProjectId = cwd ? await this.resolver.projectIdForCwd(profileId, cwd) : null;
     const repositorySignature = cwd ? this.repositorySignatures.signatureFor(cwd) : null;
+    // A session with no workspace has no project of its own. The gateway
+    // knows which project the profile works in right now, and that is the
+    // anchor of the session; without an active project it is the personal
+    // profile, which never crosses a profile boundary.
+    const activeProjectId = cwd
+      ? null
+      : await this.resolver.activeProjectIdForProfile(profileId);
 
     return this.resolver.anchorForSession({
       sessionId: request.sessionId,
-      surface: request.surface as SessionAnchorSurface,
+      surface: resolveAnchorSurface(request.surface),
       profileId,
       boundProjectId: request.boundProjectId ?? null,
       cwdProjectId,
+      activeProjectId,
       workspaceRoot: cwd,
       repositorySignature,
     });
-  }
-
-  /** The project the gateway resolves for a working directory, if it can. */
-  private async projectForCwd(
-    profileId: string,
-    cwd: string | null,
-  ): Promise<string | null> {
-    if (!cwd || !this.projectFacts) {
-      return null;
-    }
-    try {
-      const resolved = await this.projectFacts.projectForCwd(profileId, cwd);
-      const projectId = resolved?.projectId;
-      return typeof projectId === 'string' && projectId.trim().length > 0
-        ? projectId.trim()
-        : null;
-    } catch {
-      // The gateway cannot answer: the anchor keeps working with what the
-      // runtime knows.
-      return null;
-    }
   }
 }

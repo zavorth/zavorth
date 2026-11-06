@@ -49,7 +49,7 @@ function createTask(overrides: Partial<Task> = {}): Task {
 }
 
 describe('BotGatewayTaskRuntimeBootstrap', () => {
-  it('routes task natural conversation through the LegacyUnifiedGatewayAdapter fallback and persists the result summary', async () => {
+  it('routes task natural conversation through the UnifiedGatewayAdapter fallback and persists the result summary', async () => {
     const task = createTask();
     const taskManager = asPartial({
       saveTask: jest.fn(),
@@ -58,7 +58,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
       logRepo: {
         log: jest.fn(),
       },
-      legacyUnifiedGateway: {
+      unifiedGateway: {
         handleEvent: jest.fn().mockResolvedValue({
           responseText: 'Resposta pelo ingresso unificado.',
         }),
@@ -73,7 +73,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
 
     await ingress(ctx, task, 'me ajude com esse projeto');
 
-    expect(gateway.legacyUnifiedGateway.handleEvent).toHaveBeenCalledWith(expect.objectContaining({
+    expect(gateway.unifiedGateway.handleEvent).toHaveBeenCalledWith(expect.objectContaining({
       surface: 'telegram',
       chatId: '42',
       userId: '99',
@@ -89,7 +89,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
     expect(ctx.reply).not.toHaveBeenCalled();
   });
 
-  it('delivers LegacyUnifiedGatewayAdapter task replies through the Echo output stage when available', async () => {
+  it('delivers UnifiedGatewayAdapter task replies through the Echo output stage when available', async () => {
     const task = createTask();
     const taskManager = asPartial({
       saveTask: jest.fn(),
@@ -102,7 +102,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
         log: jest.fn(),
       },
       outputStage,
-      legacyUnifiedGateway: {
+      unifiedGateway: {
         handleEvent: jest.fn(async (event: unknown) => {
           await event.reply('Resposta por voz pelo ingresso unificado.');
           return {
@@ -140,7 +140,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
     expect(ctx.reply).not.toHaveBeenCalled();
   });
 
-  it('returns a safe user-facing error instead of falling back to the legacy conversation controller when LegacyUnifiedGatewayAdapter is unavailable', async () => {
+  it('returns a safe user-facing error instead of falling back to the legacy conversation controller when UnifiedGatewayAdapter is unavailable', async () => {
     const task = createTask();
     const taskManager = asPartial({
       saveTask: jest.fn(),
@@ -149,7 +149,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
       logRepo: {
         log: jest.fn(),
       },
-      legacyUnifiedGateway: null,
+      unifiedGateway: null,
     };
     const ingress = buildTaskNaturalConversationIngress(gateway, taskManager);
     const ctx = asPartial({
@@ -161,12 +161,12 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
     await ingress(ctx, task, 'me ajude com esse projeto');
 
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(
-      /conversa unificada|unified conversation|LegacyUnifiedGatewayAdapter/i,
+      /conversa unificada|unified conversation|UnifiedGatewayAdapter/i,
     );
     expect(gateway.logRepo.log).toHaveBeenCalledWith(
       'error',
       'BotGateway',
-      expect.stringMatching(/LegacyUnifiedGatewayAdapter (indisponivel|unavailable)/),
+      expect.stringMatching(/UnifiedGatewayAdapter (indisponivel|unavailable)/),
       expect.anything(),
     );
     expect(taskManager.saveTask).not.toHaveBeenCalled();

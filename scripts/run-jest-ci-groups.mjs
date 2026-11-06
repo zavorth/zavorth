@@ -88,6 +88,23 @@ const GROUPS = [
     ],
   },
   {
+    id: 'memory',
+    label: 'Memory plane contracts (scope, anchor, relevance, doctor)',
+    // The plane of memory owns the isolation between projects: its contracts
+    // must run on every pull request, not only on the branches that carry the
+    // whole monorepo suite.
+    paths: ['tests/memory'],
+  },
+  {
+    id: 'memory-bench',
+    label: 'Memory plane scale benchmarks (a hundred thousand facts)',
+    // The gate of scale: it proves that a recall of the operator does not
+    // grow with the plane of the operator. It runs alone because the facts it
+    // seeds live in memory.
+    paths: ['tests/benchmarks/memory'],
+    timeoutMs: 1_200_000,
+  },
+  {
     id: 'runtime-agent',
     label: 'Agent runtime contracts',
     paths: ['tests/runtime/agent'],
@@ -245,7 +262,7 @@ function runGroup(group, timeoutMs, passThroughArgs) {
   const ignorePatterns = (group.exclude || [])
     .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
     .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
-  const heavyGroupIds = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services']);
+  const heavyGroupIds = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services', 'memory-bench']);
   const isHeavy = heavyGroupIds.has(group.id);
   const concurrencyArgs = isHeavy ? ['--runInBand'] : ['--maxWorkers=50%'];
   const args = [

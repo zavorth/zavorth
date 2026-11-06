@@ -1,5 +1,6 @@
 import * as os from 'os';
 import * as path from 'path';
+import { selectMemoryVaultDir } from '../../../shared/config/memoryVault.js';
 
 export type MnemosScopeRisk = 'low' | 'medium' | 'high' | 'critical';
 
@@ -44,7 +45,11 @@ export class MnemosScopeConsentService {
     const userText = String(input.userText || '').trim();
     const cwd = path.resolve(input.cwd || process.cwd());
     const homeDir = path.resolve(input.homeDir || os.homedir());
-    const vaultDir = this.resolvePath(input.vaultDir || path.join(cwd, 'data', 'mnemos_vault'), cwd, homeDir);
+    const vaultDir = this.resolvePath(
+      input.vaultDir || selectMemoryVaultDir({ projectRoot: cwd }).dir,
+      cwd,
+      homeDir,
+    );
     const wholeComputerRequested = this.isWholeComputerRequest(userText);
     const labels: string[] = [];
     const scanDirs: string[] = [];

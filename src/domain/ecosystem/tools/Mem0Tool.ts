@@ -1,9 +1,22 @@
+import { createHash } from 'node:crypto';
+
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { MemoryRuntimeService } from '../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import { memoryScopeProvider } from '../../../domain/memory/application/scope/MemoryScopeProvider.js';
 import { logger } from '../../../logger.js';
+
+/**
+ * The key of a fact written by this tool. It is derived from the content, so
+ * the same fact keeps the same key in every project: that is what lets the
+ * scope classifier see that the operator reuses it, and what keeps the same
+ * fact from piling up as duplicates.
+ */
+const contentKey = (content: string): string => {
+  const normalized = String(content ?? '').trim().toLowerCase();
+  return `fato_${createHash('sha256').update(normalized, 'utf8').digest('hex').slice(0, 16)}`;
+};
 
 export class Mem0Tool extends BaseTool {
   public readonly name = 'semantic_memory';
@@ -47,8 +60,17 @@ export class Mem0Tool extends BaseTool {
 
     try {
       if (action === 'add') {
-        const scopeId = await memoryScopeProvider().writeScopeId();
-        return this.memoryRuntime.addMemory(userId, content, { backend, write: { scopeId } });
+        const key = contentKey(content);
+        const decision = await memoryScopeProvider().writeScopeFor({
+          userId,
+          key,
+          value: content,
+          category: 'general',
+        });
+        return this.memoryRuntime.addMemory(userId, content, {
+          backend,
+          write: { scopeId: decision.scopeId, key, metadata: { scopeDecision: decision } },
+        });
       }
 
       const scopeIds = await memoryScopeProvider().recallScopeIds();

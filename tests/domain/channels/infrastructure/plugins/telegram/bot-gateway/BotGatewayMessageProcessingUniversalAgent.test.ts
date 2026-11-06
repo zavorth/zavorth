@@ -69,7 +69,7 @@ function createRuntime(
       now: () => new Date('2026-04-26T11:00:00.000Z'),
       idFactory: (prefix) => `${prefix}-telegram-universal`,
     });
-  const legacyUnifiedGateway = {
+  const unifiedGateway = {
     handleEvent: jest.fn(async (input: unknown) => {
       await input.reply('Resposta via runtime universal do Telegram.');
       return {
@@ -108,7 +108,7 @@ function createRuntime(
       capabilityController: { handleCommand: jest.fn().mockResolvedValue(false) },
       commandRoutingService,
       surfaceTaskDispatcher,
-      legacyUnifiedGateway,
+      unifiedGateway,
       agentGateway,
       surfaceOperationalIntentService: options.surfaceOperationalIntentService,
       surfaceIdentityService: { linkIdentity: jest.fn() },
@@ -127,7 +127,7 @@ function createRuntime(
       getSharedSurfaceCommandService: jest.fn().mockReturnValue(options.sharedSurfaceCommandService ?? null),
     }),
     agentGateway,
-    legacyUnifiedGateway,
+    unifiedGateway,
     surfaceTaskDispatcher,
     commandRoutingService,
   };
@@ -136,11 +136,11 @@ function createRuntime(
 describe('BotGatewayMessageProcessing universal agent routing', () => {
   it('routes natural Telegram messages through ZavorthAgentGateway before legacy fallback', async () => {
     const ctx = createTelegramContext();
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime();
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime();
 
     await processTextMessage(runtime, ctx, 'compare o que mudou nesta pasta');
 
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     expect(ctx.reply.mock.calls.length).toBeGreaterThan(0);
     const activeRun = agentGateway.buildSnapshot({ activeSessionId: 'telegram:4242' }).activeRun;
@@ -168,7 +168,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
     for (const entry of cases) {
       const ctx = createTelegramContext(entry.text);
       const surfaceOperationalIntentService = createAgentDecisionService([entry.tool]);
-      const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher, commandRoutingService } =
+      const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher, commandRoutingService } =
         createRuntime({
           surfaceOperationalIntentService,
         });
@@ -181,7 +181,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
         entry.text,
         '42',
       );
-      expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+      expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
       expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
       expect(surfaceOperationalIntentService.decideResponse).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -210,13 +210,13 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
   it('keeps natural Watch Mode requests blocked by policy before legacy fallback', async () => {
     const text = 'ative o Watch Mode para observar a tela';
     const ctx = createTelegramContext(text);
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime({
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime({
       surfaceOperationalIntentService: createAgentDecisionService(['watchmode.control']),
     });
 
     await processTextMessage(runtime, ctx, text);
 
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Watch Mode visual blocked');
     const activeRun = agentGateway.buildSnapshot({ activeSessionId: 'telegram:4242' }).activeRun;
@@ -249,13 +249,13 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
   it('keeps natural Echo requests behind the existing approval gate', async () => {
     const text = 'use resposta por voz com Echo nesta conversa';
     const ctx = createTelegramContext(text);
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime({
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime({
       surfaceOperationalIntentService: createAgentDecisionService(['echo_hands']),
     });
 
     await processTextMessage(runtime, ctx, text);
 
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(
       /I need your confirmation|I need your confirmation/i,
@@ -283,7 +283,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
   it('routes natural swarm requests into a structured approval proposal without calling the legacy shortcut', async () => {
     const text = 'monte uma equipe de agentes para revisar esta arquitetura';
     const ctx = createTelegramContext(text);
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher, commandRoutingService } = createRuntime(
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher, commandRoutingService } = createRuntime(
       {
         surfaceOperationalIntentService: createAgentDecisionService(['swarm.run']),
       },
@@ -297,7 +297,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
       text,
       '42',
     );
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain(
       'I need your confirmation to continue safely.',
@@ -329,11 +329,11 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
 
   it('routes low-signal Telegram conversation through the canonical AgentGateway', async () => {
     const ctx = createTelegramContext('ol?');
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime();
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime();
 
     await processTextMessage(runtime, ctx, 'ol?');
 
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     expect(agentGateway.buildSnapshot({ activeSessionId: 'telegram:4242' }).activeRun).toEqual(
       expect.objectContaining({
@@ -352,11 +352,11 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
 
   it('keeps passive Telegram links as natural LLM conversation instead of capability lists', async () => {
     const ctx = createTelegramContext('olha isso aqui https://example.com/artigo');
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime();
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime();
 
     await processTextMessage(runtime, ctx, 'olha isso aqui https://example.com/artigo');
 
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     const activeRun = agentGateway.buildSnapshot({ activeSessionId: 'telegram:4242' }).activeRun;
     expect(activeRun).toEqual(
@@ -381,13 +381,13 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
 
   it('holds risky Telegram requests at the universal approval gate', async () => {
     const ctx = createTelegramContext('corrija o arquivo e rode npm test');
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime({
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime({
       surfaceOperationalIntentService: createAgentDecisionService(['remote_shell']),
     });
 
     await processTextMessage(runtime, ctx, 'corrija o arquivo e rode npm test');
 
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(
       /I need your confirmation|I need your confirmation/i,
@@ -488,13 +488,13 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
 
   it('does not steal explicit slash commands from the Telegram command router', async () => {
     const ctx = createTelegramContext('/help');
-    const { runtime, agentGateway, legacyUnifiedGateway, commandRoutingService } = createRuntime();
+    const { runtime, agentGateway, unifiedGateway, commandRoutingService } = createRuntime();
     commandRoutingService.dispatchPrivateCommand.mockResolvedValue(true);
 
     await processTextMessage(runtime, ctx, '/help');
 
     expect(commandRoutingService.dispatchPrivateCommand).toHaveBeenCalled();
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(agentGateway.listRuns()).toHaveLength(0);
   });
 
@@ -510,11 +510,11 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
 
     for (const command of criticalCommands) {
       const ctx = createTelegramContext(command);
-      const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime();
+      const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime();
 
       await processTextMessage(runtime, ctx, command);
 
-      expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+      expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
       expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
       expect(agentGateway.listRuns()).toHaveLength(0);
       expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Operator command');
@@ -538,7 +538,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
       }),
     };
     const ctx = createTelegramContext('/doctor desktop');
-    const { runtime, agentGateway, legacyUnifiedGateway, surfaceTaskDispatcher } = createRuntime({
+    const { runtime, agentGateway, unifiedGateway, surfaceTaskDispatcher } = createRuntime({
       sharedSurfaceCommandService,
     });
 
@@ -553,7 +553,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
       }),
     );
     expect(ctx.reply).toHaveBeenCalledWith('Doctor compartilhado respondeu.', undefined);
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
     expect(agentGateway.listRuns()).toHaveLength(0);
   });

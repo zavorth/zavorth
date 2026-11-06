@@ -2,7 +2,7 @@
  * Consumer-owned port for chat stream sessions.
  *
  * The memory dreaming consolidation tier only needs subscription and
- * history reads; the legacy chat stream service stays behind this
+ * history reads; the chat stream service stays behind this
  * structural mirror until its owning drain lands.
  */
 export type ChatStreamEventLike = {

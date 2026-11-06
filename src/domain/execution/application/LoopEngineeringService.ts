@@ -4,6 +4,7 @@ import { spawnSync } from 'child_process';
 import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
 import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from '../../memory/application/scope/MemoryScopeProvider.js';
 import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
@@ -408,18 +409,25 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
     await this.saveSessionState(state);
 
     const key = `loop_criteria_${this.slugify(task)}`;
+    const criteria = JSON.stringify({
+      task,
+      rubric,
+      history: state.history,
+      finalCode: currentCode,
+    });
     try {
+      const decision = await memoryScopeProvider().writeScopeFor({
+        userId,
+        key,
+        value: criteria,
+        category: 'loop_engineering',
+      });
       await this.memory.remember(
         userId,
         key,
-        JSON.stringify({
-          task,
-          rubric,
-          history: state.history,
-          finalCode: currentCode,
-        }),
+        criteria,
         'loop_engineering',
-        { scopeId: 'system' },
+        { scopeId: decision.scopeId, metadata: { scopeDecision: decision } },
       );
     } catch (error: unknown) {// Memory persistence is best effort in test environments.
       logger.warn('[Loop Engineering] operation failed', error);

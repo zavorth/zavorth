@@ -45,7 +45,7 @@ type TaskConversationIngress = (
   inlineData?: InlineDataEntry[],
 ) => Promise<void>;
 
-type TaskLegacyUnifiedGatewayAdapterLike = {
+type TaskUnifiedGatewayAdapterLike = {
   handleEvent(event: {
     surface: 'telegram' | 'discord' | 'web';
     chatId: string;
@@ -59,7 +59,7 @@ type TaskLegacyUnifiedGatewayAdapterLike = {
 };
 
 type TaskRuntimeIngressGateway = {
-  legacyUnifiedGateway?: TaskLegacyUnifiedGatewayAdapterLike | null;
+  unifiedGateway?: TaskUnifiedGatewayAdapterLike | null;
   outputStage?: Pick<OutputStageService, 'deliver'> | null;
   logRepo: Pick<LogRepository, 'log'>;
 };
@@ -95,7 +95,7 @@ type BotGatewayRuntimeTarget = {
   permissionService: PermissionServiceLike;
   executionController: ExecutionControllerLike;
   zavorthBridgeController: ZavorthBridgeControllerLike;
-  legacyUnifiedGateway?: TaskLegacyUnifiedGatewayAdapterLike | null;
+  unifiedGateway?: TaskUnifiedGatewayAdapterLike | null;
   outputStage?: OutputStageService | null;
   videoHandler: VideoHandlerLike;
   pipelineController: WorkflowControllerLike;
@@ -116,7 +116,7 @@ type ZavorthControlChatRuntime = {
   taskOrchestrationController: TaskOrchestrationControllerLike;
   workflowController: WorkflowControllerLike;
   surfaceTaskDispatcher: SurfaceTaskDispatcherLike;
-  legacyUnifiedGateway?: TaskLegacyUnifiedGatewayAdapterLike | null;
+  unifiedGateway?: TaskUnifiedGatewayAdapterLike | null;
   outputStage?: Pick<OutputStageService, 'deliver'> | null;
   permissionController: PermissionControllerLike;
   hostIdentityService: HostIdentityServiceLike;
@@ -135,7 +135,7 @@ export function buildTaskNaturalConversationIngress(
     const surface = sourcePlatform === 'discord' || sourcePlatform === 'web' ? sourcePlatform : 'telegram';
     const userId = ctx.from?.id?.toString?.() || task.user_id || '';
     const chatId = ctx.chat?.id?.toString?.() || task.chat_id || '';
-    const legacyUnifiedGateway = gateway.legacyUnifiedGateway || null;
+    const unifiedGateway = gateway.unifiedGateway || null;
 
     if (!normalizedText) {
       gateway.logRepo.log('warn', 'BotGateway', 'Unified natural ingress ignored due to empty payload.', {
@@ -146,11 +146,11 @@ export function buildTaskNaturalConversationIngress(
       return;
     }
 
-    if (!legacyUnifiedGateway) {
+    if (!unifiedGateway) {
       gateway.logRepo.log(
         'error',
         'BotGateway',
-        'LegacyUnifiedGatewayAdapter unavailable during natural task ingress.',
+        'UnifiedGatewayAdapter unavailable during natural task ingress.',
         {
           taskId: task.task_id,
           source: task.source || 'telegram',
@@ -160,7 +160,7 @@ export function buildTaskNaturalConversationIngress(
       return;
     }
 
-    const result = await legacyUnifiedGateway.handleEvent({
+    const result = await unifiedGateway.handleEvent({
       surface,
       chatId,
       userId,
@@ -262,7 +262,7 @@ export function initializeTelegramTaskRuntime(
     zavorthBridgeController: gateway.zavorthBridgeController,
     naturalConversationIngress: buildTaskNaturalConversationIngress(
       {
-        legacyUnifiedGateway: gateway.legacyUnifiedGateway || null,
+        unifiedGateway: gateway.unifiedGateway || null,
         outputStage: gateway.outputStage || null,
         logRepo,
       },
@@ -309,7 +309,7 @@ function attachLocalChatRuntimeToGatewayWeb(
     taskOrchestrationController: gateway.taskOrchestrationController as unknown as TaskOrchestrationControllerLike,
     workflowController: gateway.pipelineController as unknown as WorkflowControllerLike,
     surfaceTaskDispatcher: gateway.surfaceTaskDispatcher,
-    legacyUnifiedGateway: gateway.legacyUnifiedGateway || null,
+    unifiedGateway: gateway.unifiedGateway || null,
     outputStage: gateway.outputStage || null,
     permissionController: gateway.permissionController,
     hostIdentityService: gateway.hostIdentityService,

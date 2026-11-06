@@ -1,6 +1,3 @@
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
 import { ContextEngine } from '../../src/domain/memory/application/context-engine/ContextEngine.js';
 import { EpisodicMemoryBridge } from '../../src/domain/memory/application/context-engine/EpisodicMemoryBridge.js';
 import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
@@ -12,14 +9,7 @@ import {
   createProfileScope,
   createProjectScope,
 } from '../../src/domain/memory/domain/scope/MemoryScope.js';
-import { Database } from '../../src/shared/infrastructure/storage/Database.js';
-import { config } from '../../src/shared/config/index.js';
 import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
-
-type AnyAsPartial = {
-  <T>(input: unknown): T;
-};
-const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 const ANCHOR = createProjectScope({ profileId: 'p1', projectId: 'proj-api' });
 const OTHER_PROJECT = createProjectScope({ profileId: 'p1', projectId: 'proj-web' });
@@ -29,54 +19,15 @@ const anchorId = canonicalScopeId(ANCHOR);
 const otherProjectId = canonicalScopeId(OTHER_PROJECT);
 const personalId = canonicalScopeId(PERSONAL);
 
-const ANCHOR_OPTIONS = {
-  scopeId: anchorId,
-  scopeIdentity: 'project:p1/proj-api',
-  scopeLabel: 'proj-api',
-};
-
-const OTHER_PROJECT_OPTIONS = {
-  scopeId: otherProjectId,
-  scopeIdentity: 'project:p1/proj-web',
-  scopeLabel: 'proj-web',
-};
-
-const PERSONAL_OPTIONS = {
-  scopeId: personalId,
-  scopeIdentity: 'profile:p1',
-  scopeLabel: 'p1 (personal)',
-};
-
 describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the identity)', () => {
-  const originalDbPath = config.dbPath;
-  const originalDbEncryptionKey = config.dbEncryptionKey;
-  let tempDir = '';
-
-  beforeEach(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-scoped-memory-'));
-    (asPartial(config)).dbPath = path.join(tempDir, 'memory.db');
-    (asPartial(config)).dbEncryptionKey = 'memory-test-key';
-  });
-
-  afterEach(() => {
-    ((asPartial(Database)).instance as Database | null)?.close?.();
-    (asPartial(config)).dbPath = originalDbPath;
-    (asPartial(config)).dbEncryptionKey = originalDbEncryptionKey;
-    fs.rmSync(tempDir, { recursive: true, force: true });
-  });
-
   describe('isolation between scopes', () => {
     it('hides an anchor memory from a read scoped to another project', async () => {
       const memoryService = new MemoryService();
       const userId = 'scope-isolation-user';
 
-      await memoryService.remember(
-        userId,
-        'api_deploy',
-        'Deploy window is Sunday',
-        'episode',
-        ANCHOR_OPTIONS,
-      );
+      await memoryService.remember(userId, 'api_deploy', 'Deploy window is Sunday', 'episode', {
+        scopeId: anchorId,
+      });
 
       const own = await memoryService.listRelevant(userId, 'deploy window sunday', 8, {
         scopeIds: [anchorId],
@@ -93,13 +44,9 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
       const memoryService = new MemoryService();
       const userId = 'scope-identity-user';
 
-      await memoryService.remember(
-        userId,
-        'scoped_fact',
-        'The API uses pino logging',
-        'general',
-        ANCHOR_OPTIONS,
-      );
+      await memoryService.remember(userId, 'scoped_fact', 'The API uses pino logging', 'general', {
+        scopeId: anchorId,
+      });
 
       const [entry] = await memoryService.listRelevant(userId, 'pino logging', 8, {
         scopeIds: [anchorId],
@@ -130,13 +77,9 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
       const memoryService = new MemoryService();
       const userId = 'scope-ladder-user';
 
-      await memoryService.remember(
-        userId,
-        'personal_preference',
-        'The operator prefers Portuguese',
-        'general',
-        PERSONAL_OPTIONS,
-      );
+      await memoryService.remember(userId, 'personal_preference', 'The operator prefers Portuguese', 'general', {
+        scopeId: personalId,
+      });
 
       const withLadder = await memoryService.listRelevant(userId, 'prefers portuguese', 8, {
         scopeIds: [anchorId, personalId],
@@ -154,17 +97,9 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
       const userId = 'scope-cross-profile-user';
       const otherProfile = canonicalScopeId(createProfileScope({ profileId: 'p2' }));
 
-      await memoryService.remember(
-        userId,
-        'other_profile_fact',
-        'Private to p2',
-        'general',
-        {
-          scopeId: otherProfile,
-          scopeIdentity: 'profile:p2',
-          scopeLabel: 'p2 (personal)',
-        },
-      );
+      await memoryService.remember(userId, 'other_profile_fact', 'Private to p2', 'general', {
+        scopeId: otherProfile,
+      });
 
       const hits = await memoryService.listRelevant(userId, 'private to p2', 8, {
         scopeIds: [anchorId, personalId],
@@ -256,7 +191,6 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
       const engine = new ContextEngine({
         sessionAnchorService: new SessionAnchorService(
           new MemoryScopeResolver({ projectFacts: noFacts }),
-          noFacts,
           new RepositorySignatureReader(),
         ),
       });
@@ -275,11 +209,10 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
         'question',
         'user-9',
         'chat-9',
-        'cli',
+        'test',
         tools,
         'system',
-        null,
-        null,
+        undefined,
         {
           sessionId: 'chat-9::user-9',
           surface: 'cli',

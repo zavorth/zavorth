@@ -4,6 +4,7 @@ import WebSocket from 'ws';
 import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { isLocalNetworkHostname } from '../../security/WhitelistConfig.js';
 import { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
+import { memoryScopeProvider } from '../../../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
 import { config } from '../../../../../shared/config/index.js';
 import { loadVoiceYaml } from '../../../../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../../../../shared/config/yamlPrecedence.js';
@@ -264,8 +265,15 @@ export class HomeAssistantBridge implements IZavorthTool {
         if (entityId.startsWith('alarm_') || entityId.startsWith('lock.') || entityId.startsWith('climate.') || entityId.includes('presence')) {
             const insightKey = `iot_anomaly_${entityId}`;
             const insightValue = `Physical device ${entityId} changed its state to ${newState} now.`;
+            const decision = await memoryScopeProvider().writeScopeFor({
+              userId: 'system',
+              key: insightKey,
+              value: insightValue,
+              category: 'iot_feedback',
+            });
             await this.memoryService.remember('system', insightKey, insightValue, 'iot_feedback', {
-                scopeId: 'system',
+              scopeId: decision.scopeId,
+              metadata: { scopeDecision: decision },
             });
             logger.info(`[Physical IoT -> Echo Memory] Recording episodic event: ${insightValue}`);
         }

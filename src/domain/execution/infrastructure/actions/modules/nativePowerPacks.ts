@@ -190,7 +190,6 @@ async function memoryReview(input: ZavorthActionHandlerInput): Promise<ZavorthAc
   const snapshot = await memory.buildReview({
     userId: text(input.args.userId || input.actorId, ''),
     sessionId: text(input.args.sessionId, ''),
-    workspaceHint: text(input.args.workspaceHint || input.root),
     query: text(input.args.query, ''),
     limit: Number(input.args.limit || 24),
   });
@@ -212,7 +211,6 @@ async function memoryResolve(input: ZavorthActionHandlerInput): Promise<ZavorthA
   const resolution = await memory.resolveFollowUp(query, {
     userId: text(input.args.userId || input.actorId, ''),
     sessionId: text(input.args.sessionId, ''),
-    workspaceHint: text(input.args.workspaceHint || input.root),
   });
   return result({
     ok: true,
@@ -239,7 +237,6 @@ async function memoryMutate(input: ZavorthActionHandlerInput, action: ZavorthMem
     category: text(input.args.category, 'preference'),
     userId: text(input.args.userId || input.actorId, 'local-user'),
     sessionId: text(input.args.sessionId, ''),
-    workspaceHint: text(input.args.workspaceHint || input.root),
   });
   return result({
     ok: applied.ok,
@@ -454,8 +451,8 @@ export function createNativePowerPacksActionModule(): ZavorthActionModule {
       base('native-media', { id: 'media.image.generate', title: 'Generate image artifact', description: 'Generate a local governed SVG image artifact from a prompt.', aliases: ['image generate', 'generate image', 'media image'], domains: ['media', 'image'], risk: 'attention', mutationDomain: 'capability', mutationRisk: 'medium', effects: ['write'], scope: 'media', receiptPolicy: 'required', requiresPreview: true, requiresApproval: true, inputSchema: schema({ prompt: stringProp, style: stringProp }, ['prompt']), outputSchema, handler: mediaImageGenerate }),
       base('native-media', { id: 'media.image.analyze', title: 'Analyze image', description: 'Analyze local image metadata without serializing raw image bytes.', aliases: ['image analyze', 'vision analyze image'], domains: ['media', 'vision'], risk: 'attention', mutationDomain: 'capability', mutationRisk: 'medium', effects: ['read'], scope: 'media', receiptPolicy: 'required', requiresPreview: true, requiresApproval: true, inputSchema: schema({ filePath: stringProp }, ['filePath']), outputSchema, handler: mediaImageAnalyze }),
       base('native-media', { id: 'media.speech.synthesize', title: 'Synthesize speech artifact', description: 'Create a governed speech synthesis artifact or plan for configured TTS adapters.', aliases: ['text to speech', 'tts synthesize', 'speech synthesize'], domains: ['media', 'speech'], risk: 'attention', mutationDomain: 'capability', mutationRisk: 'medium', effects: ['write'], scope: 'media', receiptPolicy: 'required', requiresPreview: true, requiresApproval: true, inputSchema: schema({ text: stringProp, voice: stringProp }, ['text']), outputSchema, handler: mediaSpeechSynthesize }),
-      base('native-deep-memory', { id: 'memory.deep.review', title: 'Deep memory review', description: 'Review workspace, preference, session and procedural memory surfaces.', aliases: ['deep memory review', 'memory review'], domains: ['memory'], risk: 'safe', effects: ['read'], scope: 'memory', receiptPolicy: 'none', requiresPreview: false, requiresApproval: false, inputSchema: schema({ userId: stringProp, query: stringProp, workspaceHint: stringProp, limit: { type: 'number' } }), outputSchema, handler: memoryReview }),
-      base('native-deep-memory', { id: 'memory.deep.resolve', title: 'Resolve memory follow-up', description: 'Resolve follow-up references such as continue, same folder or send again.', aliases: ['memory resolve', 'resolve follow up'], domains: ['memory'], risk: 'safe', effects: ['read'], scope: 'memory', receiptPolicy: 'none', requiresPreview: false, requiresApproval: false, inputSchema: schema({ query: stringProp, userId: stringProp, workspaceHint: stringProp }, ['query']), outputSchema, handler: memoryResolve }),
+      base('native-deep-memory', { id: 'memory.deep.review', title: 'Deep memory review', description: 'Review workspace, preference, session and procedural memory surfaces.', aliases: ['deep memory review', 'memory review'], domains: ['memory'], risk: 'safe', effects: ['read'], scope: 'memory', receiptPolicy: 'none', requiresPreview: false, requiresApproval: false, inputSchema: schema({ userId: stringProp, query: stringProp, limit: { type: 'number' } }), outputSchema, handler: memoryReview }),
+      base('native-deep-memory', { id: 'memory.deep.resolve', title: 'Resolve memory follow-up', description: 'Resolve follow-up references such as continue, same folder or send again.', aliases: ['memory resolve', 'resolve follow up'], domains: ['memory'], risk: 'safe', effects: ['read'], scope: 'memory', receiptPolicy: 'none', requiresPreview: false, requiresApproval: false, inputSchema: schema({ query: stringProp, userId: stringProp }, ['query']), outputSchema, handler: memoryResolve }),
       base('native-deep-memory', { id: 'memory.deep.correct', title: 'Correct deep memory', description: 'Correct a memory entry with approval and receipt.', aliases: ['memory correct', 'correct memory'], domains: ['memory'], risk: 'attention', mutationDomain: 'capability', mutationRisk: 'medium', effects: ['write'], scope: 'memory', receiptPolicy: 'required', requiresPreview: true, requiresApproval: true, inputSchema: schema({ userId: stringProp, key: stringProp, value: stringProp, category: stringProp }, ['key', 'value']), outputSchema, handler: (input) => memoryMutate(input, 'correct') }),
       base('native-deep-memory', { id: 'memory.deep.forget', title: 'Forget deep memory', description: 'Forget a memory entry with approval and receipt.', aliases: ['memory forget deep', 'forget memory'], domains: ['memory'], risk: 'attention', mutationDomain: 'capability', mutationRisk: 'medium', effects: ['write'], scope: 'memory', receiptPolicy: 'required', requiresPreview: true, requiresApproval: true, inputSchema: schema({ userId: stringProp, key: stringProp }, ['key']), outputSchema, handler: (input) => memoryMutate(input, 'forget') }),
       base('native-knowledge-canvas', { id: 'documents.extract', title: 'Extract document', description: 'Extract text from a local workspace document with path confinement.', aliases: ['document extract', 'extract document'], domains: ['documents', 'knowledge'], risk: 'safe', effects: ['read'], scope: 'documents', receiptPolicy: 'none', requiresPreview: false, requiresApproval: false, inputSchema: schema({ filePath: stringProp, maxChars: { type: 'number' } }, ['filePath']), outputSchema, handler: documentsExtract }),

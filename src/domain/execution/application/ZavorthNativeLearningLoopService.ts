@@ -98,7 +98,6 @@ export class ZavorthNativeLearningLoopService {
         intent: observation,
         requestedBy: input.userId || null,
         sourceSurface,
-        persistCandidate: false,
       })
       : null;
 
@@ -276,7 +275,6 @@ export class ZavorthNativeLearningLoopService {
       query: input.query,
       userId: input.userId,
       sessionId: input.sessionId,
-      workspace: input.workspace,
       limit: Math.max(1, Math.min(input.limit || 8, 12)),
     });
     return {

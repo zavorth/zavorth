@@ -44,7 +44,7 @@ export type WebAppRuntimeStateRouteHelpers = {
   isFullDetailRequested: (url: URL) => boolean;
   previewGatewayMemoryRecall: (input: HybridMemoryRecallInput) => Promise<HybridMemoryRecallResult>;
   listGatewayMemorySources: (
-    input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform' | 'workspaceHint'>,
+    input: Pick<HybridMemoryRecallInput, 'sessionId' | 'chatId' | 'userId' | 'platform'>,
   ) => Promise<HybridMemorySourcesResult>;
   buildRecallQueryFromSnapshot: (snapshot: RuntimeRecord | null | undefined) => string;
   buildLightweightStateResponse: (state: RuntimeRecord) => RuntimeRecord;

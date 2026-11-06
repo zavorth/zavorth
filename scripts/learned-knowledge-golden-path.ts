@@ -360,7 +360,7 @@ async function main(): Promise<void> {
 
   // --- 11. Optional vault metrics path ---
   t0 = Date.now();
-  const vault = path.join(root, 'data', 'mnemos_vault');
+  const vault = path.join(root, 'data', 'memory_vault');
   fs.mkdirSync(vault, { recursive: true });
   fs.writeFileSync(path.join(vault, 'demo-note.txt'), 'golden path vault note', 'utf8');
   const advancedVault = buildLearnedKnowledgeAdvanced({ projectRoot: root });

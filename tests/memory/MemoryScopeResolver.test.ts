@@ -64,6 +64,20 @@ describe('MemoryScopeResolver (Fase 1.0/1.3 — one anchor per session, ladder f
 
       expect(resolver.anchorFor('s1')).toBeNull();
     });
+
+    it('carries the working directory as the root of the project', () => {
+      const resolver = new MemoryScopeResolver({ projectFacts: factsPort() });
+
+      const anchor = resolver.anchorForSession({
+        sessionId: 's1',
+        surface: 'cli',
+        profileId: 'p1',
+        cwdProjectId: 'proj-cwd',
+        workspaceRoot: 'C:\\work\\api',
+      });
+
+      expect(anchor.scope.rootPath).toBe('C:\\work\\api');
+    });
   });
 
   describe('profile scope — a channel with no project', () => {
@@ -107,6 +121,34 @@ describe('MemoryScopeResolver (Fase 1.0/1.3 — one anchor per session, ladder f
       const scope = await resolver.scopeForProfile('p1');
 
       expect(scope.identity.profileId).toBe('p1');
+    });
+
+    it('carries the root of the project when the gateway knows it', async () => {
+      const resolver = new MemoryScopeResolver({
+        projectFacts: factsPort({
+          activeProjectForProfile: async () => 'proj-active',
+          projectRootFor: async () => 'C:\\work\\api',
+        }),
+      });
+
+      const scope = await resolver.scopeForProfile('p1');
+
+      expect(scope.rootPath).toBe('C:\\work\\api');
+    });
+
+    it('keeps the scope without a root when the gateway cannot answer', async () => {
+      const resolver = new MemoryScopeResolver({
+        projectFacts: factsPort({
+          activeProjectForProfile: async () => 'proj-active',
+          projectRootFor: async () => {
+            throw new Error('gateway offline');
+          },
+        }),
+      });
+
+      const scope = await resolver.scopeForProfile('p1');
+
+      expect(scope.rootPath).toBeNull();
     });
   });
 

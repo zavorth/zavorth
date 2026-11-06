@@ -6,8 +6,8 @@ import type {
 } from '../../domain/ports/MnemosDreamingPorts.js';
 
 /**
- * Binds the dreaming ports to the legacy dream engine and receipt module
- * until their owning drain lands.
+ * Binds the dreaming ports to the dream engine and receipt module until
+ * their owning drain lands.
  */
 export function createDefaultDreamCycleRunner(now?: () => Date): IMnemosDreamCycleRunner {
   return new MnemosDreamCycleService({ now });

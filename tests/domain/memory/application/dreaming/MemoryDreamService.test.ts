@@ -27,7 +27,6 @@ async function seedSession(
     content: options.content,
     userId: 'operator',
     sessionId: options.sessionId,
-    workspace: 'zavorth',
     source: 'seeded',
     confidence: 0.8,
     risk: 'low',
@@ -94,7 +93,6 @@ describe('memory dream sweep', () => {
         content,
         userId: 'operator',
         sessionId,
-        workspace: 'zavorth',
         source: 'adaptive-learning-os',
         confidence: 0.8,
         risk: 'low',
@@ -141,7 +139,7 @@ describe('memory dream sweep', () => {
     expect(persistent).toHaveLength(0);
   });
 
-  it('is idempotent: durable twins from a previous sweep are skipped', async () => {
+  it('is idempotent: a promoted fact is durable and a second sweep promotes nothing', async () => {
     const loop = ZavorthMemoryLearningLoopService.createInMemoryForTests(clock(0));
     await seedSession(loop, { key: 'user-preference:tone', content: 'direct tone', sessionId: 's1', originClass: 'agent', hoursAgo: 5 });
     await seedSession(loop, { key: 'user-preference:tone', content: 'direct tone', sessionId: 's2', originClass: 'agent', hoursAgo: 4 });
@@ -150,9 +148,15 @@ describe('memory dream sweep', () => {
     const first = await dream.sweep();
     expect(first.promotions).toContain('user-preference:tone');
 
+    // One path: the promotion is the transition of the fact itself, so the
+    // fact leaves the session layer instead of growing a durable twin.
+    const persistent = await loop.listEntries('persistent', { limit: 100 });
+    const session = await loop.listEntries('session', { limit: 100 });
+    expect(persistent.some((entry) => entry.key === 'user-preference:tone')).toBe(true);
+    expect(session.some((entry) => entry.key === 'user-preference:tone')).toBe(false);
+
     const second = await dream.sweep();
     expect(second.promotions).toHaveLength(0);
-    expect(second.skippedAsDurable).toContain('user-preference:tone');
   });
 
   it('uses an injected consolidator to merge phrasing variants', async () => {

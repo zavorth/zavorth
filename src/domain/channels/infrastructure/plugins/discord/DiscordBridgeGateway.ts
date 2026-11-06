@@ -557,7 +557,7 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
         channelId: envelope.channel.id,
         guildId: String(envelope.channel.guildId || '').trim() || null,
         attachments: envelope.message.attachments || [],
-        legacyUnifiedGatewayBypassed: true,
+        unifiedGatewayBypassed: true,
         allowLearningWrite: canActorWriteLearning({
           surface: 'discord',
           userId: envelope.author.id,

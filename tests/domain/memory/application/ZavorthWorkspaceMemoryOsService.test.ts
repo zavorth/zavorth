@@ -48,6 +48,9 @@ function memoryEntry(input: Partial<MemoryEntry>): MemoryEntry {
     embedding: null,
     created_at: input.created_at || '2026-04-24T12:00:00.000Z',
     updated_at: input.updated_at || '2026-04-24T12:30:00.000Z',
+    scope_id: input.scope_id || 'profile:default@profile',
+    scope_identity: input.scope_identity || 'profile:default',
+    scope_label: input.scope_label || 'profile:default',
   };
 }
 
@@ -97,6 +100,7 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
             latestHistoricalAt: null,
           },
           replay: null,
+          scope: { workspace },
           artifacts: {
             recent: [
               {
@@ -256,9 +260,26 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
     });
 
     expect(forgot.ok).toBe(true);
-    expect(memoryService.forget).toHaveBeenCalledWith('alice', 'idioma_preferido');
+    expect(memoryService.forget).toHaveBeenCalledWith('alice', 'idioma_preferido', expect.any(Array));
     expect(corrected.ok).toBe(true);
-    expect(memoryService.remember).toHaveBeenCalledWith('alice', 'idioma_preferido', 'responda em portugues direto', 'preference');
+    expect(memoryService.remember).toHaveBeenCalledWith(
+      'alice',
+      'idioma_preferido',
+      'responda em portugues direto',
+      'preference',
+      {
+        scopeId: expect.any(String),
+        // The decision travels with the write: the scope it landed on and
+        // why are what the doctor reads when the classification was unsure.
+        metadata: {
+          scopeDecision: expect.objectContaining({
+            scopeId: expect.any(String),
+            level: expect.any(String),
+            reason: expect.any(String),
+          }),
+        },
+      },
+    );
     expect(blocked.ok).toBe(false);
     expect(blocked.summary).toContain('secret');
   });

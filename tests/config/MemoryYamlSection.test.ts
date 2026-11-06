@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
 import { buildRuntimePathConfig } from '../../src/shared/config/sections/runtimePathConfig.js';
-import { selectMnemosVaultDir } from '../../src/domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';
+import { selectMemoryVaultDir } from '../../src/shared/config/memoryVault.js';
 
 describe('zavorth.yml memory section', () => {
   it('parses windowSize and vaultDir', () => {
@@ -21,40 +21,48 @@ describe('zavorth.yml memory section', () => {
   });
 });
 
-describe('selectMnemosVaultDir precedence', () => {
-  it('prefers explicit yaml over every env name', () => {
+describe('selectMemoryVaultDir precedence', () => {
+  it('prefers the configured vault over the process boundary', () => {
     expect(
-      selectMnemosVaultDir('/yaml/vault', {
-        MNEMOS_VAULT_DIR: '/env/vault',
-        ZAVORTH_MNEMOS_VAULT: '/env/vault2',
-        ZAVORTH_MNEMOS_VAULT_DIR: '/env/vault3',
+      selectMemoryVaultDir({
+        yamlDir: '/yaml/vault',
+        env: { ZAVORTH_MEMORY_VAULT_DIR: '/env/vault' },
+        projectRoot: '/project',
       }),
-    ).toEqual({ dir: '/yaml/vault', source: 'yaml' });
+    ).toEqual({ dir: path.resolve('/yaml/vault'), source: 'yaml' });
   });
 
-  it('keeps the legacy triple-env order as deprecated fallback', () => {
-    expect(selectMnemosVaultDir(null, { MNEMOS_VAULT_DIR: '/a' })).toEqual({
-      dir: '/a',
-      source: 'env-deprecated',
-    });
-    expect(selectMnemosVaultDir(null, { ZAVORTH_MNEMOS_VAULT: '/b' })).toEqual({
-      dir: '/b',
-      source: 'env-deprecated',
-    });
+  it('resolves a relative configured vault against the project root', () => {
     expect(
-      selectMnemosVaultDir(null, {
-        ZAVORTH_MNEMOS_VAULT: '/b',
-        ZAVORTH_MNEMOS_VAULT_DIR: '/c',
+      selectMemoryVaultDir({
+        yamlDir: 'vaults/knowledge',
+        env: {},
+        projectRoot: '/project',
       }),
-    ).toEqual({ dir: '/b', source: 'env-deprecated' });
+    ).toEqual({ dir: path.resolve('/project', 'vaults/knowledge'), source: 'yaml' });
   });
 
-  it('returns none for empty or whitespace-only values', () => {
-    expect(selectMnemosVaultDir('   ', { MNEMOS_VAULT_DIR: '  ' })).toEqual({
-      dir: null,
-      source: 'none',
+  it('reads the process boundary when the project names no vault', () => {
+    expect(
+      selectMemoryVaultDir({
+        yamlDir: null,
+        env: { ZAVORTH_MEMORY_VAULT_DIR: '/env/vault' },
+        projectRoot: '/project',
+      }),
+    ).toEqual({ dir: path.resolve('/env/vault'), source: 'env' });
+  });
+
+  it('falls back to the vault folder the project owns', () => {
+    expect(
+      selectMemoryVaultDir({
+        yamlDir: '   ',
+        env: { ZAVORTH_MEMORY_VAULT_DIR: '  ' },
+        projectRoot: '/project',
+      }),
+    ).toEqual({
+      dir: path.resolve('/project', 'data', 'memory_vault'),
+      source: 'default',
     });
-    expect(selectMnemosVaultDir(null, {})).toEqual({ dir: null, source: 'none' });
   });
 });
 

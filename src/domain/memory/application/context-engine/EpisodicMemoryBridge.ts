@@ -13,7 +13,9 @@ import type {
   MemoryStorePort,
   MemoryWriteDrainReportMirror,
   MemoryWriteWorkerPort,
+  MemoryEntryMirror,
 } from '../../../../contracts/runtime/MemoryRuntimePort.js';
+import type { MemoryRelevanceGatePort } from '../scope/MemoryRelevanceGateService.js';
 import { logger } from '../../../../logger.js';
 
 /** Bridge configuration. */
@@ -74,6 +76,7 @@ export interface RecallResult {
 export class EpisodicMemoryBridge {
   private readonly config: EpisodicMemoryBridgeConfig;
   private memoryService: MemoryStorePort | null = null;
+  private relevanceGate: MemoryRelevanceGatePort | null = null;
   private backgroundWriter: MemoryWriteWorkerPort | null = null;
   private persistedEpisodeCount = 0;
   private recallCount = 0;
@@ -85,10 +88,17 @@ export class EpisodicMemoryBridge {
   /**
    * Connects the bridge to MemoryService.
    * Called during bootstrap when MemoryService is available.
+   *
+   * The gate is optional. A bridge without one keeps serving what the store
+   * answers, because a runtime without the authority over projects cannot
+   * prove which facts belong to another project.
    */
-  public attach(memoryService: MemoryStorePort): void {
+  public attach(memoryService: MemoryStorePort, relevanceGate?: MemoryRelevanceGatePort | null): void {
     this.memoryService = memoryService;
-    logger.info('[EpisodicMemoryBridge] Connected to MemoryService.');
+    this.relevanceGate = relevanceGate ?? null;
+    logger.info('[EpisodicMemoryBridge] Connected to MemoryService.', {
+      relevanceGate: this.relevanceGate ? 'connected' : 'absent',
+    });
   }
 
   /**
@@ -168,11 +178,7 @@ export class EpisodicMemoryBridge {
         episodeKey,
         episode.summary,
         'episode',
-        {
-          scopeId: scope,
-          scopeIdentity: scope,
-          scopeLabel: scope,
-        },
+        { scopeId: scope },
       );
 
       this.persistedEpisodeCount++;
@@ -225,15 +231,24 @@ export class EpisodicMemoryBridge {
         { scopeIds: scopes },
       );
 
+      // The gate reads the same evidence the write path read: a fact of the
+      // shared profile that provably belongs to another project does not
+      // answer this session.
+      const gatedMemories = await this.applyRelevanceGate(scopes, relevantMemories);
+
       const searchTimeMs = Date.now() - startTime;
 
-      if (relevantMemories.length === 0) {
+      if (gatedMemories.length === 0) {
         return { ...emptyResult, searchTimeMs };
       }
 
       this.recallCount++;
 
-      const memories = relevantMemories.map((m) => ({
+      // A fact the operator was served has been used: the plane records the
+      // hit, so a fact is never demoted for being unused while it answers.
+      await this.recordHits(userId, gatedMemories);
+
+      const memories = gatedMemories.map((m) => ({
         key: sanitizeTrustPlaneText(m.key, { maxChars: 96 }),
         value: sanitizeTrustPlaneText(m.value, { maxChars: 1000 }),
         category: sanitizeTrustPlaneText(m.category, { maxChars: 64 }),
@@ -244,12 +259,76 @@ export class EpisodicMemoryBridge {
       return {
         memories,
         contextBlock,
-        totalSearched: relevantMemories.length,
+        totalSearched: gatedMemories.length,
         searchTimeMs,
       };
     } catch (error: unknown) {
       logger.error('[EpisodicMemoryBridge] Recall failed:', error);
       return { ...emptyResult, searchTimeMs: Date.now() - startTime };
+    }
+  }
+
+  /**
+   * The facts of the read that the gate admits, in the order the store
+   * answered them.
+   *
+   * The first scope of a read is the anchor, because the ladder hands the
+   * scopes most specific first. A gate that is not connected, a read without
+   * an anchor and a store without a scoped answer all leave the read as it
+   * was: the gate only removes, it never adds.
+   */
+  private async applyRelevanceGate(
+    scopeIds: readonly string[],
+    entries: readonly MemoryEntryMirror[],
+  ): Promise<readonly MemoryEntryMirror[]> {
+    const gate = this.relevanceGate;
+    const anchorScopeId = scopeIds[0];
+    if (!gate || !anchorScopeId || entries.length === 0) {
+      return entries;
+    }
+
+    const decisions = await gate.decide({
+      anchorScopeId,
+      candidates: entries.map((entry) => ({
+        key: entry.key,
+        scopeId: entry.scope_id,
+        text: `${entry.key}\n${entry.value}`,
+      })),
+    });
+
+    const admitted = new Set(
+      decisions
+        .filter((decision) => decision.admitted)
+        .map((decision) => `${decision.scopeId} ${decision.key}`),
+    );
+
+    return entries.filter((entry) => admitted.has(`${entry.scope_id} ${entry.key}`));
+  }
+
+  /**
+   * Records one use for every fact the read served.
+   *
+   * A store that does not count leaves the question open, and a fact is never
+   * demoted for a use the plane cannot prove. A write that fails is a failed
+   * counter, not a failed recall: the operator still gets the answer.
+   */
+  private async recordHits(
+    userId: string,
+    served: readonly MemoryEntryMirror[],
+  ): Promise<void> {
+    const store = this.memoryService;
+    if (!store?.bumpRecallCount || served.length === 0) {
+      return;
+    }
+
+    for (const entry of served) {
+      // The hit belongs to the fact that was served, in the scope it lives in:
+      // the same key in two scopes is two facts, and only one was answered.
+      try {
+        await store.bumpRecallCount(userId, entry.key, [entry.scope_id]);
+      } catch (error: unknown) {
+        logger.debug('[EpisodicMemoryBridge] The recall counter did not record a hit.', error);
+      }
     }
   }
 

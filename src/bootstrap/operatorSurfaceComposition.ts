@@ -14,7 +14,7 @@ import type { LogRepository } from '../shared/infrastructure/storage/LogReposito
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/application/McpCapabilityControlPlaneService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { UnifiedGatewayAdapter } from '../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { UniversalAgentToolRuntime } from '../domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
@@ -25,7 +25,7 @@ export type OperatorSurfaceFoundationDeps = {
   readonly taskManager: TaskManager;
   readonly mcpRuntimeService: McpRuntimeService;
   readonly mcpCapabilityControlPlaneService: McpCapabilityControlPlaneService;
-  readonly legacyUnifiedGateway: LegacyUnifiedGatewayAdapter | null;
+  readonly unifiedGateway: UnifiedGatewayAdapter | null;
   readonly agentGateway: ZavorthAgentGateway;
   readonly toolRuntime?: UniversalAgentToolRuntime | null;
 };
@@ -101,7 +101,7 @@ function defaultOperatorWebBuilder(deps: OperatorSurfaceFoundationDeps): Operato
     productObservabilityService: stack.productObservabilityService,
     channelActionService: stack.channelActionService,
     mcpRuntimeService: deps.mcpRuntimeService,
-    legacyUnifiedGateway: deps.legacyUnifiedGateway,
+    unifiedGateway: deps.unifiedGateway,
     agentGateway: deps.agentGateway,
     toolRuntime: deps.toolRuntime ?? null,
     outputStage: ServiceRegistry.get(ServiceTokens.OperatorSurfaceOutputStageService),

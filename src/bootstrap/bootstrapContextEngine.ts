@@ -6,7 +6,7 @@ import { logger } from '../logger.js';
  * 1. Load the canonical skill catalog (CanonicalSkillLoader, single loader)
  *    and project the Cognitive Firewall dynamic map from the same skills.
  * 2. Start the ContextEngine for short-term memory.
- * 3. Start LegacyUnifiedGatewayAdapter as the legacy conversational fallback.
+ * 3. Start UnifiedGatewayAdapter as the conversational fallback.
  * 4. Create the EpisodicMemoryBridge from short-term to long-term memory.
  * 5. Log discovered skill statistics.
  *
@@ -15,7 +15,13 @@ import { logger } from '../logger.js';
 
 import { ConversationalAgent } from '../domain/execution/agents/ConversationalAgent.js';
 import { ContextEngine } from '../domain/memory/application/context-engine/ContextEngine.js';
-import { LegacyUnifiedGatewayAdapter } from '../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import { UnifiedGatewayAdapter } from '../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
+import {
+  resolveAnchorSurface,
+  resolveProfileId,
+} from '../domain/memory/application/scope/SessionAnchorService.js';
+import { isWorkspaceAnchorSurface } from '../domain/memory/domain/scope/SessionAnchorResolver.js';
+import { runtimeMemoryScope } from './memoryScopeComposition.js';
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import {
   projectCognitiveFirewallSkillMap,
@@ -25,7 +31,6 @@ import { setDynamicIntentToolMap } from '../domain/security/cognitive-firewall/T
 import { SessionAnchorService } from '../domain/memory/application/scope/SessionAnchorService.js';
 import { MemoryScopeResolver } from '../domain/memory/application/scope/MemoryScopeResolver.js';
 import { RepositorySignatureReader } from '../domain/memory/infrastructure/workspace/RepositorySignatureReader.js';
-import { CognitiveScopeEvaluationService } from '../domain/memory/application/scope/CognitiveScopeEvaluationService.js';
 import { EpisodicMemoryBridge } from '../domain/memory/application/context-engine/EpisodicMemoryBridge.js';
 import { canActorWriteLearning } from '../domain/security/application/ZavorthLearningWriteAuth.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
@@ -38,15 +43,14 @@ export const GlobalContextReloadEvents = {
 
 export interface ContextEngineRuntime {
   contextEngine: ContextEngine;
-  legacyUnifiedGateway: LegacyUnifiedGatewayAdapter;
+  unifiedGateway: UnifiedGatewayAdapter;
   skillLoader: CanonicalSkillLoader;
   skillLoadResult: CognitiveFirewallSkillMap;
   episodicMemoryBridge: EpisodicMemoryBridge;
   sessionAnchorService?: SessionAnchorService;
-  cognitiveScopeEvaluator?: CognitiveScopeEvaluationService;
 }
 
-type LegacyUnifiedGatewayAgentRuntime = {
+type UnifiedGatewayAgentRuntime = {
   getToolRuntime(): ToolRuntimeService;
   getLlmRuntime(): LlmRuntimeService;
 };
@@ -74,26 +78,21 @@ export function createContextEngineRuntime(logRepo: LogRepository): ContextEngin
   }
 
   // 2. Create the ContextEngine with all cognitive firewall improvements enabled.
-  const scopeResolver = new MemoryScopeResolver();
-  const repositorySignatures = new RepositorySignatureReader();
-  const sessionAnchorService = new SessionAnchorService(
-    scopeResolver,
-    null,
-    repositorySignatures,
-  );
-  const cognitiveScopeEvaluator = new CognitiveScopeEvaluationService();
-
+  // The scope of a session is decided by the shared resolver of the runtime:
+  // the anchor of a session and the scope of an operation come from the same
+  // instance, so a surface and a tool call never disagree about where a
+  // memory belongs.
+  const memoryScope = runtimeMemoryScope();
   const contextEngine = new ContextEngine({
-    compactMode: true,
-    clusterMode: true,
-    cacheEnabled: true,
-    sessionAnchorService,
-    scopeResolver,
-    cognitiveScopeEvaluator,
+    compactMode: true, // Lazy tool definitions (~80% fewer tokens per tool)
+    clusterMode: true, // Tool clustering (group related tools)
+    cacheEnabled: true, // Tool result caching (avoid re-execution)
+    scopeResolver: memoryScope.resolver,
+    sessionAnchorService: memoryScope.anchorService,
   });
 
-  // 3. Create the legacy conversational adapter connected to ContextEngine.
-  const legacyUnifiedGateway = new LegacyUnifiedGatewayAdapter(contextEngine);
+  // 3. Create the conversational gateway adapter connected to ContextEngine.
+  const unifiedGateway = new UnifiedGatewayAdapter(contextEngine);
 
   // 4. Create the EpisodicMemoryBridge and attach it to ContextEngine.
   const episodicMemoryBridge = new EpisodicMemoryBridge();
@@ -102,33 +101,40 @@ export function createContextEngineRuntime(logRepo: LogRepository): ContextEngin
   logRepo.log(
     'info',
     'ContextEngine',
-    'ContextEngine + LegacyUnifiedGatewayAdapter + SkillScanner + EpisodicMemoryBridge initialized. Cognitive Firewall active.',
+    'ContextEngine + UnifiedGatewayAdapter + SkillScanner + EpisodicMemoryBridge initialized. Cognitive Firewall active.',
   );
 
   logger.info('[BOOT] context-engine-ready');
 
   return {
     contextEngine,
-    legacyUnifiedGateway,
+    unifiedGateway,
     skillLoader,
     skillLoadResult,
     episodicMemoryBridge,
-    sessionAnchorService,
-    cognitiveScopeEvaluator,
+    sessionAnchorService: memoryScope.anchorService,
   };
 }
 
-export function wireLegacyUnifiedGatewayAgentCallback(input: {
+export function wireUnifiedGatewayAgentCallback(input: {
   logRepo: Pick<LogRepository, 'log'>;
   contextEngine: ContextEngine;
-  legacyUnifiedGateway: LegacyUnifiedGatewayAdapter;
-  runtimeComposition: LegacyUnifiedGatewayAgentRuntime;
+  unifiedGateway: UnifiedGatewayAdapter;
+  runtimeComposition: UnifiedGatewayAgentRuntime;
+  /**
+   * The anchor service of the runtime.
+   *
+   * A channel that arrives with the project it belongs to is anchored on
+   * that project; a channel that arrives with nothing lands on the personal
+   * scope of the profile. The anchor is decided once per session, so the
+   * agent can walk into other folders without moving the memory of the
+   * session.
+   */
   sessionAnchorService?: SessionAnchorService;
-  cognitiveScopeEvaluator?: CognitiveScopeEvaluationService;
 }): void {
-  const { logRepo, contextEngine, legacyUnifiedGateway, runtimeComposition, sessionAnchorService, cognitiveScopeEvaluator } = input;
+  const { logRepo, contextEngine, unifiedGateway, runtimeComposition } = input;
 
-  legacyUnifiedGateway.setAgentCallback(async (message, userId, chatId, surface, _tools, inlineData, metadata) => {
+  unifiedGateway.setAgentCallback(async (message, userId, chatId, surface, _tools, inlineData, metadata) => {
     const isVoiceInput =
       metadata?.isVoiceInput === true ||
       Boolean(inlineData?.some((entry) => String(entry.mimeType || '').startsWith('audio/')));
@@ -198,10 +204,18 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
         surface: resolvedSurface,
         userId,
         chatId,
+        // The gateway callback carries a surface-supplied userId with no
+        // loopback/auth proof here, so no role is claimed and the gate denies.
         actorRole: null,
       }),
-      sessionContext,
-      workspaceContext: anchor ? anchor.canonicalScopeId : null,
+      // The anchor of the session comes from the facts of the session. The
+      // core derives it: no surface names the workspace it wants to read.
+      sessionContext: {
+        sessionId: chatId,
+        surface: resolvedSurface,
+        profileId: resolveProfileId(process.env.ZAVORTH_PROFILE),
+        cwd: sessionWorkspaceRoot(resolvedSurface),
+      },
       styleHints: [
         ...(isVoiceInput
           ? [
@@ -228,9 +242,20 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
     };
   });
 
-  logRepo.log('info', 'ContextEngine', 'LegacyUnifiedGatewayAdapter agent callback connected in central bootstrap.');
+  logRepo.log('info', 'ContextEngine', 'UnifiedGatewayAdapter agent callback connected in central bootstrap.');
 }
 
+/**
+ * The workspace of a session, for the surfaces that work inside one.
+ *
+ * A channel has no workspace: nobody opened a folder, so its anchor is the
+ * active project of the profile, never the folder the runtime happens to run
+ * from. A surface that works in a folder anchors on that folder, which is the
+ * boundary the runtime already enforces.
+ */
+function sessionWorkspaceRoot(surface: string): string | null {
+  return isWorkspaceAnchorSurface(resolveAnchorSurface(surface)) ? process.cwd() : null;
+}
 
 /**
  * Voice-reply product activation is structured-only.

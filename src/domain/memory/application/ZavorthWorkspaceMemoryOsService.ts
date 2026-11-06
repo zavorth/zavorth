@@ -178,7 +178,6 @@ export type ZavorthWorkspaceMemoryOsInput = {
   platform?: string | null;
   chatId?: string | null;
   sessionId?: string | null;
-  workspaceHint?: string | null;
   query?: string | null;
   limit?: number | null;
 };
@@ -259,11 +258,10 @@ export class ZavorthWorkspaceMemoryOsService {
   public async buildReview(input: ZavorthWorkspaceMemoryOsInput = {}): Promise<ZavorthWorkspaceMemoryOsSnapshot> {
     const generatedAt = this.now().toISOString();
     const limit = Math.max(1, Math.min(Number(input.limit || 24), 80));
-    const [memoryPlane, procedures, learning, taskOs, preferences] = await Promise.all([
+    // The workspace is a fact of the scope, never a hint from a surface.
+    const scopeWorkspace = await this.resolveWorkspace();
+    const [memoryPlane, taskOs, preferences] = await Promise.all([
       this.buildMemoryPlane(input),
-      this.layeredMemoryService?.readProcedures({ workspaceHint: input.workspaceHint || null })
-        || Promise.resolve(this.emptyProcedures(generatedAt)),
-      Promise.resolve(this.learningPlaneService?.buildSnapshot({ workspace: input.workspaceHint || null }) || this.emptyLearning(generatedAt)),
       this.taskOperatingSystemService?.buildSnapshot({
         taskId: null,
         userId: input.userId || null,
@@ -271,9 +269,24 @@ export class ZavorthWorkspaceMemoryOsService {
       }) || Promise.resolve(null),
       this.readPreferences(input.userId || null),
     ]);
+    // The plane resolved the workspace of this session (its continuity first,
+    // the scope of the profile when it knows none). The procedures and the
+    // learning of this review come from that same workspace: the review of a
+    // session never mixes the projects of the profile.
+    const workspace = memoryPlane?.scope?.workspace || scopeWorkspace || null;
+    const [procedures, learning] = await Promise.all([
+      this.layeredMemoryService?.readProcedures({ workspace })
+        || Promise.resolve(this.emptyProcedures(generatedAt)),
+      // Without a known workspace the learning plane would answer with the
+      // runs of every project: a memory of another project is not this
+      // session's memory, so nothing is read.
+      workspace && this.learningPlaneService
+        ? Promise.resolve(this.learningPlaneService.buildSnapshot({ workspace }))
+        : Promise.resolve(this.emptyLearning(generatedAt)),
+    ]);
 
     const workspaceProfile = this.buildWorkspaceProfile({
-      workspaceHint: input.workspaceHint || memoryPlane?.workspace?.workspace || null,
+      workspace,
       memoryPlane,
       taskOs,
       procedures,
@@ -441,7 +454,6 @@ export class ZavorthWorkspaceMemoryOsService {
     platform?: string | null;
     chatId?: string | null;
     sessionId?: string | null;
-    workspaceHint?: string | null;
   }): Promise<ZavorthMemoryReviewActionResult> {
     const key = String(input.key || '').trim();
     const userId = String(input.userId || '').trim();
@@ -472,9 +484,15 @@ export class ZavorthWorkspaceMemoryOsService {
         } else if (this.containsSecret(value)) {
           summary = 'Value blocked: it appears to contain a secret/token/credential.';
         } else {
-          const scopeId = await memoryScopeProvider().writeScopeId();
+          const decision = await memoryScopeProvider().writeScopeFor({
+            userId,
+            key,
+            value: this.redactText(value, 240),
+            category: input.category || 'preference',
+          });
           await this.memoryService.remember(userId, key, this.redactText(value, 240), input.category || 'preference', {
-            scopeId,
+            scopeId: decision.scopeId,
+            metadata: { scopeDecision: decision },
           });
           ok = true;
           status = 'applied';
@@ -488,7 +506,6 @@ export class ZavorthWorkspaceMemoryOsService {
       platform: input.platform || null,
       chatId: input.chatId || null,
       sessionId: input.sessionId || null,
-      workspaceHint: input.workspaceHint || null,
     });
 
     return {
@@ -513,7 +530,6 @@ export class ZavorthWorkspaceMemoryOsService {
       platform: input.platform || null,
       chatId: input.chatId || null,
       sessionId: input.sessionId || null,
-      workspaceHint: input.workspaceHint || null,
     });
   }
 
@@ -528,13 +544,13 @@ export class ZavorthWorkspaceMemoryOsService {
   }
 
   private buildWorkspaceProfile(input: {
-    workspaceHint: string | null;
+    workspace: string | null;
     memoryPlane: ZavorthMemoryPlaneSnapshot | null;
     taskOs: ZavorthTaskOsSnapshot | null;
     procedures: LayeredMemoryProcedureSnapshot;
     learning: LearningPlaneSnapshot;
   }): ZavorthWorkspaceProfileSnapshot {
-    const workspace = this.normalizeWorkspace(input.workspaceHint);
+    const workspace = this.normalizeWorkspace(input.workspace);
     const packageJson = this.readPackageJson(workspace);
     const scripts = packageJson?.scripts && typeof packageJson.scripts === 'object'
       ? packageJson.scripts as Record<string, string>
@@ -944,6 +960,20 @@ export class ZavorthWorkspaceMemoryOsService {
     try {
       return path.resolve(normalized);
     } catch (error: unknown) {logger.warn('[Zavorth Workspace Memory Os] path resolution failed', error); return normalized; }
+  }
+
+  /**
+   * The workspace of the current operation, when the core knows one.
+   *
+   * The scope owns that fact: a surface cannot point the memory of this
+   * session at another project by naming a path.
+   */
+  private async resolveWorkspace(): Promise<string | null> {
+    try {
+      return await memoryScopeProvider().workspaceRoot();
+    } catch {
+      return null;
+    }
   }
 
   private buildNarrative(

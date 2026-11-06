@@ -25,7 +25,7 @@ import type { LogRepository } from '../shared/infrastructure/storage/LogReposito
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/application/McpCapabilityControlPlaneService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { UnifiedGatewayAdapter } from '../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
@@ -199,10 +199,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.FoundationMcpCapabilityControlPlaneService'),
     description: 'FoundationMcpCapabilityControlPlaneService',
   } as ServiceToken<McpCapabilityControlPlaneService>,
-  FoundationLegacyUnifiedGateway: {
-    id: Symbol.for('zavorth.FoundationLegacyUnifiedGateway'),
-    description: 'FoundationLegacyUnifiedGateway',
-  } as ServiceToken<LegacyUnifiedGatewayAdapter>,
+  FoundationUnifiedGateway: {
+    id: Symbol.for('zavorth.FoundationUnifiedGateway'),
+    description: 'FoundationUnifiedGateway',
+  } as ServiceToken<UnifiedGatewayAdapter>,
   FoundationAgentGateway: {
     id: Symbol.for('zavorth.FoundationAgentGateway'),
     description: 'FoundationAgentGateway',

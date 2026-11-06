@@ -38,7 +38,7 @@ describe('CLI operational intent routing', () => {
         };
       },
     });
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Ola pelo CLI legado.');
         return {
@@ -55,14 +55,14 @@ describe('CLI operational intent routing', () => {
     };
 
     const result = await executeCliUniversalAgentRuntime(
-      asPartial({ agentGateway, legacyUnifiedGateway }),
+      asPartial({ agentGateway, unifiedGateway }),
       'ola',
       createFlags(null),
       writer,
     );
 
     expect(result.ok).toBe(true);
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(agentGateway.buildSnapshot({ activeSessionId: 'cli-session' }).activeRun).toEqual(expect.objectContaining({
       channel: 'cli',
       input: 'ola',
@@ -71,8 +71,8 @@ describe('CLI operational intent routing', () => {
           responsePath: 'fast-chat',
           shouldShowArtifactInChat: false,
         }),
-        legacyUnifiedGatewayAvailable: true,
-        legacyUnifiedGatewayBypassed: true,
+        unifiedGatewayAvailable: true,
+        unifiedGatewayBypassed: true,
       }),
     }));
     const rendered = output.join('\n');
@@ -85,7 +85,7 @@ describe('CLI operational intent routing', () => {
       now: () => new Date('2026-04-26T18:10:00.000Z'),
       idFactory: (prefix) => `${prefix}-cli-task`,
     });
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Executado pelo gateway legado.');
         return {
@@ -98,14 +98,14 @@ describe('CLI operational intent routing', () => {
     const writer = { line: jest.fn(), error: jest.fn() };
 
     const result = await executeCliUniversalAgentRuntime(
-      asPartial({ agentGateway, legacyUnifiedGateway }),
+      asPartial({ agentGateway, unifiedGateway }),
       'ola',
       createFlags('task'),
       writer,
     );
 
     expect(result.ok).toBe(true);
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     expect(agentGateway.buildSnapshot({ activeSessionId: 'cli-session' }).activeRun).toEqual(expect.objectContaining({
       channel: 'cli',
       input: expect.stringContaining('ola'),
@@ -131,7 +131,7 @@ describe('CLI operational intent routing', () => {
         };
       },
     });
-    const legacyUnifiedGateway = {
+    const unifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Legacy hello.');
         return {
@@ -148,14 +148,14 @@ describe('CLI operational intent routing', () => {
     };
 
     const result = await executeCliUniversalAgentRuntime(
-      asPartial({ agentGateway, legacyUnifiedGateway }),
+      asPartial({ agentGateway, unifiedGateway }),
       'hello',
       createFlags(null),
       writer,
     );
 
     expect(result.ok).toBe(true);
-    expect(legacyUnifiedGateway.handleEvent).not.toHaveBeenCalled();
+    expect(unifiedGateway.handleEvent).not.toHaveBeenCalled();
     const rendered = output.join('\n');
     expect(rendered).toContain('Received: "hello"');
     expect(rendered).not.toContain('Hi. I am here and ready to continue with Zavorth.');

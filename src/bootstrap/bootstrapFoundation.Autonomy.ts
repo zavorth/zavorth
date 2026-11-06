@@ -19,7 +19,7 @@ import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 import { config } from '../shared/config/index.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../domain/memory/user-model/UserModelLegacyMigrationService.js';
+import { UserModelDocumentImportService } from '../domain/memory/user-model/UserModelDocumentImportService.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { UnifiedSchedulerBrakeService } from '../../src/domain/execution/application/services/scheduler/UnifiedSchedulerBrakeService.js';
 import { UnifiedSchedulerBrakeToken } from './unifiedSchedulerBrakeToken.js';
@@ -157,12 +157,12 @@ export function initializeUserModelPipeline(logRepo: LogRepository): void {
   const factStore = new UserModelFactStore({
     dataDir: path.join(config.projectRoot, 'data', 'runtime', 'user-model'),
   });
-  const migrationService = new UserModelLegacyMigrationService({
+  const documentImportService = new UserModelDocumentImportService({
     projectRoot: config.projectRoot,
     factStore,
   });
-  void migrationService.runMigration().catch((err: unknown) => {
-    logger.warn('UserModelLegacyMigrationService startup migration skipped', {
+  void documentImportService.runImport().catch((err: unknown) => {
+    logger.warn('UserModelDocumentImportService startup migration skipped', {
       error: err instanceof Error ? err.message : String(err),
     });
   });

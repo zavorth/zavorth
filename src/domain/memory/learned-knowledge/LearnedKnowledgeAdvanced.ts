@@ -25,29 +25,10 @@ import {
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { loadZavorthYaml } from '../../../shared/config/zavorthYaml.js';
-
-const MNEMOS_VAULT_ENV_KEYS = ['MNEMOS_VAULT_DIR', 'ZAVORTH_MNEMOS_VAULT', 'ZAVORTH_MNEMOS_VAULT_DIR'] as const;
-
-let mnemosVaultDeprecationWarned = false;
-
-export type MnemosVaultDirSource = 'yaml' | 'env-deprecated' | 'none';
-
-export function selectMnemosVaultDir(
-  yamlDir?: string | null,
-  env: NodeJS.ProcessEnv = process.env,
-): { dir: string | null; source: MnemosVaultDirSource } {
-  const yamlTrimmed = typeof yamlDir === 'string' ? yamlDir.trim() : '';
-  if (yamlTrimmed) {
-    return { dir: yamlTrimmed, source: 'yaml' };
-  }
-  for (const key of MNEMOS_VAULT_ENV_KEYS) {
-    const value = typeof env[key] === 'string' ? (env[key] as string).trim() : '';
-    if (value) {
-      return { dir: value, source: 'env-deprecated' };
-    }
-  }
-  return { dir: null, source: 'none' };
-}
+import {
+  DEFAULT_MEMORY_VAULT_RELATIVE_PATH,
+  selectMemoryVaultDir,
+} from '../../../shared/config/memoryVault.js';
 
 export type LearnedKnowledgeFileIndexStatus = {
   available: boolean;
@@ -162,26 +143,16 @@ function resolveVaultAbsPath(projectRoot: string): string | null {
   } catch (err: unknown) {
     logger.warn('[LearnedKnowledge] Failed to read memory.vaultDir from zavorth.yml:', err);
   }
-  const selected = selectMnemosVaultDir(yamlDir);
-  if (selected.source === 'env-deprecated' && !mnemosVaultDeprecationWarned) {
-    mnemosVaultDeprecationWarned = true;
-    logger.warn('[LearnedKnowledge] MNEMOS_VAULT_DIR / ZAVORTH_MNEMOS_VAULT_DIR are deprecated; set memory.vaultDir in zavorth.yml instead.');
-  }
-  const envVault = selected.dir || '';
-  const candidates = [
-    envVault || null,
-    path.join(projectRoot, 'data', 'mnemos_vault'),
-  ].filter(Boolean) as string[];
-
-  for (const candidate of candidates) {
-    try {
-      const resolved = path.resolve(candidate);
-      if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
-        return resolved;
-      }
-    } catch (err) {
-      logger.debug(`Vault candidate stat check failed for ${candidate}: ${asErrorLike(err).message}`);
+  const selected = selectMemoryVaultDir({ yamlDir, projectRoot });
+  // The configured path is the vault: when it is missing, the vault is
+  // missing. Looking for another folder would report a vault the operator
+  // never asked for.
+  try {
+    if (fs.existsSync(selected.dir) && fs.statSync(selected.dir).isDirectory()) {
+      return selected.dir;
     }
+  } catch (err) {
+    logger.debug(`Vault stat check failed for ${selected.dir}: ${asErrorLike(err).message}`);
   }
   return null;
 }
@@ -302,10 +273,10 @@ export function buildLearnedKnowledgeAdvanced(options: {
     directoryCount,
     lastModifiedAt,
     truncatedScan,
-    dockerConsentPath: 'plan_mnemos_scope → enable_mnemos · default data/mnemos_vault',
+    dockerConsentPath: `plan_mnemos_scope → enable_mnemos · default ${DEFAULT_MEMORY_VAULT_RELATIVE_PATH}`,
     summary: vaultAvailable
       ? `File vault present at ${vaultPublic}${metricsBits.length ? ` · ${metricsBits.join(' · ')}` : ''}. Consent-scoped scan only.`
-      : 'File vault not found. Use plan_mnemos_scope → enable_mnemos to choose vault + scan scope (default data/mnemos_vault).',
+      : `File vault not found. Use plan_mnemos_scope → enable_mnemos to choose vault + scan scope (default ${DEFAULT_MEMORY_VAULT_RELATIVE_PATH}).`,
     cli: 'zavorth knowledge advanced',
     setupHint: vaultAvailable ? 'Vault ready. Indexing still requires explicit enable_mnemos consent for scan dirs.'
       : 'PlanMnemosScope → enable_mnemos (vault_dir + scan_dirs); Docker path when Mnemos engine is needed.',

@@ -188,7 +188,7 @@ describe('runtime capability consistency gate', () => {
       ServiceTokens.FoundationTaskManager,
       ServiceTokens.FoundationMcpRuntimeService,
       ServiceTokens.FoundationMcpCapabilityControlPlaneService,
-      ServiceTokens.FoundationLegacyUnifiedGateway,
+      ServiceTokens.FoundationUnifiedGateway,
       ServiceTokens.FoundationAgentGateway,
     ];
     for (const token of foundationTokens) {

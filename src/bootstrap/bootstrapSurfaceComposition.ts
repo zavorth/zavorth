@@ -14,6 +14,7 @@ import { LocalMemoryBackend } from '../domain/memory/infrastructure/persistence/
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
+import { runtimeMemoryScope } from './memoryScopeComposition.js';
 import { resolveCanonicalActorUserId } from '../domain/actors/CanonicalActorResolver.js';
 import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
@@ -87,7 +88,7 @@ export function composeSurfaceRuntime(
       surfaceTaskDispatcher: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceTaskDispatchService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceTaskDispatchService)
         : botGateway.getSurfaceTaskDispatcher()) as never,
-      legacyUnifiedGateway: foundation.legacyUnifiedGateway || null,
+      unifiedGateway: foundation.unifiedGateway || null,
       outputStage: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceOutputStageService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceOutputStageService)
         : botGateway.getEchoOutputStage()) as never,
@@ -108,14 +109,14 @@ export function composeSurfaceRuntime(
   if (foundation.contextEngine) {
     coreOrchestrator.attachContextEngine(foundation.contextEngine);
   }
-  if (foundation.legacyUnifiedGateway) {
-    coreOrchestrator.attachLegacyUnifiedGatewayAdapter(foundation.legacyUnifiedGateway);
+  if (foundation.unifiedGateway) {
+    coreOrchestrator.attachUnifiedGatewayAdapter(foundation.unifiedGateway);
   }
   coreOrchestrator.attachEchoOutputStage(botGateway.getEchoOutputStage() as never);
   botGateway.attachCoreOrchestrator(coreOrchestrator);
 
   if (foundation.episodicMemoryBridge) {
-    foundation.episodicMemoryBridge.attach(sharedMemoryService);
+    foundation.episodicMemoryBridge.attach(sharedMemoryService, runtimeMemoryScope().relevanceGate);
     const memoryWriteWorker = new MemoryWriteWorker(new LocalMemoryBackend(sharedMemoryService));
     foundation.episodicMemoryBridge.attachBackgroundWriter(memoryWriteWorker);
     registerSharedMemoryWriteWorker(memoryWriteWorker);

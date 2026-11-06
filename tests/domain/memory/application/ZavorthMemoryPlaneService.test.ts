@@ -1,4 +1,9 @@
 import { ZavorthMemoryPlaneService } from '../../../../src/domain/memory/application/ZavorthMemoryPlaneService.js';
+import {
+  configureMemoryScopeProvider,
+  MemoryScopeProvider,
+} from '../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
+import { MemoryScopeResolver } from '../../../../src/domain/memory/application/scope/MemoryScopeResolver.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -6,6 +11,31 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+const PROJECT_ROOT = 'C:/repo';
+
+/**
+ * The workspace of an operation is a fact of the scope, never a hint from a
+ * caller. The test wires the same provider the composition root wires, with
+ * the gateway that knows the project of the profile.
+ */
+const scopeWithWorkspace = (rootPath: string | null): void => {
+  configureMemoryScopeProvider(
+    new MemoryScopeProvider(
+      new MemoryScopeResolver({
+        projectFacts: {
+          projectForCwd: async () => null,
+          activeProjectForProfile: async () => (rootPath ? 'proj-repo' : null),
+          projectRootFor: async () => rootPath,
+        },
+      }),
+      'p1',
+    ),
+  );
+};
+
+beforeEach(() => {
+  scopeWithWorkspace(PROJECT_ROOT);
+});
 
 describe('ZavorthMemoryPlaneService', () => {
   it('hydrates memory, replay, artifacts and workspace signals into one snapshot', async () => {
@@ -255,7 +285,6 @@ describe('ZavorthMemoryPlaneService', () => {
 
     const snapshot = await service.buildSnapshot({
       userId: 'user-1',
-      workspaceHint: 'C:/repo',
     });
 
     expect(snapshot.summary.changedFacts).toBe(1);
@@ -305,7 +334,6 @@ describe('ZavorthMemoryPlaneService', () => {
 
     const snapshot = await service.buildSnapshot({
       userId: 'user-1',
-      workspaceHint: 'C:/repo',
     });
 
     expect(snapshot.summary.relevantMemories).toBe(1);
@@ -338,7 +366,7 @@ describe('ZavorthMemoryPlaneService', () => {
 
     const snapshot = await service.buildSnapshot({
       userId: 'user-1',
-      workspaceHint: 'Alpha architecture and models',
+      query: 'Alpha architecture and models',
     });
 
     expect(service.getKnowledgeGraph()).not.toBeNull();
