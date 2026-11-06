@@ -46,7 +46,7 @@ describe('ZavorthSetupCommand - Wizard and Multi-Surface Onboarding', () => {
     expect(output).toContain('developer');
     expect(output).toContain('personal');
 
-    const snapshot = onboardingService.getSnapshot('cli-user');
+    const snapshot = onboardingService.getSnapshot('local-user');
     expect(snapshot.completed).toBe(true);
     expect(snapshot.profileId).toBe('developer');
     expect(snapshot.surface).toBe('cli');
@@ -60,7 +60,7 @@ describe('ZavorthSetupCommand - Wizard and Multi-Surface Onboarding', () => {
     );
 
     expect(exitCode).toBe(0);
-    const snapshot = onboardingService.getSnapshot('cli-user');
+    const snapshot = onboardingService.getSnapshot('local-user');
     expect(snapshot.completed).toBe(true);
     expect(snapshot.profileId).toBe('business');
     expect(snapshot.posture.dailyMode).toBe('governed');
@@ -75,7 +75,7 @@ describe('ZavorthSetupCommand - Wizard and Multi-Surface Onboarding', () => {
     );
 
     expect(exitCode).toBe(0);
-    const snapshot = onboardingService.getSnapshot('cli-user');
+    const snapshot = onboardingService.getSnapshot('local-user');
     expect(snapshot.completed).toBe(true);
     expect(snapshot.profileId).toBe('creator');
     expect(snapshot.linkedProvider?.providerId).toBe('anthropic');
@@ -98,9 +98,9 @@ describe('ZavorthSetupCommand - Wizard and Multi-Surface Onboarding', () => {
   });
 
   it('resets onboarding state when reset subcommand is issued', async () => {
-    onboardingService.selectProfile({ userId: 'cli-user', profileId: 'developer' });
-    onboardingService.complete({ userId: 'cli-user', profileId: 'developer' });
-    expect(onboardingService.getSnapshot('cli-user').completed).toBe(true);
+    onboardingService.selectProfile({ userId: 'local-user', profileId: 'developer' });
+    onboardingService.complete({ userId: 'local-user', profileId: 'developer' });
+    expect(onboardingService.getSnapshot('local-user').completed).toBe(true);
 
     const exitCode = await runZavorthSetupCommand(
       ['reset'],
@@ -109,7 +109,7 @@ describe('ZavorthSetupCommand - Wizard and Multi-Surface Onboarding', () => {
     );
 
     expect(exitCode).toBe(0);
-    const snapshot = onboardingService.getSnapshot('cli-user');
+    const snapshot = onboardingService.getSnapshot('local-user');
     expect(snapshot.completed).toBe(false);
     expect(snapshot.profileId).toBeNull();
   });

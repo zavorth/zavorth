@@ -111,13 +111,13 @@ async function runSetupWizard(
     }
   }
 
-  onboardingService.selectProfile({ userId: 'cli-user', profileId: selectedProfileId });
+  onboardingService.selectProfile({ userId: 'local-user', profileId: selectedProfileId });
 
   const discovery = await onboardingService.discoverProviders();
 
   if (requestedProvider) {
     onboardingService.linkProvider({
-      userId: 'cli-user',
+      userId: 'local-user',
       provider: {
         providerId: requestedProvider,
         configuredAt: new Date().toISOString(),
@@ -125,11 +125,11 @@ async function runSetupWizard(
       },
     });
   } else if (discovery.recommended) {
-    await onboardingService.autoLinkBestProvider('cli-user');
+    await onboardingService.autoLinkBestProvider('local-user');
   }
 
   const snapshot = onboardingService.complete({
-    userId: 'cli-user',
+    userId: 'local-user',
     profileId: selectedProfileId,
     surface: 'cli',
   });
@@ -203,7 +203,7 @@ Options:
   }
 
   if (subCommand === 'reset') {
-    onboardingService.reset('cli-user');
+    onboardingService.reset('local-user');
     process.stdout.write(
       renderModernCard('Zavorth Setup Reset', ['Onboarding lifecycle state has been reset to initial clean state.']),
     );
@@ -265,7 +265,7 @@ Options:
   // Default: status
   const plan = service.createSetupPlan();
   const displayConfig = formatDisplayPath(plan.targetEnvPath);
-  const snapshot = onboardingService.getSnapshot('cli-user');
+  const snapshot = onboardingService.getSnapshot('local-user');
   const profileLabel = snapshot.profileId
     ? `${snapshot.profileId} (${snapshot.posture.dailyMode} / ${snapshot.posture.autonomy})`
     : 'Not configured (run zavorth setup wizard)';
