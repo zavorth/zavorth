@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../../../../src/shared/config/index.js';
@@ -256,7 +256,7 @@ describe('ZavorthControlService', () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {
-    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
+    jest.spyOn(CanonicalSkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
     jest.spyOn(RuntimeInstallJourneyService.prototype, 'run').mockResolvedValue(createInstallJourneyFixture());
     jest.spyOn(RuntimeOfficialRemoteAccessService.prototype, 'inspect').mockResolvedValue(createOfficialRemoteAccessFixture());
     jest.spyOn(RuntimeRemoteAccessService.prototype, 'inspect').mockResolvedValue(createRemoteAccessFixture());
