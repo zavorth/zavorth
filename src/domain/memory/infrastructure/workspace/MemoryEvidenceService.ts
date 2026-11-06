@@ -19,7 +19,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { normalizeAbsolutePath } from '../../domain/scope/MemoryScope.js';
 import type {
   MemoryBoundEntity,
@@ -75,8 +74,17 @@ export type MemoryEvidenceServiceOptions = {
   fileExists?: (absolutePath: string) => boolean;
 };
 
-/** Resolves the database the evidence is read from. */
-export type MemoryEvidenceDatabase = () => Promise<Database>;
+/**
+ * The database the evidence is read from.
+ *
+ * Only two queries are asked of it, so only those two are part of the
+ * contract: the runtime answers with the shared database, a test with the
+ * private handle it owns, and the evidence service knows neither.
+ */
+export type MemoryEvidenceDatabase = () => Promise<{
+  get<T = Record<string, unknown>>(sql: string, params?: unknown[]): T | undefined;
+  all<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];
+}>;
 
 export class MemoryEvidenceService implements MemoryEvidencePort {
   private readonly fileExists: (absolutePath: string) => boolean;

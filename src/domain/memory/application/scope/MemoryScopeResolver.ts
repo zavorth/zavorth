@@ -208,26 +208,31 @@ export class MemoryScopeResolver {
    * The projects of the profile, as the gateway knows them.
    *
    * The list is what the read path needs to tell the operator's own facts
-   * from the facts of another project. A gateway that cannot answer leaves
-   * the plane without a directory, and nothing can be proven about ownership.
+   * from the facts of another project, and what the doctor needs to re-home a
+   * fact it finds in the shared scope.
+   *
+   * The answer distinguishes "the authority knows no project" from "the
+   * authority could not be reached": the first is an empty list, the second
+   * throws. A caller that degrades safely catches the failure; a caller that
+   * reports what it knows skips the question instead of answering it.
    */
   public async projectsForProfile(
     profileId: string,
   ): Promise<readonly { projectId: string; rootPath: string | null }[]> {
     const profile = String(profileId ?? '').trim();
-    if (!profile || !this.projectFacts?.projectsForProfile) {
-      return [];
+    if (!profile) {
+      throw new MemoryScopeResolutionError('memory scope resolution requires a non-empty profile id');
     }
-    try {
-      const projects = await this.projectFacts.projectsForProfile(profile);
-      return projects.filter(
-        (project) =>
-          typeof project.projectId === 'string' && project.projectId.trim().length > 0,
+    if (!this.projectFacts?.projectsForProfile) {
+      throw new MemoryScopeResolutionError(
+        'the authority over projects does not answer for the projects of a profile',
       );
-    } catch {
-      // The gateway is unreachable: the plane keeps the facts it has.
-      return [];
     }
+    const projects = await this.projectFacts.projectsForProfile(profile);
+    return projects.filter(
+      (project) =>
+        typeof project.projectId === 'string' && project.projectId.trim().length > 0,
+    );
   }
 
   /**

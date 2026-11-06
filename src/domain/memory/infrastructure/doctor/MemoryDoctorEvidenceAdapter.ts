@@ -1,11 +1,11 @@
 /**
  * Doctor of the memory plane — the evidence adapter.
  *
- * The doctor asks two questions about a fact: where the project of a scope
- * lives, and what the text is bound to inside that project. The first answer
- * belongs to the gateway (through the scope resolver); the second belongs to
- * the evidence service that reads the project graph. This adapter is the one
- * place where both meet the doctor.
+ * The doctor asks three questions about a fact: where the project of a scope
+ * lives, what the text is bound to inside that project, and which projects
+ * the profile has at all. The first two answers belong to the gateway
+ * (through the scope resolver) and to the evidence service that reads the
+ * project graph. This adapter is the one place where both meet the doctor.
  */
 
 import type { MemoryDoctorEvidencePort } from '../../application/doctor/MemoryDoctorPorts.js';
@@ -30,5 +30,17 @@ export class MemoryDoctorEvidenceAdapter implements MemoryDoctorEvidencePort {
     text: string;
   }): Promise<readonly { id: string; kind: 'structural' | 'graph' }[]> {
     return this.evidence.boundEntitiesFor(input);
+  }
+
+  /**
+   * The projects of the profile, as the authority over projects reports them.
+   *
+   * The failure of the authority travels as it is: the doctor skips the
+   * question of ownership instead of answering it with a guess.
+   */
+  public async projectsForProfile(
+    profileId: string,
+  ): Promise<readonly { projectId: string; rootPath: string | null }[]> {
+    return this.resolver.projectsForProfile(profileId);
   }
 }

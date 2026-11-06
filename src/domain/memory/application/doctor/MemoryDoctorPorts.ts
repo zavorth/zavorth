@@ -110,6 +110,19 @@ export interface MemoryDoctorEvidencePort {
     projectRoot: string | null;
     text: string;
   }): Promise<readonly { id: string; kind: 'structural' | 'graph' }[]>;
+  /**
+   * The projects of the profile, as the authority over projects reports them.
+   *
+   * The doctor needs the whole list to review the shared scope: a fact of a
+   * project the plane has never held a fact for is still that project's fact.
+   *
+   * It throws when the authority cannot be reached. The question of ownership
+   * is then unknown, and the doctor reports the check as skipped instead of
+   * healthy.
+   */
+  projectsForProfile(
+    profileId: string,
+  ): Promise<readonly { projectId: string; rootPath: string | null }[]>;
 }
 
 /** The collections the vector vault holds, one per scope. */

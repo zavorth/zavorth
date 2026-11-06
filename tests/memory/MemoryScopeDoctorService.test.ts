@@ -11,6 +11,7 @@ import type {
   MnemosScopeCatalogPort,
 } from '../../src/domain/memory/application/doctor/MemoryDoctorPorts.js';
 import { memoryReceiptId } from '../../src/domain/memory/application/AgentProvenanceMemoryBridge.js';
+import { parseScopeId } from '../../src/domain/memory/domain/scope/MemoryScope.js';
 
 const ANCHOR_API = 'project:p1/proj-api@anchor';
 const ANCHOR_WEB = 'project:p1/proj-web@anchor';
@@ -131,6 +132,15 @@ class FakeVault implements MnemosScopeCatalogPort {
   }
 }
 
+/** The project a scope id names, when it names one. */
+const projectOfScope = (scopeId: string): { profileId: string; projectId: string } | null => {
+  const parsed = parseScopeId(scopeId);
+  if (!parsed || parsed.identity.kind !== 'project') {
+    return null;
+  }
+  return { profileId: parsed.identity.profileId, projectId: parsed.identity.projectId };
+};
+
 const evidence = (options: {
   roots?: Record<string, string | null>;
   owners?: Record<string, boolean>;
@@ -147,6 +157,15 @@ const evidence = (options: {
       throw new Error('the gateway is offline');
     }
     return options.owners?.[scopeId] ? [{ id: 'C:\\work\\api\\notes.md', kind: 'structural' }] : [];
+  },
+  projectsForProfile: async (profileId) => {
+    if (options.unreachable) {
+      throw new Error('the gateway is offline');
+    }
+    return Object.entries(options.roots ?? {})
+      .map(([scopeId, rootPath]) => ({ project: projectOfScope(scopeId), rootPath }))
+      .filter((entry) => entry.project?.profileId === profileId)
+      .map((entry) => ({ projectId: entry.project!.projectId, rootPath: entry.rootPath }));
   },
 });
 
@@ -229,6 +248,48 @@ describe('Memory scope doctor (Fase 1.6 — the doctor of the memory plane)', ()
     expect(finding?.status).toBe('warning');
     expect(data.moved).toEqual([{ id: 1, toScopeId: ANCHOR_API }]);
     expect(data.rows).toHaveLength(2);
+  });
+
+  it('re-homes a fact into a project the plane has never held a fact for', async () => {
+    const data = new FakeMemoryData();
+    const receipts = new FakeReceipts();
+    // The plane holds only the misplaced fact: the project it belongs to is
+    // known by the authority over projects, not by the rows.
+    const personal = row({ id: 1, scopeId: PROFILE, key: 'deploy_path', value: 'C:\\work\\api\\notes.md' });
+    data.rows = [personal];
+    receipts.give(personal);
+
+    const doctor = service({
+      data,
+      receipts,
+      evidence: evidence({
+        roots: { [ANCHOR_API]: 'C:\\work\\api' },
+        owners: { [ANCHOR_API]: true },
+      }),
+    });
+
+    const report = await doctor.repair();
+
+    const finding = findingOf(report, 'profile-project-fact');
+    expect(finding?.status).toBe('warning');
+    expect(data.moved).toEqual([{ id: 1, toScopeId: ANCHOR_API }]);
+  });
+
+  it('skips the ownership review when the authority over projects cannot be reached', async () => {
+    const data = new FakeMemoryData();
+    const receipts = new FakeReceipts();
+    const personal = row({ id: 1, scopeId: PROFILE, key: 'deploy_path', value: 'C:\\work\\api\\notes.md' });
+    data.rows = [personal];
+    receipts.give(personal);
+
+    const report = await service({
+      data,
+      receipts,
+      evidence: evidence({ unreachable: true }),
+    }).audit();
+
+    expect(report.skipped).toContain('profile-project-fact');
+    expect(findingOf(report, 'profile-project-fact')).toBeUndefined();
   });
 
   it('reclassifies a low-confidence fact by the accumulated evidence', async () => {

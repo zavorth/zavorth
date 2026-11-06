@@ -115,6 +115,14 @@ const identityFingerprint = (identity: MemoryScopeIdentity): string => {
   }
 };
 
+/**
+ * The identity of a scope, as it is persisted beside the facts that belong to
+ * it. It never carries the level: the level is the rung of the ladder, not
+ * the identity of the project the fact is about.
+ */
+export const scopeIdentityOf = (identity: MemoryScopeIdentity): string =>
+  identityFingerprint(identity);
+
 const sameIdentity = (left: MemoryScopeIdentity, right: MemoryScopeIdentity): boolean =>
   left.kind === right.kind && identityFingerprint(left) === identityFingerprint(right);
 

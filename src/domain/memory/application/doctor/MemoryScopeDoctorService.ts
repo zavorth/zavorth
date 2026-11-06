@@ -22,7 +22,8 @@
  * unreachable is skipped, never reported as healthy.
  */
 
-import { parseScopeId } from '../../domain/scope/MemoryScope.js';
+import { parseScopeId, scopeIdentityOf } from '../../domain/scope/MemoryScope.js';
+import { canonicalScopeId, createProjectScope } from '../../domain/scope/MemoryScope.js';
 import {
   decideMemoryGarbageCollection,
   MEMORY_GC_IDLE_DAYS,
@@ -410,7 +411,12 @@ export class MemoryScopeDoctorService {
       };
     }
 
-    const projectScopes = distinctScopes(rows).filter((scopeId) => levelOf(scopeId) !== 'profile');
+    const projectScopes = await this.projectScopesUnderReview(rows);
+    if (projectScopes === null) {
+      // The authority over projects cannot be reached: the question of
+      // ownership is unknown, and the check is skipped instead of healthy.
+      return null;
+    }
     const belonging: { id: number; from: string; to: string }[] = [];
     for (const row of candidates) {
       const ownership = await this.projectThatOwns(row, projectScopes);
@@ -476,7 +482,12 @@ export class MemoryScopeDoctorService {
       };
     }
 
-    const projectScopes = distinctScopes(rows).filter((scopeId) => levelOf(scopeId) !== 'profile');
+    const projectScopes = await this.projectScopesUnderReview(rows);
+    if (projectScopes === null) {
+      // The authority over projects cannot be reached: the question of
+      // ownership is unknown, and the check is skipped instead of healthy.
+      return null;
+    }
     const reclassified: { id: number; from: string; to: string }[] = [];
     for (const row of unsure) {
       const ownership = await this.projectThatOwns(row, projectScopes);
@@ -696,6 +707,57 @@ export class MemoryScopeDoctorService {
   }
 
   /**
+   * The project scopes a fact of the shared scope may belong to.
+   *
+   * The plane knows the projects it already holds facts for, but the authority
+   * knows every project of the profile, including the ones the plane has
+   * never heard of. A fact misplaced in the shared scope belongs to one of
+   * them, and the doctor can only re-home it when it knows them all.
+   *
+   * Null when the authority cannot be reached: the question of ownership is
+   * then unknown, and the caller skips its check instead of reporting the
+   * plane as healthy.
+   */
+  private async projectScopesUnderReview(
+    rows: readonly MemoryDoctorRow[],
+  ): Promise<readonly string[] | null> {
+    if (!this.evidence) {
+      return null;
+    }
+
+    const scopes = new Set<string>();
+    const profiles = new Set<string>();
+    for (const row of rows) {
+      const parsed = parseScopeId(row.scopeId);
+      if (!parsed) {
+        continue;
+      }
+      profiles.add(parsed.identity.profileId);
+      if (parsed.identity.kind === 'project') {
+        scopes.add(row.scopeId);
+      }
+    }
+
+    for (const profileId of profiles) {
+      let projects: readonly { projectId: string; rootPath: string | null }[];
+      try {
+        projects = await this.evidence.projectsForProfile(profileId);
+      } catch {
+        // The authority is unreachable: the ownership of a shared fact cannot
+        // be proven, and a guess must never move a fact.
+        return null;
+      }
+      for (const project of projects) {
+        scopes.add(
+          canonicalScopeId(createProjectScope({ profileId, projectId: project.projectId })),
+        );
+      }
+    }
+
+    return [...scopes];
+  }
+
+  /**
    * The project scopes whose folder the gateway no longer knows. Returns null
    * when the facts cannot be reached at all: the check is then skipped.
    */
@@ -779,12 +841,27 @@ export class MemoryScopeDoctorService {
     await this.memories.moveMemory({
       id,
       toScopeId,
-      toScopeIdentity: target?.scopeIdentity ?? toScopeId,
-      toScopeLabel: target?.scopeLabel ?? toScopeId,
+      toScopeIdentity: target?.scopeIdentity ?? identityOfScopeId(toScopeId),
+      toScopeLabel: target?.scopeLabel ?? labelOfScopeId(toScopeId),
       at,
     });
   }
 }
+
+/** The identity a scope id stands for, as it is persisted beside the facts. */
+const identityOfScopeId = (scopeId: string): string => {
+  const parsed = parseScopeId(scopeId);
+  return parsed ? scopeIdentityOf(parsed.identity) : scopeId;
+};
+
+/** The label of a scope id, as it is displayed to the operator. */
+const labelOfScopeId = (scopeId: string): string => {
+  const parsed = parseScopeId(scopeId);
+  if (!parsed) {
+    return scopeId;
+  }
+  return parsed.identity.kind === 'project' ? parsed.identity.projectId : scopeId;
+};
 
 const distinctScopes = (rows: readonly MemoryDoctorRow[]): string[] =>
   Array.from(new Set(rows.map((row) => row.scopeId)));
