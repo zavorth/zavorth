@@ -1,12 +1,7 @@
-import {
-  applySubagentBudgetUsage,
-  createSubagentApprovalBoundary,
-  createSubagentBudget,
-  createSubagentCapabilityScope,
-  createSubagentResultReceipt,
-  evaluateSubagentBudget,
-  wouldExceedToolCallBudget,
-} from '../../../src/runtime/agent/index.js';
+import { applySubagentBudgetUsage, createSubagentBudget, evaluateSubagentBudget, wouldExceedToolCallBudget } from '../../../src/domain/execution/infrastructure/agent/subagents/SubagentBudget.js';
+import { createSubagentApprovalBoundary } from '../../../src/domain/execution/infrastructure/agent/subagents/SubagentApprovalBoundary.js';
+import { createSubagentCapabilityScope } from '../../../src/domain/execution/infrastructure/agent/subagents/SubagentCapabilityScope.js';
+import { createSubagentResultReceipt } from '../../../src/domain/execution/infrastructure/agent/subagents/SubagentResultReceipt.js';
 
 describe('subagent escalation contracts', () => {
   it('keeps subagent capability scope closed by default', () => {

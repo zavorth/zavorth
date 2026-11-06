@@ -5,7 +5,7 @@ import {
 } from '../../../../../src/domain/surface/presentation/web-app/WebAppServiceState.js';
 import { ZavorthControlAuthService } from '../../../../../src/domain/security/application/ZavorthControlAuthService.js';
 
-import type { WatchModeRunSnapshot } from '../../../../../src/application/services/ComputerUseWatchModeService.js';
+import { type WatchModeRunSnapshot } from '../../../../../src/domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 
 function createComposition() {
   return createWebAppServiceComposition({

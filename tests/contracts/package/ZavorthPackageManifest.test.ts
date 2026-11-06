@@ -7,10 +7,7 @@
 
 import { ZavorthPackageManifestValidator } from '../../../src/contracts/package/ZavorthPackageManifestValidator.js';
 import { PackageManifestAdapterService } from '../../../src/domain/ecosystem/package-manifests/PackageManifestAdapterService.js';
-import {
-  ZAVORTH_PACKAGE_CONTRACT_VERSION,
-  type ZavorthPackageManifest,
-} from '../../../src/contracts/package/ZavorthPackageManifest.js';
+import { ZAVORTH_PACKAGE_CONTRACT_VERSION, type ZavorthPackageManifest } from '../../../src/domain/ecosystem/application/contracts/ZavorthPackageManifest.js';
 import type { PluginManifest } from '../../../src/domain/ecosystem/plugin-sdk/manifest.js';
 import {
   ZAVORTH_PLUGIN_OS_API_VERSION,

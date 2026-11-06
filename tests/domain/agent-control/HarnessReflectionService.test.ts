@@ -3,14 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 
-import {
-  HarnessReflectionService,
-  JsonFileHarnessLessonStore,
-  type HarnessCase,
-  type HarnessLesson,
-  type HarnessProbeOutcome,
-  type HarnessProposal,
-} from '../../../src/domain/agent-control/harness-reflection/index.js';
+import { HarnessReflectionService } from '../../../src/domain/agent-control/harness-reflection/HarnessReflectionService.js';
+import { JsonFileHarnessLessonStore } from '../../../src/domain/agent-control/harness-reflection/infrastructure/JsonFileHarnessLessonStore.js';
+import { type HarnessCase, type HarnessLesson, type HarnessProbeOutcome, type HarnessProposal } from '../../../src/domain/agent-control/harness-reflection/types.js';
 
 const component = { kind: 'system_prompt' as const, id: 'main' };
 

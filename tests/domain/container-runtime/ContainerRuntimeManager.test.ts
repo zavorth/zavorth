@@ -3,8 +3,8 @@ import { ContainerRuntimeManager } from '../../../src/domain/container-runtime/a
 import { EngineRegistryService } from '../../../src/domain/container-runtime/application/EngineRegistryService.js';
 import { HealthMonitorService } from '../../../src/domain/container-runtime/application/HealthMonitorService.js';
 import { EngineSelector } from '../../../src/domain/container-runtime/domain/services/EngineSelector.js';
-import type { IContainerEngine } from '../../../src/domain/container-runtime/domain/ports/index.js';
-import type { ContainerSpec } from '../../../src/domain/container-runtime/domain/models/index.js';
+import { type IContainerEngine } from '../../../src/domain/container-runtime/domain/ports/IContainerEngine.js';
+import { type ContainerSpec } from '../../../src/domain/container-runtime/domain/models/ContainerSpec.js';
 
 function makeEngine(name: string, available = true, shouldFailCreate = false): IContainerEngine {
   return {

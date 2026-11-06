@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import { executeZavorthCliCommand } from '../../../src/presentation/cli/ZavorthCliRegistry.js';
-import {
-  globalCommandRegistry,
-  initializeBuiltinCommands,
-  type UniversalCommandDescriptor,
-} from '../../../src/adapters/codex/index.js';
+import { globalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
+import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
+import { type UniversalCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/application/contracts/UniversalCommandContract.js';
 import { dispatchSharedSurfaceCommandPacks } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
 import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/presentation/cli/ZavorthCliContract.js';
 import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';

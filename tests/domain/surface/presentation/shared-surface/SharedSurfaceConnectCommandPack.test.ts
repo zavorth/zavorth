@@ -11,7 +11,7 @@ import { ConnectionVerificationService } from '../../../../../src/domain/channel
 import { ConnectionStateStore } from '../../../../../src/domain/channels/connection/ConnectionStateStore.js';
 import { ConnectionOAuthHandshakeService } from '../../../../../src/domain/channels/connection/ConnectionOAuthHandshakeService.js';
 import { LocalOAuthCallbackServer } from '../../../../../src/domain/channels/connection/LocalOAuthCallbackServer.js';
-import type { PluginConnectionDescriptor } from '../../../../../src/contracts/connection/index.js';
+import { type PluginConnectionDescriptor } from '../../../../../src/domain/surface/application/contracts/PluginConnectionDescriptor.js';
 
 function createMockContext(prefix: string = 'test-user'): { ctx: IMessageContext; replies: string[] } {
   const replies: string[] = [];

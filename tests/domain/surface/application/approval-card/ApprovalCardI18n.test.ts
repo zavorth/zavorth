@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { legacy_en } from '../../../../../src/i18n/catalogs/en.js';
-import { legacy_pt } from '../../../../../src/i18n/catalogs/gateway/pt.js';
+import { legacy_en } from '../../../../../src/i18n/catalogs/legacy/en.js';
+import { legacy_pt } from '../../../../../src/i18n/catalogs/legacy/pt.js';
 import { tService } from '../../../../../src/i18n/services.js';
 import { getI18nService } from '../../../../../src/i18n/ZavorthI18nService.js';
 import { ApprovalCardEngine } from '../../../../../src/domain/surface/application/approval-card/index.js';

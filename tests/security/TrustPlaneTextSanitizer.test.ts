@@ -1,7 +1,4 @@
-import {
-  buildUntrustedContextBlock,
-  sanitizeTrustPlaneText,
-} from '../../src/runtime/agent/security/index.js';
+import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../src/contracts/security/TrustPlaneTextContract.js';
 import { containsUntrustedContentMarker } from '../../src/domain/security/UntrustedContent.js';
 
 describe('TrustPlaneTextSanitizer', () => {

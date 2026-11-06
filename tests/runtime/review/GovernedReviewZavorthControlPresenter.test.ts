@@ -1,7 +1,5 @@
-import {
-  buildGovernedReviewZavorthControlSnapshot,
-  GovernedReviewService,
-} from '../../../src/runtime/review';
+import { buildGovernedReviewZavorthControlSnapshot } from '../../../src/domain/execution/infrastructure/review/GovernedReviewZavorthControlPresenter.js';
+import { GovernedReviewService } from '../../../src/domain/execution/infrastructure/review/GovernedReviewService.js';
 
 describe('GovernedReviewZavorthControlPresenter', () => {
   it('projects governed review results into zavorthControl-ready lanes, actions and counters', () => {

@@ -1,7 +1,7 @@
 ﻿import { ConnectionTokenRefreshService } from '../../../../src/domain/channels/connection/ConnectionTokenRefreshService.js';
 import { ConnectionStateStore, type StoredConnection } from '../../../../src/domain/channels/connection/ConnectionStateStore.js';
 import { ConnectionTargetResolver } from '../../../../src/domain/channels/connection/ConnectionTargetResolver.js';
-import type { PluginConnectionDescriptor } from '../../../../src/contracts/connection/index.js';
+import { type PluginConnectionDescriptor } from '../../../../src/domain/surface/application/contracts/PluginConnectionDescriptor.js';
 
 describe('ConnectionTokenRefreshService', () => {
   let refreshService: ConnectionTokenRefreshService;

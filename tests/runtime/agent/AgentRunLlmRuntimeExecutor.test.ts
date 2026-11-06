@@ -4,7 +4,7 @@ import type {
   UniversalAgentRun,
 } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
-import type { LlmRuntimeRouteReceipt } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { type LlmRuntimeRouteReceipt } from '../../../src/domain/providers/infrastructure/llm/runtime-service/LlmRuntimeContracts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

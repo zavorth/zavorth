@@ -3,10 +3,7 @@ import {
   replyWithDiscordSurfaceResponse,
   extractDiscordApiSafeReplyOptions,
 } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordSurfaceResponseSender.js';
-import {
-  resetPendingSurfaceApprovalIndexForTests,
-  resolvePendingSurfaceApproval,
-} from '../../../../../../src/domain/surface/application/approval-card/index.js';
+import { resetPendingSurfaceApprovalIndexForTests, resolvePendingSurfaceApproval } from '../../../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 import {
   resetSurfaceProjectionTelemetryForTests,
   listSurfaceProjectionTelemetry,

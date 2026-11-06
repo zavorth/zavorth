@@ -5,7 +5,8 @@ import * as os from 'node:os';
 import { SparkRegistryService } from '../../../src/domain/ecosystem/sparks/application/services/SparkRegistryService.js';
 import { SparkCommandDescriptor, defaultSparkCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/builtin/SparkCommandDescriptor.js';
 import { UnifiedSlashCommandHandler } from '../../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
+import { globalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
+import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
 import type { CliWriter, ZavorthCliRuntime, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
 import { registerCrmServices, resolveContainerRuntimeManager } from '../../../src/bootstrap/sparkComposition.js';
 

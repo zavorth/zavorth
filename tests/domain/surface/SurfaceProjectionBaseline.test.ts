@@ -10,24 +10,17 @@
  * - No Telegram privileging in the profile registry (builtins are preset-driven)
  */
 
-import {
-  listSurfaceProfiles,
-  resolveSurfaceProfileForChannel,
-  isAffordanceEnabled,
-  SURFACE_AFFORDANCE_CONTRACT_VERSION,
-  type SurfaceChannelId,
-} from '../../../src/domain/surface/application/surface-affordance/index.js';
-import {
-  projectSemanticCard,
-  SEMANTIC_CARD_CONTRACT_VERSION,
-} from '../../../src/domain/surface/application/approval-card/index.js';
+import { listSurfaceProfiles, resolveSurfaceProfileForChannel, isAffordanceEnabled } from '../../../src/domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { SURFACE_AFFORDANCE_CONTRACT_VERSION, type SurfaceChannelId } from '../../../src/contracts/surface/SurfaceAffordanceContract.js';
+import { projectSemanticCard } from '../../../src/domain/surface/application/surface-projection/projectSemanticCard.js';
+import { SEMANTIC_CARD_CONTRACT_VERSION } from '../../../src/domain/surface/application/surface-projection/SemanticControlContract.js';
 import {
   buildAgentPermissionCallbackData,
   buildAgentPermissionSemanticCard,
   parseAgentPermissionTaskCallback,
   renderAgentPermissionApprovalForSurface,
 } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
-import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/approval-card/index.js';
+import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import type { SurfaceRenderTarget } from '../../../src/contracts/surface/SurfaceResponseContract.js';
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';

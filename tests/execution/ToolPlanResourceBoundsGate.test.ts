@@ -11,7 +11,8 @@ import {
   ToolPlanResourceBoundsGate,
   type PlanResourceBoundsDecision,
 } from '../../src/domain/execution/infrastructure/executors/ToolPlanResourceBoundsGate';
-import type { ProofEvent, ProofEventAppendInput } from '../../src/contracts/proof/ProofLedgerContract';
+import { type ProofEvent } from '../../src/contracts/proof/ProofLedgerContract.js';
+import { type ProofEventAppendInput } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { ApprovalPresentationCard } from '../../src/contracts/approval/ApprovalPresentationContract';
 
 describe('ToolPlanResourceBoundsGate', () => {

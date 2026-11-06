@@ -1,9 +1,6 @@
 import type { PermissionRequest } from '../../../../../src/contracts/core/PermissionRequest.js';
-import {
-  PermissionService,
-  formatPostApprovalEffectReply,
-  type PostApprovalEffectResult,
-} from '../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService, formatPostApprovalEffectReply } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import { type PostApprovalEffectResult } from '../../../../../src/domain/security/domain/ports/IPermissionService.js';
 import type { SelfModificationCommandService } from '../../../../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { registerSelfmodPostApprovalEffects } from '../../../../../src/bootstrap/surfaceRuntimeFactories.js';
 

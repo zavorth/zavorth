@@ -1,7 +1,4 @@
-import {
-  OperatorDecisionSpineService,
-  type OperatorDecisionSpineServiceDeps,
-} from '../../../../../src/domain/surface/application/decision-spine/index.js';
+import { OperatorDecisionSpineService, type OperatorDecisionSpineServiceDeps } from '../../../../../src/domain/surface/application/decision-spine/OperatorDecisionSpineService.js';
 import { ServiceRegistry } from '../../../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../src/bootstrap/ServiceTokens.js';
 import type { PermissionRequest } from '../../../../../src/contracts/core/PermissionRequest.js';

@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { GoalLoopService } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';
-import { GoalLoopWorkerService, type GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
+import { GoalLoopWorkerService } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
+import { type GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/contracts/GoalLoopWorkerContract.js';
 import { GoalPlaneService } from '../../../../../src/domain/execution/application/services/GoalPlaneService.js';
 import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';

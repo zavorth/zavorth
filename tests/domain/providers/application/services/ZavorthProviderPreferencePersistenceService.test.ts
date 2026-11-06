@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 
 import { ZavorthProviderPreferencePersistenceService } from '../../../../../src/domain/providers/application/services/ZavorthProviderPreferencePersistenceService.js';
-import type { ZavorthProviderSelectionUxSnapshot } from '../../../../../src/contracts/provider/ZavorthProviderSelectionUxContract.js';
+import { type ZavorthProviderSelectionUxSnapshot } from '../../../../../src/domain/surface/application/contracts/ZavorthProviderSelectionUxContract.js';
 
 describe('ZavorthProviderPreferencePersistenceService', () => {
   it('previews provider persistence without writing config', async () => {

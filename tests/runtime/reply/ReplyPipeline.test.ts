@@ -2,7 +2,7 @@ import { ChannelCapabilityMatrix } from '../../../src/domain/execution/infrastru
 import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';
 import { ReplyChunker } from '../../../src/shared/runtime/reply/ReplyChunker';
 import { ReplyPipeline } from '../../../src/domain/execution/infrastructure/reply/ReplyPipeline';;
-import type { UniversalAgentRun } from '../../../src/runtime/agent/index.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(input: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

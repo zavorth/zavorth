@@ -1,13 +1,7 @@
 import { CapabilityAutopilotReceiptService } from '../../../../src/domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
 import { CapabilityAutopilotValidationResumeService } from '../../../../src/domain/sessions/application/CapabilityAutopilotValidationResumeService.js';
-import type {
-  CapabilityDiagnosis,
-  CapabilityOperationalDescriptor,
-  CapabilityReadinessSnapshot,
-  CapabilityReceiptParts,
-  CapabilityRepairPlan,
-  OriginalIntentEnvelope,
-} from '../../../../src/contracts/capability/CapabilityAutopilotContract';
+import { type CapabilityDiagnosis, type CapabilityOperationalDescriptor, type CapabilityReadinessSnapshot, type CapabilityRepairPlan, type OriginalIntentEnvelope } from '../../../../src/contracts/capability/CapabilityAutopilotContract.js';
+import { type CapabilityReceiptParts } from '../../../../src/domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
 import type { PermissionRequest } from '../../../../src/contracts/core/PermissionRequest';
 
 const FIXED_NOW = new Date('2026-04-25T17:00:00.000Z');

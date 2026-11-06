@@ -1,8 +1,5 @@
-import {
-  AgentRunEvidencePipeline,
-  AgentRunEvidenceStore,
-  type AgentRunEvidencePipelineStep,
-} from '../../../src/runtime/agent/index.js';
+import { AgentRunEvidencePipeline, type AgentRunEvidencePipelineStep } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunEvidencePipeline.js';
+import { AgentRunEvidenceStore } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunEvidenceStore.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

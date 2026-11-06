@@ -1,4 +1,5 @@
-import { UniversalApprovalIntentResolver, type UniversalAgentRun } from '../../../src/runtime/agent/index.js';
+import { UniversalApprovalIntentResolver } from '../../../src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 const now = '2026-05-12T12:00:00.000Z';
 

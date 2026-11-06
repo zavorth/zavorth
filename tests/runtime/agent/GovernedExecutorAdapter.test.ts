@@ -1,8 +1,6 @@
-import {
-  AgentRunService,
-  createGovernedExecutorAdapter,
-  type UniversalAgentExecutor,
-} from '../../../src/runtime/agent/index.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { createGovernedExecutorAdapter } from '../../../src/domain/execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createIdFactory() {
   let index = 0;

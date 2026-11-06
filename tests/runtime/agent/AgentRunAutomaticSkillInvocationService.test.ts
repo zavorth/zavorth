@@ -5,7 +5,7 @@
 import type { ICapabilitySearchPort } from '../../../src/domain/ecosystem/domain/contracts/ICapabilitySearchPort.js';
 import type { UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentRequest } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
-import type { SkillMetadata } from '../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
+import { type SkillMetadata } from '../../../src/domain/ecosystem/skills/skills/SkillPackageService.js';
 
 function skill(name: string, aliases: string[] = []): SkillMetadata {
   return {

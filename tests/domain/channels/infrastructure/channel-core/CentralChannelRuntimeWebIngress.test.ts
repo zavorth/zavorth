@@ -1,8 +1,6 @@
 import { CentralChannelRuntimeService } from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
-import type {
-  CanonicalChannelEvent,
-  CentralAgentOrchestratorPort,
-} from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import { type CanonicalChannelEvent } from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import { type CentralAgentOrchestratorPort } from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import { defaultChannelDeliveryLedgerService } from '../../../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
 import { WebAppConversationService } from '../../../../../src/domain/surface/application/WebAppConversationService.js';
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';

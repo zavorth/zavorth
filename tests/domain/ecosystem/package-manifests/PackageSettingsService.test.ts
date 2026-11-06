@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ZavorthPackageManifestValidator } from '../../../../src/contracts/package/ZavorthPackageManifestValidator.js';
-import type { ZavorthPackageManifest } from '../../../../src/contracts/package/ZavorthPackageManifest.js';
+import { type ZavorthPackageManifest } from '../../../../src/domain/ecosystem/application/contracts/ZavorthPackageManifest.js';
 import { ProviderSecretStore } from '../../../../src/domain/providers/application/services/ProviderSecretStore.js';
 import { PackageSecretVault } from '../../../../src/domain/ecosystem/package-manifests/PackageSecretVault.js';
 import { PackageSettingsService, type PackageSettingsForm } from '../../../../src/domain/ecosystem/package-manifests/PackageSettingsService.js';

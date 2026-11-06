@@ -1,9 +1,4 @@
-import {
-  createMiddlewareBudget,
-  freezeMiddlewareEvent,
-  MiddlewareContext,
-  MiddlewareHandler,
-} from '../../../src/contracts/middleware/ZavorthMiddlewareChainContract.js';
+import { createMiddlewareBudget, freezeMiddlewareEvent, MiddlewareContext, MiddlewareHandler } from '../../../src/domain/ecosystem/application/contracts/ZavorthMiddlewareChainContract.js';
 import { ZavorthMiddlewareChainService } from '../../../src/application/middleware/ZavorthMiddlewareChainService.js';
 
 const buildContext = (totalMs = 5_000): MiddlewareContext => ({

@@ -1,33 +1,9 @@
-import {
-  CanonicalSessionContextAssembler,
-  ZavorthAgentGateway,
-  PUBLIC_ECOSYSTEM_CONTRACTS,
-  PUBLIC_ECOSYSTEM_CONTRACT_VERSION,
-} from '../../../src/runtime/agent/index.js';
-import type {
-  AgentReplyPort,
-  AgentRunOptions,
-  AgentRunResult,
-  AssembledAgentContext,
-  NormalizedInboundMessage,
-  PublicMcpCapabilitySnapshot,
-  PublicSkillSnapshot,
-  PublicToolSurfaceSnapshot,
-  ToolExposureProfile,
-  ZavorthAgentGatewaySnapshot,
-  ZavorthAgentRequest,
-  ZavorthAgentRunResult,
-  ZavorthContextSnapshot,
-  ZavorthReplyPort,
-  ZavorthToolExposureProfile,
-} from '../../../src/runtime/agent/contracts/index.js';
-import type {
-  NormalizedInboundMessage as RootNormalizedInboundMessage,
-  UniversalAgentRequest,
-  UniversalAgentRunResult,
-  UniversalReplyPort,
-  UniversalToolExposureProfile,
-} from '../../../src/runtime/agent/index.js';
+import { CanonicalSessionContextAssembler } from '../../../src/domain/execution/infrastructure/agent/context/CanonicalSessionContextAssembler.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { PUBLIC_ECOSYSTEM_CONTRACTS, PUBLIC_ECOSYSTEM_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/contracts/index.js';
+import { type AgentReplyPort, type AgentRunOptions, type AgentRunResult, type AssembledAgentContext, type NormalizedInboundMessage, type PublicMcpCapabilitySnapshot, type PublicSkillSnapshot, type PublicToolSurfaceSnapshot, type ToolExposureProfile, type ZavorthAgentGatewaySnapshot, type ZavorthAgentRequest, type ZavorthAgentRunResult, type ZavorthContextSnapshot, type ZavorthReplyPort, type ZavorthToolExposureProfile } from '../../../src/domain/execution/infrastructure/agent/contracts/index.js';
+import { type NormalizedInboundMessage as RootNormalizedInboundMessage } from '../../../src/domain/execution/infrastructure/agent/contracts/index.js';
+import { type UniversalAgentRequest, type UniversalAgentRunResult, type UniversalReplyPort, type UniversalToolExposureProfile } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function asRuntimeRequest(input: NormalizedInboundMessage): UniversalAgentRequest {
   return input;

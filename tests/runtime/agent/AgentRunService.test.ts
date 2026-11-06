@@ -1,15 +1,11 @@
-import {
-  AgentRunService,
-  ColdContextResolver,
-  McpSnapshotAssembler,
-  RunBudgetPolicy,
-  SkillSnapshotAssembler,
-} from '../../../src/runtime/agent/index.js';
-import type {
-  UniversalAgentExecutor,
-  UniversalAgentLlmRuntime,
-  UniversalAgentToolRuntime,
-} from '../../../src/runtime/agent/index.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { ColdContextResolver } from '../../../src/domain/execution/infrastructure/agent/context/ColdContextResolver.js';
+import { McpSnapshotAssembler } from '../../../src/domain/execution/infrastructure/agent/context/McpSnapshotAssembler.js';
+import { RunBudgetPolicy } from '../../../src/domain/execution/infrastructure/agent/flows/RunBudgetPolicy.js';
+import { SkillSnapshotAssembler } from '../../../src/domain/execution/infrastructure/agent/context/SkillSnapshotAssembler.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { type UniversalAgentLlmRuntime } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';
+import { type UniversalAgentToolRuntime } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
 import { ZavorthNativeAutonomySpineService } from '../../../src/domain/platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
 
 import type { SkillManifest } from '../../../src/domain/memory/application/context-engine/SkillScanner.js';

@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { CompanionControlService } from '../../../../src/domain/channels/application/CompanionControlService.js';
-import type { DesktopResourceSnapshot } from '../../../../src/contracts/external/DesktopResourceContract.js';
+import { type DesktopResourceSnapshot } from '../../../../src/domain/surface/application/contracts/DesktopResourceContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

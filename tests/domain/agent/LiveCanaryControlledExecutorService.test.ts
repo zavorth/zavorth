@@ -5,7 +5,7 @@ import {
   ZAVORTH_LIVE_CANARY_CONTROLLED_EXECUTOR_CONTRACT_VERSION,
 } from '../../../src/contracts/release/ZavorthLiveCanaryControlledExecutorContract.js';
 
-import type { ZavorthProviderLiveCanarySnapshot } from '../../../src/contracts/provider/ZavorthProviderLiveCanaryContract.js';
+import { type ZavorthProviderLiveCanarySnapshot } from '../../../src/domain/surface/application/contracts/ZavorthProviderLiveCanaryContract.js';
 import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthLiveCanaryControlledExecutorService } from '../../../src/domain/execution/application/ZavorthLiveCanaryControlledExecutorService.js';
 

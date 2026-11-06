@@ -4,10 +4,8 @@ import {
   registerPreviewAdapterCapability,
   resetCanvasPreviewRegistryForTests,
 } from '../../../../src/domain/surface/canvas/CanvasPreviewRegistryService.js';
-import type {
-  ICanvasPreviewAdapter,
-  ICanvasSandboxRunPort,
-} from '../../../../src/domain/surface/canvas/index.js';
+import { type ICanvasPreviewAdapter } from '../../../../src/domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
+import { type ICanvasSandboxRunPort } from '../../../../src/domain/surface/canvas/infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';
 
 /** Token-scoped stub adapter for capability-resolution assertions. */
 function createTokenAdapter(id: string, token: string): ICanvasPreviewAdapter {

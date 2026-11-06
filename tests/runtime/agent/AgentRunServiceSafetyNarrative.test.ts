@@ -1,5 +1,6 @@
-import { AgentRunService, SAFETY_NARRATIVE_CONTRACT_VERSION } from '../../../src/runtime/agent/index.js';
-import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { SAFETY_NARRATIVE_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/SafetyNarrativeService.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

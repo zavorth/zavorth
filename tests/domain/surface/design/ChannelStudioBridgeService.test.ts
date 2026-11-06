@@ -4,7 +4,7 @@ import type { CanvasShareLinkService } from '../../../../src/domain/surface/desi
 import type { CanvasScreenshotService, CapturedScreenshotResult } from '../../../../src/domain/surface/design/CanvasScreenshotService.js';
 import type { GlassBoxTraceService } from '../../../../src/domain/observability/application/GlassBoxTraceService.js';
 import type { CanvasSessionSnapshot } from '../../../../src/contracts/runtime/ExecutionEngineContract.js';
-import type { CanvasShareLink } from '../../../../src/contracts/design/CanvasShareLinkContract.js';
+import { type CanvasShareLink } from '../../../../src/domain/ecosystem/application/contracts/CanvasShareLinkContract.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

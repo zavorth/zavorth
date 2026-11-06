@@ -8,7 +8,7 @@ import {
 } from '../../../../src/domain/channels/connection/ConnectionTargetResolver.js';
 import { ConnectionVerificationService } from '../../../../src/domain/channels/connection/ConnectionVerificationService.js';
 import { ConnectionStateStore } from '../../../../src/domain/channels/connection/ConnectionStateStore.js';
-import type { PluginConnectionDescriptor } from '../../../../src/contracts/connection/index.js';
+import { type PluginConnectionDescriptor } from '../../../../src/domain/surface/application/contracts/PluginConnectionDescriptor.js';
 
 describe('ConnectionManageTool', () => {
   let tempDir: string;

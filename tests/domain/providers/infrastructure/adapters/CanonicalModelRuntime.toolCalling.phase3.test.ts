@@ -9,11 +9,8 @@ import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/provide
 import { defaultLlmRuntimeTelemetryService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import { config } from '../../../../../src/shared/config/index.js';
 import type { RegisteredProvider } from '../../../../../src/domain/providers/catalog/ProviderCatalogRegistry.js';
-import {
-  NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION,
-  type NormalizedModelRequest,
-  type ToolDefinition,
-} from '../../../../../src/contracts/runtime/model/index.js';
+import { NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION, type NormalizedModelRequest } from '../../../../../src/contracts/runtime/model/NormalizedModelRequest.js';
+import { type ToolDefinition } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

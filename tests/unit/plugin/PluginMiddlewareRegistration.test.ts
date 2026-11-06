@@ -4,7 +4,8 @@ import { ZavorthMiddlewareChainService } from '../../../src/application/middlewa
 import { PluginSdkRegistry } from '../../../src/domain/ecosystem/plugin-sdk/registry.js';
 import { definePlugin } from '../../../src/domain/ecosystem/plugin-sdk/api.js';
 import { createMiddlewareBudget } from '../../../src/contracts/middleware/ZavorthMiddlewareChainContract.js';
-import type { PluginContext, PluginManifest } from '../../../src/domain/ecosystem/plugin-sdk/types.js';
+import { type PluginContext } from '../../../src/domain/ecosystem/plugin-sdk/types.js';
+import { type PluginManifest } from '../../../src/domain/ecosystem/plugin-sdk/manifest.js';
 import { CapabilityAccessDeniedException } from '../../../src/domain/ecosystem/plugin-sdk/ZavorthPluginCapabilityProfileContract.js';
 
 const buildManifest = (permissions: PluginManifest['permissions']): PluginManifest => ({

@@ -15,7 +15,7 @@ import { handleZavorthPackageCliCommand } from '../../src/presentation/cli/comma
 import { runSkills } from '../../src/presentation/cli/skills/ZavorthCliSkillsNamespace.js';
 import { runPlugins } from '../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 import { ZavorthPackageManagementTool } from '../../src/domain/ecosystem/tools/ZavorthPackageManagementTool.js';
-import { PluginSdkRegistry } from '../../src/ai-gateway/lib/acp/registry.js';
+import { PluginSdkRegistry } from '../../src/domain/ecosystem/plugin-sdk/registry.js';
 import type { ZavorthCliFlags, CliWriter } from '../../src/presentation/cli/ZavorthCliContract.js';
 
 function makeFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {

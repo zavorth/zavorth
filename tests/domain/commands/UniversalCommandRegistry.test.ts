@@ -1,5 +1,5 @@
 import { UniversalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
-import type { UniversalCommandDescriptor } from '../../../src/contracts/commands/UniversalCommandContract.js';
+import { type UniversalCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/application/contracts/UniversalCommandContract.js';
 
 describe('UniversalCommandRegistry', () => {
   let registry: UniversalCommandRegistry;

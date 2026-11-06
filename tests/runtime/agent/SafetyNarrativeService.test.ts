@@ -1,8 +1,5 @@
-import {
-  SAFETY_NARRATIVE_CONTRACT_VERSION,
-  SafetyNarrativeService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { SAFETY_NARRATIVE_CONTRACT_VERSION, SafetyNarrativeService } from '../../../src/domain/execution/infrastructure/agent/SafetyNarrativeService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

@@ -7,7 +7,7 @@ import { CanvasSessionService } from '../../../../src/domain/sessions/applicatio
 import type { CanvasSessionSnapshot } from '../../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasPreviewServer } from '../../../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../../src/domain/observability/application/GlassBoxTraceService.js';
-import type { DesignSelection } from '../../../../src/contracts/design/DesignSelectionContract.js';
+import { type DesignSelection } from '../../../../src/domain/ecosystem/application/contracts/DesignSelectionContract.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

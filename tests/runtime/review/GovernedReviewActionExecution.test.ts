@@ -1,8 +1,5 @@
-import {
-  GovernedReviewService,
-  ReviewActionExecutor,
-  type GovernedReviewExternalActionAdapter,
-} from '../../../src/runtime/review';
+import { GovernedReviewService } from '../../../src/domain/execution/infrastructure/review/GovernedReviewService.js';
+import { ReviewActionExecutor, type GovernedReviewExternalActionAdapter } from '../../../src/domain/execution/infrastructure/review/ReviewActionExecutor.js';
 
 describe('GovernedReviewService action execution', () => {
   it('keeps live agents, PR comments and patches blocked until approval exists', async () => {

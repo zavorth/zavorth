@@ -1,8 +1,5 @@
-import {
-  SKILL_MCP_QUARANTINE_CONTRACT_VERSION,
-  SkillMcpQuarantineService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { SKILL_MCP_QUARANTINE_CONTRACT_VERSION, SkillMcpQuarantineService } from '../../../src/domain/execution/infrastructure/agent/SkillMcpQuarantineService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

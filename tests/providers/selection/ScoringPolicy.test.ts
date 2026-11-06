@@ -1,5 +1,5 @@
 import { STRATEGY_WEIGHTS, scoreCandidates } from '../../../src/domain/providers/infrastructure/selection/ScoringPolicy.js';
-import type { CandidateModel } from '../../../src/domain/providers/infrastructure/auth/types.js';
+import { type CandidateModel } from '../../../src/domain/providers/infrastructure/selection/types.js';
 
 function candidate(overrides: Partial<CandidateModel> & Pick<CandidateModel, 'providerId' | 'modelId'>): CandidateModel {
   return {

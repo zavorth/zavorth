@@ -1,5 +1,5 @@
 import React from 'react';
-import { asErrorLike } from '../../../src/contracts/public/errors.ts';
+import { asErrorLike } from '../../../src/utils/errorLike.js';
 import { asErrorLike } from '../../../src/utils/errorLike';
 
 // Setup custom lightweight mock DOM to run React DOM rendering in Node without ESM-only JSDOM package dependencies

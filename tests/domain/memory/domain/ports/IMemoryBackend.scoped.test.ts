@@ -31,6 +31,7 @@ function sampleRecord(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
     createdAt: '2026-07-01T10:00:00.000Z',
     updatedAt: '2026-07-01T10:00:00.000Z',
     deletedAt: null,
+    scopeId: 'scope-record',
     ...overrides,
   };
 }
@@ -48,8 +49,8 @@ describe('IMemoryBackend scoped contract helpers', () => {
     });
     expect(normalizeMemoryQueryOptions({ scopeIds: [SCOPE] }).scopeIds).toEqual([SCOPE]);
     expect(normalizeMemoryQueryOptions().scopeIds).toEqual([]);
-    expect(resolveMemoryQueryLimit({}, 5)).toBe(5);
-    expect(resolveMemoryQueryLimit({ limit: 200 })).toBe(100);
+    expect(resolveMemoryQueryLimit({ scopeIds: [SCOPE] }, 5)).toBe(5);
+    expect(resolveMemoryQueryLimit({ scopeIds: [SCOPE], limit: 200 })).toBe(100);
   });
 
   it('matches filters including soft-delete, tags, and category', () => {
@@ -130,7 +131,13 @@ describe('LocalMemoryBackend scoped (mocked MemoryService)', () => {
   it('writes metadata, soft-deletes, and filters by category/tags', async () => {
     const rows = new Map<string, Record<string, unknown>>();
     const memoryService = {
-      remember: jest.fn(async (userId: string, key: string, value: string, category: string, options?: unknown) => {
+      remember: jest.fn(async (
+        userId: string,
+        key: string,
+        value: string,
+        category: string,
+        options?: { scopeId?: string; metadata?: Record<string, unknown> },
+      ) => {
         rows.set(`${userId}:${key}`, {
           id: rows.size + 1,
           user_id: userId,
@@ -175,9 +182,9 @@ describe('LocalMemoryBackend scoped (mocked MemoryService)', () => {
         row.deleted_at = null;
         return true;
       }),
-      parseMetadata: (entry: unknown) => {
+      parseMetadata: (entry: Record<string, unknown>) => {
         try {
-          return entry.metadata_json ? JSON.parse(entry.metadata_json) : {};
+          return entry.metadata_json ? JSON.parse(String(entry.metadata_json)) : {};
         } catch {
           return {};
         }

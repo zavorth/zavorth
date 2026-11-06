@@ -1,8 +1,5 @@
-import {
-  MEMORY_WITH_RECEIPTS_CONTRACT_VERSION,
-  MemoryWithReceiptsService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { MEMORY_WITH_RECEIPTS_CONTRACT_VERSION, MemoryWithReceiptsService } from '../../../src/domain/execution/infrastructure/agent/MemoryWithReceiptsService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

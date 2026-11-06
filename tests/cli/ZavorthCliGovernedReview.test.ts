@@ -5,7 +5,7 @@ import {
   resolveGovernedReviewCliText,
   shouldHandleReviewCommand,
 } from '../../src/presentation/cli/ZavorthCliGovernedReviewRenderer.js';
-import { GOVERNED_REVIEW_CONTRACT_VERSION } from '../../src/runtime/review/index.js';
+import { GOVERNED_REVIEW_CONTRACT_VERSION } from '../../src/domain/execution/infrastructure/review/GovernedReviewTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

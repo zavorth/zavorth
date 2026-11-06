@@ -1,5 +1,5 @@
-import { AgentRunService } from '../../../src/runtime/agent/index.js';
-import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

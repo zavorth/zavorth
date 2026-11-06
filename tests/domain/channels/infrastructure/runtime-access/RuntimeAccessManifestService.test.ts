@@ -2,7 +2,7 @@ import {
   RuntimeAccessManifestService,
   type RuntimeAccessManifest,
 } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
-import type { RuntimeAccessReadinessReport } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import { type RuntimeAccessReadinessReport } from '../../../../../src/domain/channels/infrastructure/runtime-access-readiness/RuntimeAccessReadinessTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

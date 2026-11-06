@@ -1,7 +1,5 @@
-import {
-  GOVERNED_REVIEW_CONTRACT_VERSION,
-  GovernedReviewService,
-} from '../../../src/runtime/review';
+import { GOVERNED_REVIEW_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/review/GovernedReviewTypes.js';
+import { GovernedReviewService } from '../../../src/domain/execution/infrastructure/review/GovernedReviewService.js';
 
 describe('GovernedReviewService', () => {
   it('creates a read-only governed review result with agent runtime plan, verifier and policy gate', () => {

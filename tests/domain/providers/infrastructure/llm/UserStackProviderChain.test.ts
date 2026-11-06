@@ -4,7 +4,7 @@ import {
   modelsForProvider,
   parseProviderModelEntry,
 } from '../../../../../src/domain/providers/infrastructure/llm/UserStackProviderChain.js';
-import type { UserProviderSelection } from '../../../../../src/domain/ecosystem/application/UserSelectionResolver.js';
+import { type UserProviderSelection } from '../../../../../src/domain/providers/domain/LiveProviderProbePort.js';
 
 describe('UserStackProviderChain', () => {
   const selection: UserProviderSelection = {

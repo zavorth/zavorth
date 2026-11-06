@@ -1,4 +1,4 @@
-import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/surface-response';
+import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import { ZavorthAgentSurfaceUxService } from '../../../src/domain/execution/application/ZavorthAgentSurfaceUxService.js';
 
 type AnyAsPartial = {

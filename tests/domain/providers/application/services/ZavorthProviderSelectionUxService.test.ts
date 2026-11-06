@@ -1,8 +1,4 @@
-import type {
-  AccessRouteCatalogEntry,
-  AccessRouteReadinessCode,
-  ModelPickerReadiness,
-} from '../../../../../src/contracts/provider/ModelPickerContract.js';
+import { type AccessRouteCatalogEntry, type AccessRouteReadinessCode, type ModelPickerReadiness } from '../../../../../src/domain/surface/application/contracts/ModelPickerContract.js';
 import { ZavorthProviderSelectionUxService } from '../../../../../src/domain/providers/application/services/ZavorthProviderSelectionUxService.js';
 import { ZAVORTH_PROVIDER_SELECTION_UX_CONTRACT_VERSION } from '../../../../../src/contracts/provider/ZavorthProviderSelectionUxContract.js';
 

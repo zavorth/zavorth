@@ -1,8 +1,5 @@
-import {
-  CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
-  CapabilityAutopilotService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { CAPABILITY_AUTOPILOT_CONTRACT_VERSION, CapabilityAutopilotService } from '../../../src/domain/execution/infrastructure/agent/CapabilityAutopilotService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

@@ -1,5 +1,5 @@
 import { UserModelConfidenceEngine } from '../../../../src/domain/memory/user-model/UserModelConfidenceEngine.js';
-import type { UserModelFact } from '../../../../src/contracts/user-model/UserModelFactContract.js';
+import { type UserModelFact } from '../../../../src/domain/ecosystem/application/contracts/UserModelFactContract.js';
 
 describe('UserModelConfidenceEngine', () => {
   let engine: UserModelConfidenceEngine;

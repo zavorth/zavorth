@@ -2,7 +2,7 @@ import {
   CanonicalSessionContextAssembler,
   LightweightRunProfileClassifier,
 } from '../../../src/runtime/agent/index.js';
-import type { AssembledAgentContext } from '../../../src/runtime/agent/contracts/index.js';
+import { type AssembledAgentContext } from '../../../src/domain/execution/infrastructure/agent/contracts/index.js';
 
 describe('CanonicalSessionContextAssembler', () => {
   it('builds a hot-only channel-neutral snapshot without requiring Telegram context', () => {

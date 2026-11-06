@@ -1,8 +1,6 @@
 import { SessionPersistenceService, type StoredSession } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
-import {
-  globalCommandRegistry,
-  initializeBuiltinCommands,
-} from '../../../src/domain/execution/infrastructure/commands/index.js';
+import { globalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
+import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
 
 const SESSION_ID = 'ses_retry_command_fixture';
 

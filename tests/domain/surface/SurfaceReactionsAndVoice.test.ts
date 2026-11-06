@@ -1,19 +1,9 @@
-import {
-  buildSuggestedPermissionReactions,
-  createPassthroughSpeechToText,
-  createZavorthSpeechToTextAdapter,
-  isReactionDecisionReady,
-  isVoiceReplyEnabled,
-  matchReactionMapping,
-  parseReactionConfirmation,
-  parseReactionInteraction,
-  parseSurfaceInteraction,
-  processVoiceReply,
-  projectResponseForChannel,
-  registerSurface,
-  resetSurfaceRegistrationForTests,
-  toPermissionApprovalArgs,
-} from '../../../src/domain/surface/application/approval-card/index.js';
+import { buildSuggestedPermissionReactions, isReactionDecisionReady, matchReactionMapping, parseReactionConfirmation, parseReactionInteraction } from '../../../src/domain/surface/application/surface-projection/interaction/SurfaceReactions.js';
+import { createPassthroughSpeechToText, isVoiceReplyEnabled, processVoiceReply } from '../../../src/domain/surface/application/surface-projection/interaction/VoiceReplyPipeline.js';
+import { createZavorthSpeechToTextAdapter } from '../../../src/domain/surface/infrastructure/ZavorthSpeechToTextBridge.js';
+import { parseSurfaceInteraction, toPermissionApprovalArgs } from '../../../src/domain/surface/application/surface-projection/interaction/parseSurfaceInteraction.js';
+import { projectResponseForChannel } from '../../../src/domain/surface/application/surface-projection/projectors/SurfaceProjectorRegistry.js';
+import { registerSurface, resetSurfaceRegistrationForTests } from '../../../src/domain/surface/application/surface-projection/registerSurface.js';
 import {
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,

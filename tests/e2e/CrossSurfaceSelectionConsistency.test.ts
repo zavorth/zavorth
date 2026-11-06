@@ -14,15 +14,8 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 
 
-import {
-  resolveUserProviderSelection,
-  resolveUserChannelSelection,
-  resolveUserSelectionBundle,
-  writeProviderPreference,
-  writeChannelPreference,
-  readProviderPreference,
-  type UserProviderSelection,
-} from '../../src/domain/ecosystem/application/UserSelectionResolver.js';
+import { resolveUserProviderSelection, resolveUserChannelSelection, resolveUserSelectionBundle, writeProviderPreference, writeChannelPreference, readProviderPreference } from '../../src/domain/ecosystem/application/UserSelectionResolver.js';
+import { type UserProviderSelection } from '../../src/domain/providers/domain/LiveProviderProbePort.js';
 
 // ── Helpers ──────────────────────────────────────────────────
 

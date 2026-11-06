@@ -1,7 +1,4 @@
-import {
-  GovernedReviewGitHubService,
-  type GovernedReviewGitHubCommandRunner,
-} from '../../../src/runtime/review';
+import { GovernedReviewGitHubService, type GovernedReviewGitHubCommandRunner } from '../../../src/domain/execution/infrastructure/review/GovernedReviewGitHubService.js';
 
 function createRunner(): {
   runner: jest.MockedFunction<GovernedReviewGitHubCommandRunner>;

@@ -1,11 +1,6 @@
-import {
-  pickFirstEnabled,
-  projectSemanticCard,
-  projectSemanticCardForChannel,
-  resolveProjectionMode,
-  SEMANTIC_CARD_CONTRACT_VERSION,
-  type SemanticCard,
-} from '../../../src/domain/surface/application/approval-card/index.js';
+import { pickFirstEnabled, resolveProjectionMode } from '../../../src/domain/surface/application/surface-projection/ProjectionPolicy.js';
+import { projectSemanticCard, projectSemanticCardForChannel } from '../../../src/domain/surface/application/surface-projection/projectSemanticCard.js';
+import { SEMANTIC_CARD_CONTRACT_VERSION, type SemanticCard } from '../../../src/domain/surface/application/surface-projection/SemanticControlContract.js';
 import {
   CLI_SURFACE_PROFILE,
   DISCORD_SURFACE_PROFILE,

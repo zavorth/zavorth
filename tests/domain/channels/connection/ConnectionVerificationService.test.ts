@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { ConnectionVerificationService } from '../../../../src/domain/channels/connection/ConnectionVerificationService.js';
-import type { PluginConnectionDescriptor } from '../../../../src/contracts/connection/index.js';
+import { type PluginConnectionDescriptor } from '../../../../src/domain/surface/application/contracts/PluginConnectionDescriptor.js';
 
 describe('ConnectionVerificationService', () => {
   let tempDir: string;

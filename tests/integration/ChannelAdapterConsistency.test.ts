@@ -1,9 +1,7 @@
 import * as http from 'http';
 import { CHANNEL_MESH_ROUTE_PATHS } from '../../src/contracts/channel/ChannelMeshContract.js';
-import {
-  WebAppSurfaceRouteService,
-  type WebAppSurfaceRouteDeps,
-} from '../../src/domain/surface/application/WebAppSurfaceRouteService.js';
+import { WebAppSurfaceRouteService } from '../../src/domain/surface/application/WebAppSurfaceRouteService.js';
+import { type WebAppSurfaceRouteDeps } from '../../src/domain/surface/application/services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

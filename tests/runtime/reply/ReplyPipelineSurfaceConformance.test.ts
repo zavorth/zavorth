@@ -1,9 +1,6 @@
 import { ReplyPipeline } from '../../../src/domain/execution/infrastructure/reply/ReplyPipeline';
 import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';;
-import type {
-  UniversalAgentRun,
-  UniversalReplyPort,
-} from '../../../src/runtime/agent/index.js';
+import { type UniversalAgentRun, type UniversalReplyPort } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(replyPorts: UniversalReplyPort[]): UniversalAgentRun {
   return {

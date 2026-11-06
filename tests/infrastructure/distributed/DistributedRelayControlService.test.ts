@@ -3,11 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { RemoteMiddlewareRelay } from '../../../src/shared/infrastructure/middleware/RemoteMiddlewareRelay.js';
-import {
-  isRelayEndpointAllowed,
-  parseRelayAllowedHosts,
-  type RemoteRelayDecisionReceipt,
-} from '../../../src/contracts/middleware/ZavorthDistributedInterceptorContract.js';
+import { isRelayEndpointAllowed, parseRelayAllowedHosts, type RemoteRelayDecisionReceipt } from '../../../src/domain/ecosystem/application/contracts/ZavorthDistributedInterceptorContract.js';
 import { DistributedRelayConfigStore } from '../../../src/infrastructure/distributed/DistributedRelayConfigStore.js';
 import { DistributedRelayControlService } from '../../../src/infrastructure/distributed/DistributedRelayControlService.js';
 import { buildRelayDecisionProofEvent } from '../../../src/infrastructure/distributed/DistributedRelayProofEvents.js';

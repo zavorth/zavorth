@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { AutoRepairIncidentMemoryService } from '../../../../src/domain/memory/application/AutoRepairIncidentMemoryService.js';
-import type { AutoRepairReport } from '../../../../src/domain/governance/application/AutoRepairService.js';
+import { type AutoRepairReport } from '../../../../src/domain/governance/infrastructure/self-modification/AutoRepairTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

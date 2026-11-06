@@ -1,8 +1,6 @@
-import {
-  ZavorthAgentGateway,
-  type NormalizedInboundMessage,
-  type UniversalAgentExecutor,
-} from '../../../src/runtime/agent/index.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { type NormalizedInboundMessage } from '../../../src/domain/execution/infrastructure/agent/contracts/index.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { FixtureRuntimeAdapterAdapter } from '../../../src/shared/runtime/adapters/FixtureRuntimeAdapterAdapter.js';
 
 function createIdFactory() {

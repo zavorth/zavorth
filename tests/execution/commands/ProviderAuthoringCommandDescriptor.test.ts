@@ -7,9 +7,10 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { globalCommandRegistry, initializeBuiltinCommands, resetBuiltinCommandsForTests } from '../../../src/adapters/codex/index.js';
+import { globalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
+import { initializeBuiltinCommands, resetBuiltinCommandsForTests } from '../../../src/domain/execution/infrastructure/commands/index.js';
 import { CommandToToolAdapter } from '../../../src/domain/execution/infrastructure/commands/CommandToToolAdapter.js';
-import { defaultProviderAuthoringCommandDescriptor } from '../../../src/adapters/codex/index.js';
+import { defaultProviderAuthoringCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/builtin/ProviderAuthoringCommandDescriptor.js';
 
 describe('provider authoring universal command', () => {
   it('is registered in the universal command registry with a slash alias', () => {

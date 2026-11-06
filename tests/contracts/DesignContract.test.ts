@@ -1,15 +1,5 @@
-import {
-  ZAVORTH_DESIGN_CONTRACT_VERSION,
-  type DesignArtifactKind,
-  type DesignTokenSet,
-  type DesignVariant,
-  type DesignCritique,
-} from '../../src/contracts/design/DesignArtifactContract.js';
-import {
-  ZAVORTH_DESIGN_SELECTION_VERSION,
-  type DesignSelection,
-  type DesignComment,
-} from '../../src/contracts/design/DesignSelectionContract.js';
+import { ZAVORTH_DESIGN_CONTRACT_VERSION, type DesignArtifactKind, type DesignTokenSet, type DesignVariant, type DesignCritique } from '../../src/domain/ecosystem/application/contracts/DesignArtifactContract.js';
+import { ZAVORTH_DESIGN_SELECTION_VERSION, type DesignSelection, type DesignComment } from '../../src/domain/ecosystem/application/contracts/DesignSelectionContract.js';
 import type {
   WidgetSpecification,
   WidgetCspPolicy,

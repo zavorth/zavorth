@@ -8,7 +8,7 @@ import { TaskRouteService } from '../../../../src/domain/providers/infrastructur
 import { TaskRouteStoreService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteStoreService';
 import { OrderedApprovalQueueService } from '../../../../src/application/governance/OrderedApprovalQueueService';
 import { ConfigSensitivityGate } from '../../../../src/shared/config/configSensitivity';
-import type { SelfConfigSubsystem } from '../../../../src/contracts/selfconfig/SelfConfigSubsystemContract';
+import { type SelfConfigSubsystem } from '../../../../src/domain/ecosystem/application/contracts/SelfConfigSubsystemContract.js';
 import { SystemLifecycleBus } from '../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus';
 import { UnifiedApprovalHarnessService } from '../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService';
 import { GrantVaultSqliteStore } from '../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore';

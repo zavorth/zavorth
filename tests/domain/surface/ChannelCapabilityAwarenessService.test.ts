@@ -1,4 +1,4 @@
-import { buildModelsSurfaceResponseExample } from '../../../src/domain/surface/application/surface-response';
+import { buildModelsSurfaceResponseExample } from '../../../src/domain/surface/application/surface-response/SurfaceResponseExamples.js';
 import { ZavorthChannelCapabilityAwarenessService } from '../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 import { ChannelCapabilityEvidenceStore } from '../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 

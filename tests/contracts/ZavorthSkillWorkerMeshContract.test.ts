@@ -1,12 +1,4 @@
-import {
-  ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION,
-  ZAVORTH_SKILL_WORKER_GLOSSARY,
-  formatSkillWorkerMeshPitch,
-  type SkillInstallPlan,
-  type SkillInstallReceipt,
-  type WorkerProfile,
-  type WorkerInvokeReceipt,
-} from '../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
+import { ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION, ZAVORTH_SKILL_WORKER_GLOSSARY, formatSkillWorkerMeshPitch, type SkillInstallPlan, type SkillInstallReceipt, type WorkerProfile, type WorkerInvokeReceipt } from '../../src/domain/ecosystem/application/contracts/ZavorthSkillWorkerMeshContract.js';
 
 describe('ZavorthSkillWorkerMeshContract', () => {
   it('exports stable contract version', () => {

@@ -14,18 +14,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ZavorthPackageManagementTool } from '../../../../src/domain/ecosystem/tools/ZavorthPackageManagementTool.js';
-import { PluginSdkRegistry } from '../../../../src/ai-gateway/lib/acp/registry.js';
-import type { PluginContext } from '../../../../src/ai-gateway/domain/types.js';
-import type { ZavorthPlugin } from '../../../../src/ai-gateway/domain/types.js';
+import { PluginSdkRegistry } from '../../../../src/domain/ecosystem/plugin-sdk/registry.js';
+import { type PluginContext } from '../../../../src/domain/ecosystem/plugin-sdk/types.js';
+import { type ZavorthPlugin } from '../../../../src/domain/ecosystem/plugin-sdk/types.js';
 import type { PluginManifest } from '../../../../src/domain/ecosystem/plugin-sdk/manifest.js';
 import { ProviderSecretStore } from '../../../../src/domain/providers/application/services/ProviderSecretStore.js';
 import { PackageSecretVault } from '../../../../src/domain/ecosystem/package-manifests/PackageSecretVault.js';
 import { PackageSettingsService } from '../../../../src/domain/ecosystem/package-manifests/PackageSettingsService.js';
 import { PackageSettingsSqliteStore } from '../../../../src/shared/infrastructure/storage/PackageSettingsSqliteStore.js';
-import {
-  ZAVORTH_PACKAGE_CONTRACT_VERSION,
-  type ZavorthPackageManifest,
-} from '../../../../src/contracts/package/ZavorthPackageManifest.js';
+import { ZAVORTH_PACKAGE_CONTRACT_VERSION, type ZavorthPackageManifest } from '../../../../src/domain/ecosystem/application/contracts/ZavorthPackageManifest.js';
 import { registerChannelPackage } from '../../../../src/domain/providers/infrastructure/plugins/PluginLoader.js';
 import type { ChannelGatewayRegistry } from '../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import type { ChannelDeliveryLedgerService } from '../../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';

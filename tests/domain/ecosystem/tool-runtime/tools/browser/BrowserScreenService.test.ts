@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import type { CDPSession } from 'playwright-core';
 import { BrowserScreenService } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
-import type { ScreenFrameMessage } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+import { type ScreenFrameMessage } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/browser/ScreenService.js';
 import { BrowserControlLease } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/browser/BrowserControlLease.js';
 import type { BrowserSessionState } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
 

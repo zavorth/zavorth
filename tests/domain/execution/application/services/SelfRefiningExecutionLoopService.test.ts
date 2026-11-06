@@ -1,5 +1,5 @@
 import { SelfRefiningExecutionLoopService } from '../../../../../src/domain/execution/application/services/SelfRefiningExecutionLoopService.js';
-import type { ToolFailureObservation } from '../../../../../src/contracts/evolution/SelfRefiningExecutionLoopContract.js';
+import { type ToolFailureObservation } from '../../../../../src/domain/execution/application/contracts/SelfRefiningExecutionLoopContract.js';
 
 describe('SelfRefiningExecutionLoopService (F18.6 - Self-Refining Loop & Continuous Evolution)', () => {
   let evolutionService: SelfRefiningExecutionLoopService;

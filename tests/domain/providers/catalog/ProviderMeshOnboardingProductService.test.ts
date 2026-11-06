@@ -1,12 +1,7 @@
 import {
   ProviderMeshOnboardingProductService,
 } from '../../../../src/domain/providers/catalog/ProviderMeshOnboardingProductService.js';
-import type {
-  AccessRouteCatalogEntry,
-  ModelFamilyCatalogEntry,
-  ModelPickerContract,
-  SelectedModelProfile,
-} from '../../../../src/domain/providers/catalog/ProviderCatalogContracts.js';
+import { type AccessRouteCatalogEntry, type ModelFamilyCatalogEntry, type ModelPickerContract, type SelectedModelProfile } from '../../../../src/domain/surface/application/contracts/ModelPickerContract.js';
 import type { ModelPickerServiceResult } from '../../../../src/domain/providers/catalog/ModelPickerService.js';
 import type { ProviderIntegrationRouteManifest } from '../../../../src/domain/providers/catalog/ProviderIntegrationManifest.js';
 

@@ -1,10 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextRequest } from 'next/server';
-import {
-  ZavorthControlToolCallCard,
-  type ToolCallModel,
-} from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToolCallCard.js';
+import { ZavorthControlToolCallCard } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToolCallCard.js';
+import { type ToolCallModel } from '../../../src/domain/surface/application/services/ChatStreamSessionService.js';
 import { ZavorthControlChatSurface } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.js';
 import {
   ChatStreamSessionService,

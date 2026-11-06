@@ -7,11 +7,7 @@ import type { SurfaceDecisionPortDecideInput } from '../../../../../../src/domai
 import { ApprovalCoordinator } from '../../../../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import type { ApprovalCoordinatorGatewayPort } from '../../../../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { SurfaceDecisionSpine } from '../../../../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
-import {
-  registerPendingSurfaceApproval,
-  resetPendingSurfaceApprovalIndexForTests,
-  resolvePendingSurfaceApproval,
-} from '../../../../../../src/domain/surface/application/approval-card/index.js';
+import { registerPendingSurfaceApproval, resetPendingSurfaceApprovalIndexForTests, resolvePendingSurfaceApproval } from '../../../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 import * as pendingSurfaceApprovalIndex from '../../../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 
 const FULL_ID = 'approval-echo-1234567890';

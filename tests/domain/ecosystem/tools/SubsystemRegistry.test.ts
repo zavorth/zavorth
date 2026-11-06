@@ -1,5 +1,5 @@
 import { SubsystemRegistry } from '../../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry';
-import type { SelfConfigSubsystem } from '../../../../src/contracts/selfconfig/SelfConfigSubsystemContract';
+import { type SelfConfigSubsystem } from '../../../../src/domain/ecosystem/application/contracts/SelfConfigSubsystemContract.js';
 
 function makeSubsystem(id: string): SelfConfigSubsystem {
   return {

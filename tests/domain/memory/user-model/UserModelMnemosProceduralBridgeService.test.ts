@@ -7,7 +7,7 @@ import { UserModelContextInjectionService } from '../../../../src/domain/memory/
 import { UserModelMnemosProceduralBridgeService } from '../../../../src/domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
 import { ZavorthMnemosProceduralMemoryService } from '../../../../src/domain/memory/application/ZavorthMnemosProceduralMemoryService.js';
 import { resolveUserModelConfig } from '../../../../src/contracts/user-model/UserModelConfigContract.js';
-import type { UserModelFact } from '../../../../src/contracts/user-model/UserModelFactContract.js';
+import { type UserModelFact } from '../../../../src/domain/ecosystem/application/contracts/UserModelFactContract.js';
 
 describe('UserModelMnemosProceduralBridgeService', () => {
   let tmpDir: string;

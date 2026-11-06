@@ -2,10 +2,7 @@ import {
   RuntimeFailurePolicy,
   type RuntimeFailureContext,
 } from '../../../../../src/domain/providers/infrastructure/llm/RuntimeFailurePolicy.js';
-import {
-  RuntimeModelFailureError,
-  type RuntimeModelFailure,
-} from '../../../../../src/contracts/runtime/model/index.js';
+import { RuntimeModelFailureError, type RuntimeModelFailure } from '../../../../../src/contracts/runtime/model/RuntimeFailureTaxonomy.js';
 
 const context: RuntimeFailureContext = {
   providerId: 'openrouter',

@@ -3,8 +3,8 @@ import {
   formatWorkerDelegationGuidance,
 } from '../../../../src/domain/gateway/application/WorkerDelegationRouterService.js';
 import { formatAgentToolModelGuidance } from '../../../../src/domain/execution/application/AgentToolModelGuidance.js';
-import type { WorkerProfile } from '../../../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import { ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION } from '../../../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
+import { type WorkerProfile } from '../../../../src/domain/ecosystem/application/contracts/ZavorthSkillWorkerMeshContract.js';
+import { ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION } from '../../../../src/domain/ecosystem/application/contracts/ZavorthSkillWorkerMeshContract.js';
 
 function internalWorkers(): WorkerProfile[] {
   const now = '2026-07-13T21:00:00.000Z';

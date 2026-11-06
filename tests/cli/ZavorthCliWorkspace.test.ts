@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli';
-import { ProjectManifestLoader } from '../../src/adapters/codex/index';
+import { ProjectManifestLoader } from '../../src/domain/workspace/project/ProjectManifestLoader.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { UserModelConfidenceEngine } from '../../../../src/domain/memory/user-model/UserModelConfidenceEngine.js';
 import { UserModelFactStore } from '../../../../src/domain/memory/user-model/UserModelFactStore.js';
 import { UserModelContextInjectionService } from '../../../../src/domain/memory/user-model/UserModelContextInjectionService.js';
-import type { UserModelFact } from '../../../../src/contracts/user-model/UserModelFactContract.js';
+import { type UserModelFact } from '../../../../src/domain/ecosystem/application/contracts/UserModelFactContract.js';
 
 describe('UserModelContextInjectionService', () => {
   let tmpDir: string;

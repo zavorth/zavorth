@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import {join, resolve} from 'path';
-import { ZavorthAgentGateway, type UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 import {
   buildZavorthControlViewModelFromZavorthAgentGatewaySnapshot,

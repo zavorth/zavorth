@@ -6,7 +6,7 @@ import {
   setImageDescriberForTests,
 } from '../../../src/domain/providers/infrastructure/vision/ImageDescriberService.js';
 import type { ChatMessage, InlineData } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
-import type { SelectionRequest, SelectionResult } from '../../../src/ai-gateway/lib/oauth/providers/index.js';
+import { type SelectionRequest, type SelectionResult } from '../../../src/domain/providers/infrastructure/selection/types.js';
 
 const image: InlineData = { mimeType: 'image/png', data: 'aGVsbG8taW1hZ2U=' };
 const otherImage: InlineData = { mimeType: 'image/jpeg', data: 'b3RoZXItaW1hZ2U=' };

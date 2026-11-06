@@ -1,10 +1,5 @@
-﻿import {
-  SchedulerService,
-  type SchedulerBudgetGate,
-  type SchedulerGuardrailState,
-  type SchedulerProofLedger,
-  type SchedulerGuardrailStore,
-} from '../../../../../src/domain/execution/application/services/SchedulerService.js';
+﻿import { SchedulerService } from '../../../../../src/domain/execution/application/services/SchedulerService.js';
+import { type SchedulerBudgetGate, type SchedulerGuardrailState, type SchedulerProofLedger, type SchedulerGuardrailStore } from '../../../../../src/domain/execution/application/services/scheduler/SchedulerContracts.js';
 import { ScheduledTaskImportService } from '../../../../../src/domain/execution/application/services/ScheduledTaskImportService.js';
 
 type AnyAsPartial = {

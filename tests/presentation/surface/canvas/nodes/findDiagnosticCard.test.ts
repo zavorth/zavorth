@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from '@jest/globals';
 import { findDiagnosticCard, DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/presentation/surface/canvas/nodes/diagnostic.js';
-import type { CanvasDocument } from '../../../../../src/domain/surface/canvas/index.js';
+import { type CanvasDocument } from '../../../../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 const DOCUMENT: CanvasDocument = {
   schemaVersion: '1.0.0',

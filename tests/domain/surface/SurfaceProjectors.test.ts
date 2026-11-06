@@ -1,14 +1,5 @@
-import {
-  getSurfaceProjector,
-  listSurfaceProjectors,
-  projectResponseForChannel,
-  registerSurfaceProjector,
-  resetSurfaceProjectorRegistryForTests,
-  SURFACE_PROJECTOR_CONTRACT_VERSION,
-  type SurfaceProjector,
-  type SurfaceProjectorInput,
-  type SurfaceProjectorOutput,
-} from '../../../src/domain/surface/application/approval-card/index.js';
+import { getSurfaceProjector, listSurfaceProjectors, projectResponseForChannel, registerSurfaceProjector, resetSurfaceProjectorRegistryForTests } from '../../../src/domain/surface/application/surface-projection/projectors/SurfaceProjectorRegistry.js';
+import { SURFACE_PROJECTOR_CONTRACT_VERSION, type SurfaceProjector, type SurfaceProjectorInput, type SurfaceProjectorOutput } from '../../../src/domain/surface/application/surface-projection/projectors/SurfaceProjectorContract.js';
 import { resolveSurfaceProfileForChannel } from '../../../src/domain/surface/application/surface-affordance/index.js';
 import {
   buildAgentPermissionApprovalResponse,

@@ -2,11 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  LocalWorkspaceFileSystemAdapter,
-  MonacoCodeEditorAdapter,
-  ZAVORTH_DARK_GOLD_THEME,
-} from '../../../../src/domain/surface/application/approval-card/index.js';
+import { LocalWorkspaceFileSystemAdapter } from '../../../../src/domain/surface/editor/infrastructure/LocalWorkspaceFileSystemAdapter.js';
+import { MonacoCodeEditorAdapter } from '../../../../src/domain/surface/editor/infrastructure/MonacoCodeEditorAdapter.js';
+import { ZAVORTH_DARK_GOLD_THEME } from '../../../../src/domain/surface/editor/infrastructure/ZavorthThemeDefinition.js';
 
 describe('SPEC-001 Phase 4: Sovereign Code Editor & Workspace Engine', () => {
   let tempDir: string;

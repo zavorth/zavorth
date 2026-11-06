@@ -2,10 +2,7 @@ import {
   ZAVORTH_CONTROL_SETUP_CHECKLIST_VERSION,
   type ZavorthControlSetupChecklistSnapshot,
 } from '../../../src/contracts/runtime/ZavorthControlSetupChecklistContract.js';
-import {
-  ZAVORTH_DAILY_CAPABILITY_FLOW_VERSION,
-  type ZavorthDailyCapabilityFlowSnapshot,
-} from '../../../src/contracts/ui/ZavorthDailyCapabilityFlowContract.js';
+import { ZAVORTH_DAILY_CAPABILITY_FLOW_VERSION, type ZavorthDailyCapabilityFlowSnapshot } from '../../../src/domain/ecosystem/application/contracts/ZavorthDailyCapabilityFlowContract.js';
 import { ZavorthDailyProductExperienceService } from '../../../src/application/services/ZavorthDailyProductExperienceService.js';
 
 describe('ZavorthDailyProductExperienceService', () => {

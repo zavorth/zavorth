@@ -1,9 +1,7 @@
-import {
-  AgentRunService,
-  MEMORY_WITH_RECEIPTS_CONTRACT_VERSION,
-  NATURAL_FIRST_MEMORY_CONTINUITY_CONTRACT_VERSION,
-} from '../../../src/runtime/agent/index.js';
-import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { MEMORY_WITH_RECEIPTS_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/MemoryWithReceiptsService.js';
+import { NATURAL_FIRST_MEMORY_CONTINUITY_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/NaturalFirstMemoryContinuityService.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

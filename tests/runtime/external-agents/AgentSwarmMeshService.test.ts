@@ -1,8 +1,5 @@
 import { AgentSwarmMeshService } from '../../../src/domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js';
-import type {
-  AgentPeerDescriptor,
-  TaskAuctionRequest,
-} from '../../../src/contracts/swarm/AgentSwarmMeshContract.js';
+import { type AgentPeerDescriptor, type TaskAuctionRequest } from '../../../src/domain/ecosystem/application/contracts/AgentSwarmMeshContract.js';
 
 describe('AgentSwarmMeshService (F18.4 - A2A Mesh & Marketplace)', () => {
   let swarm: AgentSwarmMeshService;

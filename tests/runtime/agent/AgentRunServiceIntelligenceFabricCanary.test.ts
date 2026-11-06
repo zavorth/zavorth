@@ -1,11 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import {
-  AgentRunService,
-  type UniversalAgentLlmRuntime,
-  type UniversalAgentExecutor,
-} from '../../../src/runtime/agent/index';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { type UniversalAgentLlmRuntime } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { ZavorthIntelligenceFabricService } from '../../../src/domain/workspace/application/ZavorthIntelligencePipelineService.js';
 
 function createIdFactory() {

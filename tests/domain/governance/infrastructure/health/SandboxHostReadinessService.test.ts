@@ -1,6 +1,6 @@
 ﻿import { SandboxHostReadinessService } from '../../../../../src/domain/governance/infrastructure/health/SandboxHostReadinessService';
 import type { DockerSandboxStatus } from '../../../../../src/domain/governance/infrastructure/sandbox/DockerSandboxRuntime';
-import type { FirecrackerSandboxStatus } from '../../../../../src/domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime';
+import { type FirecrackerSandboxStatus } from '../../../../../src/domain/governance/infrastructure/sandbox/firecracker-runtime/FirecrackerSandboxEnvironment.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

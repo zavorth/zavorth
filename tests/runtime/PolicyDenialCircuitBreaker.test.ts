@@ -1,6 +1,6 @@
 import { PolicyDenialCircuitBreaker } from '../../src/domain/execution/infrastructure/agent/flows/PolicyDenialCircuitBreaker';
 import type { ToolCall } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { ToolEffectMapping } from '../../src/capabilities/definitions/governance';
+import { type ToolEffectMapping } from '../../src/domain/ecosystem/tools/governance/ToolEffectMapper.js';
 
 function toolCall(args: Record<string, unknown> = {}): ToolCall {
   return {

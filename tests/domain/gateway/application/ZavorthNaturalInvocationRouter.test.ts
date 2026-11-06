@@ -1,5 +1,5 @@
 ﻿import os from 'node:os';
-import type { SkillMetadata } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
+import { type SkillMetadata } from '../../../../src/domain/ecosystem/skills/skills/SkillPackageService.js';
 import { ProviderFactory } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { ZavorthNaturalInvocationRouter } from '../../../../src/domain/gateway/application/ZavorthNaturalInvocationRouter.js';
 

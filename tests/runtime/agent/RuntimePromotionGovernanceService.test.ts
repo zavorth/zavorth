@@ -1,7 +1,5 @@
-import {
-  RuntimePromotionGovernanceService,
-  type StrongCapabilityLoopSnapshot,
-} from '../../../src/runtime/agent/index.js';
+import { RuntimePromotionGovernanceService } from '../../../src/domain/execution/infrastructure/agent/RuntimePromotionGovernanceService.js';
+import { type StrongCapabilityLoopSnapshot } from '../../../src/domain/execution/infrastructure/agent/CapabilityLoopGovernanceService.js';
 
 function capabilityLoopSnapshot(): StrongCapabilityLoopSnapshot {
   return {

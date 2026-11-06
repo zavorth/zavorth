@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { AutonomyRoutineWorkerService } from '../../../../../src/domain/execution/application/services/AutonomyRoutineWorkerService.js';
-import type { GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
+import { type GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/contracts/GoalLoopWorkerContract.js';
 import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import type { UniversalAgentRequest, UniversalAgentRunResult } from '../../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';

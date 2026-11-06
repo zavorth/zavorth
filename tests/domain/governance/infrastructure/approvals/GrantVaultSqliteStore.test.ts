@@ -1,10 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {
-  GrantVaultSqliteStore,
-  type PersistedGrantRecord,
-} from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { type PersistedGrantRecord } from '../../../../../src/contracts/approval/GrantVaultContract.js';
 import { GovernedApprovalLeaseGate } from '../../../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
 import type { ApprovalLease } from '../../../../../src/domain/governance/approval-leases/ApprovalLeaseTypes.js';
 

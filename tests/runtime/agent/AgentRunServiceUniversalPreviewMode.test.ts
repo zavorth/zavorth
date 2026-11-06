@@ -1,5 +1,6 @@
-import { AgentRunService, UNIVERSAL_PREVIEW_MODE_CONTRACT_VERSION } from '../../../src/runtime/agent/index.js';
-import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { UNIVERSAL_PREVIEW_MODE_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/UniversalPreviewModeService.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createIdFactory() {
   let index = 0;

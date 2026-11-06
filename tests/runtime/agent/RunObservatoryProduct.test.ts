@@ -1,8 +1,6 @@
-import {
-  RUN_OBSERVATORY_CONTRACT_VERSION,
-  ZavorthAgentGateway,
-  type UniversalAgentExecutor,
-} from '../../../src/runtime/agent/index.js';
+import { RUN_OBSERVATORY_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/flows/RunObservatory.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createIdFactory() {
   let index = 0;

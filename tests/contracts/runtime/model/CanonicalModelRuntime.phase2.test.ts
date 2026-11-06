@@ -12,14 +12,10 @@ import type { ModelDefinition } from '../../../../src/domain/providers/catalog/D
 import { defaultLlmRuntimeTelemetryService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import { ProviderHotPathCircuitBreaker } from '../../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { resetFabricResilienceRuntimeForTests } from '../../../../src/domain/providers/infrastructure/fabric/FabricResilienceRuntime.js';
-import {
-  assertCanonicalModelRuntime,
-  CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
-  NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION,
-  RuntimeModelFailureError,
-  tryParseRuntimeRouteReceipt,
-  type NormalizedModelRequest,
-} from '../../../../src/contracts/runtime/model/index.js';
+import { assertCanonicalModelRuntime, CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION } from '../../../../src/contracts/runtime/model/CanonicalModelRuntime.js';
+import { NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION, type NormalizedModelRequest } from '../../../../src/contracts/runtime/model/NormalizedModelRequest.js';
+import { RuntimeModelFailureError } from '../../../../src/contracts/runtime/model/RuntimeFailureTaxonomy.js';
+import { tryParseRuntimeRouteReceipt } from '../../../../src/contracts/runtime/model/RuntimeContractSchemas.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

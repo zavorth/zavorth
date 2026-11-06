@@ -1,8 +1,5 @@
-import {
-  ARTIFACT_MEMORY_CONTRACT_VERSION,
-  ArtifactMemoryService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { ARTIFACT_MEMORY_CONTRACT_VERSION, ArtifactMemoryService } from '../../../src/domain/execution/infrastructure/agent/ArtifactMemoryService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

@@ -1,7 +1,4 @@
-import {
-  validateSatelliteEnvelope,
-  type SatelliteEnvelope,
-} from '../../../src/contracts/external/WebRemoteContract.js';
+import { validateSatelliteEnvelope, type SatelliteEnvelope } from '../../../src/domain/surface/application/contracts/WebRemoteContract.js';
 import { WebRemoteTransportService as SatelliteTransportService } from '../../../src/application/services/WebRemoteTransportService.js';
 
 type AnyAsPartial = {

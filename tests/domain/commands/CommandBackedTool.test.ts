@@ -1,7 +1,7 @@
 import { CommandBackedTool, buildCommandSecurityDefinition } from '../../../src/domain/execution/infrastructure/commands/CommandBackedTool.js';
 import { getBuiltinWaveCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinWaveCommandDescriptors.js';
 import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
-import type { UniversalCommandDescriptor } from '../../../src/contracts/commands/UniversalCommandContract.js';
+import { type UniversalCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/application/contracts/UniversalCommandContract.js';
 
 describe('CommandBackedTool', () => {
   beforeAll(() => {

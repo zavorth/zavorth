@@ -5,10 +5,8 @@ import { AgentRunLlmRuntimeExecutor } from '../../../src/domain/execution/infras
 import { AgentRunNativeToolLoopService } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.js';
 import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
-import {
-  CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
-  type ResolvedModelRoute,
-} from '../../../src/contracts/runtime/model/index.js';
+import { CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION } from '../../../src/contracts/runtime/model/CanonicalModelRuntime.js';
+import { type ResolvedModelRoute } from '../../../src/contracts/runtime/model/ResolvedModelRoute.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

@@ -1,19 +1,7 @@
-import {
-  SURFACE_RESPONSE_CONTRACT_VERSION,
-  buildApprovalSurfaceResponseExample,
-  buildModelsSurfaceResponseExample,
-  buildRuntimeSurfaceResponse,
-  buildStatusSurfaceResponseExample,
-  buildSurfaceResponseStage2Examples,
-  buildToolReceiptSurfaceResponseExample,
-  buildWorkflowStageSurfaceResponse,
-  renderCliSurfaceResponse,
-  renderDiscordSurfaceResponse,
-  renderFallbackMessagingSurfaceResponse,
-  renderPlainSurfaceResponse,
-  renderSurfaceResponseForTarget,
-  renderTelegramSurfaceResponse,
-} from '../../../src/domain/surface/application/surface-response';
+import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../../src/contracts/surface/SurfaceResponseContract.js';
+import { buildApprovalSurfaceResponseExample, buildModelsSurfaceResponseExample, buildStatusSurfaceResponseExample, buildSurfaceResponseStage2Examples, buildToolReceiptSurfaceResponseExample } from '../../../src/domain/surface/application/surface-response/SurfaceResponseExamples.js';
+import { buildRuntimeSurfaceResponse, buildWorkflowStageSurfaceResponse } from '../../../src/domain/surface/application/surface-response/OperationalSurfaceResponseBuilders.js';
+import { renderCliSurfaceResponse, renderDiscordSurfaceResponse, renderFallbackMessagingSurfaceResponse, renderPlainSurfaceResponse, renderSurfaceResponseForTarget, renderTelegramSurfaceResponse } from '../../../src/domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import { formatCliSurfaceResponse } from '../../../src/presentation/cli/ZavorthCliSurfaceResponseRenderer';
 
 describe('Surface Response Contract', () => {

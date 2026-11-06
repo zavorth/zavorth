@@ -1,7 +1,5 @@
-import {
-  CapabilityLoopGovernanceService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { CapabilityLoopGovernanceService } from '../../../src/domain/execution/infrastructure/agent/CapabilityLoopGovernanceService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   const now = '2026-05-03T13:00:00.000Z';

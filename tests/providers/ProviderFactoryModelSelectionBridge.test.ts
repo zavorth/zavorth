@@ -1,5 +1,5 @@
 
-import type { SelectedModelProfile } from '../../src/contracts/provider/ModelPickerContract.js';
+import { type SelectedModelProfile } from '../../src/domain/surface/application/contracts/ModelPickerContract.js';
 import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 type AnyAsPartial = {

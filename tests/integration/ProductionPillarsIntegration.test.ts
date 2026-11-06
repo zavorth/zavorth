@@ -7,8 +7,8 @@ import { GitWorktreeManager } from '../../src/domain/execution/agents/worktree/G
 import { SessionPersistenceService } from '../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { AutonomousMemorySessionLifecycleBridge } from '../../src/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
 import { AutonomousMemoryConsolidationService } from '../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
-import { PluginSdkRegistry } from '../../src/ai-gateway/lib/acp/registry.js';
-import { definePlugin } from '../../src/ai-gateway/shared/utils/api.js';
+import { PluginSdkRegistry } from '../../src/domain/ecosystem/plugin-sdk/registry.js';
+import { definePlugin } from '../../src/domain/ecosystem/plugin-sdk/api.js';
 import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
 import { BaseTool } from '../../src/domain/ecosystem/tools/BaseTool.js';
 import { ToolRegistry } from '../../src/domain/ecosystem/tools/ToolRegistry.js';

@@ -1,5 +1,6 @@
 import { NormalizedToolCallMapper } from '../../../../../src/domain/providers/infrastructure/llm/NormalizedToolCallMapper.js';
-import type { ResolvedModelRoute, ModelCapabilities } from '../../../../../src/contracts/runtime/model/index.js';
+import { type ResolvedModelRoute } from '../../../../../src/contracts/runtime/model/ResolvedModelRoute.js';
+import { type ModelCapabilities } from '../../../../../src/contracts/runtime/model/ModelCapabilities.js';
 import type { LlmResponse, ToolDefinition } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 function route(): ResolvedModelRoute {

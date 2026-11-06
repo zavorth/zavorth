@@ -1,8 +1,6 @@
 import { ChannelPluginRegistry } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
-import {
-  defineChannelPlugin,
-  type DefineChannelPluginOptions,
-} from '../../../../../src/domain/channels/application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../../../src/domain/channels/application/plugins/defineChannelPlugin.js';
+import { type DefineChannelPluginOptions } from '../../../../../src/domain/channels/application/plugins/ChannelPluginContract.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import { ChannelCapabilityAdoptionService } from '../../../../../src/domain/channels/application/capabilities/ChannelCapabilityAdoptionService.js';
 import { SURFACE_AFFORDANCE_IDS } from '../../../../../src/contracts/surface/SurfaceAffordanceContract.js';

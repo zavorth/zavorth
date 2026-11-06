@@ -1,14 +1,7 @@
 ﻿import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  ZavorthControlCanvasPanel,
-  type CanvasActiveDocument,
-  type CanvasLogItem,
-  type CanvasWorkspaceSnapshot,
-  type CanvasVariantItem,
-  type CanvasCritiqueReport,
-  type CanvasInspectedElement,
-} from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { ZavorthControlCanvasPanel } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { type CanvasActiveDocument, type CanvasLogItem, type CanvasWorkspaceSnapshot, type CanvasVariantItem, type CanvasCritiqueReport, type CanvasInspectedElement } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/widgets/canvasPanelTypes.js';
 import { CanvasSurface } from '../../../src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.js';
 import { useZavorthControlOperatorWorkbench } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/useZavorthControlOperatorWorkbench.js';
 import type { SessionArtifactItem } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.js';

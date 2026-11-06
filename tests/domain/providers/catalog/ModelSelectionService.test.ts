@@ -1,8 +1,4 @@
-import type {
-  AccessRouteCatalogEntry,
-  ModelFamilyCatalogEntry,
-  ModelPickerContract,
-} from '../../../../src/contracts/provider/ModelPickerContract.js';
+import { type AccessRouteCatalogEntry, type ModelFamilyCatalogEntry, type ModelPickerContract } from '../../../../src/domain/surface/application/contracts/ModelPickerContract.js';
 import { ModelSelectionService } from '../../../../src/domain/providers/catalog/ModelSelectionService.js';
 
 function family(overrides: Partial<ModelFamilyCatalogEntry>): ModelFamilyCatalogEntry {

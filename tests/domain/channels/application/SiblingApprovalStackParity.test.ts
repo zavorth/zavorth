@@ -1,9 +1,4 @@
-import {
-  clearPendingSurfaceApprovalsByApprovalId,
-  registerPendingSurfaceApproval,
-  resetPendingSurfaceApprovalIndexForTests,
-  resolvePendingSurfaceApproval,
-} from '../../../../src/domain/surface/application/approval-card/index.js';
+import { clearPendingSurfaceApprovalsByApprovalId, registerPendingSurfaceApproval, resetPendingSurfaceApprovalIndexForTests, resolvePendingSurfaceApproval } from '../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 
 /**
  * Sibling approval stacks (Echo/task-executor permission flows) must retire

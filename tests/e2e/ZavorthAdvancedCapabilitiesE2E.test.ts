@@ -33,10 +33,8 @@ import {
   ZavorthProcessKillswitch,
 } from '../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
-import {
-  ZavorthControlCanvasPanel,
-  type CanvasTabKind,
-} from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { ZavorthControlCanvasPanel } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { type CanvasTabKind } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/widgets/canvasPanelTypes.js';
 
 import {
   ZavorthMediaUnfurlPipeline,

@@ -1,4 +1,4 @@
-import type { ZavorthVisualReceiptContract } from '../../../src/contracts/ui/ZavorthVisualReceiptContract';
+import { type ZavorthVisualReceiptContract } from '../../../src/domain/ecosystem/application/contracts/ZavorthVisualReceiptContract.js';
 import { ZavorthVisualReceiptsV2Service } from '../../../src/application/services/ZavorthVisualReceiptsV2Service.js';
 
 describe('ZavorthVisualReceiptsV2Service', () => {

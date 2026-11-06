@@ -5,7 +5,7 @@ import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastru
 import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import { ContextPressureTelemetryService } from '../../../../../src/domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import { ProviderFactory } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
-import type { NormalizedModelRequest } from '../../../../../src/contracts/runtime/model/index.js';
+import { type NormalizedModelRequest } from '../../../../../src/contracts/runtime/model/NormalizedModelRequest.js';
 
 type AnyAsPartial = { <T>(input: unknown): T };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;

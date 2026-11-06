@@ -24,15 +24,10 @@ import {
   isInsideRoot,
   normalizePath,
 } from '../../../src/domain/workspace/CanonicalWorkspaceContainment.js';
-import {
-  PathBlocklist,
-  WorkspaceRegistry,
-  WorkspaceBindingError,
-  boundBinding,
-  ephemeralBinding,
-  standardWorkspaceBlocklist,
-} from '../../../src/domain/workspace/index.js';
-import type { WorkspaceEscapePayload } from '../../../src/domain/workspace/index.js';
+import { PathBlocklist } from '../../../src/domain/workspace/PathBlocklist.js';
+import { WorkspaceRegistry, WorkspaceBindingError, boundBinding, ephemeralBinding } from '../../../src/domain/workspace/WorkspaceRegistry.js';
+import { standardWorkspaceBlocklist } from '../../../src/domain/workspace/CanonicalWorkspaceContainment.js';
+import { type WorkspaceEscapePayload } from '../../../src/domain/workspace/types.js';
 
 let rootA = '';
 let rootB = '';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { HealthMonitorService } from '../../../src/domain/container-runtime/application/HealthMonitorService.js';
-import type { ContainerHandle } from '../../../src/domain/container-runtime/domain/ports/index.js';
+import { type ContainerHandle } from '../../../src/domain/container-runtime/domain/models/ContainerHandle.js';
 
 function makeHandle(id: string, status: 'running' | 'stopped' = 'running'): ContainerHandle {
   return {

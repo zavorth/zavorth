@@ -1,8 +1,5 @@
-import {
-  CAPABILITY_NEGOTIATION_CONTRACT_VERSION,
-  CapabilityNegotiationService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { CAPABILITY_NEGOTIATION_CONTRACT_VERSION, CapabilityNegotiationService } from '../../../src/domain/execution/infrastructure/agent/CapabilityNegotiationService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   const run: UniversalAgentRun = {

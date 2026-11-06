@@ -1,7 +1,7 @@
 import { WebAppConversationService } from '../../../src/domain/surface/application/WebAppConversationService.js';
 import { SurfaceOperationalIntentService } from '../../../src/domain/surface/application/SurfaceOperationalIntentService.js';
-import { ZavorthAgentGateway } from '../../../src/runtime/agent/index.js';
-import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -3,7 +3,7 @@
   type ConnectionPluginRegistryPort,
   type ConnectionMcpClientPort,
 } from '../../../../src/domain/channels/connection/ConnectionTargetResolver.js';
-import type { PluginConnectionDescriptor } from '../../../../src/contracts/connection/index.js';
+import { type PluginConnectionDescriptor } from '../../../../src/domain/surface/application/contracts/PluginConnectionDescriptor.js';
 
 describe('ConnectionTargetResolver', () => {
   const mockStripeConnection: PluginConnectionDescriptor = {

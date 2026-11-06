@@ -1,8 +1,5 @@
-import {
-  AGENT_SELF_CONFIG_CONTRACT_VERSION,
-  AgentSelfConfigService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { AGENT_SELF_CONFIG_CONTRACT_VERSION, AgentSelfConfigService } from '../../../src/domain/execution/infrastructure/agent/AgentSelfConfigService.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

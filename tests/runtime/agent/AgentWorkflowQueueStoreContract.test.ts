@@ -1,12 +1,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import {
-  JsonAgentWorkflowQueueStore,
-  MemoryAgentWorkflowQueueStore,
-  type AgentWorkflowQueueStore,
-  type UniversalAgentWorkflowJob,
-} from '../../../src/runtime/agent/index.js';
+import { JsonAgentWorkflowQueueStore, MemoryAgentWorkflowQueueStore, type AgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
+import { type UniversalAgentWorkflowJob } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createJob(id: string): UniversalAgentWorkflowJob {
   return {

@@ -2,7 +2,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import { ZavorthSandboxCapabilityProvisioner } from '../../../../src/domain/ecosystem/application/ZavorthSandboxCapabilityProvisioner.js';
-import type { SkillMetadata } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
+import { type SkillMetadata } from '../../../../src/domain/ecosystem/skills/skills/SkillPackageService.js';
 import { ZavorthPathCompactor } from '../../../../src/domain/ecosystem/skills/ZavorthPathCompactor.js';
 
 type AnyAsPartial = {

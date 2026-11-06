@@ -1,10 +1,8 @@
 import { buildZavorthControlZavorthControlViewModel } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.js'
 import { buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.js';
-import {
-  ProviderArenaService,
-  ZavorthAgentGateway,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { ProviderArenaService } from '../../../src/domain/execution/infrastructure/agent/ProviderEvaluationService.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createIdFactory() {
   let index = 0;

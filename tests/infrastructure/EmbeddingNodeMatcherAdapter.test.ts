@@ -1,6 +1,6 @@
 import { EmbeddingNodeMatcherAdapter } from '../../src/shared/infrastructure/memory/EmbeddingNodeMatcherAdapter.js';
 import { FuzzyNodeMatcherAdapter } from '../../src/shared/infrastructure/memory/FuzzyNodeMatcherAdapter.js';
-import type { GraphNode } from '../../src/ai-gateway/domain/types.js';
+import { type GraphNode } from '../../src/domain/memory/infrastructure/graph/types.js';
 import { MemoryGraphConsolidator } from '../../src/domain/memory/infrastructure/graph/MemoryGraphConsolidator.js';
 import { KnowledgeGraphStore } from '../../src/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
 import * as fs from 'node:fs';

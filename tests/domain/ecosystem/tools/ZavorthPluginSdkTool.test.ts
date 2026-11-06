@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ZavorthPluginSdkTool } from '../../../../src/domain/ecosystem/tools/ZavorthPluginSdkTool.js';
-import { PluginSdkRegistry } from '../../../../src/ai-gateway/lib/acp/registry.js';
-import { definePlugin } from '../../../../src/ai-gateway/shared/utils/api.js';
+import { PluginSdkRegistry } from '../../../../src/domain/ecosystem/plugin-sdk/registry.js';
+import { definePlugin } from '../../../../src/domain/ecosystem/plugin-sdk/api.js';
 
 describe('ZavorthPluginSdkTool', () => {
   const testWatchDir = path.join(process.cwd(), '.zavorth', 'test_tool_watch_dir');

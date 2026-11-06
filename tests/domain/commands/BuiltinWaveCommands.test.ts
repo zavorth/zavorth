@@ -1,7 +1,5 @@
-import {
-  globalCommandRegistry,
-  initializeBuiltinCommands,
-} from '../../../src/domain/execution/infrastructure/commands/index.js';
+import { globalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
+import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
 import { getBuiltinWaveCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinWaveCommandDescriptors.js';
 import { resolveToolGroupCatalogEntry } from '../../../src/shared/runtime/agent/tools/ToolGroupCatalog.js';
 

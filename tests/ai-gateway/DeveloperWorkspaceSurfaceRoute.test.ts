@@ -6,10 +6,7 @@ import {
   buildDeveloperWorkspaceReadPayload,
   parseDeveloperWorkspaceRouteOptions,
 } from '../../src/ai-gateway/app/api/developer-workspace/developerWorkspaceRouteSupport.js';
-import {
-  DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION,
-  type DeveloperWorkspaceSurfaceActionInput,
-} from '../../src/domain/surface/application/approval-card/index.js';
+import { DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION, type DeveloperWorkspaceSurfaceActionInput } from '../../src/domain/surface/application/developer-workspace/DeveloperWorkspaceSurfaceContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

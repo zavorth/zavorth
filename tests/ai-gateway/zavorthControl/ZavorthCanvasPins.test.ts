@@ -1,9 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  ZavorthControlCanvasPanel,
-  type CanvasDesignPin,
-} from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { ZavorthControlCanvasPanel } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { type CanvasDesignPin } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/widgets/canvasPanelTypes.js';
 import { POST } from '../../../src/ai-gateway/app/api/web/canvas/workspace/route.js';
 import { getDefaultDesignCommentService } from '../../../src/domain/surface/design/DesignCommentService.js';
 import { getDefaultDesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';

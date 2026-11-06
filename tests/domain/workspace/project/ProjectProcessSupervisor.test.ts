@@ -3,14 +3,9 @@ import { resolve } from 'node:path';
 import * as os from 'os';
 import * as path from 'path';
 import { EventEmitter } from 'events';
-import type { ProjectManifestProcess, ResolvedProjectManifest } from '../../../../src/domain/workspace/project/index.js';
-import {
-  ProjectProcessOwnershipError,
-  ProjectProcessSupervisor,
-  ProjectProcessSupervisorError,
-  ProjectPtySessionFactory,
-  redactCommand,
-} from '../../../../src/domain/workspace/project/index.js';
+import { type ProjectManifestProcess, type ResolvedProjectManifest } from '../../../../src/domain/workspace/project/ProjectManifestContract.js';
+import { ProjectProcessOwnershipError, ProjectProcessSupervisor, ProjectProcessSupervisorError, redactCommand } from '../../../../src/domain/workspace/project/ProjectProcessSupervisor.js';
+import { ProjectPtySessionFactory } from '../../../../src/domain/workspace/project/ProjectPtySessionFactory.js';
 import { SessionRegistryService } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionRegistryService.js';
 
 type AnyAsPartial = {

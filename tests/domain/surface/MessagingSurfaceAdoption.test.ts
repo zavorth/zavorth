@@ -1,10 +1,6 @@
-import {
-  projectResponseForChannel,
-  registerPendingSurfaceApproval,
-  resetPendingSurfaceApprovalIndexForTests,
-  resolvePendingSurfaceApproval,
-  tryConsumeMessagingPermissionText,
-} from '../../../src/domain/surface/application/approval-card/index.js';
+import { projectResponseForChannel } from '../../../src/domain/surface/application/surface-projection/projectors/SurfaceProjectorRegistry.js';
+import { registerPendingSurfaceApproval, resetPendingSurfaceApprovalIndexForTests, resolvePendingSurfaceApproval } from '../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
+import { tryConsumeMessagingPermissionText } from '../../../src/domain/surface/application/surface-projection/MessagingSurfaceResponseSender.js';
 import { resolveSurfaceProfileForChannel } from '../../../src/domain/surface/application/surface-affordance/index.js';
 import { buildAgentPermissionApprovalResponse } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
 

@@ -1,6 +1,6 @@
 import { ProviderFactory } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { RuntimeFailurePolicy } from '../../../../../src/domain/providers/infrastructure/llm/RuntimeFailurePolicy.js';
-import { RuntimeModelFailureError, type RuntimeModelFailure } from '../../../../../src/contracts/runtime/model/index.js';
+import { RuntimeModelFailureError, type RuntimeModelFailure } from '../../../../../src/contracts/runtime/model/RuntimeFailureTaxonomy.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { RuntimeRouteResolver } from '../../../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import { ModelRuntimeDiagnosticsService } from '../../../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';

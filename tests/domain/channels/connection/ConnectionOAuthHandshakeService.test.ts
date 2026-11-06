@@ -1,7 +1,7 @@
 ﻿import * as crypto from 'node:crypto';
 import { ConnectionOAuthHandshakeService } from '../../../../src/domain/channels/connection/ConnectionOAuthHandshakeService.js';
 import { LocalOAuthCallbackServer } from '../../../../src/domain/channels/connection/LocalOAuthCallbackServer.js';
-import type { PluginConnectionDescriptor } from '../../../../src/contracts/connection/index.js';
+import { type PluginConnectionDescriptor } from '../../../../src/domain/surface/application/contracts/PluginConnectionDescriptor.js';
 
 describe('ConnectionOAuthHandshakeService', () => {
   let handshakeService: ConnectionOAuthHandshakeService;

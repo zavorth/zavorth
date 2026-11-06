@@ -4,14 +4,12 @@ import * as path from 'path';
 import { buildInboundChannelEvent } from '../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
 import { ChannelMeshOnboardingGate } from '../../../src/domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
 import { GatewayEventBus } from '../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
-import {
-  ZavorthAgentGateway,
-  JsonAgentRunStore,
-  JsonAgentWorkflowQueueStore,
-} from '../../../src/runtime/agent/index.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { JsonAgentRunStore } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunStore.js';
+import { JsonAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
 import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';;
 
-import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,17 +1,8 @@
 import { createHash } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import {
-  createMiddlewareBudget,
-  type MiddlewareContext,
-  type MiddlewareEvent,
-  type MiddlewareHandler,
-} from '../../../src/contracts/middleware/ZavorthMiddlewareChainContract.js';
-import {
-  RemoteRelayConfigError,
-  ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION,
-  type RemoteRelayDecisionReceipt,
-} from '../../../src/contracts/middleware/ZavorthDistributedInterceptorContract.js';
+import { createMiddlewareBudget, type MiddlewareContext, type MiddlewareEvent, type MiddlewareHandler } from '../../../src/domain/ecosystem/application/contracts/ZavorthMiddlewareChainContract.js';
+import { RemoteRelayConfigError, ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION, type RemoteRelayDecisionReceipt } from '../../../src/domain/ecosystem/application/contracts/ZavorthDistributedInterceptorContract.js';
 import { RemoteMiddlewareRelay } from '../../../src/shared/infrastructure/middleware/RemoteMiddlewareRelay.js';
 import { ZavorthMiddlewareChainService } from '../../../src/application/middleware/ZavorthMiddlewareChainService.js';
 

@@ -1,11 +1,5 @@
-import {
-  explainSurfaceProjection,
-  formatProjectionExplain,
-  listSurfaceProjectionTelemetry,
-  projectResponseForChannel,
-  resetSurfaceProjectionTelemetryForTests,
-  SURFACE_PROJECTION_OBS_VERSION,
-} from '../../../src/domain/surface/application/approval-card/index.js';
+import { explainSurfaceProjection, formatProjectionExplain, listSurfaceProjectionTelemetry, resetSurfaceProjectionTelemetryForTests, SURFACE_PROJECTION_OBS_VERSION } from '../../../src/domain/surface/application/surface-projection/SurfaceProjectionObservability.js';
+import { projectResponseForChannel } from '../../../src/domain/surface/application/surface-projection/projectors/SurfaceProjectorRegistry.js';
 import { resolveSurfaceProfileForChannel } from '../../../src/domain/surface/application/surface-affordance/index.js';
 import { buildAgentPermissionApprovalResponse } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
 import {

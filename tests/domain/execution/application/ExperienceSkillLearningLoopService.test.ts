@@ -1,12 +1,8 @@
 ﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import {
-  ExperienceSkillLearningLoopService,
-  computeReuseScore,
-  computeSuccessRate,
-  isExperienceSkillLearningLoopEnabled,
-} from '../../../../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
+import { ExperienceSkillLearningLoopService } from '../../../../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
+import { computeReuseScore, computeSuccessRate, isExperienceSkillLearningLoopEnabled } from '../../../../src/domain/ecosystem/skills/experience-skill-learning/ExperienceSkillLearningModel.js';
 import { CanonicalSkillLoader } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';

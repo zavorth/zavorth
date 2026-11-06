@@ -1,6 +1,4 @@
-import {
-  mapToolCallToEffectDecision,
-} from '../../../../../src/domain/governance/evaluation/index.js';
+import { mapToolCallToEffectDecision } from '../../../../../src/domain/ecosystem/tools/governance/ToolEffectMapper.js';
 
 describe('ToolEffectMapper', () => {
   it('maps safe tool calls to allowed policy decisions', () => {

@@ -1,10 +1,5 @@
-import {
-  RunBudgetPolicy,
-} from '../../../src/runtime/agent/index.js';
-import type {
-  UniversalAgentRequest,
-  UniversalAgentRun,
-} from '../../../src/runtime/agent/index.js';
+import { RunBudgetPolicy } from '../../../src/domain/execution/infrastructure/agent/flows/RunBudgetPolicy.js';
+import { type UniversalAgentRequest, type UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRequest(overrides: Partial<UniversalAgentRequest> = {}): UniversalAgentRequest {
   return {

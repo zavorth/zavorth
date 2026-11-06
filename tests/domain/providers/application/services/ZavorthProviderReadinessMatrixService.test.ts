@@ -1,8 +1,4 @@
-import type {
-  AccessRouteCatalogEntry,
-  AccessRouteReadinessCode,
-  ModelPickerReadiness,
-} from '../../../../../src/contracts/provider/ModelPickerContract.js';
+import { type AccessRouteCatalogEntry, type AccessRouteReadinessCode, type ModelPickerReadiness } from '../../../../../src/domain/surface/application/contracts/ModelPickerContract.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../../../src/domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 
 describe('ZavorthProviderReadinessMatrixService', () => {

@@ -1,5 +1,5 @@
 import { CommandToToolAdapter } from '../../../src/domain/execution/infrastructure/commands/CommandToToolAdapter.js';
-import type { UniversalCommandDescriptor } from '../../../src/contracts/commands/UniversalCommandContract.js';
+import { type UniversalCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/application/contracts/UniversalCommandContract.js';
 
 describe('CommandToToolAdapter', () => {
   const sampleDescriptor: UniversalCommandDescriptor = {

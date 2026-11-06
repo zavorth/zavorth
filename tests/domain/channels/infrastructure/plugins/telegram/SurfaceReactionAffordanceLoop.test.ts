@@ -14,7 +14,7 @@ import {
 } from '../../../../../../src/domain/surface/application/surface-projection/interaction/SurfaceReactions.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramSurfaceResponseSender.js';
 import { replyWithDiscordSurfaceResponse } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordSurfaceResponseSender.js';
-import type { SurfaceResponse } from '../../../../../../src/domain/surface/application/approval-card/index.js';
+import { type SurfaceResponse } from '../../../../../../src/contracts/surface/SurfaceResponseContract.js';
 
 describe('SurfaceReactionAffordanceLoop (Phase 1)', () => {
   beforeEach(() => {

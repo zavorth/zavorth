@@ -1,7 +1,7 @@
 import { ProductObservabilityService } from '../../../../src/domain/observability/application/ProductObservabilityService.js';
 import type { Task } from '../../../../src/contracts/core/TaskContract.js';
 import type { PermissionRequest } from '../../../../src/contracts/core/PermissionRequest.js';
-import type { WorkflowRunSnapshot } from '../../../../src/domain/execution/application/WorkflowRunService.js';
+import { type WorkflowRunSnapshot } from '../../../../src/domain/execution/workflow-run/WorkflowRunTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

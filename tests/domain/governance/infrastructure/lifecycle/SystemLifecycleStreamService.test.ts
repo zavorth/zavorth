@@ -6,7 +6,7 @@ import {
   attachSystemLifecycleStream,
   readRecentLifecycleJournalEvents,
 } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
-import type { LifecycleActivityEvent } from '../../../../../src/contracts/desktop-bridge/DesktopLifecycleActivityContract.js';
+import { type LifecycleActivityEvent } from '../../../../../src/domain/surface/application/contracts/DesktopLifecycleActivityContract.js';
 
 describe('SystemLifecycleStreamService', () => {
   let tmp: string;

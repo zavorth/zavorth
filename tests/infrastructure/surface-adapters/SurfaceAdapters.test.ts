@@ -8,18 +8,10 @@
  */
 
 import path from 'node:path';
-import {
-  AGUIAdapter,
-  AguiEventTypes,
-  InternalRunEventTypes,
-  SurfaceAdapterRegistry,
-  VERCEL_INTERRUPT_TOOL_NAME,
-  VercelAIAdapter,
-  VercelStreamPrefixes,
-  omitOptionalNulls,
-  type AgentRunRuntimeEvent,
-  type SurfacePayload,
-} from '../../../src/infrastructure/surface-adapters/index.js';
+import { AGUIAdapter, AguiEventTypes } from '../../../src/infrastructure/surface-adapters/AGUIAdapter.js';
+import { InternalRunEventTypes, omitOptionalNulls, type AgentRunRuntimeEvent, type SurfacePayload } from '../../../src/infrastructure/surface-adapters/ISurfaceAdapter.js';
+import { SurfaceAdapterRegistry } from '../../../src/infrastructure/surface-adapters/SurfaceAdapterRegistry.js';
+import { VERCEL_INTERRUPT_TOOL_NAME, VercelAIAdapter, VercelStreamPrefixes } from '../../../src/infrastructure/surface-adapters/VercelAIAdapter.js';
 import { createZavorthHarness } from '../../harness/index.js';
 import type { JsonRpcResponse } from '../../harness/index.js';
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { EngineRegistryService } from '../../../src/domain/container-runtime/application/EngineRegistryService.js';
-import type { IContainerEngine } from '../../../src/domain/container-runtime/domain/ports/index.js';
+import { type IContainerEngine } from '../../../src/domain/container-runtime/domain/ports/IContainerEngine.js';
 
 function makeEngine(name: string, available = true): IContainerEngine {
   return {

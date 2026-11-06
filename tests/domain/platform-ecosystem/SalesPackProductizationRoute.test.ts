@@ -1,7 +1,7 @@
 import * as http from 'http';
 import path from 'path';
 import { DashboardCoreRouteService } from '../../../src/domain/surface/application/DashboardCoreRouteService.js';
-import { SalesPackMvpService } from '../../../src/domain/ecosystem/domain/external-agents/index.js';
+import { SalesPackMvpService } from '../../../src/domain/ecosystem/application/sales-pack/SalesPackMvpService.js';
 import { SalesPackBusinessModeService } from '../../../src/domain/infrastructure/application/SalesPackBusinessModeService.js';
 
 

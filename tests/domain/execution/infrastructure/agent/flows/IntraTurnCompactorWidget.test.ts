@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { IntraTurnCompactor } from '../../../../../../src/domain/execution/infrastructure/agent/flows/IntraTurnCompactor.js';
-import type { ChatMessage } from '../../../../../../src/adapters/llm/LLMAdapterContract.js';
+import { type ChatMessage } from '../../../../../../src/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 describe('IntraTurnCompactor with PrismUI Widget turns', () => {
   it('compacts heavy widget_code in older assistant tool calls', () => {

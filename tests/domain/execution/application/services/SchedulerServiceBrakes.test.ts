@@ -1,4 +1,5 @@
-import { SchedulerService, type SchedulerBudgetGate, type SchedulerProofLedger, type SchedulerRunRecorder } from '../../../../../src/domain/execution/application/services/SchedulerService.js';
+import { SchedulerService } from '../../../../../src/domain/execution/application/services/SchedulerService.js';
+import { type SchedulerBudgetGate, type SchedulerProofLedger, type SchedulerRunRecorder } from '../../../../../src/domain/execution/application/services/scheduler/SchedulerContracts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

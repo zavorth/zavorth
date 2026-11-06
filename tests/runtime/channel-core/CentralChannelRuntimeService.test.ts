@@ -1,8 +1,5 @@
-import {
-  CentralChannelRuntimeService,
-  type CentralAgentOrchestratorPort,
-  type CentralDecisionSpinePort,
-} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import { CentralChannelRuntimeService, type CentralAgentOrchestratorPort } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import { type CentralDecisionSpinePort } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelApprovalResolver.js';
 import type {
   CanonicalChannelEvent,
   CanonicalApprovalIntent,

@@ -1,9 +1,7 @@
-import {
-  AgentRunService,
-  type UniversalAgentLlmRuntime,
-  type UniversalAgentToolRuntime,
-} from '../../../src/runtime/agent/index.js';
-import type { LlmRuntimeResult } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { type UniversalAgentLlmRuntime } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';
+import { type UniversalAgentToolRuntime } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
+import { type LlmRuntimeResult } from '../../../src/domain/providers/infrastructure/llm/runtime-service/LlmRuntimeContracts.js';
 
 const PLANNER_LANE_JSON = JSON.stringify({
   lanes: [

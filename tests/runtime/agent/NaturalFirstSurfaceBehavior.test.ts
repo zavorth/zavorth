@@ -1,10 +1,7 @@
-import {
-  NaturalFirstRunClassifier,
-  ZavorthAgentGateway,
-  type NaturalFirstRoute,
-  type UniversalAgentChannel,
-  type UniversalAgentExecutor,
-} from '../../../src/runtime/agent/index.js';
+import { NaturalFirstRunClassifier, type NaturalFirstRoute } from '../../../src/domain/execution/infrastructure/agent/NaturalFirstRunClassifier.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { type UniversalAgentChannel } from '../../../src/domain/channels/application/services/ReachChannelSpineService.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type Stage9SurfaceCase = {
   label: string;

@@ -1,9 +1,6 @@
 import { IntelligenceFabricPostDefaultHealthService } from '../../../../src/domain/observability/application/IntelligenceFabricPostDefaultHealthService.js';
-import type {
-  UniversalAgentChannel,
-  UniversalAgentRun,
-  UniversalAgentRunStatus,
-} from '../../../../src/runtime/agent';
+import { type UniversalAgentChannel } from '../../../../src/domain/channels/application/services/ReachChannelSpineService.js';
+import { type UniversalAgentRun, type UniversalAgentRunStatus } from '../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 const now = '2026-05-08T14:00:00.000Z';
 

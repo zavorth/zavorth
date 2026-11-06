@@ -5,7 +5,7 @@ import { UserModelConfidenceEngine } from '../../../../src/domain/memory/user-mo
 import { UserModelFactStore } from '../../../../src/domain/memory/user-model/UserModelFactStore.js';
 import { UserModelLegacyMigrationService } from '../../../../src/domain/memory/user-model/UserModelLegacyMigrationService.js';
 import { UserModelTrajectoryReflectionService } from '../../../../src/domain/memory/user-model/UserModelTrajectoryReflectionService.js';
-import type { UserModelFact } from '../../../../src/contracts/user-model/UserModelFactContract.js';
+import { type UserModelFact } from '../../../../src/domain/ecosystem/application/contracts/UserModelFactContract.js';
 
 function makeTmpDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-user-model-v2-complete-'));

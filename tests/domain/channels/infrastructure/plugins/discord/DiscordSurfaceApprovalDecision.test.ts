@@ -14,10 +14,7 @@ import {
 // numbered-approval ingress through a real simple-family gateway.
 import { MatrixGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/simple/registerChannelGateways.js';
 import type { LogRepository } from '../../../../../../src/shared/infrastructure/storage/LogRepository.js';
-import {
-  registerPendingSurfaceApproval,
-  resetPendingSurfaceApprovalIndexForTests,
-} from '../../../../../../src/domain/surface/application/approval-card/index.js';
+import { registerPendingSurfaceApproval, resetPendingSurfaceApprovalIndexForTests } from '../../../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 
 /**
  * Discord surface approval decision ingress (Phase C4.4 retarget).

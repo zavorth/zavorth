@@ -1,10 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  ZavorthControlCanvasPanel,
-  type CanvasInspectedElement,
-  type CanvasDesignPin,
-} from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { ZavorthControlCanvasPanel } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
+import { type CanvasInspectedElement, type CanvasDesignPin } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/widgets/canvasPanelTypes.js';
 
 describe('ContextualPinActivation & Intentional UX Suite (PLANO-N Frente 3 - Passo 2)', () => {
   const sampleElement: CanvasInspectedElement = {

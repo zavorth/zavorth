@@ -1,6 +1,6 @@
 import type { Task } from '../../../../../../../src/contracts/core/TaskContract';
 import type { RouteIntent } from '../../../../../../../src/domain/execution/orchestrator/IntentRouter';
-import type { WorkspaceRoutingAdvice } from '../../../../../../../src/domain/workspace/workspace-routing-advisor/engine';
+import { type WorkspaceRoutingAdvice } from '../../../../../../../src/domain/workspace/workspace-routing-advisor/types.js';
 import { TelegramTaskWorkflowRoutingService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskWorkflowRoutingService';
 
 type AnyAsPartial = {

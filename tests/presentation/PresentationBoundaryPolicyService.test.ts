@@ -19,7 +19,7 @@ describe('PresentationBoundaryPolicyService', () => {
           relativePath: 'web/components/Panel.tsx',
           contents: [
             "import React from 'react';",
-            "import type { PresentationBoundaryPolicySnapshot } from '../../src/contracts/ui/PresentationBoundaryContract.js';",
+            "import { type PresentationBoundaryPolicySnapshot } from '../../src/domain/ecosystem/application/contracts/PresentationBoundaryContract.js';",
             "import { helper } from '../services/panel-helper.js';",
             'export const panel = helper;',
           ].join('\n'),

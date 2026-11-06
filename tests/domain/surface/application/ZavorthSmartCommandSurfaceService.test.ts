@@ -1,5 +1,5 @@
 import type { SkillCatalogEntry } from '../../../../src/domain/ecosystem/skills/SkillCatalogContract.js';
-import type { ZavorthProviderModelCatalogSnapshot } from '../../../../src/contracts/provider/ZavorthProviderModelCatalogContract.js';
+import { type ZavorthProviderModelCatalogSnapshot } from '../../../../src/domain/surface/application/contracts/ZavorthProviderModelCatalogContract.js';
 import { ZavorthSmartCommandSurfaceService } from '../../../../src/domain/surface/application/ZavorthSmartCommandSurfaceService.js';
 
 describe('ZavorthSmartCommandSurfaceService', () => {

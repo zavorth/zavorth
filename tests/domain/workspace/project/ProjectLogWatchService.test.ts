@@ -1,12 +1,7 @@
 import * as path from 'path';
-import {
-  ProjectLogWatchService,
-  type ProjectManifestHook,
-  type ProjectManifestMode,
-  type ProjectManifestProcess,
-  type ProjectProcessLogEntry,
-  type ResolvedProjectManifest,
-} from '../../../../src/domain/workspace/project/index.js';
+import { ProjectLogWatchService } from '../../../../src/domain/workspace/project/ProjectLogWatchService.js';
+import { type ProjectManifestHook, type ProjectManifestMode, type ProjectManifestProcess, type ResolvedProjectManifest } from '../../../../src/domain/workspace/project/ProjectManifestContract.js';
+import { type ProjectProcessLogEntry } from '../../../../src/domain/workspace/project/ProjectProcessContract.js';
 import type { UniversalAgentRunResult } from '../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 

@@ -1,5 +1,6 @@
-import { AgentRunService, NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION } from '../../../src/runtime/agent/index.js';
-import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/NaturalFirstApprovalSafetyService.js';
+import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createIdFactory() {
   let index = 0;

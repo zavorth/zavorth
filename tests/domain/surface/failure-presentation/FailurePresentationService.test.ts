@@ -10,7 +10,7 @@ import {
 } from '../../../../src/domain/surface/application/failure-presentation/FailurePresentationService.js';
 import { classifyFailurePresentation } from '../../../../src/domain/surface/application/failure-presentation/classifyFailurePresentation.js';
 import { createSurfaceResponse } from '../../../../src/contracts/surface/SurfaceResponseContract.js';
-import { renderPlainSurfaceResponse } from '../../../../src/domain/surface/application/surface-response';
+import { renderPlainSurfaceResponse } from '../../../../src/domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import { getI18nService } from '../../../../src/i18n/index.js';
 import type { FailurePresentation } from '../../../../src/contracts/surface/FailurePresentationContract.js';
 
