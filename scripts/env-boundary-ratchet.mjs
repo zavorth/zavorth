@@ -144,7 +144,7 @@ function scanFiles(config) {
   for (const relPath of allSourceFiles) {
     if (boundaryPaths.some((prefix) => relPath.startsWith(prefix))) continue;
 
-    const content = stripNonCode(readVersionedFile(relPath));
+<    const content = stripNonCode(readVersionedFile(relPath));
     const lines = content.split(/\r?\n/);
     const foundCategories = new Set();
     const fileViolations = [];
