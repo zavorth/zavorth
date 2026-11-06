@@ -1,5 +1,5 @@
 import type { ChatMessage, ExperienceSnapshot, RuntimeCapabilitiesSnapshot, RuntimeStateActionInput } from './apiClient';
-import type { RuntimeStatus } from './global';
+import type { RuntimeStatus } from '../../../packages/code/cli/src/bus/global';
 import { modelOptions, type ModelOption } from './modelCatalog';
 import type { DesktopWorkspaceScope } from './workspaceScopes';
 

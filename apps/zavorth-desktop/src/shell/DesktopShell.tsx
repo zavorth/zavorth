@@ -43,7 +43,7 @@ import {
   removeQueuedPrompt,
   type QueuedPrompt,
 } from '../composer/composerQueue';
-import type { BootEvent, RuntimeStatus } from '../global';
+import type { BootEvent, RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { DesktopSidebar } from '../navigation/DesktopSidebar';
 import { DesktopStatusbar } from '../navigation/DesktopStatusbar';
 import { DesktopTopbar } from '../navigation/DesktopTopbar';

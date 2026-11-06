@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { t } from '../i18n';
-import type { CodeBridgeCheck, CodeBridgeSummary } from '../global';
+import type { CodeBridgeCheck, CodeBridgeSummary } from '../../../../packages/code/cli/src/bus/global';
 
 function yn(value: unknown): string {
   if (value === true) return 'yes';

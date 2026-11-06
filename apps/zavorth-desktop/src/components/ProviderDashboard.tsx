@@ -7,7 +7,7 @@ import {
   type RuntimeCapabilitiesSnapshot,
   type TaskMandate,
 } from '../apiClient.js';
-import type { RuntimeStatus } from '../global';
+import type { RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { createLogger } from '../logger';
 import { asErrorLike } from '../lib/errors';
 

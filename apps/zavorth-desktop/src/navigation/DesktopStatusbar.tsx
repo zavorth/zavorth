@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Core, Folder, Play, Settings, Sliders, Terminal } from '../icons';
 import { t } from '../i18n';
-import type { CodeBridgeSummary, RuntimeStatus } from '../global';
+import type { CodeBridgeSummary, RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import type { DesktopPanel } from '../slashCommands';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
 

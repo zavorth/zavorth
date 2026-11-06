@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { SessionEntry } from '../global';
+import type { SessionEntry } from '../../../../packages/code/cli/src/bus/global';
 import { t, panelLabel } from '../i18n';
 import { slashCommands, type DesktopPanel } from '../slashCommands';
 import { PANEL_NAV_GROUP_ORDER, PANEL_NAV_GROUPS, type PanelNavGroup } from '../navigation/navConfig';

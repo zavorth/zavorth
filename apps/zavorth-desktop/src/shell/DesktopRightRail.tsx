@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { apiRequest, type ApprovalItem, type ChatMessage, type RuntimeCapabilitiesSnapshot, type ToolItem } from '../apiClient';
 import { buildGitLiteSnapshot, type GitLiteSnapshot } from '../dev/gitLite';
-import type { BootEvent, FileExplorerNode, RuntimeStatus } from '../global';
+import type { BootEvent, FileExplorerNode, RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { t } from '../i18n';
 import { AppWindow, Core, Folder, Plus, Refresh, Search, Terminal, X } from '../icons';
 import type { DesktopPanel } from '../slashCommands';

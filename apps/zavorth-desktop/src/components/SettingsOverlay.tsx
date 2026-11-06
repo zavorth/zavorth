@@ -23,7 +23,7 @@ import {
 import { t, useLocalization } from '../i18n';
 import type { DesktopPanel } from '../slashCommands';
 import type { GatewayResilienceSnapshot, RuntimeCapabilitiesSnapshot } from '../apiClient';
-import type { BootEvent, RuntimeStatus } from '../global';
+import type { BootEvent, RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { ProviderSettingsPanel } from '../panels/ProviderSettingsPanel';
 import { InternalBetaDiagnosticsPanel } from '../panels/InternalBetaDiagnosticsPanel';
 import { VoiceSettingsPanel } from '../panels/VoiceSettingsPanel';

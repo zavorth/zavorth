@@ -8,7 +8,7 @@ import type {
   RuntimeCapabilitiesSnapshot,
   ToolItem,
 } from '../apiClient';
-import type { BootEvent, RuntimeStatus } from '../global';
+import type { BootEvent, RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import type { DesktopPanel } from '../slashCommands';
 
 export type WorkspaceViewProps = {

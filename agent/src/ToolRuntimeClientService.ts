@@ -8,7 +8,7 @@ import {
   EchoAgentPermission,
   EchoAgentSurfaceState,
   ConnectionCheck
-} from './EchoTypes.js';
+} from '../../src/tool-runtime/types/EchoTypes.js';
 import {
   createAgentSessionId,
   normalizeText,
@@ -32,7 +32,7 @@ function asErrorLike(error: unknown): { message?: string; stack?: string; name?:
 }
 
 // Re-export all types for backward compatibility
-export * from './EchoTypes.js';
+export * from '../../src/tool-runtime/types/EchoTypes.js';
 
 /**
  * Lightweight HTTP adapter between the local voice agent and the Zavorth

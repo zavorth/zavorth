@@ -8,7 +8,7 @@ import { $ } from "bun";
 import { existsSync, readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveAndroidVersion, syncAndroidVersioning } from "../../../scripts/lib/android-version.ts";
+import { resolveAndroidVersion, syncAndroidVersioning } from "../../../scripts/android-version";
 
 type ReleaseArtifact = {
   flavorName: "play" | "third-party";

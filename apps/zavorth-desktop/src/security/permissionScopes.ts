@@ -1,4 +1,4 @@
-import type { DesktopApiRequest } from '../global';
+import type { DesktopApiRequest } from '../../../../packages/code/cli/src/bus/global';
 
 export type PermissionScope = 'once' | 'session' | 'always' | 'deny';
 

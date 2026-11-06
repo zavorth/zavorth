@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { CodeBridgeSummary } from '../global'
+import type { CodeBridgeSummary } from '../../../../packages/code/cli/src/bus/global'
 
 const POLL_MS = 5_000
 

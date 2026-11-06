@@ -10,7 +10,7 @@ import {
   EchoAgentCapabilityLifecycle,
   EchoAgentCapabilityArtifact,
   EchoAgentCapabilityPolicy
-} from './EchoTypes.js';
+} from '../../src/tool-runtime/types/EchoTypes.js';
 
 export function createAgentSessionId(): string {
   return `agent-${randomUUID().slice(0, 8)}`;

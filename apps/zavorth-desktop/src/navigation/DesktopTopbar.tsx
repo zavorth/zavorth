@@ -1,5 +1,5 @@
 import { Search, Sliders, Stop, Sparkles } from '../icons';
-import type { RuntimeStatus } from '../global';
+import type { RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { t } from '../i18n';
 import { trustedOperatorBadge } from '../trust/trustedOperator';
 

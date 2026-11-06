@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FileExplorerNode } from '../../global';
+import type { FileExplorerNode } from '../../../../../packages/code/cli/src/bus/global';
 import type { DesktopWorkspaceScope } from '../../workspaceScopes';
 import { InfinityLoader } from '../../components/InfinityLoader';
 import { VirtualFileTree } from '../../components/VirtualFileTree';

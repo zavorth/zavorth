@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { DesktopAutomationTask } from '../global';
+import type { DesktopAutomationTask } from '../../../../packages/code/cli/src/bus/global';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
 
 export interface ScheduledTask extends DesktopAutomationTask {}

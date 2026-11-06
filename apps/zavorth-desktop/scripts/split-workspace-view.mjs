@@ -26,9 +26,9 @@ const panelChrome = `import type { ReactNode } from 'react';
 ${sliceLines(237, 338)}`;
 
 const reviewView = `import { useMemo, useState } from 'react';
-import type { ApprovalItem } from '../../apiClient';
-import { itemId, panelLabels } from '../../primitives/desktopPrimitives';
-import { DetailRows, PageFrame, SearchBox } from '../panelChrome';
+import type { ApprovalItem } from '../src/apiClient';
+import { itemId, panelLabels } from '../src/primitives/desktopPrimitives';
+import { DetailRows, PageFrame, SearchBox } from '../src/views/panelChrome';
 
 ${sliceLines(340, 381)}`;
 
@@ -39,23 +39,23 @@ import type {
   MemoryEncryptionMigrationReceipt,
   MemoryEncryptionStatus,
   MemoryItem,
-} from '../../apiClient';
-import { itemId, panelLabels } from '../../primitives/desktopPrimitives';
-import { DetailRows, PageFrame, SearchBox, TextTabs } from '../panelChrome';
+} from '../src/apiClient';
+import { itemId, panelLabels } from '../src/primitives/desktopPrimitives';
+import { DetailRows, PageFrame, SearchBox, TextTabs } from '../src/views/panelChrome';
 
 ${sliceLines(383, 499)}`;
 
 const skillsView = `import { useMemo, useState } from 'react';
-import type { ToolItem } from '../../apiClient';
-import { itemId, panelLabels } from '../../primitives/desktopPrimitives';
-import { DetailRows, PageFrame, SearchBox } from '../panelChrome';
+import type { ToolItem } from '../src/apiClient';
+import { itemId, panelLabels } from '../src/primitives/desktopPrimitives';
+import { DetailRows, PageFrame, SearchBox } from '../src/views/panelChrome';
 
 ${sliceLines(500, 566)}`;
 
 const channelsView = `import { useMemo, useState } from 'react';
-import type { ChannelItem, ChannelSetupSnapshot } from '../../apiClient';
-import { asRecord, itemId, panelLabels } from '../../primitives/desktopPrimitives';
-import { DetailRows, PageFrame, SearchBox } from '../panelChrome';
+import type { ChannelItem, ChannelSetupSnapshot } from '../src/apiClient';
+import { asRecord, itemId, panelLabels } from '../src/primitives/desktopPrimitives';
+import { DetailRows, PageFrame, SearchBox } from '../src/views/panelChrome';
 
 ${sliceLines(567, 747)}`;
 
@@ -63,24 +63,24 @@ const settingsView = `import { useState } from 'react';
 import type {
   GatewayResilienceSnapshot,
   RuntimeCapabilitiesSnapshot,
-} from '../../apiClient';
-import { connectGooglePersonalOps } from '../../apiClient';
-import type { BootEvent, RuntimeStatus } from '../../global';
-import { asRecord, effortLabels, profileLabels } from '../../primitives/desktopPrimitives';
-import { ProviderSettingsPanel } from '../../panels/ProviderSettingsPanel.js';
-import { InternalBetaDiagnosticsPanel } from '../../panels/InternalBetaDiagnosticsPanel.js';
+} from '../src/apiClient';
+import { connectGooglePersonalOps } from '../src/apiClient';
+import type { BootEvent, RuntimeStatus } from '../../../packages/code/cli/src/bus/global';
+import { asRecord, effortLabels, profileLabels } from '../src/primitives/desktopPrimitives';
+import { ProviderSettingsPanel } from '../src/panels/ProviderSettingsPanel.js';
+import { InternalBetaDiagnosticsPanel } from '../src/panels/InternalBetaDiagnosticsPanel.js';
 import { CockpitDashboard } from '../../components/CockpitDashboard.js';
 import { isCompletionSoundEnabled, setCompletionSoundEnabled } from '../../lib/there isptics';
-import { DetailRows, PageFrame, TextTabs } from '../panelChrome';
+import { DetailRows, PageFrame, TextTabs } from '../src/views/panelChrome';
 
 ${sliceLines(749, 1507)}`;
 
 const filesView = `import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FileExplorerNode } from '../../global';
-import type { DesktopWorkspaceScope } from '../../workspaceScopes';
-import { InfinityLoader } from '../../components/InfinityLoader';
-import { Folder, ChevronDown, ChevronRight, Refresh } from '../../icons';
-import { PageFrame, SearchBox } from '../panelChrome';
+import type { FileExplorerNode } from '../../../packages/code/cli/src/bus/global';
+import type { DesktopWorkspaceScope } from '../src/workspaceScopes';
+import { InfinityLoader } from '../src/components/InfinityLoader';
+import { Folder, ChevronDown, ChevronRight, Refresh } from '../src/icons';
+import { PageFrame, SearchBox } from '../src/views/panelChrome';
 
 ${sliceLines(1509, lines.length)}`;
 
@@ -95,33 +95,33 @@ const router = `import type {
   MemoryItem,
   RuntimeCapabilitiesSnapshot,
   ToolItem,
-} from '../apiClient';
-import type { BootEvent, RuntimeStatus } from '../global';
-import { WebPreviewView } from './WebPreviewView';
-import type { DesktopPanel } from '../slashCommands';
-import type { DesktopWorkspaceScope } from '../workspaceScopes';
-import { AutomationsPanel } from './panels/AutomationsPanel';
-import { AgentsPanel } from './panels/AgentsPanel';
-import { ProfilesPanel } from './panels/ProfilesPanel';
-import UsageAnalyticsPanel from './panels/UsageAnalyticsPanel';
-import PluginMarketplacePanel from './panels/PluginMarketplacePanel';
-import WorkboardPanel from './panels/WorkboardPanel';
-import type { ActiveSubagent } from '../desktop-state/subagents';
-import type { AgentProfile } from '../desktop-state/agentProfiles';
-import type { ScheduledTask } from '../desktop-state/useDesktopAutomations';
-import { ReviewView } from './panels/ReviewView';
-import { MemoryView } from './panels/MemoryView';
-import { SkillsView } from './panels/SkillsView';
-import { ChannelsView } from './panels/ChannelsView';
-import { SettingsView } from './panels/SettingsView';
-import { FilesView } from './panels/FilesView';
+} from '../src/apiClient';
+import type { BootEvent, RuntimeStatus } from '../../../packages/code/cli/src/bus/global';
+import { WebPreviewView } from '../src/views/WebPreviewView';
+import type { DesktopPanel } from '../src/slashCommands';
+import type { DesktopWorkspaceScope } from '../src/workspaceScopes';
+import { AutomationsPanel } from '../src/views/panels/AutomationsPanel';
+import { AgentsPanel } from '../src/views/panels/AgentsPanel';
+import { ProfilesPanel } from '../src/views/panels/ProfilesPanel';
+import UsageAnalyticsPanel from '../src/views/panels/UsageAnalyticsPanel';
+import PluginMarketplacePanel from '../src/views/panels/PluginMarketplacePanel';
+import WorkboardPanel from '../src/views/panels/WorkboardPanel';
+import type { ActiveSubagent } from '../src/desktop-state/subagents';
+import type { AgentProfile } from '../src/desktop-state/agentProfiles';
+import type { ScheduledTask } from '../src/desktop-state/useDesktopAutomations';
+import { ReviewView } from '../src/views/panels/ReviewView';
+import { MemoryView } from '../src/views/panels/MemoryView';
+import { SkillsView } from '../src/views/panels/SkillsView';
+import { ChannelsView } from '../src/views/panels/ChannelsView';
+import { SettingsView } from '../src/views/panels/SettingsView';
+import { FilesView } from '../src/views/panels/FilesView';
 
 // Re-exports for callers that imported views from this module historically.
-export { PageFrame } from './panelChrome';
-export { ReviewView } from './panels/ReviewView';
-export { MemoryView } from './panels/MemoryView';
-export { ChannelsView } from './panels/ChannelsView';
-export { FilesView } from './panels/FilesView';
+export { PageFrame } from '../src/views/panelChrome';
+export { ReviewView } from '../src/views/panels/ReviewView';
+export { MemoryView } from '../src/views/panels/MemoryView';
+export { ChannelsView } from '../src/views/panels/ChannelsView';
+export { FilesView } from '../src/views/panels/FilesView';
 
 type WorkspaceViewProps = {
   activePanel: Exclude<DesktopPanel, 'chat'>;

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { GatewayResilienceSnapshot, RuntimeCapabilitiesSnapshot } from '../../apiClient';
 import { connectGooglePersonalOps } from '../../apiClient';
 
-import type { BootEvent, RuntimeStatus } from '../../global';
+import type { BootEvent, RuntimeStatus } from '../../../../../packages/code/cli/src/bus/global';
 import { asRecord, effortLabels, panelLabels, profileLabels } from '../../primitives/desktopPrimitives';
 import { ProviderSettingsPanel } from '../../panels/ProviderSettingsPanel.js';
 import { InternalBetaDiagnosticsPanel } from '../../panels/InternalBetaDiagnosticsPanel.js';

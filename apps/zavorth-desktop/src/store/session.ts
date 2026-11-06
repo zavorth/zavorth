@@ -1,6 +1,6 @@
 import { atom, computed } from 'nanostores';
 import type { ChatMessage, ExperienceSnapshot } from '../apiClient';
-import type { RuntimeStatus, BootEvent } from '../global';
+import type { RuntimeStatus, BootEvent } from '../../../../packages/code/cli/src/bus/global';
 import { fallbackStatus } from '../appRuntimeState';
 
 export const $status = atom<RuntimeStatus>(fallbackStatus);

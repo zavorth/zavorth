@@ -7,7 +7,7 @@ import type {
   MemoryItem,
   ToolItem,
 } from '../apiClient';
-import type { BootEvent, RuntimeStatus } from '../global';
+import type { BootEvent, RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { t } from '../i18n';
 import { asRecord, EmptyPanel, itemId, panelLabels, PanelScaffold } from '../primitives/desktopPrimitives';
 import type { DesktopPanel } from '../slashCommands';

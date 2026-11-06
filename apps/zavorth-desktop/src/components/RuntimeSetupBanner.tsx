@@ -1,4 +1,4 @@
-import type { RuntimeStatus } from '../global';
+import type { RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { t } from '../i18n';
 import { Button } from '../primitives';
 

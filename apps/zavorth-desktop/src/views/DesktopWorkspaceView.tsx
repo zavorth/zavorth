@@ -10,7 +10,7 @@ import type {
   RuntimeCapabilitiesSnapshot,
   ToolItem,
 } from '../apiClient';
-import type { BootEvent, RuntimeStatus } from '../global';
+import type { BootEvent, RuntimeStatus } from '../../../../packages/code/cli/src/bus/global';
 import { WebPreviewView } from './WebPreviewView';
 import type { DesktopPanel } from '../slashCommands';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';

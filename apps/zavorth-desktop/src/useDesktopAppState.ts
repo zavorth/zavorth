@@ -41,7 +41,7 @@ import {
   createDesktopSession,
   switchDesktopSession,
 } from './apiClient';
-import type { BootEvent, RuntimeStatus } from './global';
+import type { BootEvent, RuntimeStatus } from '../../../packages/code/cli/src/bus/global';
 import {
   appendLocalMessage,
   applyRuntimeCapabilitiesToDesktop,

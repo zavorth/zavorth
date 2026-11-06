@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { RuntimeCapabilitiesSnapshot } from '../../apiClient';
-import type { BootEvent, RuntimeStatus } from '../../global';
+import type { BootEvent, RuntimeStatus } from '../../../../../packages/code/cli/src/bus/global';
 import { useLocalization } from '../../i18n';
 import { t } from '../../i18n';
-import type { SupportedLocale } from '../../../../src/services/localization/localeContracts.js';
+import type { SupportedLocale } from '../../../../../../../../src/services/localization/localeContracts.js';
 import { DetailRows, PageFrame, TextTabs, type DetailRow } from './panelPrimitives';
 
 type RuntimeMode = 'overview' | 'permissions' | 'providers' | 'workspace' | 'mcp' | 'skills' | 'personal';

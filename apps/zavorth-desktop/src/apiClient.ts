@@ -1,4 +1,4 @@
-import type { DesktopApiRequest, DesktopApiResult, RuntimeStatus } from './global';
+import type { DesktopApiRequest, DesktopApiResult, RuntimeStatus } from '../../../packages/code/cli/src/bus/global';
 import {
   normalizeSessionCreateInput,
   resolveCreatedSessionId,
