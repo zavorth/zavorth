@@ -10,6 +10,14 @@ import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 const VECTOR_DIMENSIONS = 768;
 
 /**
+ * How many facts a recall reads before it ranks them.
+ *
+ * The window is the cost of a read: the facts outside it cannot answer the
+ * question, however many of them the operator has.
+ */
+const RECALL_WINDOW = 80;
+
+/**
  * How long a fact lives. The layer says nothing about where the fact belongs:
  * that is the scope, and the scope is never optional.
  */
@@ -378,16 +386,13 @@ export class MemoryService {
   public async listAll(userId: string, options: MemoryListOptions): Promise<MemoryEntry[]> {
     await this.init();
     const limit = Math.max(1, Math.min(Number(options.limit) || 50, 200));
-    const includeDeleted = options.includeDeleted === true;
-    const scopeFilter = userListFilterClause(options);
-    const rows = this.db
-      .all<MemoryEntry>(
-        includeDeleted
-          ? `SELECT * FROM user_memory WHERE user_id = ?${scopeFilter.clause} ORDER BY updated_at DESC LIMIT ?`
-          : `SELECT * FROM user_memory WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')${scopeFilter.clause} ORDER BY updated_at DESC LIMIT ?`,
-        [userId, ...scopeFilter.params, limit],
-      )
-      .map((entry) => this.mapEntry(entry));
+    const rows = this.readScopedWindow({
+      userId,
+      scopeIds: requireScopeIds(options.scopeIds),
+      layer: memoryLayerOf(options.layer),
+      includeDeleted: options.includeDeleted === true,
+      limit,
+    });
     return this.filterEntriesByCategory(rows, options.category);
   }
 
@@ -434,15 +439,13 @@ export class MemoryService {
       ? await this.generateEmbedding(normalizedQuery)
       : (options.queryEmbedding ? [...options.queryEmbedding] : null);
     const includeDeleted = options.includeDeleted === true;
-    const scopeFilter = userListFilterClause(options);
-    const entries = this.db
-      .all<MemoryEntry>(
-        includeDeleted
-          ? `SELECT * FROM user_memory WHERE user_id = ?${scopeFilter.clause} ORDER BY updated_at DESC LIMIT 80`
-          : `SELECT * FROM user_memory WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')${scopeFilter.clause} ORDER BY updated_at DESC LIMIT 80`,
-        [userId, ...scopeFilter.params],
-      )
-      .map((entry) => this.mapEntry(entry));
+    const entries = this.readScopedWindow({
+      userId,
+      scopeIds: requireScopeIds(options.scopeIds),
+      layer: memoryLayerOf(options.layer),
+      includeDeleted,
+      limit: RECALL_WINDOW,
+    });
 
     const filtered = this.filterEntriesByCategory(entries, options.category);
 
@@ -909,6 +912,51 @@ export class MemoryService {
     return this.draftStore.forget(id, options);
   }
 
+  /**
+   * The newest facts of the scopes of a read.
+   *
+   * Every scope is read on its own, and the facts are merged afterwards.
+   *
+   * One query over many scopes asks SQLite to sort every fact of the
+   * operator before it may return the newest ones: the sort grows with the
+   * plane, and a profile that holds a hundred thousand facts pays for it on
+   * every read. One query per scope walks the index of that scope and stops
+   * as soon as the window is full, so the read costs the window and not the
+   * plane.
+   *
+   * The merge keeps the truth of the order: the newest facts of the read are
+   * the newest facts of the scopes, and the window of each scope is wide
+   * enough to hold every fact that could belong to it - a fact that is not
+   * among the newest of its own scope cannot be among the newest of the
+   * read.
+   */
+  private readScopedWindow(input: {
+    userId: string;
+    scopeIds: readonly string[];
+    layer: MemoryLayer | null;
+    includeDeleted: boolean;
+    limit: number;
+  }): MemoryEntry[] {
+    const rows: MemoryEntry[] = [];
+    for (const scopeId of input.scopeIds) {
+      const params: unknown[] = [input.userId, scopeId];
+      let sql = 'SELECT * FROM user_memory WHERE user_id = ? AND scope_id = ?';
+      if (!input.includeDeleted) {
+        sql += " AND (deleted_at IS NULL OR deleted_at = '')";
+      }
+      if (input.layer) {
+        sql += ' AND layer = ?';
+        params.push(input.layer);
+      }
+      sql += ' ORDER BY updated_at DESC LIMIT ?';
+      params.push(input.limit);
+      rows.push(...this.db.all<MemoryEntry>(sql, params));
+    }
+
+    rows.sort(compareByRecency);
+    return rows.slice(0, input.limit).map((entry) => this.mapEntry(entry));
+  }
+
   private mapEntry(entry: MemoryEntry): MemoryEntry {
     return {
       ...entry,
@@ -1248,11 +1296,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function userListFilterClause(options: MemoryListOptions): { clause: string; params: unknown[] } {
-  const scopes = requireScopeIds(options.scopeIds);
-  const layer = options.layer === 'session' || options.layer === 'persistent' ? options.layer : null;
-  return {
-    clause: ` AND scope_id IN (${scopes.map(() => '?').join(', ')})${layer ? ' AND layer = ?' : ''}`,
-    params: layer ? [...scopes, layer] : scopes,
-  };
+/**
+ * The layer a read may touch. Absent: both layers.
+ *
+ * The name of the layer is checked here, once: a layer that does not exist
+ * is no layer at all, never a layer that silently matches nothing.
+ */
+function memoryLayerOf(layer: MemoryLayer | null | undefined): MemoryLayer | null {
+  return layer === 'session' || layer === 'persistent' ? layer : null;
+}
+
+/**
+ * The newest fact first.
+ *
+ * The timestamps are ISO strings of the same shape, so their order is the
+ * order of the instants. The id breaks the tie: two facts written in the
+ * same instant keep a stable order, and the read does not shuffle between
+ * two calls.
+ */
+function compareByRecency(left: MemoryEntry, right: MemoryEntry): number {
+  const leftStamp = String(left.updated_at || left.created_at || '');
+  const rightStamp = String(right.updated_at || right.created_at || '');
+  if (leftStamp !== rightStamp) {
+    return leftStamp < rightStamp ? 1 : -1;
+  }
+  return Number(right.id || 0) - Number(left.id || 0);
 }
