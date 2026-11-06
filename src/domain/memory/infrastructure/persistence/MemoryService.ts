@@ -54,6 +54,14 @@ export interface MemoryEntry {
   expires_at?: string | null;
   /** How many times the fact was served. Importance is earned, never declared. */
   recall_count: number;
+  /**
+   * When the fact was last served (ISO). Null: it was never served.
+   *
+   * A count alone cannot answer "how long has this fact been unused", which is
+   * the question the garbage collector asks before it demotes one. The date
+   * answers it, and the demotion never needs to guess.
+   */
+  last_recalled_at?: string | null;
 }
 
 export type MemoryRememberOptions = {
@@ -170,6 +178,7 @@ export class MemoryService {
         layer TEXT NOT NULL DEFAULT 'persistent',
         expires_at TEXT,
         recall_count INTEGER NOT NULL DEFAULT 0,
+        last_recalled_at TEXT,
         embedding TEXT,
         metadata_json TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -197,6 +206,7 @@ export class MemoryService {
         layer TEXT NOT NULL DEFAULT 'persistent',
         expires_at TEXT,
         recall_count INTEGER NOT NULL DEFAULT 0,
+        last_recalled_at TEXT,
         embedding TEXT,
         metadata_json TEXT,
         event_type TEXT NOT NULL DEFAULT 'superseded',
@@ -558,15 +568,18 @@ export class MemoryService {
    *
    * Importance is earned by being useful: the counter is the only source of
    * it, and it lives in a column so two concurrent recalls cannot lose one.
+   * The date travels with the counter, because the question the plane asks
+   * about a fact is not "how often was it useful" but "how long ago was it
+   * useful at all".
    */
   public async bumpRecallCount(userId: string, key: string, scopeIds: string[]): Promise<boolean> {
     await this.init();
     const scopes = requireScopeIds(scopeIds);
     const placeholders = scopes.map(() => '?').join(', ');
     this.db.run(
-      `UPDATE user_memory SET recall_count = recall_count + 1
+      `UPDATE user_memory SET recall_count = recall_count + 1, last_recalled_at = ?
        WHERE user_id = ? AND scope_id IN (${placeholders}) AND key = ?`,
-      [userId, ...scopes, key.trim().toLowerCase()],
+      [this.now().toISOString(), userId, ...scopes, key.trim().toLowerCase()],
     );
     return true;
   }
@@ -905,6 +918,7 @@ export class MemoryService {
       layer: entry.layer === 'session' ? 'session' : 'persistent',
       expires_at: entry.expires_at || null,
       recall_count: Number(entry.recall_count || 0),
+      last_recalled_at: entry.last_recalled_at || null,
     };
   }
 
@@ -947,13 +961,14 @@ export class MemoryService {
         layer,
         expires_at,
         recall_count,
+        last_recalled_at,
         embedding,
         metadata_json,
         event_type,
         created_at,
         updated_at,
         archived_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         entry.user_id,
         entry.scope_id,
@@ -965,6 +980,7 @@ export class MemoryService {
         entry.layer === 'session' ? 'session' : 'persistent',
         entry.expires_at || null,
         Number(entry.recall_count || 0),
+        entry.last_recalled_at || null,
         entry.embedding || null,
         entry.metadata_json || null,
         eventType,

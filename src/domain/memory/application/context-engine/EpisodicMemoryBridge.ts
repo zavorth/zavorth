@@ -243,6 +243,10 @@ export class EpisodicMemoryBridge {
 
       this.recallCount++;
 
+      // A fact the operator was served has been used: the plane records the
+      // hit, so a fact is never demoted for being unused while it answers.
+      await this.recordHits(userId, gatedMemories);
+
       const memories = gatedMemories.map((m) => ({
         key: sanitizeTrustPlaneText(m.key, { maxChars: 96 }),
         value: sanitizeTrustPlaneText(m.value, { maxChars: 1000 }),
@@ -297,6 +301,33 @@ export class EpisodicMemoryBridge {
     );
 
     return entries.filter((entry) => admitted.has(`${entry.scope_id} ${entry.key}`));
+  }
+
+  /**
+   * Records one use for every fact the read served.
+   *
+   * A store that does not count leaves the question open, and a fact is never
+   * demoted for a use the plane cannot prove. A write that fails is a failed
+   * counter, not a failed recall: the operator still gets the answer.
+   */
+  private async recordHits(
+    userId: string,
+    served: readonly MemoryEntryMirror[],
+  ): Promise<void> {
+    const store = this.memoryService;
+    if (!store?.bumpRecallCount || served.length === 0) {
+      return;
+    }
+
+    for (const entry of served) {
+      // The hit belongs to the fact that was served, in the scope it lives in:
+      // the same key in two scopes is two facts, and only one was answered.
+      try {
+        await store.bumpRecallCount(userId, entry.key, [entry.scope_id]);
+      } catch (error: unknown) {
+        logger.debug('[EpisodicMemoryBridge] The recall counter did not record a hit.', error);
+      }
+    }
   }
 
   /**

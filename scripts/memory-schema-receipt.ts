@@ -135,6 +135,17 @@ const INVARIANTS: readonly Invariant[] = [
     },
   },
   {
+    id: 'last-recall-nullable',
+    statement:
+      'The last use is recorded when it happens and unknown when it never did: `last_recalled_at` is nullable with no default.',
+    holds: (facts) => {
+      const column = (facts.columnsByTable.get('user_memory') ?? []).find(
+        (entry) => entry.name === 'last_recalled_at',
+      );
+      return Boolean(column && column.notnull === 0 && !column.dflt_value);
+    },
+  },
+  {
     id: 'unique-per-scope',
     statement:
       'A key is unique inside its scope and free to repeat across scopes: UNIQUE(user_id, scope_id, key).',

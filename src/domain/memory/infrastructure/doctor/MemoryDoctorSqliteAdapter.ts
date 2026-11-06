@@ -28,6 +28,8 @@ type MemoryRow = {
   updated_at: string;
   deleted_at?: string | null;
   metadata_json?: string | null;
+  recall_count?: number | null;
+  last_recalled_at?: string | null;
 };
 
 const SCOPE_COLUMNS = ['scope_id', 'scope_identity', 'scope_label'];
@@ -168,6 +170,8 @@ export class MemoryDoctorSqliteAdapter implements MemoryDoctorDataPort {
       updatedAt: row.updated_at,
       deletedAt: row.deleted_at || null,
       metadata: parseMetadata(row.metadata_json),
+      recallCount: Number(row.recall_count || 0),
+      lastRecalledAt: row.last_recalled_at || null,
     };
   }
 }

@@ -151,6 +151,14 @@ export interface MemoryStorePort {
     limit?: number,
     options?: MemoryListOptionsMirror,
   ): Promise<MemoryEntryMirror[]>;
+  /**
+   * Counts one more use of a fact, and dates it.
+   *
+   * The date is what lets the plane ask "how long has this fact been unused"
+   * before it demotes one. A store that does not answer leaves the question
+   * open, and a fact is never demoted on an unanswered question.
+   */
+  bumpRecallCount?(userId: string, key: string, scopeIds: readonly string[]): Promise<unknown>;
 }
 
 export interface MemoryWriteWorkerPort {

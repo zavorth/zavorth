@@ -12,6 +12,9 @@
  *   shadow waiting to confuse a recall.
  * - Can every fact be audited? A memory without a receipt has no proof of
  *   where it came from.
+ * - Does the operator still need it? A fact nobody has used in a long time
+ *   keeps declaring itself in every project, and the shared scope is the
+ *   wrong place for it.
  *
  * The doctor never asks the operator to govern memory and never deletes a
  * fact of the user: the repair demotes, hides and re-homes. What it cannot
@@ -20,6 +23,10 @@
  */
 
 import { parseScopeId } from '../../domain/scope/MemoryScope.js';
+import {
+  decideMemoryGarbageCollection,
+  MEMORY_GC_IDLE_DAYS,
+} from '../../domain/doctor/MemoryGarbageCollection.js';
 import { memoryReceiptId } from '../AgentProvenanceMemoryBridge.js';
 import { logger } from '../../../../logger.js';
 import type {
@@ -171,8 +178,70 @@ export class MemoryScopeDoctorService {
     await collect('missing-provenance', this.checkMissingProvenance(rows));
     await collect('mnemos-scope-collection', this.checkMnemosCollections(rows));
     await collect('scope-drift', this.checkScopeDrift(rows));
+    await collect('stale-personal-fact', this.checkStalePersonalFacts(rows));
 
     return { outcomes, skipped };
+  }
+
+  /**
+   * A personal fact the plane stopped using.
+   *
+   * The personal profile is shared by every project of the operator, so a
+   * fact nobody has used in a long time keeps declaring itself in every read
+   * of every project. The collector takes it out of the shared scope: the
+   * fact loses priority and stays recoverable, because a fact of the user is
+   * never erased by a rule. A fact the plane cannot date is left alone.
+   */
+  private async checkStalePersonalFacts(rows: readonly MemoryDoctorRow[]): Promise<CheckOutcome> {
+    const verdicts = decideMemoryGarbageCollection(
+      rows
+        .filter((row) => levelOf(row.scopeId) === 'profile')
+        .map((row) => ({
+          id: row.id,
+          scopeId: row.scopeId,
+          level: 'profile' as const,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          lastRecalledAt: row.lastRecalledAt,
+        })),
+      this.now(),
+    );
+    const stale = verdicts.filter((verdict) => verdict.stale);
+
+    return {
+      finding: {
+        id: 'stale-personal-fact',
+        status: stale.length > 0 ? 'warning' : 'ok',
+        title: 'Personal facts the plane stopped using',
+        detail:
+          stale.length > 0
+            ? `${stale.length} personal fact(s) were not used for more than ${MEMORY_GC_IDLE_DAYS} days.`
+            : `Every personal fact was used within the last ${MEMORY_GC_IDLE_DAYS} days.`,
+        evidence: { idleDays: MEMORY_GC_IDLE_DAYS, facts: stale },
+        remediation:
+          stale.length > 0
+            ? 'Run `zavorth doctor --fix`: the fact is demoted out of the shared profile and stays recoverable.'
+            : null,
+        repaired: false,
+      },
+      repair:
+        stale.length === 0
+          ? undefined
+          : async () => {
+              const at = this.now().toISOString();
+              for (const fact of stale) {
+                // The repair only demotes: the row stays, and a later read of
+                // the whole plane can still bring the fact back.
+                await this.memories.shadowMemory({ id: fact.id, at });
+              }
+              return {
+                checkId: 'stale-personal-fact' as const,
+                action: 'demote-unused-personal-fact',
+                scopeId: null,
+                detail: `${stale.length} personal fact(s) were demoted out of the shared profile after ${MEMORY_GC_IDLE_DAYS} days without a use.`,
+              };
+            },
+    };
   }
 
   /**

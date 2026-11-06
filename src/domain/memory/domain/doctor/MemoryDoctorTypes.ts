@@ -28,7 +28,10 @@ export type MemoryDoctorCheckId =
   /** A memory without a provenance receipt, or a receipt without a scope. */
   | 'missing-provenance'
   /** A scope with memories but without a collection in the vector vault. */
-  | 'mnemos-scope-collection';
+  | 'mnemos-scope-collection'
+  /** A fact of the personal profile nothing has used for longer than the
+   * grace period: the shared scope keeps declaring a fact nobody needs. */
+  | 'stale-personal-fact';
 
 export type MemoryDoctorStatus = 'ok' | 'warning' | 'error';
 

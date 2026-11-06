@@ -7,7 +7,7 @@
 > Regenerate: `npm run memory:schema:receipt -- --write`
 > Verify:    `npm run memory:schema:receipt`
 
-- Schema read back from SQLite at: `2026-11-05T19:27:12.206Z`
+- Schema read back from SQLite at: `2026-11-06T04:47:52.555Z`
 - Tables the plane owns: user_memory, user_memory_history, mcc_nodes, mcc_edges
 - A table outside that list is a second owner of the facts and breaks the `single-owner` invariant.
 
@@ -21,6 +21,7 @@
 | `history-scope-not-null` | A superseded version keeps its belonging: `user_memory_history.scope_id` is NOT NULL. | holds |
 | `layer-not-null` | Every fact belongs to a layer: `layer` is NOT NULL with a default. | holds |
 | `recall-count-not-null` | Importance is earned, never declared: `recall_count` is NOT NULL with a default. | holds |
+| `last-recall-nullable` | The last use is recorded when it happens and unknown when it never did: `last_recalled_at` is nullable with no default. | holds |
 | `unique-per-scope` | A key is unique inside its scope and free to repeat across scopes: UNIQUE(user_id, scope_id, key). | holds |
 | `scoped-index` | A scoped read is served by an index that carries the scope. | holds |
 | `history-scoped-index` | The history is queried by scope, so it carries a scoped index. | holds |
@@ -41,6 +42,7 @@
 | `layer` | `TEXT` | NOT NULL DEFAULT 'persistent' |
 | `expires_at` | `TEXT` | — |
 | `recall_count` | `INTEGER` | NOT NULL DEFAULT 0 |
+| `last_recalled_at` | `TEXT` | — |
 | `embedding` | `TEXT` | — |
 | `metadata_json` | `TEXT` | — |
 | `created_at` | `TEXT` | NOT NULL DEFAULT datetime('now') |
@@ -68,6 +70,7 @@
 | `layer` | `TEXT` | NOT NULL DEFAULT 'persistent' |
 | `expires_at` | `TEXT` | — |
 | `recall_count` | `INTEGER` | NOT NULL DEFAULT 0 |
+| `last_recalled_at` | `TEXT` | — |
 | `embedding` | `TEXT` | — |
 | `metadata_json` | `TEXT` | — |
 | `event_type` | `TEXT` | NOT NULL DEFAULT 'superseded' |

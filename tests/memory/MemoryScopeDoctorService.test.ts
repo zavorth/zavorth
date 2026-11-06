@@ -29,6 +29,8 @@ const row = (overrides: Partial<MemoryDoctorRow> & { id: number }): MemoryDoctor
   updatedAt: '2026-01-01T00:00:00.000Z',
   deletedAt: null,
   metadata: {},
+  recallCount: 0,
+  lastRecalledAt: null,
   ...overrides,
 });
 
@@ -354,5 +356,77 @@ describe('Memory scope doctor (Fase 1.6 — the doctor of the memory plane)', ()
 
     const finding = findingOf(report, 'mnemos-scope-collection');
     expect(finding?.status).toBe('warning');
+  });
+
+  it('demotes a personal fact nothing used for ninety days, without erasing it', async () => {
+    const data = new FakeMemoryData();
+    const receipts = new FakeReceipts();
+    // 120 days before the clock of this service: older than the window, and
+    // never served.
+    const stale = row({
+      id: 1,
+      scopeId: PROFILE,
+      key: 'preference',
+      value: 'dark mode',
+      createdAt: '2025-10-03T00:00:00.000Z',
+      updatedAt: '2025-10-03T00:00:00.000Z',
+      recallCount: 0,
+      lastRecalledAt: null,
+    });
+    data.rows = [stale];
+    receipts.give(stale);
+
+    const report = await service({ data, receipts }).repair();
+
+    const finding = findingOf(report, 'stale-personal-fact');
+    expect(finding?.status).toBe('warning');
+    expect(finding?.repaired).toBe(true);
+    // The fact was demoted, not deleted: it stays in the table.
+    expect(data.shadowed).toEqual([1]);
+    expect(data.rows).toHaveLength(1);
+    expect(data.rows[0].deletedAt).not.toBeNull();
+    expect(report.repairs.map((repair) => repair.action)).toContain('demote-unused-personal-fact');
+  });
+
+  it('keeps a personal fact that was used inside the window', async () => {
+    const data = new FakeMemoryData();
+    const receipts = new FakeReceipts();
+    const used = row({
+      id: 1,
+      scopeId: PROFILE,
+      key: 'preference',
+      value: 'dark mode',
+      createdAt: '2025-09-01T00:00:00.000Z',
+      updatedAt: '2025-09-01T00:00:00.000Z',
+      lastRecalledAt: '2026-01-20T00:00:00.000Z',
+    });
+    data.rows = [used];
+    receipts.give(used);
+
+    const report = await service({ data, receipts }).audit();
+
+    const finding = findingOf(report, 'stale-personal-fact');
+    expect(finding?.status).toBe('ok');
+    expect(data.shadowed).toEqual([]);
+  });
+
+  it('leaves a fact of a project alone: it belongs to the project, not to the shared scope', async () => {
+    const data = new FakeMemoryData();
+    const receipts = new FakeReceipts();
+    const stale = row({
+      id: 1,
+      key: 'deploy_window',
+      createdAt: '2025-09-01T00:00:00.000Z',
+      updatedAt: '2025-09-01T00:00:00.000Z',
+      lastRecalledAt: null,
+    });
+    data.rows = [stale];
+    receipts.give(stale);
+
+    const report = await service({ data, receipts }).repair();
+
+    const finding = findingOf(report, 'stale-personal-fact');
+    expect(finding?.status).toBe('ok');
+    expect(data.shadowed).toEqual([]);
   });
 });

@@ -21,6 +21,15 @@ export type MemoryDoctorRow = {
   readonly updatedAt: string;
   readonly deletedAt: string | null;
   readonly metadata: Readonly<Record<string, unknown>>;
+  /** How many times the fact was served. Importance is earned, never declared. */
+  readonly recallCount: number;
+  /**
+   * When the fact was last served (ISO). Null: it was never served.
+   *
+   * The collector asks how long a fact went unused, and a count alone cannot
+   * answer it: the date is the only signal that dates the last use.
+   */
+  readonly lastRecalledAt: string | null;
 };
 
 /** The health of the scope columns and of the composite index. */
