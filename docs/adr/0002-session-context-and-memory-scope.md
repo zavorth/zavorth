@@ -104,4 +104,6 @@ suite (`tests/memory/MemoryScopeIsolation.e2e.test.ts`), in the scale benchmark
 (`tests/benchmarks/memory/BenchmarkScale100k.test.ts`) and in the CI job that runs the memory
 groups (`npm run test:ci:memory`, `npm run test:ci:memory-bench`) together with the textual purge
 gate (`npm run memory:legacy-purge:check`) and the schema receipt
-(`npm run memory:schema:receipt`).
+(`npm run memory:schema:receipt`). The purge gate reads the tracked tree (`git ls-files`): it
+judges the code the repository ships, so the compiled output of a local build never counts as a
+residue and the same commit always gives the same answer.

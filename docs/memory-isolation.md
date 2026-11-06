@@ -181,7 +181,9 @@ escopo visto", `workspaceHint` nas superfícies de recall, o filtro
 `NULL = global`, o caminho `legacy` do gateway, a coleção `mnemos_vault`
 única, o comando órfão `memory-repair` e a tabela paralela
 `zavorth_learning_memory` — todos ausentes, e a ausência é verificada a cada
-build.
+build. O gate lê a árvore versionada (`git ls-files`): só o código que o
+repositório entrega conta, então o `.js` que um build local deixa em `src/`
+não vira falso positivo.
 
 ---
 

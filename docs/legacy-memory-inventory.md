@@ -231,3 +231,9 @@ volta:
 - `zavorth_learning_memory` (L8) — em toda a árvore, exceto a linha que apaga a tabela;
 - `compat`, `legacy`, `@deprecated` e `TODO-legacy` — dentro do plano de memória
   (`src/domain/memory`, `src/contracts/memory`), inclusive no nome dos arquivos.
+
+O gate lê a **árvore versionada** (`git ls-files`): o código que o repositório entrega. Um build
+local deixa `.js` compilados ao lado das fontes (o repositório ignora todo `.js` sob `src/`), e
+esses arquivos não são código que alguém publique — nem no workstation, nem no CI. A leitura da
+árvore versionada também torna o gate hermético: o mesmo commit dá a mesma resposta em qualquer
+máquina. O comportamento é coberto por `tests/memory/MemoryLegacyPurgeGate.test.ts`.

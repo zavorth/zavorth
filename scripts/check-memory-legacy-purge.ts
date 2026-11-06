@@ -14,7 +14,16 @@
  * The gate is textual on purpose: a rule that only the compiler can see
  * cannot catch a string that reaches the database at runtime. It reads the
  * tree the way the runtime reads it — the code, not the history.
+ *
+ * The tree it reads is the **tracked** one (`git ls-files`): the code the
+ * repository ships. A local build leaves compiled JavaScript beside the
+ * sources (the repository ignores every `.js` under `src/`), and a gate that
+ * read the disk would answer for files nobody ships — and would fail the
+ * build of whoever happens to hold a stale build on the machine. The tracked
+ * tree also makes the gate hermetic: the same commit gives the same answer
+ * in a workstation and in the CI.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -139,128 +148,114 @@ type Residue = {
   text: string;
 };
 
-const toPosix = (value: string): string => value.split(path.sep).join('/');
+/** Whether a tracked path belongs to the root of a rule. */
+const underRoot = (file: string, root: string): boolean => file === root || file.startsWith(`${root}/`);
 
-/** Every code file under a root, without the build output. */
-function codeFiles(roots: readonly string[]): string[] {
-  const found: string[] = [];
-  const walk = (directory: string): void => {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const absolute = path.join(directory, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === 'coverage') {
-          continue;
-        }
-        walk(absolute);
-        continue;
-      }
-      if (!CODE_EXTENSIONS.includes(path.extname(entry.name) as (typeof CODE_EXTENSIONS)[number])) {
-        continue;
-      }
-      const relative = toPosix(path.relative(projectRoot, absolute));
-      if (relative === SELF_PATH) {
-        continue;
-      }
-      found.push(absolute);
-    }
-  };
-  for (const root of roots) {
-    const absoluteRoot = path.join(projectRoot, root);
-    if (!fs.existsSync(absoluteRoot)) {
-      continue;
-    }
-    walk(absoluteRoot);
+/** Whether a tracked path is code that can carry a rule into the runtime. */
+const isCode = (file: string): boolean =>
+  CODE_EXTENSIONS.includes(path.posix.extname(file) as (typeof CODE_EXTENSIONS)[number]);
+
+/**
+ * The tracked files of the tree the purge covers.
+ *
+ * `git ls-files` answers for the index: the files the repository ships. A
+ * file that is tracked but gone from the working tree is not read — the tree
+ * the gate judges is the one on the disk.
+ */
+const trackedFiles = (): string[] => {
+  const output = execFileSync('git', ['ls-files', '-z', '--', ...TREE_ROOTS], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  return output.split('\0').filter((entry) => entry.length > 0);
+};
+
+/** The lines of every tracked file, read once. */
+const readTree = (files: readonly string[]): Map<string, string[]> => {
+  const lines = new Map<string, string[]>();
+  for (const file of files) {
+    const absolute = path.join(projectRoot, file);
+    const content = fs.existsSync(absolute) ? fs.readFileSync(absolute, 'utf8').split(/\r?\n/u) : [];
+    lines.set(file, content);
   }
-  return found;
-}
+  return lines;
+};
 
-function scanRule(rule: Rule): Residue[] {
-  const residue: Residue[] = [];
-  for (const file of codeFiles(rule.roots)) {
-    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/u);
-    lines.forEach((text, index) => {
-      if (!text.includes(rule.needle)) {
-        return;
-      }
-      if (rule.allowedWhenLineContains && text.includes(rule.allowedWhenLineContains)) {
-        return;
-      }
-      residue.push({
-        rule: rule.label,
-        file: toPosix(path.relative(projectRoot, file)),
-        line: index + 1,
-        text: text.trim(),
-      });
-    });
-  }
-  return residue;
-}
+const scan = (): Residue[] => {
+  const residues: Residue[] = [];
+  const files = trackedFiles().filter((file) => file !== SELF_PATH);
+  const lines = readTree(files);
 
-function scanMemoryMarkers(): Residue[] {
-  const residue: Residue[] = [];
-  for (const file of codeFiles(MEMORY_ROOTS)) {
-    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/u);
-    lines.forEach((text, index) => {
-      for (const marker of MEMORY_MARKERS) {
-        if (!marker.pattern.test(text)) {
-          continue;
+  for (const rule of RULES) {
+    for (const file of files) {
+      if (!isCode(file)) {
+        continue;
+      }
+      if (!rule.roots.some((root) => underRoot(file, root))) {
+        continue;
+      }
+      (lines.get(file) ?? []).forEach((text, index) => {
+        if (!text.includes(rule.needle)) {
+          return;
         }
-        residue.push({
-          rule: marker.label,
-          file: toPosix(path.relative(projectRoot, file)),
+        if (rule.allowedWhenLineContains && text.includes(rule.allowedWhenLineContains)) {
+          return;
+        }
+        residues.push({
+          rule: rule.label,
+          file,
           line: index + 1,
           text: text.trim(),
         });
-      }
-    });
+      });
+    }
   }
-  return residue;
-}
 
-/**
- * The names of the memory plane.
- *
- * A file named after a dead path keeps that path alive in every import that
- * mentions it: the name is the first thing a reader meets.
- */
-function scanMemoryFileNames(): Residue[] {
-  const residue: Residue[] = [];
-  for (const root of MEMORY_ROOTS) {
-    const absoluteRoot = path.join(projectRoot, root);
-    if (!fs.existsSync(absoluteRoot)) {
+  for (const file of files) {
+    if (!MEMORY_ROOTS.some((root) => underRoot(file, root))) {
       continue;
     }
-    const walk = (directory: string): void => {
-      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-        const absolute = path.join(directory, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === 'coverage') {
+    if (isCode(file)) {
+      (lines.get(file) ?? []).forEach((text, index) => {
+        for (const marker of MEMORY_MARKERS) {
+          if (!marker.pattern.test(text)) {
             continue;
           }
-          walk(absolute);
-          continue;
+          residues.push({
+            rule: marker.label,
+            file,
+            line: index + 1,
+            text: text.trim(),
+          });
         }
-        if (!entry.name.match(/legacy|compat|deprecated/iu)) {
-          continue;
-        }
-        residue.push({
-          rule: 'the name of a file that keeps a dead path alive',
-          file: toPosix(path.relative(projectRoot, absolute)),
-          line: 0,
-          text: entry.name,
-        });
-      }
-    };
-    walk(absoluteRoot);
+      });
+    }
+    const name = path.posix.basename(file);
+    if (!name.match(/legacy|compat|deprecated/iu)) {
+      continue;
+    }
+    residues.push({
+      rule: 'the name of a file that keeps a dead path alive',
+      file,
+      line: 0,
+      text: name,
+    });
   }
-  return residue;
-}
 
-const residues: Residue[] = [
-  ...RULES.flatMap((rule) => scanRule(rule)),
-  ...scanMemoryMarkers(),
-  ...scanMemoryFileNames(),
-];
+  return residues;
+};
+
+let residues: Residue[];
+try {
+  residues = scan();
+} catch (error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error('[memory-legacy-purge] FAIL: the tracked tree could not be read.');
+  console.error(`  ${message}`);
+  console.error('  The gate judges the files the repository ships; run it inside the repository.');
+  process.exit(1);
+}
 
 if (residues.length > 0) {
   console.error('[memory-legacy-purge] FAIL: the legacy memory paths came back.');
@@ -277,4 +272,3 @@ if (residues.length > 0) {
 console.log(
   `[memory-legacy-purge] OK: ${RULES.length} legacy rules and ${MEMORY_MARKERS.length} memory markers hold; the memory plane has one owner: the scope.`,
 );
-process.exit(0);
