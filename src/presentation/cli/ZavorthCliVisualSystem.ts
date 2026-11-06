@@ -1,114 +1,101 @@
-/**
- * Zavorth CLI Visual System
- * 
- * Provides terminal UI rendering components for CLI screens.
- * Minimal stub for deployments without full CLI visual system.
- */
+import {
+  padCliVisualText,
+  paintCliTone,
+  stripCliAnsi,
+  type CliVisualTone,
+} from './ZavorthCliVisualTheme.js';
+import { ZAVORTH_BLOCK_BANNER } from './premium/ZavorthPremiumCliSigil.js';
 
-export interface CliVisualPanel {
+export type CliVisualPanel = {
   title: string;
-  tone: 'success' | 'danger' | 'warning' | 'info' | 'brand';
   lines: string[];
-}
+  tone?: CliVisualTone;
+};
 
-export interface CliVisualScreenOptions {
-  eyebrow?: string;
+export type CliVisualScreen = {
+  eyebrow?: string | null;
+  eyebrowTone?: CliVisualTone;
   title: string;
-  summary?: string;
+  summary?: string | null;
   panels: CliVisualPanel[];
-  mode?: 'compact' | 'detailed';
-}
-
-const COLORS = {
-  reset: '\x1b[0m',
-  bold: '\x1b[1m',
-  dim: '\x1b[2m',
-  red: '\x1b[31m',
-  green: '\x1b[32m',
-  yellow: '\x1b[33m',
-  blue: '\x1b[34m',
-  magenta: '\x1b[35m',
-  cyan: '\x1b[36m',
-  white: '\x1b[37m',
+  mode?: 'hero' | 'compact';
+  showWordmark?: boolean;
 };
 
-const TONE_COLORS: Record<string, string> = {
-  success: COLORS.green,
-  danger: COLORS.red,
-  warning: COLORS.yellow,
-  info: COLORS.cyan,
-  brand: COLORS.magenta,
-};
+const HELP_PANEL_WIDTH = 92;
 
-const COLORS_OBJ = {
-  reset: '\x1b[0m',
-  bold: '\x1b[1m',
-  dim: '\x1b[2m',
-  red: '\x1b[31m',
-  green: '\x1b[32m',
-  yellow: '\x1b[33m',
-  blue: '\x1b[34m',
-  magenta: '\x1b[35m',
-  cyan: '\x1b[36m',
-  white: '\x1b[37m',
-};
+export function renderCliScreen(screen: CliVisualScreen): string {
+  const mode = screen.mode || 'hero';
+  const parts: string[] = [];
 
-export function paintCliTone(text: string, tone: 'success' | 'danger' | 'warning' | 'info' | 'brand'): string {
-  const color = TONE_COLORS[tone] || COLORS_OBJ.reset;
-  return `${color}${text}${COLORS_OBJ.reset}`;
-}
-
-export function renderCliScreen(options: {
-  eyebrow?: string;
-  title: string;
-  summary?: string;
-  panels: Array<{
-    title: string;
-    tone: 'success' | 'danger' | 'warning' | 'info' | 'brand';
-    lines: string[];
-  }>;
-  mode?: 'compact' | 'detailed';
-}): string {
-  const { eyebrow, title, summary, panels, mode = 'compact' } = options;
-  
-  const lines: string[] = [];
-  
-  if (eyebrow) {
-    lines.push(`${COLORS_OBJ.dim}${eyebrow}${COLORS_OBJ.reset}`);
+  if (screen.eyebrow && mode !== 'hero') {
+    parts.push(paintCliTone(screen.eyebrow, screen.eyebrowTone || 'muted'));
   }
-  
-  lines.push(`${COLORS_OBJ.bold}${COLORS_OBJ.magenta}${title}${COLORS_OBJ.reset}`);
-  
-  if (summary) {
-    lines.push(summary);
-  }
-  
-  lines.push('');
-  
-  for (const panel of panels) {
-    const color = TONE_COLORS[panel.tone] || COLORS_OBJ.reset;
-    lines.push(`${color}${panel.title}${COLORS_OBJ.reset}`);
-    
-    for (const line of panel.lines) {
-      lines.push(`  ${line}`);
+
+  if (mode === 'hero') {
+    parts.push(renderHeroHeader(screen));
+  } else {
+    parts.push(paintCliTone(screen.title, 'brand'));
+    if (screen.summary) {
+      parts.push(paintCliTone(screen.summary, 'muted'));
     }
-    lines.push('');
   }
-  
-  return lines.join('\n');
+
+  const panels = screen.panels
+    .filter((panel) => panel.lines.length > 0)
+    .map((panel) => renderCliPanel(panel, mode));
+
+  return [...parts, ...panels].filter(Boolean).join('\n\n');
 }
 
-export function renderCliPanel(panel: {
-  title: string;
-  tone: 'success' | 'danger' | 'warning' | 'info' | 'brand';
-  lines: string[];
-}): string {
-  const color = TONE_COLORS[panel.tone] || COLORS_OBJ.reset;
-  const lines = [`${color}${panel.title}${COLORS_OBJ.reset}`];
-  
-  for (const line of panel.lines) {
-    lines.push(`  ${line}`);
+function renderCliPanel(panel: CliVisualPanel, mode: 'hero' | 'compact'): string {
+  const title = String(panel.title || '').trim() || 'Block';
+  const lines = panel.lines.map((line) => String(line || '')).filter(Boolean);
+  return renderBox(title, lines, panel.tone || 'neutral', mode);
+}
+
+function renderHeroHeader(screen: CliVisualScreen): string {
+  String(screen.summary || '').trim();
+  const commandLine = 'zavorth <ask|setup|approve|open>';
+  const banner = ZAVORTH_BLOCK_BANNER.join('\n');
+  return [banner, '', paintCliTone(commandLine, 'muted')].join('\n');
+}
+
+function renderBox(title: string, lines: string[], tone: CliVisualTone, mode: 'hero' | 'compact'): string {
+  const columns = Number(process.stdout?.columns || 0);
+  const maxWidth = columns > 0 ? Math.max(48, Math.min(HELP_PANEL_WIDTH, columns - 4)) : HELP_PANEL_WIDTH;
+  const naturalWidth = Math.max(44, stripCliAnsi(title).length + 8, ...lines.map((line) => stripCliAnsi(line).length + 4));
+  const width = mode === 'compact' ? Math.min(maxWidth, naturalWidth) : maxWidth;
+  const inner = width - 4;
+  const titleText = ` ${stripCliAnsi(title)} `;
+  const titleWidth = Math.min(stripCliAnsi(titleText).length, inner);
+  const top = `── ${paintCliTone(titleText.slice(0, titleWidth), 'info')} ${'─'.repeat(Math.max(0, width - titleText.length - 5))}`;
+  const body = lines.flatMap((line) => wrapVisualLine(line, inner))
+    .map((line) => `  ${padCliVisualText(line, inner)}`);
+  const bottom = `${'─'.repeat(width)}`;
+  const paddedBody = mode === 'hero' ? ['', ...body, ''] : body;
+  return [top, ...paddedBody, bottom].join('\n');
+}
+
+function wrapVisualLine(line: string, width: number): string[] {
+  const raw = String(line || '');
+  if (stripCliAnsi(raw).length <= width) {
+    return [raw];
   }
-  
-  return lines.join('\n');
+  const words = raw.split(/\s+/u);
+  const output: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (stripCliAnsi(candidate).length > width && current) {
+      output.push(current);
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) {
+    output.push(current);
+  }
+  return output.length ? output : [''];
 }

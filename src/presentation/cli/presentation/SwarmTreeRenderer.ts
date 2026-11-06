@@ -26,14 +26,14 @@ export class SwarmTreeRenderer {
 
     rootNodes.forEach((node, index) => {
       const isLastRoot = index === rootNodes.length - 1;
-      const rootPrefix = isLastRoot ? 'ÔööÔöÇÔöÇ ' : 'ÔöîÔöÇÔöÇ ';
+      const rootPrefix = isLastRoot ? '└── ' : '┌── ';
       lines.push(`${rootPrefix}${this.formatNode(node)}`);
 
       if (node.children && node.children.length > 0) {
-        const childIndent = isLastRoot ? '    ' : 'Ôöé   ';
+        const childIndent = isLastRoot ? '    ' : '│   ';
         node.children.forEach((child, childIndex) => {
           const isLastChild = childIndex === node.children!.length - 1;
-          const childPrefix = isLastChild ? 'ÔööÔöÇÔöÇ ' : 'Ôö£ÔöÇÔöÇ ';
+          const childPrefix = isLastChild ? '└── ' : '├── ';
           lines.push(`${childIndent}${childPrefix}${this.formatNode(child)}`);
         });
       }
@@ -45,23 +45,23 @@ export class SwarmTreeRenderer {
 
   private static formatNode(node: SwarmTreeNode): string {
     let statusBadge = '';
-    const roleText = `${node.scientist} ┬À ${node.role}`;
+    const roleText = `${node.scientist} · ${node.role}`;
 
     switch (node.status) {
       case 'completed':
-        statusBadge = TerminalTheme.colors.success(`(Ô£ô ${node.durationMs || 0}ms)`);
+        statusBadge = TerminalTheme.colors.success(`(✓ ${node.durationMs || 0}ms)`);
         break;
       case 'running':
-        statusBadge = TerminalTheme.colors.warning(`(Ôáï active: ${node.currentAction})`);
+        statusBadge = TerminalTheme.colors.warning(`(⠋ active: ${node.currentAction})`);
         break;
       case 'healing':
-        statusBadge = TerminalTheme.colors.error(`(­ƒöä self-healing: ${node.currentAction})`);
+        statusBadge = TerminalTheme.colors.error(`(🔄 self-healing: ${node.currentAction})`);
         break;
       case 'queued':
-        statusBadge = TerminalTheme.colors.dim(`(ÔÅ│ queued)`);
+        statusBadge = TerminalTheme.colors.dim(`(⏳ queued)`);
         break;
       case 'failed':
-        statusBadge = TerminalTheme.colors.error(`(Ô£ù failed)`);
+        statusBadge = TerminalTheme.colors.error(`(✗ failed)`);
         break;
     }
 

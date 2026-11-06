@@ -71,16 +71,16 @@ export const DEFAULT_ZAVORTH_SKIN: SkinConfig = {
   spinner: {
     style: 'dots',
     interval: 80,
-    frames: ['Ôáï', 'ÔáÖ', 'Ôá╣', 'Ôá©', 'Ôá╝', 'Ôá┤', 'Ôáª', 'Ôáº', 'Ôáç', 'ÔáÅ'],
+    frames: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
   },
   branding: {
     agent_name: 'Zavorth',
     welcome: 'Welcome to Zavorth! Terminal-as-a-channel active.',
     goodbye: 'Session closed.',
-    prompt_symbol: 'ÔØ»',
+    prompt_symbol: '❯',
     help_header: 'Available Commands',
   },
-  tool_prefix: 'Ôöè',
+  tool_prefix: '┊',
 };
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
