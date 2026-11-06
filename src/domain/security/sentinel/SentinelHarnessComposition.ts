@@ -259,12 +259,17 @@ export class SentinelHarnessComposition {
 }
 
 
-let defaultSentinelHarnessInstance: SentinelHarnessComposition | null = null;
-
 export function getSentinelHarness(): SentinelHarnessComposition {
   return SentinelHarnessComposition.getInstance();
 }
 
+/**
+ * Drops the shared harness singleton.
+ *
+ * `getSentinelHarness` reads the class singleton, so this has to clear that
+ * one: a reset that clears anything else leaves the previous harness - and its
+ * already started daemon - alive in the next test.
+ */
 export function resetSentinelHarnessForTesting(): void {
-  defaultSentinelHarnessInstance = null;
+  SentinelHarnessComposition.resetForTests();
 }
