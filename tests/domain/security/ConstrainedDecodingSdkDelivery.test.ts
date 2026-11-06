@@ -90,7 +90,7 @@ describe('Constrained decoding payload delivery via universal vendor adapters (F
   it('xai stays untouched without a constrained request', async () => {
     const provider = vendorAdapter('xai');
 
-    await provider.chat([{ role: 'user', content: 'hi' }], tools);
+    await provider.chat([{ role: 'user', content: 'hi' }], tools, {});
 
     const body = capturedBody();
     expect(body).not.toHaveProperty('response_format');
@@ -126,7 +126,7 @@ describe('Constrained decoding payload delivery via universal vendor adapters (F
   it('groq stays untouched without a constrained request', async () => {
     const provider = vendorAdapter('groq');
 
-    await provider.chat([{ role: 'user', content: 'hi' }], tools);
+    await provider.chat([{ role: 'user', content: 'hi' }], tools, {});
 
     const body = capturedBody();
     expect(body).not.toHaveProperty('response_format');

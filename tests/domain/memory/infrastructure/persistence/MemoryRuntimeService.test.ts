@@ -19,6 +19,7 @@ function makeLocalMock(overrides: Record<string, unknown> = {}): LocalMemoryBack
  createdAt: now,
  updatedAt: now,
  deletedAt: null,
+ scopeId: 'scope-record',
  } satisfies MemoryRecord;
  }),
  searchMemoryRecords: jest.fn().mockResolvedValue([]),

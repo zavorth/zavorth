@@ -200,7 +200,7 @@ describe('SalesPackMvpService', () => {
     ['still have availability?', 'availability', 'sales'],
   ])('simulates "%s" as intent %s routed to %s', async (text, intent, role) => {
     const service = new SalesPackMvpService({
-      mode: 'stub',
+      mode: 'demo',
       now: () => new Date('2026-05-08T12:00:00.000Z'),
       idFactory: deterministicIdFactory(),
     });
