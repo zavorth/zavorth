@@ -25,11 +25,11 @@
   ],
   "boundaryNote": "Env reads are legal only where the process environment is the input: the config layer, provider adapters (vendor SDK credentials) and the provider-facing gateway app. Core services, domain logic and CLI surfaces must receive resolved values.",
   "ceilings": {
-    "behavioral": 246,
-    "secret": 82,
-    "runtime": 53,
-    "dynamic": 49
+    "behavioral": 198,
+    "secret": 0,
+    "runtime": 46,
+    "dynamic": 48
   },
   "metric": "files",
-  "updatedAt": "2026-11-03T02:15:00.000Z"
+  "updatedAt": "2026-11-06T07:12:57.883Z"
 }
