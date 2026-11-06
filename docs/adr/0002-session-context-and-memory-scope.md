@@ -1,6 +1,6 @@
 # ADR 0002 — Session Context Anchor and Memory Scope by Identity
 
-- Status: accepted (Fases 1.0–1.6 implemented)
+- Status: accepted (Milestone 1 — Fases 1.0–1.9 implemented and verified)
 - Date: 2026-11-03 (doctor decision added 2026-11-05)
 - Author: Zavorth memory work (`feat/memory-scope`)
 
@@ -90,10 +90,18 @@ data loss impossible; no compatibility path is left to maintain.
 
 ## Implementation status
 
-Fase 0 (audit + legacy inventory) and Fases 1.0–1.6 are implemented and tested: the `MemoryScope`
-value object, the `SessionContextResolver` + `SessionAnchorRegistry`, the schema with the scope
-columns and the recall ladder, the evidence-based write classification, the Mnemos vault with one
-collection per scope, and the doctor of the memory plane
-(`MemoryScopeDoctorService` + `zavorth doctor --fix`). Fases 1.7–1.9 (channels, legacy purge,
-quality gates) follow, gated by the previous phase being green plus `zavorth doctor` plus docs
-plus receipt.
+Milestone 1 is complete: Fase 0 (audit + legacy inventory) and Fases 1.0–1.9 are implemented and
+verified. The plane ships the `MemoryScope` value object, the `SessionContextResolver` +
+`SessionAnchorRegistry` (one immutable anchor per session), the schema with the scope columns and
+the recall ladder, the evidence-based write classification (`MemoryWriteScopeResolver` +
+`MemoryRelevanceGate`), the Mnemos vault with one collection per scope, the unified brain over
+`user_memory`, the channels that resolve the scope from the identity, the doctor of the memory
+plane (`MemoryScopeDoctorService`, reached through `zavorth doctor --fix`/`--repair`) and the
+quality gates that keep the old paths gone.
+
+The verification of the milestone is recorded in `docs/memory-schema-receipt.md`, in the isolation
+suite (`tests/memory/MemoryScopeIsolation.e2e.test.ts`), in the scale benchmark
+(`tests/benchmarks/memory/BenchmarkScale100k.test.ts`) and in the CI job that runs the memory
+groups (`npm run test:ci:memory`, `npm run test:ci:memory-bench`) together with the textual purge
+gate (`npm run memory:legacy-purge:check`) and the schema receipt
+(`npm run memory:schema:receipt`).
