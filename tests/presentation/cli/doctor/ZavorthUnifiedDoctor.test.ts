@@ -8,11 +8,11 @@ describe('ZavorthUnifiedDoctorService', () => {
     doctor = new ZavorthUnifiedDoctorService();
   });
 
-  it('runs unified audit across all 5 categories', async () => {
+  it('runs unified audit across all 6 categories', async () => {
     const report = await doctor.runAudit();
 
     expect(report).toBeDefined();
-    expect(report.categories).toHaveLength(5);
+    expect(report.categories).toHaveLength(6);
 
     const categoryNames = report.categories.map((c) => c.category);
     expect(categoryNames).toContain('models');
@@ -20,6 +20,7 @@ describe('ZavorthUnifiedDoctorService', () => {
     expect(categoryNames).toContain('plugins');
     expect(categoryNames).toContain('channels');
     expect(categoryNames).toContain('security');
+    expect(categoryNames).toContain('memory');
 
     expect(report.summary.total).toBeGreaterThan(5);
     expect(['healthy', 'degraded', 'critical']).toContain(report.overallStatus);

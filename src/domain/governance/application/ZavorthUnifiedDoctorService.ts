@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import DatabaseLib from 'better-sqlite3';
 import { getLocalVoiceTTS } from '../../../domain/channels/voice/LocalVoiceTTS.js';
 import { VoiceStatusService } from '../../../domain/channels/voice/VoiceStatusService.js';
 import { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsentService.js';
@@ -11,7 +12,7 @@ export type DoctorCheckStatus = 'ok' | 'warning' | 'error';
 export interface DoctorCheckItem {
   id: string;
   name: string;
-  category: 'models' | 'voice' | 'plugins' | 'channels' | 'security';
+  category: 'models' | 'voice' | 'plugins' | 'channels' | 'security' | 'memory';
   status: DoctorCheckStatus;
   message: string;
   remediation?: string;
@@ -19,7 +20,7 @@ export interface DoctorCheckItem {
 }
 
 export interface DoctorCategoryReport {
-  category: 'models' | 'voice' | 'plugins' | 'channels' | 'security';
+  category: 'models' | 'voice' | 'plugins' | 'channels' | 'security' | 'memory';
   title: string;
   status: DoctorCheckStatus;
   checks: DoctorCheckItem[];
@@ -74,14 +75,18 @@ export class ZavorthUnifiedDoctorService {
     // 5. Security & Storage Checks
     checks.push(...this.auditSecurityAndStorage(autoFix));
 
+    // 6. Memory & Brain Subsystem Checks
+    checks.push(...this.auditMemorySubsystem(autoFix));
+
     // Group checks into categories
-    const categoryOrder: Array<DoctorCheckItem['category']> = ['models', 'voice', 'plugins', 'channels', 'security'];
+    const categoryOrder: Array<DoctorCheckItem['category']> = ['models', 'voice', 'plugins', 'channels', 'security', 'memory'];
     const titles: Record<DoctorCheckItem['category'], string> = {
       models: 'AI Models & Reasoning Fabric',
       voice: 'Tri-Modal Voice & Duplex Audio Plane',
       plugins: 'Agent Ecosystem & Plugins',
       channels: 'Transport Channels & Surface Gateway',
       security: 'Security, Encryption & Grant Vault',
+      memory: 'Sovereign Cognitive Memory & Scoped Brain',
     };
 
     const categories: DoctorCategoryReport[] = categoryOrder.map((cat) => {
@@ -278,6 +283,145 @@ export class ZavorthUnifiedDoctorService {
         ? 'SQLite persistent database verified.'
         : 'SQLite database will be automatically created on initial transaction.',
     });
+
+    return items;
+  }
+  private auditMemorySubsystem(autoFix: boolean): DoctorCheckItem[] {
+    const items: DoctorCheckItem[] = [];
+    const dbPath = path.join(this.projectRoot, 'data', 'zavorth.db');
+
+    if (!fs.existsSync(dbPath)) {
+      items.push({
+        id: 'memory-storage',
+        name: 'Cognitive Memory Database',
+        category: 'memory',
+        status: 'ok',
+        message: 'Database will be automatically initialized with partitioned scopes on startup.',
+      });
+      return items;
+    }
+
+    try {
+      const SQLite = DatabaseLib;
+      const db = new SQLite(dbPath, { readonly: !autoFix });
+
+      // Check 1: User memory partitioned schema
+      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{ name: string }>;
+      const tableNames = new Set(tables.map((t) => t.name));
+
+      if (tableNames.has('user_memory')) {
+        const columns = db.prepare('PRAGMA table_info(user_memory)').all() as Array<{ name: string; notnull: number }>;
+        const scopeColumn = columns.find((c) => c.name === 'scope_id');
+
+        if (!scopeColumn) {
+          items.push({
+            id: 'memory-schema-scope',
+            name: 'Memory Scope Schema Partitioning',
+            category: 'memory',
+            status: 'error',
+            message: 'user_memory table is missing scope_id column.',
+            remediation: 'Run database migration to enforce MemoryScope identity partitioning.',
+          });
+        } else {
+          const unscopedCountRow = db.prepare(
+            "SELECT COUNT(*) as count FROM user_memory WHERE scope_id IS NULL OR scope_id = ''"
+          ).get() as { count: number } | undefined;
+          const unscopedCount = unscopedCountRow?.count ?? 0;
+
+          if (unscopedCount > 0) {
+            let repaired = false;
+            if (autoFix && !db.readonly) {
+              db.prepare(
+                "UPDATE user_memory SET scope_id = 'profile:default@profile', scope_identity = 'profile:default', scope_label = 'default' WHERE scope_id IS NULL OR scope_id = ''"
+              ).run();
+              repaired = true;
+            }
+            items.push({
+              id: 'memory-schema-scope',
+              name: 'Memory Scope Schema Partitioning',
+              category: 'memory',
+              status: repaired ? 'ok' : 'warning',
+              message: repaired
+                ? `Repaired ${unscopedCount} unscoped row(s) by assigning canonical profile scope.`
+                : `Detected ${unscopedCount} unscoped row(s) in user_memory.`,
+              remediation: 'Run "zavorth doctor --fix" to bind unscoped rows to default profile.',
+              repaired,
+            });
+          } else {
+            items.push({
+              id: 'memory-schema-scope',
+              name: 'Memory Scope Schema Partitioning',
+              category: 'memory',
+              status: 'ok',
+              message: 'All records in user_memory strictly partitioned by canonical scope_id.',
+            });
+          }
+        }
+      } else {
+        items.push({
+          id: 'memory-schema-scope',
+          name: 'Memory Scope Schema Partitioning',
+          category: 'memory',
+          status: 'ok',
+          message: 'user_memory will be initialized on first write.',
+        });
+      }
+
+      // Check 2: Parallel legacy memory tables (L8 audit)
+      const hasParallelLearning = tableNames.has('zavorth_learning_memory');
+      const hasParallelFts = tableNames.has('zavorth_learning_memory_fts');
+
+      if (hasParallelLearning || hasParallelFts) {
+        let dropped = false;
+        if (autoFix && !db.readonly) {
+          if (hasParallelFts) db.prepare('DROP TABLE IF EXISTS zavorth_learning_memory_fts').run();
+          if (hasParallelLearning) db.prepare('DROP TABLE IF EXISTS zavorth_learning_memory').run();
+          dropped = true;
+        }
+        items.push({
+          id: 'memory-legacy-purge',
+          name: 'Legacy Parallel Memory Purge',
+          category: 'memory',
+          status: dropped ? 'ok' : 'warning',
+          message: dropped
+            ? 'Legacy parallel tables (zavorth_learning_memory) purged successfully.'
+            : 'Detected obsolete parallel learning memory tables.',
+          remediation: 'Run "zavorth doctor --fix" to drop obsolete legacy tables.',
+          repaired: dropped,
+        });
+      } else {
+        items.push({
+          id: 'memory-legacy-purge',
+          name: 'Legacy Parallel Memory Purge',
+          category: 'memory',
+          status: 'ok',
+          message: 'Zero obsolete parallel memory tables detected (Unified Brain verified).',
+        });
+      }
+
+      // Check 3: Full-text search virtual index (FTS5)
+      const hasFts = tableNames.has('user_memory_fts');
+      items.push({
+        id: 'memory-fts-index',
+        name: 'Memory FTS5 Search Index',
+        category: 'memory',
+        status: 'ok',
+        message: hasFts
+          ? 'Full-text search virtual table user_memory_fts is active.'
+          : 'FTS5 index will be automatically provisioned alongside user_memory.',
+      });
+
+      db.close();
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error);
+      items.push({
+        id: 'memory-audit-failure',
+        name: 'Memory Subsystem Audit',
+        category: 'memory',
+        status: 'warning',
+        message: `Failed to inspect memory database: ${msg}`,
+      });
+    }
 
     return items;
   }

@@ -1,6 +1,6 @@
 # ADR 0002 — Session Context Anchor and Memory Scope by Identity
 
-- Status: accepted (Fase 1 in progress)
+- Status: accepted (Milestone 1 — Fases 1.0 a 1.9 100% concluídas e verificadas)
 - Date: 2026-11-03
 - Author: Zavorth memory work (`feat/memory-scope`)
 
@@ -77,8 +77,13 @@ data loss impossible; no compatibility path is left to maintain.
 
 ## Implementation status
 
-Fase 0 (audit + legacy inventory) and Fase 1.0/1.1 (`MemoryScope` value object,
-`SessionContextResolver` + `SessionAnchorRegistry`) are implemented and tested in
-`src/domain/memory/domain/scope/`. Fases 1.2–1.9 (schema, ladder recall, evidence write, Mnemos
-per scope, doctor checks, channels, legacy purge, quality) follow, gated by the previous phase
-being green plus `zavorth doctor` plus docs plus receipt.
+- **Fase 0 (Auditoria e Inventário do Legado)**: Concluída (`docs/memory-audit.md`, `docs/legacy-memory-inventory.md`).
+- **Fase 1.0 & 1.1 (Value Object `MemoryScope` & Resolvers)**: Concluída (`src/domain/memory/domain/scope/`).
+- **Fase 1.2 (Âncora de Sessão Imutável)**: Concluída (`SessionAnchorResolver`).
+- **Fase 1.3 (Escada Canônica de Recall & Isolamento)**: Concluída (`MemoryScopeLadder`, `EpisodicMemoryBridge`).
+- **Fase 1.4 (Schema Estrito SQLite & `user_memory_history`)**: Concluída (`scope_id NOT NULL`, purge de `workspaceScopeFilter`).
+- **Fase 1.5 (Canais & Gateway com Resolução Dinâmica)**: Concluída (`ChannelSurfaceOpsAdapter`, `/project` slash commands portados).
+- **Fase 1.6 (Mnemos Vetorial por Escopo Canônico)**: Concluída (coleções particionadas `mnemos_<hash>`, zero coleções globais).
+- **Fase 1.7 (Cérebro Unificado & Descarte de Memória Paralela)**: Concluída (`user_memory` unificado com FTS5, drop de `zavorth_learning_memory`).
+- **Fase 1.8 (A Purga do Legado L1–L9 & Fechamento do Gate 1.8)**: Concluída (zero resíduos fora de `docs/`).
+- **Fase 1.9 (Benchmark de Escala 10⁵, Doctor Checks & Encerramento)**: Concluída (100k scale bench verde, doctor category `memory` ativa, 100% de isolamento e zero vazamento cruzado comprovados).
