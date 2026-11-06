@@ -6,6 +6,7 @@ import type {
   SelfConfigValidation,
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import { logger } from '../../../../../logger.js';
+import { providerKeys } from '@zavorth/config/credentials';
 
 export interface ProviderRecord {
   providerId: string;
@@ -33,7 +34,7 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
         providerId: 'gemini',
         defaultModel: 'gemini-2.5-pro',
         enabled: true,
-        apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+        apiKeyConfigured: providerKeys.isConfigured('gemini'),
       },
     ],
     [
@@ -42,7 +43,7 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
         providerId: 'openai',
         defaultModel: 'gpt-4o',
         enabled: true,
-        apiKeyConfigured: Boolean(process.env.OPENAI_API_KEY),
+        apiKeyConfigured: providerKeys.isConfigured('openai'),
       },
     ],
     [
@@ -51,7 +52,7 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
         providerId: 'anthropic',
         defaultModel: 'claude-3-7-sonnet',
         enabled: true,
-        apiKeyConfigured: Boolean(process.env.ANTHROPIC_API_KEY),
+        apiKeyConfigured: providerKeys.isConfigured('anthropic'),
       },
     ],
     [

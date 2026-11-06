@@ -121,11 +121,16 @@ function requireString(
   throw new MissingCredentialError(ref, sources);
 }
 
-/** Check if a credential is configured (non-throwing, for status/doctor). */
+/**
+ * Check if a credential is configured (non-throwing, for status/doctor).
+ *
+ * `resolveString` reports absence by returning `undefined`, not by throwing, so
+ * the presence test has to inspect the value. Returning `true` for every ref
+ * made every consumer believe every credential was configured.
+ */
 export function isConfigured(ref: SecretRef): boolean {
   try {
-    resolveString(undefined, ref.name, yamlPathForRef(ref), ref);
-    return true;
+    return Boolean(resolveString(undefined, ref.name, yamlPathForRef(ref), ref));
   } catch {
     return false;
   }

@@ -4,6 +4,8 @@ import path from 'node:path';
 import http from 'node:http';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { providerKeys, connectorCredentials, vaultKey } from '@zavorth/config/credentials';
+import { envString, envStringOr, envPresent } from '@zavorth/config/runtimeEnv';
 
 export interface ProviderDetectionResult {
   id: string;
@@ -75,10 +77,10 @@ export class EnvironmentDiscoveryService {
 
   constructor(options: EnvironmentDiscoveryOptions = {}) {
     this.vaultPath = options.vaultPath || path.resolve(process.cwd(), '.zavorth', 'vault', 'vault.enc');
-    this.ollamaUrl = options.ollamaUrl || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
-    this.lmStudioUrl = options.lmStudioUrl || process.env.LM_STUDIO_BASE_URL || 'http://127.0.0.1:1234';
-    this.llamaServerUrl = options.llamaServerUrl || process.env.LLAMA_SERVER_BASE_URL || 'http://127.0.0.1:8080';
-    this.vllmUrl = options.vllmUrl || process.env.VLLM_BASE_URL || 'http://127.0.0.1:8000';
+    this.ollamaUrl = options.ollamaUrl || envStringOr('OLLAMA_BASE_URL', 'http://127.0.0.1:11434');
+    this.lmStudioUrl = options.lmStudioUrl || envStringOr('LM_STUDIO_BASE_URL', 'http://127.0.0.1:1234');
+    this.llamaServerUrl = options.llamaServerUrl || envStringOr('LLAMA_SERVER_BASE_URL', 'http://127.0.0.1:8080');
+    this.vllmUrl = options.vllmUrl || envStringOr('VLLM_BASE_URL', 'http://127.0.0.1:8000');
     this.probeTimeoutMs = options.probeTimeoutMs || 800;
   }
 
@@ -261,32 +263,32 @@ export class EnvironmentDiscoveryService {
       {
         id: 'anthropic',
         name: 'Anthropic Claude',
-        configured: Boolean(process.env.ANTHROPIC_API_KEY),
-        source: process.env.ANTHROPIC_API_KEY ? 'env' : 'none',
+        configured: providerKeys.isConfigured('anthropic'),
+        source: providerKeys.isConfigured('anthropic') ? 'env' : 'none',
       },
       {
         id: 'openai',
         name: 'OpenAI GPT',
-        configured: Boolean(process.env.OPENAI_API_KEY),
-        source: process.env.OPENAI_API_KEY ? 'env' : 'none',
+        configured: providerKeys.isConfigured('openai'),
+        source: providerKeys.isConfigured('openai') ? 'env' : 'none',
       },
       {
         id: 'gemini',
         name: 'Google Gemini',
-        configured: Boolean(process.env.GEMINI_API_KEY),
-        source: process.env.GEMINI_API_KEY ? 'env' : 'none',
+        configured: providerKeys.isConfigured('gemini'),
+        source: providerKeys.isConfigured('gemini') ? 'env' : 'none',
       },
       {
         id: 'deepseek',
         name: 'DeepSeek',
-        configured: Boolean(process.env.DEEPSEEK_API_KEY),
-        source: process.env.DEEPSEEK_API_KEY ? 'env' : 'none',
+        configured: providerKeys.isConfigured('deepseek'),
+        source: providerKeys.isConfigured('deepseek') ? 'env' : 'none',
       },
       {
         id: 'groq',
         name: 'Groq',
-        configured: Boolean(process.env.GROQ_API_KEY),
-        source: process.env.GROQ_API_KEY ? 'env' : 'none',
+        configured: providerKeys.isConfigured('groq'),
+        source: providerKeys.isConfigured('groq') ? 'env' : 'none',
       },
     ];
 
@@ -342,32 +344,32 @@ export class EnvironmentDiscoveryService {
       {
         id: 'telegram',
         name: 'Telegram Bot',
-        configured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
-        detail: process.env.TELEGRAM_BOT_TOKEN ? 'Token detected in environment' : undefined,
+        configured: Boolean(connectorCredentials.telegram()),
+        detail: connectorCredentials.telegram() ? 'Token detected in environment' : undefined,
       },
       {
         id: 'discord',
         name: 'Discord Bot',
-        configured: Boolean(process.env.DISCORD_BOT_TOKEN),
-        detail: process.env.DISCORD_BOT_TOKEN ? 'Token detected in environment' : undefined,
+        configured: Boolean(connectorCredentials.discordBotToken()),
+        detail: connectorCredentials.discordBotToken() ? 'Token detected in environment' : undefined,
       },
       {
         id: 'slack',
         name: 'Slack Bot',
-        configured: Boolean(process.env.SLACK_BOT_TOKEN),
-        detail: process.env.SLACK_BOT_TOKEN ? 'Token detected in environment' : undefined,
+        configured: Boolean(connectorCredentials.slack()),
+        detail: connectorCredentials.slack() ? 'Token detected in environment' : undefined,
       },
       {
         id: 'whatsapp',
         name: 'WhatsApp Business / Web',
         configured: Boolean(
-          process.env.WHATSAPP_PROVIDER
-            || process.env.WHATSAPP_SESSION_DIR
-            || process.env.WHATSAPP_ACCESS_TOKEN
-            || process.env.WHATSAPP_SESSION_PATH
-            || process.env.WHATSAPP_TOKEN,
+          envPresent('WHATSAPP_PROVIDER')
+      || envPresent('WHATSAPP_SESSION_DIR')
+      || Boolean(connectorCredentials.whatsappAccessToken())
+      || envPresent('WHATSAPP_SESSION_PATH')
+      || Boolean(connectorCredentials.whatsappToken()),
         ),
-        detail: (process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN) ? 'Token detected' : undefined,
+        detail: (connectorCredentials.whatsappAccessToken() || connectorCredentials.whatsappToken()) ? 'Token detected' : undefined,
       },
     ];
   }
@@ -392,7 +394,10 @@ export class EnvironmentDiscoveryService {
   private detectVault(): { exists: boolean; autoUnlockEnvPresent: boolean; path: string } {
     return {
       exists: fs.existsSync(this.vaultPath),
-      autoUnlockEnvPresent: Boolean(process.env.ZAVORTH_VAULT_KEY || process.env.VAULT_MASTER_KEY),
+      // `VAULT_MASTER_KEY` is the older spelling of the same key; the resolver
+      // knows only the canonical `ZAVORTH_VAULT_KEY`, so the alias is read
+      // through the runtime accessor to keep this probe's answer unchanged.
+      autoUnlockEnvPresent: Boolean(vaultKey.masterKey() || envString('VAULT_MASTER_KEY')),
       path: this.vaultPath,
     };
   }
