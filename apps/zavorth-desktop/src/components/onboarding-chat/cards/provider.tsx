@@ -8,17 +8,60 @@ export interface QuickProviderOption {
   id: string
   name: string
   kind: 'local' | 'cloud'
+  badge: string
+  description: string
   defaultModel: string
-  hint: string
 }
 
 const COMMON_PROVIDERS: QuickProviderOption[] = [
-  { id: 'ollama', name: 'Ollama', kind: 'local', defaultModel: 'llama3.3:70b', hint: 'Local loopback (offline, free)' },
-  { id: 'lmstudio', name: 'LM Studio', kind: 'local', defaultModel: 'qwen2.5-coder', hint: 'Local model server' },
-  { id: 'groq', name: 'Groq Cloud', kind: 'cloud', defaultModel: 'llama-3.3-70b-versatile', hint: 'Ultra-fast inference API' },
-  { id: 'openrouter', name: 'OpenRouter', kind: 'cloud', defaultModel: 'auto', hint: 'Universal AI router' },
-  { id: 'openai', name: 'OpenAI GPT', kind: 'cloud', defaultModel: 'gpt-4o', hint: 'Official OpenAI API' },
-  { id: 'anthropic', name: 'Anthropic Claude', kind: 'cloud', defaultModel: 'claude-3-7-sonnet', hint: 'Claude 3.7 Sonnet' }
+  {
+    id: 'ollama',
+    name: 'Ollama',
+    kind: 'local',
+    badge: 'On Device',
+    description: 'Runs privately on your computer without API keys',
+    defaultModel: 'llama3.3'
+  },
+  {
+    id: 'anthropic',
+    name: 'Anthropic Claude',
+    kind: 'cloud',
+    badge: 'Cloud',
+    description: 'Claude 3.7 Sonnet for complex reasoning and coding',
+    defaultModel: 'claude-3-7-sonnet'
+  },
+  {
+    id: 'openai',
+    name: 'OpenAI GPT',
+    kind: 'cloud',
+    badge: 'Cloud',
+    description: 'GPT-4o for versatile daily tasks and automation',
+    defaultModel: 'gpt-4o'
+  },
+  {
+    id: 'groq',
+    name: 'Groq',
+    kind: 'cloud',
+    badge: 'High Speed',
+    description: 'Ultra-fast cloud inference for quick responses',
+    defaultModel: 'llama-3.3-70b-versatile'
+  },
+  {
+    id: 'openrouter',
+    name: 'OpenRouter',
+    kind: 'cloud',
+    badge: 'Universal',
+    description: 'Access hundreds of open and proprietary models',
+    defaultModel: 'auto'
+  },
+  {
+    id: 'lmstudio',
+    name: 'LM Studio',
+    kind: 'local',
+    badge: 'On Device',
+    description: 'Local model server running on your computer',
+    defaultModel: 'qwen2.5-coder'
+  }
 ]
 
 export function ProviderCard({ locked }: CardProps) {
@@ -27,9 +70,9 @@ export function ProviderCard({ locked }: CardProps) {
   const [localDetected, setLocalDetected] = useState<string | null>(null)
 
   useEffect(() => {
-    // Non-blocking ping to Ollama local daemon (150ms timeout)
+    // Non-blocking, gentle probe to detect if local Ollama is available (<150ms)
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 200)
+    const timer = setTimeout(() => controller.abort(), 150)
 
     fetch('http://127.0.0.1:11434/api/tags', { signal: controller.signal })
       .then(res => (res.ok ? res.json() : null))
@@ -41,7 +84,7 @@ export function ProviderCard({ locked }: CardProps) {
         }
       })
       .catch(() => {
-        // Offline / closed port - ignore
+        // Closed port or unavailable - gracefully ignore without UI alert
       })
       .finally(() => clearTimeout(timer))
 
@@ -60,46 +103,35 @@ export function ProviderCard({ locked }: CardProps) {
 
   return (
     <CardFrame
-      continueLabel={`Connect ${active.name} (${activeModel})`}
+      continueLabel={`Continue with ${active.name}`}
       done={done}
       locked={locked}
       onContinue={handleConnect}
     >
-      <div className="grid gap-2">
+      <div className="grid gap-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Connect AI Provider
+          <span className="text-xs font-medium text-muted-foreground">
+            Select an AI provider to get started
           </span>
           {localDetected ? (
-            <Badge size="xs" variant="success">
-              ● Local Daemon Active
-            </Badge>
+            <span className="text-[11px] text-muted-foreground">
+              Detected on device: <span className="font-medium text-foreground">{localDetected}</span>
+            </span>
           ) : null}
         </div>
 
-        {localDetected ? (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-emerald-400">Ollama Discovered</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{localDetected}</span>
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Ready for immediate offline inference with zero API keys required.
-            </p>
-          </div>
-        ) : null}
-
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {COMMON_PROVIDERS.map(p => {
             const isSelected = p.id === selected
+            const isLocalReady = p.id === 'ollama' && Boolean(localDetected)
 
             return (
               <button
                 className={cn(
-                  'flex flex-col items-start gap-1 rounded-xl border p-2 text-left transition-all',
+                  'flex flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all',
                   isSelected
-                    ? 'border-primary bg-primary/[0.08] ring-1 ring-primary/30 shadow-xs'
-                    : 'border-border/60 bg-background/50 hover:border-border hover:bg-muted/40'
+                    ? 'border-primary/50 bg-primary/[0.04] ring-1 ring-primary/20 shadow-xs'
+                    : 'border-border/60 bg-background/50 hover:border-border hover:bg-muted/30'
                 )}
                 disabled={done || locked}
                 key={p.id}
@@ -107,12 +139,14 @@ export function ProviderCard({ locked }: CardProps) {
                 type="button"
               >
                 <div className="flex w-full items-center justify-between">
-                  <span className="text-xs font-medium">{p.name}</span>
-                  <Badge size="xs" variant="outline">
-                    {p.kind}
+                  <span className="text-xs font-medium text-foreground">{p.name}</span>
+                  <Badge size="xs" variant={isLocalReady ? 'default' : 'outline'}>
+                    {isLocalReady ? 'Ready' : p.badge}
                   </Badge>
                 </div>
-                <span className="truncate text-[10px] text-muted-foreground">{p.hint}</span>
+                <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                  {isLocalReady ? `Ready on this machine with ${localDetected}` : p.description}
+                </p>
               </button>
             )
           })}

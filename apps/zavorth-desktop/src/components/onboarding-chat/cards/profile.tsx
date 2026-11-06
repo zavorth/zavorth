@@ -7,58 +7,40 @@ import { cn } from '@/lib/utils'
 export interface ProfileCardOption {
   id: string
   label: string
-  audience: string
+  tag: string
   summary: string
-  dailyMode: 'personal' | 'governed'
-  detailMode: 'simple' | 'advanced'
-  autonomy: string
 }
 
 export const CANONICAL_PROFILES: ProfileCardOption[] = [
   {
     id: 'personal',
     label: 'Personal',
-    audience: 'Daily users who want a fast, autonomous agent for routine tasks, messages, files and reminders.',
-    summary: 'Maximum autonomy with plain language. Applies improvements instantly.',
-    dailyMode: 'personal',
-    detailMode: 'simple',
-    autonomy: 'Full Autonomy'
+    tag: 'Everyday',
+    summary: 'A fast, autonomous daily assistant for messaging, documents, reminders, and low-friction routine tasks.'
   },
   {
     id: 'creator',
     label: 'Creator',
-    audience: 'People creating content, pages, posts, scripts, research notes and lightweight automations.',
-    summary: 'Research, draft, polish and publish-ready preparation with clear source boundaries.',
-    dailyMode: 'personal',
-    detailMode: 'simple',
-    autonomy: 'Balanced'
+    tag: 'Creative',
+    summary: 'Drafting, research notes, script polish, and publication-ready content with clear source boundaries.'
   },
   {
     id: 'developer',
     label: 'Developer',
-    audience: 'Developers, solo builders and vibe coders working with repositories, tests, patches and local tools.',
-    summary: 'Code-aware assistance with repo review, subagents, tests, diffs, receipts and guarded execution.',
-    dailyMode: 'personal',
-    detailMode: 'advanced',
-    autonomy: 'Advanced'
+    tag: 'Code & Tools',
+    summary: 'Assistance across repositories, code reviews, test runs, diff inspections, subagents, and local CLI tools.'
   },
   {
     id: 'business',
     label: 'Business',
-    audience: 'Teams and companies that need approvals, audit trails, policy, receipts and operational evidence.',
-    summary: 'Audit-heavy operation with stricter approvals, business-safe wording and evidence-first outputs.',
-    dailyMode: 'governed',
-    detailMode: 'advanced',
-    autonomy: 'Business'
+    tag: 'Operations',
+    summary: 'Team workflows requiring audit trails, policy evidence, operational receipts, and structured approvals.'
   },
   {
     id: 'power',
     label: 'Power',
-    audience: 'Advanced operators who want maximum runtime visibility without bypassing governance.',
-    summary: 'Full-depth operation with providers, channels, subagents, scheduler and device control visible.',
-    dailyMode: 'governed',
-    detailMode: 'advanced',
-    autonomy: 'Advanced'
+    tag: 'Full Depth',
+    summary: 'Full runtime control with live provider meshes, multi-channel gateways, and daemon orchestration.'
   }
 ]
 
@@ -79,9 +61,9 @@ export function ProfileCard({ locked }: CardProps) {
       locked={locked}
       onContinue={handleChoose}
     >
-      <div className="grid gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Select Your Experience Profile
+      <div className="grid gap-2.5">
+        <span className="text-xs font-medium text-muted-foreground">
+          Choose how you plan to use Zavorth
         </span>
         <div className="grid gap-1.5">
           {CANONICAL_PROFILES.map(profile => {
@@ -92,8 +74,8 @@ export function ProfileCard({ locked }: CardProps) {
                 className={cn(
                   'flex w-full flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition-all',
                   isSelected
-                    ? 'border-primary bg-primary/[0.08] ring-1 ring-primary/30 shadow-xs'
-                    : 'border-border/60 bg-background/50 hover:border-border hover:bg-muted/40'
+                    ? 'border-primary/50 bg-primary/[0.04] ring-1 ring-primary/20 shadow-xs'
+                    : 'border-border/60 bg-background/50 hover:border-border hover:bg-muted/30'
                 )}
                 disabled={done || locked}
                 key={profile.id}
@@ -101,15 +83,10 @@ export function ProfileCard({ locked }: CardProps) {
                 type="button"
               >
                 <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">{profile.label}</span>
-                  <div className="flex items-center gap-1.5">
-                    <Badge size="xs" variant={profile.dailyMode === 'personal' ? 'default' : 'secondary'}>
-                      {profile.dailyMode}
-                    </Badge>
-                    <Badge size="xs" variant="outline">
-                      {profile.autonomy}
-                    </Badge>
-                  </div>
+                  <span className="text-xs font-medium text-foreground">{profile.label}</span>
+                  <Badge size="xs" variant="outline">
+                    {profile.tag}
+                  </Badge>
                 </div>
                 <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
                   {profile.summary}
