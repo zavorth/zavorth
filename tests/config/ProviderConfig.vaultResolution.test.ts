@@ -37,7 +37,12 @@ import {
   getProviderSettings,
   resolveProviderSecretRefSync,
 } from '../../src/shared/config/sections/providerConfig';
-import { __setProjectRoot } from '../../src/shared/config/configHelpers';
+
+// The pin is defined by the mock above, not by the real module - reading it
+// back from the mock keeps the import honest about where the helper lives.
+const { __setProjectRoot } = jest.requireMock('../../src/shared/config/configHelpers') as {
+  __setProjectRoot(root: string): void;
+};
 
 const REF_PRIMARY = '6f1c2a58-0000-4000-8000-000000000000';
 const REF_POOL_1 = '6f1c2a58-0000-4000-8000-000000000001';

@@ -18,7 +18,6 @@ import {
   ModeAuthority,
   ModeCommandAdapter,
   SecurityTier,
-  OperationalModeBridge,
   legacyTierNameToTier,
   type TierSink,
 } from '../../../src/domain/modes/index.js';

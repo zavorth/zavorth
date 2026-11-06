@@ -1,6 +1,5 @@
 import { describe, expect, it, beforeEach } from '@jest/globals';
 import { UniversalChannelTransportService } from '../../../../src/domain/channels/application/transport/UniversalChannelTransportService.js';
-import type { ChannelTransportProfile } from '../../../../src/domain/channels/contracts/ChannelTransportContracts.js';
 
 describe('UniversalChannelTransportService', () => {
   let service: UniversalChannelTransportService;

@@ -1,16 +1,16 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   UnifiedSchedulerBrakeService,
-  type UnifiedBrakeDeps,
+  type UnifiedSchedulerBrakeDeps,
   type UnifiedBrakeSystem,
 } from '../../../../../../src/domain/execution/application/services/scheduler/UnifiedSchedulerBrakeService.js';
 import type { MaintenanceAutomationStatus } from '../../../../../../src/domain/execution/infrastructure/action/MaintenanceAutomationService.js';
 
 type FailingSystem = UnifiedBrakeSystem | null;
 
-function makeDeps(failing: FailingSystem = null): { deps: UnifiedBrakeDeps; calls: string[] } {
+function makeDeps(failing: FailingSystem = null): { deps: UnifiedSchedulerBrakeDeps; calls: string[] } {
   const calls: string[] = [];
-  const deps: UnifiedBrakeDeps = {
+  const deps: UnifiedSchedulerBrakeDeps = {
     engine: {
       activateKillSwitch: () => {
         calls.push('engine:engage');

@@ -5,7 +5,7 @@ import {
 } from '../../../../src/infrastructure/security/daemon/SentinelDaemonProcessLauncher.js';
 import {
   getSentinelHarness,
-  resetProductionSentinelHarness,
+  resetSentinelHarnessForTesting,
 } from '../../../../src/domain/security/sentinel/SentinelHarnessComposition.js';
 
 jest.setTimeout(180_000);
@@ -82,7 +82,7 @@ describe('SentinelDaemonProcessLauncher (F13.1 out-of-process supervision)', () 
   it('runs the production harness in out-of-process mode by default', async () => {
     const previousEscape = process.env.ZAVORTH_SENTINEL_IN_PROCESS;
     delete process.env.ZAVORTH_SENTINEL_IN_PROCESS;
-    resetProductionSentinelHarness();
+    resetSentinelHarnessForTesting();
     try {
       const harness = getSentinelHarness();
       const status = await harness.ensureStarted();
@@ -93,7 +93,7 @@ describe('SentinelDaemonProcessLauncher (F13.1 out-of-process supervision)', () 
 
       await harness.stop();
     } finally {
-      resetProductionSentinelHarness();
+      resetSentinelHarnessForTesting();
       if (previousEscape !== undefined) {
         process.env.ZAVORTH_SENTINEL_IN_PROCESS = previousEscape;
       }
