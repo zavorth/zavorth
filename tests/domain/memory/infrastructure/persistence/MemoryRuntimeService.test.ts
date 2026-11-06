@@ -32,6 +32,8 @@ function makeLocalMock(overrides: Record<string, unknown> = {}): LocalMemoryBack
 }
 
 describe('MemoryRuntimeService', () => {
+ const SCOPE = 'scope-a';
+
  it('always persists locally in auto mode and syncs remote memory when available', async () => {
  const localBackend = makeLocalMock();
  const mem0Backend: IMemoryBackend = {
@@ -43,10 +45,21 @@ describe('MemoryRuntimeService', () => {
  };
  const runtime = new MemoryRuntimeService(localBackend, mem0Backend);
 
- const message = await runtime.addMemory('u1', 'usuario trabalha no Zavorth');
+ const message = await runtime.addMemory('u1', 'usuario trabalha no Zavorth', {
+ backend: 'auto',
+ write: { scopeId: SCOPE },
+ });
 
- expect(localBackend.addMemory).toHaveBeenCalledWith('u1', 'usuario trabalha no Zavorth', undefined);
- expect(mem0Backend.addMemory).toHaveBeenCalledWith('u1', 'usuario trabalha no Zavorth', undefined);
+ expect(localBackend.addMemory).toHaveBeenCalledWith(
+ 'u1',
+ 'usuario trabalha no Zavorth',
+ expect.objectContaining({ scopeId: SCOPE }),
+ );
+ expect(mem0Backend.addMemory).toHaveBeenCalledWith(
+ 'u1',
+ 'usuario trabalha no Zavorth',
+ expect.objectContaining({ scopeId: SCOPE }),
+ );
  expect(message).toContain('synced with Mem0');
  });
 
@@ -65,6 +78,7 @@ describe('MemoryRuntimeService', () => {
  const results = await runtime.searchMemory('u1', 'como voce responde?', {
  backend: 'auto',
  limit: 5,
+ scopeIds: [SCOPE],
  });
 
  expect(results).toEqual(['[preferencia] respostas objetivas']);
@@ -86,6 +100,7 @@ describe('MemoryRuntimeService', () => {
  write: {
  key: 'pref_theme',
  metadata: { category: 'preference', tags: ['ui'] },
+ scopeId: SCOPE,
  },
  });
 
@@ -93,7 +108,7 @@ describe('MemoryRuntimeService', () => {
  expect(localBackend.addMemoryRecord).toHaveBeenCalledWith(
  'u1',
  'prefers dark mode',
- expect.objectContaining({ key: 'pref_theme' }),
+ expect.objectContaining({ key: 'pref_theme', scopeId: SCOPE }),
  );
  });
 });
