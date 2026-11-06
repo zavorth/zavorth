@@ -8,6 +8,7 @@ import { logger } from '../../../../../logger.js';
 export interface MemoryChunk {
   id: string;
   sessionId: string;
+  scopeId?: string;
   createdAt: string;
   originalTokenCount: number;
   compressedSummary: string;

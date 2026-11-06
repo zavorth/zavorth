@@ -42,6 +42,8 @@ export interface ContextEngineRuntime {
   skillLoader: CanonicalSkillLoader;
   skillLoadResult: CognitiveFirewallSkillMap;
   episodicMemoryBridge: EpisodicMemoryBridge;
+  sessionAnchorService?: SessionAnchorService;
+  cognitiveScopeEvaluator?: CognitiveScopeEvaluationService;
 }
 
 type LegacyUnifiedGatewayAgentRuntime = {
@@ -121,8 +123,10 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
   contextEngine: ContextEngine;
   legacyUnifiedGateway: LegacyUnifiedGatewayAdapter;
   runtimeComposition: LegacyUnifiedGatewayAgentRuntime;
+  sessionAnchorService?: SessionAnchorService;
+  cognitiveScopeEvaluator?: CognitiveScopeEvaluationService;
 }): void {
-  const { logRepo, contextEngine, legacyUnifiedGateway, runtimeComposition } = input;
+  const { logRepo, contextEngine, legacyUnifiedGateway, runtimeComposition, sessionAnchorService, cognitiveScopeEvaluator } = input;
 
   legacyUnifiedGateway.setAgentCallback(async (message, userId, chatId, surface, _tools, inlineData, metadata) => {
     const isVoiceInput =

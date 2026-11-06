@@ -62,6 +62,7 @@ export class MemoryVectorStore {
         CREATE TABLE IF NOT EXISTS memory_chunks (
           id TEXT PRIMARY KEY,
           session_id TEXT NOT NULL,
+          scope_id TEXT NOT NULL DEFAULT 'profile:default@profile',
           created_at TEXT NOT NULL,
           original_token_count INTEGER NOT NULL,
           compressed_summary TEXT NOT NULL,
@@ -70,11 +71,18 @@ export class MemoryVectorStore {
           relevance_score REAL NOT NULL DEFAULT 1.0
         );
         CREATE INDEX IF NOT EXISTS idx_memory_session ON memory_chunks(session_id);
+        CREATE INDEX IF NOT EXISTS idx_memory_scope ON memory_chunks(scope_id);
         CREATE INDEX IF NOT EXISTS idx_memory_created ON memory_chunks(created_at);
       `);
       try {
         this.db.exec('ALTER TABLE memory_chunks ADD COLUMN embedding_json TEXT');
-      } catch (error: unknown) {// Existing databases may already contain the column.
+      } catch (error: unknown) {
+        // Existing databases may already contain the column.
+      }
+      try {
+        this.db.exec("ALTER TABLE memory_chunks ADD COLUMN scope_id TEXT NOT NULL DEFAULT 'profile:default@profile'");
+      } catch (error: unknown) {
+        // Existing databases may already contain the column.
       }
     } catch (error: unknown) {// better-sqlite3 not available — use JSON file fallback
       this.initializeFallback();
@@ -92,17 +100,23 @@ export class MemoryVectorStore {
   /**
    * Save a compressed memory chunk to persistent storage.
    */
-  public async save(chunk: MemoryChunk): Promise<void> {
-    const normalizedChunk = await this.ensureEmbedding(chunk);
+  public async save(chunk: MemoryChunk, scopeId?: string): Promise<void> {
+    const resolvedScopeId = String(scopeId || chunk.scopeId || 'profile:default@profile').trim();
+    const chunkWithScope: MemoryChunk = {
+      ...chunk,
+      scopeId: resolvedScopeId,
+    };
+    const normalizedChunk = await this.ensureEmbedding(chunkWithScope);
 
     if (this.db && !this.useFallback) {
       this.db.prepare(`
         INSERT OR REPLACE INTO memory_chunks
-        (id, session_id, created_at, original_token_count, compressed_summary, keywords_json, embedding_json, relevance_score)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (id, session_id, scope_id, created_at, original_token_count, compressed_summary, keywords_json, embedding_json, relevance_score)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         normalizedChunk.id,
         normalizedChunk.sessionId,
+        resolvedScopeId,
         normalizedChunk.createdAt,
         normalizedChunk.originalTokenCount,
         normalizedChunk.compressedSummary,
@@ -128,30 +142,46 @@ export class MemoryVectorStore {
    * Search for memory chunks by keyword overlap.
    * Returns the most relevant chunks matching any of the given keywords.
    */
-  public search(keywords: string[], limit: number = 10): MemoryChunk[] {
+  public search(keywords: string[], limit: number = 10, scopeIds?: string[]): MemoryChunk[] {
+    const validScopeIds = (scopeIds || []).map((s) => String(s || '').trim()).filter(Boolean);
+
     if (this.db && !this.useFallback) {
+      const scopeFilter = validScopeIds.length > 0
+        ? `scope_id IN (${validScopeIds.map(() => '?').join(', ')})`
+        : null;
+
       if (keywords.length === 0) {
-        return this.db.prepare(
-          'SELECT * FROM memory_chunks ORDER BY created_at DESC LIMIT ?'
-        ).all(limit).map((row) => this.rowToChunk(row));
+        const sql = scopeFilter
+          ? `SELECT * FROM memory_chunks WHERE ${scopeFilter} ORDER BY created_at DESC LIMIT ?`
+          : 'SELECT * FROM memory_chunks ORDER BY created_at DESC LIMIT ?';
+        const params: unknown[] = scopeFilter ? [...validScopeIds, limit] : [limit];
+        return this.db.prepare(sql).all(...params).map((row) => this.rowToChunk(row));
       }
 
-      // Build a scoring query: count matching keywords via LIKE
-      const conditions = keywords.map(() => `keywords_json LIKE ?`).join(' OR ');
-      const params = keywords.map((k) => `%${k}%`);
-      params.push(String(limit));
+      const kwConditions = keywords.map(() => `keywords_json LIKE ?`).join(' OR ');
+      const whereClause = scopeFilter ? `(${kwConditions}) AND ${scopeFilter}` : kwConditions;
+      const scoreExpressions = keywords.map(() => `(CASE WHEN keywords_json LIKE ? THEN 1 ELSE 0 END)`).join(' + ');
+      const kwLikeParams = keywords.map((k) => `%${k}%`);
+      const allParams: unknown[] = [...kwLikeParams, ...kwLikeParams];
+      if (scopeFilter) {
+        allParams.push(...validScopeIds);
+      }
+      allParams.push(limit);
 
       return this.db.prepare(
-        `SELECT *, (${keywords.map(() => `(CASE WHEN keywords_json LIKE ? THEN 1 ELSE 0 END)`).join(' + ')}) as match_score
+        `SELECT *, (${scoreExpressions}) as match_score
          FROM memory_chunks
-         WHERE ${conditions}
+         WHERE ${whereClause}
          ORDER BY match_score DESC, created_at DESC
          LIMIT ?`
-      ).all(...keywords.map((k) => `%${k}%`), ...params).map((row) => this.rowToChunk(row));
+      ).all(...allParams).map((row) => this.rowToChunk(row));
     }
 
     // JSON fallback
-    const chunks = this.loadFallbackChunks();
+    let chunks = this.loadFallbackChunks();
+    if (validScopeIds.length > 0) {
+      chunks = chunks.filter((c) => validScopeIds.includes(c.scopeId || 'profile:default@profile'));
+    }
     if (keywords.length === 0) {
       return chunks.slice(-limit);
     }
@@ -167,8 +197,8 @@ export class MemoryVectorStore {
       .map((s) => s.chunk);
   }
 
-  public searchSemantic(queryEmbedding: number[], limit: number = 10, keywords: string[] = []): MemoryChunk[] {
-    const candidates = this.loadSearchCandidates(limit * 6 || 60);
+  public searchSemantic(queryEmbedding: number[], limit: number = 10, keywords: string[] = [], scopeIds?: string[]): MemoryChunk[] {
+    const candidates = this.loadSearchCandidates(limit * 6 || 60, scopeIds);
 
     return candidates
       .map((chunk) => {
@@ -253,6 +283,7 @@ export class MemoryVectorStore {
     return {
       id: String(r.id || ''),
       sessionId: String(r.session_id || ''),
+      scopeId: String(r.scope_id || 'profile:default@profile'),
       createdAt: String(r.created_at || ''),
       originalTokenCount: Number(r.original_token_count || 0),
       compressedSummary: String(r.compressed_summary || ''),
@@ -306,14 +337,26 @@ export class MemoryVectorStore {
     };
   }
 
-  private loadSearchCandidates(limit: number): MemoryChunk[] {
+  private loadSearchCandidates(limit: number, scopeIds?: string[]): MemoryChunk[] {
+    const validScopeIds = (scopeIds || []).map((s) => String(s || '').trim()).filter(Boolean);
+
     if (this.db && !this.useFallback) {
+      if (validScopeIds.length > 0) {
+        const placeholders = validScopeIds.map(() => '?').join(', ');
+        return this.db.prepare(
+          `SELECT * FROM memory_chunks WHERE scope_id IN (${placeholders}) ORDER BY created_at DESC LIMIT ?`
+        ).all(...validScopeIds, Math.max(1, limit)).map((row) => this.rowToChunk(row));
+      }
       return this.db.prepare(
         'SELECT * FROM memory_chunks ORDER BY created_at DESC LIMIT ?'
       ).all(Math.max(1, limit)).map((row) => this.rowToChunk(row));
     }
 
-    return this.loadFallbackChunks()
+    let chunks = this.loadFallbackChunks();
+    if (validScopeIds.length > 0) {
+      chunks = chunks.filter((c) => validScopeIds.includes(c.scopeId || 'profile:default@profile'));
+    }
+    return chunks
       .slice()
       .sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)))
       .slice(0, Math.max(1, limit));

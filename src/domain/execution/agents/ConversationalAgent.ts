@@ -30,6 +30,7 @@ import { ToolResultCache } from '../../security/cognitive-firewall/ToolResultCac
 import { ContextAwareInjector } from '../../security/cognitive-firewall/ContextAwareInjector.js';
 import { toCompact } from '../../security/cognitive-firewall/LazyToolDefinition.js';
 import type { ContextEngine } from '../../memory/application/context-engine/ContextEngine.js';
+import type { SessionAnchorRequest } from '../../memory/domain/scope/SessionAnchorResolver.js';
 import {
   createStructuredAgentRunAction,
   type AgentRunAction,
@@ -137,6 +138,7 @@ type ConversationalChatOptions = {
   effortHigh?: boolean | null;
   llmRole?: 'default' | 'strong' | 'background' | null;
   roleScopeId?: string | null;
+  sessionContext?: SessionAnchorRequest | null;
 };
 type ConversationalToolRuntime = {
   getToolDefinitions(): ToolDefinition[];

@@ -23,6 +23,8 @@ export function wireFoundationContextEngine(services: {
     contextEngine: contextEngineRuntime.contextEngine,
     legacyUnifiedGateway: contextEngineRuntime.legacyUnifiedGateway,
     runtimeComposition,
+    sessionAnchorService: contextEngineRuntime.sessionAnchorService,
+    cognitiveScopeEvaluator: contextEngineRuntime.cognitiveScopeEvaluator,
   });
   logRepo.log(
     'info',

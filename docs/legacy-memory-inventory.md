@@ -105,16 +105,15 @@ escopo "aparece por acidente" quando a superfície lembra de mandar. Zero decis�
 
 ---
 
-## L7. Coleção Chroma única sem escopo `[P1]`
+## L7. Coleção Chroma única sem escopo `[P1]` — RESOLVIDO (Fase 1.6)
 
-**Onde:** `apps/mnemos/server.py` — `get_or_create_collection(name="mnemos_vault", ...)`
-e `MNEMOS_CHROMA_DB_DIR`/`MNEMOS_VAULT_DIR` sem dimensão de escopo.
+**Onde:** `apps/mnemos/server.py` — removida a coleção única compartilhada `mnemos_vault`.
 
 **Defeito:** uma coleção para todos os projetos → busca vetorial cruza projetos.
 
-**Substituto:** coleção por `scope_id` (ou filtro obrigatório por metadado de escopo).
+**Substituto:** Coleções particionadas deterministicamente por hash canônico de escopo (`mnemos_<scope_hash>`), metadados estritos de escopo em cada fragmento indexado e busca em escada (`ladder_scopes`) com isolamento físico total entre projetos.
 
-**Remove quando:** as coleções por escopo existirem e nenhuma consulta passar pela coleção única.
+**Situação:** Concluído na Fase 1.6 com zero resíduo de `mnemos_vault` no código e 13 suítes / 124 testes unitários e de integração verdes.
 
 ---
 

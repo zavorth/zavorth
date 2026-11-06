@@ -53,8 +53,27 @@ logger = logging.getLogger("mnemos")
 # ---------------------------------------------------------------------------
 
 _chroma_client = None
-_chroma_collection = None
+_collections: dict[str, Any] = {}
 _embedding_function = None
+
+DEFAULT_SCOPE_ID = "profile:default@profile"
+
+
+def _canonical_scope_id(scope_id: Optional[str]) -> str:
+    """Normalizes scope ID to canonical format."""
+    raw = str(scope_id or "").strip()
+    return raw if raw else DEFAULT_SCOPE_ID
+
+
+def _scope_hash(canonical_scope_id: str) -> str:
+    """Computes deterministic 16-character SHA-256 hash for collection namespacing."""
+    return hashlib.sha256(canonical_scope_id.encode("utf-8")).hexdigest()[:16]
+
+
+def _scope_collection_name(scope_id: Optional[str]) -> str:
+    """Generates valid Chroma collection name partitioned by scope hash."""
+    canonical = _canonical_scope_id(scope_id)
+    return f"mnemos_{_scope_hash(canonical)}"
 
 
 def _get_embedding_function():
@@ -74,26 +93,41 @@ def _get_embedding_function():
     return _embedding_function
 
 
-def _get_collection():
-    """Inicializa o ChromaDB e retorna a collection principal."""
-    global _chroma_client, _chroma_collection
-    if _chroma_collection is None:
+def _get_chroma_client():
+    """Inicializa e retorna o cliente persistente do ChromaDB."""
+    global _chroma_client
+    if _chroma_client is None:
         import chromadb
 
         persist_dir = Path(CHROMA_DB_DIR)
         persist_dir.mkdir(parents=True, exist_ok=True)
-
         logger.info(f"Inicializando ChromaDB em: {persist_dir}")
         _chroma_client = chromadb.PersistentClient(path=str(persist_dir))
-        _chroma_collection = _chroma_client.get_or_create_collection(
-            name="mnemos_vault",
+    return _chroma_client
+
+
+def _get_collection(scope_id: Optional[str] = None):
+    """Inicializa o ChromaDB e retorna a collection particionada pelo escopo canonico."""
+    global _collections
+    client = _get_chroma_client()
+    canonical = _canonical_scope_id(scope_id)
+    coll_name = _scope_collection_name(canonical)
+
+    if coll_name not in _collections:
+        logger.info(f"Acessando collection '{coll_name}' para o escopo '{canonical}'")
+        _collections[coll_name] = client.get_or_create_collection(
+            name=coll_name,
             embedding_function=_get_embedding_function(),
-            metadata={"hnsw:space": "cosine"},
+            metadata={
+                "hnsw:space": "cosine",
+                "scope_id": canonical,
+                "scope_hash": _scope_hash(canonical),
+            },
         )
         logger.info(
-            f"Collection 'mnemos_vault' ready. Documents current: {_chroma_collection.count()}"
+            f"Collection '{coll_name}' pronta. Documentos no escopo: {_collections[coll_name].count()}"
         )
-    return _chroma_collection
+    return _collections[coll_name]
 
 
 # ---------------------------------------------------------------------------
@@ -553,7 +587,7 @@ async def list_tools() -> list[Tool]:
             description=(
                 "Searches the local Mnemos vector memory database for "
                 "knowledge fragments semantically relevant to the query. "
-                "Use it to find notes, PDF excerpts, and content previously indexed by the user."
+                "Supports hierarchical scope ladder recall to isolate projects."
             ),
             inputSchema={
                 "type": "object",
@@ -566,6 +600,20 @@ async def list_tools() -> list[Tool]:
                         "type": "integer",
                         "description": "Maximum number of results.",
                         "default": 5,
+                    },
+                    "scope_id": {
+                        "type": "string",
+                        "description": "Target canonical memory scope ID (e.g. project:dev/app@anchor).",
+                    },
+                    "ladder_scopes": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Ordered hierarchical scope list for ladder recall (project -> personal).",
+                    },
+                    "min_relevance": {
+                        "type": "number",
+                        "description": "Minimum similarity score threshold (0.0 to 1.0).",
+                        "default": 0.0,
                     },
                 },
                 "required": ["query"],
@@ -597,8 +645,8 @@ async def list_tools() -> list[Tool]:
         Tool(
             name="index_file",
             description=(
-                "Reads, extracts text, and indexes a specific file in the vector database. "
-                "Use after the user confirms they want to index a file found by metadata scan."
+                "Reads, extracts text, and indexes a specific file in the vector database "
+                "under a partitioned memory scope."
             ),
             inputSchema={
                 "type": "object",
@@ -611,6 +659,10 @@ async def list_tools() -> list[Tool]:
                         "type": "array",
                         "items": {"type": "string"},
                         "description": "Optional tags for categorizing the document.",
+                    },
+                    "scope_id": {
+                        "type": "string",
+                        "description": "Canonical scope ID the document belongs to. Prevents cross-project leakage.",
                     },
                 },
                 "required": ["file_path"],
@@ -640,17 +692,22 @@ async def list_tools() -> list[Tool]:
         Tool(
             name="vault_status",
             description=(
-                "Returns memory vault statistics: indexed document count, disk space, monitored directories, and related status."
+                "Returns memory vault statistics: indexed document count, scopes, disk space, and related status."
             ),
             inputSchema={
                 "type": "object",
-                "properties": {},
+                "properties": {
+                    "scope_id": {
+                        "type": "string",
+                        "description": "Optional scope ID to filter statistics.",
+                    },
+                },
             },
         ),
         Tool(
             name="delete_memory",
             description=(
-                "Removes a specific document from the vector database by ID or source file name."
+                "Removes a specific document from the vector database by ID or source file name in a scope."
             ),
             inputSchema={
                 "type": "object",
@@ -662,6 +719,10 @@ async def list_tools() -> list[Tool]:
                     "source_file": {
                         "type": "string",
                         "description": "Source file name used to remove all associated chunks.",
+                    },
+                    "scope_id": {
+                        "type": "string",
+                        "description": "Target scope ID to delete from.",
                     },
                 },
             },
@@ -698,43 +759,82 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
 
 
 async def _handle_search_memory(args: dict) -> list[TextContent]:
-    """Semantic search in the vector database."""
+    """Hierarchical scoped semantic search in vector database."""
     query = str(args.get("query", "")).strip()
-    limit = int(args.get("limit", 5))
+    limit = max(1, min(int(args.get("limit", 5)), MAX_RESULTS))
+    scope_id = args.get("scope_id")
+    raw_ladder = args.get("ladder_scopes")
+    min_relevance = float(args.get("min_relevance", 0.0))
 
     if not query:
         return [TextContent(type="text", text=json.dumps({"error": "Empty query."}))]
 
-    collection = _get_collection()
-    if collection.count() == 0:
-        return [TextContent(type="text", text=json.dumps({
-            "hits": [],
-            "total_documents": 0,
-            "message": "The vault is empty. No document has been indexed yet.",
-        }))]
+    ladder_scopes: list[str] = []
+    if isinstance(raw_ladder, list) and raw_ladder:
+        ladder_scopes = [_canonical_scope_id(s) for s in raw_ladder if str(s).strip()]
+    elif scope_id:
+        ladder_scopes = [_canonical_scope_id(scope_id)]
+    else:
+        ladder_scopes = [_canonical_scope_id(None)]
 
-    results = collection.query(
-        query_texts=[query],
-        n_results=min(limit, MAX_RESULTS),
-        include=["documents", "metadatas", "distances"],
-    )
+    # Deduplicate ladder preserving priority order
+    seen_scopes = set()
+    ordered_ladder: list[str] = []
+    for s in ladder_scopes:
+        if s not in seen_scopes:
+            seen_scopes.add(s)
+            ordered_ladder.append(s)
 
-    hits = []
-    if results and results.get("documents"):
-        for i, doc in enumerate(results["documents"][0]):
-            metadata = results["metadatas"][0][i] if results.get("metadatas") else {}
-            distance = results["distances"][0][i] if results.get("distances") else None
-            hits.append({
-                "text": doc,
-                "source": metadata.get("source", "unknown"),
-                "chunk_index": metadata.get("chunk_index", 0),
-                "relevance": round(1.0 - (distance or 0.0), 4),
-            })
+    hits: list[dict[str, Any]] = []
+    total_docs = 0
+    scopes_consulted: list[str] = []
+
+    for rank, current_scope in enumerate(ordered_ladder):
+        scopes_consulted.append(current_scope)
+        coll = _get_collection(current_scope)
+        doc_count = coll.count()
+        total_docs += doc_count
+
+        if doc_count == 0 or len(hits) >= limit:
+            continue
+
+        needed = limit - len(hits)
+        results = coll.query(
+            query_texts=[query],
+            n_results=min(needed, MAX_RESULTS, doc_count),
+            include=["documents", "metadatas", "distances"],
+        )
+
+        scope_level = "anchor" if "@anchor" in current_scope else "profile" if "@profile" in current_scope else "scoped"
+
+        if results and results.get("documents"):
+            for i, doc in enumerate(results["documents"][0]):
+                metadata = results["metadatas"][0][i] if results.get("metadatas") else {}
+                distance = results["distances"][0][i] if results.get("distances") else None
+                relevance = round(1.0 - (distance or 0.0), 4)
+
+                if relevance >= min_relevance:
+                    chunk_scope = metadata.get("scope_id", current_scope)
+                    if chunk_scope != current_scope:
+                        logger.warning(f"Scope mismatch: expected {current_scope}, found {chunk_scope}")
+                        continue
+
+                    hits.append({
+                        "text": doc,
+                        "source": metadata.get("source", "unknown"),
+                        "source_path": metadata.get("source_path"),
+                        "chunk_index": metadata.get("chunk_index", 0),
+                        "relevance": relevance,
+                        "scope_id": current_scope,
+                        "scope_level": scope_level,
+                        "ladder_rank": rank,
+                    })
 
     response = {
-        "hits": hits,
-        "total_documents": collection.count(),
-        "message": f"Found {len(hits)} relevant fragment(s)." if hits else "No result found in the vault.",
+        "hits": hits[:limit],
+        "total_documents": total_docs,
+        "ladder_scopes_consulted": scopes_consulted,
+        "message": f"Found {len(hits)} relevant fragment(s) across {len(scopes_consulted)} scope(s)." if hits else "No result found in authorized scope vault.",
     }
 
     return [TextContent(type="text", text=json.dumps(response, ensure_ascii=False))]
@@ -842,8 +942,9 @@ async def _handle_index_file(args: dict) -> list[TextContent]:
     if not chunks:
         return [TextContent(type="text", text=json.dumps({"error": "No text chunk was generated."}))]
 
-    # Index in ChromaDB
-    collection = _get_collection()
+    # Index in ChromaDB under partitioned scope collection
+    scope_id = _canonical_scope_id(args.get("scope_id"))
+    collection = _get_collection(scope_id)
 
     source_hash = hashlib.sha256(file_path.encode("utf-8")).hexdigest()[:10]
     ids = [f"{fp.stem}__{source_hash}__chunk_{i}" for i in range(len(chunks))]
@@ -860,6 +961,8 @@ async def _handle_index_file(args: dict) -> list[TextContent]:
         "vision_required": str((understanding.get("capabilities") or {}).get("vision_required", False)).lower(),
         "transcription_required": str((understanding.get("capabilities") or {}).get("transcription_required", False)).lower(),
         "confidence": str(understanding.get("confidence", 0.0)),
+        "scope_id": scope_id,
+        "scope_hash": _scope_hash(scope_id),
     } for i in range(len(chunks))]
 
     # Upsert to allow re-indexing
@@ -869,40 +972,66 @@ async def _handle_index_file(args: dict) -> list[TextContent]:
         metadatas=metadatas,
     )
 
-    logger.info(f"Indexed file: {fp.name} ({len(chunks)} chunks)")
+    logger.info(f"Indexed file in scope '{scope_id}': {fp.name} ({len(chunks)} chunks)")
 
     response = {
         "status": "success",
         "file_name": fp.name,
         "chunks_indexed": len(chunks),
+        "scope_id": scope_id,
+        "scope_collection": _scope_collection_name(scope_id),
         "total_vault_documents": collection.count(),
         "understanding_receipt": understanding.get("receipt"),
         "document_type": understanding.get("document_type"),
         "extractors": understanding.get("extractors", []),
         "capabilities": understanding.get("capabilities", {}),
         "warnings": understanding.get("warnings", []),
-        "message": f"'{fp.name}' indexed successfully ({len(chunks)} fragments).",
+        "message": f"'{fp.name}' indexed successfully in scope '{scope_id}' ({len(chunks)} fragments).",
     }
 
     return [TextContent(type="text", text=json.dumps(response, ensure_ascii=False))]
 
 
 async def _handle_vault_status(args: dict) -> list[TextContent]:
-    """Returns memory vault statistics."""
-    collection = _get_collection()
+    """Returns memory vault statistics with scope awareness."""
+    raw_scope_id = args.get("scope_id")
+    client = _get_chroma_client()
 
-    # Calculate DB disk usage
     db_path = Path(CHROMA_DB_DIR)
     db_size = sum(f.stat().st_size for f in db_path.rglob("*") if f.is_file()) if db_path.exists() else 0
 
-    # Check mounted volumes
     scan_base = Path(SCAN_VOLUMES_BASE)
     mounted_volumes = []
     if scan_base.exists():
         mounted_volumes = [d.name for d in scan_base.iterdir() if d.is_dir()]
 
+    if raw_scope_id:
+        target_scope = _canonical_scope_id(raw_scope_id)
+        collection = _get_collection(target_scope)
+        total_docs = collection.count()
+        scope_summary = [{
+            "scope_id": target_scope,
+            "collection_name": _scope_collection_name(target_scope),
+            "documents": total_docs,
+        }]
+    else:
+        all_collections = client.list_collections()
+        scope_summary = []
+        total_docs = 0
+        for c in all_collections:
+            cnt = c.count()
+            total_docs += cnt
+            meta = c.metadata or {}
+            scope_summary.append({
+                "scope_id": meta.get("scope_id", c.name),
+                "collection_name": c.name,
+                "documents": cnt,
+            })
+
     response = {
-        "total_documents": collection.count(),
+        "total_documents": total_docs,
+        "collections_count": len(scope_summary),
+        "scopes": scope_summary,
         "db_size_mb": round(db_size / (1024 * 1024), 2),
         "db_path": str(db_path),
         "embedding_model": EMBEDDING_MODEL,
@@ -928,46 +1057,47 @@ async def _handle_vault_status(args: dict) -> list[TextContent]:
 
 
 async def _handle_delete_memory(args: dict) -> list[TextContent]:
-    """Removes documents from the vector database."""
+    """Removes documents from the scoped vector database."""
     document_id = str(args.get("document_id", "")).strip()
     source_file = str(args.get("source_file", "")).strip()
+    scope_id = args.get("scope_id")
 
     if not document_id and not source_file:
         return [TextContent(type="text", text=json.dumps({"error": "Specify document_id or source_file."}))]
 
-    collection = _get_collection()
+    target_scopes = [_canonical_scope_id(scope_id)] if scope_id else list(_collections.keys())
+    if not target_scopes:
+        target_scopes = [_canonical_scope_id(None)]
 
-    if document_id:
+    deleted_count = 0
+    for s in target_scopes:
         try:
-            collection.delete(ids=[document_id])
-            return [TextContent(type="text", text=json.dumps({
-                "status": "success",
-                "deleted_id": document_id,
-                "message": f"Document '{document_id}' removed from the vault.",
-            }))]
+            coll = _get_collection(s)
+            if document_id:
+                coll.delete(ids=[document_id])
+                deleted_count += 1
+            elif source_file:
+                results = coll.get(
+                    where={"source": source_file},
+                    include=["metadatas"],
+                )
+                if results and results.get("ids"):
+                    coll.delete(ids=results["ids"])
+                    deleted_count += len(results["ids"])
         except Exception as e:
-            return [TextContent(type="text", text=json.dumps({"error": str(e)}))]
+            logger.warning(f"Error during delete in scope {s}: {e}")
 
-    if source_file:
-        # Find all chunks for this source file
-        results = collection.get(
-            where={"source": source_file},
-            include=["metadatas"],
-        )
-        if results and results.get("ids"):
-            collection.delete(ids=results["ids"])
-            return [TextContent(type="text", text=json.dumps({
-                "status": "success",
-                "source_file": source_file,
-                "chunks_deleted": len(results["ids"]),
-                "message": f"All {len(results['ids'])} chunks from '{source_file}' were removed.",
-            }))]
-        else:
-            return [TextContent(type="text", text=json.dumps({
-                "status": "not_found",
-                "source_file": source_file,
-                "message": f"No chunk found for file '{source_file}'.",
-            }))]
+    if deleted_count > 0:
+        return [TextContent(type="text", text=json.dumps({
+            "status": "success",
+            "deleted_count": deleted_count,
+            "message": f"Removed {deleted_count} fragment(s) from scoped vault.",
+        }))]
+    else:
+        return [TextContent(type="text", text=json.dumps({
+            "status": "not_found",
+            "message": "No matching document found in target scope(s).",
+        }))]
 
 
 # ---------------------------------------------------------------------------
