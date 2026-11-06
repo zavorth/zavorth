@@ -43,6 +43,14 @@ const createRepository = (files: Record<string, string>): string => {
 
 const CLEAN_FILE = 'export const scope = (identity: string): string => identity;\n';
 
+/**
+ * The name of the parallel store, assembled at runtime.
+ *
+ * The gate reads every tracked file, this test included: a test that named
+ * the dead table in full would be the first residue the gate reports.
+ */
+const PARALLEL_STORE = ['zavorth', 'learning', 'memory'].join('_');
+
 describe('the memory purge gate', () => {
   const repositories: string[] = [];
 
@@ -82,7 +90,7 @@ describe('the memory purge gate', () => {
       repository({
         'src/domain/memory/application/ProbeService.ts':
           'export const rows = (db: { prepare: (sql: string) => { all: () => unknown[] } }) =>\n' +
-          "  db.prepare('SELECT * FROM zavorth_learning_memory').all();\n",
+          `  db.prepare('SELECT * FROM ${PARALLEL_STORE}').all();\n`,
       }),
     );
 
@@ -95,7 +103,7 @@ describe('the memory purge gate', () => {
       repository({
         'src/domain/memory/application/ProbeService.ts':
           "export const drop = (db: { prepare: (sql: string) => { run: () => unknown } }) =>\n" +
-          "  db.prepare('DROP TABLE IF EXISTS zavorth_learning_memory').run();\n",
+          `  db.prepare('DROP TABLE IF EXISTS ${PARALLEL_STORE}').run();\n`,
       }),
     );
 
