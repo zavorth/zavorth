@@ -52,6 +52,16 @@ export interface ProjectFactsPort {
    * without a root, and the write stays in the anchor.
    */
   projectRootFor?(profileId: string, projectId: string): Promise<string | null>;
+  /**
+   * The projects of the profile, with where they live.
+   *
+   * Optional: the list is what lets the read path tell a personal fact from a
+   * fact of another project. A gateway that does not answer leaves the plane
+   * without a project directory, and the gate then proves nothing.
+   */
+  projectsForProfile?(
+    profileId: string,
+  ): Promise<readonly { projectId: string; rootPath: string | null }[]>;
 }
 
 export type MemoryScopeResolverOptions = {
@@ -192,6 +202,32 @@ export class MemoryScopeResolver {
       parsed.identity.projectId,
     );
     return typeof root === 'string' && root.trim().length > 0 ? root.trim() : null;
+  }
+
+  /**
+   * The projects of the profile, as the gateway knows them.
+   *
+   * The list is what the read path needs to tell the operator's own facts
+   * from the facts of another project. A gateway that cannot answer leaves
+   * the plane without a directory, and nothing can be proven about ownership.
+   */
+  public async projectsForProfile(
+    profileId: string,
+  ): Promise<readonly { projectId: string; rootPath: string | null }[]> {
+    const profile = String(profileId ?? '').trim();
+    if (!profile || !this.projectFacts?.projectsForProfile) {
+      return [];
+    }
+    try {
+      const projects = await this.projectFacts.projectsForProfile(profile);
+      return projects.filter(
+        (project) =>
+          typeof project.projectId === 'string' && project.projectId.trim().length > 0,
+      );
+    } catch {
+      // The gateway is unreachable: the plane keeps the facts it has.
+      return [];
+    }
   }
 
   /**

@@ -96,4 +96,33 @@ export class GatewayProjectFactsAdapter implements ProjectFactsPort {
     }
     return null;
   }
+
+  /**
+   * The projects of the profile, with where they live.
+   *
+   * The read path needs the whole list: a fact of a project the plane has
+   * never heard of is still recognized as that project's fact.
+   */
+  public async projectsForProfile(
+    profileId: string,
+  ): Promise<readonly { projectId: string; rootPath: string | null }[]> {
+    const result = await this.transport.request('projects.list', { profile: profileId });
+    if (!result || typeof result !== 'object') {
+      return [];
+    }
+    const projects = (result as { projects?: unknown }).projects;
+    if (!Array.isArray(projects)) {
+      return [];
+    }
+
+    const located: { projectId: string; rootPath: string | null }[] = [];
+    for (const project of projects) {
+      const projectId = projectIdentifier(project as GatewayProject);
+      if (!projectId) {
+        continue;
+      }
+      located.push({ projectId, rootPath: projectRoot(project as GatewayProject) });
+    }
+    return located;
+  }
 }

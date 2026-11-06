@@ -5,11 +5,13 @@
  * conversation (a channel command, a tool call, a background job): the active
  * project of the profile, or the personal scope when there is none. The write
  * resolver decides, from the evidence of the write, whether the fact belongs
- * to that project or to the personal profile.
+ * to that project or to the personal profile. The read path asks the gate,
+ * which holds the same evidence: a fact of the shared profile that provably
+ * belongs to another project does not answer the current session.
  *
  * There is one resolver for the whole runtime. The provider, the anchor of a
- * session and the doctor all ask the same instance, so a scope is decided
- * once and every surface sees the same answer.
+ * session, the gate and the doctor all ask the same instance, so a scope is
+ * decided once and every surface sees the same answer.
  *
  * The project facts of the gateway are asked through a port. A runtime with no
  * gateway configured answers with what it knows: the repository the session
@@ -24,6 +26,7 @@ import {
 } from '../domain/memory/application/scope/MemoryScopeProvider.js';
 import { MemoryScopeResolver } from '../domain/memory/application/scope/MemoryScopeResolver.js';
 import { MemoryWriteScopeResolver } from '../domain/memory/application/scope/MemoryWriteScopeResolver.js';
+import { MemoryRelevanceGateService } from '../domain/memory/application/scope/MemoryRelevanceGateService.js';
 import {
   SessionAnchorService,
   resolveProfileId,
@@ -33,10 +36,13 @@ import { RepositorySignatureReader } from '../domain/memory/infrastructure/works
 import { GatewayProjectFactsAdapter } from '../domain/memory/infrastructure/workspace/GatewayProjectFactsAdapter.js';
 import { GatewayWebSocketTransport } from '../domain/memory/infrastructure/workspace/GatewayWebSocketTransport.js';
 
-/** The scope of the running runtime: one resolver, one anchor service. */
+/** The scope of the running runtime: one resolver, one anchor service, one gate. */
 export type RuntimeMemoryScope = {
   readonly resolver: MemoryScopeResolver;
   readonly anchorService: SessionAnchorService;
+  readonly relevanceGate: MemoryRelevanceGateService;
+  /** The evidence the plane reads. One instance, so a write and a read agree. */
+  readonly evidence: MemoryEvidenceService;
 };
 
 /**
@@ -61,12 +67,16 @@ const createRuntimeMemoryScope = (env: NodeJS.ProcessEnv): RuntimeMemoryScope =>
       })
     : null;
 
+  const evidence = new MemoryEvidenceService(() => Database.getInstance());
   const resolver = new MemoryScopeResolver({
     projectFacts: transport ? new GatewayProjectFactsAdapter(transport) : null,
   });
   const anchorService = new SessionAnchorService(resolver, new RepositorySignatureReader());
+  // The gate reads the resolver, which is the owner of the facts of the
+  // projects, so the read path and the doctor answer with one truth.
+  const relevanceGate = new MemoryRelevanceGateService(resolver, evidence);
 
-  return { resolver, anchorService };
+  return { resolver, anchorService, relevanceGate, evidence };
 };
 
 /**
@@ -89,9 +99,7 @@ export const configureRuntimeMemoryScope = (): void => {
     new MemoryScopeProvider(
       scope.resolver,
       resolveProfileId(process.env.ZAVORTH_PROFILE),
-      new MemoryWriteScopeResolver(
-        new MemoryEvidenceService(() => Database.getInstance()),
-      ),
+      new MemoryWriteScopeResolver(scope.evidence),
     ),
   );
 };
