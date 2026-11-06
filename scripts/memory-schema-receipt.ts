@@ -334,8 +334,15 @@ const main = async (): Promise<number> => {
 
   // The receipt carries a timestamp, so the comparison is structural: every
   // section that describes the schema must match the engine byte for byte.
+  //
+  // The line endings are normalized before the comparison: git checks the
+  // receipt out with the endings of the platform, and a receipt that was
+  // verified on Linux must not fail on the Windows desk of the operator for
+  // a difference that describes no change of the schema.
   const withoutTimestamp = (text: string): string =>
-    text.replace(/- Schema read back from SQLite at: `[^`]*`/u, '- Schema read back from SQLite at: `<time>`');
+    text
+      .replace(/- Schema read back from SQLite at: `[^`]*`/u, '- Schema read back from SQLite at: `<time>`')
+      .replace(/\r\n/gu, '\n');
   if (withoutTimestamp(existing) !== withoutTimestamp(receipt)) {
     console.error('[memory-schema-receipt] FAIL: the receipt is out of date.');
     console.error('  The schema changed and the receipt was not regenerated.');
