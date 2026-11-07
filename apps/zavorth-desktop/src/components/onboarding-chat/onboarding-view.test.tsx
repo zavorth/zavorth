@@ -81,4 +81,25 @@ describe('OnboardingView Clean Flow', () => {
     expect(screen.getByText('xAI Grok')).toBeDefined()
     expect(screen.getByText('Perplexity AI')).toBeDefined()
   })
+
+  it('supports keyboard navigation via arrow keys and enter to select provider', () => {
+    render(
+      <MemoryRouter initialEntries={['/onboarding']}>
+        <OnboardingView />
+      </MemoryRouter>
+    )
+
+    // Press ArrowDown to navigate to Anthropic Claude (index 1)
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    // Press Enter to select
+    fireEvent.keyDown(window, { key: 'Enter' })
+
+    // Verify configuring view opened for Claude
+    expect(screen.getByText('Anthropic Claude')).toBeDefined()
+    expect(screen.getByRole('button', { name: /salvar.*conectar|save.*connect/i })).toBeDefined()
+
+    // Press Escape to return to picker
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByText('Ollama')).toBeDefined()
+  })
 })
