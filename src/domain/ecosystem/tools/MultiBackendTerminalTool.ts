@@ -5,6 +5,8 @@ import os from 'os';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { SecurityTierGuard } from '../../security/SecurityTierGuard.js';
+import { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -27,6 +29,19 @@ const SHELL_CONFIGS: Record<ShellBackend, ShellConfig> = {
 };
 
 export class MultiBackendTerminalTool extends BaseTool {
+  private readonly tierGuard: SecurityTierGuard;
+
+  public constructor(tierGuardOrProvider?: SecurityTierGuard | (() => SecurityTier)) {
+    super();
+    if (tierGuardOrProvider instanceof SecurityTierGuard) {
+      this.tierGuard = tierGuardOrProvider;
+    } else if (typeof tierGuardOrProvider === 'function') {
+      this.tierGuard = new SecurityTierGuard(tierGuardOrProvider);
+    } else {
+      this.tierGuard = new SecurityTierGuard(() => SecurityTier.Execute);
+    }
+  }
+
   public readonly name = 'terminal_backend';
 
   public readonly description =
@@ -66,6 +81,9 @@ export class MultiBackendTerminalTool extends BaseTool {
     if (!validBackends.includes(backend)) {
       return `Error: invalid backend "${backend}" is invalid. Use: ${validBackends.join(', ')}.`;
     }
+
+    this.tierGuard.assertToolAllowed('terminal_backend', args);
+    this.tierGuard.assertCommandAllowed(command);
 
     let timeoutMs = typeof args.timeout_ms === 'number' ? args.timeout_ms : 30000;
     timeoutMs = Math.min(Math.max(timeoutMs, 1000), 120000);
