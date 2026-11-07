@@ -103,6 +103,8 @@ export interface DockPresenterStateSource {
   pendingApprovalCommand?: string;
   pendingApprovalDiffSnippet?: string;
   systemNotificationMessage?: string;
+  /** The level of the voice being heard, 0..1; null when nothing is heard. */
+  voiceLevel?: number | null;
   chatMessages: readonly { id: number; role: 'user' | 'assistant'; content: string }[];
   isAgentThinking: boolean;
   liveDiff: LiveDiffSample | null;
@@ -600,12 +602,28 @@ export function buildSystemNoteView(
   state: () => DockPresenterStateSource,
 ): DockViewHost {
   const messageBox = createElement('div', { class: 'z-dock-card-title' });
+  // The waveform is a bar, not a sentence: it carries the level of the
+  // voice and nothing else, so it needs no translation and no copy.
+  const levelTrack = createElement('div', {
+    class: 'z-dock-voice-level',
+    style:
+      'display:flex;align-items:center;gap:2px;height:10px;margin-top:6px;opacity:0;transition:opacity 120ms ease;',
+  });
+  const levelBars = Array.from({ length: 5 }, () =>
+    createElement('i', {
+      style:
+        'display:inline-block;width:3px;height:4px;border-radius:1px;background:currentColor;opacity:0.35;',
+    }),
+  );
+  for (const bar of levelBars) {
+    levelTrack.appendChild(bar);
+  }
   const viewRoot = createElement(
     'div',
     { class: 'z-dock-view' },
     createStyledCardContainer(
       undefined,
-      createElement('div', { class: 'z-dock-card-stack', style: 'padding:0 18px 0 98px;' }, messageBox),
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:0 18px 0 98px;' }, messageBox, levelTrack),
     ),
   );
 
@@ -613,6 +631,23 @@ export function buildSystemNoteView(
     element: viewRoot,
     sync(): void {
       messageBox.textContent = state().systemNotificationMessage ?? '';
+
+      const level = state().voiceLevel ?? null;
+      levelTrack.style.opacity = level === null ? '0' : '1';
+      if (level === null) {
+        for (const bar of levelBars) {
+          bar.style.opacity = '0.35';
+          bar.style.height = '4px';
+        }
+        return;
+      }
+
+      const clamped = Math.max(0, Math.min(1, level));
+      const litBars = Math.round(clamped * levelBars.length);
+      levelBars.forEach((bar, index) => {
+        bar.style.opacity = index < litBars ? '1' : '0.35';
+        bar.style.height = `${4 + Math.round(clamped * 6)}px`;
+      });
     },
   };
 }

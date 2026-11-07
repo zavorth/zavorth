@@ -12,6 +12,8 @@ const SUBAGENT_PALETTE = ['#A78BFA', '#38BDF8', '#F472B6', '#34D399', '#FBBF24',
 export function IslandApp() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<ZavorthDockController | null>(null);
+  /** Whether a capture is wanted right now, regardless of the messages. */
+  const voiceCaptureWanted = useRef(false);
 
   useEffect(() => {
     const mountContainer = mountRef.current;
@@ -137,6 +139,12 @@ export function IslandApp() {
     const voiceCapture = voiceBridge
       ? createVoiceCapture({
           onFrame: bytes => {
+            // A frame of a capture that already ended belongs to no
+            // dictation, so it is dropped instead of leaking into the next
+            // one.
+            if (!voiceCaptureWanted.current) {
+              return;
+            }
             voiceBridge.pushFrame(bytes);
           },
           requestPermission: () => window.zavorthDesktop?.requestMicrophoneAccess?.(),
@@ -147,10 +155,25 @@ export function IslandApp() {
       : null;
 
     const offVoiceCommand = voiceBridge?.onCommand?.(command => {
+      // The capture follows the INTENDED state, not the order of the
+      // messages: opening a microphone is asynchronous, so a "stop" that
+      // arrives while the microphone is still opening would otherwise be
+      // lost and leave the microphone open after the dictation ended.
+      voiceCaptureWanted.current = command === 'start';
+
       if (command === 'start') {
-        void voiceCapture?.start().catch((error: unknown) => {
-          console.error('[island] voice capture could not start:', error);
-        });
+        void voiceCapture
+          ?.start()
+          .then(() => {
+            // The dictation may have ended while the microphone was
+            // opening.
+            if (!voiceCaptureWanted.current) {
+              voiceCapture?.stop();
+            }
+          })
+          .catch((error: unknown) => {
+            console.error('[island] voice capture could not start:', error);
+          });
         return;
       }
 
@@ -158,6 +181,22 @@ export function IslandApp() {
     });
 
     const offVoiceEvent = voiceBridge?.onEvent?.(event => {
+      if (event.phase === 'waveform') {
+        // The waveform is the level of the voice being heard. The island
+        // draws it while the dictation listens and drops it when the
+        // dictation ends, so a frozen bar never lies about a capture that
+        // already finished.
+        DockStore.voiceLevel = event.energy;
+        DockStore.notify();
+        return;
+      }
+
+      if (event.phase === 'result') {
+        DockStore.voiceLevel = null;
+        DockStore.notify();
+        return;
+      }
+
       if (event.phase !== 'transcript') {
         return;
       }
@@ -193,6 +232,7 @@ export function IslandApp() {
       offHover?.();
       offVoiceCommand?.();
       offVoiceEvent?.();
+      voiceCaptureWanted.current = false;
       voiceCapture?.stop();
       window.removeEventListener('keydown', handleKeyDown);
       controller.destroy();

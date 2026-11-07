@@ -250,6 +250,14 @@ export class DockStateStore {
   public fileDragOver = false;
   public uploadProgress = 0;
   public systemNote: string | null = null;
+  /**
+   * The level of the voice being heard, 0..1.
+   *
+   * Null when nothing is being heard: the island shows the waveform only
+   * while the dictation is listening, and a bar frozen at the last level
+   * would lie about a capture that already ended.
+   */
+  public voiceLevel: number | null = null;
   public moodOverride: SentinelMood | null = null;
   public liveDiff: LiveDiffSample | null = null;
   public planUsage: PlanUsageSnapshot | null = null;

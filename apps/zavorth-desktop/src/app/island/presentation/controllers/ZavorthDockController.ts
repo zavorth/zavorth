@@ -295,6 +295,7 @@ export class ZavorthDockController {
       pendingApprovalCommand: DockStore.pendingApproval?.command,
       pendingApprovalDiffSnippet: DockStore.pendingApproval?.diffSnippet,
       systemNotificationMessage: DockStore.systemNote ?? undefined,
+      voiceLevel: DockStore.voiceLevel,
       chatMessages: DockStore.chatHistory,
       isAgentThinking: DockStore.moodOverride === 'thinking',
       liveDiff: DockStore.liveDiff,
