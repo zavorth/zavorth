@@ -4,6 +4,16 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### voice-flow-dictation-host
+
+- The dictation now has a place where it meets the machine. The audio arrives as raw PCM and the transcription adapter wraps it in a WAV container before the recognizer sees it, because the transcription service compares the declared audio type against the bytes it detects and refuses the transcription when they disagree
+- The level of a frame is measured from the samples instead of being asked from the host, and the noise floor follows the quiet frames of the room, so a loud room does not make every frame look like speech
+- The receipt is now an append-only log of events in the runtime data of the machine, beside the consent grants: a receipt is written one line at a time, so a proof is never half-written and an event is never rewritten
+- Writing into another application is now a real paste: the text goes to the clipboard and the keystroke is delivered by the operating system (Windows, macOS and Linux), and when the foreground application refuses the keystroke the failure is honest — the text stays in the clipboard and the receipt says `copied` instead of `written`
+- The doctor stopped guessing. It now reports the three consent capabilities one by one, the recognizer that was actually resolved and where that choice came from, the real readiness of the local recognizer (the binary and the model have to be on the disk, a configured path is not a recognizer), where the receipts live and how many exist, and whether this platform has a way to deliver the paste keystroke
+- The doctor and the voice readiness read from one source of truth, so the two answers cannot drift apart
+- The host binding decision is recorded in `docs/adr/0005-voice-dictation-host-binding.md`, with the options that were discarded and the questions that were answered before the implementation
+
 ### voice-flow-dictation-composition
 
 - The dictation core now has real implementations for four of its six ports. Each port has an adapter over the service that already owns that capability: the transcription belongs to the canonical transcription service, the grants belong to the voice consent service, the scope belongs to the memory plane and the words of the project belong to the project configuration

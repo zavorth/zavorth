@@ -360,6 +360,77 @@ aplicativo sabe o que estava em tela.
 
 ---
 
+## 11. Origem: o ditado encontra a máquina por uma costura de portas
+
+**Onde apareceu:** em ditados que funcionavam no teste e não funcionavam na
+ponta — microfone, disco, sistema operacional e recognizer falam formatos
+diferentes, e cada parágrafo de cola entre eles era um lugar onde a verdade
+se perdia.
+
+**O que aprendemos:**
+- O áudio cru e o contêiner são **dois formatos com donos diferentes**: a
+  captura produz PCM, o recognizer quer WAV. O dono do formato do recognizer
+  embrulha; ninguém mais reescreve bytes.
+- O serviço de transcrição **confere o tipo declarado contra o tipo detectado
+  nos bytes**. Um adaptador que mente sobre o formato falha exatamente na
+  fronteira — e falha tarde, quando o operador já está falando.
+- O nível do áudio é um **fato medido**, não um número pedido ao host: o
+  detector implementado uma vez vale mais do que a mesma lógica reimplementada
+  por plataforma.
+- O piso de ruído **não é uma constante**: um limiar fixo é mentira em alguns
+  microfones e inutilizável em outros. O silêncio da sala é a referência, e a
+  voz é o que sobe acima dela.
+- O receipt é um **evento**, não um estado: reescrever o arquivo inteiro a
+  cada ditado abre uma janela em que um processo que morre perde a prova.
+  Uma linha por evento, sempre acrescentada.
+- A tecla de colagem é do **sistema operacional**, não do produto: o host
+  entrega o texto ao clipboard e o SO decide como a tecla chega. Quando a
+  tecla não chega, o produto **diz que não chegou**.
+- O doctor é a **governança**, então a prontidão tem um único dono de leitura.
+  Dois doctors que cada um procuram o binário por conta própria divergem, e
+  o operador fica adivinhando qual dos dois está certo.
+
+**O que descartamos:**
+- O host decide provider, escopo e consentimento por conta própria.
+  Descartado: isso cria uma segunda verdade sobre o plano de voz, e nenhuma
+  delas deixa um receipt.
+- O default local do STT escondido atrás de um cascade. Descartado: escolher
+  o provider é decisão de soberania, espelhada no TTS. O que a fatia entrega
+  é a **honestidade**: o doctor diz qual provider foi resolvido, de onde veio,
+  e se o binário e o modelo estão mesmo no disco.
+- Um check de doctor que pergunta "o whisper está instalado?" procurando o
+  binário sozinho. Descartado: o dono do recognizer local já sabe onde ele
+  está; uma segunda busca é uma segunda verdade que deriva.
+- Falha do desenho derrubando o ditado. Descartado: quem desenha é
+  acessório, quem transcreve e entrega não é. Falhas do sink são contadas,
+  não propagadas.
+- O press-and-hold como promessa. Descartado nesta fatia: `globalShortcut`
+  não distingue press de hold, e a bridge nativa não existe aqui. A ação
+  **alterna**, e a lacuna fica registrada como limitação real.
+
+**Como o Zavorth reescreveu o DNA:**
+- A porta de áudio declara **o que ela realmente entrega**
+  (`audio/l16;rate=16000;channels=1`), e o adaptador de transcrição — o dono
+  do formato que o recognizer lê — **containeriza** o PCM em WAV antes de
+  chamar o serviço de STT.
+- A energia e o sinal de fala são calculados pelo **adaptador de áudio**, a
+  partir do PCM, com piso de ruído adaptativo.
+- A superfície virou um **sink de fases** (`listening`, `waveform`,
+  `transcript`, `result`): o adaptador emite, o host decide se isso vira uma
+  onda na ilha, uma linha no terminal ou nada.
+- O receipt é **JSONL append-only** em `data/runtime/voice/receipts.jsonl`,
+  ao lado do `consent.json`, e fora do controle de versão.
+- A tecla de colagem é uma **estratégia por plataforma** (Windows, macOS,
+  Linux) e a falha é honesta: o texto fica no clipboard e o receipt registra
+  `copied` em vez de `written`.
+- A governança do ditado é o **doctor**: três escopos de consentimento,
+  provider resolvido com a sua fonte, prontidão real do caminho local,
+  caminho e contagem dos receipts e disponibilidade do bridge de colagem.
+- O hotkey de ditado é uma **ação nomeada da ilha** (`island.dictate`) no
+  registro que já existe — nenhum registro novo, nenhuma tecla solta.
+
+---
+
 ## Princípios que sobreviveram a todas as inspirações
 
 1. **Um dono por decisão.** Escopo: `SessionAnchorResolver`. Fato:
@@ -386,3 +457,15 @@ aplicativo sabe o que estava em tela.
     sobre o serviço que **já é dono** da capacidade: o adaptador converte a
     forma, e quem decide continua sendo o dono. Se um adaptador precisar
     decidir, é sinal de que há duas verdades — e duas verdades divergem.
+12. **A máquina é do host; o domínio é do runtime.** O microfone, o clipboard,
+    a tecla e a janela pertencem ao processo que mora na máquina; o
+    consentimento, o escopo, o recognizer e o receipt pertencem ao runtime.
+    Nenhum decide o que é do outro.
+13. **Um fato que sobrevive é escrito por acréscimo.** O receipt é um evento:
+    uma linha, acrescentada, nunca reescrita. Reescrever um arquivo inteiro
+    para registrar um evento abre a janela em que um processo que morre perde
+    a prova.
+14. **Prontidão se prova no disco.** Um caminho configurado não é um
+    recognizer: o binário e o modelo precisam estar lá. E a prontidão tem um
+    único dono de leitura, para que dois doctors não contem histórias
+    diferentes sobre a mesma máquina.
