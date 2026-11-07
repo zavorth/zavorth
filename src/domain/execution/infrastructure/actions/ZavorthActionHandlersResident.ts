@@ -8,6 +8,7 @@ import {
 import type { Persona } from '../agent/roster/PersonaContract.js';
 import { PersonaRegistryService } from '../agent/roster/PersonaRegistryService.js';
 import { getSentinelHarness } from '../../../../domain/security/sentinel/SentinelHarnessComposition.js';
+import { publishObservation } from '../../../../domain/security/sentinel/SentinelObservationBus.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 import { normalizeText, result } from './ZavorthActionHandlersCore.js';
 
@@ -232,6 +233,19 @@ export function createResidentStatusHandler(runtime: ZavorthResidentActionRuntim
 
     const sentinel = runtime?.readSentinelStatus ? runtime.readSentinelStatus() : readDefaultSentinelStatus();
     const sentinelAttached = sentinel.state === 'listening' && sentinel.mode === 'out-of-process-supervisor';
+
+    // The report already says whether isolation holds. Publishing the negative
+    // case is what makes it observable: an agent running its security authority
+    // inside its own process is a condition worth a record, not only a line of
+    // prose in a status payload.
+    if (!sentinelAttached) {
+      publishObservation({
+        category: 'security',
+        kind: 'sentinel-not-isolated',
+        summary: `sentinel is not isolated: state=${sentinel.state} mode=${sentinel.mode}`,
+        detail: { state: sentinel.state, mode: sentinel.mode, residentStatus: snapshot.status },
+      });
+    }
 
     const payload: ZavorthResidentStatusPayload = {
       category: CATEGORY_CANONICAL,

@@ -13,6 +13,7 @@ import { CanonicalExecutionPipelineService } from '../../../../src/domain/execut
 
 import { ZavorthEnsembleService } from '../../../domain/execution/agents/ZavorthEnsembleService.js';
 import { getSentinelHarness } from '../../../domain/security/sentinel/SentinelHarnessComposition.js';
+import { publishObservation } from '../../../domain/security/sentinel/SentinelObservationBus.js';
 import { logger } from '../../../logger.js';
 
 export type DynamicHierarchyComplexity = 'low' | 'medium' | 'high';
@@ -209,9 +210,16 @@ export class DynamicHierarchySwarmService {
           },
         });
       } catch (err: unknown) {
-        logger.warn(
-          `[DynamicHierarchy] supervisor registration failed for role "${role.id}": ${err instanceof Error ? err.message : String(err)}`,
-        );
+        const reason = err instanceof Error ? err.message : String(err);
+        logger.warn(`[DynamicHierarchy] supervisor registration failed for role "${role.id}": ${reason}`);
+        // A role the sentinel could not supervise is a gap in the security
+        // plane, not a log line: without a record the gap stays invisible.
+        publishObservation({
+          category: 'security',
+          kind: 'subagent-supervision-failed',
+          summary: `role ${role.id} of hierarchy ${plan.hierarchyId} could not be supervised: ${reason}`,
+          detail: { roleId: role.id, hierarchyId: plan.hierarchyId },
+        });
       }
     }
 
