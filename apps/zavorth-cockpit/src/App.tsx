@@ -1,197 +1,206 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { NavigationRail, NavigationRailView } from './presentation/rail/NavigationRail';
-import { SessionSidebar } from './presentation/sidebar/SessionSidebar';
-import { PagesSidebar, CockpitHubId } from './presentation/sidebar/PagesSidebar';
-import { ConversationViewport } from './presentation/chat/ConversationViewport';
-import { RealZavorthConversationAdapter } from './infrastructure/conversation/RealZavorthConversationAdapter';
-import { useConversationStore } from './application/state/useConversationStore';
+import React, { useMemo, useEffect } from 'react';
+import { SovereignControlRail } from './presentation/rail/SovereignControlRail';
+import { SovereignMissionSidebar } from './presentation/sidebar/SovereignMissionSidebar';
+import { SovereignHubsSidebar } from './presentation/sidebar/SovereignHubsSidebar';
+import { MissionTurnStreamViewport } from './presentation/stream/MissionTurnStreamViewport';
+import { MissionPromptComposer } from './presentation/composer/MissionPromptComposer';
+import { SovereignCommandPalette } from './presentation/palette/SovereignCommandPalette';
 import { DashboardsSector } from './presentation/sectors/dashboards/DashboardsSector';
-import { WorkboardSector } from './presentation/sectors/workboard/WorkboardSector';
+import { PrismWorkboardSector } from './presentation/sectors/workboard/PrismWorkboardSector';
 import { FleetSector } from './presentation/sectors/fleet/FleetSector';
 import { SkillsSector } from './presentation/sectors/skills/SkillsSector';
 import { TerminalSector } from './presentation/sectors/terminal/TerminalSector';
-import { CodexSector } from './presentation/sectors/codex/CodexSector';
-import { FabricSector } from './presentation/sectors/fabric/FabricSector';
-import { GovernanceSector } from './presentation/sectors/governance/GovernanceSector';
-import { useGovernanceStore } from './application/state/useGovernanceStore';
-import { ZavorthGatewayHttpAdapter } from './infrastructure/gateway/ZavorthGatewayHttpAdapter';
+import { EpistemicCodexSector } from './presentation/sectors/codex/EpistemicCodexSector';
+import { CognitiveModelMeshSector } from './presentation/sectors/mesh/CognitiveModelMeshSector';
+import { TrustLoopSector } from './presentation/sectors/governance/TrustLoopSector';
+import { CockpitSettingsSector } from './presentation/sectors/settings/CockpitSettingsSector';
+
+import { HarnessStreamAdapter } from './infrastructure/harness/HarnessStreamAdapter';
+import { LocalStorageMissionPersistenceAdapter } from './infrastructure/storage/LocalStorageMissionPersistenceAdapter';
+
+import { useMissionLedgerStore } from './application/state/useMissionLedgerStore';
+import { useTaskOrchestrationStore } from './application/state/useTaskOrchestrationStore';
+import { useEpistemicCodexStore } from './application/state/useEpistemicCodexStore';
+import { useCognitiveModelMeshStore } from './application/state/useCognitiveModelMeshStore';
+import { useTrustLoopStore } from './application/state/useTrustLoopStore';
+import { useAgentFleetStore } from './application/state/useAgentFleetStore';
+import { useCockpitTelemetryStore } from './application/state/useCockpitTelemetryStore';
+import { useCockpitNavigationStore } from './application/state/useCockpitNavigationStore';
 
 export const App: React.FC = () => {
-  const conversationAdapter = useMemo(() => new RealZavorthConversationAdapter(), []);
-  const gatewayAdapter = useMemo(() => new ZavorthGatewayHttpAdapter(), []);
+  // Hexagonal Adapters instantiated via memo
+  const harnessAdapter = useMemo(() => new HarnessStreamAdapter(), []);
+  const persistenceAdapter = useMemo(() => new LocalStorageMissionPersistenceAdapter(), []);
 
-  const conversationStore = useConversationStore(conversationAdapter);
-  const governanceStore = useGovernanceStore(gatewayAdapter);
+  // Reactive Application Stores
+  const missionStore = useMissionLedgerStore(harnessAdapter, persistenceAdapter);
+  const taskStore = useTaskOrchestrationStore();
+  const codexStore = useEpistemicCodexStore();
+  const meshStore = useCognitiveModelMeshStore();
+  const trustStore = useTrustLoopStore(harnessAdapter);
+  const fleetStore = useAgentFleetStore();
+  const telemetryStore = useCockpitTelemetryStore(harnessAdapter);
+  const navigationStore = useCockpitNavigationStore();
 
-  const [activeRailView, setActiveRailView] = useState<NavigationRailView>('chat');
-  const [activeHubId, setActiveHubId] = useState<CockpitHubId>('dashboards');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const {
+    activeRailView,
+    activeHubId,
+    isSidebarCollapsed,
+    isPaletteOpen,
+    selectView,
+    selectHub,
+    toggleSidebar,
+    openPalette,
+    closePalette,
+  } = navigationStore;
 
-  // Global keyboard shortcuts (Ctrl+K for search, Escape for modals)
+  // Global Keyboard Shortcuts (Ctrl+K / Cmd+K)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setActiveRailView((prev) => (prev === 'search' ? 'chat' : 'search'));
+        navigationStore.togglePalette();
       }
-      if (e.key === 'Escape' && activeRailView === 'search') {
-        setActiveRailView('chat');
+      if (e.key === 'Escape' && isPaletteOpen) {
+        closePalette();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeRailView]);
+  }, [navigationStore, isPaletteOpen, closePalette]);
+
+  // Connect to Agent Runtime Harness on mount
+  useEffect(() => {
+    void harnessAdapter.connect();
+    return () => {
+      harnessAdapter.disconnect();
+    };
+  }, [harnessAdapter]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#07090e] text-slate-100 font-sans antialiased selection:bg-emerald-500/20 selection:text-emerald-200">
-      {/* 1. Left Thin Navigation Rail (52px wide) */}
-      <NavigationRail
+      {/* 1. Sovereign Control Rail (52px wide) */}
+      <SovereignControlRail
         activeView={activeRailView}
-        onSelectView={setActiveRailView}
+        onSelectView={selectView}
         onNewSession={() => {
-          void conversationStore.createNewSession();
-          setActiveRailView('chat');
+          void missionStore.createNewMission();
+          selectView('chat');
         }}
-        isStreaming={conversationStore.isStreaming}
+        onOpenPalette={openPalette}
+        pendingApprovalsCount={trustStore.pendingRequests.length}
+        isStreaming={missionStore.isStreaming}
       />
 
-      {/* 2. Secondary Sidebar: Dynamic based on Rail Selection */}
+      {/* 2. Secondary Sidebar: Sessions Directory or Hubs Catalog (230px wide) */}
       {activeRailView === 'chat' && (
-        <SessionSidebar
-          directory={conversationStore.directory}
-          activeSessionId={conversationStore.activeSessionId}
-          onSelectSession={(id, title) => void conversationStore.switchSession(id, title)}
-          onToggleGroup={conversationStore.toggleGroupCollapse}
+        <SovereignMissionSidebar
+          directory={missionStore.directory}
+          visibleSessions={missionStore.visibleSessions}
+          activeMissionId={missionStore.missionId}
           isCollapsed={isSidebarCollapsed}
-          onToggleCollapse={() => setIsSidebarCollapsed(true)}
+          onSelectMission={(id) => void missionStore.switchMission(id)}
+          onNewMission={() => void missionStore.createNewMission()}
+          onDeleteMission={(id) => void missionStore.deleteMission(id)}
+          onFilterChange={missionStore.setFilterQuery}
+          onToggleGroup={missionStore.toggleGroupCollapse}
+          onToggleCollapse={toggleSidebar}
         />
       )}
 
-      {activeRailView === 'pages' && (
-        <PagesSidebar
-          activeHub={activeHubId}
-          onSelectHub={setActiveHubId}
+      {activeRailView === 'hubs' && (
+        <SovereignHubsSidebar
+          activeHubId={activeHubId}
           isCollapsed={isSidebarCollapsed}
-          onToggleCollapse={() => setIsSidebarCollapsed(true)}
+          onSelectHub={selectHub}
+          onToggleCollapse={toggleSidebar}
         />
       )}
 
-      {/* 3. Main Content Canvas */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden min-w-0 bg-[#0a0d14]">
-        {/* VIEW A: Primary Chat & Conversation Workspace */}
+      {/* 3. Main Operational Viewport Canvas */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden min-w-0 bg-[#0a0d14] relative">
+        {/* VIEW A: Primary Mission Turn Stream & Floating Composer */}
         {activeRailView === 'chat' && (
-          <ConversationViewport
-            conversationStore={conversationStore}
-            isSidebarCollapsed={isSidebarCollapsed}
-            onToggleSidebar={() => setIsSidebarCollapsed((prev) => !prev)}
-          />
+          <div className="flex-1 flex flex-col h-full overflow-hidden">
+            <MissionTurnStreamViewport
+              missionStore={missionStore}
+              telemetryStore={telemetryStore}
+              isSidebarCollapsed={isSidebarCollapsed}
+              onToggleSidebar={toggleSidebar}
+              onApproveAction={(id) => void trustStore.decide(id, true)}
+              onRejectAction={(id) => void trustStore.decide(id, false)}
+            />
+
+            <MissionPromptComposer
+              onDispatch={(prompt, modelId) => missionStore.dispatchPrompt(prompt, modelId)}
+              isStreaming={missionStore.isStreaming}
+              activeModelId={missionStore.activeModelId}
+              onSelectModel={(modelId) => missionStore.setActiveModel(modelId)}
+              onInterrupt={() => void harnessAdapter.interruptMission(missionStore.missionId)}
+            />
+          </div>
         )}
 
-        {/* VIEW B: Pages Hub Viewport */}
-        {activeRailView === 'pages' && (
+        {/* VIEW B: Operations Hub Sectors */}
+        {activeRailView === 'hubs' && (
           <div className="flex-1 overflow-auto p-6 custom-scrollbar">
             {activeHubId === 'dashboards' && (
               <DashboardsSector
-                conversationStore={conversationStore}
+                missionStore={missionStore}
+                telemetryStore={telemetryStore}
+                taskStore={taskStore}
                 onOpenSession={(id) => {
-                  void conversationStore.switchSession(id);
-                  setActiveRailView('chat');
+                  void missionStore.switchMission(id);
+                  selectView('chat');
                 }}
                 onNewSession={() => {
-                  void conversationStore.createNewSession();
-                  setActiveRailView('chat');
+                  void missionStore.createNewMission();
+                  selectView('chat');
                 }}
               />
             )}
 
-            {activeHubId === 'workboard' && (
-              <WorkboardSector
-                onOpenSession={(id) => {
-                  void conversationStore.switchSession(id);
-                  setActiveRailView('chat');
-                }}
-              />
-            )}
-
-            {activeHubId === 'fleet' && <FleetSector />}
-
+            {activeHubId === 'workboard' && <PrismWorkboardSector taskStore={taskStore} />}
+            {activeHubId === 'fleet' && <FleetSector fleetStore={fleetStore} />}
             {activeHubId === 'skills' && <SkillsSector />}
-
             {activeHubId === 'terminal' && <TerminalSector />}
-
-            {activeHubId === 'codex' && <CodexSector />}
-
-            {activeHubId === 'fabric' && <FabricSector />}
-
-            {activeHubId === 'settings' && (
-              <div className="max-w-4xl mx-auto p-6 rounded-2xl border border-white/[0.08] bg-[#0c1017] space-y-4">
-                <h2 className="text-base font-bold text-white">Configurações Gerais & Perfil</h2>
-                <p className="text-xs text-slate-400">
-                  Gerenciamento de chaves de API, idioma da interface (i18n) e parâmetros de execução do agente.
-                </p>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => conversationStore.openModelConfigModal()}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all cursor-pointer"
-                  >
-                    Abrir Gerenciador de Chaves de Modelo
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {(activeHubId === 'plugins' ||
-              activeHubId === 'automation' ||
-              activeHubId === 'logs' ||
-              activeHubId === 'systems') && (
-              <div className="max-w-4xl mx-auto p-8 rounded-2xl border border-white/[0.08] bg-[#0c1017] text-center space-y-3">
-                <span className="text-xs font-mono text-emerald-400 uppercase tracking-wider block">
-                  Hub Integrado &bull; {activeHubId.toUpperCase()}
-                </span>
-                <h3 className="text-sm font-bold text-white">Conector Operacional Ativo</h3>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Este hub opera sob governança unificada com o runtime do agente Zavorth, sem fallbacks sintéticos.
-                </p>
-              </div>
-            )}
+            {activeHubId === 'codex' && <EpistemicCodexSector codexStore={codexStore} />}
+            {activeHubId === 'mesh' && <CognitiveModelMeshSector meshStore={meshStore} />}
+            {activeHubId === 'governance' && <TrustLoopSector trustStore={trustStore} />}
+            {activeHubId === 'settings' && <CockpitSettingsSector />}
           </div>
         )}
 
-        {/* VIEW C: Fleet Viewport */}
+        {/* Quick View C: Standalone Fleet View */}
         {activeRailView === 'fleet' && (
           <div className="flex-1 overflow-auto p-6 custom-scrollbar">
-            <FleetSector />
+            <FleetSector fleetStore={fleetStore} />
           </div>
         )}
 
-        {/* VIEW D: Global Omnibox Search Modal */}
-        {activeRailView === 'search' && (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 bg-black/60">
-            <div className="w-full max-w-lg p-6 rounded-2xl border border-white/[0.1] bg-[#12161f] shadow-2xl space-y-4">
-              <span className="text-xs font-mono text-emerald-400 uppercase tracking-wider block">
-                Zavorth Omnibox Search
-              </span>
-              <input
-                type="text"
-                autoFocus
-                placeholder="Buscar sessões, agentes, arquivos ou comandos..."
-                className="w-full px-4 py-2.5 rounded-xl border border-white/[0.08] bg-black/40 text-slate-100 text-sm outline-none focus:border-emerald-500/50"
-              />
-              <div className="flex justify-between items-center text-xs text-slate-500 pt-2 border-t border-white/[0.04]">
-                <span>Pressione Esc para fechar</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveRailView('chat')}
-                  className="text-emerald-400 hover:underline cursor-pointer"
-                >
-                  Voltar ao Chat
-                </button>
-              </div>
-            </div>
+        {/* Quick View D: Standalone Governance View */}
+        {activeRailView === 'governance' && (
+          <div className="flex-1 overflow-auto p-6 custom-scrollbar">
+            <TrustLoopSector trustStore={trustStore} />
+          </div>
+        )}
+
+        {/* Quick View E: Standalone Settings View */}
+        {activeRailView === 'settings' && (
+          <div className="flex-1 overflow-auto p-6 custom-scrollbar">
+            <CockpitSettingsSector />
           </div>
         )}
       </main>
+
+      {/* 4. Global Sovereign Command Palette (Ctrl+K Modal) */}
+      <SovereignCommandPalette
+        isOpen={isPaletteOpen}
+        onClose={closePalette}
+        onSelectView={selectView}
+        onSelectHub={selectHub}
+        onNewMission={() => void missionStore.createNewMission()}
+      />
     </div>
   );
 };

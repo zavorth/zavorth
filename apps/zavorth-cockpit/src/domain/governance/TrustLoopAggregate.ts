@@ -1,50 +1,79 @@
-import { ApprovalRequest } from './ApprovalRequest';
-import { GovernanceScore } from './GovernanceScore';
+import type { ApprovalRequest } from './ApprovalRequest';
+
+export interface TrustLoopState {
+  readonly requests: readonly ApprovalRequest[];
+  readonly selectedRequestId?: string;
+  readonly autoApproveSafeTier: boolean;
+}
 
 export class TrustLoopAggregate {
-  public constructor(
-    public readonly pendingApprovals: ReadonlyArray<ApprovalRequest>,
-    public readonly resolvedApprovals: ReadonlyArray<ApprovalRequest>,
-    public readonly score: GovernanceScore,
-    public readonly isAutoApprovalEnabled: boolean,
-  ) {}
+  private _state: TrustLoopState;
 
-  public static initialize(): TrustLoopAggregate {
-    return new TrustLoopAggregate(
-      [],
-      [],
-      GovernanceScore.calculate(0, 0),
-      false,
-    );
+  constructor(initialState?: Partial<TrustLoopState>) {
+    this._state = {
+      requests: initialState?.requests ?? [
+        {
+          id: 'appr_01',
+          missionId: 'msn_bootstrap_01',
+          agentId: 'agt_architect_1',
+          actionType: 'FILE_MUTATION',
+          targetResource: 'apps/zavorth-cockpit/src/domain/mission/MissionLedgerAggregate.ts',
+          dangerRating: 'high_impact',
+          requestedAt: Date.now() - 120000,
+          justification: 'Transmute legacy session directory into sovereign MissionLedgerAggregate with pure DDD state.',
+          status: 'pending',
+          hunks: [
+            {
+              filePath: 'apps/zavorth-cockpit/src/domain/mission/MissionLedgerAggregate.ts',
+              header: '@@ -1,15 +1,28 @@',
+              isDestructive: false,
+              lines: [
+                { type: 'context', content: 'export interface MissionLedgerState {' },
+                { type: 'delete', content: '-  readonly legacySessionId: string;' },
+                { type: 'add', content: '+  readonly missionId: MissionId;' },
+                { type: 'add', content: '+  readonly turns: readonly MissionTurn[];' },
+                { type: 'context', content: '}' },
+              ],
+            },
+          ],
+        },
+      ],
+      selectedRequestId: initialState?.selectedRequestId ?? 'appr_01',
+      autoApproveSafeTier: initialState?.autoApproveSafeTier ?? false,
+    };
   }
 
-  public enqueueApproval(request: ApprovalRequest): TrustLoopAggregate {
-    const nextPending = [...this.pendingApprovals, request];
-    const nextScore = GovernanceScore.calculate(nextPending.length, this.resolvedApprovals.length);
-    return new TrustLoopAggregate(
-      nextPending,
-      this.resolvedApprovals,
-      nextScore,
-      this.isAutoApprovalEnabled,
-    );
+  public get state(): TrustLoopState {
+    return this._state;
   }
 
-  public resolveApproval(requestId: string, decision: 'granted' | 'denied'): TrustLoopAggregate {
-    const target = this.pendingApprovals.find((r) => r.requestId === requestId);
-    if (!target) {
-      return this;
-    }
+  public get pendingRequests(): readonly ApprovalRequest[] {
+    return this._state.requests.filter((r) => r.status === 'pending');
+  }
 
-    const resolved = target.resolve(decision);
-    const nextPending = this.pendingApprovals.filter((r) => r.requestId !== requestId);
-    const nextResolved = [resolved, ...this.resolvedApprovals];
-    const nextScore = GovernanceScore.calculate(nextPending.length, nextResolved.length);
+  public selectRequest(requestId: string | undefined): void {
+    this._state = {
+      ...this._state,
+      selectedRequestId: requestId,
+    };
+  }
 
-    return new TrustLoopAggregate(
-      nextPending,
-      nextResolved,
-      nextScore,
-      this.isAutoApprovalEnabled,
-    );
+  public decide(requestId: string, approved: boolean, comment?: string): void {
+    const requests = this._state.requests.map((r) => {
+      if (r.id === requestId) {
+        return {
+          ...r,
+          status: approved ? ('approved' as const) : ('rejected' as const),
+          decidedAt: Date.now(),
+          feedbackComment: comment,
+        };
+      }
+      return r;
+    });
+
+    this._state = {
+      ...this._state,
+      requests,
+    };
   }
 }

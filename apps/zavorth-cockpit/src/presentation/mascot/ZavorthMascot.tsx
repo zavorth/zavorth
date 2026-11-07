@@ -1,107 +1,88 @@
 import React from 'react';
 
-export type MascotMood = 'idle' | 'thinking' | 'governing' | 'alert';
+export type MascotMood = 'idle' | 'thinking' | 'streaming' | 'approval_needed' | 'error';
 
-export interface ZavorthMascotProps {
+interface ZavorthMascotProps {
   readonly mood?: MascotMood;
   readonly size?: number;
   readonly className?: string;
+  readonly onClick?: () => void;
 }
 
 export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({
   mood = 'idle',
-  size = 48,
+  size = 36,
   className = '',
+  onClick,
 }) => {
-  const getEyeExpression = () => {
-    switch (mood) {
-      case 'thinking':
-        return (
-          <>
-            <circle cx="16" cy="18" r="2.5" fill="#090a0f" />
-            <circle cx="26" cy="18" r="2" fill="#090a0f" />
-            <path d="M14 13 L19 14" stroke="#090a0f" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M28 14 L23 14" stroke="#090a0f" strokeWidth="1.5" strokeLinecap="round" />
-          </>
-        );
-      case 'governing':
-        return (
-          <>
-            <circle cx="16" cy="18" r="2.2" fill="#090a0f" />
-            <circle cx="26" cy="18" r="2.2" fill="#090a0f" />
-            <path d="M18 24 Q21 26 24 24" stroke="#090a0f" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-          </>
-        );
-      case 'alert':
-        return (
-          <>
-            <circle cx="16" cy="18" r="3" fill="#f43f5e" />
-            <circle cx="26" cy="18" r="3" fill="#f43f5e" />
-          </>
-        );
-      default:
-        return (
-          <>
-            <circle cx="16" cy="18" r="2.2" fill="#090a0f" />
-            <circle cx="26" cy="18" r="2.2" fill="#090a0f" />
-            <circle cx="17" cy="17" r="0.8" fill="#ffffff" />
-            <circle cx="27" cy="17" r="0.8" fill="#ffffff" />
-            <path d="M19 23 Q21 24.5 23 23" stroke="#090a0f" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-          </>
-        );
-    }
-  };
+  const isPulsing = mood === 'thinking' || mood === 'streaming';
+  const isAlert = mood === 'approval_needed';
+  const isError = mood === 'error';
 
-  const isThinking = mood === 'thinking';
+  const eyeColor = isError ? '#ef4444' : isAlert ? '#f59e0b' : '#e6fffa';
+  const eyeIrisColor = isError ? '#991b1b' : isAlert ? '#b45309' : '#047857';
 
   return (
     <div
-      style={{ width: `${size}px`, height: `${size}px` }}
-      className={`relative inline-flex items-center justify-center ${className}`}
-      aria-label={`Zavorth Mascot (${mood})`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      title={`Zavorth Sovereign Mascot (${mood})`}
+      className={`relative inline-flex items-center justify-center select-none ${
+        onClick ? 'cursor-pointer hover:scale-105 active:scale-95' : ''
+      } transition-transform duration-200 ${className}`}
+      style={{ width: size, height: size }}
     >
       <svg
-        viewBox="0 0 42 42"
-        fill="none"
+        width={size}
+        height={size}
+        viewBox="-32 16 576 480"
         xmlns="http://www.w3.org/2000/svg"
-        className={`w-full h-full transition-transform duration-300 ${isThinking ? 'animate-pulse' : ''}`}
+        shapeRendering="crispEdges"
+        className={`w-full h-full transition-all duration-300 ${
+          isPulsing ? 'animate-pulse drop-shadow-[0_0_12px_rgba(16,185,129,0.6)]' : ''
+        } ${isAlert ? 'drop-shadow-[0_0_12px_rgba(245,158,11,0.6)]' : ''}`}
       >
-        {/* Antenna stalk */}
-        <line x1="21" y1="9" x2="21" y2="4" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
-        {/* Antenna bulb */}
-        <circle cx="21" cy="3.5" r="3" fill="#34d399" className={mood === 'governing' ? 'animate-ping' : ''} />
-        <circle cx="21" cy="3.5" r="2" fill="#10b981" />
+        <defs>
+          <linearGradient id="zavorthBodyGreen" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#00e88f" />
+            <stop offset="100%" stopColor="#10b981" />
+          </linearGradient>
+          <filter id="zavorthEyeGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
 
-        {/* Head/Body Capsule */}
-        <rect x="9" y="9" width="24" height="22" rx="7" fill="#10b981" />
+        {/* Top Antennae with subtle wobble class */}
+        <rect x="128" y="64" width="64" height="128" fill="url(#zavorthBodyGreen)" />
+        <rect x="320" y="64" width="64" height="128" fill="url(#zavorthBodyGreen)" />
 
-        {/* Left Arm (raised waving or resting) */}
-        <path
-          d={mood === 'governing' ? 'M8 17 C4 14, 3 10, 5 7' : 'M9 18 C5 19, 4 23, 6 26'}
-          stroke="#10b981"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        {/* Head Center Bridge */}
+        <rect x="192" y="192" width="128" height="64" fill="url(#zavorthBodyGreen)" />
 
-        {/* Right Arm */}
-        <path
-          d="M33 18 C37 19, 38 23, 36 26"
-          stroke="#10b981"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        {/* Main Sovereign Torso */}
+        <rect x="64" y="192" width="384" height="128" fill="url(#zavorthBodyGreen)" />
 
-        {/* Feet / Legs */}
-        <rect x="13" y="30" width="4" height="5" rx="2" fill="#059669" />
-        <rect x="25" y="30" width="4" height="5" rx="2" fill="#059669" />
+        {/* Lateral Flanking Arms */}
+        <rect x="0" y="256" width="64" height="64" fill="url(#zavorthBodyGreen)" />
+        <rect x="448" y="256" width="64" height="64" fill="url(#zavorthBodyGreen)" />
 
-        {/* Face Visor / Display area */}
-        <rect x="12" y="13" width="18" height="12" rx="4" fill="#34d399" />
+        {/* Lower Torso Body */}
+        <rect x="64" y="320" width="384" height="96" fill="url(#zavorthBodyGreen)" />
 
-        {/* Eyes & Mouth expressions */}
-        {getEyeExpression()}
+        {/* Base Legs */}
+        <rect x="128" y="416" width="96" height="64" fill="url(#zavorthBodyGreen)" />
+        <rect x="288" y="416" width="96" height="64" fill="url(#zavorthBodyGreen)" />
+
+        {/* Expressive Glowing Eyes */}
+        <rect x="160" y="240" width="32" height="64" fill={eyeColor} filter="url(#zavorthEyeGlow)" />
+        <rect x="320" y="240" width="32" height="64" fill={eyeColor} filter="url(#zavorthEyeGlow)" />
+        <rect x="160" y="256" width="32" height="32" fill={eyeIrisColor} />
+        <rect x="320" y="256" width="32" height="32" fill={eyeIrisColor} />
       </svg>
     </div>
   );

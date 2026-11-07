@@ -1,174 +1,113 @@
-import React, { useState } from 'react';
-import { ZavorthMascot } from '../../mascot/ZavorthMascot';
-import {
-  IconTeam,
-  IconCpuChip,
-  IconSlidersFilter,
-} from '../../components/CockpitIcons';
+import React from 'react';
+import { IconUsersGroup, IconCpu, IconShield, IconTerminal, IconFolder, IconClock } from '@tabler/icons-react';
+import type { AgentFleetStore } from '@application/state/useAgentFleetStore';
+import { ZavorthMascot } from '@presentation/mascot/ZavorthMascot';
 
-export interface AgentDescriptor {
-  readonly id: string;
-  readonly name: string;
-  readonly role: string;
-  readonly model: string;
-  readonly status: 'active' | 'idle' | 'executing';
-  readonly toolsCount: number;
-  readonly description: string;
+interface FleetSectorProps {
+  readonly fleetStore: AgentFleetStore;
 }
 
-export const INITIAL_FLEET: readonly AgentDescriptor[] = [
-  {
-    id: 'zavorth-core',
-    name: 'Zavorth Core',
-    role: 'Orquestrador Geral & Autonomia de Frota',
-    model: 'Nemotron 3.5 Lightning 30B',
-    status: 'active',
-    toolsCount: 18,
-    description: 'Coordenação soberana de turnos, despacho de subprocessos e supervisão de tarefas.',
-  },
-  {
-    id: 'codebase-architect',
-    name: 'Codebase Architect',
-    role: 'Engenheiro de Sistemas & Validador DDD',
-    model: 'Claude 3.7 Sonnet',
-    status: 'executing',
-    toolsCount: 12,
-    description: 'Aplicação das regras /arquiteto e /clean-code, decomposição em agregados e refatoração.',
-  },
-  {
-    id: 'security-sentinel',
-    name: 'Security Sentinel',
-    role: 'Guardião de Limites & Análise AST',
-    model: 'Gemini 2.5 Pro',
-    status: 'active',
-    toolsCount: 8,
-    description: 'Auditoria de integridade, zero regressão de dead code e verificação de fronteiras seguras.',
-  },
-  {
-    id: 'knowledge-custodian',
-    name: 'Knowledge Custodian',
-    role: 'Gestor Epistêmico & ZavorthDex',
-    model: 'GPT-4o',
-    status: 'idle',
-    toolsCount: 6,
-    description: 'Indexação vetorial de repositórios, recuperação de âncoras e busca contextual.',
-  },
-];
-
-export const FleetSector: React.FC = () => {
-  const [agents, setAgents] = useState<readonly AgentDescriptor[]>(INITIAL_FLEET);
-  const [selectedAgentId, setSelectedAgentId] = useState<string>('zavorth-core');
-
-  const selectedAgent = agents.find((a) => a.id === selectedAgentId) ?? agents[0];
+export const FleetSector: React.FC<FleetSectorProps> = ({ fleetStore }) => {
+  const { agents } = fleetStore;
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+    <div className="space-y-6 max-w-6xl mx-auto">
+      <div className="flex items-center gap-3">
+        <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
+          <IconUsersGroup size={20} />
+        </div>
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-white">Frota de Agentes Autônomos</h1>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-mono border border-emerald-500/20">
-              {agents.length} Personas Operacionais
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Gestão dos agentes soberanos, alocação de modelos cognitivos e permissões de ferramentas.
-          </p>
+          <h1 className="text-lg font-bold text-slate-100">Autonomous Agent Fleet</h1>
+          <p className="text-xs text-slate-400">Active autonomous multi-agent swarm roster and capability boundaries</p>
         </div>
       </div>
 
-      {/* Agents Roster Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {agents.map((agent) => {
-          const isSelected = agent.id === selectedAgentId;
+          const isExecuting = agent.status === 'executing';
 
           return (
             <div
-              key={agent.id}
-              onClick={() => setSelectedAgentId(agent.id)}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                isSelected
-                  ? 'border-emerald-500/40 bg-emerald-950/15 shadow-lg'
-                  : 'border-white/[0.06] bg-[#0c1017] hover:border-white/[0.14] hover:bg-[#10141d]'
-              }`}
+              key={agent.agentId}
+              className="p-5 rounded-2xl bg-[#0c1017] border border-white/6 hover:border-emerald-500/30 transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center">
-                    <ZavorthMascot size={26} mood={agent.status === 'executing' ? 'thinking' : 'idle'} />
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                      <ZavorthMascot mood={isExecuting ? 'streaming' : 'idle'} size={28} />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-100">{agent.name}</h3>
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-semibold">
+                        {agent.role.replace('_', ' ')}
+                      </span>
+                    </div>
                   </div>
+
                   <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      agent.status === 'executing'
-                        ? 'bg-emerald-500/20 text-emerald-400 animate-pulse'
-                        : agent.status === 'active'
-                          ? 'bg-emerald-500/10 text-emerald-400'
-                          : 'bg-white/[0.04] text-slate-500'
+                    className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                      isExecuting
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 animate-pulse'
+                        : 'bg-slate-500/10 text-slate-400 border-slate-500/20'
                     }`}
                   >
-                    {agent.status === 'executing' ? 'Executando' : agent.status === 'active' ? 'Ativo' : 'Em espera'}
+                    {agent.status}
                   </span>
                 </div>
 
-                <h3 className="text-xs font-bold text-white group-hover:text-emerald-300">
-                  {agent.name}
-                </h3>
-                <span className="text-[11px] text-emerald-400/90 font-medium block mt-0.5">
-                  {agent.role}
-                </span>
-
-                <p className="text-[11px] text-slate-400 mt-2 line-clamp-2 leading-relaxed">
-                  {agent.description}
+                <p className="text-xs text-slate-400 leading-relaxed mb-4">
+                  {agent.systemPromptSummary}
                 </p>
+
+                {/* Capabilities list */}
+                <div className="space-y-1.5 pt-3 border-t border-white/4 text-xs">
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span className="flex items-center gap-1.5">
+                      <IconCpu size={14} className="text-emerald-400" /> Model Assigned
+                    </span>
+                    <span className="font-mono text-slate-200 text-[11px]">{agent.assignedModelId}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span className="flex items-center gap-1.5">
+                      <IconTerminal size={14} className="text-blue-400" /> Shell Execution
+                    </span>
+                    <span className={agent.capabilities.canExecuteShell ? 'text-emerald-400' : 'text-slate-500'}>
+                      {agent.capabilities.canExecuteShell ? 'Permitted' : 'Blocked'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span className="flex items-center gap-1.5">
+                      <IconFolder size={14} className="text-amber-400" /> Filesystem Mutation
+                    </span>
+                    <span className={agent.capabilities.canMutateFilesystem ? 'text-emerald-400' : 'text-slate-500'}>
+                      {agent.capabilities.canMutateFilesystem ? 'Permitted' : 'Blocked'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span className="flex items-center gap-1.5">
+                      <IconShield size={14} className="text-cyan-400" /> Subagent Spawning
+                    </span>
+                    <span className={agent.capabilities.canSpawnSubagents ? 'text-emerald-400' : 'text-slate-500'}>
+                      {agent.capabilities.canSpawnSubagents ? 'Permitted' : 'Blocked'}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-white/[0.04] flex items-center justify-between text-[10px] text-slate-500 font-mono">
+              <div className="mt-4 pt-3 border-t border-white/4 flex items-center justify-between text-[11px] text-slate-500 font-mono">
                 <span className="flex items-center gap-1">
-                  <IconCpuChip size={11} />
-                  {agent.model.split(' ')[0]}
+                  <IconClock size={13} />
+                  Uptime: {Math.floor(agent.uptimeSeconds / 60)}m
                 </span>
-                <span>{agent.toolsCount} ferramentas</span>
+                <span>ID: {agent.agentId}</span>
               </div>
             </div>
           );
         })}
-      </div>
-
-      {/* Selected Agent Detail Card */}
-      <div className="p-5 rounded-2xl border border-white/[0.08] bg-[#0c1017] space-y-4">
-        <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-          <div className="flex items-center gap-3">
-            <ZavorthMascot size={32} mood={selectedAgent.status === 'executing' ? 'thinking' : 'idle'} />
-            <div>
-              <h2 className="text-sm font-bold text-white">{selectedAgent.name}</h2>
-              <span className="text-xs text-slate-400">{selectedAgent.role}</span>
-            </div>
-          </div>
-          <span className="text-xs font-mono text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-            Modelo: {selectedAgent.model}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="p-3 rounded-xl bg-black/30 border border-white/[0.04] space-y-1.5">
-            <span className="text-[10px] uppercase font-mono text-slate-500">Instruções do Sistema</span>
-            <p className="text-slate-300 leading-relaxed text-[11px]">
-              Agente soberano especializado operando em conformidade estrita com /clean-code, English-first, zero dead code e arquitetura em camadas Domain-Driven Design (DDD).
-            </p>
-          </div>
-
-          <div className="p-3 rounded-xl bg-black/30 border border-white/[0.04] space-y-1.5">
-            <span className="text-[10px] uppercase font-mono text-slate-500">Capacidades e Acesso</span>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {['File System', 'Terminal Runner', 'AST Parser', 'Git Verification', 'LLM Inference', 'Vector Recall'].map((cap) => (
-                <span key={cap} className="px-2 py-0.5 rounded bg-white/[0.05] text-slate-300 text-[10px] font-mono">
-                  {cap}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
