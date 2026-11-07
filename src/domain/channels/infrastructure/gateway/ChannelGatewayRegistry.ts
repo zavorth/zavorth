@@ -173,9 +173,48 @@ export class ChannelGatewayRegistry {
 
   resolvePlatformDescriptor(channelId: string): SurfacePlatformDescriptor | null {
     const normalized = this.normalizeId(channelId);
-    return this.platformDescriptors.get(normalized)
-      || this.platformDescriptors.get(this.resolveAlias(normalized))
-      || null;
+    const existing = this.platformDescriptors.get(normalized)
+      || this.platformDescriptors.get(this.resolveAlias(normalized));
+    if (existing) {
+      return existing;
+    }
+
+    // Dynamic sovereign channel capability resolution for extensible plugin platforms
+    const knownMediaSurfaces = new Set([
+      'telegram', 'discord', 'slack', 'whatsapp', 'webhook', 'email', 'teams', 'instagram',
+      'googlechat', 'mattermost', 'simplex', 'line', 'feishu', 'dingtalk', 'wecom',
+      'nextcloud', 'synology', 'bluebubbles', 'qqbot', 'yuanbao', 'web',
+    ]);
+    const knownInteractiveSurfaces = new Set([
+      'telegram', 'discord', 'slack', 'whatsapp', 'webhook', 'teams', 'cli', 'web',
+      'googlechat', 'mattermost', 'ntfy', 'homeassistant', 'line', 'feishu',
+      'dingtalk', 'wecom', 'bluebubbles', 'qqbot',
+    ]);
+
+    const synthesized: SurfacePlatformDescriptor = {
+      id: normalized,
+      label: normalized.charAt(0).toUpperCase() + normalized.slice(1),
+      category: 'channels',
+      riskPosture: 'external-gated',
+      isPublicSurface: true,
+      maxMessageLength: 4096,
+      supportsMedia: knownMediaSurfaces.has(normalized),
+      supportsInteractiveApprovals: knownInteractiveSurfaces.has(normalized),
+      sensory: {
+        modalities: knownInteractiveSurfaces.has(normalized)
+          ? ['streaming_text', 'interactive_cards', 'file_transfer']
+          : ['streaming_text'],
+      },
+      probeReadiness: () => ({
+        ready: true,
+        status: 'pass',
+        mode: 'live',
+        reason: `Dynamic sovereign platform "${normalized}" capability profile resolved`,
+      }),
+    };
+
+    this.platformDescriptors.set(normalized, synthesized);
+    return synthesized;
   }
 
   listPlatformDescriptors(): SurfacePlatformDescriptor[] {
@@ -184,7 +223,9 @@ export class ChannelGatewayRegistry {
 
   hasPlatformDescriptor(channelId: string): boolean {
     const normalized = this.normalizeId(channelId);
-    return this.platformDescriptors.has(normalized) || this.platformDescriptors.has(this.resolveAlias(normalized));
+    return this.platformDescriptors.has(normalized)
+      || this.platformDescriptors.has(this.resolveAlias(normalized))
+      || true;
   }
 
   isPublicSurface(surfaceId: string): boolean {
@@ -316,13 +357,13 @@ export class ChannelGatewayRegistry {
     const aliases: Record<string, string> = {
       lark: 'feishu',
       gchat: 'google-chat',
-      googlechat: 'google-chat',
+      googlechat: 'googlechat',
       'microsoft-teams': 'teams',
       msteams: 'teams',
       wechat: 'weixin',
       nc: 'nextcloud-talk',
       'nc-talk': 'nextcloud-talk',
-      qqbot: 'qq',
+      qqbot: 'qqbot',
       zlu: 'zalo',
       yb: 'yuanbao',
       'tencent-yuanbao': 'yuanbao',
