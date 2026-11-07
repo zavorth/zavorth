@@ -42,6 +42,14 @@ export interface UnifiedDoctorReport {
 export interface ZavorthUnifiedDoctorServiceDeps {
   projectRoot?: string;
   now?: () => Date;
+  /**
+   * The truth about what the dictation can do.
+   *
+   * It is injected so the doctor reads the **same** owner as everything
+   * else -- and so the doctor can be proven without a machine that has a
+   * microphone, a recognizer and an operating system.
+   */
+  readiness?: VoiceDictationReadinessService;
 }
 
 /**
@@ -50,10 +58,12 @@ export interface ZavorthUnifiedDoctorServiceDeps {
 export class ZavorthUnifiedDoctorService {
   private readonly projectRoot: string;
   private readonly now: () => Date;
+  private readonly readiness: VoiceDictationReadinessService;
 
   constructor(deps: ZavorthUnifiedDoctorServiceDeps = {}) {
     this.projectRoot = deps.projectRoot || process.cwd();
     this.now = deps.now || (() => new Date());
+    this.readiness = deps.readiness ?? new VoiceDictationReadinessService({ projectRoot: this.projectRoot });
   }
 
   public async runAudit(options: { fix?: boolean } = {}): Promise<UnifiedDoctorReport> {
@@ -169,7 +179,7 @@ export class ZavorthUnifiedDoctorService {
 
     // One truth, read from the owners: the unified doctor and `zavorth voice
     // doctor` must never disagree about what the dictation can do.
-    const readiness = new VoiceDictationReadinessService({ projectRoot: this.projectRoot }).read();
+    const readiness = this.readiness.read();
     const recognition = readiness.recognition;
     const localReady = recognition.local.ready;
 
@@ -234,7 +244,11 @@ export class ZavorthUnifiedDoctorService {
         remediation:
           status === 'accepted'
             ? undefined
-            : `Run "zavorth voice consent accept ${capability.scope}" to grant it.`,
+            : // The desktop is where the dictation happens, and therefore
+              // where the grant happens: the island offers "Allow" while the
+              // dictation waits for the capability. A remediation that names
+              // a command nobody can run is a lie about the path.
+              `Grant it from the desktop: the island offers "Allow" while the dictation waits for "${capability.scope}".`,
         repaired: consentRepaired && capability.scope === 'voice-capture-local' ? true : undefined,
       });
     }
