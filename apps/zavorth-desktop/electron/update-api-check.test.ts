@@ -16,8 +16,11 @@ import { test } from 'vitest'
 import {
   branchTipApiUrl,
   cacheIsFresh,
+  compareSemver,
   githubRepoSlug,
+  latestReleaseApiUrl,
   parseCompare,
+  parseRelease,
   UPDATE_CHECK_FAILURE_TTL_MS,
   UPDATE_CHECK_TTL_MS
 } from './update-api-check'
@@ -78,4 +81,50 @@ test('compare payload maps to the behind count and a newest-first commit list; m
     branchTipApiUrl('zavorth/zavorth', 'bb/gui'),
     'https://api.github.com/repos/zavorth/zavorth/commits/bb%2Fgui'
   )
+})
+
+test('latestReleaseApiUrl constructs correct GitHub releases latest endpoint', () => {
+  assert.equal(latestReleaseApiUrl('zavorth/zavorth'), 'https://api.github.com/repos/zavorth/zavorth/releases/latest')
+})
+
+test('compareSemver accurately compares semver strings', () => {
+  assert.equal(compareSemver('2.0.0', '2.0.1'), -1)
+  assert.equal(compareSemver('2.1.0', '2.0.9'), 1)
+  assert.equal(compareSemver('2.0.0', '2.0.0'), 0)
+  assert.equal(compareSemver('v2.0.0', '2.0.1'), -1)
+  assert.equal(compareSemver('2.0.0-beta.1', '2.0.0'), 0)
+})
+
+test('parseRelease parses release payload and determines whether update is available', () => {
+  const payload = {
+    tag_name: 'v2.1.0',
+    name: 'Zavorth 2.1.0 Release',
+    body: '## Features\n- Added unified updater',
+    html_url: 'https://github.com/zavorth/zavorth/releases/tag/v2.1.0',
+    published_at: '2026-11-06T12:00:00Z',
+    assets: [
+      {
+        name: 'Zavorth-Setup-2.1.0.exe',
+        browser_download_url: 'https://github.com/zavorth/zavorth/releases/download/v2.1.0/Zavorth-Setup-2.1.0.exe'
+      }
+    ]
+  }
+
+  const parsedNewer = parseRelease(payload, '2.0.0')
+  assert.ok(parsedNewer)
+  assert.equal(parsedNewer.updateAvailable, true)
+  assert.equal(parsedNewer.behind, 1)
+  assert.equal(parsedNewer.version, '2.1.0')
+  assert.equal(parsedNewer.commits.length, 1)
+  assert.equal(parsedNewer.commits[0].summary, 'Zavorth 2.1.0 Release')
+  assert.equal(parsedNewer.assetDownloadUrl, 'https://github.com/zavorth/zavorth/releases/download/v2.1.0/Zavorth-Setup-2.1.0.exe')
+
+  const parsedCurrent = parseRelease(payload, '2.1.0')
+  assert.ok(parsedCurrent)
+  assert.equal(parsedCurrent.updateAvailable, false)
+  assert.equal(parsedCurrent.behind, 0)
+  assert.equal(parsedCurrent.commits.length, 0)
+
+  assert.equal(parseRelease(null, '2.0.0'), null)
+  assert.equal(parseRelease({}, '2.0.0'), null)
 })

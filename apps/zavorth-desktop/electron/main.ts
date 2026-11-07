@@ -409,7 +409,15 @@ import {
   windowOpacityFor,
   windowOpacityOptions
 } from './translucency'
-import { branchTipApiUrl, cacheIsFresh, compareApiUrl, githubRepoSlug, parseCompare } from './update-api-check'
+import {
+  branchTipApiUrl,
+  cacheIsFresh,
+  compareApiUrl,
+  githubRepoSlug,
+  latestReleaseApiUrl,
+  parseCompare,
+  parseRelease
+} from './update-api-check'
 import { waitForUpdateClearance } from './update-gate'
 import { readLiveUpdateMarker, updateHandoffConflict, writeUpdateMarker } from './update-marker'
 import { isOfficialSshRemote, OFFICIAL_REPO_HTTPS_URL } from './update-remote'
@@ -3209,6 +3217,42 @@ async function checkUpdates({ force = false }: { force?: boolean } = {}) {
   const gitDir = path.join(updateRoot, '.git')
 
   if (!directoryExists(gitDir)) {
+    const slug = 'zavorth/zavorth'
+    const currentVersion = app?.getVersion?.() || '2.0.0'
+    const cached = readUpdateCheckCache()
+    const now = Date.now()
+
+    if (!force && cacheIsFresh(cached, { branch: 'release', currentSha: currentVersion, now })) {
+      return { ...cached.status, zavorthRoot: updateRoot }
+    }
+
+    try {
+      const releasePayload = await fetchGitHubApi(latestReleaseApiUrl(slug))
+      const parsed = parseRelease(releasePayload, currentVersion)
+      if (parsed) {
+        const result = {
+          supported: true,
+          branch: 'release',
+          currentBranch: 'release',
+          currentSha: currentVersion,
+          dirty: false,
+          zavorthRoot: updateRoot,
+          fetchedAt: now,
+          behind: parsed.behind,
+          updateAvailable: parsed.updateAvailable,
+          targetSha: parsed.version,
+          commits: parsed.commits,
+          releaseNotes: parsed.body,
+          releaseUrl: parsed.htmlUrl,
+          downloadUrl: parsed.assetDownloadUrl
+        }
+        writeUpdateCheckCache({ fetchedAt: now, currentSha: currentVersion, branch: 'release', status: result })
+        return result
+      }
+    } catch (releaseErr) {
+      rememberLog(`[updates] release check failed: ${(releaseErr as Error)?.message || String(releaseErr)}`)
+    }
+
     return {
       supported: false,
       reason: 'not-a-git-checkout',

@@ -285,9 +285,9 @@
     "win": {
       "legalTrademarks": "Zavorth",
       "target": [
-        "nsis",
-        "msi"
+        "nsis"
       ],
+      "artifactName": "Zavorth.${ext}",
       "signAndEditExecutable": false
     },
     "linux": {
@@ -301,11 +301,18 @@
       ]
     },
     "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "oneClick": true,
       "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
       "shortcutName": "Zavorth",
       "uninstallDisplayName": "Zavorth",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "include": "build/installer.nsh",
       "warningsAsErrors": false
     }
   }
