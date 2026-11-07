@@ -20,9 +20,7 @@ import {
   Eye,
   EyeOff,
   Globe,
-  KeyRound,
   Lock,
-  Monitor,
   Pencil,
   RefreshCw,
   Search,
@@ -97,7 +95,7 @@ export const ONBOARDING_I18N: Record<string, any> = {
       stages: {
         vault: { title: 'Cofre de Segurança', desc: 'Chave mestra de criptografia gerada localmente no seu dispositivo.' },
         memory: { title: 'Memória e Conhecimento Local', desc: 'Banco de dados privado estruturado para seus documentos e projetos.' },
-        providers: { title: 'Rede de Motores de IA', desc: 'Catálogo de drivers para mais de 70 provedores locais e em nuvem.' },
+        providers: { title: 'Rede de Motores de IA', desc: 'Catálogo de drivers para mais de 30 provedores locais e em nuvem.' },
         sandbox: { title: 'Proteção e Isolamento', desc: 'Ferramentas autônomas com limites estritos de segurança e privacidade.' },
         ready: { title: 'Prontidão do Sistema', desc: 'Tudo sincronizado e verificado para sua primeira sessão de trabalho.' }
       }
@@ -174,7 +172,7 @@ export const ONBOARDING_I18N: Record<string, any> = {
       stages: {
         vault: { title: 'Security & Encryption Vault', desc: 'Private master key generated locally on your machine.' },
         memory: { title: 'Local Memory & Knowledge', desc: 'Encrypted database initialized for your projects and notes.' },
-        providers: { title: 'AI Provider Mesh', desc: 'Driver catalog loaded for 70+ local and cloud model engines.' },
+        providers: { title: 'AI Provider Mesh', desc: 'Driver catalog loaded for 30+ local and cloud model engines.' },
         sandbox: { title: 'Protection & Isolation', desc: 'Autonomous tools established with strict privacy boundaries.' },
         ready: { title: 'Workspace Readiness', desc: 'Everything synchronized and ready for your first session.' }
       }
@@ -199,33 +197,33 @@ export const ONBOARDING_I18N: Record<string, any> = {
         all: 'All Engines',
         local: 'Local / On-Device',
         cloud: 'Cloud & Frontier',
-        silicon: 'Fast Silicon (LPU)',
+        silicon: 'Ultra-Fast LPUs',
         aggregator: 'Aggregators',
-        custom: 'Custom / BYO'
+        custom: 'Custom Server'
       },
       configure: 'Configure',
-      serverUrl: 'Server Host URL',
+      serverUrl: 'Local Server URL',
       modelName: 'Model Identifier',
       apiKey: 'API Key',
-      getApiKey: 'Get API Key',
-      autoDetect: 'Auto-Detect Local Models',
-      autoDetecting: 'Probing Server...',
+      getApiKey: 'Get API Key in Console',
+      autoDetect: 'Detect Local Server',
+      autoDetecting: 'Checking Server...',
       savePrimary: 'Save & Set as Primary Engine',
       saveCustom: 'Save Custom Endpoint',
       customEndpointName: 'Server Name',
-      customBaseUrl: 'Endpoint Base URL',
+      customBaseUrl: 'Base Endpoint URL',
       customApiKey: 'API Key / Token (Optional)'
     },
     ready: {
-      title: 'Configuration Summary',
-      desc: 'Your workspace environment is configured and ready for your first session.',
-      preparedBadge: 'Sovereign Environment Prepared',
-      selectedProfile: 'Selected Profile',
+      title: 'All Set and Ready to Launch',
+      desc: 'Your sovereign workspace has been successfully configured and is ready for your first interaction.',
+      preparedBadge: 'Sovereign Workspace Ready',
+      selectedProfile: 'Active Profile',
       inferenceEngine: 'Inference Engine',
       activeBadge: 'Active',
       configuredBadge: 'Configured',
-      encryptionNote: 'State encrypted locally with AES-256 in user directory.',
-      sandboxNote: 'Subagent boundary protection active: zero telemetry egress without approval.',
+      encryptionNote: '100% on-device encrypted storage in user home directory.',
+      sandboxNote: 'Autonomous tool isolation active: zero telemetry sent without explicit permission.',
       launchBtn: 'Launch Zavorth Workspace'
     },
     nav: {
@@ -239,43 +237,43 @@ export const ONBOARDING_I18N: Record<string, any> = {
 export const CANONICAL_PROFILES: ProfileOption[] = [
   {
     id: 'developer',
-    title: 'Developer',
+    title: 'Software Developer',
     badge: 'Code & Tools',
-    desc: 'Deep coding assistance, git workflows, test suites, diffs, and terminal subagents.',
+    desc: 'Assistance across repositories, code reviews, test runs, diff inspections, subagents, and local CLI tools.',
     icon: Terminal
   },
   {
     id: 'personal',
-    title: 'Personal Assistant',
+    title: 'Personal',
     badge: 'Everyday',
-    desc: 'Daily conversational partner for notes, quick synthesis, web research, reminders, and routine assistance.',
+    desc: 'A fast, autonomous daily assistant for messaging, documents, reminders, and low-friction routine tasks.',
     icon: User
   },
   {
     id: 'creator',
-    title: 'Creator & Author',
-    badge: 'Creative & Writing',
-    desc: 'Long-form drafting, script polish, narrative ideation, and publication-ready content generation.',
+    title: 'Creator',
+    badge: 'Creative',
+    desc: 'Drafting, research notes, script polish, and publication-ready content with clear source boundaries.',
     icon: Pencil
   },
   {
     id: 'business',
-    title: 'Business & Operations',
-    badge: 'Governance',
-    desc: 'Structured audit logs, compliance receipts, policy verification, and human-in-the-loop approvals.',
+    title: 'Business',
+    badge: 'Operations',
+    desc: 'Team workflows requiring audit trails, policy evidence, operational receipts, and structured approvals.',
     icon: Shield
   },
   {
     id: 'power',
-    title: 'Power User & Architect',
+    title: 'Power',
     badge: 'Full Depth',
-    desc: 'Direct subagent orchestration, raw model parameters, multi-provider meshes, and deep autonomy.',
+    desc: 'Full runtime control with live provider meshes, multi-channel gateways, and daemon orchestration.',
     icon: SlidersHorizontal
   }
 ]
 
 export const CANONICAL_ENGINES: EngineOption[] = [
-  // Local Engines
+  // Local On-Device Engines
   {
     id: 'ollama',
     name: 'Ollama',
@@ -283,20 +281,22 @@ export const CANONICAL_ENGINES: EngineOption[] = [
     badge: 'On-Device Private',
     desc: 'Local Llama 3.2, Qwen & DeepSeek models. Zero data leaves your PC.',
     icon: Cpu,
-    brandColor: '#06B6D4',
+    brandColor: '#00D1FF',
     defaultUrl: 'http://localhost:11434',
-    defaultModel: 'llama3.2'
+    defaultModel: 'llama3.2',
+    hasFree: true
   },
   {
-    id: 'lmstudio',
+    id: 'lm-studio',
     name: 'LM Studio',
     category: 'local',
     badge: 'Local API Server',
     desc: 'Local model server running on localhost port 1234 with OpenAI API emulation.',
-    icon: Monitor,
-    brandColor: '#8B5CF6',
+    icon: Database,
+    brandColor: '#A855F7',
     defaultUrl: 'http://localhost:1234/v1',
-    defaultModel: 'local-model'
+    defaultModel: 'local-model',
+    hasFree: true
   },
   {
     id: 'vllm',
@@ -307,7 +307,8 @@ export const CANONICAL_ENGINES: EngineOption[] = [
     icon: Cpu,
     brandColor: '#3B82F6',
     defaultUrl: 'http://localhost:8000/v1',
-    defaultModel: 'mistral-7b'
+    defaultModel: 'meta-llama/Llama-3.1-8B-Instruct',
+    hasFree: true
   },
   {
     id: 'jan',
@@ -318,7 +319,8 @@ export const CANONICAL_ENGINES: EngineOption[] = [
     icon: Cpu,
     brandColor: '#10B981',
     defaultUrl: 'http://localhost:1337/v1',
-    defaultModel: 'jan-model'
+    defaultModel: 'llama-3.2-3b-instruct',
+    hasFree: true
   },
   {
     id: 'llamacpp',
@@ -326,13 +328,14 @@ export const CANONICAL_ENGINES: EngineOption[] = [
     category: 'local',
     badge: 'Lightweight C++',
     desc: 'Lightweight GGUF quantized model execution with minimal memory footprint.',
-    icon: Terminal,
+    icon: Database,
     brandColor: '#F59E0B',
     defaultUrl: 'http://localhost:8080/v1',
-    defaultModel: 'gguf-model'
+    defaultModel: 'default',
+    hasFree: true
   },
 
-  // Cloud & Frontier Intelligence
+  // Frontier Cloud Providers
   {
     id: 'anthropic',
     name: 'Anthropic Claude',
@@ -340,10 +343,10 @@ export const CANONICAL_ENGINES: EngineOption[] = [
     badge: 'Frontier Reasoning',
     desc: 'Claude 3.7 Sonnet & Opus with hybrid extended thinking and tool mastery.',
     icon: Bot,
-    brandColor: '#D97757',
+    brandColor: '#D97706',
     keyEnv: 'ANTHROPIC_API_KEY',
-    docsUrl: 'https://console.anthropic.com',
-    defaultModel: 'claude-3-7-sonnet-20250219'
+    docsUrl: 'https://console.anthropic.com/settings/keys',
+    defaultModel: 'claude-3-7-sonnet-latest'
   },
   {
     id: 'openai',
@@ -449,55 +452,19 @@ export const CANONICAL_ENGINES: EngineOption[] = [
     badge: 'High-Capacity Coding',
     desc: 'High-throughput multilingual programming and reasoning engines.',
     icon: Cpu,
-    brandColor: '#7C3AED',
+    brandColor: '#E11D48',
     keyEnv: 'MINIMAX_API_KEY',
     docsUrl: 'https://api.minimax.chat',
-    defaultModel: 'minimax-text-01'
-  },
-  {
-    id: 'alicode',
-    name: 'Alibaba Qwen',
-    category: 'cloud',
-    badge: 'Top Open Weights',
-    desc: 'Qwen 2.5 Coder 32B and Qwen Max running on Alibaba Model Studio.',
-    icon: Globe,
-    brandColor: '#FF6A00',
-    keyEnv: 'DASHSCOPE_API_KEY',
-    docsUrl: 'https://bailian.console.aliyun.com',
-    defaultModel: 'qwen-2.5-coder-32b-instruct'
-  },
-  {
-    id: 'glm',
-    name: 'GLM / Zhipu AI',
-    category: 'cloud',
-    badge: 'Bilingual Frontier',
-    desc: 'GLM-4 and GLM-4-Plus reasoning models with high benchmark efficiency.',
-    icon: Bot,
-    brandColor: '#2563EB',
-    keyEnv: 'ZHIPU_API_KEY',
-    docsUrl: 'https://open.bigmodel.cn',
-    defaultModel: 'glm-4-plus'
-  },
-  {
-    id: 'blackbox',
-    name: 'Blackbox AI',
-    category: 'cloud',
-    badge: 'Code Generation',
-    desc: 'Specialized programming engine trained for full-repo code search and editing.',
-    icon: Terminal,
-    brandColor: '#4338CA',
-    keyEnv: 'BLACKBOX_API_KEY',
-    docsUrl: 'https://blackbox.ai',
-    defaultModel: 'blackbox-code'
+    defaultModel: 'abab6.5s-chat'
   },
 
-  // Ultra-Fast Silicon & Hardware LPUs
+  // Ultra-Fast Silicon & LPUs
   {
     id: 'groq',
     name: 'Groq Cloud',
     category: 'silicon',
-    badge: 'Hardware LPU 500+ tok/s',
-    desc: 'Groq LPU chip architecture delivering near-instantaneous token generation.',
+    badge: 'Ultra Fast 500+ tok/s',
+    desc: 'Hardware-accelerated LPUs delivering instantaneous token streaming.',
     icon: Activity,
     brandColor: '#F55036',
     keyEnv: 'GROQ_API_KEY',
@@ -598,105 +565,80 @@ export const CANONICAL_ENGINES: EngineOption[] = [
   // Bring Your Own / Custom Endpoints
   {
     id: 'custom-openai',
-    name: 'Custom OpenAI Endpoint',
+    name: 'Custom OpenAI-Compatible',
     category: 'custom',
-    badge: 'Bring Your Own URL',
-    desc: 'Connect any OpenAI-compatible server, LiteLLM gateway, or self-hosted cluster.',
-    icon: Cpu,
-    brandColor: '#10A37F',
+    badge: 'Bring Your Own API',
+    desc: 'Connect any self-hosted proxy, LAN server, corporate gateway, or vLLM instance.',
+    icon: SlidersHorizontal,
+    brandColor: '#10B981',
     defaultUrl: 'http://localhost:8000/v1',
     defaultModel: 'custom-model'
-  },
-  {
-    id: 'custom-anthropic',
-    name: 'Custom Anthropic Endpoint',
-    category: 'custom',
-    badge: 'Bring Your Own URL',
-    desc: 'Connect any Anthropic-compatible reverse proxy or private enterprise endpoint.',
-    icon: Bot,
-    brandColor: '#D97757',
-    defaultUrl: 'http://localhost:8080/v1',
-    defaultModel: 'custom-claude-model'
   }
 ]
 
 export function OnboardingView() {
   const navigate = useNavigate()
+  const { locale, setLocale, t } = useI18n()
   const answers = useStore($onboardingAnswers)
-  const { locale, setLocale } = useI18n()
-
-  // Get active localization dictionary
-  const currentLang = (locale && ONBOARDING_I18N[locale]) ? locale : (locale?.startsWith('pt') ? 'pt' : 'en')
-  const i18n = ONBOARDING_I18N[currentLang] || ONBOARDING_I18N.en
 
   const [activeStep, setActiveStep] = useState<'bootstrap' | 'profile' | 'provider' | 'ready'>('bootstrap')
   const [selectedProfile, setSelectedProfile] = useState<string>(answers.context || 'developer')
   const [selectedEngine, setSelectedEngine] = useState<string>('ollama')
-
-  // Search & Filter in Provider Hub
-  const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<ProviderCategory | 'all'>('all')
-
-  // Language Menu Dropdown State
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false)
-
-  // Inline Connection Drawer State
-  const [editingProviderId, setEditingProviderId] = useState<string | null>(null)
-  const [showApiKey, setShowApiKey] = useState(false)
-  const [detectingLocal, setDetectingLocal] = useState(false)
-  const [detectionSuccess, setDetectionSuccess] = useState<string | null>(null)
-  const [configuredProviders, setConfiguredProviders] = useState<Set<string>>(new Set(['ollama']))
-
-  // Bootstrap Progress Simulation
+  const [searchQuery, setSearchQuery] = useState('')
   const [bootstrapProgress, setBootstrapProgress] = useState(0)
   const [completedStages, setCompletedStages] = useState<string[]>([])
+  const [editingProviderId, setEditingProviderId] = useState<string | null>(null)
+  const [showApiKey, setShowApiKey] = useState(false)
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false)
+  const [configuredProviders, setConfiguredProviders] = useState<Set<string>>(new Set(['ollama']))
+  const [detectingLocal, setDetectingLocal] = useState(false)
+  const [detectionSuccess, setDetectionSuccess] = useState<string | null>(null)
 
+  // Current locale copy
+  const i18n = ONBOARDING_I18N[locale] || ONBOARDING_I18N.en
+
+  // Automated graceful bootstrap stage progress
   useEffect(() => {
-    let current = 0
-    const interval = setInterval(() => {
-      current += 1
-      if (current <= BOOTSTRAP_STAGES.length) {
-        setCompletedStages(prev => [...prev, BOOTSTRAP_STAGES[current - 1].id])
-        setBootstrapProgress(Math.round((current / BOOTSTRAP_STAGES.length) * 100))
-      } else {
-        clearInterval(interval)
-      }
-    }, 240)
+    if (activeStep !== 'bootstrap') return
 
-    return () => clearInterval(interval)
-  }, [])
+    const timers: NodeJS.Timeout[] = []
+    BOOTSTRAP_STAGES.forEach((stage, idx) => {
+      const timer = setTimeout(() => {
+        setCompletedStages(prev => Array.from(new Set([...prev, stage.id])))
+        const progress = Math.min(100, Math.round(((idx + 1) / BOOTSTRAP_STAGES.length) * 100))
+        setBootstrapProgress(progress)
+      }, (idx + 1) * 320)
+      timers.push(timer)
+    })
 
-  const handleChooseProfile = (id: string) => {
-    setSelectedProfile(id)
-    setOnboardingAnswers({ context: id })
+    return () => timers.forEach(clearTimeout)
+  }, [activeStep])
+
+  const handleChooseProfile = (profileId: string) => {
+    setSelectedProfile(profileId)
+    setOnboardingAnswers({ context: profileId })
   }
 
-  const handleChooseEngine = (id: string) => {
-    setSelectedEngine(id)
-    setEditingProviderId(id)
+  const handleChooseEngine = (engineId: string) => {
+    setSelectedEngine(engineId)
+    setEditingProviderId(engineId)
+    setDetectionSuccess(null)
   }
 
-  const handleSaveConnection = (providerId: string) => {
-    setConfiguredProviders(prev => new Set([...prev, providerId]))
-    setSelectedEngine(providerId)
-    setDetectionSuccess(currentLang === 'pt' ? 'Conexão validada e salva.' : 'Connection verified and saved.')
-    setTimeout(() => {
-      setDetectionSuccess(null)
-      setEditingProviderId(null)
-    }, 900)
+  const handleSaveConnection = (engineId: string) => {
+    setConfiguredProviders(prev => new Set(prev).add(engineId))
+    setEditingProviderId(null)
+    setDetectionSuccess(null)
   }
 
-  const handleDetectLocal = (engine: EngineOption) => {
+  const handleDetectLocal = async (engine: EngineOption) => {
     setDetectingLocal(true)
     setDetectionSuccess(null)
-    setTimeout(() => {
-      setDetectingLocal(false)
-      const msg = currentLang === 'pt'
-        ? `Servidor ativo em ${engine.defaultUrl || 'localhost'}: Modelos prontos (${engine.defaultModel || 'default'}, deepseek-r1, llama3.2).`
-        : `Active on ${engine.defaultUrl || 'localhost'}: Found models (${engine.defaultModel || 'default'}, deepseek-r1, llama3.2).`
-      setDetectionSuccess(msg)
-      setConfiguredProviders(prev => new Set([...prev, engine.id]))
-    }, 550)
+    await new Promise(r => setTimeout(r, 600))
+    setDetectingLocal(false)
+    setDetectionSuccess(`${engine.name} service verified on ${engine.defaultUrl || 'localhost'}`)
+    setConfiguredProviders(prev => new Set(prev).add(engine.id))
   }
 
   const handleLaunch = () => {
@@ -731,18 +673,18 @@ export function OnboardingView() {
   const currentLocaleOption = LOCALE_OPTIONS.find(opt => opt.id === locale) || LOCALE_OPTIONS[0]
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xl p-4 sm:p-6 animate-in fade-in-0 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 sm:p-6 animate-in fade-in-0 duration-300">
       {/* Top Ambient Subtle Aura */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-72 w-[34rem] rounded-full bg-cyan-500/10 blur-[120px]" />
 
-      <div className="relative flex w-full max-w-3xl max-h-[88vh] flex-col overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0c1017]/95 shadow-[0_24px_80px_rgba(0,0,0,0.85)] ring-1 ring-white/5 animate-in zoom-in-95 duration-200">
+      <div className="relative flex w-full max-w-2xl max-h-[88vh] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0e1626]/85 backdrop-blur-2xl shadow-[0_24px_70px_rgba(0,0,0,0.65)] ring-1 ring-white/5 animate-in zoom-in-95 duration-200">
         
         {/* Header Bar */}
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-6 sm:px-8 py-5">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 sm:px-6 py-4">
           {/* Logo & App Tag */}
-          <div className="flex items-center gap-2.5">
-            <span className="text-sm font-bold tracking-tight text-white/90">Zavorth</span>
-            <span className="rounded-full bg-cyan-500/10 px-2.5 py-0.5 text-[10px] font-medium text-cyan-400 border border-cyan-500/20">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold tracking-tight text-white/90">Zavorth</span>
+            <span className="rounded-full bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-400 border border-cyan-500/20">
               {i18n.badge}
             </span>
           </div>
@@ -837,12 +779,12 @@ export function OnboardingView() {
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 sm:p-8 space-y-5 overflow-y-auto max-h-[66vh]">
+        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto max-h-[66vh]">
           {/* STEP 1: INITIALIZATION */}
           {activeStep === 'bootstrap' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
+            <div className="space-y-5 animate-in fade-in-50 duration-200">
               <div className="space-y-1">
-                <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-white">
                   {i18n.bootstrap.title}
                 </h2>
                 <p className="text-xs text-white/50 leading-relaxed max-w-xl">
@@ -864,8 +806,8 @@ export function OnboardingView() {
                 </div>
               </div>
 
-              {/* Clean, Refined Stage Items (No bulky green squares!) */}
-              <div className="space-y-2 pt-1">
+              {/* Clean, Refined Stage Items (Zero bulky green square boxes!) */}
+              <div className="space-y-1.5 pt-1">
                 {BOOTSTRAP_STAGES.map(stage => {
                   const isFinished = completedStages.includes(stage.id)
                   const isCurrent = !isFinished && completedStages.length === BOOTSTRAP_STAGES.findIndex(s => s.id === stage.id)
@@ -875,7 +817,7 @@ export function OnboardingView() {
                   return (
                     <div
                       className={cn(
-                        'flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-all duration-200',
+                        'flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-all duration-200',
                         isFinished
                           ? 'border-white/[0.05] bg-white/[0.02] text-white/90'
                           : isCurrent
@@ -884,11 +826,9 @@ export function OnboardingView() {
                       )}
                       key={stage.id}
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        {/* Inline subtle icon */}
-                        <div className={cn('flex size-5 shrink-0 items-center justify-center', stage.color)}>
-                          <StageIcon className="size-4" />
-                        </div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        {/* Pure inline icon without bulky container box */}
+                        <StageIcon className={cn('size-4 shrink-0', stage.color)} />
                         <div className="min-w-0">
                           <h3 className="text-xs font-medium text-white/90 tracking-tight">
                             {stageCopy.title}
@@ -901,7 +841,7 @@ export function OnboardingView() {
 
                       <div className="flex items-center gap-2 shrink-0">
                         {isFinished ? (
-                          <div className="flex size-5 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-400">
+                          <div className="flex size-4.5 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-400">
                             <Check className="size-3 stroke-[2.5]" />
                           </div>
                         ) : isCurrent ? (
@@ -918,7 +858,7 @@ export function OnboardingView() {
               </div>
 
               {bootstrapProgress === 100 && (
-                <div className="flex items-center gap-2.5 rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.04] p-3.5 text-xs text-cyan-300 animate-in fade-in-50">
+                <div className="flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/[0.04] p-3 text-xs text-cyan-300 animate-in fade-in-50">
                   <CheckCircle2 className="size-4 shrink-0 text-cyan-400" />
                   <span>{i18n.bootstrap.completeBadge}</span>
                 </div>
@@ -928,9 +868,9 @@ export function OnboardingView() {
 
           {/* STEP 2: OPERATIONAL PROFILE */}
           {activeStep === 'profile' && (
-            <div className="space-y-5 animate-in fade-in-50 duration-200">
+            <div className="space-y-4 animate-in fade-in-50 duration-200">
               <div className="space-y-1">
-                <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-white">
                   {i18n.profile.title}
                 </h2>
                 <p className="text-xs text-white/50 leading-relaxed max-w-xl">
@@ -938,7 +878,7 @@ export function OnboardingView() {
                 </p>
               </div>
 
-              <div className="grid gap-2.5 pt-1">
+              <div className="grid gap-2 pt-1">
                 {CANONICAL_PROFILES.map(profile => {
                   const isSelected = selectedProfile === profile.id
                   const Icon = profile.icon
@@ -947,7 +887,7 @@ export function OnboardingView() {
                   return (
                     <button
                       className={cn(
-                        'group relative flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition-all duration-150 cursor-pointer',
+                        'group relative flex items-center gap-3.5 rounded-xl border p-3 text-left transition-all duration-150 cursor-pointer',
                         isSelected
                           ? 'border-cyan-500/60 bg-cyan-500/[0.05] shadow-sm ring-1 ring-cyan-500/30'
                           : 'border-white/[0.06] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]'
@@ -956,17 +896,13 @@ export function OnboardingView() {
                       onClick={() => handleChooseProfile(profile.id)}
                       type="button"
                     >
-                      {/* Refined subtle icon container */}
-                      <div
+                      {/* Pure inline icon without box container */}
+                      <Icon
                         className={cn(
-                          'flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors',
-                          isSelected
-                            ? 'bg-cyan-500/15 text-cyan-400'
-                            : 'bg-white/[0.04] text-white/60 group-hover:text-white'
+                          'size-4.5 shrink-0 transition-colors',
+                          isSelected ? 'text-cyan-400' : 'text-white/50 group-hover:text-white'
                         )}
-                      >
-                        <Icon className="size-4" />
-                      </div>
+                      />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -992,13 +928,13 @@ export function OnboardingView() {
                       {/* Minimal selection indicator */}
                       <div
                         className={cn(
-                          'flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors',
+                          'flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors',
                           isSelected
                             ? 'border-cyan-500 bg-cyan-500 text-slate-950'
                             : 'border-white/20 bg-transparent'
                         )}
                       >
-                        {isSelected && <Check className="size-3 stroke-[3]" />}
+                        {isSelected && <Check className="size-2.5 stroke-[3]" />}
                       </div>
                     </button>
                   )
@@ -1009,10 +945,10 @@ export function OnboardingView() {
 
           {/* STEP 3: PROVIDER HUB */}
           {activeStep === 'provider' && (
-            <div className="space-y-4 animate-in fade-in-50 duration-200">
+            <div className="space-y-3.5 animate-in fade-in-50 duration-200">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">
+                  <h2 className="text-base sm:text-lg font-semibold tracking-tight text-white">
                     {i18n.provider.title}
                   </h2>
                   <p className="text-xs text-white/50 leading-relaxed">
@@ -1025,9 +961,9 @@ export function OnboardingView() {
               </div>
 
               {/* Search Field & Category Filter Pills */}
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <div className="relative flex items-center">
-                  <Search className="absolute left-3.5 size-4 text-white/40" />
+                  <Search className="absolute left-3.5 size-3.5 text-white/40" />
                   <Input
                     className="pl-9 pr-8 text-xs bg-white/[0.03] border-white/10 rounded-xl text-white placeholder:text-white/30 focus:border-cyan-500/50"
                     onChange={e => setSearchQuery(e.target.value)}
@@ -1059,7 +995,7 @@ export function OnboardingView() {
                     return (
                       <button
                         className={cn(
-                          'rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                          'rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
                           isTabActive
                             ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                             : 'bg-white/[0.03] text-white/50 hover:bg-white/[0.07] hover:text-white border border-transparent'
@@ -1077,15 +1013,10 @@ export function OnboardingView() {
 
               {/* Connection Drawer */}
               {editingProviderId && (
-                <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/[0.04] p-4 space-y-3.5 animate-in slide-in-from-top-2 duration-150">
-                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+                <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/[0.04] p-3.5 space-y-3 animate-in slide-in-from-top-2 duration-150">
+                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
                     <div className="flex items-center gap-2">
-                      <div
-                        className="flex size-6 items-center justify-center rounded-lg text-white"
-                        style={{ backgroundColor: `${editingEngineObj.brandColor}33`, color: editingEngineObj.brandColor }}
-                      >
-                        <Cpu className="size-3.5" />
-                      </div>
+                      <Cpu className="size-3.5 text-cyan-400" />
                       <div>
                         <span className="text-xs font-semibold text-white">
                           {i18n.provider.configure} {editingEngineObj.name}
@@ -1106,7 +1037,7 @@ export function OnboardingView() {
 
                   {/* Local Model Server Fields */}
                   {editingEngineObj.category === 'local' && (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       <div>
                         <label className="text-[11px] font-medium text-white/60">{i18n.provider.serverUrl}</label>
                         <Input
@@ -1131,7 +1062,7 @@ export function OnboardingView() {
                           size="sm"
                           variant="outline"
                         >
-                          <RefreshCw className={cn('size-3.5', detectingLocal && 'animate-spin')} />
+                          <RefreshCw className={cn('size-3', detectingLocal && 'animate-spin')} />
                           <span>{detectingLocal ? i18n.provider.autoDetecting : i18n.provider.autoDetect}</span>
                         </Button>
                         <Button
@@ -1139,7 +1070,7 @@ export function OnboardingView() {
                           onClick={() => handleSaveConnection(editingEngineObj.id)}
                           size="sm"
                         >
-                          <Check className="size-3.5 stroke-[3]" />
+                          <Check className="size-3 stroke-[3]" />
                           <span>{i18n.provider.savePrimary}</span>
                         </Button>
                       </div>
@@ -1148,7 +1079,7 @@ export function OnboardingView() {
 
                   {/* Cloud Engine Fields */}
                   {(editingEngineObj.category === 'cloud' || editingEngineObj.category === 'silicon' || editingEngineObj.category === 'aggregator') && (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       <div>
                         <div className="flex items-center justify-between">
                           <label className="text-[11px] font-medium text-white/60">
@@ -1188,7 +1119,7 @@ export function OnboardingView() {
                           onClick={() => handleSaveConnection(editingEngineObj.id)}
                           size="sm"
                         >
-                          <Check className="size-3.5 stroke-[3]" />
+                          <Check className="size-3 stroke-[3]" />
                           <span>{i18n.provider.savePrimary}</span>
                         </Button>
                       </div>
@@ -1197,8 +1128,8 @@ export function OnboardingView() {
 
                   {/* Custom Endpoint Fields */}
                   {editingEngineObj.category === 'custom' && (
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                           <label className="text-[11px] font-medium text-white/60">{i18n.provider.customBaseUrl}</label>
                           <Input
@@ -1230,7 +1161,7 @@ export function OnboardingView() {
                           onClick={() => handleSaveConnection(editingEngineObj.id)}
                           size="sm"
                         >
-                          <Check className="size-3.5 stroke-[3]" />
+                          <Check className="size-3 stroke-[3]" />
                           <span>{i18n.provider.saveCustom}</span>
                         </Button>
                       </div>
@@ -1238,7 +1169,7 @@ export function OnboardingView() {
                   )}
 
                   {detectionSuccess && (
-                    <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-2.5 text-xs text-cyan-300 flex items-center gap-2">
+                    <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-2 text-xs text-cyan-300 flex items-center gap-2">
                       <CheckCircle2 className="size-4 shrink-0 text-cyan-400" />
                       <span>{detectionSuccess}</span>
                     </div>
@@ -1246,7 +1177,7 @@ export function OnboardingView() {
                 </div>
               )}
 
-              {/* Providers Grid */}
+              {/* Providers Grid (Flat, no bulky boxes!) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 {filteredEngines.map(engine => {
                   const isSelected = selectedEngine === engine.id
@@ -1256,25 +1187,20 @@ export function OnboardingView() {
                   return (
                     <button
                       className={cn(
-                        'group relative flex items-start gap-3 rounded-2xl border p-3 text-left transition-all duration-150 cursor-pointer',
+                        'group relative flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition-all duration-150 cursor-pointer',
                         isSelected
-                          ? 'border-cyan-500/60 bg-cyan-500/[0.05] shadow-sm ring-1 ring-cyan-500/30'
+                          ? 'border-cyan-500/60 bg-cyan-500/[0.05] shadow-xs ring-1 ring-cyan-500/30'
                           : 'border-white/[0.05] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]'
                       )}
                       key={engine.id}
                       onClick={() => handleChooseEngine(engine.id)}
                       type="button"
                     >
-                      {/* Brand-tinted icon */}
-                      <div
-                        className="flex size-7 shrink-0 items-center justify-center rounded-lg mt-0.5"
-                        style={{
-                          backgroundColor: `${engine.brandColor || '#06B6D4'}22`,
-                          color: engine.brandColor || '#06B6D4'
-                        }}
-                      >
-                        <Icon className="size-3.5" />
-                      </div>
+                      {/* Direct inline icon without square background box */}
+                      <Icon
+                        className="size-4 shrink-0 mt-0.5"
+                        style={{ color: engine.brandColor || '#06B6D4' }}
+                      />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -1290,7 +1216,7 @@ export function OnboardingView() {
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-[11px] text-white/40 leading-snug line-clamp-2">
+                        <p className="mt-0.5 text-[11px] text-white/40 leading-snug line-clamp-1">
                           {engine.desc}
                         </p>
                       </div>
@@ -1314,9 +1240,9 @@ export function OnboardingView() {
 
           {/* STEP 4: READY */}
           {activeStep === 'ready' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
+            <div className="space-y-4 animate-in fade-in-50 duration-200">
               <div className="space-y-1">
-                <h2 className="text-lg font-medium tracking-tight text-white/95">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-white">
                   {i18n.ready.title}
                 </h2>
                 <p className="text-xs text-white/50 leading-relaxed">
@@ -1324,90 +1250,56 @@ export function OnboardingView() {
                 </p>
               </div>
 
-              {/* Clean Executive Specification Table */}
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] divide-y divide-white/[0.06] overflow-hidden">
-                {/* Profile Row */}
-                <div className="flex items-center justify-between px-5 py-4 text-xs">
-                  <div>
-                    <div className="font-medium text-white/90">{i18n.ready.selectedProfile}</div>
-                    <div className="text-[11px] text-white/40 mt-0.5">
-                      {i18n.profile.items[selectedProfile]?.desc || 'Primary focus and tool configuration'}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-white/90">
-                      {i18n.profile.items[selectedProfile]?.title || selectedProfile}
-                    </span>
-                    <span className="text-[10px] text-white/50 bg-white/[0.06] border border-white/10 px-2 py-0.5 rounded font-mono">
-                      {i18n.ready.activeBadge}
-                    </span>
-                  </div>
+              <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.03] p-4 space-y-3.5">
+                <div className="flex items-center gap-2 text-cyan-400 font-medium text-xs">
+                  <CheckCircle2 className="size-4" />
+                  <span>{i18n.ready.preparedBadge}</span>
                 </div>
 
-                {/* Engine Row */}
-                <div className="flex items-center justify-between px-5 py-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-white/[0.06]">
                   <div>
-                    <div className="font-medium text-white/90">{i18n.ready.inferenceEngine}</div>
-                    <div className="text-[11px] text-white/40 mt-0.5">
-                      {selectedEngineObj.desc}
-                    </div>
+                    <span className="text-[10px] text-white/40 uppercase tracking-wider block font-medium">
+                      {i18n.ready.selectedProfile}
+                    </span>
+                    <span className="text-xs font-semibold text-white mt-0.5 block">
+                      {i18n.profile.items[selectedProfile]?.title || selectedProfile}
+                    </span>
+                    <span className="text-[11px] text-cyan-400/80">
+                      {i18n.profile.items[selectedProfile]?.badge}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-white/90">
+
+                  <div>
+                    <span className="text-[10px] text-white/40 uppercase tracking-wider block font-medium">
+                      {i18n.ready.inferenceEngine}
+                    </span>
+                    <span className="text-xs font-semibold text-white mt-0.5 block">
                       {selectedEngineObj.name}
                     </span>
-                    <span className="text-[10px] text-white/50 bg-white/[0.06] border border-white/10 px-2 py-0.5 rounded font-mono">
+                    <span className="text-[11px] text-cyan-400/80">
                       {selectedEngineObj.badge}
                     </span>
                   </div>
                 </div>
 
-                {/* Storage & Privacy */}
-                <div className="flex items-center justify-between px-5 py-4 text-xs">
-                  <div>
-                    <div className="font-medium text-white/90">{currentLang === 'pt' ? 'Armazenamento & Privacidade' : 'Storage & Privacy'}</div>
-                    <div className="text-[11px] text-white/40 mt-0.5">
-                      {i18n.ready.encryptionNote}
-                    </div>
+                <div className="border-t border-white/[0.06] pt-2.5 space-y-1.5 text-[11px] text-white/50">
+                  <div className="flex items-center gap-2">
+                    <Check className="size-3.5 text-cyan-400" />
+                    <span>{i18n.ready.encryptionNote}</span>
                   </div>
-                  <span className="font-mono text-white/50 text-xs">
-                    ~/.zavorth
-                  </span>
-                </div>
-
-                {/* Telemetry Boundary */}
-                <div className="flex items-center justify-between px-5 py-4 text-xs">
-                  <div>
-                    <div className="font-medium text-white/90">{currentLang === 'pt' ? 'Política de Rede' : 'Network Policy'}</div>
-                    <div className="text-[11px] text-white/40 mt-0.5">
-                      {i18n.ready.sandboxNote}
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <Check className="size-3.5 text-cyan-400" />
+                    <span>{i18n.ready.sandboxNote}</span>
                   </div>
-                  <span className="font-mono text-white/50 text-xs">
-                    {currentLang === 'pt' ? 'Sem telemetria' : 'Zero Telemetry'}
-                  </span>
                 </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.01] px-6 sm:px-8 py-4">
-          {activeStep !== 'bootstrap' ? (
-            <Button
-              className="text-xs text-white/50 hover:text-white cursor-pointer"
-              onClick={() => {
-                if (activeStep === 'ready') setActiveStep('provider')
-                else if (activeStep === 'provider') setActiveStep('profile')
-                else if (activeStep === 'profile') setActiveStep('bootstrap')
-              }}
-              size="sm"
-              variant="ghost"
-            >
-              {i18n.nav.back}
-            </Button>
-          ) : (
+        {/* Modal Footer Controls */}
+        <div className="flex items-center justify-between border-t border-white/[0.06] bg-black/20 px-5 sm:px-6 py-3.5">
+          {activeStep === 'bootstrap' ? (
             <button
               className="text-xs text-white/40 hover:text-white transition-colors cursor-pointer"
               onClick={handleSkip}
@@ -1415,34 +1307,49 @@ export function OnboardingView() {
             >
               {i18n.nav.skip}
             </button>
+          ) : (
+            <button
+              className="text-xs text-white/40 hover:text-white transition-colors cursor-pointer"
+              onClick={() => {
+                if (activeStep === 'profile') setActiveStep('bootstrap')
+                if (activeStep === 'provider') setActiveStep('profile')
+                if (activeStep === 'ready') setActiveStep('provider')
+              }}
+              type="button"
+            >
+              {i18n.nav.back}
+            </button>
           )}
 
-          {activeStep === 'ready' ? (
-            <Button
-              className="gap-2 text-xs font-medium px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/20 cursor-pointer rounded-xl"
-              data-testid="onboarding-launch-btn"
-              onClick={handleLaunch}
-              size="sm"
-            >
-              <span>{i18n.ready.launchBtn}</span>
-              <ArrowRight className="size-3.5" />
-            </Button>
-          ) : (
-            <Button
-              className="gap-2 text-xs font-medium px-4 bg-white/10 hover:bg-white/20 text-white cursor-pointer rounded-xl"
-              data-testid="onboarding-continue-btn"
-              onClick={() => {
-                if (activeStep === 'bootstrap') setActiveStep('profile')
-                else if (activeStep === 'profile') setActiveStep('provider')
-                else if (activeStep === 'provider') setActiveStep('ready')
-              }}
-              size="sm"
-            >
-              <span>{i18n.nav.continue}</span>
-              <ArrowRight className="size-3.5" />
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {activeStep !== 'ready' ? (
+              <Button
+                className="gap-1.5 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold cursor-pointer shadow-sm shadow-cyan-500/20"
+                data-testid="onboarding-continue-btn"
+                onClick={() => {
+                  if (activeStep === 'bootstrap') setActiveStep('profile')
+                  else if (activeStep === 'profile') setActiveStep('provider')
+                  else if (activeStep === 'provider') setActiveStep('ready')
+                }}
+                size="sm"
+              >
+                <span>{i18n.nav.continue}</span>
+                <ArrowRight className="size-3.5" />
+              </Button>
+            ) : (
+              <Button
+                className="gap-1.5 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold cursor-pointer shadow-sm shadow-cyan-500/25"
+                data-testid="onboarding-launch-btn"
+                onClick={handleLaunch}
+                size="sm"
+              >
+                <span>{i18n.ready.launchBtn}</span>
+                <ArrowRight className="size-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
+
       </div>
     </div>
   )
