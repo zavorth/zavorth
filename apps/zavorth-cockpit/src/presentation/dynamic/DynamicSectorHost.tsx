@@ -12,6 +12,9 @@ const LazyDashboardsSector = lazy(() =>
 const LazyTerminalSector = lazy(() =>
   import('../sectors/terminal/TerminalSector').then((m) => ({ default: m.TerminalSector })),
 );
+const LazyWorkboardSector = lazy(() =>
+  import('../sectors/workboard/WorkboardSector').then((m) => ({ default: m.WorkboardSector })),
+);
 const LazyGovernanceSector = lazy(() =>
   import('../sectors/governance/GovernanceSector').then((m) => ({ default: m.GovernanceSector })),
 );
@@ -52,7 +55,7 @@ export const DynamicSectorHost: React.FC<DynamicSectorHostProps> = ({
   onMascotMoodChange,
 }) => {
   return (
-    <main className="flex-1 overflow-hidden relative flex flex-col bg-[#090b10]">
+    <main className="flex-1 overflow-hidden relative flex flex-col bg-[#07090e]">
       <Suspense fallback={<SectorLoadingSkeleton />}>
         {activeSector === 'dashboards' && (
           <LazyDashboardsSector
@@ -62,6 +65,9 @@ export const DynamicSectorHost: React.FC<DynamicSectorHostProps> = ({
         )}
         {activeSector === 'inbox' && (
           <LazyTerminalSector sessionStore={sessionStore} onMascotMoodChange={onMascotMoodChange} />
+        )}
+        {activeSector === 'workboard' && (
+          <LazyWorkboardSector onOpenSession={() => onSelectSector('inbox')} />
         )}
         {activeSector === 'governance' && (
           <LazyGovernanceSector governanceStore={governanceStore} />

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { SectorId } from './SectorDock';
 import { ZavorthMascot, MascotMood } from '../mascot/ZavorthMascot';
 import {
   IconDashboard,
   IconTerminal2,
+  IconLayoutBoard,
   IconShieldCheck,
   IconBooks,
   IconCpu,
@@ -13,6 +14,10 @@ import {
   IconUser,
   IconPlus,
 } from '@tabler/icons-react';
+import {
+  SessionTelemetryHovercard,
+  SessionTelemetryHovercardData,
+} from './SessionTelemetryHovercard';
 
 export interface AppSidebarProps {
   readonly activeSector: SectorId;
@@ -35,6 +40,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   onToggleCollapse,
   onNewSession,
 }) => {
+  const [hoveredSession, setHoveredSession] = useState<{
+    data: SessionTelemetryHovercardData;
+    position: { x: number; y: number };
+  } | null>(null);
+
   const navGroups: Array<{
     group: string;
     items: Array<{
@@ -59,6 +69,12 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           label: 'Live Console',
           icon: <IconTerminal2 size={17} />,
           shortcut: 'C',
+        },
+        {
+          id: 'workboard',
+          label: 'Prism Canvas',
+          icon: <IconLayoutBoard size={17} />,
+          shortcut: 'W',
         },
       ],
     },
@@ -104,9 +120,48 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     },
   ];
 
+  const sidebarSessions: SessionTelemetryHovercardData[] = [
+    {
+      id: 'sess_governed_audit',
+      name: 'Workspace Security Audit & AST Diff Hunks',
+      status: 'live',
+      latencyMs: 18,
+      tokensPrompt: 14200,
+      tokensCompletion: 4200,
+      heapMb: 48,
+      securityScore: 100,
+      lastThought: 'Zero policy violations detected across 429 files.',
+      activeTool: 'verify_dna_integrity',
+    },
+    {
+      id: 'sess_refactor_ddd',
+      name: 'Autonomous Cockpit DDD Layering Overhaul',
+      status: 'idle',
+      latencyMs: 24,
+      tokensPrompt: 25100,
+      tokensCompletion: 7000,
+      heapMb: 52,
+      securityScore: 100,
+      lastThought: 'Clean architecture ports and adapters verified.',
+      activeTool: 'build_bundle',
+    },
+    {
+      id: 'sess_codex_sync',
+      name: 'Codex Knowledge Anchors & Epistemic Scopes',
+      status: 'governed',
+      latencyMs: 14,
+      tokensPrompt: 8100,
+      tokensCompletion: 1700,
+      heapMb: 44,
+      securityScore: 100,
+      lastThought: '14 memory anchors indexed and persisted to store.',
+      activeTool: 'sync_anchors',
+    },
+  ];
+
   return (
     <aside
-      className={`h-screen border-r border-white/[0.08] bg-[#07090e] flex flex-col shrink-0 select-none transition-all duration-200 z-20 ${
+      className={`h-screen border-r border-white/[0.08] bg-[#07090e] flex flex-col shrink-0 select-none transition-all duration-200 z-20 relative ${
         isCollapsed ? 'w-16' : 'w-64'
       }`}
       aria-label="Application Primary Sidebar"
@@ -151,7 +206,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         )}
       </div>
 
-      {/* Active Workspace Pill & New Session CTA */}
+      {/* Active Workspace Pill & New Mission CTA */}
       {!isCollapsed && (
         <div className="p-3 border-b border-white/[0.06] space-y-2">
           <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs">
@@ -224,7 +279,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           </div>
         ))}
 
-        {/* Live Active Sessions Snippet in Sidebar */}
+        {/* Live Active Sessions with Telemetry Hovercard Triggers */}
         {!isCollapsed && (
           <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
             <div className="px-2 text-[10px] font-bold tracking-wider text-slate-400 uppercase font-mono flex items-center justify-between">
@@ -233,15 +288,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             </div>
 
             <div className="space-y-1">
-              {[
-                { name: 'sess_governed_audit', status: 'live', time: '2m ago' },
-                { name: 'sess_refactor_ddd', status: 'idle', time: '14m ago' },
-                { name: 'sess_codex_sync', status: 'governed', time: '1h ago' },
-              ].map((sess) => (
+              {sidebarSessions.map((sess) => (
                 <button
-                  key={sess.name}
+                  key={sess.id}
                   type="button"
                   onClick={() => onSelectSector('inbox')}
+                  onMouseEnter={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setHoveredSession({
+                      data: sess,
+                      position: { x: rect.right + 12, y: rect.top - 20 },
+                    });
+                  }}
+                  onMouseLeave={() => setHoveredSession(null)}
                   className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-white/[0.03] text-left text-[11px] text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2 truncate">
@@ -254,15 +313,30 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                           : 'bg-slate-600'
                       }`}
                     />
-                    <span className="font-mono truncate">{sess.name}</span>
+                    <span className="font-mono truncate">{sess.id}</span>
                   </div>
-                  <span className="text-[10px] text-slate-400 font-mono shrink-0">{sess.time}</span>
+                  <span className="text-[10px] text-slate-500 font-mono shrink-0">
+                    {sess.status === 'live' ? 'live' : 'ready'}
+                  </span>
                 </button>
               ))}
             </div>
           </div>
         )}
       </div>
+
+      {/* Hovercard Portal Display */}
+      {hoveredSession && (
+        <SessionTelemetryHovercard
+          data={hoveredSession.data}
+          position={hoveredSession.position}
+          isOpen={true}
+          onOpenConsole={(id) => {
+            setHoveredSession(null);
+            onSelectSector('inbox');
+          }}
+        />
+      )}
 
       {/* Persistent Footer with Gateway Vitals & Profile */}
       <div className="p-3 border-t border-white/[0.07] bg-black/20 space-y-2">

@@ -2,13 +2,21 @@ import React from 'react';
 import {
   IconDashboard,
   IconMessage2,
+  IconLayoutBoard,
   IconShieldCheck,
   IconServer2,
   IconBooks,
   IconCpu,
 } from '@tabler/icons-react';
 
-export type SectorId = 'dashboards' | 'inbox' | 'governance' | 'operations' | 'codex' | 'fabric';
+export type SectorId =
+  | 'dashboards'
+  | 'inbox'
+  | 'workboard'
+  | 'governance'
+  | 'codex'
+  | 'fabric'
+  | 'operations';
 
 export interface SectorDockProps {
   readonly activeSector: SectorId;
@@ -38,6 +46,11 @@ export const SectorDock: React.FC<SectorDockProps> = ({
       id: 'inbox',
       label: 'Console',
       icon: <IconMessage2 size={18} />,
+    },
+    {
+      id: 'workboard',
+      label: 'Workboard',
+      icon: <IconLayoutBoard size={18} />,
     },
     {
       id: 'governance',

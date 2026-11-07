@@ -8,6 +8,10 @@ import {
   IconArrowUpRight,
   IconFlame,
 } from '@tabler/icons-react';
+import {
+  SessionTelemetryHovercard,
+  SessionTelemetryHovercardData,
+} from '../../molecules/SessionTelemetryHovercard';
 
 export interface DashboardSessionItem {
   id: string;
@@ -33,6 +37,10 @@ export const DashboardsSector: React.FC<DashboardsSectorProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'governed' | 'completed'>('all');
   const [sortBy, setSortBy] = useState<'updated' | 'name'>('updated');
+  const [hoveredCard, setHoveredCard] = useState<{
+    data: SessionTelemetryHovercardData;
+    position: { x: number; y: number };
+  } | null>(null);
 
   const initialSessions: DashboardSessionItem[] = useMemo(
     () => [
@@ -151,7 +159,7 @@ export const DashboardsSector: React.FC<DashboardsSectorProps> = ({
   }, [initialSessions, searchQuery, statusFilter, sortBy]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 space-y-6">
+    <div className="flex-1 overflow-y-auto p-6 space-y-6 relative">
       {/* Top Banner & Stats Overview */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
         <div>
@@ -277,6 +285,25 @@ export const DashboardsSector: React.FC<DashboardsSectorProps> = ({
             <article
               key={session.id}
               onClick={() => onOpenSession(session.id)}
+              onMouseEnter={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setHoveredCard({
+                  data: {
+                    id: session.id,
+                    name: session.name,
+                    status: isRunning ? 'live' : isGoverned ? 'governed' : 'completed',
+                    latencyMs: 18,
+                    tokensPrompt: 12000,
+                    tokensCompletion: 3400,
+                    heapMb: 48,
+                    securityScore: 100,
+                    lastThought: session.snippet,
+                    activeTool: 'node_runtime',
+                  },
+                  position: { x: Math.min(rect.left, window.innerWidth - 340), y: rect.bottom + 8 },
+                });
+              }}
+              onMouseLeave={() => setHoveredCard(null)}
               className="group glass-panel rounded-2xl border border-white/[0.08] hover:border-emerald-500/40 transition-all duration-200 flex flex-col overflow-hidden cursor-pointer shadow-lg hover:shadow-emerald-500/5 hover:-translate-y-0.5"
             >
               {/* Card Preview Window (16:9 Terminal Screen) */}
@@ -357,6 +384,19 @@ export const DashboardsSector: React.FC<DashboardsSectorProps> = ({
           );
         })}
       </div>
+
+      {/* Floating Hovercard */}
+      {hoveredCard && (
+        <SessionTelemetryHovercard
+          data={hoveredCard.data}
+          position={hoveredCard.position}
+          isOpen={true}
+          onOpenConsole={(id) => {
+            setHoveredCard(null);
+            onOpenSession(id);
+          }}
+        />
+      )}
     </div>
   );
 };
