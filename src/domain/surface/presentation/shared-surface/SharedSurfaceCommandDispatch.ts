@@ -25,6 +25,8 @@ import type { SharedSurfaceWorkflowGovernanceCommandPack } from './SharedSurface
 import type { SharedSurfaceSlashEnhancementCommandPack } from './SharedSurfaceSlashEnhancementCommandPack.js';
 import type { SharedSurfaceBotCommandPack } from './SharedSurfaceBotCommandPack.js';
 import type { SharedSurfaceConnectCommandPack } from './SharedSurfaceConnectCommandPack.js';
+import type { SharedSurfaceOrgCommandPack } from './SharedSurfaceOrgCommandPack.js';
+import type { SharedSurfaceP2pCommandPack } from './SharedSurfaceP2pCommandPack.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../../../domain/execution/infrastructure/commands/index.js';
 import { naturalizeSharedSurfaceArgs } from './NaturalSlashConvention.js';
 import {
@@ -127,6 +129,8 @@ export type SharedSurfaceCommandPackDispatchContext = {
   slashEnhancementCommandPack?: Pick<SharedSurfaceSlashEnhancementCommandPack, 'maybeHandle'> | null;
   botCommandPack?: Pick<SharedSurfaceBotCommandPack, 'maybeHandle'> | null;
   connectCommandPack?: Pick<SharedSurfaceConnectCommandPack, 'maybeHandle'> | null;
+  orgCommandPack?: Pick<SharedSurfaceOrgCommandPack, 'maybeHandle'> | null;
+  p2pCommandPack?: Pick<SharedSurfaceP2pCommandPack, 'maybeHandle'> | null;
 };
 
 export async function dispatchSharedSurfaceCommandPacks(
@@ -155,6 +159,20 @@ export async function dispatchSharedSurfaceCommandPacks(
   if (
     deps.botCommandPack &&
     (await deps.botCommandPack.maybeHandle(ctx, command_type, command_args))
+  ) {
+    return true;
+  }
+
+  if (
+    deps.orgCommandPack &&
+    (await deps.orgCommandPack.maybeHandle(ctx, command_type, command_args))
+  ) {
+    return true;
+  }
+
+  if (
+    deps.p2pCommandPack &&
+    (await deps.p2pCommandPack.maybeHandle(ctx, command_type, command_args))
   ) {
     return true;
   }

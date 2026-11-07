@@ -4,6 +4,7 @@ import { ResidentDeploymentService } from './ResidentDeploymentService.js';
 import { ZavorthSentinelDaemon } from '../../security/sentinel/ZavorthSentinelDaemon.js';
 import type { IIngressTunnelAdapter } from '../../channels/infrastructure/ingress/IIngressTunnelAdapter.js';
 import { CompositeIngressTunnelAdapter } from '../../channels/infrastructure/ingress/CompositeIngressTunnelAdapter.js';
+import type { P2pMeshCoordinator } from '../../p2p/application/P2pMeshCoordinator.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   PhysicalAdapterRegistry,
@@ -15,6 +16,7 @@ export interface ResidentDaemonSubsystemStatus {
   gateway: 'running' | 'disabled' | 'failed' | 'stopped';
   watcher: 'running' | 'disabled' | 'failed' | 'stopped';
   scheduler: 'running' | 'disabled' | 'failed' | 'stopped';
+  p2p?: 'running' | 'disabled' | 'failed' | 'stopped';
 }
 
 export interface ResidentDaemonSnapshot {
@@ -44,6 +46,9 @@ export interface ZavorthResidentDaemonOptions {
   publicWebhookUrl?: string;
   enableAutoTunnel?: boolean;
   ingressTunnelAdapter?: IIngressTunnelAdapter;
+  enableP2p?: boolean;
+  p2pPort?: number;
+  p2pCoordinator?: P2pMeshCoordinator;
   now?: () => Date;
 }
 
@@ -70,6 +75,9 @@ export class ZavorthResidentDaemon {
   private readonly enableAutoTunnel: boolean;
   private readonly ingressTunnelAdapter: IIngressTunnelAdapter;
   private readonly now: () => Date;
+  private readonly enableP2p: boolean;
+  private readonly p2pPort: number;
+  private readonly p2pCoordinator: P2pMeshCoordinator | null;
 
   private isRunning = false;
   private startedAt: Date | null = null;
@@ -98,6 +106,9 @@ export class ZavorthResidentDaemon {
     this.enableAutoTunnel = options.enableAutoTunnel ?? false;
     this.ingressTunnelAdapter = options.ingressTunnelAdapter ?? new CompositeIngressTunnelAdapter();
     this.now = options.now ?? (() => new Date());
+    this.enableP2p = options.enableP2p ?? false;
+    this.p2pPort = options.p2pPort ?? 4200;
+    this.p2pCoordinator = options.p2pCoordinator ?? null;
 
     this.deploymentService = new ResidentDeploymentService({
       projectRoot: this.projectRoot,
@@ -191,6 +202,21 @@ export class ZavorthResidentDaemon {
       this.subsystems.scheduler = 'disabled';
     }
 
+    if (this.enableP2p && this.p2pCoordinator) {
+      try {
+        await this.p2pCoordinator.start({ port: this.p2pPort });
+        this.subsystems.p2p = 'running';
+        logger.info(`[ResidentDaemon] P2P Mesh coordinator online on port ${this.p2pPort}`);
+      } catch (p2pErr: unknown) {
+        this.subsystems.p2p = 'failed';
+        logger.warn('[ResidentDaemon] Failed to start P2P Mesh coordinator', {
+          error: p2pErr instanceof Error ? p2pErr.message : String(p2pErr),
+        });
+      }
+    } else {
+      this.subsystems.p2p = this.enableP2p ? 'stopped' : 'disabled';
+    }
+
     // 5. Persist daemon.json PID state
     this.persistDaemonState('running');
 
@@ -254,6 +280,14 @@ export class ZavorthResidentDaemon {
       watcher: 'stopped',
       scheduler: 'stopped',
     };
+
+    if (this.p2pCoordinator) {
+      try {
+        await this.p2pCoordinator.stop();
+      } catch {
+        // Ignore P2P stop errors
+      }
+    }
 
     this.persistDaemonState('stopped');
     this.isRunning = false;
