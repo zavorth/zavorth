@@ -5,6 +5,11 @@ import type { IslandMode as DesktopIslandMode, IslandStatePayload } from '@/stor
 import { AgentExecutionTask } from './domain/AgentExecutionTask';
 import { DockStore } from './domain/DockStateStore';
 import { createVoiceCapture } from './domain/voice-capture';
+import {
+  applyVoiceDictationPhase,
+  initialVoiceDictationViewState,
+} from './domain/voice-dictation-state';
+import { describeVoiceDictationNote } from './presentation/voice-dictation-copy';
 import { ZavorthDockController } from './presentation/controllers/ZavorthDockController';
 
 const SUBAGENT_PALETTE = ['#A78BFA', '#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#FB7185'];
@@ -136,6 +141,8 @@ export function IslandApp() {
     // decision. The island never decides what the dictation means: it
     // captures what the operator says and shows what was heard.
     const voiceBridge = window.zavorthDesktop?.voice;
+    /** What the island draws about the dictation. */
+    let voiceView = initialVoiceDictationViewState();
     const voiceCapture = voiceBridge
       ? createVoiceCapture({
           onFrame: bytes => {
@@ -181,36 +188,19 @@ export function IslandApp() {
     });
 
     const offVoiceEvent = voiceBridge?.onEvent?.((event) => {
-      if (event.phase === 'waveform') {
-        // The waveform is the level of the voice being heard. The island
-        // draws it while the dictation listens and drops it when the
-        // capture ends, so a frozen bar never lies about a capture that
-        // already finished.
-        DockStore.voiceLevel = event.energy;
-        DockStore.notify();
-        return;
-      }
-
-      if (event.phase === 'capture-ended') {
-        // The microphone is closed: the voice is no longer being heard.
-        DockStore.voiceLevel = null;
-        DockStore.notify();
-        return;
-      }
-
-      if (event.phase === 'result') {
-        DockStore.voiceLevel = null;
-        DockStore.notify();
-        return;
-      }
-
-      if (event.phase !== 'transcript') {
-        return;
-      }
-      // The transcript is what the operator said: their own words, not copy
-      // this app wrote.
-      DockStore.systemNote = event.text;
+      // The island never decides what the dictation means: it applies the
+      // phase to the state it draws and says what it has to say.
+      voiceView = applyVoiceDictationPhase(voiceView, event);
+      DockStore.voiceLevel = voiceView.level;
+      DockStore.systemNote = describeVoiceDictationNote(voiceView.note);
       DockStore.notify();
+
+      if (event.phase === 'listening') {
+        // The dictation has a home in the island: the note view is where the
+        // waveform and the transcript live. The island's presence stays the
+        // operator's choice -- the dictation never opens a surface by itself.
+        controller.switchView('note');
+      }
     });
 
     const handleKeyDown = (event: KeyboardEvent) => {
