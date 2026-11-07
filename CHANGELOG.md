@@ -4,6 +4,16 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### voice-flow-dictation-composition
+
+- The dictation core now has real implementations for four of its six ports. Each port has an adapter over the service that already owns that capability: the transcription belongs to the canonical transcription service, the grants belong to the voice consent service, the scope belongs to the memory plane and the words of the project belong to the project configuration
+- The dictation never reaches for a provider on its own: the legacy cascade is switched off, so the provider comes from the preference the operator chose. When nothing can listen, the failure names the model that is missing and the recipe of the owner of that preference, said once instead of twice
+- The detected language now travels in the canonical transcription result, so a receipt can prove the language of the text that was written instead of only the language that was asked for
+- The voice grants are now stored per capability: capturing the microphone, writing into another application and muting other applications are three separate permissions, and revoking one of them no longer takes the others with it. The grants survive the process in the runtime data of the machine, and the doctor reads and writes that same file, so the repair it reports is a repair that happened
+- The project vocabulary lives in the voice section of the configuration the project already has (`voice.vocabulary`), instead of a new file of its own. It is bound to the scope of that project, so the words of one project never reach the transcription of another
+- The voice surface became a session anchor: a dictation triggered while the operator is inside another application degrades to the active project of the profile instead of being rejected as an unknown surface
+- The composition decision is recorded in `docs/adr/0004-voice-dictation-composition.md`, with the options that were discarded and the questions that were answered before the implementation
+
 ### voice-flow-dictation-core
 
 - The voice dictation now has a domain core that speaks only through ports: audio, transcription, surface, target, consent and receipt. The host implements the ports; the core decides. It is testable without a microphone, without an operating system and without a network

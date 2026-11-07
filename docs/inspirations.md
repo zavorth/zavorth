@@ -349,6 +349,14 @@ aplicativo sabe o que estava em tela.
 - `VoiceDictationVocabularyPolicy` normaliza, **deduplica sem diferenciar
   caixa** e **limita** a lista antes de virar prompt.
 - O receipt carrega o `scopeId` do projeto de onde veio o vocabulário.
+- A **fonte** do dicionário é a configuração que o projeto já tem: a seção
+  `voice.vocabulary` do `zavorth.yml`. Um arquivo novo seria um segundo lugar
+  onde a configuração de voz mora, e o dicionário deixaria de viajar com o
+  projeto por construção.
+- A porta do contexto **degrada em vez de quebrar**: um escopo que não
+  resolve, ou uma configuração ilegível, custam o dicionário — nunca o
+  ditado. O receipt registra a ausência, que é a verdade sobre a origem do
+  texto.
 
 ---
 
@@ -374,3 +382,7 @@ aplicativo sabe o que estava em tela.
    concedido é `pending`, e o receipt mostra exatamente o que faltou.
 10. **O receipt é o produto.** O áudio é descartado, o texto sai, a prova
     fica.
+11. **A composição traduz; ela não decide.** Cada porta tem um adaptador
+    sobre o serviço que **já é dono** da capacidade: o adaptador converte a
+    forma, e quem decide continua sendo o dono. Se um adaptador precisar
+    decidir, é sinal de que há duas verdades — e duas verdades divergem.
