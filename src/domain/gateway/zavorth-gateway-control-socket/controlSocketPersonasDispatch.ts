@@ -1,4 +1,5 @@
 import type { PersonaService } from '../../../application/personas/PersonaService.js';
+import type { ForgeService } from '../../../application/personas/ForgeService.js';
 import {
   BringIntoBeingSchema,
   CircleChooseSeatSchema,
@@ -7,10 +8,12 @@ import {
   CirclePostSchema,
   CircleRenameSchema,
   CircleTargetSchema,
+  ForgeProposeSchema,
   HabitPlaceSchema,
   HabitTargetSchema,
   PersonaHomeSchemaRpc,
   PersonaIdParamSchema,
+  PersonaImportSchema,
   PersonaInvokeSchema,
   PersonaSetFaceSchema,
   RevisePersonaSchema,
@@ -18,6 +21,7 @@ import {
 
 export interface PersonasDispatchDeps {
   readonly personas?: PersonaService | null;
+  readonly forge?: ForgeService | null;
 }
 
 export const PERSONA_RPC_METHODS = [
@@ -41,6 +45,9 @@ export const PERSONA_RPC_METHODS = [
   'circles.post',
   'circles.chooseSeat',
   'circles.deliberate',
+  'personas.forge',
+  'personas.export',
+  'personas.import',
   'circles.pause',
   'circles.resume',
   'attention.snapshot',
@@ -58,7 +65,7 @@ export async function handlePersonasMethod(
   const personas = deps.personas ?? null;
   if (!personas) return { success: false, code: 'personas_unavailable', error: 'Personas service is not initialized.' };
   try {
-    return await routePersonasMethod(method, params, personas);
+    return await routePersonasMethod(method, params, personas, deps.forge ?? null);
   } catch (error: unknown) {
     return errorResult(error);
   }
@@ -68,6 +75,7 @@ async function routePersonasMethod(
   method: string,
   params: Record<string, unknown>,
   personas: PersonaService,
+  forge: ForgeService | null,
 ): Promise<Record<string, unknown>> {
   if (method === 'personas.list') {
     const list = await personas.listPersonas();
@@ -168,6 +176,21 @@ async function routePersonasMethod(
   }
   if (method === 'attention.snapshot') {
     return { success: true, ...(await personas.attentionSnapshot()) };
+  }
+  if (method === 'personas.forge') {
+    if (!forge) return { success: false, code: 'forge_unavailable', error: 'Forge service is not initialized.' };
+    const parsed = ForgeProposeSchema.parse(params);
+    return { success: true, proposal: await forge.propose({ intent: parsed.intent, forkFromId: parsed.forkFromId }) };
+  }
+  if (method === 'personas.export') {
+    if (!forge) return { success: false, code: 'forge_unavailable', error: 'Forge service is not initialized.' };
+    const parsed = PersonaIdParamSchema.parse(params);
+    return { success: true, ...(await forge.exportPersona(parsed.personaId)) };
+  }
+  if (method === 'personas.import') {
+    if (!forge) return { success: false, code: 'forge_unavailable', error: 'Forge service is not initialized.' };
+    const parsed = PersonaImportSchema.parse(params);
+    return { success: true, persona: await forge.importPersona(parsed.json, parsed.id ? { id: parsed.id } : undefined) };
   }
   return { success: false, code: 'unknown_method', error: `Unknown personas method: ${method}` };
 }

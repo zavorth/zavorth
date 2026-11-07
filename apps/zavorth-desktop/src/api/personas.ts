@@ -1,7 +1,20 @@
 import type { ProfileScope } from './client'
 import { capabilityScoped } from './client'
 
-export type PersonasIsolationMode = 'direct'
+export type PersonasIsolationMode = 'direct' | 'temp-worktree' | 'docker' | 'wsl' | 'desktop' | 'microvm' | 'external-sandbox'
+
+export interface PersonasForgeProposal {
+  id: string
+  displayName: string
+  vocation: string
+  summary?: string | null
+  systemPrompt: string
+  modelPreference?: string | null
+  allowedTools?: readonly string[] | null
+  allowedDomains?: readonly string[] | null
+  isolationMode: PersonasIsolationMode
+  posture?: Readonly<Record<string, number>>
+}
 
 export interface PersonasFace {
   seed: string
@@ -294,4 +307,34 @@ export async function getAttentionSnapshot(scope?: ProfileScope): Promise<{ pers
   const result = unwrap(await personasRpc<{ success: boolean; personas?: readonly { personaId: string }[]; circles?: readonly { circleId: string }[] }>(scope, 'attention.snapshot'))
 
   return { personas: result.personas ?? [], circles: result.circles ?? [] }
+}
+
+export async function proposeForge(intent: string, forkFromId?: string | null, scope?: ProfileScope): Promise<PersonasForgeProposal> {
+  const result = unwrap(await personasRpc<{ success: boolean; proposal?: PersonasForgeProposal }>(scope, 'personas.forge', { intent, forkFromId: forkFromId ?? null }))
+
+  if (!result.proposal) {
+    throw new Error('Forge did not return a proposal.')
+  }
+
+  return result.proposal
+}
+
+export async function exportPersona(personaId: string, scope?: ProfileScope): Promise<{ json: string }> {
+  const result = unwrap(await personasRpc<{ success: boolean; json?: string }>(scope, 'personas.export', { personaId }))
+
+  if (!result.json) {
+    throw new Error(`Persona not found: ${personaId}`)
+  }
+
+  return { json: result.json }
+}
+
+export async function importPersona(json: string, id?: string, scope?: ProfileScope): Promise<PersonasPersona> {
+  const result = unwrap(await personasRpc<{ success: boolean; persona?: PersonasPersona }>(scope, 'personas.import', { json, id }))
+
+  if (!result.persona) {
+    throw new Error('Persona was not imported.')
+  }
+
+  return result.persona
 }

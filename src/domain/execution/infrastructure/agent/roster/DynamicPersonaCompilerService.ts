@@ -102,6 +102,27 @@ export class DynamicPersonaCompilerService {
     return this.synthesizeWithSemanticCatalog(rawIntent, request);
   }
 
+  public async compileWithLlm(
+    request: DynamicPersonaCompilationRequest,
+  ): Promise<CreatePersonaInput> {
+    const rawIntent = String(request.userIntent || '').trim();
+    if (!rawIntent) {
+      throw new Error('User intent cannot be empty when dynamically compiling a persona.');
+    }
+    if (!this.llmClient) {
+      const error = new Error('Forge requires an LLM-enabled compiler.');
+      (error as Error & { code: string }).code = 'forge_llm_unavailable';
+      throw error;
+    }
+    const synthesized = await this.synthesizeWithLlm(rawIntent, request);
+    if (!synthesized) {
+      const error = new Error('Forge LLM proposal could not be parsed.');
+      (error as Error & { code: string }).code = 'forge_llm_invalid';
+      throw error;
+    }
+    return synthesized;
+  }
+
   public compilePosturePrompt(posture: PersonaPosture): string {
     const entries = Object.entries(posture);
     if (entries.length === 0) return '';

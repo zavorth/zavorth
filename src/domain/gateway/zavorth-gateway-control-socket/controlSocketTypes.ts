@@ -278,6 +278,7 @@ export type GatewayControlSocketDeps = {
   /** Bot Screen service accessor (composition-owned). Optional — missing replies with typed error. */
   getScreenService?: () => BrowserScreenService | null | undefined;
   getPersonasService?: () => import('../../../application/personas/PersonaService.js').PersonaService | null | undefined;
+  getForgeService?: () => import('../../../application/personas/ForgeService.js').ForgeService | null | undefined;
   heartbeatIntervalMs?: number;
 };
 

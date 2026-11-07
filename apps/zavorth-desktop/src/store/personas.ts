@@ -11,6 +11,7 @@ export const $personasCircles = atom<personasApi.PersonasCircle[]>([])
 export const $personasAttention = atom<{ personas: readonly { personaId: string }[]; circles: readonly { circleId: string }[] } | null>(null)
 export const $personasLoading = atom(false)
 export const $personasError = atom<string | null>(null)
+export const $personasForgeProposal = atom<personasApi.PersonasForgeProposal | null>(null)
 
 let generation = 0
 let scopeKey = ''
@@ -89,4 +90,43 @@ export function setPersonas(personas: personasApi.PersonasPersona[]): void {
 
 export function setPersonasError(message: string | null): void {
   $personasError.set(message)
+}
+
+export async function proposeForge(intent: string, forkFromId?: string | null, scope?: ProfileScope): Promise<personasApi.PersonasForgeProposal> {
+  $personasError.set(null)
+  try {
+    const proposal = await personasApi.proposeForge(intent, forkFromId, scope)
+
+    $personasForgeProposal.set(proposal)
+
+    return proposal
+  } catch (error) {
+    $personasError.set(error instanceof Error ? error.message : String(error))
+    throw error
+  }
+}
+
+export async function bringForgedProposal(proposal: personasApi.PersonasForgeProposal, scope?: ProfileScope): Promise<personasApi.PersonasPersona> {
+  $personasError.set(null)
+  try {
+    const persona = await personasApi.bringPersonaIntoBeing({
+      id: proposal.id,
+      displayName: proposal.displayName,
+      vocation: proposal.vocation,
+      summary: proposal.summary ?? null,
+      systemPrompt: proposal.systemPrompt,
+      modelPreference: proposal.modelPreference ?? null,
+      allowedTools: proposal.allowedTools ?? null,
+      allowedDomains: proposal.allowedDomains ?? null,
+      isolationMode: proposal.isolationMode,
+    }, scope)
+
+    $personasForgeProposal.set(null)
+    await refreshPersonas(scope)
+
+    return persona
+  } catch (error) {
+    $personasError.set(error instanceof Error ? error.message : String(error))
+    throw error
+  }
 }

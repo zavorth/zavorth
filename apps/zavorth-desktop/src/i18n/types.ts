@@ -120,10 +120,13 @@ export interface Translations {
     circles: string
     roster: string
     forgeTitle: string
+    intent: string
     name: string
     id: string
     vocation: string
     systemPrompt: string
+    isolation: string
+    model: string
     saveError: string
     actionError: string
     needsAttention: string

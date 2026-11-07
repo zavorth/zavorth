@@ -554,6 +554,7 @@ export async function handleGatewayControlSocketMessage(input: {
     if (isPersonasMethod(method)) {
       const payload = await handlePersonasMethod(method, params, {
         personas: input.deps.getPersonasService?.() ?? null,
+        forge: input.deps.getForgeService?.() ?? null,
       });
       if (payload.success === false) {
         const code = String(payload.code || 'request_failed');

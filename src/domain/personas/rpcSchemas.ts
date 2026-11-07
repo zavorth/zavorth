@@ -107,3 +107,13 @@ export const CircleDeliberateSchema = z.object({
   circleId: z.string().min(1),
   topic: z.string().min(1).max(8000),
 });
+
+export const ForgeProposeSchema = z.object({
+  intent: z.string().min(1).max(8000),
+  forkFromId: PersonaIdSchema.nullable().optional(),
+});
+
+export const PersonaImportSchema = z.object({
+  json: z.string().min(1).max(200000),
+  id: PersonaIdSchema.optional(),
+});
