@@ -101,6 +101,35 @@ interface AuxTaskCopy {
 }
 
 export interface Translations {
+  personas: {
+    title: string
+    subtitle: string
+    emptyTitle: string
+    emptyDesc: string
+    loading: string
+    search: string
+    create: string
+    shelve: string
+    unshelve: string
+    pin: string
+    unpin: string
+    retire: string
+    home: string
+    invoke: string
+    habits: string
+    circles: string
+    roster: string
+    forgeTitle: string
+    name: string
+    id: string
+    vocation: string
+    systemPrompt: string
+    saveError: string
+    actionError: string
+    needsAttention: string
+    emptyCirclesTitle: string
+    emptyCirclesDesc: string
+  }
   botScreen: {
     /** Pane title while the agent drives its own browser. */
     paneTitle: string
