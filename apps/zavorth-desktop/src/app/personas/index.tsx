@@ -14,7 +14,7 @@ export function PersonasWorkspace(): React.ReactElement {
   const { t } = useI18n()
   const loading = useStore($personasLoading)
   const error = useStore($personasError)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<string | null>(null)
   const [forgeOpen, setForgeOpen] = useState(false)
 
   useEffect(() => {
@@ -22,27 +22,27 @@ export function PersonasWorkspace(): React.ReactElement {
   }, [])
 
   return (
-    <section aria-label={t.personas.title} className="flex flex-col gap-3 border-b p-3">
-      <div className="flex items-center justify-between">
+    <div className="persona-workspace" aria-label={t.personas.title}>
+      <header className="persona-workspace-head">
         <div>
-          <h2 className="text-sm font-semibold">{t.personas.title}</h2>
-          <p className="text-xs text-muted-foreground">{t.personas.subtitle}</p>
+          <h2>{t.personas.title}</h2>
+          <p>{t.personas.subtitle}</p>
         </div>
-        <button className="rounded-md border px-2 py-1 text-xs" onClick={() => setForgeOpen(value => !value)} type="button">
+        <button onClick={() => setForgeOpen(value => !value)} type="button">
           {t.personas.create}
         </button>
-      </div>
+      </header>
       {forgeOpen ? <ForgeDialog onCreated={() => setForgeOpen(false)} /> : null}
-      {loading ? <p className="text-sm text-muted-foreground">{t.personas.loading}</p> : null}
-      {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
-      <RosterPane onSelect={setSelected} />
-      {selected ? (
+      {loading ? <p className="persona-workspace-loading">{t.personas.loading}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+      <RosterPane onSelect={setChosen} />
+      {chosen ? (
         <>
-          <HomePane personaId={selected} />
-          <HabitsDock personaId={selected} />
+          <HomePane personaId={chosen} />
+          <HabitsDock personaId={chosen} />
         </>
       ) : null}
       <CirclesBoard />
-    </section>
+    </div>
   )
 }

@@ -567,7 +567,7 @@ export async function handleGatewayControlSocketMessage(input: {
     }
 
     // -------------------------------------------------------------------------
-    // screen.* — Bot Screen (hermes desktop parity)
+    // screen.* — Bot Screen (native desktop parity)
     // -------------------------------------------------------------------------
 
     if (method === 'screen.status') {

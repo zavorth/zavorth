@@ -27,28 +27,24 @@ export function HabitsDock({ personaId }: { personaId: string }): React.ReactEle
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t.personas.habits}</h3>
+    <aside className="persona-habits-dock" aria-label={t.personas.habits}>
+      <h3>{t.personas.habits}</h3>
       {habits.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t.personas.emptyTitle}</p>
+        <p className="persona-habits-empty">{t.personas.emptyTitle}</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="persona-habits-list">
           {habits.map(({ habit }) => (
-            <li className="flex items-center gap-2 rounded-md border p-2" key={habit.id}>
-              <span className="flex-1 text-sm">
-                {habit.displayName}
-                <span className="block text-xs text-muted-foreground">{habit.schedule}</span>
+            <li key={habit.id} className="persona-habit-row">
+              <span>
+                <b>{habit.displayName}</b>
+                <small>{habit.schedule}</small>
               </span>
-              <button className="text-xs underline" onClick={() => void pause(habit.id)} type="button">
-                {t.personas.shelve}
-              </button>
-              <button className="text-xs underline" onClick={() => void dismiss(habit.id)} type="button">
-                {t.personas.retire}
-              </button>
+              <button onClick={() => void pause(habit.id)} type="button">{t.personas.shelve}</button>
+              <button onClick={() => void dismiss(habit.id)} type="button">{t.personas.retire}</button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </aside>
   )
 }

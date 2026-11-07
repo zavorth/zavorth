@@ -7,24 +7,18 @@ import { $personas, refreshPersonas, setPersonasError } from '@/store/personas'
 
 export function RosterPane({ onSelect }: { onSelect: (personaId: string) => void }): React.ReactElement {
   const { t } = useI18n()
-  const personas = useStore($personas)
-  const [query, setQuery] = useState('')
-  const q = query.trim().toLowerCase()
+  const people = useStore($personas)
+  const [needle, setNeedle] = useState('')
+  const q = needle.trim().toLowerCase()
   const visible = q
-    ? personas.filter(p => p.displayName.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.vocation.toLowerCase().includes(q))
-    : personas
+    ? people.filter(person => person.displayName.toLowerCase().includes(q) || person.id.toLowerCase().includes(q) || person.vocation.toLowerCase().includes(q))
+    : people
 
   async function togglePresentation(personaId: string, presentation: { shelved?: boolean; pinned?: boolean }): Promise<void> {
-    const persona = personas.find(p => p.id === personaId)
-
-    if (!persona) {
-      return
-    }
-
+    const persona = people.find(person => person.id === personaId)
+    if (!persona) return
     try {
-      const next = { ...persona.presentation, ...presentation }
-
-      await revisePersona(personaId, { presentation: next })
+      await revisePersona(personaId, { presentation: { ...persona.presentation, ...presentation } })
       await refreshPersonas()
     } catch {
       setPersonasError(t.personas.actionError)
@@ -32,42 +26,33 @@ export function RosterPane({ onSelect }: { onSelect: (personaId: string) => void
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <nav className="persona-roster" aria-label={t.personas.roster}>
       <input
         aria-label={t.personas.search}
-        className="rounded-md border px-2 py-1 text-sm"
-        onChange={event => setQuery(event.target.value)}
+        onChange={event => setNeedle(event.target.value)}
         placeholder={t.personas.search}
-        value={query}
+        value={needle}
       />
       {visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t.personas.emptyTitle}</p>
+        <p className="persona-roster-empty">{t.personas.emptyTitle}</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ol className="persona-roster-list">
           {visible.map(persona => (
-            <li className="flex items-center gap-2 rounded-md border p-2" key={persona.id}>
-              <button className="flex-1 text-left" onClick={() => onSelect(persona.id)} type="button">
-                <span className="block text-sm font-medium">{persona.displayName}</span>
-                <span className="block text-xs text-muted-foreground">{persona.vocation}</span>
+            <li key={persona.id} className="persona-roster-row">
+              <button onClick={() => onSelect(persona.id)} type="button">
+                <b>{persona.displayName}</b>
+                <small>{persona.vocation}</small>
               </button>
-              <button
-                className="text-xs underline"
-                onClick={() => void togglePresentation(persona.id, { pinned: !persona.presentation.pinned })}
-                type="button"
-              >
+              <button onClick={() => void togglePresentation(persona.id, { pinned: !persona.presentation.pinned })} type="button">
                 {persona.presentation.pinned ? t.personas.unpin : t.personas.pin}
               </button>
-              <button
-                className="text-xs underline"
-                onClick={() => void togglePresentation(persona.id, { shelved: !persona.presentation.shelved })}
-                type="button"
-              >
+              <button onClick={() => void togglePresentation(persona.id, { shelved: !persona.presentation.shelved })} type="button">
                 {persona.presentation.shelved ? t.personas.unshelve : t.personas.shelve}
               </button>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
-    </div>
+    </nav>
   )
 }

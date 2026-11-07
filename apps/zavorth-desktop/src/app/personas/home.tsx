@@ -7,57 +7,47 @@ import { $personas, setPersonasError } from '@/store/personas'
 
 export function HomePane({ personaId }: { personaId: string }): React.ReactElement {
   const { t } = useI18n()
-  const personas = useStore($personas)
-  const [prompt, setPrompt] = useState('')
-  const [output, setOutput] = useState('')
-  const persona = personas.find(p => p.id === personaId)
+  const people = useStore($personas)
+  const [draft, setDraft] = useState('')
+  const [reply, setReply] = useState('')
+  const entry = people.find(person => person.id === personaId)
 
-  if (!persona) {
-    return <p className="text-sm text-muted-foreground">{t.personas.emptyTitle}</p>
+  if (!entry) {
+    return <p className="persona-home-empty">{t.personas.emptyTitle}</p>
   }
 
-  async function send(): Promise<void> {
-    const text = prompt.trim()
-
-    if (!text) {
-      return
-    }
-
+  async function transmit(): Promise<void> {
+    const text = draft.trim()
+    if (!text) return
     try {
-      const result = await invokePersona(persona.id, text, persona.home?.conversationId ?? null)
-
-      setOutput(result.output)
-      setPrompt('')
+      const res = await invokePersona(entry.id, text, entry.home?.conversationId ?? null)
+      setReply(res.output)
+      setDraft('')
     } catch {
       setPersonasError(t.personas.actionError)
     }
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div>
-        <h3 className="text-base font-semibold">{persona.displayName}</h3>
-        <p className="text-sm text-muted-foreground">{persona.vocation}</p>
-        {persona.home ? <p className="text-xs text-muted-foreground">{t.personas.home}: {persona.home.conversationId}</p> : null}
-      </div>
-      {output ? <pre className="whitespace-pre-wrap rounded-md border p-2 text-sm">{output}</pre> : null}
-      <div className="flex gap-2">
+    <article className="persona-home-thread" aria-label={t.personas.home}>
+      <header className="persona-home-head">
+        <strong>{entry.displayName}</strong>
+        <span>{entry.vocation}</span>
+        {entry.home ? <code>{entry.home.conversationId}</code> : null}
+      </header>
+      {reply ? <pre className="persona-home-reply">{reply}</pre> : null}
+      <footer className="persona-home-composer">
         <input
           aria-label={t.personas.invoke}
-          className="flex-1 rounded-md border px-2 py-1 text-sm"
-          onChange={event => setPrompt(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === 'Enter') {
-              void send()
-            }
-          }}
+          onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => { if (event.key === 'Enter') void transmit() }}
           placeholder={t.personas.invoke}
-          value={prompt}
+          value={draft}
         />
-        <button className="rounded-md border px-3 py-1 text-sm" onClick={() => void send()} type="button">
+        <button onClick={() => void transmit()} type="button">
           {t.personas.invoke}
         </button>
-      </div>
-    </div>
+      </footer>
+    </article>
   )
 }
