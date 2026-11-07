@@ -4,6 +4,15 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### voice-flow-dictation-core
+
+- The voice dictation now has a domain core that speaks only through ports: audio, transcription, surface, target, consent and receipt. The host implements the ports; the core decides. It is testable without a microphone, without an operating system and without a network
+- Consent is scoped instead of boolean: capturing the microphone locally, writing into another application and muting other applications are three separate grants, each one checked before the action it authorizes
+- The capture ends on sustained silence, on an initial silence window or at a hard duration cap, and the reason it ended is recorded
+- The project vocabulary reaches the recognizer through the `prompt` field the transcription contract already had, comes from the unified session anchor, and carries the project scope in the receipt so one project dictionary can never reach another project transcription
+- Every dictation leaves a receipt proving the consent that was checked, the provider and model that listened, the detected language, the project scope, why the capture ended and where the text landed. Raw audio never reaches the receipt
+- The local model is the default and the cloud is never reached on its own: when no provider can listen, the dictation fails with the configuration hint instead of silently escalating to a remote provider
+
 ### runtime-provider-selection-integrity
 
 - The shared config proxy now writes through to the underlying configuration, so runtime provider/model mutations are no longer silently dropped and provider selection stops falling back to the wrong provider
