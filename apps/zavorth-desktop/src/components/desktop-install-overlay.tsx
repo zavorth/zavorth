@@ -324,7 +324,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
       return
     }
 
-    const desktop = window.zavorthDesktop || window.zavorthDesktop
+    const desktop =
+      window.zavorthDesktop ||
+      (window as unknown as { zavorthBootstrap?: typeof window.zavorthDesktop }).zavorthBootstrap
 
     if (!desktop || typeof desktop.onBootstrapEvent !== 'function') {
       return
@@ -390,7 +392,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
 
   const handleSelectWorkspace = async () => {
     try {
-      const desktop = window.zavorthDesktop || window.zavorthDesktop
+      const desktop =
+      window.zavorthDesktop ||
+      (window as unknown as { zavorthBootstrap?: typeof window.zavorthDesktop }).zavorthBootstrap
       if (desktop?.selectWorkspaceFolder) {
         const result = await desktop.selectWorkspaceFolder()
         if (!result.canceled && result.path) {
@@ -478,7 +482,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                 setLocalStart({ root: activeRoot, starting: true, error: null })
 
                 try {
-                  const desktop = window.zavorthDesktop || window.zavorthDesktop
+                  const desktop =
+      window.zavorthDesktop ||
+      (window as unknown as { zavorthBootstrap?: typeof window.zavorthDesktop }).zavorthBootstrap
 
                   if (!desktop || typeof desktop.continueBootstrapLocal !== 'function') {
                     throw new Error(copy.localStartUnavailable)
@@ -583,7 +589,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
               </Button>
               <Button
                 onClick={() => {
-                  const desktop = window.zavorthDesktop || window.zavorthDesktop
+                  const desktop =
+      window.zavorthDesktop ||
+      (window as unknown as { zavorthBootstrap?: typeof window.zavorthDesktop }).zavorthBootstrap
                   desktop?.openExternal?.(ups.docsUrl)
                 }}
                 size="sm"
@@ -741,7 +749,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                   setCancelling(true)
 
                   try {
-                    const desktop = window.zavorthDesktop || window.zavorthDesktop
+                    const desktop =
+      window.zavorthDesktop ||
+      (window as unknown as { zavorthBootstrap?: typeof window.zavorthDesktop }).zavorthBootstrap
                     await desktop?.cancelBootstrap?.()
                   } catch {
                     // ignore -- the failed/cancelled event will surface the result
@@ -768,7 +778,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
               <div className="flex gap-2">
                 <Button
                   onClick={() => {
-                    const desktop = window.zavorthDesktop || window.zavorthDesktop
+                    const desktop =
+      window.zavorthDesktop ||
+      (window as unknown as { zavorthBootstrap?: typeof window.zavorthDesktop }).zavorthBootstrap
                     void desktop?.revealLogs?.().catch(() => undefined)
                   }}
                   size="sm"
@@ -804,7 +816,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                     // and main short-circuits to the latched error without
                     // re-running install.ps1.
                     try {
-                      const desktop = window.zavorthDesktop || window.zavorthDesktop
+                      const desktop =
+      window.zavorthDesktop ||
+      (window as unknown as { zavorthBootstrap?: typeof window.zavorthDesktop }).zavorthBootstrap
                       await desktop?.resetBootstrap?.()
                     } catch {
                       // best-effort -- continue with reload regardless
