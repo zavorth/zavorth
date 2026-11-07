@@ -6,6 +6,7 @@ import {
   type ContextQuarantineHandler,
 } from './AgentContextTaintTracker.js';
 import { LocalEgressProxy, LocalEgressViolationError } from './LocalEgressProxy.js';
+import { publishObservation } from './SentinelObservationBus.js';
 import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateTokenService.js';
 import type { SentinelIpcClient } from './SentinelIpcClient.js';
 import { logger } from '../../../logger.js';
@@ -161,6 +162,11 @@ export class SentinelPersonaBridge {
 
   /**
    * Dispatches an outbound network request through the persona's egress proxy.
+   *
+   * Both outcomes are published on the observation bus, so a persona reaching
+   * outside its declared domains shows up in the same stream the global gate
+   * writes to. Without this, a request through the persona path would be
+   * invisible to correlation even though it was decided by the same policy.
    */
   public async executePersonaEgress(
     persona: Persona,
@@ -172,6 +178,29 @@ export class SentinelPersonaBridge {
     this.taintTracker.assertActionPermitted(sessionId, 'external_http_post');
 
     const proxy = this.createPersonaEgressProxy(persona);
-    return proxy.fetch(url, init);
+    try {
+      const response = await proxy.fetch(url, init);
+      publishObservation({
+        category: 'security',
+        kind: 'persona-egress-permitted',
+        summary: `persona ${persona.id} reached ${url}`,
+        detail: { personaId: persona.id, method: init?.method ?? 'GET' },
+        personaId: persona.id,
+        sessionId,
+      });
+      return response;
+    } catch (error: unknown) {
+      if (error instanceof LocalEgressViolationError) {
+        publishObservation({
+          category: 'security',
+          kind: 'persona-egress-denied',
+          summary: `persona ${persona.id} refused: ${error.message}`,
+          detail: { personaId: persona.id, target: error.targetUrl, code: error.code },
+          personaId: persona.id,
+          sessionId,
+        });
+      }
+      throw error;
+    }
   }
 }
