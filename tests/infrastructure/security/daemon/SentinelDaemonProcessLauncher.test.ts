@@ -84,7 +84,10 @@ describe('SentinelDaemonProcessLauncher (F13.1 out-of-process supervision)', () 
     delete process.env.ZAVORTH_SENTINEL_IN_PROCESS;
     resetSentinelHarnessForTesting();
     try {
-      const harness = getSentinelHarness();
+      // The supervision policy is resolved by the composition root, which cannot
+      // depend on this infrastructure adapter - so the composition this test
+      // exercises is the one the boot performs, done here explicitly.
+      const harness = getSentinelHarness({ supervisor: new SentinelDaemonProcessLauncher() });
       const status = await harness.ensureStarted();
 
       expect(status.mode).toBe('out-of-process-supervisor');

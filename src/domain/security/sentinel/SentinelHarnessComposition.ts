@@ -43,8 +43,9 @@ export interface SentinelDaemonSupervisorPort {
  *
  * Production compositions supervise the daemon OUT-OF-PROCESS through the
  * SentinelDaemonSupervisorPort (spawned host, credential handshake, physical
- * pid-isolation verification). The in-process supervisor mode remains
- * available for fast local unit suites that opt in explicitly.
+ * pid-isolation verification), attached by the boot through `getInstance`.
+ * The in-process supervisor mode remains available for hosts that cannot
+ * spawn a child and for fast local unit suites that opt in explicitly.
  */
 export class SentinelHarnessComposition {
   private static instance: SentinelHarnessComposition | null = null;
@@ -86,14 +87,20 @@ export class SentinelHarnessComposition {
     });
   }
 
-  /** Production composition: a harness supervised by an external daemon process. */
-  public static create(options: { supervisor: SentinelDaemonSupervisorPort }): SentinelHarnessComposition {
-    return new SentinelHarnessComposition(options);
-  }
-
-  public static getInstance(): SentinelHarnessComposition {
+  /**
+   * The shared harness, composed once per process.
+   *
+   * The supervisor is a property of the *process*, not of the caller: the boot
+   * attaches the isolation policy when it starts, and the channels, tool
+   * breaker, subagent swarm, persona runners and resident status that ask for
+   * the harness afterwards all receive the same supervised authority. A
+   * supervisor offered after the instance exists is therefore ignored rather
+   * than applied to one caller - two answers to one question is how a security
+   * plane gets a private, silent twin.
+   */
+  public static getInstance(options?: { supervisor?: SentinelDaemonSupervisorPort }): SentinelHarnessComposition {
     if (!SentinelHarnessComposition.instance) {
-      SentinelHarnessComposition.instance = new SentinelHarnessComposition();
+      SentinelHarnessComposition.instance = new SentinelHarnessComposition(options);
     }
     return SentinelHarnessComposition.instance;
   }
@@ -259,8 +266,16 @@ export class SentinelHarnessComposition {
 }
 
 
-export function getSentinelHarness(): SentinelHarnessComposition {
-  return SentinelHarnessComposition.getInstance();
+/**
+ * The shared harness, composed once per process.
+ *
+ * Callers may offer a supervisor, but only the first caller in the process
+ * decides: afterwards the supervisor is a property of the process, not of the
+ * caller. Every consumer (channels, tool circuit breaker, subagent swarm,
+ * persona runners, resident status) therefore shares one supervised authority.
+ */
+export function getSentinelHarness(options?: { supervisor?: SentinelDaemonSupervisorPort }): SentinelHarnessComposition {
+  return SentinelHarnessComposition.getInstance(options);
 }
 
 /**

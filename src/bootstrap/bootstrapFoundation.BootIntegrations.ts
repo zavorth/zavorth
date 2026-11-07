@@ -1,6 +1,7 @@
 import { config } from '../shared/config/index.js';
 import { ZavorthComposeParserService } from '../domain/surface/application/services/compose/ZavorthComposeParserService.js';
 import { AutonomousMemorySessionLifecycleBridge } from '../domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
+import { resolveSentinelSupervision } from './sentinelSupervision.js';
 import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
@@ -22,10 +23,15 @@ export function initializeFoundationBootIntegrations(logRepo: LogRepository): vo
   AutonomousMemorySessionLifecycleBridge.initialize(config.projectRoot);
   logRepo.log('info', 'AutonomousMemory', 'Autonomous memory session lifecycle bridge active.');
 
-  // Non-blocking: the strict out-of-process supervisor spawns asynchronously
-  // (or the explicit ZAVORTH_SENTINEL_IN_PROCESS=1 escape boots the local
-  // supervisor); degraded activation is logged, never swallowed.
-  void getSentinelHarness()
+  // The supervision policy is resolved once, here, so the shared harness every
+  // consumer later asks for carries the same isolation answer. Degraded
+  // activation is logged, never swallowed: an operator has to be able to see
+  // that the agent is running without process isolation.
+  const { harness, reason, supervisor } = resolveSentinelSupervision();
+  if (supervisor) {
+    logRepo.log('info', 'Sentinel', `Supervisor mode=${reason}; daemon runs in a separate process.`);
+  }
+  void harness
     .ensureStarted()
     .then((status) => {
       logRepo.log(

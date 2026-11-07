@@ -12,6 +12,7 @@ import {
 import { buildExecutionHostConfig } from './executionHostConfig.js';
 import { buildProviderConfig } from './providerConfig.js';
 import { buildRuntimePathConfig } from './runtimePathConfig.js';
+import { buildSentinelConfig } from './sentinelConfig.js';
 import { buildSurfaceConfig } from './surfaceConfig.js';
 import { buildWebRuntimeConfig } from './webRuntimeConfig.js';
 import { buildLocaleConfig } from './localeConfig.js';
@@ -69,6 +70,7 @@ export function buildZavorthConfig() {
     ...buildChannelConfig(projectRoot),
     ...buildWebRuntimeConfig(projectRoot),
     ...buildDiscordBridgeConfig(projectRoot),
+    ...buildSentinelConfig(),
     ...providerConfig,
     ...buildExecutionHostConfig(projectRoot, defaultProfile, defaultProductMode),
     ...buildRuntimePathConfig(projectRoot, publicTunnelStateFileFallback),
