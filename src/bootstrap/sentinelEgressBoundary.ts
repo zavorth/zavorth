@@ -10,15 +10,13 @@
 
 import { buildSentinelConfig } from '../shared/config/sections/sentinelConfig.js';
 import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';
-import { SentinelViolationLedger } from '../domain/security/sentinel/SentinelViolationLedger.js';
+import { publishObservation } from '../domain/security/sentinel/SentinelObservationBus.js';
 import {
   createSentinelObservationBus,
   type SentinelObservationBus,
 } from '../domain/security/sentinel/SentinelObservationBus.js';
-import type { SentinelObservation } from '../domain/security/sentinel/SentinelObservationBus.js';
-import { logger } from '../logger.js';
 import {
-  observingPolicy,
+  buildEgressBoundaryPolicy,
   type AgentEgressPolicy,
   type EgressEnforcementMode,
   type EgressEvidence,
@@ -80,48 +78,44 @@ export function resolveEgressEnforcementMode(): EgressEnforcementMode {
   return buildSentinelConfig().sentinelEgressEnforcement;
 }
 
+const EGRESS_DENIED = 'egress-denied';
+const EGRESS_PERMITTED = 'egress-permitted';
+
 /**
- * The production evidence sink: the persistent sentinel ledger.
+ * The production evidence sink.
  *
- * Both streams land in one place - the egress decisions from the gate and the
- * violations the harness already records - because a question about what the
- * system saw should have one answer, not one per component.
+ * The gate publishes; it does not write the ledger. The ledger is a subscriber,
+ * so there is exactly one path from a decision to its record, and a second
+ * reader - correlation, an operator query, a future sink - is a subscription
+ * rather than a change to the gate.
+ *
+ * Both outcomes are published. A policy that only records refusals cannot answer
+ * "what did the agent reach at all?".
  */
-export function sentinelEgressEvidenceSink(): EgressEvidenceSink & { close(): void } {
-  const ledger = SentinelViolationLedger.getInstance();
-  getSentinelHarness().onViolation((violation) => {
-    ledger.recordViolation({ reason: violation.reason, details: violation.details });
-  });
+export function sentinelEgressEvidenceSink(): EgressEvidenceSink {
   return {
     record: (evidence: EgressEvidence) => {
-      ledger.recordEgress(evidence);
+      publishObservation({
+        category: 'security',
+        kind: evidence.allowed ? EGRESS_PERMITTED : EGRESS_DENIED,
+        summary: evidence.reason,
+        detail: {
+          host: evidence.host,
+          method: evidence.method,
+          path: evidence.path ?? null,
+        },
+        personaId: evidence.personaId,
+        sessionId: evidence.sessionId,
+        at: evidence.at,
+      });
     },
-    close: () => ledger.close(),
   };
 }
 
 /** The policy the boot installs: refusing when enforcement is on, reporting otherwise. */
 export function agentEgressBoundaryPolicy(): AgentEgressPolicy {
-  return observingPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode());
+  return buildEgressBoundaryPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode());
 }
 
-/**
- * The observation bus, with the persistent ledger already subscribed.
- *
- * The ledger is a subscriber, not a call site: a subsystem publishes an
- * observation without knowing the ledger exists, and adding another reader is a
- * subscription rather than a change to the publisher.
- */
-export function sentinelObservationBus(): SentinelObservationBus {
-  const bus = createSentinelObservationBus({ warn: (message, detail) => logger.warn(message, detail) });
-  const ledger = SentinelViolationLedger.getInstance();
 
-  for (const category of ['security', 'runtime', 'governance'] as const) {
-    bus.subscribe(category, (observation) => {
-      ledger.recordObservation(observation);
-    });
-  }
-
-  return bus;
-}
 

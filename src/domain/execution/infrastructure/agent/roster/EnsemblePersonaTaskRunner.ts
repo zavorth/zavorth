@@ -11,6 +11,7 @@ import type { ZavorthTerminalBackendId } from '../../../../../../src/contracts/r
 import { createGovernedToolProxy, type ToolManifestEntry } from '../../ToolRuntimeCodeModeEngine.js';
 import { getSentinelHarness } from '../../../../../domain/security/sentinel/SentinelHarnessComposition.js';
 import { runWithAgentIdentity } from '../../../../../domain/security/sentinel/AgentIdentityContext.js';
+import { publishObservation } from '../../../../../domain/security/sentinel/SentinelObservationBus.js';
 import { evaluateDelegationLineage } from '../../../../governance/posture/DelegationLineagePolicy.js';
 import type { ApprovalPostureAgentLineage } from '../../../../governance/posture/ApprovalPostureContract.js';
 import { getUnifiedApprovalHarness } from '../../../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -406,6 +407,14 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     for (const tool of tools) {
       const guard = getSentinelHarness().getBridge().evaluateActionGuards(input.persona, sessionId, tool.name);
       if (!guard.ok) {
+        publishObservation({
+          category: 'security',
+          kind: 'tool-blocked-by-guard',
+          summary: `persona ${input.persona.id} tool ${tool.name} blocked: ${guard.reason}`,
+          detail: { tool: tool.name, personaId: input.persona.id },
+          personaId: input.persona.id,
+          sessionId: sessionId || null,
+        });
         return {
           ok: false,
           output: '',

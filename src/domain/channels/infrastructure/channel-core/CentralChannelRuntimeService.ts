@@ -32,6 +32,7 @@ import {
   InterruptSteeringController,
 } from './InterruptSteeringController.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../../../domain/security/sentinel/SentinelHarnessComposition.js';
+import { publishObservation } from '../../../../domain/security/sentinel/SentinelObservationBus.js';
 import { PersonaRoutineScheduler } from '../../../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
 import { resolveSurfaceLocale } from '../../../../i18n/localization/surfaceLocaleRuntime.js';
 import { CentralChannelDeliveryService } from './CentralChannelDeliveryService.js';
@@ -293,6 +294,13 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         source: 'channel_message',
         origin: `${event.channelId}:${event.actor.channelUserId || event.actor.actorId}`,
         content: ingressText,
+      });
+      publishObservation({
+        category: 'security',
+        kind: 'untrusted-content-ingested',
+        summary: `channel ingress marked session untrusted (${event.channelId})`,
+        detail: { channelId: event.channelId, stage: 'ingress' },
+        sessionId,
       });
     }
 

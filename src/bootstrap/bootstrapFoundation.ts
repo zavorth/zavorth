@@ -44,7 +44,7 @@ import { wireAutonomyPlanes, initializeUserModelPipeline } from './bootstrapFoun
 import { initializeFoundationBootIntegrations, teardownFoundationBootIntegrations } from './bootstrapFoundation.BootIntegrations.js';
 import {
   defaultAgentEgressPolicy,
-  observingPolicy,
+  buildEgressBoundaryPolicy,
   resolveEgressEnforcementMode,
   sentinelEgressEvidenceSink,
 } from './sentinelEgressBoundary.js';
@@ -79,7 +79,7 @@ export async function initializeBootstrapFoundation(
   // because the OpenAI SDK takes its transport from the global fetch at
   // construction time - a gate installed later would govern nothing.
   installAgentEgressGate(
-    observingPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode()),
+    buildEgressBoundaryPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode()),
     sentinelEgressEvidenceSink(),
   );
 

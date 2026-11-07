@@ -4,6 +4,7 @@ import {
   type ToolCallRecord,
 } from '../../../../domain/security/sentinel/SentinelOperationalGuard.js';
 import { getSentinelHarness } from '../../../../domain/security/sentinel/SentinelHarnessComposition.js';
+import { publishObservation } from '../../../../domain/security/sentinel/SentinelObservationBus.js';
 
 /**
  * Single source of truth for circuit records is the SentinelOperationalGuard.
@@ -59,7 +60,15 @@ export class ToolExecutionCircuitBreaker {
           ...(options.coolDownMs !== undefined ? { coolDownMs: options.coolDownMs } : {}),
           now: this.now,
         },
-        (violation) => getSentinelHarness().recordViolation(violation),
+        (violation) => {
+          getSentinelHarness().recordViolation(violation);
+          publishObservation({
+            category: 'security',
+            kind: 'tool-violation',
+            summary: violation.reason,
+            detail: { source: violation.source, target: violation.target },
+          });
+        },
       );
     }
   }
