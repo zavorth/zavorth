@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-wecom",
+  "label": "WeCom Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "WeCom (WeChat Work) group bot and webhook channel.",
+  "description": "WeCom platform pack. Sends notifications and markdown cards to WeCom enterprise groups via group bot webhooks.",
+  "tags": ["platform", "wecom", "wechat-work", "enterprise", "channel"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-wecom",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.wecom.status",
+      "intent": "platform.wecom.status",
+      "label": "Status",
+      "summary": "Report WeCom group bot webhook readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_wecom_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.wecom.send",
+      "intent": "platform.wecom.send",
+      "label": "Send",
+      "summary": "Send message or markdown card to a WeCom group.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_wecom_send",
+        "aliases": [],
+        "usage": "{ text|message, markdown?, mentionedList? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call WeCom group bot webhook over HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver WeCom messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect WECOM_WEBHOOK_URL presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-wecom.receipt"]
+}

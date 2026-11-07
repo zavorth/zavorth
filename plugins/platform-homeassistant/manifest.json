@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-homeassistant",
+  "label": "Home Assistant IoT Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Home Assistant local IoT smart home webhook and notification channel.",
+  "description": "Home Assistant platform pack. Fires events, dispatches notifications, and receives sensor webhooks from Home Assistant installations via REST API or webhooks.",
+  "tags": ["platform", "homeassistant", "iot", "smart-home", "channel", "notifications"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-homeassistant",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.homeassistant.status",
+      "intent": "platform.homeassistant.status",
+      "label": "Status",
+      "summary": "Report Home Assistant URL and token presence.",
+      "artifactKinds": [],
+      "command": { "name": "platform_homeassistant_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.homeassistant.notify",
+      "intent": "platform.homeassistant.notify",
+      "label": "Notify",
+      "summary": "Send a persistent notification or trigger an entity service in Home Assistant.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_homeassistant_notify",
+        "aliases": ["platform_homeassistant_send"],
+        "usage": "{ message|text, title?, service?, target? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call Home Assistant local/remote REST API.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver Home Assistant notifications.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect HOMEASSISTANT_URL or HOMEASSISTANT_TOKEN presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-homeassistant.receipt"]
+}

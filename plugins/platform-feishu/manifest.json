@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-feishu",
+  "label": "Feishu / Lark Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Feishu / Lark enterprise collaboration bot and webhook channel.",
+  "description": "Feishu / Lark platform pack. Delivers rich messages to chat groups or users via Open Platform tenant access tokens or custom bot webhooks.",
+  "tags": ["platform", "feishu", "lark", "enterprise", "channel", "collaboration"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-feishu",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.feishu.status",
+      "intent": "platform.feishu.status",
+      "label": "Status",
+      "summary": "Report Feishu / Lark app credentials readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_feishu_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.feishu.send",
+      "intent": "platform.feishu.send",
+      "label": "Send",
+      "summary": "Send message or card to a Feishu / Lark group or user.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_feishu_send",
+        "aliases": [],
+        "usage": "{ chatId|receiveId, message|text, msgType? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call Feishu Open Platform API over HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver Feishu messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect FEISHU_APP_ID, FEISHU_APP_SECRET, or FEISHU_WEBHOOK_URL presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-feishu.receipt"]
+}

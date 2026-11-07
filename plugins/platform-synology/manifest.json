@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-synology",
+  "label": "Synology Chat Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Synology Chat on-premises NAS webhook and bot channel.",
+  "description": "Synology Chat platform pack. Dispatches messages to Synology NAS Chat channels via incoming webhooks or bot integration tokens.",
+  "tags": ["platform", "synology", "nas", "on-premises", "privacy", "channel"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-synology",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.synology.status",
+      "intent": "platform.synology.status",
+      "label": "Status",
+      "summary": "Report Synology Chat webhook presence.",
+      "artifactKinds": [],
+      "command": { "name": "platform_synology_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.synology.send",
+      "intent": "platform.synology.send",
+      "label": "Send",
+      "summary": "Send message to a Synology Chat channel or user.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_synology_send",
+        "aliases": [],
+        "usage": "{ text|message, userIds? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call Synology Chat webhook over HTTP/HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver Synology Chat messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect SYNOLOGY_CHAT_WEBHOOK_URL or SYNOLOGY_CHAT_TOKEN presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-synology.receipt"]
+}

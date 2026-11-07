@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-dingtalk",
+  "label": "DingTalk Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "DingTalk enterprise collaboration bot and custom webhook channel.",
+  "description": "DingTalk platform pack. Sends notifications and messages to DingTalk groups via custom webhook or Open Platform bot with secret signing.",
+  "tags": ["platform", "dingtalk", "enterprise", "channel", "collaboration"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-dingtalk",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.dingtalk.status",
+      "intent": "platform.dingtalk.status",
+      "label": "Status",
+      "summary": "Report DingTalk webhook and secret readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_dingtalk_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.dingtalk.send",
+      "intent": "platform.dingtalk.send",
+      "label": "Send",
+      "summary": "Send message or actionCard to a DingTalk group.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_dingtalk_send",
+        "aliases": [],
+        "usage": "{ text|message, title?, atMobiles? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call DingTalk Open API or webhook over HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver DingTalk messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect DINGTALK_WEBHOOK_URL or DINGTALK_SECRET presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-dingtalk.receipt"]
+}

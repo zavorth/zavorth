@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-mattermost",
+  "label": "Mattermost Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Self-hosted Mattermost bot and webhook communication channel.",
+  "description": "Mattermost sovereign channel pack. Supports REST API v4 bot tokens and incoming webhooks for enterprise self-hosted team collaboration.",
+  "tags": ["platform", "mattermost", "self-hosted", "channel", "messaging"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-mattermost",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.mattermost.status",
+      "intent": "platform.mattermost.status",
+      "label": "Status",
+      "summary": "Report Mattermost server and token readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_mattermost_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.mattermost.send",
+      "intent": "platform.mattermost.send",
+      "label": "Send",
+      "summary": "Send a post to a Mattermost channel or incoming webhook.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_mattermost_send",
+        "aliases": [],
+        "usage": "{ channelId|channel_id, message|text, rootId? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call Mattermost REST API v4 over HTTP/HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver outbound Mattermost posts.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect MATTERMOST_URL, MATTERMOST_BOT_TOKEN, or MATTERMOST_WEBHOOK_URL presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-mattermost.receipt"]
+}

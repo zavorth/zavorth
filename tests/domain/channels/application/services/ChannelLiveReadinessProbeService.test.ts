@@ -110,4 +110,50 @@ describe('ChannelLiveReadinessProbeService', () => {
     expect(report.liveCertified).toBe(1);
     expect(report.overallStatus).toBe('healthy');
   });
+
+  it('probes extended sovereign platforms seamlessly', async () => {
+    process.env.NOSTR_PRIVATE_KEY = 'mock_nostr_key';
+    process.env.NTFY_TOPIC = 'test-topic';
+    process.env.GOOGLE_CHAT_WEBHOOK_URL = 'https://chat.googleapis.com/v1/spaces/test';
+    process.env.MATTERMOST_URL = 'https://mattermost.example.com';
+    process.env.MATTERMOST_BOT_TOKEN = 'mock-mm-token';
+
+    const probeService = new ChannelLiveReadinessProbeService();
+    const report = await probeService.probeAll(['nostr', 'ntfy', 'googlechat', 'mattermost']);
+
+    expect(report.totalProbed).toBe(4);
+    expect(report.liveCertified).toBe(4);
+    expect(report.overallStatus).toBe('healthy');
+  });
+
+  it('uses in-memory TTL caching and respects forceRefresh', async () => {
+    const probeService = new ChannelLiveReadinessProbeService({ cacheTtlMs: 30_000 });
+    let counter = 0;
+
+    probeService.registerProber('dynamic-ch', async (channelId) => {
+      counter++;
+      return {
+        channelId,
+        surfaceType: 'messaging',
+        status: 'live_certified',
+        latencyMs: 5,
+        hasLiveCredentials: true,
+        checkedAt: new Date().toISOString(),
+        metadata: { callIndex: counter },
+      };
+    });
+
+    const first = await probeService.probeSingle('dynamic-ch');
+    expect(first.metadata?.callIndex).toBe(1);
+
+    // Second call within TTL returns cached result without invoking prober
+    const second = await probeService.probeSingle('dynamic-ch');
+    expect(second.metadata?.callIndex).toBe(1);
+    expect(counter).toBe(1);
+
+    // Call with forceRefresh invokes prober again
+    const third = await probeService.probeSingle('dynamic-ch', { forceRefresh: true });
+    expect(third.metadata?.callIndex).toBe(2);
+    expect(counter).toBe(2);
+  });
 });

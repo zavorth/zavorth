@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-googlechat",
+  "label": "Google Chat Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Google Chat (Google Workspace) bot and incoming webhook channel.",
+  "description": "Platform pack for Google Chat. Delivers outbound messages to Google Workspace spaces via space webhooks or Google Chat REST API with thread key support.",
+  "tags": ["platform", "googlechat", "workspace", "channel", "messaging"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-googlechat",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.googlechat.status",
+      "intent": "platform.googlechat.status",
+      "label": "Status",
+      "summary": "Report Google Chat webhook / bot token presence (never secret values).",
+      "artifactKinds": [],
+      "command": { "name": "platform_googlechat_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.googlechat.send",
+      "intent": "platform.googlechat.send",
+      "label": "Send",
+      "summary": "Send a message or card to a Google Chat space.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_googlechat_send",
+        "aliases": [],
+        "usage": "{ space|webhookUrl, text|message, threadKey? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call Google Chat API or webhook over HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver outbound Google Chat messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect GOOGLE_CHAT_WEBHOOK_URL / GOOGLE_CHAT_SERVICE_ACCOUNT presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-googlechat.receipt"]
+}

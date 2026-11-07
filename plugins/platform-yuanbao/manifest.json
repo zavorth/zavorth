@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-yuanbao",
+  "label": "Tencent Yuanbao Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Tencent Yuanbao IM Bot and group conversation channel.",
+  "description": "Yuanbao platform pack. Connects to Tencent Yuanbao IM API with HMAC-signed authentication to deliver direct messages and group chats.",
+  "tags": ["platform", "yuanbao", "tencent", "im", "channel"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-yuanbao",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.yuanbao.status",
+      "intent": "platform.yuanbao.status",
+      "label": "Status",
+      "summary": "Report Yuanbao App ID and App Secret readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_yuanbao_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.yuanbao.send",
+      "intent": "platform.yuanbao.send",
+      "label": "Send",
+      "summary": "Send message to a Yuanbao chat group or user.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_yuanbao_send",
+        "aliases": [],
+        "usage": "{ chatId|to, text|message }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call Yuanbao IM API over HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver Yuanbao IM messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect YUANBAO_APP_ID or YUANBAO_APP_SECRET presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-yuanbao.receipt"]
+}

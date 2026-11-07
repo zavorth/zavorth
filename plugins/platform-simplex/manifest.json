@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-simplex",
+  "label": "SimpleX Chat Sovereign Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Metadata-free private messaging over SimpleX Chat protocol.",
+  "description": "SimpleX platform pack. Delivers end-to-end encrypted, metadata-free messages to SimpleX contacts via SimpleX CLI websocket/REST bridge or SMP server relays.",
+  "tags": ["platform", "simplex", "privacy", "p2p", "metadata-free", "channel"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-simplex",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.simplex.status",
+      "intent": "platform.simplex.status",
+      "label": "Status",
+      "summary": "Report SimpleX Chat bridge readiness and contact presence.",
+      "artifactKinds": [],
+      "command": { "name": "platform_simplex_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.simplex.send",
+      "intent": "platform.simplex.send",
+      "label": "Send",
+      "summary": "Send private message to a SimpleX Chat contact or chat group.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_simplex_send",
+        "aliases": [],
+        "usage": "{ contact|chatId, message|text }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call SimpleX Chat bridge or SMP server.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver SimpleX Chat messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect SIMPLEX_CLI_URL, SIMPLEX_TOKEN, or SIMPLEX_ACTIVE_CONTACT presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-simplex.receipt"]
+}

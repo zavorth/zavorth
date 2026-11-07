@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-nostr",
+  "label": "Nostr Sovereign Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Decentralized, censorship-resistant Nostr relay messaging (NIP-01, NIP-04/44 DMs).",
+  "description": "Nostr platform pack. Connects to Nostr relays, publishes signed events, and exchanges sovereign end-to-end encrypted direct messages without centralized servers.",
+  "tags": ["platform", "nostr", "p2p", "decentralized", "channel", "sovereign"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-nostr",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.nostr.status",
+      "intent": "platform.nostr.status",
+      "label": "Status",
+      "summary": "Report Nostr identity and relay pool connectivity.",
+      "artifactKinds": [],
+      "command": { "name": "platform_nostr_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.nostr.publish",
+      "intent": "platform.nostr.publish",
+      "label": "Publish",
+      "summary": "Publish a signed Nostr event or send an encrypted DM (kind 1 or kind 4).",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_nostr_publish",
+        "aliases": ["platform_nostr_send"],
+        "usage": "{ content|text, recipientPubkey?, kind? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Connect to Nostr WebSocket relays.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Broadcast Nostr events.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect NOSTR_PRIVATE_KEY or NOSTR_NSEC presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-nostr.receipt"]
+}

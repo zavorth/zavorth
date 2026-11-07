@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-nextcloud",
+  "label": "Nextcloud Talk Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Nextcloud Talk self-hosted private collaboration and chat channel.",
+  "description": "Nextcloud Talk platform pack. Dispatches messages to Nextcloud Talk rooms and conversations via OCS Talk API with basic or app password auth.",
+  "tags": ["platform", "nextcloud", "talk", "self-hosted", "privacy", "channel"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-nextcloud",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.nextcloud.status",
+      "intent": "platform.nextcloud.status",
+      "label": "Status",
+      "summary": "Report Nextcloud server URL and credentials readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_nextcloud_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.nextcloud.send",
+      "intent": "platform.nextcloud.send",
+      "label": "Send",
+      "summary": "Send message to a Nextcloud Talk room or conversation token.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_nextcloud_send",
+        "aliases": [],
+        "usage": "{ roomToken|chatId, message|text }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call Nextcloud OCS API over HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver Nextcloud Talk messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect NEXTCLOUD_URL, NEXTCLOUD_USER, or NEXTCLOUD_PASSWORD presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-nextcloud.receipt"]
+}

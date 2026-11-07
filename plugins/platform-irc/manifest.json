@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-irc",
+  "label": "IRC Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "IRC (Internet Relay Chat, RFC 2812) TLS bot and channel communication.",
+  "description": "IRC platform pack. Connects to standard IRC networks over TLS/plaintext, joins channels, and handles PRIVMSG ingress and egress.",
+  "tags": ["platform", "irc", "chat", "rfc2812", "channel", "open-standards"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-irc",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.irc.status",
+      "intent": "platform.irc.status",
+      "label": "Status",
+      "summary": "Report IRC host, nick, and channel configuration.",
+      "artifactKinds": [],
+      "command": { "name": "platform_irc_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.irc.send",
+      "intent": "platform.irc.send",
+      "label": "Send",
+      "summary": "Send PRIVMSG to an IRC channel or nick.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_irc_send",
+        "aliases": [],
+        "usage": "{ target|channel, message|text }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Connect to IRC servers over TCP/TLS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver IRC PRIVMSG lines.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect IRC_SERVER, IRC_NICK, or IRC_PASSWORD presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-irc.receipt"]
+}

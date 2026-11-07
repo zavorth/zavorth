@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-bluebubbles",
+  "label": "BlueBubbles iMessage Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "BlueBubbles Server bridge for cross-platform Apple iMessage delivery.",
+  "description": "BlueBubbles platform pack. Connects to self-hosted BlueBubbles Server on macOS via REST API to send and receive iMessage and SMS texts with tapbacks and media attachments.",
+  "tags": ["platform", "bluebubbles", "imessage", "apple", "sms", "channel"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-bluebubbles",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.bluebubbles.status",
+      "intent": "platform.bluebubbles.status",
+      "label": "Status",
+      "summary": "Report BlueBubbles Server URL and password readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_bluebubbles_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.bluebubbles.send",
+      "intent": "platform.bluebubbles.send",
+      "label": "Send",
+      "summary": "Send an iMessage via BlueBubbles server.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_bluebubbles_send",
+        "aliases": [],
+        "usage": "{ chatGuid|to, message|text }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call BlueBubbles Server REST API over HTTP/HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver BlueBubbles iMessage texts.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect BLUEBUBBLES_URL or BLUEBUBBLES_PASSWORD presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-bluebubbles.receipt"]
+}

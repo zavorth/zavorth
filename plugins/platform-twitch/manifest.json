@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-twitch",
+  "label": "Twitch Chat Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Twitch live stream chat bot and channel communication.",
+  "description": "Twitch platform pack. Connects to Twitch IRC (`irc.chat.twitch.tv`) over TLS to monitor stream chat and post bot announcements and replies.",
+  "tags": ["platform", "twitch", "streaming", "chat", "live", "channel"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-twitch",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.twitch.status",
+      "intent": "platform.twitch.status",
+      "label": "Status",
+      "summary": "Report Twitch channel and OAuth token readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_twitch_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.twitch.send",
+      "intent": "platform.twitch.send",
+      "label": "Send",
+      "summary": "Send a chat message or announcement to a Twitch stream channel.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_twitch_send",
+        "aliases": [],
+        "usage": "{ channel?, message|text }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Connect to Twitch IRC chat server over TLS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver Twitch chat messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect TWITCH_OAUTH_TOKEN, TWITCH_BOT_USERNAME, or TWITCH_CHANNEL presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-twitch.receipt"]
+}

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-ntfy",
+  "label": "ntfy.sh Push Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Lightweight HTTP-based push notifications and topic subscriptions.",
+  "description": "ntfy platform pack. Publishes push notifications to ntfy.sh or self-hosted ntfy servers via simple HTTP POSTs with priority, tags, and action buttons.",
+  "tags": ["platform", "ntfy", "push", "mobile", "channel", "notifications"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-ntfy",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.ntfy.status",
+      "intent": "platform.ntfy.status",
+      "label": "Status",
+      "summary": "Report ntfy topic and server configuration.",
+      "artifactKinds": [],
+      "command": { "name": "platform_ntfy_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.ntfy.publish",
+      "intent": "platform.ntfy.publish",
+      "label": "Publish",
+      "summary": "Publish a notification to an ntfy topic.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_ntfy_publish",
+        "aliases": ["platform_ntfy_send"],
+        "usage": "{ topic?, message|text, title?, priority?, tags? }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Publish push notifications to ntfy server.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver ntfy push messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect NTFY_TOPIC, NTFY_URL, or NTFY_TOKEN presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-ntfy.receipt"]
+}

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "platform-qqbot",
+  "label": "QQ Bot Platform",
+  "version": "1.0.0",
+  "moduleKind": "channel",
+  "summary": "Tencent QQ Open Platform Bot API v2 channel.",
+  "description": "QQ Bot platform pack. Connects to QQ Open Platform to deliver messages to QQ channels and direct messages via access token authentication.",
+  "tags": ["platform", "qqbot", "qq", "tencent", "channel", "messaging"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://platform-qqbot",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "platform.qqbot.status",
+      "intent": "platform.qqbot.status",
+      "label": "Status",
+      "summary": "Report QQ Bot App ID and Client Secret readiness.",
+      "artifactKinds": [],
+      "command": { "name": "platform_qqbot_status", "aliases": [], "usage": "{}" }
+    },
+    {
+      "id": "platform.qqbot.send",
+      "intent": "platform.qqbot.send",
+      "label": "Send",
+      "summary": "Send message to a QQ channel or openid.",
+      "artifactKinds": [],
+      "command": {
+        "name": "platform_qqbot_send",
+        "aliases": [],
+        "usage": "{ channelId|openid, content|message }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Call QQ Open Platform Bot API over HTTPS.",
+      "required": false
+    },
+    {
+      "kind": "channel.send",
+      "scope": "external",
+      "reason": "Deliver QQ messages.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Detect QQ_APP_ID or QQ_CLIENT_SECRET presence.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "restricted"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["platform-qqbot.receipt"]
+}
