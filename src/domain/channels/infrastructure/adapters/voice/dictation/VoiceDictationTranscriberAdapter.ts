@@ -19,6 +19,7 @@ import type {
 import { VOICE_STT_CONFIGURE_HINT } from '../../../../../../contracts/voice/VoicePreferenceContract.js';
 import type { AudioTranscriptionService } from '../../../../application/AudioTranscriptionService.js';
 import { VoiceDictationProviderUnavailableError } from '../../../../voice/dictation/VoiceDictationService.js';
+import { encodePcm16AsWav, isPcmContentType } from './VoicePcmAudio.js';
 
 export type VoiceDictationTranscriberAdapterOptions = {
   transcription: Pick<AudioTranscriptionService, 'transcribe'>;
@@ -38,9 +39,11 @@ export class VoiceDictationTranscriberAdapter implements VoiceDictationTranscrib
   public async transcribe(
     request: VoiceDictationTranscriptionRequest,
   ): Promise<VoiceDictationTranscription> {
+    const { audio, mimeType } = this.containerize(request);
+
     const result = await this.transcription.transcribe({
-      audio: Buffer.from(request.audio),
-      mimeType: request.contentType,
+      audio: Buffer.from(audio),
+      mimeType,
       prompt: request.prompt,
       language: request.languageHint,
       sessionId: this.sessionId,
@@ -58,6 +61,24 @@ export class VoiceDictationTranscriberAdapter implements VoiceDictationTranscrib
       providerId: result.provider,
       modelId: result.model,
     };
+  }
+
+  /**
+   * Puts the audio in the shape the recognizer accepts.
+   *
+   * The host captures raw PCM; the speech services want a container, and they
+   * compare the declared MIME type against the bytes they receive. Raw PCM is
+   * therefore wrapped in a WAV here — in the adapter that owns the format the
+   * recognizer reads — and the declared type travels with the audio.
+   */
+  private containerize(request: VoiceDictationTranscriptionRequest): {
+    audio: Uint8Array;
+    mimeType: string;
+  } {
+    if (!isPcmContentType(request.contentType)) {
+      return { audio: request.audio, mimeType: request.contentType || 'audio/wav' };
+    }
+    return { audio: encodePcm16AsWav(request.audio), mimeType: 'audio/wav' };
   }
 
   /**
