@@ -1,5 +1,19 @@
 import { loadZavorthYaml } from './zavorthYaml.js';
 
+/**
+ * The kinds of term a project may declare for the speech recognizer.
+ * A proper noun is a name, a technical term is a concept of the domain and
+ * an identifier is something the operator spells out in code.
+ */
+export const VOICE_VOCABULARY_KINDS = ['proper-noun', 'technical', 'identifier'] as const;
+
+export type VoiceVocabularyKind = (typeof VOICE_VOCABULARY_KINDS)[number];
+
+export type VoiceVocabularyTerm = {
+  term: string;
+  kind: VoiceVocabularyKind;
+};
+
 export interface VoiceYamlSection {
   readonly whisperModelPath?: string;
   readonly whisperLanguage?: string;
@@ -20,6 +34,8 @@ export interface VoiceYamlSection {
   readonly sttProvidersDir?: string;
   readonly ttsProvidersDir?: string;
   readonly audioDeliveryUrl?: string;
+  /** The terms of this project that the speech recognizer should know. */
+  readonly vocabulary: VoiceVocabularyTerm[];
 }
 
 function pickString(value: unknown): string | undefined {
@@ -37,7 +53,7 @@ function pickBoolean(value: unknown): boolean | undefined {
 export function loadVoiceYaml(projectRoot?: string): VoiceYamlSection {
   const section = loadZavorthYaml(projectRoot).voice;
   if (!section || typeof section !== 'object') {
-    return {};
+    return { vocabulary: [] };
   }
   return {
     whisperModelPath: pickString(section.whisperModelPath),
@@ -59,5 +75,31 @@ export function loadVoiceYaml(projectRoot?: string): VoiceYamlSection {
     sttProvidersDir: pickString(section.sttProvidersDir),
     ttsProvidersDir: pickString(section.ttsProvidersDir),
     audioDeliveryUrl: pickString(section.audioDeliveryUrl),
+    vocabulary: pickVocabulary(section.vocabulary),
   };
+}
+
+const isVocabularyKind = (value: string): value is VoiceVocabularyKind =>
+  (VOICE_VOCABULARY_KINDS as readonly string[]).includes(value);
+
+/**
+ * The vocabulary of the project, read from the configuration that already
+ * belongs to it. A term without a name is not a term; a term with an unknown
+ * kind is a proper noun, because a name is the safe assumption.
+ */
+function pickVocabulary(value: unknown): VoiceVocabularyTerm[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const terms: VoiceVocabularyTerm[] = [];
+  for (const entry of value) {
+    const candidate = entry as { term?: unknown; kind?: unknown } | null;
+    const term = String(candidate?.term ?? '').trim();
+    if (!term) {
+      continue;
+    }
+    const kind = String(candidate?.kind ?? 'proper-noun');
+    terms.push({ term, kind: isVocabularyKind(kind) ? kind : 'proper-noun' });
+  }
+  return terms;
 }

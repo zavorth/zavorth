@@ -220,6 +220,14 @@ export const ZavorthYamlSchema = z
         sttProvidersDir: z.string().optional(),
         ttsProvidersDir: z.string().optional(),
         audioDeliveryUrl: z.string().optional(),
+        vocabulary: z
+          .array(
+            z.object({
+              term: z.string().min(1),
+              kind: z.enum(['proper-noun', 'technical', 'identifier']).default('proper-noun'),
+            }),
+          )
+          .optional(),
       })
       .partial()
       .default({}),

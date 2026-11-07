@@ -29,6 +29,25 @@ describe('zavorth.yml voice section', () => {
     expect(() => ZavorthYamlSchema.parse({ voice: { sttGlobalTimeoutMs: 0 } })).toThrow();
     expect(() => ZavorthYamlSchema.parse({ voice: { duplexDurable: 'yes' } })).toThrow();
   });
+
+  it('parses the vocabulary of the project', () => {
+    const parsed = ZavorthYamlSchema.parse({
+      voice: {
+        vocabulary: [
+          { term: 'Zavorth', kind: 'proper-noun' },
+          { term: 'whisper.cpp', kind: 'technical' },
+        ],
+      },
+    });
+
+    expect(parsed.voice?.vocabulary).toHaveLength(2);
+    expect(parsed.voice?.vocabulary?.[0]?.term).toBe('Zavorth');
+    expect(parsed.voice?.vocabulary?.[1]?.kind).toBe('technical');
+  });
+
+  it('rejects a vocabulary term without a name', () => {
+    expect(() => ZavorthYamlSchema.parse({ voice: { vocabulary: [{ term: '' }] } })).toThrow();
+  });
 });
 
 describe('loadVoiceYaml picks', () => {
@@ -59,6 +78,11 @@ describe('loadVoiceYaml picks', () => {
         '  sttProvidersDir: "/tmp/stt"',
         '  ttsProvidersDir: "/tmp/tts"',
         '  audioDeliveryUrl: "http://127.0.0.1:8123/audio"',
+        '  vocabulary:',
+        '    - term: "Zavorth"',
+        '      kind: "proper-noun"',
+        '    - term: "whisper.cpp"',
+        '      kind: "technical"',
         '',
       ].join('\n'),
       'utf8',
@@ -94,5 +118,14 @@ describe('loadVoiceYaml picks', () => {
     expect(voice.sttProvidersDir).toBe('/tmp/stt');
     expect(voice.ttsProvidersDir).toBe('/tmp/tts');
     expect(voice.audioDeliveryUrl).toBe('http://127.0.0.1:8123/audio');
+  });
+
+  it('picks the vocabulary of the project', () => {
+    const voice = loadVoiceYaml(root);
+
+    expect(voice.vocabulary).toEqual([
+      { term: 'Zavorth', kind: 'proper-noun' },
+      { term: 'whisper.cpp', kind: 'technical' },
+    ]);
   });
 });
