@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { HeaderBridge } from './presentation/molecules/HeaderBridge';
 import { AppSidebar } from './presentation/molecules/AppSidebar';
 import { SectorId } from './presentation/molecules/SectorDock';
@@ -23,6 +23,23 @@ export const App: React.FC = () => {
   const governanceStore = useGovernanceStore(gatewayAdapter);
   const telemetryStore = useTelemetryStore(gatewayAdapter);
   const themeStore = useThemeStore(themeAdapter);
+
+  // Bi-directional PrismUI bridge integration
+  useEffect(() => {
+    const handlePrismBridgeMessage = (event: MessageEvent) => {
+      if (
+        event.data &&
+        typeof event.data === 'object' &&
+        event.data.type === 'zavorth:prism:intent' &&
+        typeof event.data.prompt === 'string'
+      ) {
+        setActiveSector('inbox');
+        void sessionStore.submitPrompt(event.data.prompt);
+      }
+    };
+    window.addEventListener('message', handlePrismBridgeMessage);
+    return () => window.removeEventListener('message', handlePrismBridgeMessage);
+  }, [sessionStore]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#07090e] text-[var(--text-primary)]">

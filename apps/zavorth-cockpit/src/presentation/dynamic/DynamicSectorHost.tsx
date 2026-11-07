@@ -67,7 +67,13 @@ export const DynamicSectorHost: React.FC<DynamicSectorHostProps> = ({
           <LazyTerminalSector sessionStore={sessionStore} onMascotMoodChange={onMascotMoodChange} />
         )}
         {activeSector === 'workboard' && (
-          <LazyWorkboardSector onOpenSession={() => onSelectSector('inbox')} />
+          <LazyWorkboardSector
+            onOpenSession={() => onSelectSector('inbox')}
+            onExecuteIntent={(prompt) => {
+              onSelectSector('inbox');
+              void sessionStore.submitPrompt(prompt);
+            }}
+          />
         )}
         {activeSector === 'governance' && (
           <LazyGovernanceSector governanceStore={governanceStore} />

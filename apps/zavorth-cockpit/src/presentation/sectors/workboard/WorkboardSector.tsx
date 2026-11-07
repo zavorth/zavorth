@@ -17,9 +17,13 @@ export type WorkboardTab = 'canvas' | 'mermaid' | 'kanban' | 'prism';
 
 export interface WorkboardSectorProps {
   readonly onOpenSession?: (sessionId: string) => void;
+  readonly onExecuteIntent?: (prompt: string) => void;
 }
 
-export const WorkboardSector: React.FC<WorkboardSectorProps> = ({ onOpenSession }) => {
+export const WorkboardSector: React.FC<WorkboardSectorProps> = ({
+  onOpenSession,
+  onExecuteIntent,
+}) => {
   const [activeTab, setActiveTab] = useState<WorkboardTab>('canvas');
   const [zoomLevel, setZoomLevel] = useState(100);
 
@@ -350,6 +354,33 @@ export const WorkboardSector: React.FC<WorkboardSectorProps> = ({ onOpenSession 
                       <span>Thu</span>
                       <span>Fri</span>
                     </div>
+                  </div>
+                </div>
+
+                {/* Interactive Action Macro-Template */}
+                <div className="glass-panel p-5 rounded-2xl border border-emerald-500/20 space-y-3 md:col-span-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold">
+                      Template: interactive-action-dispatch
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">
+                      Channel: zavorth:prism:intent
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-black/30 border border-white/[0.04]">
+                    <div>
+                      <div className="text-xs font-bold text-white">Trigger Governed Security Audit</div>
+                      <div className="text-[11px] text-slate-400">
+                        Dispatches bi-directional intent directly to the agent runtime harness.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onExecuteIntent?.('Run security audit on workspace boundaries and AST invariants')}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-md cursor-pointer"
+                    >
+                      Dispatch Intent
+                    </button>
                   </div>
                 </div>
               </div>
