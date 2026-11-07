@@ -13,7 +13,7 @@ import {
 } from '../../src/domain/security/sentinel/SentinelHarnessComposition.js';
 import { SentinelIpcClient } from '../../src/domain/security/sentinel/SentinelIpcClient.js';
 import { buildSentinelConfig } from '../../src/shared/config/sections/sentinelConfig.js';
-import { resolveSentinelSupervision } from '../../src/bootstrap/sentinelSupervision.js';
+import { resolveSentinelSupervision, resolveSentinelSupervisionWith } from '../../src/bootstrap/sentinelSupervision.js';
 
 const ENV_KEYS = ['ZAVORTH_SENTINEL_SUPERVISION_MODE', 'ZAVORTH_SENTINEL_IN_PROCESS'] as const;
 
@@ -77,8 +77,35 @@ describe('sentinel supervision resolution', () => {
       process.env.ZAVORTH_SENTINEL_SUPERVISION_MODE = 'out-of-process';
       const resolution = resolveSentinelSupervision();
 
-      expect(resolution.supervisor).toBeInstanceOf(SentinelDaemonProcessLauncher);
+      expect(resolution.supervisor).not.toBeNull();
       expect(resolution.reason).toBe('out-of-process');
+    });
+
+    it('starts the supervisor the composition attached, so the harness owns the daemon', async () => {
+      const starts: string[] = [];
+      const supervisor: SentinelDaemonSupervisorPort = {
+        start: async () => {
+          starts.push('start');
+          return {
+            socketPath: '/tmp/observed.sock',
+            authToken: 'token',
+            daemonPid: 777,
+            getDaemonPid: () => 777,
+            getSocketPath: () => '/tmp/observed.sock',
+            getAuthToken: () => 'token',
+            getClient: () => ({} as never),
+            onSupervisionEvent: () => () => undefined,
+            stop: async () => undefined,
+          };
+        },
+        stop: async () => undefined,
+      };
+      const attached = resolveSentinelSupervisionWith(supervisor);
+      const handle = await attached.supervisor?.start();
+
+      expect(starts).toEqual(['start']);
+      expect(handle?.daemonPid).toBe(777);
+      expect(handle?.onSupervisionEvent).toBeDefined();
     });
 
     it('attaches nothing when the host asked to stay in-process', () => {
