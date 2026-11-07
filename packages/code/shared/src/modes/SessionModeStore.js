@@ -7,4 +7,3 @@ export class InMemorySessionModeStore {
         this.states.set(sessionId, state);
     }
 }
-//# sourceMappingURL=SessionModeStore.js.map

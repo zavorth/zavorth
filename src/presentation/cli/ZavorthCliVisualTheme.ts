@@ -1,6 +1,5 @@
 import color from 'picocolors';
-
-import { envPresent } from '../../shared/config/runtimeEnv.js';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 export type CliVisualTone =
   | 'brand'
@@ -30,11 +29,11 @@ const ZAVORTH_INFO = `\u001b[38;2;${CLI_INFO_RGB.r};${CLI_INFO_RGB.g};${CLI_INFO
 const ANSI_RESET = '\u001b[0m';
 
 export function isCliColorEnabled(): boolean {
-  if (envPresent('NO_COLOR')) {
+  if (String(envString('NO_COLOR') || '').trim()) {
     return false;
   }
 
-  if (envPresent('FORCE_COLOR')) {
+  if (String(envString('FORCE_COLOR') || '').trim()) {
     return true;
   }
 
@@ -102,9 +101,9 @@ export function renderCliWordmark(label = 'ZAVORTH'): string {
 export function renderCliWordmarkStrip(label = 'ZAVORTH'): string {
   const normalized = String(label || '').trim().toUpperCase() || 'ZAVORTH';
   if (!isCliColorEnabled()) {
-    return `Ôùç ${normalized} Ôùç`;
+    return `◇ ${normalized} ◇`;
   }
-  return `${paintCliTone('Ôùç', 'brand')} ${paintCliTone(normalized, 'brand')} ${paintCliTone('Ôùç', 'brand')}`;
+  return `${paintCliTone('◇', 'brand')} ${paintCliTone(normalized, 'brand')} ${paintCliTone('◇', 'brand')}`;
 }
 
 export const ANSI_COLORS = {
@@ -112,7 +111,7 @@ export const ANSI_COLORS = {
   BRAND: ZAVORTH_BRAND,
   BRAND_BRIGHT: ZAVORTH_BRAND_BRIGHT,
   INFO: ZAVORTH_INFO,
-  /** @deprecated Use BRAND ÔÇö kept for callers that still import CYAN aliases. */
+  /** @deprecated Use BRAND — kept for callers that still import CYAN aliases. */
   CYAN: ZAVORTH_BRAND,
   /** @deprecated Orange brand retired; maps to product brand green. */
   ORANGE: ZAVORTH_BRAND,

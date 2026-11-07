@@ -31,6 +31,7 @@ module.exports = {
     // Circuit tests import @zavorth/shared/config/* but configs live in src/shared/config (NOT apps/shared)
     '^@zavorth/shared/config/(.*)\\.js$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/shared/config/(.*)$': '<rootDir>/src/shared/config/$1',
+    '^@zavorth/shared/config$': '<rootDir>/src/shared/config/index',
     '^@zavorth/shared/(.*)\\.js$': '<rootDir>/apps/shared/src/$1',
     '^@zavorth/shared/(.*)$': '<rootDir>/apps/shared/src/$1',
     '^@zavorth/shared$': '<rootDir>/apps/shared/src/index',

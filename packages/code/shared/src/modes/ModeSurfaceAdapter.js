@@ -35,4 +35,3 @@ export class BaseModeSurface {
         });
     }
 }
-//# sourceMappingURL=ModeSurfaceAdapter.js.map

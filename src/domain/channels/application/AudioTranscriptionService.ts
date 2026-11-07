@@ -13,6 +13,7 @@ import { normalizeVoiceLanguage, whisperLanguageParam } from '../voice/VoiceLang
 import { SttBackendRegistry } from '../infrastructure/adapters/speech/stt/SttBackendRegistry.js';
 import { builtinSttProviderConfigs } from '../infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
 import type { ISpeechTranscriptionAdapter, SttTranscribeOutput } from '../infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
+import { providerKeys } from '@zavorth/config/credentials.js';
 
 export type AudioTranscriptionProvider = string;
 
@@ -182,7 +183,7 @@ export class AudioTranscriptionService {
   }
 
   public diagnoseLocalFallback(): { ready: boolean; model: string; reason: string | null } {
-    const modelPath = String(process.env.ZAVORTH_WHISPER_MODEL_PATH || '').trim();
+    const modelPath = String(config.whisperModelPath || '').trim();
     return {
       ready: Boolean(modelPath),
       model: modelPath || 'whisper.cpp',
@@ -314,8 +315,9 @@ export class AudioTranscriptionService {
     }
 
     if (!this.hasCustomRegistry && configItem?.apiKeyEnvVar) {
-      const envVal = process.env[configItem.apiKeyEnvVar];
-      const hasKey = Boolean(envVal && envVal.trim());
+      // Use providerKeys.resolve() for dynamic credential resolution via config layer
+      const providerKey = configItem.apiKeyEnvVar.replace('_API_KEY', '').replace('_KEY', '').toLowerCase();
+      const hasKey = Boolean(providerKeys.resolve(providerKey as any));
       return {
         ready: hasKey,
         model: override || configItem.modelId || null,

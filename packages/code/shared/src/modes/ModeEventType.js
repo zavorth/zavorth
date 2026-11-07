@@ -23,4 +23,3 @@ export const MODE_EVENT_TYPES = [
 export function isModeEventType(raw) {
     return MODE_EVENT_TYPES.includes(raw);
 }
-//# sourceMappingURL=ModeEventType.js.map

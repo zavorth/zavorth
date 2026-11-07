@@ -126,4 +126,3 @@ export class ModeRegistry {
         };
     }
 }
-//# sourceMappingURL=ModeRegistry.js.map

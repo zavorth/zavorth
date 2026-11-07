@@ -205,4 +205,3 @@ export class ModeAuthoringService {
         return draft;
     }
 }
-//# sourceMappingURL=ModeAuthoringService.js.map

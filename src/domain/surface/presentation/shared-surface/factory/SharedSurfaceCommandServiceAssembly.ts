@@ -21,6 +21,7 @@ import { SharedSurfaceTenantGovernanceCommandPack } from '../SharedSurfaceTenant
 import { SharedSurfaceWatchModeCommandPack } from '../SharedSurfaceWatchModeCommandPack.js';
 import { SharedSurfaceWorkflowGovernanceCommandPack } from '../SharedSurfaceWorkflowGovernanceCommandPack.js';
 import { SharedSurfaceBotCommandPack } from '../SharedSurfaceBotCommandPack.js';
+import { SharedSurfaceOrgCommandPack } from '../SharedSurfaceOrgCommandPack.js';
 import { z } from 'zod';
 import { logger } from '../../../../../logger.js';
 import { SharedSurfaceConnectCommandPack } from '../SharedSurfaceConnectCommandPack.js';
@@ -439,6 +440,7 @@ export function buildSharedSurfaceCommandServiceAssembly(
     resolver,
     introspectionService,
   });
+  const orgCommandPack = new SharedSurfaceOrgCommandPack();
   return {
     ...deps,
     accessCommandPack,
@@ -459,6 +461,7 @@ export function buildSharedSurfaceCommandServiceAssembly(
     decisionCommandPack,
     botCommandPack,
     connectCommandPack,
+    orgCommandPack,
     runtimeMaintenanceCommandPack,
     watchModeCommandPack,
     sessionNodeCommandPack,

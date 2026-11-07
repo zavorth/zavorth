@@ -49,4 +49,3 @@ export class CliModeSurface extends BaseModeSurface {
         throw new ModeSpecError('INVALID_SPEC', `unsupported subcommand "${sub}"`);
     }
 }
-//# sourceMappingURL=cli-mode-surface.js.map

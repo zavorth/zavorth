@@ -150,4 +150,3 @@ export function estimatedPromptTokens(spec) {
 }
 /** Global hard cap for any mode prompt, regardless of the declared budget. */
 export const HARD_PROMPT_TOKEN_LIMIT = 4000;
-//# sourceMappingURL=ModeSpec.js.map

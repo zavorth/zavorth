@@ -158,8 +158,11 @@ const CAPABILITY_DEFS = [
   // Approvals / trust
   { command: 'approve', cluster: 'approvals-trust', strategy: 'hybrid', summary: 'Pending approvals summary; interactive review via agent / Control' },
   { command: 'trust', cluster: 'approvals-trust', strategy: 'hybrid', summary: 'Trust policy summary; deeper edits via agent / Control' },
+  { command: 'org', aliases: ['organizations', 'organisation'], cluster: 'approvals-trust', strategy: 'delegated', summary: 'Organization governance for Sparks: roles, hierarchy, budgets, approvals, chart' },
 
   // Operator escapes (still operator surface)
+  { command: 'desktop', cluster: 'operator', strategy: 'native', summary: 'Launch Zavorth Desktop application' },
+  { command: 'self-update', cluster: 'operator', strategy: 'native', summary: 'Resilient standalone binary self-update' },
   { command: 'open', aliases: ['panel'], cluster: 'operator', strategy: 'native', summary: 'Open Zavorth Control URL' },
   { command: 'host', cluster: 'operator', strategy: 'native', summary: 'HostPresenceUnit install/start/stop/status' },
   { command: 'start', cluster: 'operator', strategy: 'native', summary: 'Start or resume local runtime' },
@@ -1861,7 +1864,28 @@ async function runNativeHome(opts) {
 /**
  * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
  */
-async function runNativeDoctor(opts) {
+async function runNativeDoctor(restOrOpts, maybeOpts) {
+  const rest = Array.isArray(restOrOpts) ? restOrOpts : [];
+  const opts = Array.isArray(restOrOpts) ? maybeOpts : restOrOpts;
+  const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
+  const env = (opts && opts.env) || process.env;
+
+  try {
+    const { runZavorthDoctorCommand } = require('../../dist/src/presentation/cli/doctor/ZavorthDoctorCommand.js');
+    return await runZavorthDoctorCommand(rest, undefined, env);
+  } catch {
+    const tsxCli = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    const tsEntry = path.join(projectRoot, 'src', 'presentation', 'cli', 'doctor', 'ZavorthDoctorCommand.ts');
+    if (fs.existsSync(tsxCli) && fs.existsSync(tsEntry)) {
+      const scriptCode = `import('${pathToFileURL(tsEntry).href}').then(m => m.runZavorthDoctorCommand(process.argv.slice(1))).then(c => process.exit(c));`;
+      const result = spawnSync(process.execPath, [tsxCli, '-e', scriptCode, '--', ...rest], {
+        cwd: projectRoot,
+        env,
+        stdio: 'inherit',
+      });
+      return result.status === null ? 1 : result.status;
+    }
+  }
   const snap = await collectHealthSnapshot(opts);
   const lines = snap.checks.map((c) => `${c.ok ? '✓' : '△'} ${c.label}${c.detail ? ` — ${c.detail}` : ''}`);
   lines.push('');
@@ -2056,6 +2080,97 @@ async function runNativeSetupToken(rest, opts) {
  * @param {string[]} rest
  * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
  */
+/**
+ * @param {string[]} rest
+ * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
+ */
+async function runNativeDesktop(rest, opts) {
+  const isHelp = rest.includes('--help') || rest.includes('-h');
+  if (isHelp) {
+    process.stdout.write(`
+Usage: zavorth desktop [options]
+
+Description:
+  Launches the native Zavorth Desktop application shell.
+
+Options:
+  --dev       Force launching local development workspace (apps/zavorth-desktop)
+  --wait      Wait for the desktop process to exit before returning to shell
+  -h, --help  Display this help message
+`);
+    return 0;
+  }
+
+  const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
+  const env = (opts && opts.env) || process.env;
+
+  try {
+    const { runZavorthDesktopCommand } = require('../../dist/src/presentation/cli/desktop/ZavorthDesktopCommand.js');
+    return await runZavorthDesktopCommand(rest);
+  } catch {
+    const tsxCli = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    const tsEntry = path.join(projectRoot, 'src', 'presentation', 'cli', 'desktop', 'ZavorthDesktopCommand.ts');
+    if (fs.existsSync(tsxCli) && fs.existsSync(tsEntry)) {
+      const scriptCode = `import('${pathToFileURL(tsEntry).href}').then(m => m.runZavorthDesktopCommand(process.argv.slice(1))).then(c => process.exit(c));`;
+      const result = spawnSync(process.execPath, [tsxCli, '-e', scriptCode, '--', ...rest], {
+        cwd: projectRoot,
+        env,
+        stdio: 'inherit',
+      });
+      return result.status === null ? 1 : result.status;
+    }
+    process.stderr.write('Desktop launcher runtime unavailable.\n');
+    return 1;
+  }
+}
+
+/**
+ * @param {string[]} rest
+ * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
+ */
+async function runNativeSelfUpdate(rest, opts) {
+  const isHelp = rest.includes('--help') || rest.includes('-h');
+  if (isHelp) {
+    process.stdout.write(`
+Usage: zavorth self-update [options]
+
+Description:
+  Resilient standalone binary self-update engine with atomic rollback.
+
+Options:
+  --check        Check for available updates without downloading or applying
+  --force        Force reinstallation even if already at the latest release
+  --dry-run      Simulate download and swap lifecycle without modifying files
+  --tag <tag>    Target a specific release tag (e.g. v1.2.3)
+  --channel <ch> Target a release channel ('latest' or 'beta', default: latest)
+  -h, --help     Display this help message
+`);
+    return 0;
+  }
+
+  const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
+  const env = (opts && opts.env) || process.env;
+
+  try {
+    const { runZavorthSelfUpdateCommand } = require('../../dist/src/presentation/cli/updater/ZavorthSelfUpdateCommand.js');
+    return await runZavorthSelfUpdateCommand(rest);
+  } catch {
+    const tsxCli = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    const tsEntry = path.join(projectRoot, 'src', 'presentation', 'cli', 'updater', 'ZavorthSelfUpdateCommand.ts');
+    if (fs.existsSync(tsxCli) && fs.existsSync(tsEntry)) {
+      const scriptCode = `import('${pathToFileURL(tsEntry).href}').then(m => m.runZavorthSelfUpdateCommand(process.argv.slice(1))).then(c => process.exit(c));`;
+      const result = spawnSync(process.execPath, [tsxCli, '-e', scriptCode, '--', ...rest], {
+        cwd: projectRoot,
+        env,
+        stdio: 'inherit',
+      });
+      return result.status === null ? 1 : result.status;
+    }
+    process.stderr.write('Self-update runtime unavailable.\n');
+    return 1;
+  }
+}
+
 async function runNativeOpen(rest, opts) {
   const env = (opts && opts.env) || process.env;
   const base = resolveGatewayBaseUrl(env);
@@ -2589,6 +2704,24 @@ async function runNativeSetupInteractive(kind, opts) {
  * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
  */
 async function runNativeSetup(kind, rest, opts) {
+  try {
+    const { runZavorthSetupCommand } = require('../../dist/src/presentation/cli/setup/ZavorthSetupCommand.js');
+    return await runZavorthSetupCommand(rest);
+  } catch {
+    const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
+    const env = (opts && opts.env) || process.env;
+    const tsxCli = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    const tsEntry = path.join(projectRoot, 'src', 'presentation', 'cli', 'setup', 'ZavorthSetupCommand.ts');
+    if (fs.existsSync(tsxCli) && fs.existsSync(tsEntry)) {
+      const scriptCode = `import('${pathToFileURL(tsEntry).href}').then(m => m.runZavorthSetupCommand(process.argv.slice(1))).then(c => process.exit(c));`;
+      const result = spawnSync(process.execPath, [tsxCli, '-e', scriptCode, '--', ...(Array.isArray(rest) ? rest : [])], {
+        cwd: projectRoot,
+        env,
+        stdio: 'inherit',
+      });
+      return result.status === null ? 1 : result.status;
+    }
+  }
   const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
   const env = (opts && opts.env) || process.env;
   const health = await collectHealthSnapshot({ projectRoot, env });
@@ -3103,6 +3236,8 @@ const TRUST_LOOP_COMMANDS = new Set([
   'approval',
   'approval-presentation',
   'approval-os',
+  // Organization governance (roles / hierarchy / budgets / approvals over Sparks)
+  'org',
 ]);
 
 /**
@@ -3256,7 +3391,8 @@ async function executeCapability(def, rest, opts) {
 
   // Phase C cutover: UCR-first dispatch (canonical 15 roots + aliases).
   // Falls through to legacy when the UCR is unavailable or unhandled.
-  const ucrExit = await tryUnifiedDispatch(def.command, rest, opts);
+  const bypassUcr = def.command === 'doctor' || def.command === 'setup' || def.command === 'desktop' || def.command === 'self-update';
+  const ucrExit = bypassUcr ? null : await tryUnifiedDispatch(def.command, rest, opts);
   if (ucrExit !== null) {
     if (shouldExit) process.exit(ucrExit);
     return ucrExit;
@@ -3271,7 +3407,9 @@ async function executeCapability(def, rest, opts) {
     let code = 1;
     if (def.command === 'status') code = await runNativeStatus({ projectRoot, env });
     else if (def.command === 'home') code = await runNativeHome({ projectRoot, env });
-    else if (def.command === 'doctor') code = await runNativeDoctor({ projectRoot, env });
+    else if (def.command === 'doctor') code = await runNativeDoctor(rest, { projectRoot, env });
+    else if (def.command === 'desktop') code = await runNativeDesktop(rest, { projectRoot, env });
+    else if (def.command === 'self-update') code = await runNativeSelfUpdate(rest, { projectRoot, env });
     else if (def.command === 'host') code = await runNativeHost(rest, { projectRoot, env });
     else if (def.command === 'open') code = await runNativeOpen(rest, { projectRoot, env });
     else if (def.command === 'capabilities') code = runNativeCapabilities(rest);

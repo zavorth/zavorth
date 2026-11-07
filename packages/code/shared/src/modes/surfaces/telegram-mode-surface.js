@@ -38,4 +38,3 @@ export class TelegramModeSurface extends BaseModeSurface {
         };
     }
 }
-//# sourceMappingURL=telegram-mode-surface.js.map

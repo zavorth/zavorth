@@ -578,6 +578,14 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     visualSmokeTtlMs: parseEnvInt(process.env.ZAVORTH_VISUAL_SMOKE_TTL_MS, 24 * 60 * 60 * 1000),
 
     // Audio
+    whisperModelPath: yamlFirst(
+      loadVoiceYaml().whisperModelPath ?? null,
+      process.env.ZAVORTH_WHISPER_MODEL_PATH,
+      'ZAVORTH_WHISPER_MODEL_PATH',
+      'voice.whisperModelPath',
+      (raw) => raw,
+      '',
+    ),
     ttsVoice: yamlFirst(loadVoiceYaml().ttsVoice ?? null, process.env.TTS_VOICE, 'TTS_VOICE', 'voice.ttsVoice', (raw) => raw || 'en-US-JennyNeural', 'en-US-JennyNeural'),
     ttsVoiceEnglish: yamlFirst(
       loadVoiceYaml().ttsVoiceEn ?? null,

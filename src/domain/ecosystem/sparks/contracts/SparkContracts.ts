@@ -18,6 +18,27 @@ export interface SparkRoutine {
   readonly lastRunAt?: string | null;
 }
 
+/**
+ * Optional organization metadata for a Spark.
+ * All fields optional — Sparks work without Org, Org adds governance.
+ */
+export interface SparkOrganizationMeta {
+  readonly orgId?: string;
+  readonly roleId?: string;
+  readonly reportsTo?: string; // Spark ID this Spark reports to
+  readonly budgetPerDay?: number; // satoshis per day
+  readonly approvalChainId?: string; // references ApprovalChain.id
+  readonly approvalChain?: readonly {
+    readonly sparkId: string;
+    readonly roleId?: string;
+    readonly required: boolean;
+  }[]; // inline chain (overrides chainId)
+}
+
+/**
+ * Extended SparkDefinition with optional organization metadata.
+ * All Org fields optional — Sparks work without Org.
+ */
 export interface SparkDefinition {
   readonly id: string;
   readonly name: string;
@@ -36,6 +57,7 @@ export interface SparkDefinition {
   readonly metadata: Readonly<Record<string, unknown>>;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly organization?: SparkOrganizationMeta;
 }
 
 export interface CreateSparkInput {
@@ -54,6 +76,7 @@ export interface CreateSparkInput {
   readonly maxConcurrency?: number;
   readonly scheduleRoutines?: readonly SparkRoutine[];
   readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly organization?: SparkOrganizationMeta;
 }
 
 export interface UpdateSparkInput {
@@ -71,4 +94,5 @@ export interface UpdateSparkInput {
   readonly maxConcurrency?: number;
   readonly scheduleRoutines?: readonly SparkRoutine[];
   readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly organization?: SparkOrganizationMeta;
 }

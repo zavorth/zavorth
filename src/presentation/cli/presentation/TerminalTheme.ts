@@ -50,12 +50,12 @@ export const TerminalTheme = {
     accent: resolveColor('accent', ZAVORTH_BRAND_BRIGHT),
   },
   symbols: {
-    check: 'Ô£ô',
-    cross: 'Ô£ù',
-    info: 'ÔåÆ',
-    warning: 'ÔÜá',
-    arrow: 'ÔåÆ',
-    dot: 'ÔÇó',
+    check: '✓',
+    cross: '✗',
+    info: '→',
+    warning: '⚠',
+    arrow: '→',
+    dot: '•',
   },
   format: {
     bold: (text: string) => pc.bold(text),
@@ -64,7 +64,7 @@ export const TerminalTheme = {
     strikethrough: (text: string) => pc.strikethrough(text),
   },
   get toolPrefix(): string {
-    return SkinEngine.getActiveSkin().tool_prefix || 'Ôöè';
+    return SkinEngine.getActiveSkin().tool_prefix || '┊';
   },
   get branding() {
     return SkinEngine.getActiveSkin().branding;

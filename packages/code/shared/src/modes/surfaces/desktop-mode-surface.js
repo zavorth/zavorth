@@ -32,4 +32,3 @@ export class DesktopModeSurface extends BaseModeSurface {
         return result.state;
     }
 }
-//# sourceMappingURL=desktop-mode-surface.js.map

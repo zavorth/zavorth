@@ -13,4 +13,3 @@ export const MODE_SWITCH_ERROR_CODES = {
     approvalTimeout: 'APPROVAL_TIMEOUT',
     transitionNotAllowed: 'TRANSITION_NOT_ALLOWED',
 };
-//# sourceMappingURL=ModeState.js.map

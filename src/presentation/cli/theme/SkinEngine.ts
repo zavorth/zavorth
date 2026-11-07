@@ -3,6 +3,7 @@ import { loadUiYaml } from '../../../shared/config/uiGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import path from 'node:path';
 import os from 'node:os';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 export interface SkinColors {
   readonly primary?: string;
@@ -71,16 +72,16 @@ export const DEFAULT_ZAVORTH_SKIN: SkinConfig = {
   spinner: {
     style: 'dots',
     interval: 80,
-    frames: ['Ôáï', 'ÔáÖ', 'Ôá╣', 'Ôá©', 'Ôá╝', 'Ôá┤', 'Ôáª', 'Ôáº', 'Ôáç', 'ÔáÅ'],
+    frames: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
   },
   branding: {
     agent_name: 'Zavorth',
     welcome: 'Welcome to Zavorth! Terminal-as-a-channel active.',
     goodbye: 'Session closed.',
-    prompt_symbol: 'ÔØ»',
+    prompt_symbol: '❯',
     help_header: 'Available Commands',
   },
-  tool_prefix: 'Ôöè',
+  tool_prefix: '┊',
 };
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
@@ -117,8 +118,8 @@ export class SkinEngine {
   private static skinListeners: Array<(skin: SkinConfig) => void> = [];
 
   public static getSkinsDirectory(): string {
-    if (process.env.ZAVORTH_HOME) {
-      return path.join(process.env.ZAVORTH_HOME, 'skins');
+    if (envString('ZAVORTH_HOME')) {
+      return path.join(envString('ZAVORTH_HOME'), 'skins');
     }
     const homeDir = os.homedir();
     return path.join(homeDir, '.zavorth', 'skins');
@@ -220,7 +221,7 @@ export class SkinEngine {
   public static loadActiveSkinPreference(): string {
     const yamlSkin = loadUiYaml().skin?.trim() || null;
     if (yamlSkin) return yamlSkin;
-    const envSkin = yamlFirst(null, process.env.ZAVORTH_SKIN, 'ZAVORTH_SKIN', 'ui.skin', (raw) => raw.trim(), '');
+    const envSkin = yamlFirst(null, envString('ZAVORTH_SKIN'), 'ZAVORTH_SKIN', 'ui.skin', (raw) => raw.trim(), '');
     if (envSkin) return envSkin;
     const skinsDir = this.getSkinsDirectory();
     const activeFile = path.join(skinsDir, 'active.json');

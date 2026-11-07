@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { SttTransportType } from './SpeechTranscriptionContract.js';
+import { connectorCredentials, secrets } from '@zavorth/config/credentials.js';
 
 /**
  * Environment variable naming convention used by the STT config layer.
@@ -137,13 +138,13 @@ export type InProcessSttProviderConfig = z.infer<typeof inProcessSttProviderSche
 export type McpSttProviderConfig = z.infer<typeof mcpSttProviderSchema>;
 
 /**
- * Resolves the API key for a provider config from the environment.
+ * Resolves the API key for a provider config from the config layer.
  * Returns null when the key is required but missing.
  */
 export function resolveSttApiKey(config: SttProviderConfig): string | null {
   const envVar = config.apiKeyEnvVar;
   if (!envVar) return null;
-  const value = process.env[envVar];
+  const value = connectorCredentials.get(envVar) ?? secrets.get(envVar);
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 

@@ -488,6 +488,66 @@ export const channelCredentials = {
   zulipApiKey: connectorCredentials.zulip,
   whatsappAccessToken: connectorCredentials.whatsappAccessToken,
   whatsappToken: connectorCredentials.whatsappToken,
+  signalBridgeToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'SIGNAL_BRIDGE_TOKEN', domain: 'connector', description: 'Signal bridge token' };
+    return resolveString(explicit, 'SIGNAL_BRIDGE_TOKEN', yamlPathForRef(ref), ref);
+  },
+  signalToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'SIGNAL_TOKEN', domain: 'connector', description: 'Signal token' };
+    return resolveString(explicit, 'SIGNAL_TOKEN', yamlPathForRef(ref), ref);
+  },
+  matrixAccessToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'MATRIX_ACCESS_TOKEN', domain: 'connector', description: 'Matrix access token' };
+    return resolveString(explicit, 'MATRIX_ACCESS_TOKEN', yamlPathForRef(ref), ref);
+  },
+  instagramAccessToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'INSTAGRAM_ACCESS_TOKEN', domain: 'connector', description: 'Instagram access token' };
+    return resolveString(explicit, 'INSTAGRAM_ACCESS_TOKEN', yamlPathForRef(ref), ref);
+  },
+  teamsBotToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'TEAMS_BOT_TOKEN', domain: 'connector', description: 'Teams bot token' };
+    return resolveString(explicit, 'TEAMS_BOT_TOKEN', yamlPathForRef(ref), ref);
+  },
+  twilioAuthToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'TWILIO_AUTH_TOKEN', domain: 'connector', description: 'Twilio auth token' };
+    return resolveString(explicit, 'TWILIO_AUTH_TOKEN', yamlPathForRef(ref), ref);
+  },
+  emailSmtpPassword(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'EMAIL_SMTP_PASSWORD', domain: 'connector', description: 'Email SMTP password' };
+    return resolveString(explicit, 'EMAIL_SMTP_PASSWORD', yamlPathForRef(ref), ref);
+  },
+  googleChatToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'GOOGLE_CHAT_TOKEN', domain: 'connector', description: 'Google Chat token' };
+    return resolveString(explicit, 'GOOGLE_CHAT_TOKEN', yamlPathForRef(ref), ref);
+  },
+  googleChatServiceAccount(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'GOOGLE_CHAT_SERVICE_ACCOUNT', domain: 'connector', description: 'Google Chat service account' };
+    return resolveString(explicit, 'GOOGLE_CHAT_SERVICE_ACCOUNT', yamlPathForRef(ref), ref);
+  },
+  mattermostToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'MATTERMOST_TOKEN', domain: 'connector', description: 'Mattermost token' };
+    return resolveString(explicit, 'MATTERMOST_TOKEN', yamlPathForRef(ref), ref);
+  },
+  mattermostBotToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'MATTERMOST_BOT_TOKEN', domain: 'connector', description: 'Mattermost bot token' };
+    return resolveString(explicit, 'MATTERMOST_BOT_TOKEN', yamlPathForRef(ref), ref);
+  },
+  iMessageEnabled(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'IMESSAGE_ENABLED', domain: 'connector', description: 'iMessage enabled flag' };
+    return resolveString(explicit, 'IMESSAGE_ENABLED', yamlPathForRef(ref), ref);
+  },
+  iMessageCliPath(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'IMESSAGE_CLI_PATH', domain: 'connector', description: 'iMessage CLI path' };
+    return resolveString(explicit, 'IMESSAGE_CLI_PATH', yamlPathForRef(ref), ref);
+  },
+  nostrPrivateKey(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'NOSTR_PRIVATE_KEY', domain: 'connector', description: 'Nostr private key' };
+    return resolveString(explicit, 'NOSTR_PRIVATE_KEY', yamlPathForRef(ref), ref);
+  },
+  nostrNsec(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'NOSTR_NSEC', domain: 'connector', description: 'Nostr nsec' };
+    return resolveString(explicit, 'NOSTR_NSEC', yamlPathForRef(ref), ref);
+  },
 };
 
 /** Alias kept for callers that import the error under a generic name. */

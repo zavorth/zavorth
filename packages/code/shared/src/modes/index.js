@@ -36,4 +36,3 @@ export { CliModeSurface } from './surfaces/cli-mode-surface.js';
 export { DesktopModeSurface } from './surfaces/desktop-mode-surface.js';
 export { WebModeSurface } from './surfaces/web-mode-surface.js';
 export { TelegramModeSurface } from './surfaces/telegram-mode-surface.js';
-//# sourceMappingURL=index.js.map

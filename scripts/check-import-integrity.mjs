@@ -20,7 +20,20 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { stripComments } from './lib/strip-non-code.mjs';
+import { stripTemplates } from './lib/strip-non-code.mjs';
+
+/**
+ * Comments and template literals are blanked before scanning, so commented-out
+ * example code and generated code are never reported. A naive regex leaves
+ * `// await import('./gone.js')` looking live, which produced three false
+ * positives on this gate's first run; a scaffold command that writes
+ * `export { X } from './X.js'` into a template literal is emitting a file, not
+ * importing one, and had to be taught the same lesson.
+ *
+ * Quoted strings are kept: an import specifier is always inside quotes, so
+ * blanking them would delete the very text being looked for.
+ */
+const stripComments = stripTemplates;
 const repoRoot = process.argv[2] ?? process.cwd();
 const SCAN_ROOTS = ['src', 'devtools'];
 const SOURCE_EXT = /\.(ts|tsx|mts|cts)$/;

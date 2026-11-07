@@ -7,6 +7,7 @@
  * a new executor class.
  */
 import type { ZavorthExternalAgentRegisterInput } from '../../domain/execution/application/ZavorthExternalAgentGatewaySanitization.js';
+import { envStringOr } from '@zavorth/config/runtimeEnv.js';
 
 function profile(input: Partial<ZavorthExternalAgentRegisterInput> & { id: string; label: string }): ZavorthExternalAgentRegisterInput {
   return {
@@ -125,7 +126,7 @@ export const DEFAULT_EXTERNAL_AGENT_PROFILES: readonly ZavorthExternalAgentRegis
     id: 'external-executor',
     label: 'External Executor (Generic CLI)',
     adapter: 'cli',
-    command: process.env.EXTERNAL_EXECUTOR_CLI_PATH || 'external-executor',
+    command: envStringOr('EXTERNAL_EXECUTOR_CLI_PATH', 'external-executor'),
     args: [],
     promptMode: 'arg',
     allowedCapabilities: ['text-generation', 'code-generation', 'file-editing'],

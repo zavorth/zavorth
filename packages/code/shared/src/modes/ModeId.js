@@ -39,4 +39,3 @@ export function namespaceForSource(source) {
             return 'workspace';
     }
 }
-//# sourceMappingURL=ModeId.js.map

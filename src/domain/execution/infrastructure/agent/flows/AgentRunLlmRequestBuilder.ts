@@ -22,7 +22,7 @@ import { formatAgentToolModelGuidance } from '../../../application/AgentToolMode
 import { getProductSurfaceRuntime } from '../../../../surface/application/ZavorthProductSurfaceRuntimeService.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ModelToolCallingCapabilityTracker } from '../../../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
-import { resolveSurfaceCapabilityContext } from '../../../../channels/application/capabilities/SurfaceCapabilityGate.js';
+import { resolveSurfaceCapabilityContext, ChannelCapabilityEvidenceStore } from '../../../../channels/application/capabilities/SurfaceCapabilityGate.js';
 import { buildSurfaceCapabilitiesBlock } from '../../../../../application/services/DynamicSystemPromptService.js';
 import { filterToolsByCapabilityContext } from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
 import { readExplicitProviderSelection } from '../../../../../shared/config/sections/providerConfig.js';
@@ -44,8 +44,14 @@ export class AgentRunLlmRequestBuilder {
   private readonly maturity = new ZavorthAgentMaturityService();
   /** Engine-side effort law: clamps every surface's ask against the profile cap. */
   private readonly effortGovernor = new ZavorthEffortGovernanceService();
+  private readonly evidenceStore: ChannelCapabilityEvidenceStore | null;
 
-  constructor(private readonly runtime: AgentRunLlmRequestBuilderRuntime) {}
+  constructor(
+    private readonly runtime: AgentRunLlmRequestBuilderRuntime,
+    evidenceStore?: ChannelCapabilityEvidenceStore | null,
+  ) {
+    this.evidenceStore = evidenceStore ?? null;
+  }
 
   public prepare(run: UniversalAgentRun, request: UniversalAgentRequest): AgentRunPreparedLlmRequest {
     return {
@@ -76,6 +82,7 @@ export class AgentRunLlmRequestBuilder {
     const capabilityContext = resolveSurfaceCapabilityContext({
       channel: request.channel || 'unknown',
       chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
+      evidenceStore: this.evidenceStore,
     });
     const isTurnActive = (run.events || []).length > 0;
     const filteredToolsResult = filterToolsByCapabilityContext<UniversalToolExposure>(
@@ -100,6 +107,7 @@ export class AgentRunLlmRequestBuilder {
     const capabilityContext = resolveSurfaceCapabilityContext({
       channel: request.channel || 'unknown',
       chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
+      evidenceStore: this.evidenceStore,
     });
     const isTurnActive = (run.events || []).length > 0;
     const filteredToolsResult = filterToolsByCapabilityContext<UniversalToolExposure>(
@@ -200,6 +208,7 @@ export class AgentRunLlmRequestBuilder {
     const capabilityContext = resolveSurfaceCapabilityContext({
       channel: request.channel || 'unknown',
       chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
+      evidenceStore: this.evidenceStore,
     });
     const isTurnActive = (run.events || []).length > 0;
     const filteredResult = filterToolsByCapabilityContext<UniversalToolExposure>(

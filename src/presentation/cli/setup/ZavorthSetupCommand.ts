@@ -14,6 +14,7 @@ import { runZavorthDoctorCommand } from '../doctor/ZavorthDoctorCommand.js';
 import { OnboardingApplicationService } from '../../../domain/onboarding/application/services/OnboardingApplicationService.js';
 import { ExperienceProfileValue } from '../../../domain/onboarding/domain/value-objects/ExperienceProfileValue.js';
 import type { OnboardingProfileId } from '../../../domain/onboarding/contracts/OnboardingContracts.js';
+import { envString } from '@zavorth/config/runtimeEnv';
 
 function renderModernCard(title: string, lines: string[]): string {
   let contentWidth = 58;
@@ -32,7 +33,7 @@ function renderModernCard(title: string, lines: string[]): string {
 }
 
 function formatDisplayPath(filePath: string): string {
-  const home = process.env.HOME || process.env.USERPROFILE || '';
+  const home = envString('HOME') || envString('USERPROFILE') || '';
   if (home && filePath.startsWith(home)) {
     return '~' + filePath.slice(home.length).replace(/\\/g, '/');
   }

@@ -47,4 +47,3 @@ export function toolsForCapabilities(capabilities) {
     }
     return [...out];
 }
-//# sourceMappingURL=CapabilityCatalog.js.map

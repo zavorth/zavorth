@@ -56,4 +56,3 @@ export const CORE_PLAN_SPEC = {
         shortHint: 'Reads and plans; never executes',
     },
 };
-//# sourceMappingURL=core-plan.js.map

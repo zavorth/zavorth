@@ -20,7 +20,7 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
     evidenceStore = ChannelCapabilityEvidenceStore.getInstance({ dbPath: ':memory:' });
     builder = new AgentRunLlmRequestBuilder({
       hallucinationInstruction: () => 'Strict honesty policy.',
-    });
+    }, evidenceStore);
   });
 
   afterEach(() => {

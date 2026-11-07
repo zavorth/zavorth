@@ -44,12 +44,17 @@ Use any AI model you prefer — **OpenAI**, **Anthropic**, **Google Gemini**, **
 Requires Node.js 18 or newer (Node.js 20+ LTS recommended).
 
 ```bash
-# Global installation
-npm install -g zavorth@latest
+# Standalone binary (zero dependencies)
+.\dist-standalone\zavorth.cmd --help   # Windows
+./dist-standalone/zavorth --help       # macOS / Linux
 
-# Bootstrap runtime & open Control dashboard
+# Setup providers & start gateway runtime
 zavorth setup
 zavorth start
+zavorth doctor
+
+# Launch native desktop app or web dashboard
+zavorth desktop
 zavorth open
 ```
 
@@ -148,6 +153,9 @@ See [docs/self-modification.md](docs/self-modification.md) for authorization, sa
 
 ## 📚 Documentation Index
 
+- 📖 [User Guide](docs/guides/user-guide.md)
+- 📋 [Living CLI Reference](docs/cli/commands-reference.md)
+- 🌐 [Universal Provider Catalog](docs/providers/catalog-reference.md)
 - 🚀 [Quickstart Guide](docs/quickstart.md)
 - 🖥️ [Desktop Experience Guide](docs/desktop.md)
 - 🎛️ [Zavorth Control Architecture](docs/web-zavorthControl.md)

@@ -70,4 +70,3 @@ export function createModeRuntime(options) {
         },
     };
 }
-//# sourceMappingURL=ModeRuntime.js.map

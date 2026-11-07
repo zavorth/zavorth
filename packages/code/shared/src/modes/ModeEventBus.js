@@ -49,4 +49,3 @@ export class ModeEventBus {
         return this.sequence;
     }
 }
-//# sourceMappingURL=ModeEventBus.js.map

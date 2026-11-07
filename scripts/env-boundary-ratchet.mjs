@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { stripNonCode } from './lib/strip-non-code.mjs';
+import { stripCode } from './lib/strip-non-code.mjs';
 
 /**
  * CI Env Boundary Ratchet (the freeze).
@@ -144,7 +144,7 @@ function scanFiles(config) {
   for (const relPath of allSourceFiles) {
     if (boundaryPaths.some((prefix) => relPath.startsWith(prefix))) continue;
 
-    const content = stripNonCode(readVersionedFile(relPath));
+    const content = stripCode(readVersionedFile(relPath));
     const lines = content.split(/\r?\n/);
     const foundCategories = new Set();
     const fileViolations = [];

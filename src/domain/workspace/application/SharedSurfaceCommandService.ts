@@ -48,6 +48,7 @@ export class SharedSurfaceCommandService {
   private readonly presentationCommandPack!: SharedSurfaceCommandServiceComposition['presentationCommandPack'];
   private readonly connectCommandPack!: SharedSurfaceCommandServiceComposition['connectCommandPack'];
   private readonly botCommandPack!: SharedSurfaceCommandServiceComposition['botCommandPack'];
+  private readonly orgCommandPack!: SharedSurfaceCommandServiceComposition['orgCommandPack'];
   private readonly smartCommandSurface = new ZavorthSmartCommandSurfaceService();
   private readonly slashEnhancementCommandPack = new SharedSurfaceSlashEnhancementCommandPack();
   private readonly localePreferenceService = new ZavorthUserLocalePreferenceService();
@@ -129,6 +130,7 @@ export class SharedSurfaceCommandService {
       slashEnhancementCommandPack: this.slashEnhancementCommandPack,
       connectCommandPack: this.connectCommandPack,
       botCommandPack: this.botCommandPack,
+      orgCommandPack: this.orgCommandPack,
     })) {
       return true;
     }

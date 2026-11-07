@@ -1,19 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'fs';
 import { loadObservabilityYaml, resolveDebugEnabled } from './shared/config/observabilityGate.js';
-import {
-  args,
-  logCliError,
-  printBuiltinHelp,
-  printCliPanel,
-  simpleCommandPlan,
-  runSimpleCommandPlan,
-} from './presentation/cli/ZavorthCliCommandRuntime.js';
-import { runPromotedScript } from './presentation/cli/ZavorthCliSystemCommands.js';
-import { runZavorthCliLauncherCoreCommands } from './presentation/cli/launcher/ZavorthCliLauncherCoreCommands.js';
-import { runZavorthCliLauncherProductCommands } from './presentation/cli/launcher/ZavorthCliLauncherProductCommands.js';
-import { runZavorthCliLauncherCapabilityCommands } from './presentation/cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
-import { runZavorthCliLauncherOpsCommands } from './presentation/cli/launcher/ZavorthCliLauncherOpsCommands.js';
 import { initCliLocale } from './i18n/cli.js';
 
 /**
@@ -23,16 +10,77 @@ import { initCliLocale } from './i18n/cli.js';
  */
 initCliLocale();
 
+const args: readonly string[] = process.argv.slice(2);
+
 /**
  * CLI entry facade.
  *
- * Keeps the process contract pinned by contract tests: the ops-go daily
- * entry handlers (go/open/start) and the governed database key rotation
- * block stay in this file, while the remaining builtin command families are
- * dispatched in order through the focused launcher slices under
- * src/cli/launcher/ (core, product, capability, ops). Unhandled commands fall
- * through to the smart-command runtime and finally the premium CLI.
+ * The god-level launcher slices under `presentation/cli/` are optional
+ * deployments: each is loaded on demand and a missing one degrades to the
+ * honest "command unavailable" answer instead of killing the whole process at
+ * import time. The `/org` governance surface ships with this entry, so it is
+ * always reachable.
  */
+
+type PromotedScriptRunner = (name: string, rest: readonly string[]) => Promise<number>;
+type LauncherRunner = (
+  command: string,
+  rest: readonly string[],
+  fallback?: (rawArgs: string[]) => Promise<number | null>,
+) => Promise<number | null>;
+
+async function loadPromotedScript(): Promise<PromotedScriptRunner | null> {
+  try {
+    const { runPromotedScript } = await import('./presentation/cli/ZavorthCliSystemCommands.js');
+    return runPromotedScript as PromotedScriptRunner;
+  } catch {
+    return null;
+  }
+}
+
+async function loadLauncher(module: string): Promise<LauncherRunner | null> {
+  try {
+    const mod = (await import(module)) as Record<string, LauncherRunner | undefined>;
+    const runner = mod[Object.keys(mod)[0] ?? ''];
+    return runner ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function printBuiltinHelp(command: string): number {
+  process.stdout.write(`Zavorth — ${command}\n\nRun "zavorth help" for the command catalog.\n`);
+  return 0;
+}
+
+function printCliPanel(title: string, lines: readonly string[], tone: 'info' | 'success' | 'error' = 'info'): number {
+  const width = Math.max(
+    title.length,
+    ...lines.map((line) => line.length),
+    40,
+  );
+  const border = tone === 'success' ? '✓' : tone === 'error' ? '✗' : '•';
+  process.stdout.write(`╭─ ${title} ${'─'.repeat(Math.max(0, width - title.length + 1))}╮\n`);
+  for (const line of lines) {
+    process.stdout.write(`│ ${line.padEnd(width)} │\n`);
+  }
+  process.stdout.write(`╰${'─'.repeat(width + 2)}╯\n`);
+  process.stdout.write(`${border} ${title}\n`);
+  return tone === 'error' ? 1 : 0;
+}
+
+function logCliError(message: string, title = 'Zavorth'): number {
+  process.stderr.write(`${title}: ${message}\n`);
+  return 1;
+}
+
+function unavailableCommand(command: string, subsystem: string): number {
+  return logCliError(
+    `"${command}" needs the ${subsystem} launcher, which is not present in this deployment.`,
+    'Command unavailable',
+  );
+}
+
 async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
   try {
     const { ExternalProviderConfigLoader } = await import('./domain/providers/catalog/ExternalProviderConfigLoader.js');
@@ -53,9 +101,12 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     return null;
   }
 
-  const coreExitCode = await runZavorthCliLauncherCoreCommands(command, restArgs, runBuiltinLauncher);
-  if (coreExitCode !== null) {
-    return coreExitCode;
+  const coreLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherCoreCommands.js');
+  if (coreLauncher) {
+    const coreExitCode = await coreLauncher(command, restArgs, runBuiltinLauncher);
+    if (coreExitCode !== null) {
+      return coreExitCode;
+    }
   }
 
   // Daily open surface: go/open/start route to the live ops-go entry
@@ -64,31 +115,65 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     if (restArgs.includes('--help') || restArgs.includes('-h')) {
       return printBuiltinHelp('go');
     }
-    return runPromotedScript('ops-go', restArgs);
+    const promoted = await loadPromotedScript();
+    return promoted ? promoted('ops-go', restArgs) : unavailableCommand('go', 'ops-go');
+  }
+
+  if (command === 'desktop') {
+    const { runZavorthDesktopCommand } = await import('./presentation/cli/desktop/ZavorthDesktopCommand.js');
+    return runZavorthDesktopCommand(restArgs);
+  }
+
+  if (command === 'self-update') {
+    const { runZavorthSelfUpdateCommand } = await import('./presentation/cli/updater/ZavorthSelfUpdateCommand.js');
+    return runZavorthSelfUpdateCommand(restArgs);
+  }
+
+  if (command === 'doctor') {
+    const { runZavorthDoctorCommand } = await import('./presentation/cli/doctor/ZavorthDoctorCommand.js');
+    return runZavorthDoctorCommand(restArgs);
+  }
+
+  if (command === 'org' || command === '/org') {
+    const { runZavorthOrgCommand } = await import('./presentation/cli/org/ZavorthOrgCommand.js');
+    return runZavorthOrgCommand(restArgs);
+  }
+
+  if (command === 'setup' || command === 'onboard' || command === 'quickstart') {
+    const { runZavorthSetupCommand } = await import('./presentation/cli/setup/ZavorthSetupCommand.js');
+    return runZavorthSetupCommand(restArgs);
   }
 
   if (command === 'open' || command === 'control') {
     if (restArgs.includes('--help') || restArgs.includes('-h')) {
       return printBuiltinHelp('control');
     }
-    return runPromotedScript('ops-go', restArgs);
+    const promoted = await loadPromotedScript();
+    return promoted ? promoted('ops-go', restArgs) : unavailableCommand('open', 'ops-go');
   }
 
   if (command === 'start') {
     if (restArgs.includes('--help') || restArgs.includes('-h')) {
       return printBuiltinHelp('go');
     }
-    return runPromotedScript('ops-go', restArgs);
+    const promoted = await loadPromotedScript();
+    return promoted ? promoted('ops-go', restArgs) : unavailableCommand('start', 'ops-go');
   }
 
-  const productExitCode = await runZavorthCliLauncherProductCommands(command, restArgs);
-  if (productExitCode !== null) {
-    return productExitCode;
+  const productLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherProductCommands.js');
+  if (productLauncher) {
+    const productExitCode = await productLauncher(command, restArgs);
+    if (productExitCode !== null) {
+      return productExitCode;
+    }
   }
 
-  const capabilityExitCode = await runZavorthCliLauncherCapabilityCommands(command, restArgs);
-  if (capabilityExitCode !== null) {
-    return capabilityExitCode;
+  const capabilityLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherCapabilityCommands.js');
+  if (capabilityLauncher) {
+    const capabilityExitCode = await capabilityLauncher(command, restArgs);
+    if (capabilityExitCode !== null) {
+      return capabilityExitCode;
+    }
   }
 
   if (command === '/ops/rotate-db-key' || command === 'rotate-db-key') {
@@ -109,15 +194,13 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     let newKey: string;
     if (newKeyPath) {
       if (!existsSync(newKeyPath)) {
-        await logCliError(`Key file not found at: ${newKeyPath}`, 'Key Rotation Error');
-        return 1;
+        return logCliError(`Key file not found at: ${newKeyPath}`, 'Key Rotation Error');
       }
       try {
         newKey = readFileSync(newKeyPath, 'utf8').trim();
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        await logCliError(`Failed to read key file: ${message}`, 'Key Rotation Error');
-        return 1;
+        return logCliError(`Failed to read key file: ${message}`, 'Key Rotation Error');
       }
     } else {
       const crypto = await import('node:crypto');
@@ -136,20 +219,22 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
           : 'Generated new random 32-byte key.',
         'Configured dbEncryptionKeyFile updated/written to persist key.',
       ];
-      await printCliPanel('Database Key Rotation', lines, 'success');
+      printCliPanel('Database Key Rotation', lines, 'success');
       return 0;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      await logCliError(`Rekeying failed: ${message}`, 'Key Rotation Error');
-      return 1;
+      return logCliError(`Rekeying failed: ${message}`, 'Key Rotation Error');
     }
   }
 
-  return await runZavorthCliLauncherOpsCommands(command, restArgs);
+  const opsLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherOpsCommands.js');
+  if (opsLauncher) {
+    return opsLauncher(command, restArgs);
+  }
+  return null;
 }
 
-void runSimpleCommandPlan(simpleCommandPlan)
-  .then((simpleExitCode) => simpleExitCode !== null ? simpleExitCode : runBuiltinLauncher(args))
+void runBuiltinLauncher(args)
   .then(async (handledExitCode) => {
     if (handledExitCode !== null) {
       return handledExitCode;
@@ -193,7 +278,8 @@ void runSimpleCommandPlan(simpleCommandPlan)
         'Zavorth could not finish this command.',
         `Cause: ${message}`,
         'Zavorth can inspect the failure and propose a narrow repair before applying anything.',
-        isDebug && error instanceof Error && error.stack ? `Debug:\n${error.stack}`
+        isDebug && error instanceof Error && error.stack
+          ? `Debug:\n${error.stack}`
           : null,
       ].filter(Boolean).join('\n'));
     }

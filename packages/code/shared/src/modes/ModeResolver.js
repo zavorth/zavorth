@@ -51,4 +51,3 @@ export class ModeResolver {
         };
     }
 }
-//# sourceMappingURL=ModeResolver.js.map

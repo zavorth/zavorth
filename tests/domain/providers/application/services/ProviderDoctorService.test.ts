@@ -74,4 +74,42 @@ describe('ProviderDoctorService', () => {
     expect(text).toContain('Preferred ZavorthBridge model: gemini-2.5-pro');
     expect(text).toContain('Recommendations:');
   });
+
+  describe('auditUniversalProviders', () => {
+    it('audits universal catalog with empty environment', () => {
+      const service = new ProviderDoctorService();
+      const report = service.auditUniversalProviders({});
+
+      expect(report.ready).toBe(false);
+      expect(report.configuredCount).toBe(0);
+      expect(report.totalProvidersCount).toBeGreaterThan(30);
+      expect(report.recommendations).toContain('No AI provider credentials detected in environment.');
+      expect(report.contentNegotiation.active).toBe(false);
+    });
+
+    it('identifies configured multimodal provider and activates vision posture', () => {
+      const service = new ProviderDoctorService();
+      const report = service.auditUniversalProviders({
+        GEMINI_API_KEY: 'test-gemini-key',
+      });
+
+      expect(report.ready).toBe(true);
+      expect(report.configuredCount).toBeGreaterThanOrEqual(1);
+      expect(report.contentNegotiation.active).toBe(true);
+      expect(report.contentNegotiation.multimodalReadyProviders).toContain('Gemini');
+      expect(report.nextActions).toContain('zavorth chat');
+    });
+
+    it('identifies text-only provider and recommends multimodal capability when missing', () => {
+      const service = new ProviderDoctorService();
+      const report = service.auditUniversalProviders({
+        COHERE_API_KEY: 'test-cohere-key',
+      });
+
+      expect(report.ready).toBe(true);
+      expect(report.contentNegotiation.active).toBe(false);
+      expect(report.contentNegotiation.textOnlyProviders).toContain('Cohere');
+      expect(report.contentNegotiation.recommendations[0]).toContain('No native multimodal provider is active');
+    });
+  });
 });

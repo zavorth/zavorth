@@ -164,4 +164,3 @@ export async function loadRepositoryIntoRegistry(repository, registry) {
     }
     return { loaded, disabled, failed };
 }
-//# sourceMappingURL=ModeRepository.js.map

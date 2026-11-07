@@ -7,6 +7,7 @@
  * channel — a new channel works with zero changes to central services.
  */
 
+import { connectorCredentials, secrets } from '@zavorth/config/credentials.js';
 import type { PlatformReadiness, PlatformTransport } from '../../../../contracts/core/PlatformContract.js';
 
 /** Default applied when a per-mode declaration does not cover the mode. */
@@ -97,7 +98,8 @@ export function getChannelSetupEnvVarValue(
   guidance: ChannelSetupGuidance | null | undefined,
   key: string,
   values: Record<string, unknown> = {},
-  readEnv: (name: string) => string | undefined = (name) => process.env[name],
+  readEnv: (name: string) => string | undefined = (name) =>
+    connectorCredentials.get(name) ?? secrets.get(name),
   projectRoot = '',
   mode = '',
 ): string {
