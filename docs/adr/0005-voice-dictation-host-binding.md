@@ -1,0 +1,267 @@
+# ADR 0005 — Voice Dictation Host Binding (o ditado encontra a máquina)
+
+- Status: accepted (Fase 2 — fatia 3, host)
+- Date: 2026-11-07
+- Author: Zavorth voice work (`feat/voice-host`)
+
+## Context and problem
+
+ADR-0004 entregou a **composição** do ditado: quatro portas com adaptadores
+reais (transcrição, consentimento, contexto, alvo). A gate da Fase 2 continua
+aberta porque três portas continuam sem implementação e porque nada **executa**
+o ditado:
+
+| Lacuna | Onde está | O que falta |
+| --- | --- | --- |
+| `VoiceDictationAudioPort` | — | O host precisa entregar o áudio capturado; o núcleo não sabe o que é um microfone |
+| `VoiceDictationSurfacePort` | — | O host precisa desenhar a onda e o transcript ao vivo; o núcleo não sabe o que é uma janela |
+| `VoiceDictationReceiptPort` | — | O receipt precisa sobreviver ao processo, em disco, de forma que possa ser lido depois |
+| **Composition root** | `src/bootstrap/` tem composições por plano, nenhuma de voz | Nada instancia `VoiceDictationService` |
+| **Doctor do ditado** | `src/presentation/cli/doctor/` tem 14 checks, nenhum de voz | O operador não tem governança sobre o ditado por capacidade |
+| **Tecla de colagem** | IPC `zavorth:writeClipboard` só escreve no clipboard | Escrever em outro aplicativo exige a tecla, que é do sistema operacional |
+| **D5 (default local)** | `resolveStt()` recusa escolher provider | O caminho offline existe, mas o doctor não diz a verdade sobre ele |
+
+Um achado estrutural muda o desenho do host: **`apps/zavorth-desktop/electron/main.ts`
+já importa módulos de `src/`** (`ui-extension-ipc.ts` importa
+`src/domain/surface/ui-extensions/UiExtensionRegistry.js`; `wire-protocol/` importa
+`src/domain/surface/presentation/wire/*`). O processo principal do Electron é,
+portanto, um **host legítimo do runtime**: ele pode rodar o núcleo do ditado
+dentro do próprio processo, sem RPC, sem duplicar a decisão e semogar o backend.
+
+## Options considered
+
+### A. O ditado roda no backend e o Electron só entrega a máquina por RPC
+
+**Descartado.** Separaria o núcleo em dois: o backend decidiria consentimento,
+escopo e transcrição, enquanto o Electron decidiria onde o texto cai. O
+receipt — que precisa provar consentimento, provider, idioma, escopo e destino
+— passaria a ser escrito por um processo que não viu metade da decisão. Além
+disso exigiria um novo método de gateway e um novo contrato de RPC, para uma
+capacidade que roda em um único processo.
+
+### B. O host injeta as três portas restantes e o backend só fica com o núcleo
+
+**Descartado como desenho completo.** É a direção certa, mas sozinha não
+executa nada: sem composition root, sem storage de receipt e sem doctor, o
+ditado continua sendo um núcleo testável sem comportamento. Esta fatia entrega
+as três.
+
+### C. Adaptadores de infraestrutura para as três portas restantes + composition
+root + doctor no runtime, com o host do Electron injetando a máquina
+
+**Escolhida.** O runtime do Zavorth ganha o que é do runtime (composição,
+storage, doctor) e o Electron ganha o que é da máquina (microfone, clipboard,
+tecla de colagem, ilha). Nenhuma decisão é duplicada: o backend continua sendo
+o dono do STT, do consentimento e do escopo; o host continua sendo o dono do
+sistema operacional.
+
+## Decision
+
+### D14 — O áudio entra como PCM cru e o recognizer recebe um WAV real
+
+O `AudioTranscriptionService` **confere o MIME declarado contra o MIME
+detectado nos bytes** e recusa a transcrição quando eles divergem. Um host que
+entregue PCM cru com `contentType: 'audio/wav'` faria o ditado falhar na
+fronteira, e um host que entregue WAV por frame faria a concatenação produzir um
+arquivo inválido.
+
+A porta de áudio declara o que ela **realmente** entrega
+(`audio/l16;rate=16000;channels=1`), e o adaptador de transcrição — que é o
+dono do formato que o recognizer entende — **containeriza** o PCM em WAV antes
+de chamar o serviço de STT. O containerizador é um módulo pequeno e testável,
+sem dependência externa.
+
+A energia e o sinal de fala são calculados pelo **adaptador de áudio**, a partir
+do PCM, e não pelo host: um detector de voz implementado uma vez vale mais do
+que a mesma lógica reimplementada por plataforma.
+
+### D15 — A superfície é um sink de fases; quem desenha é o host
+
+O `VoiceDictationSurfacePort` vira um **sink de eventos** (`listening`,
+`waveform`, `transcript`, `result`). O adaptador emite; o host decide se isso
+vira uma onda na ilha, uma linha no terminal ou nada. O núcleo nunca conhece
+uma janela.
+
+A falha do sink **não** derruba o ditado: quem desenha é acessório, quem
+transcreve e entrega não é. O adaptador conta as falhas em vez de propagá-las.
+
+### D16 — O receipt é append-only, no mesmo diretório do consentimento
+
+O receipt é a única prova que sobrevive ao ditado. Ele é gravado como **JSONL
+append-only** em `data/runtime/voice/receipts.jsonl`, ao lado do
+`data/runtime/voice/consent.json`. Append-only porque o receipt é um evento, não
+um estado: reescrever o arquivo inteiro a cada ditado criaria uma janela em que
+um processo morrendo perde a prova. O diretório continua gitignored.
+
+### D17 — O default local do STT continua sendo escolha do operador; a honestidade
+passa pelo doctor
+
+D5 do ADR-0003 ("o default do STT é local e nunca há cascata cloud") **não** é
+implementado nesta fatia, e o motivo continua sendo o mesmo registrado no
+ADR-0004: `resolveStt()` recusar ("Zavorth will not pick a default speech
+model for you") é uma **decisão de soberania**, espelhada no TTS ("TTS never
+auto-selects a voice"). Trocá-la aqui mudaria a honestidade do probe, o
+ingresso de ditado por canal e quatro asserções de produto — em silêncio, dentro
+de uma fatia de host.
+
+O que esta fatia entrega é a **honestidade**: o doctor do ditado mostra a
+**verdade** do caminho local — provider resolvido, modelo, presença do binário
+e do arquivo de modelo, e a fonte da decisão (`preference` / `env_explicit` /
+`legacy_cascade` / nenhuma). O operador continua escolhendo; o doctor para de
+deixar o operador adivinhar.
+
+O caminho offline fica, portanto, **explícito e verificável**: com o provider
+local selecionado na preferência, o ditado roda inteiro na máquina, sem rede.
+
+### D18 — A tecla de colagem é do host, e o SO decide como
+
+`VoicePastePort` (já declarado no ADR-0004) é implementado no processo principal
+do Electron, com uma estratégia por plataforma. A falha é **honesta**: se a
+tecla não pode ser enviada, a exceção sobe e o núcleo cai no caminho que já
+existe — o texto fica no clipboard e o receipt registra `copied` em vez de
+`written`. Nenhum aplicativo externo é tocado sem que o texto esteja pronto
+para ele.
+
+### D19 — O doctor é a superfície de governança do ditado
+
+Um check novo, `checkVoiceDictationReadiness`, mostra:
+
+- os **três escopos de consentimento por capacidade**, cada um com seu estado;
+- o **provider de STT resolvido**, sua fonte, seu modelo e o idioma;
+- a **prontidão real do caminho local** (binário e arquivo de modelo);
+- o **caminho do storage de receipts** e quantos receipts existem;
+- se o **bridge de colagem** está disponível nesta plataforma.
+
+É o doctor, e não um comando novo, que governa o ditado (regra do plano mestre).
+
+### D20 — O hotkey de ditado é uma ação nomeada da ilha
+
+A ilha já tem um **registro de hotkeys nomeadas** (`island-hotkeys.ts`) com
+override persistido, registro real e estado de "chave tomada". O ditado entra
+como uma ação desse registro — `island.dictate` — e nada mais é inventado.
+
+`globalShortcut` não distingue *press* de *hold*: a ação é **alterna**
+(primeiro press liga a escuta, segundo press encerra). O *press-and-hold* exigiria
+uma bridge nativa e fica registrado como limitação real, não como promessa.
+
+## Consequences
+
+### Positive
+
+- As seis portas do ditado têm implementação real; o núcleo executa.
+- O receipt sobrevive, é append-only, e é legível pelo doctor.
+- O operador tem governança: três capacidades, provider resolvido, prontidão
+  real do caminho local, e a disponibilidade do bridge de colagem.
+- O caminho offline é real e verificável: provider local escolhido na
+  preferência, nenhuma cascata, nenhum áudio sai da máquina.
+- O host é o dono da máquina e o runtime é o dono do domínio; nenhum decide o
+  que é do outro.
+
+### Negative
+
+- O **press-and-hold** não existe: a hotkey alterna. Um dicionário por
+  capacidade, com o estado real, é o que o doctor mostra.
+- O `zavorth doctor` ganha um check; a contagem de checks muda (14 → 15).
+- A containerização PCM→WAV é código novo, e ele precisa de teste próprio.
+
+### Neutral
+
+- Nenhum comando novo (regra do plano mestre).
+- Nenhuma dependência externa nova.
+- Nenhuma mudança incompatível de assinatura pública: o `contentType` da porta
+  de áudio passa a descrever o que ela entrega, e o adaptador de transcrição
+  aceita as duas formas.
+
+## Challenge questions (answered before implementation)
+
+**A.1 — Qual problema real esta fatia resolve?** O ditado existe como núcleo
+testável que ninguém consegue executar. Esta fatia é a última peça do caminho:
+o host entrega a máquina, o runtime decide, o receipt prova.
+
+**A.2 — Há uma solução mais simples?** Sim: um script solto no Electron que
+capture, transcreva e cole. Mas esse script decidiria provider, escopo e
+consentimento por conta própria — uma segunda verdade sobre o plano de voz, e
+nenhum receipt. O trabalho "extra" de composition root, storage e doctor é o
+que impede que o script vire o sistema.
+
+**A.3 — A complexidade é prematura?** Não. Os três adaptadores novos são finos
+(uma fila de frames, um sink de eventos, um append). A decisão complexa
+(núcleo falando por portas, um dono por capacidade) já foi registrada nos
+ADR-0003 e ADR-0004; aqui há tradução.
+
+**B.4 — Caso leve.** Operador com whisper.cpp local instalado e selecionado na
+preferência, consentimentos concedidos: fala, o transcript aparece, o texto é
+colado no campo em foco, o receipt prova consentimento, provider local, idioma,
+escopo e destino. Nada saiu da máquina.
+
+**B.5 — Caso médio.** O operador alterna entre dois projetos: o vocabulário de
+cada um vem do `zavorth.yml` do próprio projeto e o `scopeId` do receipt diz de
+qual projeto o texto saiu.
+
+**B.6 — Caso extremo.** O provider local está selecionado, mas o binário não
+está instalado. O `AudioTranscriptionService` recusa; o adaptador traduz para
+`provider-unavailable` com a receita; o receipt registra a falha; nenhum
+aplicativo externo é tocado; e o doctor já mostrava a ausência do binário.
+
+**B.7 — Carga 10x/100x.** A fila de frames tem limite: frames acima do limite
+são descartados com contagem, nunca com crescimento sem limite. Duas ativações
+simultâneas são serializadas pela hotkey, não pelo domínio.
+
+**B.8 — Provider indisponível por 5 minutos / 5 horas / 5 dias.** O mesmo
+caminho de `provider-unavailable`: receipt com o erro, nenhum app tocado, sem
+cascata para a nuvem.
+
+**B.9 — Entrada malformada.** PCM vazio é barrado pelo preflight do
+`AudioTranscriptionService`; consentimento ausente é `pending`; um
+`zavorth.yml` ilegível cai nos defaults do dono da configuração; um mic
+morto é barrado pelo guard de inatividade do adaptador de áudio.
+
+**B.10 — Requisições concorrentes.** A hotkey alterna entre dois estados, então
+há no máximo uma captura por vez. Duas gravações de receipt simultâneas em
+arquivos diferentes não colidem; dois processos gravando no mesmo JSONL
+acrescentam linhas completas, porque a escrita é de uma linha por evento.
+
+**C.11 — Camadas que dependem de sistemas concretos.** Nenhuma camada nova do
+runtime depende de um sistema concreto: o adaptador de áudio é alimentado por
+frames injetados, a superfície é um sink injetado, o storage é um arquivo. Só
+o host do Electron conhece SO.
+
+**C.12 — Interfaces que permitem trocar qualquer componente.** As seis portas
+são a interface de troca. Trocar o SO é trocar a implementação de clipboard e
+colagem; trocar o microfone é trocar quem alimenta o adaptador de áudio; trocar
+o STT é trocar a configuração do registry.
+
+**C.13 — Se trocarmos X por Y amanhã.** Trocar o SO: só a estratégia de colagem
+muda. Trocar o provedor de áudio: só o produtor de frames muda. Trocar o
+renderizador da ilha: só o sink de eventos muda. Em todos os casos, o núcleo e
+o receipt ficam iguais.
+
+**C.14 — Ponto único de falha.** O `AudioTranscriptionService` continua sendo o
+ponto único do STT, e é um ponto único já existente e testado. A composição não
+acrescenta outro: se ele cai, o ditado falha de forma explícita e o receipt
+registra.
+
+**D.15 — O que o usuário vê.** A onda e o transcript na ilha, o texto colado no
+campo em foco, e o estado real no `zavorth doctor`.
+
+**D.16 — Configuração.** Nenhuma configuração nova. O provider local é escolhido
+na preferência de voz que já existe; o vocabulário continua no `zavorth.yml`; o
+consentimento é gravado pelo serviço que já o possui.
+
+**D.17 — Um usuário não-técnico entenderia?** O doctor responde a três
+perguntas que hoje não têm resposta: posso gravar? posso escrever fora? o
+reconhecimento está pronto?
+
+**E.18 — Limitações reais.** O press-and-hold precisa de bridge nativa. O
+`resolveStt()` continua recusando escolher provider — por decisão de
+soberania, e o doctor mostra a verdade em vez de escondê-la. O receipt do
+ditado ainda não entra no ledger canônico de invocation receipts.
+
+**E.19 — O que está sendo omitido.** A press-and-hold, o kind de voz no ledger
+canônico e a skin visual da ilha são explicitamente fora do escopo e ficam
+registrados como lacuna no receipt do plano mestre.
+
+**E.20 — Custo de manutenção em 6, 12 e 24 meses.** Os adaptadores são finos e
+delegam. O ponto que exige atenção é o contrato de consentimento: três
+escopos, e todo escopo novo precisa de uma concessão, de um registro e de uma
+linha no doctor.
