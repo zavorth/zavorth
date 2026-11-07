@@ -5,6 +5,7 @@ export type CanonicalIsolationMode =
   | 'wsl'
   | 'desktop'
   | 'microvm'
+  | 'wasm'
   | 'external-sandbox';
 
 const CANONICAL_MODES: readonly CanonicalIsolationMode[] = [
@@ -14,11 +15,13 @@ const CANONICAL_MODES: readonly CanonicalIsolationMode[] = [
   'wsl',
   'desktop',
   'microvm',
+  'wasm',
   'external-sandbox',
 ];
 
 const LEGACY_TO_CANONICAL: Readonly<Record<string, CanonicalIsolationMode>> = {
   sandbox: 'temp-worktree',
+  firecracker: 'microvm',
 };
 
 export function isCanonicalIsolationMode(value: string): value is CanonicalIsolationMode {
@@ -30,4 +33,8 @@ export function toCanonicalIsolationMode(value: string): CanonicalIsolationMode 
   const mapped = LEGACY_TO_CANONICAL[value];
   if (mapped) return mapped;
   throw new Error(`Unknown isolation mode: ${value}. Refusing to downgrade silently.`);
+}
+
+export function canonicalIsolationModes(): readonly CanonicalIsolationMode[] {
+  return [...CANONICAL_MODES];
 }

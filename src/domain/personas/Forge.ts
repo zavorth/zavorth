@@ -1,13 +1,17 @@
 import type { CreatePersonaInput, Persona } from './Persona.js';
 import type { CanonicalIsolationMode } from './IsolationMode.js';
 
-export const FORGE_ISOLATION_STEPS = ['direct', 'docker', 'wsl', 'temp-worktree', 'microvm'] as const;
+// The Forge wizard is a view over the central Sparks isolation taxonomy
+// (SparkContracts.SparkIsolationMode + SparkExecutor's CRM security levels).
+// It does not invent its own modes: every step below maps to a central level.
+export const FORGE_ISOLATION_STEPS = ['direct', 'docker', 'wsl', 'temp-worktree', 'desktop', 'microvm', 'wasm'] as const;
 
 export type ForgeIsolationStep = (typeof FORGE_ISOLATION_STEPS)[number];
 
 export interface IsolationStepDescriptor {
   readonly step: ForgeIsolationStep;
   readonly canonicalMode: CanonicalIsolationMode;
+  readonly securityLevel: 'local-jail' | 'container' | 'microvm' | 'wasm';
   readonly title: string;
   readonly summary: string;
   readonly permissions: readonly string[];
@@ -17,6 +21,7 @@ const DESCRIPTORS: readonly IsolationStepDescriptor[] = [
   {
     step: 'direct',
     canonicalMode: 'direct',
+    securityLevel: 'local-jail',
     title: 'Direct',
     summary: 'Runs inside the gateway process with the same access as the gateway itself.',
     permissions: ['process environment', 'filesystem as gateway', 'network as gateway'],
@@ -24,6 +29,7 @@ const DESCRIPTORS: readonly IsolationStepDescriptor[] = [
   {
     step: 'docker',
     canonicalMode: 'docker',
+    securityLevel: 'container',
     title: 'Docker',
     summary: 'Runs inside a container with an isolated filesystem.',
     permissions: ['container filesystem', 'limited network', 'no host mounts unless configured'],
@@ -31,6 +37,7 @@ const DESCRIPTORS: readonly IsolationStepDescriptor[] = [
   {
     step: 'wsl',
     canonicalMode: 'wsl',
+    securityLevel: 'container',
     title: 'WSL',
     summary: 'Runs inside the Linux subsystem for Linux-native toolchains.',
     permissions: ['Linux subsystem filesystem', 'Linux network namespace'],
@@ -38,16 +45,34 @@ const DESCRIPTORS: readonly IsolationStepDescriptor[] = [
   {
     step: 'temp-worktree',
     canonicalMode: 'temp-worktree',
+    securityLevel: 'container',
     title: 'Temp worktree',
     summary: 'Runs in a disposable git worktree, discarded after the turn.',
     permissions: ['temporary worktree checkout', 'no access to the main checkout'],
   },
   {
+    step: 'desktop',
+    canonicalMode: 'desktop',
+    securityLevel: 'container',
+    title: 'Desktop',
+    summary: 'Runs with graphical desktop access for browser and UI automation.',
+    permissions: ['desktop session', 'VNC display', 'window automation'],
+  },
+  {
     step: 'microvm',
     canonicalMode: 'microvm',
+    securityLevel: 'microvm',
     title: 'MicroVM (Firecracker)',
     summary: 'Runs in a hardware-isolated micro virtual machine.',
     permissions: ['dedicated kernel boundary', 'minimal device surface', 'no direct host access'],
+  },
+  {
+    step: 'wasm',
+    canonicalMode: 'wasm',
+    securityLevel: 'wasm',
+    title: 'Wasm',
+    summary: 'Runs in a WebAssembly sandbox with no daemon and no host access.',
+    permissions: ['wasm sandbox', 'no host filesystem', 'no host network'],
   },
 ];
 

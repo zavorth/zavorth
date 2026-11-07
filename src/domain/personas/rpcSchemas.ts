@@ -117,3 +117,15 @@ export const PersonaImportSchema = z.object({
   json: z.string().min(1).max(200000),
   id: PersonaIdSchema.optional(),
 });
+
+export const TheaDelegateSchema = z.object({
+  personaId: PersonaIdSchema,
+  prompt: z.string().min(1).max(8000),
+  conversationId: z.string().nullable().optional(),
+});
+
+export const SwarmWorkerSchema = z.object({
+  personaId: PersonaIdSchema,
+  prompt: z.string().min(1).max(8000),
+  conversationId: z.string().nullable().optional(),
+});

@@ -1,7 +1,7 @@
 import type { ProfileScope } from './client'
 import { capabilityScoped } from './client'
 
-export type PersonasIsolationMode = 'direct' | 'temp-worktree' | 'docker' | 'wsl' | 'desktop' | 'microvm' | 'external-sandbox'
+export type PersonasIsolationMode = 'direct' | 'temp-worktree' | 'docker' | 'wsl' | 'desktop' | 'microvm' | 'wasm' | 'external-sandbox'
 
 export interface PersonasForgeProposal {
   id: string
@@ -337,4 +337,18 @@ export async function importPersona(json: string, id?: string, scope?: ProfileSc
   }
 
   return result.persona
+}
+
+export async function getTheaRoster(scope?: ProfileScope): Promise<string> {
+  const result = unwrap(await personasRpc<{ success: boolean; context?: string }>(scope, 'personas.theaRoster'))
+
+  return result.context ?? ''
+}
+
+export async function theaDelegate(personaId: string, prompt: string, conversationId?: string | null, scope?: ProfileScope): Promise<{ personaId: string; output: string; conversationId: string | null }> {
+  return unwrap(await personasRpc<{ success: boolean } & { personaId: string; output: string; conversationId: string | null }>(scope, 'personas.theaDelegate', { personaId, prompt, conversationId: conversationId ?? null }))
+}
+
+export async function swarmWorker(personaId: string, prompt: string, conversationId?: string | null, scope?: ProfileScope): Promise<{ worker: { agentId: string; name: string }; output: string; conversationId: string | null }> {
+  return unwrap(await personasRpc<{ success: boolean } & { worker: { agentId: string; name: string }; output: string; conversationId: string | null }>(scope, 'personas.swarmWorker', { personaId, prompt, conversationId: conversationId ?? null }))
 }

@@ -163,7 +163,7 @@ export class SharedSurfaceBotCommandPack {
   private async handleCanonical(ctx: IMessageContext, commandType: string, args: string): Promise<boolean | undefined> {
     const personas = this.personas;
     if (!personas) return undefined;
-    if (commandType !== '/bot' && !commandType.startsWith('@') && commandType !== '/persona' && commandType !== '/bots') {
+    if (commandType !== '/bot' && !commandType.startsWith('@') && commandType !== '/persona' && commandType !== '/bots' && commandType !== '/circle') {
       if (commandType === '/review') {
         await this.handleReview(ctx, String(args || '').trim());
         return true;
@@ -173,6 +173,9 @@ export class SharedSurfaceBotCommandPack {
     const cleanArgs = String(args || '').trim();
     if (commandType.startsWith('@')) {
       return this.handleCanonicalMention(ctx, `${commandType} ${cleanArgs}`.trim());
+    }
+    if (commandType === '/circle') {
+      return this.canonicalCircle(ctx, personas, cleanArgs);
     }
     const parts = cleanArgs.split(/\s+/).filter(Boolean);
     const sub = (parts[0] || 'list').toLowerCase();
@@ -205,6 +208,47 @@ export class SharedSurfaceBotCommandPack {
         await this.handleHelp(ctx);
         return true;
     }
+  }
+
+  private async canonicalCircle(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, args: string): Promise<boolean> {
+    const parts = String(args || '').trim().split(/\s+/).filter(Boolean);
+    const sub = (parts[0] || 'list').toLowerCase();
+    if (sub === 'create') {
+      const seats = parts.slice(1).map((part) => part.replace(/^@+/, '').toLowerCase()).filter(Boolean);
+      if (seats.length < 2) {
+        await ctx.reply('Usage: `/circle create @a @b`');
+        return true;
+      }
+      try {
+        const circle = await personas.createCircle({ id: `circle-${Date.now().toString(36)}`, displayName: seats.join(' + '), seatPersonaIds: seats });
+        await ctx.reply(`✅ **Circle created: ${circle.displayName}** (${circle.seatPersonaIds.map((id) => `@${id}`).join(', ')})`);
+      } catch (error: unknown) {
+        await ctx.reply(`❌ Circle could not be created: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return true;
+    }
+    if (sub === 'deliberate') {
+      const circleId = (parts[1] || '').trim();
+      const topic = parts.slice(2).join(' ').trim();
+      if (!circleId || !topic) {
+        await ctx.reply('Usage: `/circle deliberate <id> <topic>`');
+        return true;
+      }
+      try {
+        const result = await personas.deliberateCircle(circleId, { topic });
+        await ctx.reply(result.needsHuman ? `⏸️ **Circle paused for you** (${result.receipts.length} turns)` : `✅ **Circle deliberated** (${result.receipts.length} turns, settled=${result.settled})`);
+      } catch (error: unknown) {
+        await ctx.reply(`❌ Circle could not deliberate: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return true;
+    }
+    const circles = await personas.listCircles();
+    if (circles.length === 0) {
+      await ctx.reply('No circles yet. Create one with `/circle create @a @b`.');
+      return true;
+    }
+    await ctx.reply(`⭕ **Circles**\n\n${circles.map((circle) => `• **${circle.displayName}** (${circle.id}) — ${circle.seatPersonaIds.map((id) => `@${id}`).join(', ')}`).join('\n')}`);
+    return true;
   }
 
   private async canonicalList(ctx: IMessageContext, personas: NonNullable<typeof this.personas>): Promise<boolean> {

@@ -1,5 +1,7 @@
 import type { PersonaService } from '../../../application/personas/PersonaService.js';
 import type { ForgeService } from '../../../application/personas/ForgeService.js';
+import { TheaService } from '../../../application/personas/TheaService.js';
+import { SwarmPersonaAdapter } from '../../../application/personas/SwarmPersonaAdapter.js';
 import {
   BringIntoBeingSchema,
   CircleChooseSeatSchema,
@@ -17,6 +19,8 @@ import {
   PersonaInvokeSchema,
   PersonaSetFaceSchema,
   RevisePersonaSchema,
+  SwarmWorkerSchema,
+  TheaDelegateSchema,
 } from '../../personas/rpcSchemas.js';
 
 export interface PersonasDispatchDeps {
@@ -48,6 +52,9 @@ export const PERSONA_RPC_METHODS = [
   'personas.forge',
   'personas.export',
   'personas.import',
+  'personas.theaRoster',
+  'personas.theaDelegate',
+  'personas.swarmWorker',
   'circles.pause',
   'circles.resume',
   'attention.snapshot',
@@ -191,6 +198,20 @@ async function routePersonasMethod(
     if (!forge) return { success: false, code: 'forge_unavailable', error: 'Forge service is not initialized.' };
     const parsed = PersonaImportSchema.parse(params);
     return { success: true, persona: await forge.importPersona(parsed.json, parsed.id ? { id: parsed.id } : undefined) };
+  }
+  if (method === 'personas.theaRoster') {
+    const thea = new TheaService({ personas });
+    return { success: true, context: await thea.rosterContext() };
+  }
+  if (method === 'personas.theaDelegate') {
+    const thea = new TheaService({ personas });
+    const parsed = TheaDelegateSchema.parse(params);
+    return { success: true, ...(await thea.delegate(parsed.personaId, parsed.prompt, parsed.conversationId ?? null)) };
+  }
+  if (method === 'personas.swarmWorker') {
+    const adapter = new SwarmPersonaAdapter({ personas });
+    const parsed = SwarmWorkerSchema.parse(params);
+    return { success: true, ...(await adapter.invokeWorker(parsed.personaId, parsed.prompt, parsed.conversationId ?? null)) };
   }
   return { success: false, code: 'unknown_method', error: `Unknown personas method: ${method}` };
 }

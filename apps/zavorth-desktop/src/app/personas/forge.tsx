@@ -5,7 +5,7 @@ import { exportPersona, importPersona, type PersonasForgeProposal } from '@/api/
 import { useI18n } from '@/i18n'
 import { $personas, $personasForgeProposal, bringForgedProposal, proposeForge, refreshPersonas, setPersonasError } from '@/store/personas'
 
-const ISOLATION_STEPS = ['direct', 'docker', 'wsl', 'temp-worktree', 'microvm'] as const
+const ISOLATION_STEPS = ['direct', 'docker', 'wsl', 'temp-worktree', 'desktop', 'microvm', 'wasm'] as const
 
 export function ForgeDialog({ onCreated }: { onCreated?: () => void }): React.ReactElement {
   const { t } = useI18n()

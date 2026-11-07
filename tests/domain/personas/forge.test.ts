@@ -23,11 +23,12 @@ function makePersona() {
 
 describe('Forge domain', () => {
   it('exposes ordered isolation steps with transparent permissions', () => {
-    expect(FORGE_ISOLATION_STEPS).toEqual(['direct', 'docker', 'wsl', 'temp-worktree', 'microvm']);
+    expect(FORGE_ISOLATION_STEPS).toEqual(['direct', 'docker', 'wsl', 'temp-worktree', 'desktop', 'microvm', 'wasm']);
     expect(isForgeIsolationStep('docker')).toBe(true);
     expect(isForgeIsolationStep('nope')).toBe(false);
     expect(describeIsolationStep('microvm').permissions.length).toBeGreaterThan(0);
     expect(describeIsolationStep('direct').permissions.length).toBeGreaterThan(0);
+    expect(describeIsolationStep('wasm').securityLevel).toBe('wasm');
   });
 
   it('round-trips a persona through .zavorth-persona.json', () => {
