@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { SectorId } from '../molecules/SectorDock';
 import { useSessionStore } from '@application/state/useSessionStore';
+import { useConversationStore } from '../../application/state/useConversationStore';
 import { useGovernanceStore } from '@application/state/useGovernanceStore';
 import { useTelemetryStore } from '@application/state/useTelemetryStore';
 import { MascotMood } from '../mascot/ZavorthMascot';
@@ -32,6 +33,7 @@ export interface DynamicSectorHostProps {
   readonly activeSector: SectorId;
   readonly onSelectSector: (sector: SectorId) => void;
   readonly sessionStore: ReturnType<typeof useSessionStore>;
+  readonly conversationStore?: ReturnType<typeof useConversationStore>;
   readonly governanceStore: ReturnType<typeof useGovernanceStore>;
   readonly telemetryStore: ReturnType<typeof useTelemetryStore>;
   readonly onMascotMoodChange: (mood: MascotMood) => void;
@@ -50,6 +52,7 @@ export const DynamicSectorHost: React.FC<DynamicSectorHostProps> = ({
   activeSector,
   onSelectSector,
   sessionStore,
+  conversationStore,
   governanceStore,
   telemetryStore,
   onMascotMoodChange,
@@ -57,22 +60,19 @@ export const DynamicSectorHost: React.FC<DynamicSectorHostProps> = ({
   return (
     <main className="flex-1 overflow-hidden relative flex flex-col bg-[#07090e]">
       <Suspense fallback={<SectorLoadingSkeleton />}>
-        {activeSector === 'dashboards' && (
+        {activeSector === 'dashboards' && conversationStore && (
           <LazyDashboardsSector
+            conversationStore={conversationStore}
             onOpenSession={() => onSelectSector('inbox')}
             onNewSession={() => onSelectSector('inbox')}
           />
         )}
         {activeSector === 'inbox' && (
-          <LazyTerminalSector sessionStore={sessionStore} onMascotMoodChange={onMascotMoodChange} />
+          <LazyTerminalSector />
         )}
         {activeSector === 'workboard' && (
           <LazyWorkboardSector
             onOpenSession={() => onSelectSector('inbox')}
-            onExecuteIntent={(prompt) => {
-              onSelectSector('inbox');
-              void sessionStore.submitPrompt(prompt);
-            }}
           />
         )}
         {activeSector === 'governance' && (

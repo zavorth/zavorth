@@ -1,392 +1,285 @@
 import React, { useState } from 'react';
 import {
-  IconLayoutKanban,
-  IconArtboard,
-  IconZoomIn,
-  IconZoomOut,
-  IconMaximize,
-  IconPlus,
-  IconShieldCheck,
-  IconCheck,
-  IconTerminal2,
-  IconActivity,
-  IconSparkles,
-} from '@tabler/icons-react';
-
-export type WorkboardTab = 'canvas' | 'mermaid' | 'kanban' | 'prism';
+  IconKanban,
+  IconChevronRight,
+  IconChatBubble,
+  IconSlidersFilter,
+} from '../../components/CockpitIcons';
+import {
+  WorkboardAggregate,
+  WorkboardCard,
+  WorkboardCardStatus,
+  WorkboardPriority,
+} from '../../../domain/workboard/WorkboardAggregate';
 
 export interface WorkboardSectorProps {
   readonly onOpenSession?: (sessionId: string) => void;
-  readonly onExecuteIntent?: (prompt: string) => void;
 }
 
 export const WorkboardSector: React.FC<WorkboardSectorProps> = ({
   onOpenSession,
-  onExecuteIntent,
 }) => {
-  const [activeTab, setActiveTab] = useState<WorkboardTab>('canvas');
-  const [zoomLevel, setZoomLevel] = useState(100);
+  const [board, setBoard] = useState<WorkboardAggregate>(() => WorkboardAggregate.createDefault());
+  const [isCreatingTask, setIsCreatingTask] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newAgent, setNewAgent] = useState('Zavorth Core');
+  const [newPriority, setNewPriority] = useState<WorkboardPriority>('medium');
 
-  const handleZoom = (delta: number) => {
-    setZoomLevel((prev) => Math.min(Math.max(prev + delta, 50), 150));
+  const handleCreateCard = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+
+    const newCard: WorkboardCard = {
+      id: `task-${Date.now().toString(36)}`,
+      title: newTitle.trim(),
+      description: newDesc.trim() || 'Sem descrição adicional.',
+      status: 'backlog',
+      agent: newAgent,
+      priority: newPriority,
+      updatedAt: new Date(),
+    };
+
+    setBoard((prev) => prev.addCard(newCard));
+    setNewTitle('');
+    setNewDesc('');
+    setIsCreatingTask(false);
   };
 
+  const handleMoveStatus = (id: string, nextStatus: WorkboardCardStatus) => {
+    setBoard((prev) => prev.moveCard(id, nextStatus));
+  };
+
+  const columns: { id: WorkboardCardStatus; title: string; color: string; badge: string }[] = [
+    { id: 'backlog', title: 'BACKLOG', color: 'bg-slate-500', badge: 'text-slate-400' },
+    { id: 'in_progress', title: 'EM EXECUÇÃO', color: 'bg-emerald-400 animate-pulse', badge: 'text-emerald-400' },
+    { id: 'review', title: 'REVISÃO & APROVAÇÃO', color: 'bg-amber-400', badge: 'text-amber-400' },
+    { id: 'done', title: 'CONCLUÍDO', color: 'bg-emerald-500', badge: 'text-emerald-500' },
+  ];
+
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07090e]">
-      {/* Workboard Header Bar with Tabs and Controls */}
-      <div className="h-12 border-b border-white/[0.08] bg-[#090b10] px-4 flex items-center justify-between shrink-0 select-none text-xs">
-        {/* Left: Tab Track */}
-        <div className="flex items-center gap-1.5">
-          <div className="flex items-center p-0.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-            {[
-              { id: 'canvas' as const, label: 'Architecture Canvas', icon: <IconArtboard size={14} /> },
-              { id: 'mermaid' as const, label: 'Mermaid Spec', icon: <IconActivity size={14} /> },
-              { id: 'kanban' as const, label: 'Missions Kanban', icon: <IconLayoutKanban size={14} /> },
-              { id: 'prism' as const, label: 'PrismUI Sandbox', icon: <IconSparkles size={14} /> },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-emerald-500/20 text-emerald-300 font-semibold shadow-xs'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+    <div className="w-full max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold tracking-tight text-white">Workboard Kanban</h1>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-mono border border-emerald-500/20">
+              Orquestração de Missões
+            </span>
           </div>
+          <p className="text-xs text-slate-400 mt-1">
+            Gestão de tarefas operacionais, atribuição de agentes e avanço de estágios em tempo real.
+          </p>
         </div>
 
-        {/* Right: Zoom & Canvas Actions */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-slate-400 font-mono text-[11px]">
-            <button
-              type="button"
-              onClick={() => handleZoom(-10)}
-              className="p-1 hover:text-white transition-colors cursor-pointer"
-              title="Zoom Out"
-            >
-              <IconZoomOut size={13} />
-            </button>
-            <span className="px-1 text-[10px] min-w-[32px] text-center text-white">{zoomLevel}%</span>
-            <button
-              type="button"
-              onClick={() => handleZoom(10)}
-              className="p-1 hover:text-white transition-colors cursor-pointer"
-              title="Zoom In"
-            >
-              <IconZoomIn size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoomLevel(100)}
-              className="px-1.5 py-0.5 rounded text-[10px] text-slate-500 hover:text-slate-300 hover:bg-white/[0.04] transition-colors cursor-pointer"
-            >
-              Reset
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className="p-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] text-slate-400 hover:text-white transition-all cursor-pointer"
-            title="Toggle Fullscreen"
-          >
-            <IconMaximize size={14} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsCreatingTask(true)}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold shadow-md transition-all cursor-pointer active:scale-95"
+        >
+          <span className="text-sm font-bold">+</span>
+          <span>Nova Tarefa</span>
+        </button>
       </div>
 
-      {/* Main Board Viewport */}
-      <div className="flex-1 overflow-auto p-6 relative">
-        <div
-          className="transition-transform duration-150 origin-top-left"
-          style={{ transform: `scale(${zoomLevel / 100})` }}
+      {/* New Task Inline Modal */}
+      {isCreatingTask && (
+        <form
+          onSubmit={handleCreateCard}
+          className="p-4 rounded-2xl border border-emerald-500/30 bg-[#0d121c] shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-150"
         >
-          {/* TAB 1: ARCHITECTURE CANVAS */}
-          {activeTab === 'canvas' && (
-            <div className="space-y-6 max-w-6xl">
-              <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-                <div>
-                  <h2 className="text-base font-bold text-white tracking-tight">
-                    Sovereign Domain Architecture Canvas
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Live visual topology of Zavorth's DDD aggregates, ports, and infrastructure adapters.
-                  </p>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-emerald-300 uppercase tracking-wider">
+              Criar Nova Tarefa Operacional
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsCreatingTask(false)}
+              className="text-xs text-slate-400 hover:text-white cursor-pointer"
+            >
+              Cancelar
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="md:col-span-2 space-y-2">
+              <input
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Título da missão..."
+                autoFocus
+                className="w-full px-3 py-2 rounded-xl border border-white/[0.08] bg-black/40 text-xs text-slate-100 placeholder:text-slate-500 outline-none focus:border-emerald-500/50"
+              />
+              <textarea
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                placeholder="Descrição e escopo técnico..."
+                rows={2}
+                className="w-full px-3 py-2 rounded-xl border border-white/[0.08] bg-black/40 text-xs text-slate-100 placeholder:text-slate-500 outline-none focus:border-emerald-500/50 resize-none"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div>
+                <label className="text-[10px] text-slate-400 font-mono block mb-1">Agente Responsável</label>
+                <select
+                  value={newAgent}
+                  onChange={(e) => setNewAgent(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-xl border border-white/[0.08] bg-[#12161f] text-xs text-slate-200 outline-none"
+                >
+                  <option value="Zavorth Core">Zavorth Core</option>
+                  <option value="Codebase Architect">Codebase Architect</option>
+                  <option value="Security Sentinel">Security Sentinel</option>
+                  <option value="Knowledge Custodian">Knowledge Custodian</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[10px] text-slate-400 font-mono block mb-1">Prioridade</label>
+                <select
+                  value={newPriority}
+                  onChange={(e) => setNewPriority(e.target.value as WorkboardPriority)}
+                  className="w-full px-2.5 py-1.5 rounded-xl border border-white/[0.08] bg-[#12161f] text-xs text-slate-200 outline-none"
+                >
+                  <option value="low">Baixa</option>
+                  <option value="medium">Média</option>
+                  <option value="high">Alta</option>
+                  <option value="critical">Crítica</option>
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full mt-2 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all cursor-pointer shadow"
+              >
+                Salvar Tarefa no Backlog
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Kanban Board Columns */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+        {columns.map((col) => {
+          const cardsInCol = board.getCardsByStatus(col.id);
+
+          return (
+            <div
+              key={col.id}
+              className="p-3 rounded-2xl border border-white/[0.06] bg-[#0a0d14] flex flex-col min-h-[450px]"
+            >
+              {/* Column Header */}
+              <div className="flex items-center justify-between px-1 pb-3 border-b border-white/[0.06] mb-3">
+                <div className="flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${col.color}`} />
+                  <span className={`text-[11px] font-mono font-bold tracking-wider ${col.badge}`}>
+                    {col.title}
+                  </span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Pure DDD Bound
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.05] text-slate-400 font-mono">
+                  {cardsInCol.length}
                 </span>
               </div>
 
-              {/* Node Graph Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Domain Layer Node */}
-                <div className="glass-panel p-5 rounded-2xl border border-emerald-500/30 space-y-3 shadow-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold uppercase">
-                      Domain Layer
-                    </span>
-                    <IconShieldCheck size={16} className="text-emerald-400" />
+              {/* Cards List */}
+              <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar">
+                {cardsInCol.length === 0 ? (
+                  <div className="h-32 flex items-center justify-center text-[11px] text-slate-600 border border-dashed border-white/[0.04] rounded-xl">
+                    Nenhuma tarefa neste estágio
                   </div>
-                  <h3 className="text-sm font-bold text-white">Aggregates & Value Objects</h3>
-                  <div className="space-y-1.5 text-xs text-slate-300 font-mono">
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • SessionAggregate (Turns, Actions, Thoughts)
-                    </div>
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • TrustLoopAggregate (SecurityHunk, Score)
-                    </div>
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • CodexAggregate (MemoryAnchor, Scopes)
-                    </div>
-                  </div>
-                </div>
+                ) : (
+                  cardsInCol.map((card) => (
+                    <div
+                      key={card.id}
+                      className="group p-3.5 rounded-xl border border-white/[0.06] bg-[#0e121a] hover:border-white/[0.14] transition-all shadow-sm space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                          {card.agent}
+                        </span>
+                        <span
+                          className={`text-[9px] uppercase font-mono px-1 py-0.2 rounded ${
+                            card.priority === 'critical'
+                              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                              : card.priority === 'high'
+                                ? 'bg-amber-500/20 text-amber-400'
+                                : 'bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          {card.priority}
+                        </span>
+                      </div>
 
-                {/* Application Layer Node */}
-                <div className="glass-panel p-5 rounded-2xl border border-blue-500/30 space-y-3 shadow-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 font-bold uppercase">
-                      Application Layer
-                    </span>
-                    <IconTerminal2 size={16} className="text-blue-400" />
-                  </div>
-                  <h3 className="text-sm font-bold text-white">Use Cases & Inversion of Control</h3>
-                  <div className="space-y-1.5 text-xs text-slate-300 font-mono">
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • SubmitTurnUseCase (Async stream)
-                    </div>
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • DecideApprovalUseCase (Receipt audit)
-                    </div>
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • IGatewayTransportPort (Transport contract)
-                    </div>
-                  </div>
-                </div>
+                      <div>
+                        <h4 className="text-xs font-semibold text-slate-100 group-hover:text-emerald-300 transition-colors">
+                          {card.title}
+                        </h4>
+                        <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                          {card.description}
+                        </p>
+                      </div>
 
-                {/* Infrastructure Layer Node */}
-                <div className="glass-panel p-5 rounded-2xl border border-purple-500/30 space-y-3 shadow-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-bold uppercase">
-                      Infrastructure Layer
-                    </span>
-                    <IconActivity size={16} className="text-purple-400" />
-                  </div>
-                  <h3 className="text-sm font-bold text-white">Pluggable Adapters & Runtime</h3>
-                  <div className="space-y-1.5 text-xs text-slate-300 font-mono">
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • ZavorthGatewayHttpAdapter (IPC & WS)
-                    </div>
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • DocumentThemeAdapter (CSS tokens)
-                    </div>
-                    <div className="p-2 rounded-lg bg-black/30 border border-white/[0.04]">
-                      • LocalNodeRuntime (Heartbeat: 18ms)
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: MERMAID SPEC VIEW */}
-          {activeTab === 'mermaid' && (
-            <div className="space-y-4 max-w-4xl">
-              <div className="border-b border-white/[0.06] pb-3">
-                <h2 className="text-base font-bold text-white tracking-tight">Agent Execution Graph</h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Flowchart representation of sovereign turn synthesis and AST verification gates.
-                </p>
-              </div>
-
-              <div className="glass-panel p-6 rounded-2xl border border-white/[0.08] font-mono text-xs text-emerald-300 space-y-2 bg-[#05070a]">
-                <div className="text-slate-500 text-[11px] mb-2">// Directed Autonomous Workflow Graph</div>
-                <div>User Prompt ──&gt; Boundary Validator (Zod Schema)</div>
-                <div className="pl-6">├── Valid ──&gt; Neural Turn Context Loader</div>
-                <div className="pl-12">├── Codex Memory Anchors Injected</div>
-                <div className="pl-12">├── LLM Deliberation (Claude 3.7 Sonnet)</div>
-                <div className="pl-18">├── Tool Requested ──&gt; Trust Loop Gate</div>
-                <div className="pl-24">├── Governed Tier: Diff Inspection Required</div>
-                <div className="pl-24">└── Readonly Tier: Auto-execution ──&gt; Output Receipt</div>
-                <div className="pl-6">└── Invalid ──&gt; Reject Turn &amp; Log Diagnostic</div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: MISSIONS KANBAN */}
-          {activeTab === 'kanban' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-                <div>
-                  <h2 className="text-base font-bold text-white tracking-tight">Active Missions Board</h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Live operational stages across autonomous agent fleet runs.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-semibold text-xs transition-all hover:bg-emerald-400 cursor-pointer"
-                >
-                  <IconPlus size={14} />
-                  <span>New Task</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {/* Column 1: Backlog */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono font-bold text-slate-400 px-1">
-                    <span>BACKLOG (1)</span>
-                    <span className="w-2 h-2 rounded-full bg-slate-500" />
-                  </div>
-                  <div className="glass-panel p-3.5 rounded-xl border border-white/[0.06] space-y-2">
-                    <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/[0.04] text-slate-400">
-                      Telemetry
-                    </span>
-                    <div className="text-xs font-semibold text-white">Event Loop Delay Sampling</div>
-                    <p className="text-[11px] text-slate-400">Fine-tune microsecond timer granularity on local node.</p>
-                  </div>
-                </div>
-
-                {/* Column 2: Executing */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono font-bold text-emerald-400 px-1">
-                    <span>EXECUTING (2)</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  </div>
-                  <div className="glass-panel p-3.5 rounded-xl border border-emerald-500/30 space-y-2">
-                    <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 font-bold">
-                      Security
-                    </span>
-                    <div className="text-xs font-semibold text-white">Workspace AST Security Audit</div>
-                    <p className="text-[11px] text-slate-400">Auditing invariants across domain boundaries.</p>
-                  </div>
-                </div>
-
-                {/* Column 3: Governed Review */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono font-bold text-blue-400 px-1">
-                    <span>AWAITING APPROVAL (1)</span>
-                    <span className="w-2 h-2 rounded-full bg-blue-400" />
-                  </div>
-                  <div className="glass-panel p-3.5 rounded-xl border border-blue-500/30 space-y-2">
-                    <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-blue-500/15 text-blue-300 font-bold">
-                      Trust Loop
-                    </span>
-                    <div className="text-xs font-semibold text-white">Production Vite Bundle Hunk</div>
-                    <p className="text-[11px] text-slate-400">Review 34.2 kB production CSS output diff.</p>
-                  </div>
-                </div>
-
-                {/* Column 4: Done */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono font-bold text-slate-400 px-1">
-                    <span>COMPLETED (3)</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  </div>
-                  <div className="glass-panel p-3.5 rounded-xl border border-white/[0.06] space-y-2 opacity-80">
-                    <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/[0.04] text-slate-400">
-                      Step 1 Done
-                    </span>
-                    <div className="text-xs font-semibold text-white">Official Green Mascot &amp; Styles Suite</div>
-                    <p className="text-[11px] text-slate-400">384 files committed with 0% DNA leakage.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: PRISMUI SANDBOX (ADR-009) */}
-          {activeTab === 'prism' && (
-            <div className="space-y-6 max-w-5xl">
-              <div className="border-b border-white/[0.06] pb-3">
-                <h2 className="text-base font-bold text-white tracking-tight">
-                  PrismUI Sovereign Morphic Sandbox (ADR-009)
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Native macro-templates rendering in sandboxed canvas with 60-70% token economy.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Metric Card Macro-Template */}
-                <div className="glass-panel p-5 rounded-2xl border border-white/[0.08] space-y-3">
-                  <div className="text-[10px] font-mono text-slate-400 uppercase font-bold">
-                    Template: metric-card
-                  </div>
-                  <div className="text-center py-6">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold font-mono">
-                      Trust Loop Compliance
-                    </div>
-                    <div className="text-4xl font-bold font-mono text-emerald-400 my-2">100%</div>
-                    <div className="text-xs text-slate-400">Zero policy violations across 429 files</div>
-                  </div>
-                </div>
-
-                {/* Chart View Macro-Template */}
-                <div className="glass-panel p-5 rounded-2xl border border-white/[0.08] space-y-3">
-                  <div className="text-[10px] font-mono text-slate-400 uppercase font-bold">
-                    Template: chart-view
-                  </div>
-                  <div className="space-y-2">
-                    <div className="text-xs font-semibold text-white">Token Burn vs Prompt Throughput</div>
-                    <div className="flex items-end gap-2 h-28 pt-4 pb-2 border-b border-white/[0.08]">
-                      {[40, 65, 85, 55, 95].map((h, i) => (
+                      {card.sessionId && onOpenSession && (
                         <div
-                          key={i}
-                          className="flex-1 bg-emerald-500 rounded-t-md hover:bg-emerald-400 transition-colors"
-                          style={{ height: `${h}%` }}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex justify-between text-[10px] font-mono text-slate-500">
-                      <span>Mon</span>
-                      <span>Tue</span>
-                      <span>Wed</span>
-                      <span>Thu</span>
-                      <span>Fri</span>
-                    </div>
-                  </div>
-                </div>
+                          onClick={() => onOpenSession(card.sessionId!)}
+                          className="flex items-center gap-1 text-[10px] text-emerald-400 hover:underline cursor-pointer pt-1"
+                        >
+                          <IconChatBubble size={11} />
+                          <span>Sessão: {card.sessionId}</span>
+                        </div>
+                      )}
 
-                {/* Interactive Action Macro-Template */}
-                <div className="glass-panel p-5 rounded-2xl border border-emerald-500/20 space-y-3 md:col-span-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold">
-                      Template: interactive-action-dispatch
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">
-                      Channel: zavorth:prism:intent
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-black/30 border border-white/[0.04]">
-                    <div>
-                      <div className="text-xs font-bold text-white">Trigger Governed Security Audit</div>
-                      <div className="text-[11px] text-slate-400">
-                        Dispatches bi-directional intent directly to the agent runtime harness.
+                      {/* Status Transition Controls */}
+                      <div className="flex items-center justify-between pt-2 border-t border-white/[0.04] text-[10px]">
+                        {col.id !== 'backlog' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleMoveStatus(
+                                card.id,
+                                col.id === 'done'
+                                  ? 'review'
+                                  : col.id === 'review'
+                                    ? 'in_progress'
+                                    : 'backlog'
+                              )
+                            }
+                            className="text-slate-500 hover:text-slate-300 cursor-pointer"
+                          >
+                            ← Voltar
+                          </button>
+                        )}
+                        <span className="flex-1" />
+                        {col.id !== 'done' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleMoveStatus(
+                                card.id,
+                                col.id === 'backlog'
+                                  ? 'in_progress'
+                                  : col.id === 'in_progress'
+                                    ? 'review'
+                                    : 'done'
+                              )
+                            }
+                            className="text-emerald-400 hover:text-emerald-300 font-medium flex items-center gap-0.5 cursor-pointer ml-auto"
+                          >
+                            <span>Avançar</span>
+                            <IconChevronRight size={10} />
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onExecuteIntent?.('Run security audit on workspace boundaries and AST invariants')}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-md cursor-pointer"
-                    >
-                      Dispatch Intent
-                    </button>
-                  </div>
-                </div>
+                  ))
+                )}
               </div>
             </div>
-          )}
-        </div>
+          );
+        })}
       </div>
     </div>
   );
