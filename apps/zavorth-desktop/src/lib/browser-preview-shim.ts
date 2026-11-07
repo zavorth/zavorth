@@ -276,6 +276,16 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
           presets: {}
         }
       }
+      if (url.includes('/sessions/sidebar')) {
+        return {
+          recents: { sessions: [] },
+          cron: { sessions: [] },
+          messaging: { sessions: [] }
+        }
+      }
+      if (url.includes('/sessions')) {
+        return { sessions: [], items: [] }
+      }
       if (url.includes('/profiles')) {
         return { profiles: defaultProfiles }
       }
@@ -526,7 +536,7 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
               const msgEvent = new MessageEvent('message', { data: JSON.stringify(resp) })
               this.dispatchEvent(msgEvent)
               this.onmessage?.(msgEvent)
-            }, 10)
+            }, 250)
           }
         } catch {}
       }

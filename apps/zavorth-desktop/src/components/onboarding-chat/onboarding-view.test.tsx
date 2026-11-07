@@ -50,13 +50,13 @@ describe('OnboardingView Day-Zero Flow', () => {
       </MemoryRouter>
     )
 
-    // Step 1: Profile -> click Next
-    const nextEngineBtn = screen.getByText(/Next: Engine/i)
-    fireEvent.click(nextEngineBtn)
+    // Step 1: Profile -> click Continue
+    const continueBtn1 = screen.getByText(/Continue/i)
+    fireEvent.click(continueBtn1)
 
-    // Step 2: Engine -> click Next: Review
-    const nextReviewBtn = screen.getByText(/Next: Review/i)
-    fireEvent.click(nextReviewBtn)
+    // Step 2: Engine -> click Continue
+    const continueBtn2 = screen.getByText(/Continue/i)
+    fireEvent.click(continueBtn2)
 
     // Step 3: Ready -> Launch Zavorth Workspace
     const launchBtn = screen.getByText(/Launch Zavorth Workspace/i)
