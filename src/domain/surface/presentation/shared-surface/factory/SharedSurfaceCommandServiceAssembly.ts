@@ -36,6 +36,7 @@ import { PeerReviewAdvisoryService } from '../../../../execution/infrastructure/
 import { LlmSemanticReviewEvaluator } from '../../../../execution/infrastructure/agent/advisory/LlmSemanticReviewEvaluator.js';
 import { LivingPersonaEntity } from '../../../../execution/infrastructure/agent/roster/LivingPersonaEntity.js';
 import { PersonaDiskMemoryProvider } from '../../../../execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
+import { createPersonasRuntime } from '../../../../../infrastructure/personas/createPersonasRuntime.js';
 import type { IMessageContext } from '../../../../../contracts/core/IMessageBroker.js';
 import type { SurfaceControllerContext } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { SharedSurfaceCommandServiceDeps } from './SharedSurfaceCommandServiceDeps.js';
@@ -336,11 +337,11 @@ export function buildSharedSurfaceCommandServiceAssembly(
     const entity = new LivingPersonaEntity(
       {
         id: persona.id,
-        name: persona.name,
-        posture: persona.posture || { caution: 0.5, directness: 0.8 },
+        name: persona.displayName,
+        posture: persona.posture && Object.keys(persona.posture).length > 0 ? { ...persona.posture } : { caution: 0.5, directness: 0.8 },
         memoryNamespace: `persona:${persona.id}`,
-        isolationMode: persona.isolationMode || 'direct',
-        allowedTools: persona.allowedTools || [],
+        isolationMode: (persona.isolationMode === 'desktop' || persona.isolationMode === 'microvm' ? 'direct' : persona.isolationMode) as 'direct',
+        allowedTools: persona.allowedTools ? [...persona.allowedTools] : [],
       },
       memoryProvider,
       compiler,
@@ -353,12 +354,16 @@ export function buildSharedSurfaceCommandServiceAssembly(
   const peerReviewService = new PeerReviewAdvisoryService({
     semanticEvaluator,
   });
+  const personaRunner = new EnsemblePersonaTaskRunner(null, llmRuntime);
+  const canonicalRuntime = createPersonasRuntime({ defaultPersonaId: 'executor', taskRunner: personaRunner });
 
   const botCommandPack = new SharedSurfaceBotCommandPack({
     personaRegistryService: personaRegistry,
+    personaService: canonicalRuntime.personas,
+    personaPipeline: canonicalRuntime.pipeline,
     dynamicCompilerService: compiler,
     peerReviewService,
-    personaRunner: new EnsemblePersonaTaskRunner(null, llmRuntime),
+    personaRunner,
     livingPersonaEntities: livingEntitiesMap,
   });
   const resolver = new ConnectionTargetResolver({
