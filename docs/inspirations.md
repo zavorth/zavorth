@@ -485,6 +485,56 @@ aconteceu foi escrita num lugar que ninguém lia.
 
 ---
 
+## 13. Origem: o código que existe não é o código que o operador vê
+
+**Onde apareceu:** na auditoria da fase 2 — o momento em que o ditado já
+funcionava de ponta a ponta no desktop e, mesmo assim, o operador nunca via
+nem o waveform nem o transcript.
+
+**O que aprendemos:**
+- Uma feature pode estar **completa no código e ausente na experiência**. A
+  ilha tinha a view `note`, a barra de nível dentro dela e o transcript
+  pronto para ser escrito — e nenhuma linha em lugar nenhum selecionava
+  aquela view. O desenho existia; a seleção não. A lição não é "faltou um
+  `setView`": é que uma feature precisa de um caminho **do evento até a
+  tela**, e esse caminho não se prova por inspeção de arquivos.
+- O **ciclo de vida do recurso** é uma coisa, e o ciclo de vida das fases é
+  outra. O microfone fecha quando a *captura* acaba, que pode ser segundos
+  antes de a transcrição acabar. Quem conduz a máquina é o fato da máquina,
+  não a fase que por acaso chega depois.
+- A **copy pertence à superfície**. O runtime envia códigos e conteúdo, nunca
+  frases: uma superfície que fala muitas línguas não pode exibir uma frase em
+  inglês que o runtime por acaso escreveu. A exceção é o erro, que carrega a
+  receita do dono e por isso não pode ser reescrito.
+- Um botão de permissão é uma **decisão**, não uma correção. O `--fix` do
+  doctor conserta o que se pode consertar sozinho; autorizar a escrita fora
+  do aplicativo é uma escolha do operador, e o que ele precisa é de um
+  caminho para escolher.
+
+**O que descartamos:**
+- O ditado **abrindo a ilha** sozinho. Descartado: a presença da ilha é uma
+  escolha do operador, e um evento de fundo que abre uma superfície é
+  sequestro de atenção. A *view* é escolhida — o operador pediu, em outro
+  aplicativo, e a resposta é a resposta dele — mas a presença não.
+- O doctor concedendo a permissão de colagem no `--fix`. Descartado:
+  autorizar não é consertar.
+- O consentimento adivinhado pela superfície ("é claro que falta a escrita
+  fora"). Descartado: quem verificou foi o runtime, e quem verificou nomeia
+  o que falta.
+
+**Como o Zavorth reescreveu o DNA:**
+- O estado do que a ilha desenha é um **módulo puro** que traduz fases em
+  fatos, e a **copy fica na superfície** — assim uma ilha que fala outra
+  língua continua honesta.
+- A fase `capture-ended` é um **fato da máquina** publicado no contrato do
+  host, não um detalhe de UI: o `result` continua sendo a rede de segurança
+  terminal.
+- A concessão acontece **de onde o ditado acontece**, com o runtime nomeando
+  a capacidade que falta, e o doctor passa a apontar para a superfície que
+  existe.
+
+---
+
 ## Princípios que sobreviveram a todas as inspirações
 
 1. **Um dono por decisão.** Escopo: `SessionAnchorResolver`. Fato:
@@ -530,3 +580,14 @@ aconteceu foi escrita num lugar que ninguém lia.
     processo que escreve no mesmo estado precisa resolver a mesma raiz, por
     uma regra escrita e testada. Duas raízes inventadas são duas verdades
     sobre o mesmo arquivo.
+17. **Código sem caminho para a tela não é uma feature.** A feature existe
+    quando existe um caminho do evento até o que o operador vê. A view é
+    selecionada; a presença da superfície não é sequestrada.
+18. **Quem conduz a máquina é o fato da máquina.** O microfone fecha quando a
+    captura acaba, não quando a transcrição acaba.
+19. **A copy é da superfície; o erro é do dono.** O runtime envia códigos, a
+    ilha escreve as frases — e o erro, que carrega a receita, atravessa
+    intacto.
+20. **Conceder é decidir, e uma decisão não é um `--fix`.** O doctor
+    conserta o que se pode consertar sozinho; a permissão é concedida de
+    onde a ação acontece, com o dono nomeando o que falta.

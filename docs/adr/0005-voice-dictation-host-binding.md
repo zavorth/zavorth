@@ -1,6 +1,6 @@
 # ADR 0005 — Voice Dictation Host Binding (o ditado encontra a máquina)
 
-- Status: accepted (Fase 2 — fatia 3, host)
+- Status: accepted (Fase 2 — fatias 3 a 6)
 - Date: 2026-11-07
 - Author: Zavorth voice work (`feat/voice-host`)
 
@@ -186,6 +186,87 @@ O recibo do consentimento continua sendo o do runtime: o host não decide
 nada, e o consentimento é avaliado pelo núcleo antes de o microfone ser
 tocado e de novo antes de o texto entrar em outro aplicativo.
 
+### D22 — O microfone fecha quando a captura termina, não quando a transcrição acaba
+
+A auditoria da fatia 5 achou um defeito próprio: o núcleo fecha a porta de
+áudio quando a captura acaba (por silêncio, pelo operador ou por falha), mas
+o desktop só mandava o renderer fechar o microfone quando chegava a fase
+`result`. A transcrição pode levar segundos, e o navegador continuava
+gravando durante todos eles — a sala que o operador não pediu para ditar.
+
+A decisão: **o ciclo de vida da captura dirige a máquina, e não o ciclo de
+vida das fases**. O fim da captura é um fato da máquina, e a máquina o
+diz: o binding do runtime publica a fase `capture-ended` quando o núcleo
+fecha a porta de áudio; o host a publica; o IPC manda o renderer soltar o
+microfone. A fase `result` continua mandando o comando de parada como a
+rede de segurança terminal de um ditado que falhou antes de a captura
+chegar ao núcleo.
+
+A porta de áudio do desktop (`voice-dictation-audio-port.ts`) existe para
+que esse fato seja provável sem o runtime: o projeto Electron não compila
+o runtime do repositório, e um contrato declarado no desktop é testável.
+
+### D23 — A ilha mostra o ditado, e a copy é da ilha
+
+A auditoria achou o defeito mais grave da fatia 5: a ilha tinha uma view
+`note` com a barra de nível dentro, e **nunca ninguém selecionava essa
+view**. O waveform e o transcript eram desenhados em um lugar que ninguém
+via, e o resultado do ditado era descartado no chão. A feature existia no
+código e não existia para o operador.
+
+A decisão tem três partes:
+
+**A ilha possui o que desenha.** Um módulo puro (`voice-dictation-state.ts`)
+transforma as fases em dois fatos — o nível da voz que está sendo ouvida e
+o que o operador é informado. A copy fica na superfície
+(`voice-dictation-copy.ts`): o runtime envia códigos e conteúdo, nunca
+frases, porque uma superfície que fala muitas línguas não pode mostrar uma
+frase em inglês que o runtime por acaso escreveu. A exceção é o **erro**,
+que o runtime possui: ele carrega a receita ("nenhum modelo configurado —
+configure isto") e reescrevê-lo aqui jogaria a receita fora.
+
+**A view é escolhida; a presença não.** O ditado seleciona a view `note`,
+que é onde a barra de nível e o transcript moram. Ele **não** abre a ilha:
+a presença dela é uma escolha do operador, e um ditado que abre uma
+superfície por si só é exatamente o sequestro de atenção que o desktop
+proíbe.
+
+**O ditado é uma ação de primeiro plano.** A hotkey foi o operador, em
+outro aplicativo: a ilha mostrar o que ele pediu não é um evento de
+fundo, é a resposta a um pedido.
+
+### D24 — O consentimento é concedido de onde o ditado acontece
+
+A gate da Fase 2 é "falar → colado em app externo". O colar exige a
+concessão `voice-paste-external`, e o doctor mandava o operador rodar
+`zavorth voice consent accept voice-paste-external` — **um comando que não
+existe na árvore commitada** (ele vive no WIP do CLI, que está em migração).
+Uma remediacao que aponta para uma porta que não existe é uma mentira
+sobre o caminho.
+
+Duas alternativas foram pesadas:
+
+**(A) O doctor concede a concessão.** O `--fix` do doctor já concede
+`voice-capture-local`; estender para a colagem seria um comando a menos.
+**Descartado**: conceder é autorizar, e `--fix` significa "consertar o que
+se pode consertar sozinho". Autorizar a escrita fora do aplicativo não é
+uma correção automática, é uma decisão do operador — e o que o operador
+precisa é de uma decisão, não de um efeito colateral de um `--fix`.
+
+**(B) O desktop concede a concessão, com o runtime nomeando o que falta.**
+**Escolhida**. O runtime continua sendo o dono: `VoiceConsentService`
+decide o que uma concessão significa e o storage a guarda. O desktop
+pergunta ao dono e mostra a resposta. As capacidades que a ilha oferece
+são **as que o próprio runtime registrou como pendentes no receipt** — a
+superfície nunca adivinha qual permissão falta, e uma concessão de uma
+capacidade nunca é concessão de outra.
+
+A consequência é que o desktop passou a ser o caminho de concessão
+disponível: o CLI ainda não tem `zavorth voice`, e o doctor continua sendo
+o read-model de governança (o mesmo `VoiceDictationReadinessService` que a
+ilha e o desktop leem). A remediacao do doctor passou a nomear a
+superfície que existe.
+
 ## Consequences
 
 ### Positive
@@ -214,6 +295,24 @@ tocado e de novo antes de o texto entrar em outro aplicativo.
 - O **mute de outros aplicativos** continua sem implementação: o escopo de
   consentimento existe e o doctor o mostra como pendente, mas a capacidade
   (ducking de áudio por SO) não foi construída. O ditado funciona sem ela.
+- O **desktop passou a ser o caminho de concessão** (D24). O CLI ainda não tem
+  `zavorth voice` na árvore commitada, e a remediacao do doctor passou a
+  apontar para a ilha. Uma concessão dada na ilha vale para o runtime
+  inteiro — o storage é o mesmo — mas ela só é **oferecida** onde o ditado
+  acontece: um operador que nunca ditou nunca vê o pedido.
+- A ilha **não abre por causa do ditado** (D23). A view `note` é escolhida,
+  a presença não: em modo *strip* o waveform não é visível, porque o modo
+  *strip* é uma escolha do operador sobre a presença da ilha, e o ditado
+  não pode sequestrar essa escolha. O ditado continua funcionando — o texto
+  é colado —; o que não acontece é a ilha aparecer sozinha.
+- A fase `capture-ended` é um evento do **ciclo de vida da captura** (D22), e
+  não uma fase de UI: ela carrega a informação que o host precisa para
+  fechar o microfone. Uma fase que só a UI conhece seria um detalhe
+  sensível dentro do contrato entre o processo principal e o renderer.
+- O botão "Allow" concede **todas as capacidades pendentes** que o runtime
+  nomeou, uma a uma. Uma concessão de uma capacidade nunca é concessão de
+  outra, mas a ação do operador é uma só — concessões separadas exigiriam
+  uma tela de permissões, que é o que o ADR-0003 já recusou.
 
 ### Neutral
 
@@ -316,3 +415,44 @@ registrados como lacuna no receipt do plano mestre.
 delegam. O ponto que exige atenção é o contrato de consentimento: três
 escopos, e todo escopo novo precisa de uma concessão, de um registro e de uma
 linha no doctor.
+
+**F.21 — A fase `capture-ended` pertence ao contrato do host ou ao do
+renderer?** Ao contrato do host. O `result` já era o terminador do host, e
+uma fase que só existisse para a UI colocaria a política de microfone dentro
+de um detalhe de UI. Como consequência, o host conhece a fase e o renderer
+apenas a reage — o que é a direção certa da dependência.
+
+**F.22 — E se o renderer não estiver pronto quando a fase `capture-ended`
+chegar?** O IPC envia o comando pelo `webContents` da janela de voz; se a
+janela foi fechada, o envio falha e o erro é registrado. O `result` continua
+sendo a rede de segurança terminal: um ditado que falhou antes de a captura
+chegar ao núcleo ainda fecha o microfone. A janela fechada, porém, é um
+microfone que **ninguém** fecha — essa é a lacuna real e ela fica
+registrada, não mascarada.
+
+**F.23 — Por que a ilha não abre sozinha quando o ditado começa?** Porque a
+presença da ilha é uma escolha do operador, e um ditado que abre uma
+superfície por si só é sequestro de atenção — a mesma razão que impede o
+desktop de navegar por eventos de fundo. A *view* é escolhida porque o
+ditado é uma ação de primeiro plano: o operador pediu, em outro
+aplicativo, e a resposta é a resposta dele.
+
+**F.24 — E se o consentimento for negado no meio do caminho?** O runtime
+devolve `consent-denied` com a lista das capacidades pendentes no próprio
+receipt. A ilha mostra exatamente aquela lista e oferece "Allow". Uma
+concessão de uma capacidade não toca nas outras, e revogar uma não revoga
+a outra — a chave é `(userId, scope)` desde o ADR-0004.
+
+**F.25 — O que aconteceria se o `--fix` do doctor concedesse a colagem?** O
+operador autorizaria a escrita fora do aplicativo sem nunca ter pedido
+isso, por efeito colateral de um comando de diagnóstico. `--fix` conserta o
+que se pode consertar sozinho; uma concessão de escrita externa não é
+consertável — é uma decisão. Por isso o doctor apenas informa, e quem
+concede é a superfície onde o ditado acontece.
+
+**F.26 — E se o runtime nomear uma capacidade que a ilha não conhece?** A
+copy cai no texto genérico ("Zavorth needs your permission before it writes
+outside the app") e a concessão ainda acontece: o botão concede os escopos
+que o runtime nomeou, e o desktop valida o escopo contra a lista do runtime
+antes de conceder. Uma capacidade do futuro não vira um erro na tela — ela
+vira uma concessão que ainda não tem frase própria.

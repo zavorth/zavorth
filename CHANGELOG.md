@@ -4,6 +4,16 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### voice-flow-dictation-audit
+
+- The microphone is now released when the **capture** ends, not when the transcription does. The runtime announces the end of the capture, the host publishes it, and the renderer lets go of the microphone at that moment. Before this, the browser kept recording through the whole transcription -- the room the operator never asked to dictate
+- The island now actually shows the dictation. It had a note view with a waveform in it, and nothing ever selected that view: the level and the transcript were drawn where nobody could see them, and the outcome of the dictation was dropped on the floor
+- The island owns what it draws. A pure module turns the phases into the two facts the surface needs -- the level of the voice being heard and what the operator is told -- and the copy stays in the surface, because a surface that speaks many languages cannot show an English sentence the runtime happened to write. The error is the exception: it carries the recipe, and rewriting it here would throw the recipe away
+- The dictation selects the view that holds the waveform, and it does **not** open the island by itself: the presence of a surface stays the operator's choice
+- The operator can now grant the permission the dictation is waiting for. The desktop asks the runtime owner and shows the answer; the capabilities the island offers are the ones the runtime itself recorded as missing in the receipt, so the surface never guesses which permission is owed, and a grant of one capability is never a grant of another
+- The doctor stopped sending the operator to a door that does not exist: the remedy for a pending voice grant now names the island, which is where the grant happens. The voice readiness read-model is injected into the doctor, so the two can be proven without a machine that owns a microphone, a recognizer and an operating system
+- The audit decisions are recorded in `docs/adr/0005-voice-dictation-host-binding.md` (D22, D23 and D24), with the options that were discarded and the questions that were answered before the implementation
+
 ### voice-flow-dictation-desktop
 
 - The dictation is now reachable from the desktop. The island gained a named shortcut action (`island.dictate`, default `Ctrl+Shift+D`), registered in the shortcut registry that already exists, with the same persisted override and the same "this key is taken" truth as the other island actions. The shortcut alternates: the first press opens the capture, the second one ends it
