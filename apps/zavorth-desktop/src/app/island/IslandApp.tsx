@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { IslandMode as DesktopIslandMode, IslandStatePayload } from '@/store/island-types';
 import { AgentExecutionTask } from './domain/AgentExecutionTask';
 import { DockStore } from './domain/DockStateStore';
+import { createVoiceCapture } from './domain/voice-capture';
 import { ZavorthDockController } from './presentation/controllers/ZavorthDockController';
 
 const SUBAGENT_PALETTE = ['#A78BFA', '#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#FB7185'];
@@ -128,6 +129,44 @@ export function IslandApp() {
       }
     });
 
+    // VOICE DICTATION — the island owns the microphone because the browser
+    // is the only place one can be opened; the main process owns the
+    // decision. The island never decides what the dictation means: it
+    // captures what the operator says and shows what was heard.
+    const voiceBridge = window.zavorthDesktop?.voice;
+    const voiceCapture = voiceBridge
+      ? createVoiceCapture({
+          onFrame: bytes => {
+            voiceBridge.pushFrame(bytes);
+          },
+          requestPermission: () => window.zavorthDesktop?.requestMicrophoneAccess?.(),
+          onError: error => {
+            console.error('[island] voice capture failed:', error);
+          },
+        })
+      : null;
+
+    const offVoiceCommand = voiceBridge?.onCommand?.(command => {
+      if (command === 'start') {
+        void voiceCapture?.start().catch((error: unknown) => {
+          console.error('[island] voice capture could not start:', error);
+        });
+        return;
+      }
+
+      voiceCapture?.stop();
+    });
+
+    const offVoiceEvent = voiceBridge?.onEvent?.(event => {
+      if (event.phase !== 'transcript') {
+        return;
+      }
+      // The transcript is what the operator said: their own words, not copy
+      // this app wrote.
+      DockStore.systemNote = event.text;
+      DockStore.notify();
+    });
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         controller.collapse();
@@ -152,6 +191,9 @@ export function IslandApp() {
       offState?.();
       offMode?.();
       offHover?.();
+      offVoiceCommand?.();
+      offVoiceEvent?.();
+      voiceCapture?.stop();
       window.removeEventListener('keydown', handleKeyDown);
       controller.destroy();
       mountContainer.innerHTML = '';
