@@ -277,6 +277,81 @@ proibido voltava para a árvore.
 
 ---
 
+## 9. Origem: o ditado como gesto, não como comando
+
+**Onde apareceu:** em ferramentas que transformam a fala em texto útil
+dentro do aplicativo onde a pessoa já estava trabalhando.
+
+**O que aprendemos:**
+- O gesto é "segurar e falar", não "chamar o assistente e esperar uma
+  resposta".
+- O fim da fala é um **sinal do ambiente** — o silêncio —, não um segundo
+  botão: o operador não precisa decidir quando parar.
+- O texto final é o produto; o áudio é apenas o meio, e o meio some.
+- Onde o texto vai é decidido pelo **contexto do operador** (o campo que
+  estava em foco), não pelo aplicativo de origem.
+
+**O que descartamos:**
+- O modo "chame o assistente e ditar um comando". Descartado: é outro
+  produto — o comando de voz do agente continua existindo, mas não se
+  mistura com o ditado.
+- O buffer de áudio que cresce sem limite. Descartado: há um teto rígido de
+  duração e um fim por silêncio, e o motivo do fim é registrado.
+- A limpeza automática do texto por modelo de linguagem. Descartada nesta
+  fatia: o texto transcrito é o texto colado. Editar a fala do operador sem
+  que ele peça é inventar.
+
+**Como o Zavorth reescreveu o DNA:**
+- O ditado é um **núcleo de domínio** (`VoiceDictationService`) que fala por
+  portas — áudio, transcrição, superfície, alvo, consentimento e receipt. O
+  host implementa as portas; o núcleo decide.
+- O consentimento é **por escopo**: capturar localmente, escrever fora do
+  Zavorth e silenciar outros aplicativos são três concessões distintas, e
+  cada uma é verificada antes de acontecer.
+- O **receipt** é o que sobrevive: consentimento verificado, provider,
+  modelo, idioma detectado, escopo do projeto, motivo do fim da captura e
+  destino do texto. **Áudio bruto nunca entra nele.**
+- O fim por silêncio é uma **decisão pura** (`VoiceDictationSilencePolicy`),
+  testável sem microfone, sem relógio de verdade e sem rede.
+- O **default é local** (Whisper local) e **nunca** há cascata para a nuvem:
+  se o modelo local não está instalado, o ditado falha com a receita de
+  configuração, em vez de escorrer para um provider remoto sozinho.
+
+---
+
+## 10. Origem: o contexto do aplicativo vira vocabulário
+
+**Onde apareceu:** em ditados que acertam nomes próprios porque o
+aplicativo sabe o que estava em tela.
+
+**O que aprendemos:**
+- Acertar um nome próprio importa tanto quanto entender a frase: um termo
+  próprio transcrito errado é lixo mesmo com a frase perfeita.
+- O vocabulário é **do contexto**, não global: ele pertence a quem estava em
+  foco.
+- O vocabulário entra como *dica por requisição*, não como configuração do
+  modelo — a mesma porta já existia no contrato de transcrição.
+- A lista precisa ser curta: um dicionário gigante é ruído.
+
+**O que descartamos:**
+- O glossário global de produto. Descartado: os termos de um projeto não
+  podem vazar para a transcrição de outro.
+- A leitura de todo o repositório para inferir os termos. Descartada nesta
+  fatia: a origem do vocabulário é uma **porta**; quem a implementa decide a
+  fonte, e o núcleo só sabe normalizar, deduplicar e limitar.
+- O termo normalizado sem escopo. Descartado: sem escopo, o vocabulário
+  viaja sem dono.
+
+**Como o Zavorth reescreveu o DNA:**
+- `VoiceDictationContextPort` entrega o **escopo do projeto** junto com o
+  vocabulário: texto e dicionário viajam na mesma decisão, então um
+  dicionário de um projeto não pode entrar na transcrição de outro.
+- `VoiceDictationVocabularyPolicy` normaliza, **deduplica sem diferenciar
+  caixa** e **limita** a lista antes de virar prompt.
+- O receipt carrega o `scopeId` do projeto de onde veio o vocabulário.
+
+---
+
 ## Princípios que sobreviveram a todas as inspirações
 
 1. **Um dono por decisão.** Escopo: `SessionAnchorResolver`. Fato:
@@ -293,3 +368,9 @@ proibido voltava para a árvore.
    rodar é `skipped`.
 7. **O gate é executável.** A regra vira código de CI, não um parágrafo de
    documentação.
+8. **A voz não é um comando.** Falar é produzir texto; o ditado e o comando
+   de voz são produtos diferentes, com receipts diferentes.
+9. **Ausência de consentimento é ausência, não recusa.** Um escopo nunca
+   concedido é `pending`, e o receipt mostra exatamente o que faltou.
+10. **O receipt é o produto.** O áudio é descartado, o texto sai, a prova
+    fica.
