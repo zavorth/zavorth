@@ -11,6 +11,7 @@ import type { CircleRepository } from '../../domain/personas/CircleRepository.js
 import {
   createCircle,
   postTurn,
+  advanceRound,
   chooseSeats,
   pauseCircle,
   renameCircle,
@@ -19,6 +20,13 @@ import {
   type Circle,
   type CreateCircleInput,
 } from '../../domain/personas/Circle.js';
+import {
+  addressedSeats,
+  circleNeedsHuman,
+  escalatesToHuman,
+  isRoundSettled,
+  turnsInRound,
+} from '../../domain/personas/Deliberation.js';
 import { createHabit, type PersonaHabit } from '../../domain/personas/PersonaHabit.js';
 import { createHome, type PersonaHome } from '../../domain/personas/PersonaHome.js';
 import { lockFace, type PersonaFace } from '../../domain/personas/PersonaFace.js';
@@ -43,6 +51,21 @@ export interface RosterEntry {
   readonly collectionId: string | null;
   readonly collectionName: string | null;
   readonly needsAttention: boolean;
+}
+
+export interface DeliberateReceipt {
+  readonly personaId: string;
+  readonly body: string;
+  readonly round: number;
+  readonly isPass: boolean;
+}
+
+export interface DeliberateCircleResult {
+  readonly circle: Circle;
+  readonly receipts: readonly DeliberateReceipt[];
+  readonly rounds: number;
+  readonly settled: boolean;
+  readonly needsHuman: boolean;
 }
 
 export class PersonaNotFoundError extends Error {
@@ -255,8 +278,56 @@ export class PersonaService {
     return this.circleRepo.revise(circleId, resumeCircle(circle));
   }
 
+  public async deliberateCircle(circleId: string, input: { topic: string }): Promise<DeliberateCircleResult> {
+    let circle = await this.getCircle(circleId);
+    if (circle.paused) throw new Error('Circle is paused.');
+    if (!this.invoker) {
+      const error = new Error('Circle deliberation is not wired in this runtime.');
+      (error as Error & { code: string }).code = 'circle_invoke_unwired';
+      throw error;
+    }
+    const topic = input.topic.trim();
+    if (!topic) throw new Error('Circle deliberation topic is required.');
+    const receipts: DeliberateReceipt[] = [];
+    let rounds = 0;
+    let needsHuman = false;
+    if (escalatesToHuman(topic)) needsHuman = true;
+    const addressed = addressedSeats(circle, topic);
+    for (let roundIndex = 0; roundIndex < circle.policy.maxRounds && !needsHuman; roundIndex += 1) {
+      rounds += 1;
+      for (const personaId of addressed) {
+        if (turnsInRound(circle, circle.round) >= circle.policy.maxMessagesPerTurn) {
+          needsHuman = needsHuman || circleNeedsHuman(circle);
+          return { circle, receipts, rounds, settled: true, needsHuman };
+        }
+        const prompt = deliberationPrompt(circle, topic, personaId, addressed);
+        const result = await this.invoker.invoke({ personaId, prompt });
+        const body = result.output.trim();
+        if (!body) continue;
+        const updated = postTurn(circle, { authorPersonaId: personaId, body });
+        circle = await this.circleRepo.revise(circleId, updated);
+        receipts.push({ personaId, body, round: circle.round, isPass: body.toLowerCase() === 'pass' });
+        if (escalatesToHuman(body)) {
+          needsHuman = true;
+          break;
+        }
+      }
+      if (needsHuman) break;
+      if (isRoundSettled(circle, circle.round, addressed)) {
+        return { circle, receipts, rounds, settled: true, needsHuman };
+      }
+      if (roundIndex + 1 < circle.policy.maxRounds) {
+        circle = advanceRound(circle);
+        circle = await this.circleRepo.revise(circleId, circle);
+      }
+    }
+    return { circle, receipts, rounds, settled: isRoundSettled(circle, circle.round, addressed), needsHuman };
+  }
+
   public async attentionSnapshot(): Promise<{ personas: readonly { personaId: string }[]; circles: readonly { circleId: string }[] }> {
-    return { personas: [], circles: [] };
+    const circles = await this.circleRepo.list();
+    const needing = circles.filter((circle) => circleNeedsHuman(circle));
+    return { personas: [], circles: needing.map((circle) => ({ circleId: circle.id })) };
   }
 
   private async getCircle(circleId: string): Promise<Circle> {
@@ -268,6 +339,17 @@ export class PersonaService {
 
 function replaceHabit(habits: readonly PersonaHabit[], replacement: PersonaHabit): PersonaHabit[] {
   return habits.map((habit) => (habit.id === replacement.id ? replacement : habit));
+}
+
+function deliberationPrompt(circle: Circle, topic: string, personaId: string, addressed: readonly string[]): string {
+  const transcript = circle.turns.slice(-6).map((turn) => `@${turn.authorPersonaId}: ${turn.body}`).join('\n');
+  const seats = addressed.map((seat) => `@${seat}`).join(', ');
+  return [
+    `Circle deliberation ${circle.id}, round ${circle.round}.`,
+    `Topic: ${topic}`,
+    transcript ? `Transcript:\n${transcript}` : '',
+    `You are @${personaId} among ${seats}. Respond briefly with your view, or reply "pass" if you have nothing to add. Mention @human only if you are blocked.`,
+  ].filter(Boolean).join('\n\n');
 }
 
 function normalizePatch(patch: RevisePersonaPatch): RevisePersonaPatch {

@@ -102,3 +102,8 @@ export const CircleChooseSeatSchema = z.object({
   circleId: z.string().min(1),
   seatPersonaIds: z.array(PersonaIdSchema).min(2).max(6),
 });
+
+export const CircleDeliberateSchema = z.object({
+  circleId: z.string().min(1),
+  topic: z.string().min(1).max(8000),
+});

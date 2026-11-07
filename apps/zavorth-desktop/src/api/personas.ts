@@ -65,6 +65,14 @@ export interface PersonasCircle {
   turns: readonly { authorPersonaId: string; body: string }[]
 }
 
+export interface PersonasDeliberateResult {
+  circle: PersonasCircle
+  receipts: readonly { personaId: string; body: string; round: number; isPass: boolean }[]
+  rounds: number
+  settled: boolean
+  needsHuman: boolean
+}
+
 export interface PersonasBringIntoBeingInput {
   id: string
   displayName: string
@@ -250,6 +258,16 @@ export async function chooseCircleSeat(circleId: string, seatPersonaIds: string[
   }
 
   return result.circle
+}
+
+export async function deliberateCircle(circleId: string, topic: string, scope?: ProfileScope): Promise<PersonasDeliberateResult> {
+  const result = unwrap(await personasRpc<{ success: boolean; circle?: PersonasCircle; receipts?: PersonasDeliberateResult['receipts']; rounds?: number; settled?: boolean; needsHuman?: boolean }>(scope, 'circles.deliberate', { circleId, topic }))
+
+  if (!result.circle) {
+    throw new Error(`Circle not found: ${circleId}`)
+  }
+
+  return { circle: result.circle, receipts: result.receipts ?? [], rounds: result.rounds ?? 0, settled: result.settled ?? false, needsHuman: result.needsHuman ?? false }
 }
 
 export async function pauseCircle(circleId: string, scope?: ProfileScope): Promise<PersonasCircle> {

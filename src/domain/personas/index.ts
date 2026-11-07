@@ -1,5 +1,6 @@
 export * from './Circle.js';
 export * from './CircleRepository.js';
+export * from './Deliberation.js';
 export * from './IsolationMode.js';
 export * from './Persona.js';
 export * from './PersonaCapabilities.js';

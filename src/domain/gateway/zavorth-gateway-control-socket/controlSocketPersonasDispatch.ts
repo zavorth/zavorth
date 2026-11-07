@@ -3,6 +3,7 @@ import {
   BringIntoBeingSchema,
   CircleChooseSeatSchema,
   CircleCreateSchema,
+  CircleDeliberateSchema,
   CirclePostSchema,
   CircleRenameSchema,
   CircleTargetSchema,
@@ -39,6 +40,7 @@ export const PERSONA_RPC_METHODS = [
   'circles.dismiss',
   'circles.post',
   'circles.chooseSeat',
+  'circles.deliberate',
   'circles.pause',
   'circles.resume',
   'attention.snapshot',
@@ -151,6 +153,10 @@ async function routePersonasMethod(
   if (method === 'circles.chooseSeat') {
     const parsed = CircleChooseSeatSchema.parse(params);
     return { success: true, circle: await personas.chooseSeats(parsed.circleId, parsed.seatPersonaIds) };
+  }
+  if (method === 'circles.deliberate') {
+    const parsed = CircleDeliberateSchema.parse(params);
+    return { success: true, ...(await personas.deliberateCircle(parsed.circleId, { topic: parsed.topic })) };
   }
   if (method === 'circles.pause') {
     const parsed = CircleTargetSchema.parse(params);

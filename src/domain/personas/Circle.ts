@@ -164,6 +164,11 @@ export function canContinue(circle: Circle): boolean {
   return circle.continuationsUsed < circle.policy.maxContinuations;
 }
 
+export function advanceRound(circle: Circle): Circle {
+  if (circle.round >= circle.policy.maxRounds) throw new Error('Circle deliberation already reached the maximum rounds.');
+  return { ...circle, round: circle.round + 1, updatedAt: new Date().toISOString() };
+}
+
 export function nextTurnId(circle: Circle): string {
   return `${circle.id}:turn:${circle.turns.length + 1}`;
 }

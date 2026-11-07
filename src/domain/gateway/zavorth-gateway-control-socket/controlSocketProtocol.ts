@@ -65,6 +65,7 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'circles.dismiss',
   'circles.post',
   'circles.chooseSeat',
+  'circles.deliberate',
   'circles.pause',
   'circles.resume',
   'attention.snapshot',
