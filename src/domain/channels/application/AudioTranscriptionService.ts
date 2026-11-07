@@ -29,6 +29,12 @@ export type AudioTranscriptionResult = {
   text: string | null;
   provider: string | null;
   model: string | null;
+  /**
+   * The language of the transcript: what the provider reported it detected,
+   * falling back to the language the caller asked for. Null when neither the
+   * provider nor the caller knows it.
+   */
+  language: string | null;
   attempts: AudioTranscriptionAttempt[];
   error: string | null;
 };
@@ -162,6 +168,7 @@ export class AudioTranscriptionService {
           text: result.text,
           provider,
           model: result.model,
+          language: result.language || (language === 'auto' ? null : language),
           attempts,
           error: null,
         };
@@ -237,7 +244,7 @@ export class AudioTranscriptionService {
     attempts: AudioTranscriptionAttempt[],
     preferredModel?: string | null,
     timeoutMs?: number
-  ): Promise<{ text: string; model: string | null } | null> {
+  ): Promise<{ text: string; model: string | null; language: string | null } | null> {
     const adapter = this.registry.get(providerId);
     if (!adapter) {
       attempts.push(this.attempt(providerId, null, 'skipped', `Provider "${providerId}" is not registered in SttBackendRegistry.`, 0));
@@ -270,7 +277,11 @@ export class AudioTranscriptionService {
 
         const validatedText = this.requireTranscriptText(result.text);
         attempts.push(this.attempt(providerId, readiness.model, 'succeeded', null, Date.now() - startedAt));
-        return { text: validatedText, model: readiness.model };
+        return {
+          text: validatedText,
+          model: readiness.model,
+          language: String(result.language || '').trim() || null,
+        };
       } catch (error: unknown) {
         const err = asErrorLike(error);
         lastError = this.normalizeErrorReason(providerId, error instanceof Error ? err.message : String(error));
@@ -528,6 +539,7 @@ export class AudioTranscriptionService {
       text: null,
       provider: null,
       model: null,
+      language: null,
       attempts,
       error,
     };

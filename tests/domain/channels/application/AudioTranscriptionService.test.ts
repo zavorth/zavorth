@@ -8,7 +8,8 @@ class MockSttAdapter implements ISpeechTranscriptionAdapter {
     public readonly providerId: string,
     public readonly transport = 'http' as const,
     private readonly shouldFail = false,
-    private readonly outputText = 'Hello world transcription'
+    private readonly outputText = 'Hello world transcription',
+    private readonly outputLanguage: string | null = 'en'
   ) {}
 
   async transcribe(_input: SttTranscribeInput): Promise<SttTranscribeOutput> {
@@ -17,12 +18,33 @@ class MockSttAdapter implements ISpeechTranscriptionAdapter {
     }
     return {
       text: this.outputText,
-      language: 'en',
+      language: this.outputLanguage,
       durationSeconds: 2.5,
       words: [],
       segments: [],
     };
   }
+}
+
+/** A two kilobyte mono wav that the preflight accepts as audible speech. */
+function audibleWav(): Buffer {
+  const buf = Buffer.alloc(2048);
+  buf.write('RIFF', 0);
+  buf.write('WAVE', 8);
+  buf.write('fmt ', 12);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20); // PCM
+  buf.writeUInt16LE(1, 22); // Mono
+  buf.writeUInt16LE(16000, 24); // 16kHz
+  buf.writeUInt32LE(32000, 28);
+  buf.writeUInt32LE(2, 32);
+  buf.writeUInt16LE(16, 34); // 16 bits
+  buf.write('data', 36);
+  buf.writeUInt32LE(2000, 40);
+  for (let i = 44; i < 2048; i += 2) {
+    buf.writeInt16LE(10000, i); // non-silent sample
+  }
+  return buf;
 }
 
 describe('AudioTranscriptionService (Vendor-Agnostic)', () => {
@@ -47,26 +69,8 @@ describe('AudioTranscriptionService (Vendor-Agnostic)', () => {
     const mockAdapter = new MockSttAdapter('assemblyai', 'http', false, 'Clean agnostic transcript text');
     registry.registerAdapter(mockAdapter);
 
-    // Create 2KB mock wav buffer (non-silent)
-    const buf = Buffer.alloc(2048);
-    buf.write('RIFF', 0);
-    buf.write('WAVE', 8);
-    buf.write('fmt ', 12);
-    buf.writeUInt32LE(16, 16);
-    buf.writeUInt16LE(1, 20); // PCM
-    buf.writeUInt16LE(1, 22); // Mono
-    buf.writeUInt32LE(16000, 24); // 16kHz
-    buf.writeUInt32LE(32000, 28);
-    buf.writeUInt16LE(2, 32);
-    buf.writeUInt16LE(16, 34); // 16 bits
-    buf.write('data', 36);
-    buf.writeUInt32LE(2000, 40);
-    for (let i = 44; i < 2048; i += 2) {
-      buf.writeInt16LE(10000, i); // non-silent sample
-    }
-
     const res = await service.transcribe({
-      audio: buf,
+      audio: audibleWav(),
       mimeType: 'audio/wav',
       allowLegacyCascade: true,
     });
@@ -82,25 +86,8 @@ describe('AudioTranscriptionService (Vendor-Agnostic)', () => {
     registry.registerAdapter(failingAdapter);
     registry.registerAdapter(fallbackAdapter);
 
-    const buf = Buffer.alloc(2048);
-    buf.write('RIFF', 0);
-    buf.write('WAVE', 8);
-    buf.write('fmt ', 12);
-    buf.writeUInt32LE(16, 16);
-    buf.writeUInt16LE(1, 20);
-    buf.writeUInt16LE(1, 22);
-    buf.writeUInt32LE(16000, 24);
-    buf.writeUInt32LE(32000, 28);
-    buf.writeUInt16LE(2, 32);
-    buf.writeUInt16LE(16, 34);
-    buf.write('data', 36);
-    buf.writeUInt32LE(2000, 40);
-    for (let i = 44; i < 2048; i += 2) {
-      buf.writeInt16LE(10000, i);
-    }
-
     const res = await service.transcribe({
-      audio: buf,
+      audio: audibleWav(),
       mimeType: 'audio/wav',
       allowLegacyCascade: true,
     });
@@ -111,5 +98,64 @@ describe('AudioTranscriptionService (Vendor-Agnostic)', () => {
     expect(res.attempts.length).toBe(2);
     expect(res.attempts[0].status).toBe('failed');
     expect(res.attempts[1].status).toBe('succeeded');
+  });
+
+  it('carries the language the provider detected', async () => {
+    registry.registerAdapter(
+      new MockSttAdapter('assemblyai', 'http', false, 'Clean agnostic transcript text', 'pt-BR'),
+    );
+
+    const res = await service.transcribe({
+      audio: audibleWav(),
+      mimeType: 'audio/wav',
+      allowLegacyCascade: true,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.language).toBe('pt-BR');
+  });
+
+  it('falls back to the requested language when the provider reports none', async () => {
+    registry.registerAdapter(
+      new MockSttAdapter('assemblyai', 'http', false, 'Texto transcrito', null),
+    );
+
+    const res = await service.transcribe({
+      audio: audibleWav(),
+      mimeType: 'audio/wav',
+      language: 'pt',
+      allowLegacyCascade: true,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.language).toBe('pt');
+  });
+
+  it('reports no language when neither the provider nor the caller knows one', async () => {
+    registry.registerAdapter(
+      new MockSttAdapter('assemblyai', 'http', false, 'Texto transcrito', null),
+    );
+
+    const res = await service.transcribe({
+      audio: audibleWav(),
+      mimeType: 'audio/wav',
+      allowLegacyCascade: true,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.language).toBeNull();
+  });
+
+  it('reports no language when the transcription fails', async () => {
+    registry.registerAdapter(new MockSttAdapter('assemblyai', 'http', true));
+
+    const res = await service.transcribe({
+      audio: audibleWav(),
+      mimeType: 'audio/wav',
+      allowLegacyCascade: true,
+    });
+
+    expect(res.ok).toBe(false);
+    expect(res.language).toBeNull();
   });
 });
