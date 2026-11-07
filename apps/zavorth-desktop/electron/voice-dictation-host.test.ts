@@ -136,6 +136,28 @@ describe('createVoiceDictationHost', () => {
     expect(host.listening).toBe(false)
   })
 
+  it('publishes the end of the capture and stops listening to the machine', () => {
+    const { composer, emit } = fakeComposer()
+    const events: VoiceDictationPhaseEvent[] = []
+    const host = createVoiceDictationHost({
+      compose: composer,
+      onEvent: (event) => events.push(event),
+    })
+
+    host.start()
+    emit({ phase: 'listening' })
+    emit({ phase: 'capture-ended' })
+
+    expect(events).toEqual([
+      { phase: 'listening' },
+      { phase: 'capture-ended' },
+    ])
+    // The microphone is closed and the recognizer is working: the host is no
+    // longer listening, but the session is still open until the result.
+    expect(host.status).toBe('transcribing')
+    expect(host.listening).toBe(true)
+  })
+
   it('keeps the dictation alive when the surface refuses to draw', () => {
     const { composer } = fakeComposer()
     const log = vi.fn()

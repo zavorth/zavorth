@@ -37,6 +37,7 @@ export type VoiceDictationOutcome = {
 export type VoiceDictationPhaseEvent =
   | { phase: 'listening' }
   | { phase: 'waveform'; energy: number }
+  | { phase: 'capture-ended' }
   | { phase: 'transcript'; text: string }
   | {
       phase: 'result';
@@ -118,6 +119,11 @@ export function createVoiceDictationHost(options: VoiceDictationHostOptions): Vo
   const handlePhase = (event: VoiceDictationPhaseEvent): void => {
     if (event.phase === 'listening') {
       status = 'listening';
+    }
+    if (event.phase === 'capture-ended') {
+      // The microphone is closed and the audio is in the hands of the
+      // recognizer: the dictation is no longer listening.
+      status = 'transcribing';
     }
     publish(event);
   };

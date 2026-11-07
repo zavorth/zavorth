@@ -180,13 +180,20 @@ export function IslandApp() {
       voiceCapture?.stop();
     });
 
-    const offVoiceEvent = voiceBridge?.onEvent?.(event => {
+    const offVoiceEvent = voiceBridge?.onEvent?.((event) => {
       if (event.phase === 'waveform') {
         // The waveform is the level of the voice being heard. The island
         // draws it while the dictation listens and drops it when the
-        // dictation ends, so a frozen bar never lies about a capture that
+        // capture ends, so a frozen bar never lies about a capture that
         // already finished.
         DockStore.voiceLevel = event.energy;
+        DockStore.notify();
+        return;
+      }
+
+      if (event.phase === 'capture-ended') {
+        // The microphone is closed: the voice is no longer being heard.
+        DockStore.voiceLevel = null;
         DockStore.notify();
         return;
       }

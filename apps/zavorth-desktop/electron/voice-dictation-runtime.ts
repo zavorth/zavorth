@@ -20,6 +20,7 @@ import type {
   VoiceDictationOutcome,
   VoiceDictationPhaseEvent,
 } from './voice-dictation-host.js';
+import { createVoiceDictationAudioPort } from './voice-dictation-audio-port.js';
 
 export type VoiceDictationClipboard = {
   writeText: (text: string) => void | Promise<void>;
@@ -70,6 +71,15 @@ export function createRuntimeVoiceDictationComposer(
     const projectRoot = options.resolveProjectRoot?.();
 
     const audio = new VoiceDictationPcmAudioAdapter();
+    // The core closes the audio port when the capture is over — by silence,
+    // by the operator or by a failure. That is the moment the machine must
+    // release the microphone: the transcription that follows can take
+    // seconds, and a microphone that stays open for all of them records a
+    // room the operator never asked to dictate.
+    const audioPort = createVoiceDictationAudioPort(audio, () => {
+      onPhase({ phase: 'capture-ended' });
+    });
+
     const surface = new VoiceDictationSurfaceAdapter({
       sink: {
         emit: (event: { phase: string }) => {
@@ -85,7 +95,7 @@ export function createRuntimeVoiceDictationComposer(
 
     const { service } = composeVoiceDictation({
       host: {
-        audio,
+        audio: audioPort,
         clipboard: {
           writeText: async (text: string) => {
             await options.clipboard.writeText(text);

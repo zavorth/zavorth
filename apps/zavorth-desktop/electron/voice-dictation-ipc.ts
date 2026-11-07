@@ -70,7 +70,15 @@ export function registerVoiceDictationIpc(deps: VoiceDictationIpcDeps): VoiceDic
       if (event.phase === 'listening') {
         window.webContents.send(VOICE_DICTATION_CHANNELS.command, 'start' satisfies VoiceDictationCommand);
       }
+      if (event.phase === 'capture-ended') {
+        // The capture is over: the microphone is released now, not when the
+        // transcription finishes. The renderer owns the microphone, so it can
+        // only be closed by the renderer.
+        window.webContents.send(VOICE_DICTATION_CHANNELS.command, 'stop' satisfies VoiceDictationCommand);
+      }
       if (event.phase === 'result') {
+        // The terminal safety net: a dictation that failed before the capture
+        // ever reached the core still has to leave the microphone closed.
         window.webContents.send(VOICE_DICTATION_CHANNELS.command, 'stop' satisfies VoiceDictationCommand);
       }
     } catch (error: unknown) {
