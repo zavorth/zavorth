@@ -4,7 +4,7 @@ import { getLocalVoiceTTS } from '../../../domain/channels/voice/LocalVoiceTTS.j
 import { VoiceStatusService } from '../../../domain/channels/voice/VoiceStatusService.js';
 import { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsentService.js';
 import { createVoiceConsentFileStorage } from '../../../domain/channels/infrastructure/adapters/voice/VoiceConsentFileStorage.js';
-import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
+import { VoiceDictationReadinessService } from '../../../domain/channels/infrastructure/adapters/voice/VoiceDictationReadinessService.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 export type DoctorCheckStatus = 'ok' | 'warning' | 'error';
@@ -167,43 +167,97 @@ export class ZavorthUnifiedDoctorService {
       remediation: 'Install espeak or speech-dispatcher on Linux, or ensure PowerShell System.Speech is available.',
     });
 
-    const voiceYaml = loadVoiceYaml();
-    const whisperBinary = voiceYaml.whisperBinary || process.env.ZAVORTH_WHISPER_BINARY;
-    const whisperFound = whisperBinary ? fs.existsSync(whisperBinary) : false;
+    // One truth, read from the owners: the unified doctor and `zavorth voice
+    // doctor` must never disagree about what the dictation can do.
+    const readiness = new VoiceDictationReadinessService({ projectRoot: this.projectRoot }).read();
+    const recognition = readiness.recognition;
+    const localReady = recognition.local.ready;
 
     items.push({
       id: 'voice-stt',
-      name: 'Speech-to-Text Engine (Whisper)',
+      name: 'Speech-to-Text Engine',
       category: 'voice',
-      status: whisperFound ? 'ok' : 'warning',
-      message: whisperFound
-        ? `Whisper binary found at "${whisperBinary}".`
-        : 'Whisper.cpp binary not located. Cloud STT or push-to-talk simulated fallback will be used.',
-      remediation: 'Download whisper.cpp binary and configure ZAVORTH_WHISPER_BINARY or voice.whisperBinary in zavorth.yml.',
+      status: recognition.configured ? 'ok' : 'warning',
+      message: recognition.configured
+        ? `Speech recognition resolves to ${recognition.providers.join(', ')} (source: ${recognition.source}).`
+        : recognition.reason || 'No speech recognizer is configured.',
+      remediation: recognition.configured
+        ? undefined
+        : localReady
+          ? 'The local recognizer is installed: select it in the voice preference (or set ZAVORTH_AUDIO_STT_PROVIDERS) to dictate without the cloud.'
+          : 'Select a speech recognizer in the voice preference, or install whisper.cpp and point ZAVORTH_WHISPER_BINARY and ZAVORTH_WHISPER_MODEL_PATH at it.',
+    });
+
+    items.push({
+      id: 'voice-stt-local',
+      name: 'Local Speech Recognizer',
+      category: 'voice',
+      status: localReady ? 'ok' : 'warning',
+      message: localReady
+        ? `Local recognizer ready at "${recognition.local.binaryPath}".`
+        : recognition.local.reason || 'The local recognizer is not installed on this machine.',
+      remediation: localReady
+        ? undefined
+        : 'Download whisper.cpp and configure ZAVORTH_WHISPER_BINARY and ZAVORTH_WHISPER_MODEL_PATH.',
     });
 
     const consentService = new VoiceConsentService(
       createVoiceConsentFileStorage(this.projectRoot),
     );
-    const consent = consentService.getStatus('cli-operator');
     let consentRepaired = false;
-
-    if (consent.status !== 'accepted' && autoFix) {
-      consentService.accept({ userId: 'cli-operator' });
+    const captureScope = readiness.capabilities.find(
+      (capability) => capability.scope === 'voice-capture-local',
+    );
+    if (captureScope && captureScope.status !== 'accepted' && autoFix) {
+      consentService.accept({ userId: readiness.operator, scope: 'voice-capture-local' });
       consentRepaired = true;
     }
 
-    const consentStatus = consentService.getStatus('cli-operator').status;
+    const capabilityStatus = (scope: string): 'accepted' | 'pending' | 'revoked' => {
+      if (consentRepaired && scope === 'voice-capture-local') {
+        return consentService.getStatus(readiness.operator, scope).status;
+      }
+      return readiness.capabilities.find((capability) => capability.scope === scope)?.status ?? 'pending';
+    };
+
+    for (const capability of readiness.capabilities) {
+      const status = capabilityStatus(capability.scope);
+      items.push({
+        id: `voice-consent:${capability.scope}`,
+        name: `Voice Consent — ${capability.scope}`,
+        category: 'voice',
+        status: status === 'accepted' ? 'ok' : 'warning',
+        message:
+          status === 'accepted'
+            ? `Consent granted for "${capability.scope}".`
+            : `Consent for "${capability.scope}" is ${status}.`,
+        remediation:
+          status === 'accepted'
+            ? undefined
+            : `Run "zavorth voice consent accept ${capability.scope}" to grant it.`,
+        repaired: consentRepaired && capability.scope === 'voice-capture-local' ? true : undefined,
+      });
+    }
+
     items.push({
-      id: 'voice-consent',
-      name: 'Voice Privacy & Consent',
+      id: 'voice-paste',
+      name: 'Paste Into External App',
       category: 'voice',
-      status: consentStatus === 'accepted' ? 'ok' : 'warning',
-      message: consentStatus === 'accepted'
-        ? 'Voice privacy consent active (Local processing guarantee, ephemeral capture).'
-        : 'Voice consent has not been explicitly confirmed for CLI operator.',
-      remediation: 'Run "zavorth voice consent accept" or use "zavorth doctor --fix".',
-      repaired: consentRepaired,
+      status: readiness.paste.supported ? 'ok' : 'warning',
+      message: readiness.paste.supported
+        ? `Paste keystroke available via ${readiness.paste.strategy}.`
+        : `No paste keystroke bridge exists for "${process.platform}"; dictated text stays in the clipboard.`,
+      remediation: readiness.paste.supported
+        ? undefined
+        : 'The dictated text is still copied to the clipboard, but it is not pasted into the focused field.',
+    });
+
+    items.push({
+      id: 'voice-dictation-receipts',
+      name: 'Dictation Receipts',
+      category: 'voice',
+      status: 'ok',
+      message: `${readiness.receipts.count} dictation receipt(s) recorded at "${readiness.receipts.path}".`,
     });
 
     return items;

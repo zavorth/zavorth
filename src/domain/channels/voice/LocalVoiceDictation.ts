@@ -27,6 +27,19 @@ type LocalVoiceDictationDeps = {
   rmSync?: typeof fs.rmSync;
 };
 
+/**
+ * What the local recognizer needs before it can listen.
+ *
+ * `ready` is true only when both the binary and the model are on the disk:
+ * a configured path that does not exist is a wish, not a recognizer.
+ */
+export type LocalVoiceReadiness = {
+  ready: boolean;
+  binaryPath: string | null;
+  modelPath: string;
+  reason: string | null;
+};
+
 export class LocalVoiceDictation {
   private isRecording = false;
   private recorderProcess: ChildProcess | null = null;
@@ -89,6 +102,42 @@ export class LocalVoiceDictation {
     this.writeFileSyncImpl = deps.writeFileSync || fs.writeFileSync;
     this.readFileSyncImpl = deps.readFileSync || fs.readFileSync;
     this.rmSyncImpl = deps.rmSync || fs.rmSync;
+  }
+
+  /**
+   * The truth about the local recognizer, without throwing.
+   *
+   * The doctor asks this instead of searching for the binary on its own: the
+   * search for the binary and for the model has one owner, and a second
+   * search would be a second truth that drifts. A path that exists is not a
+   * proof — the file has to be there.
+   */
+  public probeLocalReadiness(): LocalVoiceReadiness {
+    const modelPath = path.resolve(this.config.modelPath);
+    if (!this.existsSyncImpl(modelPath)) {
+      return {
+        ready: false,
+        binaryPath: null,
+        modelPath,
+        reason: `Whisper model not found at "${modelPath}". Configure ZAVORTH_WHISPER_MODEL_PATH with a real model, for example ggml-tiny.bin.`,
+      };
+    }
+
+    try {
+      return {
+        ready: true,
+        binaryPath: this.resolveWhisperBinaryPath(),
+        modelPath,
+        reason: null,
+      };
+    } catch (error: unknown) {
+      return {
+        ready: false,
+        binaryPath: null,
+        modelPath,
+        reason: error instanceof Error ? error.message : String(error),
+      };
+    }
   }
 
   public async transcribeBuffer(audioBinary: Buffer): Promise<string> {
