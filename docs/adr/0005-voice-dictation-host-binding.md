@@ -144,6 +144,48 @@ como uma ação desse registro — `island.dictate` — e nada mais é inventado
 (primeiro press liga a escuta, segundo press encerra). O *press-and-hold* exigiria
 uma bridge nativa e fica registrado como limitação real, não como promessa.
 
+### D21 — A ilha captura, o processo principal decide, e o estado do runtime tem
+uma raiz só
+
+A fatia 4 (host Electron) fecha o caminho no desktop. Três decisões:
+
+**A ilha captura o microfone.** O navegador é o único lugar onde um microfone
+pode ser aberto; o processo principal do Electron não tem `getUserMedia`. A
+ilha captura com um `AudioWorklet` (na thread de áudio, sem passar pela main
+thread) e entrega **PCM cru** ao processo principal por IPC. O `AudioWorklet`
+foi escolhido sobre o `ScriptProcessor` depreciado pelo mesmo motivo: a
+amostra chega sem ser copiada pelo caminho errado.
+
+**O processo principal decide.** O host é uma máquina de estados com **uma
+sessão por vez** — a hotkey alterna, e duas capturas disputando os mesmos
+frames seria um bug, não uma feature. O runtime é **injetado**: o host nunca
+importa a composição, apenas dirige a sessão que recebeu. O `require()` em
+tempo de execução do módulo do runtime é deliberado — o projeto Electron
+compila com um `rootDir` que não contém o runtime do repositório, e um import
+estático quebraria o build do desktop (o bundler ainda embarca o código).
+
+**O estado do runtime do ditado tem uma raiz só.** As concessões e os receipts
+vivem em `data/runtime/voice/`, ao lado do resto do estado do runtime. Isso
+só vale se o desktop e o runtime concordarem sobre a raiz — e eles não
+concordam por acaso: o runtime resolve a sua a partir de `ZAVORTH_PROJECT_ROOT`
+ou do diretório em que roda, e o desktop é outro processo, com outro
+diretório de trabalho. A raiz é resolvida por **uma escada**, escrita em um
+lugar só (`voice-runtime-root.ts`), que espelha a forma como o desktop já
+resolve a raiz do runtime para as atualizações (`resolveUpdateRoot`):
+
+1. `ZAVORTH_PROJECT_ROOT` — o override que o próprio runtime honra;
+2. o checkout de código-fonte — desenvolvimento e instalações de fonte;
+3. a instalação canônica — o runtime empacotado e instalado;
+4. a home do perfil — sempre existe, e por isso é a última escada: é onde o
+   perfil mora, não onde o runtime mora.
+
+Sem essa escada, o desktop escreveria a prova de um ditado onde o doctor não
+procura, e o operator veria "consentimento pendente" depois de ter ditado.
+
+O recibo do consentimento continua sendo o do runtime: o host não decide
+nada, e o consentimento é avaliado pelo núcleo antes de o microfone ser
+tocado e de novo antes de o texto entrar em outro aplicativo.
+
 ## Consequences
 
 ### Positive
@@ -163,6 +205,15 @@ uma bridge nativa e fica registrado como limitação real, não como promessa.
   capacidade, com o estado real, é o que o doctor mostra.
 - O `zavorth doctor` ganha um check; a contagem de checks muda (14 → 15).
 - A containerização PCM→WAV é código novo, e ele precisa de teste próprio.
+- O **dicionário do projeto** ainda não chega ao recognizer pelo desktop: o
+  escopo é decidido pelo gateway, e o processo principal do Electron não tem
+  cliente de gateway — abrir essa costura seria o RPC que D21 recusou. A
+  porta (`VoiceDictationContextPort`) e o adaptador existem e estão testados;
+  falta a composition root do runtime que ligue o `MemoryScopeProvider` ao
+  host. A lacuna é real e fica registrada, não mascarada.
+- O **mute de outros aplicativos** continua sem implementação: o escopo de
+  consentimento existe e o doctor o mostra como pendente, mas a capacidade
+  (ducking de áudio por SO) não foi construída. O ditado funciona sem ela.
 
 ### Neutral
 

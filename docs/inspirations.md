@@ -431,6 +431,60 @@ se perdia.
 
 ---
 
+## 12. Origem: o ditado atravessa dois processos e uma fronteira de disco
+
+**Onde apareceu:** na fatia do host Electron — o primeiro momento em que o
+ditado foi executado de verdade por uma máquina, e em que a prova do que
+aconteceu foi escrita num lugar que ninguém lia.
+
+**O que aprendemos:**
+- O **navegador é o único lugar** onde um microfone pode ser aberto. O
+  processo principal do Electron não tem `getUserMedia`. A consequência é
+  uma fronteira: quem captura não é quem decide.
+- Uma fronteira assíncrona precisa de **estado desejado**, não de ordem de
+  mensagens. Abrir um microfone leva tempo; um "pare" que chega enquanto o
+  microfone ainda abre se perde, e o microfone fica aberto depois do fim do
+  ditado. O que se guarda é a **intenção** ("devo estar gravando?"), e o
+  estado segue dela.
+- O `AudioWorklet` entrega a amostra **na thread de áudio**, sem passar pela
+  thread principal. O `ScriptProcessor` depreciado fazia o mesmo trabalho com
+  uma garantia pior.
+- O estado que **sobrevive** precisa de uma raiz, e a raiz precisa ser
+  resolvida por **uma escada escrita**. O runtime resolve a sua a partir do
+  ambiente ou do diretório em que roda; o desktop é outro processo. Sem a
+  escada, cada um inventa a sua — e a prova do ditado acaba num arquivo que
+  o doctor não abre.
+- O `require()` em tempo de execução é uma **decisão de build**, não uma
+  gambiarra: o projeto Electron compila com um `rootDir` que não contém o
+  runtime do repositório. O bundler ainda embarca o código; o import
+  estático quebraria o build.
+
+**O que descartamos:**
+- O renderer decide provider, consentimento e destino. Descartado: isso
+  criaria uma segunda verdade sobre o plano de voz, e o receipt — que precisa
+  provar consentimento, provider, idioma, escopo e destino — seria escrito
+  por quem não viu metade da decisão.
+- O dicionário do projeto resolvido pelo desktop. Descartado: o escopo é
+  decidido pelo gateway, e o processo principal do Electron não tem cliente
+  de gateway. Forçar isso ali abriria a costura de RPC que a decisão
+  descartou. A porta fica pronta; a composition root que a liga pertence ao
+  runtime, onde o gateway vive.
+- O mute de outros aplicativos "já que o escopo de consentimento existe".
+  Descartado nesta fatia: o escopo é a **permissão**, não a capacidade. O
+  doctor mostra a permissão como pendente e o ditado funciona sem ela.
+
+**Como o Zavorth reescreveu o DNA:**
+- A ilha **captura** (AudioWorklet → PCM cru) e o processo principal
+  **decide** (o runtime compõe o ditado; o host apenas dirige a sessão).
+- O waveform é uma **barra**, não uma frase: carrega o nível e nada mais, e
+  por isso não precisa de tradução nem de cópia.
+- A raiz do estado do runtime é resolvida por **uma escada**: o override que
+  o runtime honra, o checkout de código-fonte, a instalação canônica e, por
+  último, a home do perfil — que sempre existe e por isso é a última.
+- O consentimento continua sendo do runtime e continua indo para o receipt.
+
+---
+
 ## Princípios que sobreviveram a todas as inspirações
 
 1. **Um dono por decisão.** Escopo: `SessionAnchorResolver`. Fato:
@@ -469,3 +523,10 @@ se perdia.
     recognizer: o binário e o modelo precisam estar lá. E a prontidão tem um
     único dono de leitura, para que dois doctors não contem histórias
     diferentes sobre a mesma máquina.
+15. **A fronteira assíncrona guarda a intenção, não a mensagem.** O estado
+    segue o que se quer, não a ordem em que os comandos chegaram: um "pare"
+    que chega enquanto o microfone ainda abre não pode se perder.
+16. **O estado que sobrevive tem uma raiz, e a raiz tem uma escada.** Cada
+    processo que escreve no mesmo estado precisa resolver a mesma raiz, por
+    uma regra escrita e testada. Duas raízes inventadas são duas verdades
+    sobre o mesmo arquivo.

@@ -4,6 +4,15 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### voice-flow-dictation-desktop
+
+- The dictation is now reachable from the desktop. The island gained a named shortcut action (`island.dictate`, default `Ctrl+Shift+D`), registered in the shortcut registry that already exists, with the same persisted override and the same "this key is taken" truth as the other island actions. The shortcut alternates: the first press opens the capture, the second one ends it
+- The island captures the microphone with an `AudioWorklet` and hands the samples to the main process as raw PCM. The browser is the only place a microphone can be opened, and the main process is where the decision lives, so the island captures what the operator says and never decides what it means
+- The island shows the level of the voice being heard and the transcript, and drops both when the dictation ends, so a frozen bar never lies about a capture that already finished
+- The capture follows the intended state instead of the order of the messages: a dictation that ends while the microphone is still opening closes the microphone instead of leaving it open
+- The consent grants and the receipts now land in the same place the runtime keeps its own state, resolved by one written-down ladder. Before this, the desktop wrote the proof of a dictation where the doctor did not look, and the operator would see "consent pending" right after dictating
+- The host binding decision is recorded in `docs/adr/0005-voice-dictation-host-binding.md`, with the desktop decisions in the same document
+
 ### voice-flow-dictation-host
 
 - The dictation now has a place where it meets the machine. The audio arrives as raw PCM and the transcription adapter wraps it in a WAV container before the recognizer sees it, because the transcription service compares the declared audio type against the bytes it detects and refuses the transcription when they disagree
