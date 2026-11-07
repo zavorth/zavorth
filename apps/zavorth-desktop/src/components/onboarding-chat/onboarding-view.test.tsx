@@ -19,13 +19,13 @@ describe('OnboardingView Day-Zero Flow', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText('Day-Zero Guided Onboarding')).toBeDefined()
-    expect(screen.getByText('Welcome to Zavorth')).toBeDefined()
+    expect(screen.getByText('Workspace Setup')).toBeDefined()
+    expect(screen.getByText('Zavorth')).toBeDefined()
     expect(screen.getByText('1. Bootstrap')).toBeDefined()
     expect(screen.getByText('2. Profile')).toBeDefined()
     expect(screen.getByText('3. Providers & Hub')).toBeDefined()
     expect(screen.getByText('4. Ready')).toBeDefined()
-    expect(screen.getByText('Sovereign Runtime Initialization')).toBeDefined()
+    expect(screen.getByText(/Preparing your workspace/i)).toBeDefined()
   })
 
   it('skipping setup marks onboarding as completed and exits', () => {

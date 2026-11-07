@@ -28,7 +28,6 @@ import {
   Search,
   Shield,
   SlidersHorizontal,
-  Sparkles,
   Terminal,
   User,
   X,
@@ -77,7 +76,7 @@ export const BOOTSTRAP_STAGES: BootstrapStage[] = [
   { id: 'memory', key: 'memory', icon: Brain, color: 'text-indigo-400' },
   { id: 'providers', key: 'providers', icon: Globe, color: 'text-amber-400' },
   { id: 'sandbox', key: 'sandbox', icon: Shield, color: 'text-emerald-400' },
-  { id: 'ready', key: 'ready', icon: Sparkles, color: 'text-violet-400' }
+  { id: 'ready', key: 'ready', icon: Zap, color: 'text-violet-400' }
 ]
 
 export const ONBOARDING_I18N: Record<string, any> = {
@@ -159,7 +158,7 @@ export const ONBOARDING_I18N: Record<string, any> = {
     }
   },
   en: {
-    badge: 'Day-Zero Guided Onboarding',
+    badge: 'Workspace Setup',
     title: 'Welcome to Zavorth',
     subtitle: 'Your sovereign artificial intelligence workspace. Your data and keys never leave your machine.',
     steps: {
@@ -219,7 +218,7 @@ export const ONBOARDING_I18N: Record<string, any> = {
     },
     ready: {
       title: 'Configuration Summary',
-      desc: 'Your Day-Zero environment is configured and ready for your first session.',
+      desc: 'Your workspace environment is configured and ready for your first session.',
       preparedBadge: 'Sovereign Environment Prepared',
       selectedProfile: 'Selected Profile',
       inferenceEngine: 'Inference Engine',
@@ -920,7 +919,7 @@ export function OnboardingView() {
 
               {bootstrapProgress === 100 && (
                 <div className="flex items-center gap-2.5 rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.04] p-3.5 text-xs text-cyan-300 animate-in fade-in-50">
-                  <Sparkles className="size-4 shrink-0 text-cyan-400" />
+                  <CheckCircle2 className="size-4 shrink-0 text-cyan-400" />
                   <span>{i18n.bootstrap.completeBadge}</span>
                 </div>
               )}
@@ -1315,9 +1314,9 @@ export function OnboardingView() {
 
           {/* STEP 4: READY */}
           {activeStep === 'ready' && (
-            <div className="space-y-5 animate-in fade-in-50 duration-200">
+            <div className="space-y-6 animate-in fade-in-50 duration-200">
               <div className="space-y-1">
-                <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">
+                <h2 className="text-lg font-medium tracking-tight text-white/95">
                   {i18n.ready.title}
                 </h2>
                 <p className="text-xs text-white/50 leading-relaxed">
@@ -1325,43 +1324,68 @@ export function OnboardingView() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.03] p-5 space-y-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-medium text-xs">
-                  <CheckCircle2 className="size-4" />
-                  <span>{i18n.ready.preparedBadge}</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3.5">
-                    <div className="text-[11px] text-white/40">{i18n.ready.selectedProfile}</div>
-                    <div className="text-sm font-semibold text-white mt-0.5 capitalize">
-                      {i18n.profile.items[selectedProfile]?.title || selectedProfile}
+              {/* Clean Executive Specification Table */}
+              <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] divide-y divide-white/[0.06] overflow-hidden">
+                {/* Profile Row */}
+                <div className="flex items-center justify-between px-5 py-4 text-xs">
+                  <div>
+                    <div className="font-medium text-white/90">{i18n.ready.selectedProfile}</div>
+                    <div className="text-[11px] text-white/40 mt-0.5">
+                      {i18n.profile.items[selectedProfile]?.desc || 'Primary focus and tool configuration'}
                     </div>
-                    <span className="inline-block mt-1.5 text-[10px] text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full font-medium">
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-white/90">
+                      {i18n.profile.items[selectedProfile]?.title || selectedProfile}
+                    </span>
+                    <span className="text-[10px] text-white/50 bg-white/[0.06] border border-white/10 px-2 py-0.5 rounded font-mono">
                       {i18n.ready.activeBadge}
                     </span>
                   </div>
+                </div>
 
-                  <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3.5">
-                    <div className="text-[11px] text-white/40">{i18n.ready.inferenceEngine}</div>
-                    <div className="text-sm font-semibold text-white mt-0.5">
-                      {selectedEngineObj.name}
+                {/* Engine Row */}
+                <div className="flex items-center justify-between px-5 py-4 text-xs">
+                  <div>
+                    <div className="font-medium text-white/90">{i18n.ready.inferenceEngine}</div>
+                    <div className="text-[11px] text-white/40 mt-0.5">
+                      {selectedEngineObj.desc}
                     </div>
-                    <span className="inline-block mt-1.5 text-[10px] text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full font-medium">
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-white/90">
+                      {selectedEngineObj.name}
+                    </span>
+                    <span className="text-[10px] text-white/50 bg-white/[0.06] border border-white/10 px-2 py-0.5 rounded font-mono">
                       {selectedEngineObj.badge}
                     </span>
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                  <div className="flex items-center gap-2 text-[11px] text-white/50">
-                    <Lock className="size-3.5 text-cyan-400 shrink-0" />
-                    <span>{i18n.ready.encryptionNote}</span>
+                {/* Storage & Privacy */}
+                <div className="flex items-center justify-between px-5 py-4 text-xs">
+                  <div>
+                    <div className="font-medium text-white/90">{currentLang === 'pt' ? 'Armazenamento & Privacidade' : 'Storage & Privacy'}</div>
+                    <div className="text-[11px] text-white/40 mt-0.5">
+                      {i18n.ready.encryptionNote}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-white/50">
-                    <Shield className="size-3.5 text-cyan-400 shrink-0" />
-                    <span>{i18n.ready.sandboxNote}</span>
+                  <span className="font-mono text-white/50 text-xs">
+                    ~/.zavorth
+                  </span>
+                </div>
+
+                {/* Telemetry Boundary */}
+                <div className="flex items-center justify-between px-5 py-4 text-xs">
+                  <div>
+                    <div className="font-medium text-white/90">{currentLang === 'pt' ? 'Política de Rede' : 'Network Policy'}</div>
+                    <div className="text-[11px] text-white/40 mt-0.5">
+                      {i18n.ready.sandboxNote}
+                    </div>
                   </div>
+                  <span className="font-mono text-white/50 text-xs">
+                    {currentLang === 'pt' ? 'Sem telemetria' : 'Zero Telemetry'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1396,6 +1420,7 @@ export function OnboardingView() {
           {activeStep === 'ready' ? (
             <Button
               className="gap-2 text-xs font-medium px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/20 cursor-pointer rounded-xl"
+              data-testid="onboarding-launch-btn"
               onClick={handleLaunch}
               size="sm"
             >
@@ -1405,6 +1430,7 @@ export function OnboardingView() {
           ) : (
             <Button
               className="gap-2 text-xs font-medium px-4 bg-white/10 hover:bg-white/20 text-white cursor-pointer rounded-xl"
+              data-testid="onboarding-continue-btn"
               onClick={() => {
                 if (activeStep === 'bootstrap') setActiveStep('profile')
                 else if (activeStep === 'profile') setActiveStep('provider')
