@@ -11,6 +11,7 @@
  */
 
 import type { AgentIdentity } from './AgentIdentityContext.js';
+import { graduatedEgressResponse, toEgressEnforcementLevel, type EgressEnforcementLevel } from './SentinelEgressGraduation.js';
 
 export interface EgressTarget {
   readonly host: string;
@@ -57,21 +58,53 @@ export function decideEgress(
 export type EgressEnforcementMode = 'observe' | 'enforce';
 
 /**
- * Wraps a policy so refusals are recorded but not enforced.
+ * The graduated response, applied per identity.
  *
- * This is the safe way to ship the boundary: the operator learns what the agent
- * reaches and what a policy would have refused, before that policy can take the
- * runtime down. Turning enforcement on is then a decision made with data, not
- * a guess made at install time.
+ * A refusal is recorded, repeated after a threshold, and blocked only after a
+ * larger one. A request is never blocked on its first refusal, whatever the
+ * level, so a misconfiguration cannot take the runtime down on its first
+ * attempt - which is the difference between a boundary and a brick.
+ *
+ * The counting is per host and identity because that is the only unit that can
+ * be held accountable: a persona that exceeds its declared domains repeatedly
+ * is a different fact from one host nothing declared.
  */
-export function observingPolicy(inner: AgentEgressPolicy, mode: EgressEnforcementMode = 'observe'): AgentEgressPolicy {
+function graduatedGate(
+  inner: AgentEgressPolicy,
+  level: EgressEnforcementLevel,
+  counters: Map<string, number> = new Map(),
+): AgentEgressPolicy {
   return {
     decide: (identity, target) => {
       const decision = inner.decide(identity, target);
-      if (mode === 'enforce' || decision.allowed) return decision;
-      return { allowed: true, reason: `would refuse: ${decision.reason}` };
+      if (decision.allowed) return decision;
+
+      const key = `${target.host}::${identity?.personaId ?? ''}`;
+      const response = graduatedEgressResponse({
+        decision,
+        level,
+        recentRefusals: counters.get(key) ?? 0,
+      });
+      counters.set(key, response.nextRefusals);
+
+      if (response.action === 'block') return { allowed: false, reason: response.explanation };
+      return { allowed: true, reason: response.explanation };
     },
   };
+}
+
+/**
+ * Builds the boundary policy the boot installs.
+ *
+ * Observing records what would be refused without acting; enforcing escalates.
+ * Both use the same graduated path, so what an operator sees while observing is
+ * exactly what enforcement will do - only louder.
+ */
+export function buildEgressBoundaryPolicy(
+  inner: AgentEgressPolicy,
+  mode: EgressEnforcementMode = 'observe',
+): AgentEgressPolicy {
+  return graduatedGate(inner, toEgressEnforcementLevel(mode));
 }
 
 /** Builds the evidence record for a decision that was made. */
