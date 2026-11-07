@@ -3,7 +3,7 @@
  *
  *  - BUNDLED: every `src/plugins/<name>/plugin.{js,ts,tsx}` default-exporting
  *    a `ZavorthPlugin` registers automatically (vite glob — drop a folder in).
- *    `zavorth-agents` (Bot Mode) ships in-tree and is ON by default; other
+ *    `zavorth-personas` ships in-tree and is ON by default; other
  *    reference/demo plugins live in the companion `zavorth-example-plugins`
  *    repo. `.js` entries are SDK-consumer plugins adopted from standalone
  *    repos — they keep the plain-ESM plugin.js form so the file stays

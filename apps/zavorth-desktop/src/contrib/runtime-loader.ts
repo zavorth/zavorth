@@ -148,7 +148,7 @@ export async function loadRuntimePlugin(
     }
 
     // A disk/runtime copy of a plugin that now ships BUNDLED (e.g. a
-    // standalone install of zavorth-agents predating its adoption in-tree) must
+    // standalone install predating its adoption in-tree) must
     // not register a second time: contributions would double up and the two
     // copies would fight over storage. The bundled copy wins; the disk copy
     // is skipped — but VISIBLY: a silent skip left the stale folder

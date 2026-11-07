@@ -2,6 +2,9 @@ import type { PersonaService } from '../../../application/personas/PersonaServic
 import type { ForgeService } from '../../../application/personas/ForgeService.js';
 import { TheaService } from '../../../application/personas/TheaService.js';
 import { SwarmPersonaAdapter } from '../../../application/personas/SwarmPersonaAdapter.js';
+import { ForgeService as ForgeServiceCtor } from '../../../application/personas/ForgeService.js';
+import { DynamicPersonaCompilerService } from '../../execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
+import { RealPersonaSynthesisLlmClient } from '../../../infrastructure/personas/PersonaSynthesisLlmClient.js';
 import {
   BringIntoBeingSchema,
   CircleChooseSeatSchema,
@@ -72,7 +75,10 @@ export async function handlePersonasMethod(
   const personas = deps.personas ?? null;
   if (!personas) return { success: false, code: 'personas_unavailable', error: 'Personas service is not initialized.' };
   try {
-    return await routePersonasMethod(method, params, personas, deps.forge ?? null);
+    const forge = deps.forge ?? (method === 'personas.forge' || method === 'personas.export' || method === 'personas.import'
+      ? new ForgeServiceCtor({ personas, compiler: new DynamicPersonaCompilerService(new RealPersonaSynthesisLlmClient()) })
+      : null);
+    return await routePersonasMethod(method, params, personas, forge);
   } catch (error: unknown) {
     return errorResult(error);
   }
