@@ -162,6 +162,28 @@ const desktopBridge = {
       return () => ipcRenderer.removeListener('zavorth:island:control', listener)
     }
   },
+  // Voice dictation: the island captures the microphone and the main process
+  // decides. The renderer sends frames and receives phases — it never
+  // receives the decision and never decides.
+  voice: {
+    start: () => ipcRenderer.invoke('zavorth:voice:start'),
+    stop: () => ipcRenderer.invoke('zavorth:voice:stop'),
+    toggle: () => ipcRenderer.invoke('zavorth:voice:toggle'),
+    pushFrame: bytes => ipcRenderer.send('zavorth:voice:frame', bytes),
+    endCapture: () => ipcRenderer.send('zavorth:voice:frame-end'),
+    onEvent: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('zavorth:voice:event', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:voice:event', listener)
+    },
+    onCommand: callback => {
+      const listener = (_event, command) => callback(command)
+      ipcRenderer.on('zavorth:voice:command', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:voice:command', listener)
+    }
+  },
   // HUD mode: the chrome-free floating chat. A full app renderer (own gateway)
   // sized as a floating bar, so it mounts the real composer. Main owns the
   // window; `onChanged` keeps every window's toggle truthful.

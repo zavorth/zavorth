@@ -328,6 +328,17 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
     },
     notify: async () => ({ ok: true }),
     requestMicrophoneAccess: async () => true,
+    // The dictation is a desktop capability: the browser preview has no
+    // main process to decide, so the bridge answers that it cannot.
+    voice: {
+      start: async () => false,
+      stop: async () => true,
+      toggle: async () => false,
+      pushFrame: () => undefined,
+      endCapture: () => undefined,
+      onEvent: () => () => undefined,
+      onCommand: () => () => undefined,
+    },
     fetchLinkTitle: async () => '',
     openExternal: async () => undefined,
     selectPaths: async (options?: any) => {

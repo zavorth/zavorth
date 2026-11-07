@@ -32,7 +32,7 @@ export const ISLAND_HOTKEY_CONFIG_FILENAME = 'island-hotkeys.json';
 
 /** Named island shortcut actions. Handlers live in the window controller;
  * candidates live here — one registry row per action on both sides. */
-export type IslandHotkeyAction = 'island.toggle';
+export type IslandHotkeyAction = 'island.toggle' | 'island.dictate';
 
 /**
  * Default candidate combos per action, in registration order. The first
@@ -48,6 +48,15 @@ export const ISLAND_HOTKEY_REGISTRY: Record<
     'CommandOrControl+Alt+Space',
     'CommandOrControl+Alt+I',
     'F8',
+  ],
+  // The dictation **alternates**: the first press opens the capture and the
+  // second one ends it. `globalShortcut` cannot tell a press from a hold,
+  // so a press-and-hold dictation would need a native bridge that does not
+  // exist yet — the action is honest about what it can do.
+  'island.dictate': [
+    'CommandOrControl+Shift+D',
+    'CommandOrControl+Alt+D',
+    'F9',
   ],
 };
 

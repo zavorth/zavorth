@@ -444,6 +444,9 @@ import { isZavorthOwnedVenvDaemon } from './venv-holder-select'
 import { fetchMarketplaceThemes, searchMarketplaceThemes } from './vscode-marketplace'
 import { createIslandWindowController } from './island-window-controller'
 import { registerIslandIpc } from './island-ipc'
+import { registerVoiceDictationIpc } from './voice-dictation-ipc'
+import { createRuntimeVoiceDictationComposer } from './voice-dictation-runtime'
+import { createVoiceDictationHost } from './voice-dictation-host'
 import { createWakeIndicatorWindowController } from './wake-indicator-window'
 import { enumerateWindowsFrontToBack, enumerationFailed, readWindowBelow } from './window-below'
 import {
@@ -13828,6 +13831,11 @@ const wakeIndicatorController = createWakeIndicatorWindowController({
   wireWindow: window => wireCommonWindowHandlers(window, zoomWiringForWindowKind('wakeIndicator'))
 })
 
+// The dictation host of the desktop. It is created by the IPC registration
+// below; the island shortcut only asks for it, and the owner of the
+// dictation decides what the request means.
+let voiceDictationHost: ReturnType<typeof registerVoiceDictationIpc> | null = null
+
 const islandWindowController = createIslandWindowController({
   devServer: DEV_SERVER,
   isMac: IS_MAC,
@@ -13835,7 +13843,10 @@ const islandWindowController = createIslandWindowController({
   log: rememberLog,
   preloadPath: PRELOAD_PATH,
   rendererIndex: resolveRendererIndex,
-  wireWindow: window => wireCommonWindowHandlers(window, zoomWiringForWindowKind('wakeIndicator'))
+  wireWindow: window => wireCommonWindowHandlers(window, zoomWiringForWindowKind('wakeIndicator')),
+  onDictate: () => {
+    voiceDictationHost?.toggle()
+  }
 })
 
 const introRevealController = createIntroRevealWindowController({
@@ -15415,6 +15426,29 @@ registerPetOverlayIpc({
 registerIslandIpc({
   getMainWindow: () => mainWindow,
   getIslandController: () => islandWindowController
+})
+
+// --- Voice dictation — see voice-dictation-ipc.ts. --------------------------
+// The island captures the microphone and the main process decides: the
+// runtime owns the consent, the recognizer and the receipt, and the desktop
+// only brings the frames, the clipboard and the paste keystroke.
+voiceDictationHost = registerVoiceDictationIpc({
+  createHost: onEvent =>
+    createVoiceDictationHost({
+      compose: createRuntimeVoiceDictationComposer({
+        operator: 'cli-operator',
+        projectRoot: ZAVORTH_HOME,
+        clipboard: {
+          writeText: (text: string) => {
+            clipboard.writeText(text)
+          }
+        }
+      }),
+      onEvent,
+      log: rememberLog
+    }),
+  getVoiceWindow: () => islandWindowController.getWindow(),
+  log: rememberLog
 })
 
 // --- HUD mode (chrome-free floating chat) — see hud-ipc.ts. ---------------

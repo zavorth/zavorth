@@ -35,6 +35,12 @@ export interface IslandWindowControllerOptions {
   /** In-memory combo overrides per named action; the persisted
    * `island-hotkeys.json` (userData) wins over these when both exist. */
   hotkeyOverrides?: IslandHotkeyOverrides;
+  /**
+   * What the dictation shortcut does. The controller owns the shortcut; the
+   * owner of the dictation owns what it means — the controller never starts
+   * a capture by itself.
+   */
+  onDictate?: () => void;
 }
 
 export function createIslandWindowController({  devServer,
@@ -46,6 +52,7 @@ export function createIslandWindowController({  devServer,
   wireWindow,
   hotkey = 'CommandOrControl+Shift+Space',
   hotkeyOverrides,
+  onDictate,
 }: IslandWindowControllerOptions) {
   let window: BrowserWindow | null = null;
   let mode: IslandMode = 'strip';
@@ -171,6 +178,11 @@ export function createIslandWindowController({  devServer,
   // while no explicit override owns it.
   const hotkeyHandlers: Record<IslandHotkeyAction, () => void> = {
     'island.toggle': toggle,
+    'island.dictate': () => {
+      // The shortcut only asks. What the dictation does with the request is
+      // owned by the owner of the dictation.
+      onDictate?.();
+    },
   };
 
   const hotkeyOverridesSnapshot = (): IslandHotkeyOverrides => ({

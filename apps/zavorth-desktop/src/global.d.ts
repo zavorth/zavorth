@@ -4,6 +4,7 @@ import type { TranslucencyState } from '@zavorth/shared/translucency'
 import type { ZavorthNotification } from '../electron/notification-types'
 import type { PoolLimits } from '../electron/pool-limits'
 import type { IslandHotkeySetResult, IslandHotkeysState } from '../electron/island-hotkeys'
+import type { VoiceDictationCommand, VoiceDictationPhaseEvent } from '../electron/voice-dictation-host'
 
 import type { WakeIndicatorState } from './lib/wake-indicator'
 import type {
@@ -133,6 +134,20 @@ declare global {
         onHover: (callback: (hovered: boolean) => void) => () => void
         onState: (callback: (payload: IslandStatePayload) => void) => () => void
         onControl: (callback: (payload: IslandControl) => void) => () => void
+      }
+      // Voice dictation: the island captures the microphone, the main process
+      // decides. The renderer sends frames and receives phases — it never
+      // receives the decision and never decides.
+      voice?: {
+        start: () => Promise<boolean>
+        stop: () => Promise<boolean>
+        toggle: () => Promise<boolean>
+        /** One captured frame of raw PCM16, mono, 16 kHz. */
+        pushFrame: (bytes: Uint8Array) => void
+        /** The renderer will not deliver more frames. */
+        endCapture: () => void
+        onEvent: (callback: (event: VoiceDictationPhaseEvent) => void) => () => void
+        onCommand: (callback: (command: VoiceDictationCommand) => void) => () => void
       }
       // Intro reveal: the full-screen first-run brand sequence. The main
       // renderer owns the phase; the overlay window (`?win=intro`) owns
