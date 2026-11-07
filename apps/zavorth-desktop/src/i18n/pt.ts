@@ -288,6 +288,8 @@ export const pt = defineLocale({
   onboarding: {
     headerTitle: 'Vamos configurar o Zavorth Agent',
     headerDesc: 'Conecte um provedor de modelos para começar. A maioria das opções leva apenas um clique.',
+    connectModel: 'Conecte seu modelo',
+    connectModelDesc: 'Escolha o provedor principal para processamento e raciocínio. Totalmente configurável.',
     preparingInstall: 'O Zavorth está finalizando a preparação inicial. Isso leva poucos segundos no primeiro uso.',
     starting: 'Iniciando o Zavorth...',
     lookingUpProviders: 'Verificando provedores disponíveis...',

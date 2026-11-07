@@ -2945,6 +2945,8 @@ export const ja = defineLocale({
 
   onboarding: {
     headerTitle: 'Zavorth Agent のセットアップをしましょう',
+    connectModel: 'モデルを接続',
+    connectModelDesc: '推論と処理のためのプライマリプロバイダーを選択します。完全にカスタマイズ可能。',
     headerDesc: 'チャットを始めるにはモデルプロバイダーを接続してください。ほとんどのオプションはワンクリックです。',
     preparingInstall: 'Zavorth はインストールを完了中です。初回実行では通常 1 分以内に完了します。',
     starting: 'Zavorth を起動中…',

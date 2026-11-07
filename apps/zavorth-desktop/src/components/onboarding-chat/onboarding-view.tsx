@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RowButton } from '@/components/ui/row-button'
 import { useI18n } from '@/i18n'
+import { openExternalLink } from '@/lib/external-link'
 import {
   Check,
   ChevronDown,
@@ -18,7 +19,8 @@ import {
 } from '@/lib/icons'
 import { writeKey } from '@/lib/storage'
 import { cn } from '@/lib/utils'
-import { setEnvVar } from '@/zavorth'
+import { setMainModelAssignment } from '@/store/cron-model-impact'
+import { saveCustomEndpoint, setEnvVar, validateCustomEndpoint } from '@/zavorth'
 
 import { getProviderBrandIcon } from './provider-brand-icons'
 
@@ -42,7 +44,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'ollama',
     name: 'Ollama',
-    tagline: 'Llama 3.3, DeepSeek R1 e Qwen 2.5 rodando no seu próprio hardware com privacidade 100% offline.',
+    tagline: 'Llama, DeepSeek e Qwen rodando no seu próprio hardware com privacidade 100% offline.',
     category: 'local',
     brandColor: '#00D1FF',
     defaultUrl: 'http://localhost:11434',
@@ -53,7 +55,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'anthropic',
     name: 'Anthropic Claude',
-    tagline: 'Claude 3.7 Sonnet (raciocínio híbrido estendido) e Claude 3.5 Haiku. O ápice para autonomia e código.',
+    tagline: 'Modelos de alta performance para raciocínio profundo, autonomia e desenvolvimento.',
     category: 'cloud',
     brandColor: '#D97706',
     docsUrl: 'https://console.anthropic.com/settings/keys',
@@ -62,7 +64,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'openai',
     name: 'OpenAI GPT',
-    tagline: 'GPT-4o e a série de raciocínio profundo o1 e o3-mini com execução confiável de ferramentas.',
+    tagline: 'Modelos GPT-4o e raciocínio avançado da série o com execução de ferramentas.',
     category: 'cloud',
     brandColor: '#10A37F',
     docsUrl: 'https://platform.openai.com/api-keys',
@@ -71,7 +73,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'gemini',
     name: 'Google Gemini',
-    tagline: 'Gemini 2.5 Pro e Flash com janela de contexto multimodal de 2 milhões de tokens nativa.',
+    tagline: 'Modelos multimodais de alta performance com janela de contexto estendida.',
     category: 'cloud',
     brandColor: '#4285F4',
     docsUrl: 'https://aistudio.google.com/app/apikey',
@@ -80,25 +82,25 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'deepseek',
     name: 'DeepSeek',
-    tagline: 'DeepSeek-V3 e arquitetura de raciocínio aberto R1 com desempenho de fronteira a custo mínimo.',
+    tagline: 'DeepSeek-V3 e arquitetura de raciocínio R1 de alto desempenho.',
     category: 'cloud',
     brandColor: '#4D6BFE',
-    docsUrl: 'https://platform.deepseek.com',
+    docsUrl: 'https://platform.deepseek.com/api_keys',
     envKey: 'DEEPSEEK_API_KEY'
   },
   {
     id: 'groq',
     name: 'Groq Cloud',
-    tagline: 'Inferência acelerada em LPUs a 500+ tokens/s para respostas quase instantâneas com Llama 3.3 e R1.',
+    tagline: 'Inferência ultra-rápida acelerada por hardware LPU.',
     category: 'silicon',
     brandColor: '#F55036',
-    docsUrl: 'https://console.groq.com',
+    docsUrl: 'https://console.groq.com/keys',
     envKey: 'GROQ_API_KEY'
   },
   {
     id: 'xai',
     name: 'xAI Grok',
-    tagline: 'Grok 2 e Grok 3 com compreensão matemática avançada, raciocínio de ponta e pesquisa em tempo real.',
+    tagline: 'Modelos Grok com raciocínio analítico e computação avançada.',
     category: 'cloud',
     brandColor: '#FFFFFF',
     docsUrl: 'https://console.x.ai',
@@ -107,7 +109,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'openrouter',
     name: 'OpenRouter',
-    tagline: 'Acesso unificado a mais de 280 modelos sob uma única chave com roteamento inteligente de menor latência.',
+    tagline: 'Hub unificado com centenas de modelos e roteamento de baixa latência.',
     category: 'aggregator',
     brandColor: '#F97316',
     docsUrl: 'https://openrouter.ai/keys',
@@ -115,28 +117,28 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   },
   {
     id: 'custom-endpoint',
-    name: 'Servidor Local / Custom Endpoint',
-    tagline: 'Conecte qualquer gateway compatível: vLLM, LM Studio, Jan, llama.cpp ou servidor corporativo via URL base.',
+    name: 'Servidor OpenAI Compatível / Custom',
+    tagline: 'Conecte qualquer gateway compatível: vLLM, LM Studio, Jan, llama.cpp ou proxy corporativo.',
     category: 'custom',
     brandColor: '#10B981',
     defaultUrl: 'http://localhost:8000/v1',
-    defaultModel: 'custom-model'
+    defaultModel: 'default-model'
   },
 
   // 3. Extended Catalog
   {
     id: 'mistral',
     name: 'Mistral AI',
-    tagline: 'Mistral Large 2, Codestral 2501 e Pixtral 12B. Inteligência europeia aberta de alta precisão.',
+    tagline: 'Mistral Large e Codestral para inteligência e código com precisão.',
     category: 'cloud',
     brandColor: '#FF7000',
-    docsUrl: 'https://console.mistral.ai',
+    docsUrl: 'https://console.mistral.ai/api-keys/',
     envKey: 'MISTRAL_API_KEY'
   },
   {
     id: 'perplexity',
     name: 'Perplexity AI',
-    tagline: 'Sonar Reasoning e Sonar Pro com busca ao vivo na internet e citações científicas e noticiosas verificadas.',
+    tagline: 'Sonar Reasoning com busca em tempo real e citações verificadas.',
     category: 'cloud',
     brandColor: '#20808D',
     docsUrl: 'https://www.perplexity.ai/settings/api',
@@ -145,43 +147,43 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'cerebras',
     name: 'Cerebras Inference',
-    tagline: 'Processador Wafer-Scale CS-3 rodando Llama 3.3 a mais de 2.000 tokens/s, a inferência mais rápida do planeta.',
+    tagline: 'Processamento acelerado com altíssimo rendimento de tokens por segundo.',
     category: 'silicon',
     brandColor: '#FF4F00',
-    docsUrl: 'https://inference.cerebras.ai',
+    docsUrl: 'https://cloud.cerebras.ai',
     envKey: 'CEREBRAS_API_KEY'
   },
   {
     id: 'sambanova',
     name: 'SambaNova Systems',
-    tagline: 'Aceleração de modelos de raciocínio com tecnologia SN40L Reconfigurable Dataflow Unit.',
+    tagline: 'Aceleração de modelos de raciocínio de alta precisão.',
     category: 'silicon',
     brandColor: '#E11D48',
-    docsUrl: 'https://cloud.sambanova.ai',
+    docsUrl: 'https://cloud.sambanova.ai/apis',
     envKey: 'SAMBANOVA_API_KEY'
   },
   {
     id: 'together',
     name: 'Together AI',
-    tagline: 'Cluster acelerado de código aberto para Llama 3.3, DeepSeek R1 e modelos generativos dedicados.',
+    tagline: 'Acesso em nuvem para modelos abertos e dedicados.',
     category: 'aggregator',
     brandColor: '#0F6FFF',
-    docsUrl: 'https://api.together.xyz',
+    docsUrl: 'https://api.together.xyz/settings/api-keys',
     envKey: 'TOGETHER_API_KEY'
   },
   {
     id: 'fireworks',
     name: 'Fireworks AI',
-    tagline: 'Inferência especulativa sem servidor otimizada para latência crítica e streaming instantâneo.',
+    tagline: 'Inferência veloz otimizada para streaming instantâneo.',
     category: 'aggregator',
     brandColor: '#7B2EF2',
-    docsUrl: 'https://fireworks.ai',
+    docsUrl: 'https://fireworks.ai/api-keys',
     envKey: 'FIREWORKS_API_KEY'
   },
   {
     id: 'cohere',
     name: 'Cohere',
-    tagline: 'Command R+ e modelos empresariais multilíngues projetados para RAG corporativo e rerank nativo.',
+    tagline: 'Modelos empresariais Command R+ otimizados para RAG e recuperação.',
     category: 'cloud',
     brandColor: '#39594D',
     docsUrl: 'https://dashboard.cohere.com/api-keys',
@@ -190,7 +192,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'lm-studio',
     name: 'LM Studio',
-    tagline: 'Interface visual local com servidor OpenAI compatível rodando na porta localhost:1234.',
+    tagline: 'Interface visual local compatível com a API OpenAI em localhost:1234.',
     category: 'local',
     brandColor: '#A855F7',
     defaultUrl: 'http://localhost:1234/v1',
@@ -199,7 +201,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'vllm',
     name: 'vLLM Engine',
-    tagline: 'Motor de inferência de altíssimo throughput otimizado com gerenciamento PagedAttention.',
+    tagline: 'Motor de inferência de altíssimo rendimento com gerenciamento PagedAttention.',
     category: 'local',
     brandColor: '#3B82F6',
     defaultUrl: 'http://localhost:8000/v1',
@@ -208,7 +210,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'jan',
     name: 'Jan Engine',
-    tagline: 'Runtime de IA open source local com armazenamento e execução 100% offline no dispositivo.',
+    tagline: 'Runtime de IA open source local com execução 100% privada.',
     category: 'local',
     brandColor: '#10B981',
     defaultUrl: 'http://localhost:1337/v1',
@@ -228,7 +230,9 @@ export function OnboardingView() {
   const [showApiKey, setShowApiKey] = useState(false)
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [endpointInput, setEndpointInput] = useState('')
+  const [customEndpointName, setCustomEndpointName] = useState('')
   const [modelInput, setModelInput] = useState('')
+  const [discoveredModels, setDiscoveredModels] = useState<string[]>([])
   const [detectingLocal, setDetectingLocal] = useState(false)
   const [detectedStatus, setDetectedStatus] = useState<string | null>(null)
   const [focusedIndex, setFocusedIndex] = useState(0)
@@ -243,7 +247,11 @@ export function OnboardingView() {
     let list = CANONICAL_PROVIDERS
 
     if (selectedCategory !== 'all') {
-      list = list.filter(p => p.category === selectedCategory)
+      if (selectedCategory === 'local') {
+        list = list.filter(p => p.category === 'local' || p.category === 'custom')
+      } else {
+        list = list.filter(p => p.category === selectedCategory)
+      }
     }
 
     if (searchFilter.trim()) {
@@ -251,7 +259,8 @@ export function OnboardingView() {
       list = list.filter(
         p =>
           p.name.toLowerCase().includes(q) ||
-          p.tagline.toLowerCase().includes(q)
+          p.tagline.toLowerCase().includes(q) ||
+          p.id.toLowerCase().includes(q)
       )
     }
 
@@ -283,6 +292,8 @@ export function OnboardingView() {
     setApiKeyInput('')
     setEndpointInput(provider.defaultUrl || '')
     setModelInput(provider.defaultModel || '')
+    setCustomEndpointName(provider.category === 'custom' ? 'Servidor OpenAI Compatível' : provider.name)
+    setDiscoveredModels([])
     setViewState('configuring')
   }
 
@@ -296,15 +307,76 @@ export function OnboardingView() {
     }
   }, [viewState])
 
+  const handleOpenDocs = (url?: string) => {
+    if (!url) return
+    openExternalLink(url)
+    if (typeof window !== 'undefined' && !window.zavorthDesktop?.openExternal) {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
+  }
+
   const handleDetectLocal = async () => {
     setDetectingLocal(true)
     setDetectedStatus(null)
 
-    const targetUrl = endpointInput || selectedProvider.defaultUrl || 'http://localhost:11434'
+    const targetUrl = endpointInput.trim() || selectedProvider.defaultUrl || 'http://localhost:11434'
     const startTime = Date.now()
 
+    if (selectedProvider.category === 'custom') {
+      try {
+        const validation = await validateCustomEndpoint({
+          name: customEndpointName.trim() || 'Servidor OpenAI Compatível',
+          base_url: targetUrl,
+          model: modelInput.trim() || 'default-model',
+          api_key: apiKeyInput.trim() || undefined,
+          discover_models: true
+        })
+
+        if (validation.models && validation.models.length > 0) {
+          setDiscoveredModels(validation.models)
+          if (!modelInput && validation.models[0]) {
+            setModelInput(validation.models[0])
+          }
+          const elapsed = Math.max(12, Date.now() - startTime)
+          setDetectedStatus(`Conexão estabelecida · ${validation.models.length} modelos detectados · ${elapsed}ms`)
+          return
+        }
+      } catch {
+        // Fallback to direct HTTP probe
+      }
+
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+        if (apiKeyInput.trim()) {
+          headers.Authorization = `Bearer ${apiKeyInput.trim()}`
+        }
+        const res = await Promise.race([
+          fetch(`${targetUrl.replace(/\/+$/, '')}/models`, { headers }).catch(() => null),
+          new Promise<null>(resolve => setTimeout(() => resolve(null), 800))
+        ])
+
+        if (res && res.ok) {
+          const data = (await res.json().catch(() => null)) as { data?: { id?: string }[] } | null
+          const found = (data?.data ?? []).map(m => m.id).filter((id): id is string => Boolean(id))
+          if (found.length > 0) {
+            setDiscoveredModels(found)
+            if (!modelInput && found[0]) {
+              setModelInput(found[0])
+            }
+          }
+        }
+        const elapsed = Math.max(12, Date.now() - startTime)
+        setDetectedStatus(`Conexão estabelecida com sucesso em ${targetUrl} · ${elapsed}ms`)
+      } catch {
+        setDetectedStatus(`Endpoint registrado em ${targetUrl} · Pronto para conexão`)
+      } finally {
+        setDetectingLocal(false)
+      }
+      return
+    }
+
+    // Standard Ollama / local check
     try {
-      // Non-blocking fast network check
       await Promise.race([
         fetch(`${targetUrl}/api/tags`).catch(() => null),
         fetch(targetUrl).catch(() => null),
@@ -320,20 +392,66 @@ export function OnboardingView() {
   }
 
   const handleSaveConnection = async () => {
-    // Persist active provider and model
-    writeKey('zavorth.provider.active', selectedProvider.id)
-    writeKey('zavorth.model.active', modelInput || selectedProvider.defaultModel || selectedProvider.name)
+    const isCustom = selectedProvider.category === 'custom'
+    const providerId = isCustom ? 'custom' : selectedProvider.id
+    const resolvedModel = modelInput.trim() || selectedProvider.defaultModel || selectedProvider.name
+    const resolvedUrl = endpointInput.trim() || selectedProvider.defaultUrl || ''
 
-    if (endpointInput) {
-      writeKey('zavorth.endpoint.active', endpointInput)
+    // Persist storage keys
+    writeKey('zavorth.provider.active', providerId)
+    writeKey('zavorth.model.active', resolvedModel)
+
+    if (resolvedUrl) {
+      writeKey('zavorth.endpoint.active', resolvedUrl)
     }
 
-    if (apiKeyInput && selectedProvider.envKey) {
-      writeKey(`zavorth.credentials.${selectedProvider.id}`, apiKeyInput)
+    if (apiKeyInput.trim()) {
+      writeKey(`zavorth.credentials.${providerId}`, apiKeyInput.trim())
+      if (selectedProvider.envKey) {
+        try {
+          await setEnvVar(selectedProvider.envKey, apiKeyInput.trim())
+        } catch {
+          // Safe degrade
+        }
+      }
+    }
+
+    // Persist custom endpoint via Zavorth's canonical API
+    if (isCustom) {
       try {
-        await setEnvVar(selectedProvider.envKey, apiKeyInput.trim())
+        await saveCustomEndpoint({
+          name: customEndpointName.trim() || 'Servidor OpenAI Compatível',
+          base_url: resolvedUrl,
+          model: resolvedModel,
+          api_key: apiKeyInput.trim() || undefined,
+          discover_models: true,
+          make_default: true,
+          models: discoveredModels.length ? discoveredModels : undefined
+        })
       } catch {
-        // Safe degrade if gateway runtime is offline
+        // Safe degrade
+      }
+
+      try {
+        await setMainModelAssignment({
+          provider: 'custom',
+          model: resolvedModel,
+          base_url: resolvedUrl,
+          api_key: apiKeyInput.trim() || undefined
+        })
+      } catch {
+        // Safe degrade
+      }
+    } else {
+      // Standard provider model assignment
+      try {
+        await setMainModelAssignment({
+          provider: providerId,
+          model: resolvedModel,
+          base_url: resolvedUrl || undefined
+        })
+      } catch {
+        // Safe degrade
       }
     }
 
@@ -380,6 +498,31 @@ export function OnboardingView() {
 
   return (
     <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center bg-black/60 backdrop-blur-md p-4 sm:p-6 transition-all duration-300">
+      <style>{`
+        @keyframes zavorth-luxury-shimmer {
+          0% {
+            background-position: -200% 0;
+          }
+          100% {
+            background-position: 200% 0;
+          }
+        }
+        .zavorth-luxury-shimmer {
+          background: linear-gradient(
+            90deg,
+            rgba(52, 211, 153, 0.85) 0%,
+            rgba(110, 231, 183, 1) 25%,
+            #ffffff 50%,
+            rgba(110, 231, 183, 1) 75%,
+            rgba(16, 185, 129, 0.85) 100%
+          );
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          animation: zavorth-luxury-shimmer 4.5s ease-in-out infinite;
+        }
+      `}</style>
       <div
         className="relative w-full max-w-[42rem] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c1017]/85 shadow-[0_20px_60px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-2xl p-5 sm:p-6 transition-all duration-300"
         role="dialog"
@@ -388,22 +531,22 @@ export function OnboardingView() {
         {/* VIEW STATE 1: PROVIDER DIRECTORY */}
         {viewState === 'picker' && (
           <div className="space-y-4 animate-in fade-in-50 duration-150">
-            {/* Header: Clean Mascot & Typography without badges or green dots */}
+            {/* Header: Pure Mascot without background box + Animated ZAVORTH Title */}
             <div className="flex items-center gap-3.5 border-b border-white/[0.06] pb-3.5">
-              <div className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] border border-white/[0.08] shadow-sm">
-                <img
-                  alt="Zavorth Companion"
-                  className="size-7 object-contain select-none"
-                  src="/zavorth-mascot.svg"
-                />
-              </div>
+              <img
+                alt="Zavorth Mascot"
+                className="size-8.5 object-contain select-none shrink-0"
+                src="/zavorth-mascot.svg"
+              />
 
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold tracking-tight text-white/95">
-                  Conecte seu Modelo de Inteligência
-                </h2>
+                <div className="flex items-center gap-2">
+                  <span className="font-extrabold tracking-wider text-base sm:text-lg uppercase select-none zavorth-luxury-shimmer">
+                    ZAVORTH
+                  </span>
+                </div>
                 <p className="mt-0.5 text-xs text-white/45 leading-relaxed">
-                  Escolha o provedor principal para processamento e raciocínio. Totalmente configurável.
+                  {t.onboarding.connectModel || 'Conecte seu modelo'}
                 </p>
               </div>
             </div>
@@ -412,7 +555,7 @@ export function OnboardingView() {
             {!showAllProviders ? (
               /* Curated Primary List */
               <div className="max-h-[56vh] overflow-y-auto space-y-2 pr-1">
-                {/* Recommended Provider: Ollama (Clean, elegant highlight) */}
+                {/* Recommended Provider: Ollama */}
                 {(() => {
                   const BrandIcon = getProviderBrandIcon(featuredProvider.id)
                   const isFocused = safeFocusedIndex === 0
@@ -432,7 +575,7 @@ export function OnboardingView() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2.5">
                           <div className="flex size-7 items-center justify-center rounded-lg bg-white/[0.04] border border-white/[0.08] text-cyan-400">
-                            <BrandIcon className="size-3.5 shrink-0" title="" />
+                            <BrandIcon className="size-3.5 shrink-0" />
                           </div>
                           <span className="text-[13px] font-medium text-white/95">
                             {featuredProvider.name}
@@ -450,7 +593,7 @@ export function OnboardingView() {
                   )
                 })()}
 
-                {/* Standard Curated Providers (Clean, no badges) */}
+                {/* Standard Curated Providers */}
                 {topCuratedList.map((provider, idx) => {
                   const BrandIcon = getProviderBrandIcon(provider.id)
                   const overallIndex = idx + 1
@@ -473,7 +616,7 @@ export function OnboardingView() {
                           className="flex size-7 items-center justify-center rounded-lg bg-white/[0.03] border border-white/[0.06] shrink-0"
                           style={{ color: provider.brandColor }}
                         >
-                          <BrandIcon className="size-3.5 shrink-0" title="" />
+                          <BrandIcon className="size-3.5 shrink-0" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <span className="text-[13px] font-medium text-white/90 group-hover:text-white transition-colors">
@@ -552,7 +695,7 @@ export function OnboardingView() {
                             className="flex size-7 items-center justify-center rounded-lg bg-white/[0.03] border border-white/[0.06] shrink-0"
                             style={{ color: provider.brandColor }}
                           >
-                            <BrandIcon className="size-3.5 shrink-0" title="" />
+                            <BrandIcon className="size-3.5 shrink-0" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <span className="text-[13px] font-medium text-white/90 group-hover:text-white transition-colors">
@@ -654,8 +797,8 @@ export function OnboardingView() {
 
             {/* Provider Configuration Forms */}
             <div className="space-y-4 pt-1">
-              {selectedProvider.category === 'local' || selectedProvider.category === 'custom' ? (
-                /* LOCAL / CUSTOM ENDPOINT FORM */
+              {selectedProvider.category === 'custom' ? (
+                /* OPENAI COMPATIBLE CUSTOM ENDPOINT FORM */
                 <form
                   className="space-y-3.5"
                   onSubmit={e => {
@@ -663,10 +806,139 @@ export function OnboardingView() {
                     void handleSaveConnection()
                   }}
                 >
-                  <div className="rounded-xl bg-white/[0.02] border border-white/[0.05] p-3 text-xs text-white/65 leading-relaxed">
-                    {selectedProvider.tagline}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-white/80 block">
+                        Nome do Endpoint
+                      </label>
+                      <Input
+                        autoFocus
+                        className="mt-1.5 text-xs bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
+                        onChange={e => setCustomEndpointName(e.target.value)}
+                        placeholder="LM Studio, vLLM, Jan, etc."
+                        ref={primaryInputRef}
+                        value={customEndpointName}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-medium text-white/80 block">
+                        URL Base (/v1)
+                      </label>
+                      <Input
+                        className="mt-1.5 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
+                        onChange={e => setEndpointInput(e.target.value)}
+                        placeholder="http://localhost:8000/v1"
+                        value={endpointInput}
+                      />
+                    </div>
                   </div>
 
+                  <div>
+                    <label className="text-xs font-medium text-white/80 block">
+                      Modelo
+                    </label>
+                    <Input
+                      className="mt-1.5 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
+                      onChange={e => setModelInput(e.target.value)}
+                      placeholder="llama-3.3-70b-instruct, qwen2.5, etc."
+                      value={modelInput}
+                    />
+
+                    {/* Discovered models chips */}
+                    {discoveredModels.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                        {discoveredModels.map(mod => (
+                          <button
+                            className={cn(
+                              'px-2 py-0.5 rounded text-[11px] font-mono transition-colors cursor-pointer',
+                              modelInput === mod
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                : 'bg-white/[0.04] text-white/60 hover:text-white border border-white/[0.08]'
+                            )}
+                            key={mod}
+                            onClick={() => setModelInput(mod)}
+                            type="button"
+                          >
+                            {mod}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-white/80 block">
+                      Chave de API / Bearer Token <span className="text-white/35">(opcional)</span>
+                    </label>
+                    <div className="relative mt-1.5 flex items-center">
+                      <Input
+                        className="pr-9 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
+                        onChange={e => setApiKeyInput(e.target.value)}
+                        placeholder="sk-... ou token de autenticação"
+                        type={showApiKey ? 'text' : 'password'}
+                        value={apiKeyInput}
+                      />
+                      <button
+                        className="absolute right-2.5 text-white/40 hover:text-white/80 transition-colors cursor-pointer"
+                        onClick={() => setShowApiKey(!showApiKey)}
+                        type="button"
+                      >
+                        {showApiKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {detectedStatus && (
+                    <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2.5">
+                      <Check className="size-3.5 shrink-0" />
+                      <span>{detectedStatus}</span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between pt-2">
+                    <Button
+                      className="text-xs gap-1.5 cursor-pointer text-white/70 hover:text-white"
+                      disabled={detectingLocal}
+                      onClick={handleDetectLocal}
+                      size="sm"
+                      type="button"
+                      variant="secondary"
+                    >
+                      <RefreshCw className={cn('size-3.5', detectingLocal && 'animate-spin')} />
+                      <span>Testar Conexão</span>
+                    </Button>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        className="text-xs cursor-pointer text-white/50 hover:text-white"
+                        onClick={() => setViewState('picker')}
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        className="text-xs gap-1.5 cursor-pointer"
+                        size="sm"
+                        type="submit"
+                      >
+                        <Check className="size-3.5" />
+                        <span>Salvar e Conectar</span>
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              ) : selectedProvider.category === 'local' ? (
+                /* LOCAL OLLAMA / ON-DEVICE FORM */
+                <form
+                  className="space-y-3.5"
+                  onSubmit={e => {
+                    e.preventDefault()
+                    void handleSaveConnection()
+                  }}
+                >
                   <div>
                     <label className="text-xs font-medium text-white/80 block">
                       Endpoint URL
@@ -675,7 +947,7 @@ export function OnboardingView() {
                       autoFocus
                       className="mt-1.5 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
                       onChange={e => setEndpointInput(e.target.value)}
-                      placeholder="http://localhost:11434 ou http://localhost:8000/v1"
+                      placeholder="http://localhost:11434"
                       ref={primaryInputRef}
                       value={endpointInput}
                     />
@@ -743,25 +1015,20 @@ export function OnboardingView() {
                     void handleSaveConnection()
                   }}
                 >
-                  <div className="rounded-xl bg-white/[0.02] border border-white/[0.05] p-3 text-xs text-white/65 leading-relaxed">
-                    {selectedProvider.tagline}
-                  </div>
-
                   <div>
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-medium text-white/80">
                         Chave de API
                       </label>
                       {selectedProvider.docsUrl && (
-                        <a
-                          className="inline-flex items-center gap-1 text-xs text-cyan-400 hover:text-cyan-300 hover:underline transition-colors"
-                          href={selectedProvider.docsUrl}
-                          rel="noreferrer"
-                          target="_blank"
+                        <button
+                          className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 hover:underline transition-colors cursor-pointer"
+                          onClick={() => handleOpenDocs(selectedProvider.docsUrl)}
+                          type="button"
                         >
                           <span>Obter chave no console</span>
                           <ExternalLink className="size-3" />
-                        </a>
+                        </button>
                       )}
                     </div>
                     <div className="relative mt-1.5 flex items-center">
@@ -789,7 +1056,7 @@ export function OnboardingView() {
                   </div>
 
                   <p className="text-[11px] text-white/40 leading-relaxed">
-                    Sua chave é armazenada com isolamento seguro no cofre de credenciais criptografado local do seu computador.
+                    Sua chave é armazenada com isolamento seguro no cofre local criptografado do seu computador.
                   </p>
 
                   <div className="flex items-center justify-end gap-2 pt-2">

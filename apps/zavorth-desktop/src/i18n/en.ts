@@ -3580,6 +3580,8 @@ export const en: Translations = {
   onboarding: {
     headerTitle: "Let's get you setup with Zavorth Agent",
     headerDesc: 'Connect a model provider to start chatting. Most options take one click.',
+    connectModel: 'Connect your model',
+    connectModelDesc: 'Choose your primary provider for processing and reasoning. Fully configurable.',
     preparingInstall: 'Zavorth is finishing install. This usually takes under a minute on first run.',
     starting: 'Starting Zavorth…',
     lookingUpProviders: 'Looking up providers...',

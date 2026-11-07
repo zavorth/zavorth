@@ -191,5 +191,10 @@ export const es = defineLocale({
     exportFormatZip: 'Paquete (ZIP)',
     exportRunning: 'Exportando…',
     exportFailed: 'Error al exportar'
+  },
+
+  onboarding: {
+    connectModel: 'Conecta tu modelo',
+    connectModelDesc: 'Elige el proveedor principal para procesamiento y razonamiento. Totalmente configurable.'
   }
 })

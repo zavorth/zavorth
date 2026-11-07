@@ -561,7 +561,7 @@ export const $diskPluginsScanPending = atom(false)
 export function watchRuntimePlugins(): void {
   const desktop = window.zavorthDesktop
 
-  if (watching || !desktop) {
+  if (watching || !desktop || typeof desktop.onPreviewFileChanged !== 'function') {
     return
   }
 

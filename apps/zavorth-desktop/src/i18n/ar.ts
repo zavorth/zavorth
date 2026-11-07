@@ -2544,6 +2544,8 @@ export const ar = defineLocale({
   },
   onboarding: {
     headerTitle: 'لنُعِدّ لك Zavorth Agent',
+    connectModel: 'ربط نموذجك',
+    connectModelDesc: 'اختر المزود الأساسي للمعالجة والاستدلال. قابل للتخصيص بالكامل.',
     headerDesc: 'اربط مزوّد نماذج لبدء المحادثة. معظم الخيارات تتطلب نقرة واحدة.',
     preparingInstall: 'يُكمل Zavorth التثبيت. عادة ما يستغرق ذلك أقل من دقيقة في أول تشغيل.',
     starting: 'جار بدء Zavorth...',

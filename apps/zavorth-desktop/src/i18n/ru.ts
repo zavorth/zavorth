@@ -3251,6 +3251,8 @@ export const ru = defineLocale({
   },
   onboarding: {
     headerTitle: 'Настроим для вас Zavorth Agent',
+    connectModel: 'Подключите вашу модель',
+    connectModelDesc: 'Выберите основного провайдера для обработки и логики. Полностью настраиваемо.',
     headerDesc: 'Подключите провайдера модели, чтобы начать общение. Большинство вариантов — в один клик.',
     preparingInstall: 'Zavorth завершает установку. Обычно это занимает меньше минуты при первом запуске.',
     starting: 'Запускаем Zavorth…',

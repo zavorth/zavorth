@@ -3611,6 +3611,8 @@ export const zh = defineLocale({
 
   onboarding: {
     headerTitle: '开始设置 Zavorth Agent',
+    connectModel: '连接你的模型',
+    connectModelDesc: '选择用于处理和推理的主要提供商。完全可配置。',
     headerDesc: '连接模型提供方即可开始对话。大多数选项只需一次点击。',
     preparingInstall: 'Zavorth 正在完成安装。首次运行通常不到一分钟。',
     starting: '正在启动 Zavorth…',

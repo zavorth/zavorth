@@ -3135,6 +3135,8 @@ export interface Translations {
   onboarding: {
     headerTitle: string
     headerDesc: string
+    connectModel: string
+    connectModelDesc: string
     preparingInstall: string
     starting: string
     lookingUpProviders: string
