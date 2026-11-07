@@ -3,6 +3,7 @@ import path from 'node:path';
 import { getLocalVoiceTTS } from '../../../domain/channels/voice/LocalVoiceTTS.js';
 import { VoiceStatusService } from '../../../domain/channels/voice/VoiceStatusService.js';
 import { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsentService.js';
+import { createVoiceConsentFileStorage } from '../../../domain/channels/infrastructure/adapters/voice/VoiceConsentFileStorage.js';
 import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
@@ -181,7 +182,9 @@ export class ZavorthUnifiedDoctorService {
       remediation: 'Download whisper.cpp binary and configure ZAVORTH_WHISPER_BINARY or voice.whisperBinary in zavorth.yml.',
     });
 
-    const consentService = new VoiceConsentService();
+    const consentService = new VoiceConsentService(
+      createVoiceConsentFileStorage(this.projectRoot),
+    );
     const consent = consentService.getStatus('cli-operator');
     let consentRepaired = false;
 
