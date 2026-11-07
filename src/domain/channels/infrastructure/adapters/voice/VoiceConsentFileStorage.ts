@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { config } from '../../../../../shared/config/index.js';
-import type { ConsentRecord, ConsentServiceStorage } from '../../voice/VoiceConsentService.js';
+import type { ConsentRecord, ConsentServiceStorage } from '../../../voice/VoiceConsentService.js';
 
 export const VOICE_CONSENT_STORAGE_VERSION = 'voice-consent/v1' as const;
 
