@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  IconDashboard,
   IconMessage2,
   IconShieldCheck,
   IconServer2,
@@ -7,7 +8,7 @@ import {
   IconCpu,
 } from '@tabler/icons-react';
 
-export type SectorId = 'inbox' | 'governance' | 'operations' | 'codex' | 'fabric';
+export type SectorId = 'dashboards' | 'inbox' | 'governance' | 'operations' | 'codex' | 'fabric';
 
 export interface SectorDockProps {
   readonly activeSector: SectorId;
@@ -29,8 +30,13 @@ export const SectorDock: React.FC<SectorDockProps> = ({
     badge?: number;
   }> = [
     {
+      id: 'dashboards',
+      label: 'Dashboards',
+      icon: <IconDashboard size={18} />,
+    },
+    {
       id: 'inbox',
-      label: 'Inbox',
+      label: 'Console',
       icon: <IconMessage2 size={18} />,
     },
     {
@@ -38,11 +44,6 @@ export const SectorDock: React.FC<SectorDockProps> = ({
       label: 'Trust Loop',
       icon: <IconShieldCheck size={18} />,
       badge: pendingApprovalsCount,
-    },
-    {
-      id: 'operations',
-      label: 'Operations',
-      icon: <IconServer2 size={18} />,
     },
     {
       id: 'codex',
@@ -54,11 +55,16 @@ export const SectorDock: React.FC<SectorDockProps> = ({
       label: 'Fabric',
       icon: <IconCpu size={18} />,
     },
+    {
+      id: 'operations',
+      label: 'Operations',
+      icon: <IconServer2 size={18} />,
+    },
   ];
 
   return (
     <nav
-      className={`glass-panel rounded-2xl p-1.5 flex items-center gap-1 select-none shadow-2xl ${className}`}
+      className={`glass-panel p-1.5 rounded-2xl flex items-center gap-1 shadow-2xl border border-white/10 ${className}`}
       aria-label="Sector Navigation Dock"
     >
       {sectors.map((s) => {
@@ -68,25 +74,23 @@ export const SectorDock: React.FC<SectorDockProps> = ({
             key={s.id}
             type="button"
             onClick={() => onSelectSector(s.id)}
-            className={`relative flex items-center gap-2 h-9 px-3.5 rounded-xl text-xs font-medium transition-all duration-200 cursor-pointer ${
+            className={`relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
               isActive
-                ? 'bg-white/10 text-white border border-white/10 shadow-xs'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] border border-transparent'
+                ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30 shadow-xs'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
             }`}
           >
-            <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>
-              {s.icon}
-            </span>
+            {s.icon}
             <span>{s.label}</span>
 
-            {s.badge !== undefined && s.badge > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            {typeof s.badge === 'number' && s.badge > 0 && (
+              <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-amber-500 text-black shadow-xs">
                 {s.badge}
               </span>
             )}
 
             {isActive && (
-              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-emerald-400" />
+              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
             )}
           </button>
         );

@@ -6,6 +6,9 @@ import { useTelemetryStore } from '@application/state/useTelemetryStore';
 import { MascotMood } from '../mascot/ZavorthMascot';
 
 // Intelligent Dynamic Code Splitting for each Sector
+const LazyDashboardsSector = lazy(() =>
+  import('../sectors/dashboards/DashboardsSector').then((m) => ({ default: m.DashboardsSector })),
+);
 const LazyTerminalSector = lazy(() =>
   import('../sectors/terminal/TerminalSector').then((m) => ({ default: m.TerminalSector })),
 );
@@ -24,6 +27,7 @@ const LazyFabricSector = lazy(() =>
 
 export interface DynamicSectorHostProps {
   readonly activeSector: SectorId;
+  readonly onSelectSector: (sector: SectorId) => void;
   readonly sessionStore: ReturnType<typeof useSessionStore>;
   readonly governanceStore: ReturnType<typeof useGovernanceStore>;
   readonly telemetryStore: ReturnType<typeof useTelemetryStore>;
@@ -41,14 +45,21 @@ const SectorLoadingSkeleton: React.FC = () => (
 
 export const DynamicSectorHost: React.FC<DynamicSectorHostProps> = ({
   activeSector,
+  onSelectSector,
   sessionStore,
   governanceStore,
   telemetryStore,
   onMascotMoodChange,
 }) => {
   return (
-    <main className="flex-1 overflow-hidden relative flex flex-col bg-[#090a0f]">
+    <main className="flex-1 overflow-hidden relative flex flex-col bg-[#090b10]">
       <Suspense fallback={<SectorLoadingSkeleton />}>
+        {activeSector === 'dashboards' && (
+          <LazyDashboardsSector
+            onOpenSession={() => onSelectSector('inbox')}
+            onNewSession={() => onSelectSector('inbox')}
+          />
+        )}
         {activeSector === 'inbox' && (
           <LazyTerminalSector sessionStore={sessionStore} onMascotMoodChange={onMascotMoodChange} />
         )}

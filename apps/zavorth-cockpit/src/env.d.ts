@@ -21,6 +21,7 @@ declare module '@tabler/icons-react' {
 
   export const IconActivity: Icon;
   export const IconAlertTriangle: Icon;
+  export const IconArrowUpRight: Icon;
   export const IconBolt: Icon;
   export const IconBookmark: Icon;
   export const IconBooks: Icon;
@@ -31,9 +32,13 @@ declare module '@tabler/icons-react' {
   export const IconClock: Icon;
   export const IconCoins: Icon;
   export const IconCpu: Icon;
+  export const IconDashboard: Icon;
   export const IconDatabase: Icon;
+  export const IconDotsVertical: Icon;
   export const IconEye: Icon;
   export const IconFileCode: Icon;
+  export const IconFilter: Icon;
+  export const IconFlame: Icon;
   export const IconMessage2: Icon;
   export const IconMoon: Icon;
   export const IconPaperclip: Icon;
@@ -50,5 +55,6 @@ declare module '@tabler/icons-react' {
   export const IconSun: Icon;
   export const IconTerminal: Icon;
   export const IconTerminal2: Icon;
+  export const IconUser: Icon;
   export const IconX: Icon;
 }
