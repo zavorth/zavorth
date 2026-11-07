@@ -84,7 +84,20 @@ export class VoiceDictationPcmAudioAdapter implements VoiceDictationAudioPort {
     return this.droppedFrames;
   }
 
+  /**
+   * Opens the capture.
+   *
+   * Opening an already open capture keeps what it holds: the host opens the
+   * capture before the core asks for it, and the frames that arrive in
+   * between belong to this dictation — throwing them away would lose the
+   * first words of what the operator said.
+   */
   public async start(): Promise<void> {
+    if (this.accepting) {
+      this.wake();
+      return;
+    }
+
     this.queue = [];
     this.noiseFloor = null;
     this.droppedFrames = 0;

@@ -68,6 +68,28 @@ describe('VoiceDictationPcmAudioAdapter (the port bound to the captured frames)'
     expect(await adapter.nextChunk()).toBeNull();
   });
 
+  it('keeps the frames that arrived before the core asked for them', async () => {
+    const adapter = new VoiceDictationPcmAudioAdapter();
+    await adapter.start();
+
+    // The host opens the capture before the core asks for it.
+    adapter.push(loud());
+    await adapter.start();
+
+    expect((await adapter.nextChunk())?.bytes).toEqual(loud());
+  });
+
+  it('starts over when the capture was closed', async () => {
+    const adapter = new VoiceDictationPcmAudioAdapter();
+    await adapter.start();
+    adapter.push(loud());
+    adapter.close();
+
+    await adapter.start();
+
+    expect(await adapter.nextChunk()).toBeNull();
+  });
+
   it('ends the capture when the source is exhausted', async () => {
     const adapter = new VoiceDictationPcmAudioAdapter();
     await adapter.start();
