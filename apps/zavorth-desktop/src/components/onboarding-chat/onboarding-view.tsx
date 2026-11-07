@@ -218,6 +218,39 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   }
 ]
 
+function LedBorderBeam({ active }: { active: boolean }) {
+  if (!active) return null
+
+  return (
+    <svg
+      className="pointer-events-none absolute inset-0 size-full z-20 overflow-visible"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <rect
+        x="0.75"
+        y="0.75"
+        width="calc(100% - 1.5px)"
+        height="calc(100% - 1.5px)"
+        rx="11.25"
+        fill="none"
+        stroke="url(#zavorth-led-beam)"
+        strokeWidth="1.5"
+        pathLength="100"
+        strokeDasharray="22 78"
+        className="zavorth-led-stroke"
+      />
+      <defs>
+        <linearGradient id="zavorth-led-beam" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="60%" stopColor="#ffffff" stopOpacity="0.4" />
+          <stop offset="88%" stopColor="#ffffff" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
+        </linearGradient>
+      </defs>
+    </svg>
+  )
+}
+
 export function OnboardingView() {
   const navigate = useNavigate()
   const { t } = useI18n()
@@ -501,60 +534,40 @@ export function OnboardingView() {
       <style>{`
         @keyframes zavorth-luxury-shimmer {
           0% {
-            background-position: -200% 0;
-          }
-          100% {
             background-position: 200% 0;
           }
+          100% {
+            background-position: -200% 0;
+          }
         }
-        @keyframes zavorth-led-spin {
+        @keyframes zavorth-led-travel {
           0% {
-            transform: rotate(0deg);
+            stroke-dashoffset: 100;
           }
           100% {
-            transform: rotate(360deg);
+            stroke-dashoffset: 0;
           }
         }
         .zavorth-luxury-shimmer {
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Inter, Roboto, "Helvetica Neue", sans-serif;
-          letter-spacing: -0.035em;
+          font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Inter, Roboto, sans-serif;
           background: linear-gradient(
-            110deg,
+            115deg,
             #ffffff 0%,
-            #a7f3d0 25%,
-            #00e88f 45%,
-            #6ee7b7 65%,
-            #ffffff 85%
+            #a7f3d0 22%,
+            #00e88f 42%,
+            #10b981 60%,
+            #ffffff 82%
           );
-          background-size: 200% auto;
+          background-size: 250% 100%;
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
-          animation: zavorth-luxury-shimmer 4.5s ease-in-out infinite;
-          filter: drop-shadow(0 0 16px rgba(0, 232, 143, 0.35));
+          animation: zavorth-luxury-shimmer 4.8s ease-in-out infinite;
+          filter: drop-shadow(0 0 14px rgba(0, 232, 143, 0.35));
         }
-        .zavorth-led-active {
-          position: relative;
-          border-radius: 0.75rem;
-          overflow: hidden;
-          padding: 1.5px;
-          box-shadow: 0 0 24px rgba(255, 255, 255, 0.18);
-        }
-        .zavorth-led-active::before {
-          content: '';
-          position: absolute;
-          inset: -200%;
-          background: conic-gradient(
-            from 0deg at 50% 50%,
-            transparent 0deg,
-            transparent 260deg,
-            rgba(255, 255, 255, 0.08) 290deg,
-            rgba(255, 255, 255, 0.4) 325deg,
-            rgba(255, 255, 255, 0.95) 350deg,
-            #ffffff 360deg
-          );
-          animation: zavorth-led-spin 2.6s linear infinite;
-          pointer-events: none;
+        .zavorth-led-stroke {
+          animation: zavorth-led-travel 3.2s linear infinite;
+          filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
         }
       `}</style>
       <div
@@ -575,7 +588,7 @@ export function OnboardingView() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold tracking-[-0.035em] text-xl sm:text-2xl uppercase select-none zavorth-luxury-shimmer">
+                  <span className="font-black tracking-[0.06em] text-[22px] sm:text-[24px] uppercase select-none zavorth-luxury-shimmer">
                     ZAVORTH
                   </span>
                 </div>
@@ -597,21 +610,17 @@ export function OnboardingView() {
                   return (
                     <RowButton
                       className={cn(
-                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden',
+                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-3',
                         isFocused
-                          ? 'zavorth-led-active'
-                          : 'rounded-xl border border-white/[0.08] bg-white/[0.035] hover:bg-white/[0.055] hover:border-white/[0.14] p-[1.5px]'
+                          ? 'border-white/20 bg-white/[0.06] shadow-[0_0_24px_rgba(255,255,255,0.06)]'
+                          : 'border-white/[0.08] bg-white/[0.035] hover:bg-white/[0.055] hover:border-white/[0.14]'
                       )}
                       data-testid="onboarding-continue-btn"
                       onClick={() => handleSelectProvider(featuredProvider)}
                       onMouseEnter={() => setFocusedIndex(0)}
                     >
-                      <div
-                        className={cn(
-                          'relative z-10 flex w-full items-center justify-between gap-3.5 rounded-[10.5px] p-3 transition-colors',
-                          isFocused ? 'bg-[#0d121c]' : 'bg-transparent'
-                        )}
-                      >
+                      <LedBorderBeam active={isFocused} />
+                      <div className="relative z-10 flex w-full items-center justify-between gap-3.5">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2.5">
                             <div className="flex size-5.5 items-center justify-center shrink-0 text-cyan-400">
@@ -643,21 +652,17 @@ export function OnboardingView() {
                   return (
                     <RowButton
                       className={cn(
-                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden',
+                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
-                          ? 'zavorth-led-active'
-                          : 'rounded-xl border border-white/[0.05] bg-white/[0.015] hover:bg-white/[0.045] hover:border-white/[0.1] p-[1.5px]'
+                          ? 'border-white/20 bg-white/[0.06] shadow-[0_0_24px_rgba(255,255,255,0.06)]'
+                          : 'border-white/[0.05] bg-white/[0.015] hover:bg-white/[0.045] hover:border-white/[0.1]'
                       )}
                       key={provider.id}
                       onClick={() => handleSelectProvider(provider)}
                       onMouseEnter={() => setFocusedIndex(overallIndex)}
                     >
-                      <div
-                        className={cn(
-                          'relative z-10 flex w-full items-center justify-between gap-3 rounded-[10.5px] p-2.5 px-3 transition-colors',
-                          isFocused ? 'bg-[#0d121c]' : 'bg-transparent'
-                        )}
-                      >
+                      <LedBorderBeam active={isFocused} />
+                      <div className="relative z-10 flex w-full items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div
                             className="flex size-5.5 items-center justify-center shrink-0"
@@ -729,21 +734,22 @@ export function OnboardingView() {
                     return (
                       <RowButton
                         className={cn(
-                          'group flex w-full items-center justify-between gap-3.5 rounded-xl p-2 px-3 text-left transition-all duration-150 cursor-pointer border',
+                          'group relative flex w-full items-center justify-between gap-3.5 rounded-xl p-2 px-3 text-left transition-all duration-150 cursor-pointer border overflow-hidden',
                           isFocused
-                            ? 'bg-white/[0.07] border-white/20 ring-1 ring-white/15'
+                            ? 'border-white/20 bg-white/[0.06] shadow-[0_0_24px_rgba(255,255,255,0.06)]'
                             : 'bg-white/[0.015] border-white/[0.04] hover:bg-white/[0.04] hover:border-white/[0.08]'
                         )}
                         key={provider.id}
                         onClick={() => handleSelectProvider(provider)}
                         onMouseEnter={() => setFocusedIndex(idx)}
                       >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <LedBorderBeam active={isFocused} />
+                        <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
                           <div
-                            className="flex size-7 items-center justify-center rounded-lg bg-white/[0.03] border border-white/[0.06] shrink-0"
+                            className="flex size-5.5 items-center justify-center shrink-0"
                             style={{ color: provider.brandColor }}
                           >
-                            <BrandIcon className="size-3.5 shrink-0" />
+                            <BrandIcon className="size-4.5 shrink-0" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <span className="text-[13px] font-medium text-white/90 group-hover:text-white transition-colors">
@@ -754,7 +760,7 @@ export function OnboardingView() {
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="size-3.5 shrink-0 text-white/25 transition-all duration-150 group-hover:text-white/70 group-hover:translate-x-0.5" />
+                        <ChevronRight className="relative z-10 size-3.5 shrink-0 text-white/25 transition-all duration-150 group-hover:text-white/70 group-hover:translate-x-0.5" />
                       </RowButton>
                     )
                   })}
