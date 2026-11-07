@@ -74,7 +74,7 @@ describe('OnboardingView Clean Flow', () => {
       </MemoryRouter>
     )
 
-    const otherBtn = screen.getByRole('button', { name: /other providers|outros provedores/i })
+    const otherBtn = screen.getByRole('button', { name: /other providers|outros provedores|ver todos os provedores/i })
     fireEvent.click(otherBtn)
 
     expect(screen.getByText('Mistral AI')).toBeDefined()
