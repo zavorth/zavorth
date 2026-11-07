@@ -39,8 +39,6 @@ import type {
   ZavorthAgentGatewayHandoffSnapshot,
 } from '../../../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
-} from '../../../adapters/codex/index.js';
-import type {
   ZavorthAgentGatewaySnapshot,
   ZavorthAgentGatewaySnapshotOptions,
 } from '../../execution/infrastructure/agent/ZavorthAgentGateway.js';
