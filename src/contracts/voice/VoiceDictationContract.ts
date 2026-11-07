@@ -70,7 +70,7 @@ export type VoiceDictationTranscription = {
   text: string;
   /** Language the provider actually detected. */
   language: string | null;
-  providerId: string;
+  providerId: string | null;
   modelId: string | null;
 };
 
