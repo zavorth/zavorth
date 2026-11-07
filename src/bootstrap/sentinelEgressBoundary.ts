@@ -12,6 +12,12 @@ import { buildSentinelConfig } from '../shared/config/sections/sentinelConfig.js
 import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';
 import { SentinelViolationLedger } from '../domain/security/sentinel/SentinelViolationLedger.js';
 import {
+  createSentinelObservationBus,
+  type SentinelObservationBus,
+} from '../domain/security/sentinel/SentinelObservationBus.js';
+import type { SentinelObservation } from '../domain/security/sentinel/SentinelObservationBus.js';
+import { logger } from '../logger.js';
+import {
   observingPolicy,
   type AgentEgressPolicy,
   type EgressEnforcementMode,
@@ -97,5 +103,25 @@ export function sentinelEgressEvidenceSink(): EgressEvidenceSink & { close(): vo
 /** The policy the boot installs: refusing when enforcement is on, reporting otherwise. */
 export function agentEgressBoundaryPolicy(): AgentEgressPolicy {
   return observingPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode());
+}
+
+/**
+ * The observation bus, with the persistent ledger already subscribed.
+ *
+ * The ledger is a subscriber, not a call site: a subsystem publishes an
+ * observation without knowing the ledger exists, and adding another reader is a
+ * subscription rather than a change to the publisher.
+ */
+export function sentinelObservationBus(): SentinelObservationBus {
+  const bus = createSentinelObservationBus({ warn: (message, detail) => logger.warn(message, detail) });
+  const ledger = SentinelViolationLedger.getInstance();
+
+  for (const category of ['security', 'runtime', 'governance'] as const) {
+    bus.subscribe(category, (observation) => {
+      ledger.recordObservation(observation);
+    });
+  }
+
+  return bus;
 }
 

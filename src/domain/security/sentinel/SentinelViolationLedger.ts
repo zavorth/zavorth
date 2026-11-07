@@ -15,8 +15,9 @@ import Database from 'better-sqlite3';
 import path from 'node:path';
 
 import type { EgressEvidence } from './EgressPolicy.js';
+import type { SentinelObservation } from './SentinelObservationBus.js';
 
-export type SentinelLedgerKind = 'violation' | 'egress';
+export type SentinelLedgerKind = 'violation' | 'egress' | 'observation';
 
 export interface SentinelLedgerRecord {
   readonly id: number;
@@ -125,6 +126,21 @@ export class SentinelViolationLedger {
     });
   }
 
+  /** Records one observation a subsystem published on the bus. */
+  public recordObservation(observation: SentinelObservation): void {
+    this.insert({
+      kind: 'observation',
+      reason: `${observation.category}:${observation.kind}`,
+      allowed: null,
+      host: null,
+      method: null,
+      personaId: observation.personaId ?? null,
+      sessionId: observation.sessionId ?? null,
+      path: null,
+      detail: { summary: observation.summary, ...(observation.detail ?? {}) },
+    });
+  }
+
   /** Records one outcome of an egress decision, permitted or refused. */
   public recordEgress(evidence: EgressEvidence): void {
     this.insert({
@@ -226,7 +242,7 @@ function buildWhere(filter: SentinelLedgerFilter): { clause: string; params: unk
 function toRecord(row: LedgerRow): SentinelLedgerRecord {
   return {
     id: row.id,
-    kind: row.kind === 'egress' ? 'egress' : 'violation',
+    kind: row.kind === 'egress' ? 'egress' : row.kind === 'observation' ? 'observation' : 'violation',
     reason: row.reason,
     allowed: row.allowed === null ? null : row.allowed === 1,
     host: row.host,

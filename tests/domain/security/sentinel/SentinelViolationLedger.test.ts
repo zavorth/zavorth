@@ -117,14 +117,39 @@ describe('sentinel violation ledger', () => {
     expect(reopened.count()).toBe(1);
   });
 
-  it('reports a total across both kinds, so the ledger is one place not two', () => {
+  it('reports a total across every kind, so the ledger is one place not two', () => {
     const ledger = makeLedger();
     ledger.recordViolation({ reason: 'violation' });
     ledger.recordEgress(egress());
     ledger.recordEgress(egress());
+    ledger.recordObservation({
+      category: 'security',
+      kind: 'tool-violation',
+      summary: 'a tool was refused',
+      personaId: 'analyst',
+    });
 
-    expect(ledger.count()).toBe(3);
+    expect(ledger.count()).toBe(4);
     expect(ledger.count({ kind: 'violation' })).toBe(1);
+    expect(ledger.count({ kind: 'observation' })).toBe(1);
+  });
+
+  it('stores a bussed observation with its identity and readable summary', () => {
+    const ledger = makeLedger();
+
+    ledger.recordObservation({
+      category: 'security',
+      kind: 'tool-violation',
+      summary: 'shell refused by persona policy',
+      detail: { tool: 'shell' },
+      personaId: 'analyst',
+      sessionId: 's-7',
+    });
+
+    const [record] = ledger.list({ kind: 'observation' });
+    expect(record?.reason).toBe('security:tool-violation');
+    expect(record?.personaId).toBe('analyst');
+    expect(record?.detail).toMatchObject({ summary: 'shell refused by persona policy', tool: 'shell' });
   });
 
   it('caps the returned page so one read cannot drain memory', () => {
