@@ -16,8 +16,10 @@ async function main(): Promise<void> {
     const store = new MemoryDraftStoreService({ storePath });
     const memory = new MemoryService({ draftStore: store });
     // Full promote path: autoExtract draft-only → MemoryService.promoteMemoryDraft → durable recall.
+    const testScope = 'scope-check-user';
     const extracted = await memory.autoExtract(
       'check-user',
+      testScope,
       'My name is Check User and I prefer dark mode.',
       'Ok.',
     );
@@ -28,10 +30,10 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const beforePromote = await memory.recall('check-user', draft.key);
+    const beforePromote = await memory.recall('check-user', draft.key, [testScope]);
     const promoted = await memory.promoteMemoryDraft(draft.id, { actorUserId: 'check-user' });
-    const recalled = await memory.recall('check-user', draft.key);
-    await memory.forget('check-user', draft.key).catch(() => false);
+    const recalled = await memory.recall('check-user', draft.key, [testScope]);
+    await memory.forget('check-user', draft.key, [testScope]).catch(() => false);
     const ok = beforePromote === null
       && promoted?.status === 'promoted'
       && typeof recalled === 'string'
@@ -60,6 +62,7 @@ async function main(): Promise<void> {
   if (action === 'extract-demo') {
     const result = await memory.autoExtract(
       'demo-user',
+      'scope-demo-user',
       'My name is Demo User and I prefer short replies.',
       'Ok.',
     );

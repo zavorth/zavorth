@@ -155,7 +155,7 @@ export class TimeToFirstUsefulWorkService {
     const root = this.options.codeRoot || this.options.projectRoot || process.cwd();
     const checks: TtfuStructuralCheck['checks'] = [];
 
-    const dailyPe = path.join(root, 'src', 'services', 'ZavorthDailyProductExperienceService.ts');
+    const dailyPe = [path.join(root, 'src', 'services', 'ZavorthDailyProductExperienceService.ts'), path.join(root, 'src', 'application', 'services', 'ZavorthDailyProductExperienceService.ts')].find((p) => fs.existsSync(p)) || '';
     checks.push({
       id: 'daily-pe-service',
       pass: fs.existsSync(dailyPe),
@@ -176,7 +176,7 @@ export class TimeToFirstUsefulWorkService {
         : 'Missing desktop onboarding starter ask.',
     });
 
-    const selection = path.join(root, 'src', 'services', 'UserSelectionResolver.ts');
+    const selection = [path.join(root, 'src', 'services', 'UserSelectionResolver.ts'), path.join(root, 'src', 'domain', 'ecosystem', 'application', 'UserSelectionResolver.ts')].find((p) => fs.existsSync(p)) || '';
     checks.push({
       id: 'user-selection-resolver',
       pass: fs.existsSync(selection),

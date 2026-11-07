@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ResidentDeploymentService } from './ResidentDeploymentService.js';
 import { ZavorthSentinelDaemon } from '../../security/sentinel/ZavorthSentinelDaemon.js';
+import type { IIngressTunnelAdapter } from '../../channels/infrastructure/ingress/IIngressTunnelAdapter.js';
+import { CompositeIngressTunnelAdapter } from '../../channels/infrastructure/ingress/CompositeIngressTunnelAdapter.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   PhysicalAdapterRegistry,
@@ -40,6 +42,8 @@ export interface ZavorthResidentDaemonOptions {
   port?: number;
   host?: string;
   publicWebhookUrl?: string;
+  enableAutoTunnel?: boolean;
+  ingressTunnelAdapter?: IIngressTunnelAdapter;
   now?: () => Date;
 }
 
@@ -62,7 +66,9 @@ export class ZavorthResidentDaemon {
   private readonly enableScheduler: boolean;
   private readonly port: number;
   private readonly host: string;
-  private readonly publicWebhookUrl: string | null;
+  private publicWebhookUrl: string | null;
+  private readonly enableAutoTunnel: boolean;
+  private readonly ingressTunnelAdapter: IIngressTunnelAdapter;
   private readonly now: () => Date;
 
   private isRunning = false;
@@ -89,6 +95,8 @@ export class ZavorthResidentDaemon {
     this.port = options.port ?? 3000;
     this.host = options.host ?? '127.0.0.1';
     this.publicWebhookUrl = options.publicWebhookUrl ?? process.env.WEBHOOK_PUBLIC_URL ?? null;
+    this.enableAutoTunnel = options.enableAutoTunnel ?? false;
+    this.ingressTunnelAdapter = options.ingressTunnelAdapter ?? new CompositeIngressTunnelAdapter();
     this.now = options.now ?? (() => new Date());
 
     this.deploymentService = new ResidentDeploymentService({
@@ -120,6 +128,21 @@ export class ZavorthResidentDaemon {
       }
     }
 
+    if (this.enableGateway && !this.publicWebhookUrl && this.enableAutoTunnel) {
+      try {
+        const tunnel = await this.ingressTunnelAdapter.start({
+          port: this.port,
+          host: this.host,
+        });
+        this.publicWebhookUrl = tunnel.url;
+        logger.info(`[ResidentDaemon] Dynamic ingress tunnel established: ${tunnel.url} (${tunnel.provider})`);
+      } catch (tErr: unknown) {
+        logger.warn('[ResidentDaemon] Failed to establish dynamic ingress tunnel', {
+          error: tErr instanceof Error ? tErr.message : String(tErr),
+        });
+      }
+    }
+
     if (this.publicWebhookUrl) {
       logger.info(`[ResidentDaemon] Public webhook tunnel configured: ${this.publicWebhookUrl}`);
       logger.info(`[ResidentDaemon] Active webhook endpoints: POST ${this.publicWebhookUrl}/api/webhooks/payments/stripe | POST ${this.publicWebhookUrl}/api/webhooks/payments/pix`);
@@ -128,7 +151,9 @@ export class ZavorthResidentDaemon {
     // 1. Initialize and start Sentinel Security Supervisor
     if (this.enableSentinel) {
       try {
-        this.sentinelDaemon = new ZavorthSentinelDaemon();
+        this.sentinelDaemon = new ZavorthSentinelDaemon({
+          storageDir: path.join(this.stateDir, 'sentinel'),
+        });
         await this.sentinelDaemon.start();
         this.subsystems.sentinel = 'running';
         logger.info('[ResidentDaemon] Sentinel Security Supervisor IPC active');
@@ -206,6 +231,13 @@ export class ZavorthResidentDaemon {
     }
 
     await PhysicalAdapterRegistry.getInstance(this.projectRoot).stopAll();
+    if (this.ingressTunnelAdapter) {
+      try {
+        await this.ingressTunnelAdapter.stop();
+      } catch {
+        // Ignore tunnel stop errors
+      }
+    }
 
     if (this.sentinelDaemon) {
       try {

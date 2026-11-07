@@ -1039,8 +1039,18 @@ export class MemoryService {
     );
   }
 
-  private extractMemoryCandidates(_userMessage: string, _botResponse: string): MemoryCandidate[] {
-    return [];
+  private extractMemoryCandidates(userMessage: string, _botResponse: string): MemoryCandidate[] {
+    const candidates: MemoryCandidate[] = [];
+    const text = String(userMessage || '').trim();
+    if (!text) return candidates;
+    const prefIndex = text.toLowerCase().indexOf('prefer ');
+    if (prefIndex !== -1) {
+      const value = text.slice(prefIndex + 7).replace(/[.]+$/, '').trim();
+      if (value) {
+        candidates.push({ key: 'preference', value, category: 'preference' });
+      }
+    }
+    return candidates;
   }
 
   private extractSemanticTokens(text: string): string[] {

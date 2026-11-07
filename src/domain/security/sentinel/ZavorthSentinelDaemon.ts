@@ -4,11 +4,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { logger } from '../../../logger.js';
+import type { ISentinelLeaseStore } from './wal/ISentinelLeaseStore.js';
+import { EncryptedWalSentinelLeaseStore } from './wal/EncryptedWalSentinelLeaseStore.js';
 
 export interface SentinelDaemonOptions {
   socketPath?: string;
   authToken?: string;
   storageDir?: string;
+  leaseStore?: ISentinelLeaseStore;
 }
 
 export interface SentinelIpcMessage {
@@ -52,6 +55,7 @@ export class ZavorthSentinelDaemon {
   private readonly masterSecrets = new Map<string, string>();
   private readonly secretRefs = new Map<string, string>(); // refId -> secretKey
   private readonly activeLeases = new Map<string, { secretKey: string; expiresAt: number; signature: string }>();
+  private readonly leaseStore: ISentinelLeaseStore | null;
   private readonly violations: SentinelViolationRecord[] = [];
   private server: net.Server | null = null;
   private isListening = false;
@@ -60,6 +64,13 @@ export class ZavorthSentinelDaemon {
   constructor(options: SentinelDaemonOptions = {}) {
     this.authToken = options.authToken || crypto.randomBytes(24).toString('hex');
     this.socketPath = options.socketPath || getDefaultSentinelSocketPath('default');
+    this.leaseStore = options.leaseStore
+      ?? (options.storageDir
+        ? new EncryptedWalSentinelLeaseStore({
+            walFilePath: path.join(options.storageDir, 'sentinel-leases.wal'),
+            encryptionKey: this.authToken,
+          })
+        : null);
   }
 
   public getAuthToken(): string {
@@ -73,6 +84,19 @@ export class ZavorthSentinelDaemon {
   public async start(): Promise<void> {
     if (this.isListening) {
       return;
+    }
+
+    if (this.leaseStore) {
+      try {
+        const rehydrated = await this.leaseStore.rehydrate();
+        for (const [id, val] of rehydrated.entries()) {
+          this.activeLeases.set(id, val);
+        }
+      } catch (err: unknown) {
+        logger.warn('[SentinelDaemon] Failed to rehydrate leases from WAL', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
     }
 
     // Clean up socket file if on POSIX and already exists
@@ -110,6 +134,9 @@ export class ZavorthSentinelDaemon {
     return new Promise((resolve) => {
       this.server?.close(() => {
         this.isListening = false;
+        if (this.leaseStore) {
+          this.leaseStore.close().catch(() => {});
+        }
         if (os.platform() !== 'win32' && fs.existsSync(this.socketPath)) {
           try {
             fs.unlinkSync(this.socketPath);
@@ -148,6 +175,20 @@ export class ZavorthSentinelDaemon {
       expiresAt,
       signature,
     });
+
+    if (this.leaseStore) {
+      this.leaseStore.recordLease({
+        leaseId,
+        secretKey,
+        expiresAt,
+        signature,
+        createdAt: Date.now(),
+      }).catch((err: unknown) => {
+        logger.warn('[SentinelDaemon] Failed to record lease in WAL', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+    }
 
     return { leaseId, signature, expiresAt };
   }
@@ -262,6 +303,13 @@ export class ZavorthSentinelDaemon {
 
         // Single-use lease is consumed
         this.activeLeases.delete(leaseId);
+        if (this.leaseStore) {
+          this.leaseStore.consumeLease(leaseId).catch((err: unknown) => {
+            logger.warn('[SentinelDaemon] Failed to record lease consumption in WAL', {
+              error: err instanceof Error ? err.message : String(err),
+            });
+          });
+        }
 
         return { id: msg.id, ok: true, data: { secret: secretValue } };
       }

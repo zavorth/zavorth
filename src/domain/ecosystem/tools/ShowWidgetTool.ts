@@ -417,7 +417,7 @@ export class ShowWidgetTool extends BaseTool {
       });
     }
 
-    const {
+    let {
       title,
       widget_code: widgetCode,
       template,
