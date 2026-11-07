@@ -1,8 +1,40 @@
-<svg viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <line x1="21" y1="9" x2="21" y2="4" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
-  <circle cx="21" cy="3.5" r="2.5" fill="#34d399" />
-  <rect x="9" y="9" width="24" height="22" rx="7" fill="#10b981" />
-  <rect x="12" y="13" width="18" height="12" rx="4" fill="#34d399" />
-  <circle cx="16" cy="18" r="2" fill="#090a0f" />
-  <circle cx="26" cy="18" r="2" fill="#090a0f" />
+<svg
+  width="512"
+  height="512"
+  viewBox="0 0 512 512"
+  xmlns="http://www.w3.org/2000/svg"
+  shape-rendering="crispEdges"
+>
+  <defs>
+    <linearGradient id="bodyGreen" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2A5E2F"/>
+      <stop offset="100%" stop-color="#3F7A42"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Corpo / silhueta -->
+  <!-- Partes superiores -->
+  <rect x="128" y="64" width="64" height="128" fill="url(#bodyGreen)"/>
+  <rect x="320" y="64" width="64" height="128" fill="url(#bodyGreen)"/>
+
+  <!-- Parte superior central -->
+  <rect x="192" y="192" width="128" height="64" fill="url(#bodyGreen)"/>
+
+  <!-- Corpo principal -->
+  <rect x="64" y="192" width="384" height="128" fill="url(#bodyGreen)"/>
+
+  <!-- Braços laterais -->
+  <rect x="0" y="256" width="64" height="64" fill="url(#bodyGreen)"/>
+  <rect x="448" y="256" width="64" height="64" fill="url(#bodyGreen)"/>
+
+  <!-- Corpo inferior -->
+  <rect x="64" y="320" width="384" height="96" fill="url(#bodyGreen)"/>
+
+  <!-- Pernas -->
+  <rect x="128" y="416" width="96" height="64" fill="url(#bodyGreen)"/>
+  <rect x="288" y="416" width="96" height="64" fill="url(#bodyGreen)"/>
+
+  <!-- Olhos -->
+  <rect x="160" y="240" width="32" height="64" fill="#000000"/>
+  <rect x="320" y="240" width="32" height="64" fill="#000000"/>
 </svg>

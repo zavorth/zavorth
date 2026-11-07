@@ -1,0 +1,609 @@
+/* Adapted from zavorth/carapace at 6c38d2a9b558104957d581033bce5a127632d60e.
+ * MIT License, Copyright (c) 2026 zavorth.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ *
+ * Control UI owns theme selection; Carapace owns the semantic component roles.
+ * Keeping this bridge pointed at the resolved Control UI tokens makes every
+ * shipped theme family, mode, and imported custom theme work without a
+ * Carapace-side copy of the product theme catalog. */
+:root {
+  --zv-bg-page: var(--bg);
+  --zv-bg-surface: var(--card);
+  --zv-bg-elevated: var(--bg-elevated);
+
+  --zv-accent-primary: var(--accent);
+  --zv-accent-primary-hover: var(--accent-hover);
+  --zv-accent-primary-deep: var(--primary-hover);
+  --zv-accent-secondary: var(--accent-2);
+  --zv-accent-secondary-deep: var(--accent-2-muted);
+
+  --zv-text-primary: var(--text-strong);
+  --zv-text-secondary: var(--text);
+  --zv-text-muted: var(--muted);
+  --zv-text-on-accent: var(--primary-foreground);
+
+  --zv-border-subtle: var(--border);
+  --zv-border-strong: var(--border-strong);
+  --zv-border-accent: color-mix(in srgb, var(--accent) 42%, transparent);
+
+  --zv-surface-card: var(--card);
+  --zv-surface-card-strong: var(--popover);
+  --zv-surface-interactive: var(--bg-elevated);
+  --zv-surface-interactive-hover: var(--surface-hover);
+  --zv-surface-accent-soft: var(--accent-subtle);
+  --zv-surface-secondary-soft: var(--accent-2-subtle);
+  --zv-selection-bg: var(--selection-bg);
+  --zv-focus-ring: var(--ring);
+
+  --zv-status-success-bg: var(--ok-subtle);
+  --zv-status-success-fg: var(--ok);
+  --zv-status-warning-bg: var(--warn-subtle);
+  --zv-status-warning-fg: var(--warn);
+  --zv-status-error-fg: var(--danger);
+  --zv-status-info-bg: var(--info-subtle);
+  --zv-status-info-fg: var(--info);
+
+  --zv-input-bg: color-mix(in srgb, var(--bg) 80%, var(--bg-elevated) 20%);
+  --zv-input-border: var(--input);
+  --zv-input-placeholder: var(--muted);
+  --zv-input-focus-border: var(--ring);
+  --zv-input-focus-ring: var(--focus);
+
+  --zv-font-body: var(--font-body);
+  --zv-font-display: var(--font-display);
+  --zv-font-mono: var(--mono);
+  --zv-font-size-xs: var(--control-ui-text-xs);
+  --zv-font-size-sm: var(--control-ui-text-sm);
+  --zv-font-size-base: var(--control-ui-text-md);
+  --zv-font-size-md: var(--control-ui-text-md);
+  --zv-font-size-lg: var(--control-ui-text-lg);
+
+  --zv-space-1: var(--space-1);
+  --zv-space-2: var(--space-2);
+  --zv-space-3: var(--space-3);
+  --zv-space-4: var(--space-4);
+  --zv-space-5: var(--space-5);
+  --zv-space-6: var(--space-6);
+  --zv-space-7: var(--space-7);
+
+  --zv-radius-full: var(--radius-full);
+  --zv-radius-surface: var(--radius-lg);
+  --zv-radius-control: var(--radius-md);
+  --zv-radius-inset: var(--radius-sm);
+  --zv-radius-round: var(--radius-full);
+
+  --zv-shadow-sm: var(--shadow-sm);
+  --zv-shadow-md: var(--shadow-md);
+  --zv-duration-fast: var(--duration-fast);
+  --zv-duration-ui: var(--duration-normal);
+  --zv-ease-out: var(--ease-out);
+  --zv-control-min-height: var(--settings-control-height, 2.75rem);
+}
+
+.oc-app-surface {
+  --zv-component-surface: var(--zv-surface-card);
+  --zv-component-surface-hover: var(--zv-surface-interactive);
+  --zv-component-border: var(--zv-border-subtle);
+  --zv-component-border-hover: color-mix(
+    in srgb,
+    var(--zv-text-primary) 28%,
+    var(--zv-border-subtle)
+  );
+  --zv-component-shadow: var(--zv-shadow-sm);
+  --zv-component-shadow-hover: var(--zv-shadow-md);
+  min-width: 0;
+  min-height: 100%;
+  background: var(--zv-bg-page);
+  color: var(--zv-text-primary);
+  font-family: var(--zv-font-body);
+}
+
+.oc-section {
+  width: 100%;
+  color: var(--zv-text-primary);
+}
+
+.oc-card {
+  border: 1px solid var(--zv-component-border);
+  border-radius: var(--zv-radius-surface);
+  background: var(--zv-component-surface);
+  color: var(--zv-text-primary);
+  box-shadow: var(--zv-component-shadow);
+}
+
+.oc-card-interactive {
+  transition:
+    background var(--zv-duration-ui) var(--zv-ease-out),
+    border-color var(--zv-duration-ui) var(--zv-ease-out),
+    box-shadow var(--zv-duration-ui) var(--zv-ease-out),
+    transform var(--zv-duration-ui) var(--zv-ease-out);
+}
+
+.oc-card-interactive:hover,
+.oc-card-interactive:focus-visible {
+  border-color: var(--zv-component-border-hover);
+  background: var(--zv-component-surface-hover);
+  box-shadow: var(--zv-component-shadow-hover);
+  transform: translateY(-1px);
+}
+
+.oc-card-interactive:focus-visible,
+.oc-action:focus-visible {
+  outline: 2px solid var(--zv-focus-ring);
+  outline-offset: 3px;
+}
+
+.oc-card-interactive:active {
+  transform: translateY(0) scale(0.995);
+}
+
+.oc-action {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zv-space-2);
+  padding: var(--zv-space-2) var(--zv-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--zv-radius-control);
+  font: inherit;
+  font-size: var(--zv-font-size-base);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  touch-action: manipulation;
+  cursor: var(--cursor-action);
+  transition:
+    background var(--zv-duration-fast) var(--zv-ease-out),
+    border-color var(--zv-duration-fast) var(--zv-ease-out),
+    color var(--zv-duration-fast) var(--zv-ease-out),
+    transform var(--zv-duration-fast) var(--zv-ease-out);
+}
+
+.oc-action:hover {
+  text-decoration: none;
+}
+
+.oc-action:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+.oc-action:disabled,
+.oc-action[aria-disabled="true"],
+.oc-segmented-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.oc-action[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.oc-action.primary:active:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--zv-accent-primary-deep);
+  background: var(--zv-accent-primary-deep);
+}
+
+.oc-action-secondary {
+  border-color: var(--zv-border-accent);
+  background: var(--zv-surface-accent-soft);
+  color: var(--zv-accent-primary);
+}
+
+.oc-action-secondary:hover {
+  border-color: var(--zv-accent-primary);
+  background: color-mix(in srgb, var(--zv-surface-accent-soft) 72%, var(--zv-accent-primary));
+  color: var(--zv-text-primary);
+}
+
+html[data-theme="light"] .oc-action-secondary,
+html[data-theme-resolved="light"] .oc-action-secondary {
+  border-color: var(--zv-border-strong);
+  background: var(--zv-bg-elevated);
+  color: var(--zv-text-primary);
+}
+
+html[data-theme="light"] .oc-action-secondary:hover,
+html[data-theme-resolved="light"] .oc-action-secondary:hover {
+  border-color: var(--zv-border-strong);
+  background: var(--zv-surface-interactive-hover);
+  color: var(--zv-text-primary);
+}
+
+.oc-action-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--zv-text-secondary);
+}
+
+.oc-action-ghost:hover {
+  background: var(--zv-surface-interactive);
+  color: var(--zv-text-primary);
+}
+
+.oc-action-icon {
+  width: 2.5rem;
+  padding: 0;
+}
+
+.oc-segmented {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--zv-space-1);
+  overflow-x: auto;
+  padding: var(--zv-space-1);
+  border: 1px solid var(--zv-border-subtle);
+  border-radius: var(--zv-radius-control);
+  background: var(--zv-surface-card);
+}
+
+.oc-segmented-item {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zv-space-2);
+  padding: var(--zv-space-1) var(--zv-space-3);
+  border: 0;
+  border-radius: var(--zv-radius-inset);
+  background: transparent;
+  color: var(--zv-text-secondary);
+  font: inherit;
+  font-size: var(--zv-font-size-base);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: manipulation;
+  cursor: var(--cursor-action);
+  transition:
+    background var(--zv-duration-fast) var(--zv-ease-out),
+    color var(--zv-duration-fast) var(--zv-ease-out),
+    transform var(--zv-duration-fast) var(--zv-ease-out);
+}
+
+.oc-segmented-item:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.oc-segmented-item:hover {
+  color: var(--zv-text-primary);
+}
+
+.oc-segmented-item[aria-selected="true"],
+.oc-segmented-item[aria-pressed="true"],
+.oc-segmented-item.is-active {
+  background: var(--zv-surface-interactive-hover);
+  color: var(--zv-text-primary);
+}
+
+.oc-segmented-item:focus-visible {
+  outline: 2px solid var(--zv-focus-ring);
+  outline-offset: 2px;
+}
+
+.oc-input {
+  width: 100%;
+  min-height: var(--zv-control-min-height);
+  padding: var(--zv-space-2) var(--zv-space-3);
+  border: 1px solid var(--zv-input-border);
+  border-radius: var(--zv-radius-control);
+  outline: none;
+  background: var(--zv-input-bg);
+  color: var(--zv-text-primary);
+  font: inherit;
+  font-size: var(--zv-font-size-base);
+  line-height: 1.4;
+  touch-action: manipulation;
+  transition:
+    border-color var(--zv-duration-fast) var(--zv-ease-out),
+    box-shadow var(--zv-duration-fast) var(--zv-ease-out);
+}
+
+.oc-input::placeholder {
+  color: var(--zv-input-placeholder);
+}
+
+.oc-input:hover:not(:disabled) {
+  border-color: var(--zv-border-strong);
+}
+
+.oc-input:focus-visible {
+  border-color: var(--zv-input-focus-border);
+  box-shadow: 0 0 0 3px var(--zv-input-focus-ring);
+}
+
+.oc-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.oc-input[aria-invalid="true"] {
+  border-color: var(--zv-status-error-fg);
+}
+
+.oc-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--zv-space-3);
+  padding: var(--zv-space-4);
+  border: 1px solid var(--zv-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--zv-surface-card-strong);
+  color: var(--zv-text-secondary);
+  font-size: var(--zv-font-size-sm);
+  line-height: 1.45;
+}
+
+.oc-banner-action {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.oc-empty {
+  display: grid;
+  min-height: 12rem;
+  place-items: center;
+  padding: var(--zv-space-5);
+  text-align: center;
+}
+
+.oc-empty-content {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 24rem;
+  justify-items: center;
+  gap: var(--zv-space-2);
+}
+
+.oc-empty-description {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--zv-text-secondary);
+  font-size: var(--zv-font-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.oc-skeleton-line {
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--zv-radius-control);
+}
+
+.oc-skeleton-line-short {
+  width: 55%;
+}
+
+.oc-status {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--zv-space-2);
+  color: var(--zv-text-secondary);
+  font-size: var(--zv-font-size-xs);
+  line-height: 1.4;
+}
+
+.oc-status-indicator {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  border-radius: var(--zv-radius-round);
+  background: var(--zv-text-muted);
+  box-shadow: 0 0 0 2px var(--zv-bg-surface);
+}
+
+.oc-status-success .oc-status-indicator {
+  background: var(--zv-status-success-fg);
+}
+
+.oc-status-warning .oc-status-indicator {
+  background: var(--zv-status-warning-fg);
+}
+
+.oc-status-error .oc-status-indicator {
+  background: var(--zv-status-error-fg);
+}
+
+.oc-status-info .oc-status-indicator {
+  background: var(--zv-status-info-fg);
+}
+
+.oc-status-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-card-interactive {
+    transition: none;
+  }
+}
+
+/* Carapace's settings primitives assume a two-child grid row. Control UI's
+ * established settings row also supports a leading artwork slot, so the
+ * adapter retains that flex contract while sourcing its visual values from
+ * Carapace semantic tokens. */
+.settings-page.oc-app-surface {
+  background: transparent;
+}
+
+.settings-section.oc-settings-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--zv-space-3);
+}
+
+.settings-section__header.oc-settings-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zv-space-3);
+  padding: 0;
+}
+
+.settings-section__copy.oc-settings-section-heading {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--zv-space-1);
+}
+
+.settings-section__heading.oc-settings-section-title {
+  font-family: var(--zv-font-body);
+  font-size: var(--zv-font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-group.oc-settings-group {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--zv-border-subtle) 85%, transparent);
+  border-radius: var(--composer-radius);
+  background: var(--zv-bg-surface);
+  box-shadow: none;
+}
+
+.settings-row.oc-settings-row {
+  display: flex;
+  min-width: 0;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zv-space-4);
+  padding: calc(var(--zv-space-3) - 2px) var(--zv-space-4);
+}
+
+.settings-row__text.oc-settings-row-content {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row__title.oc-settings-row-title {
+  color: var(--zv-text-primary);
+  font-size: var(--zv-font-size-base);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.settings-row__desc.oc-settings-row-description {
+  color: var(--zv-text-muted);
+  font-size: var(--zv-font-size-sm);
+  line-height: 1.45;
+}
+
+.settings-row__control.oc-settings-row-control {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  max-width: 60%;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--zv-space-2);
+}
+
+.settings-row--stacked.oc-settings-row,
+.settings-row--stacked-on-narrow.oc-settings-row {
+  align-items: stretch;
+  flex-direction: column;
+  gap: var(--zv-space-2);
+}
+
+.settings-row--stacked.oc-settings-row .oc-settings-row-control,
+.settings-row--stacked-on-narrow.oc-settings-row .oc-settings-row-control {
+  width: 100%;
+  max-width: none;
+  justify-content: flex-start;
+}
+
+.settings-page.oc-app-surface .btn.oc-action,
+.agents-home .btn:is(.agents-home__template-add, .agents-home__open).oc-action {
+  min-height: 0;
+  gap: 6px;
+  padding: 8px 14px;
+  border-color: var(--zv-border-subtle);
+  border-radius: var(--zv-radius-control);
+  background: var(--zv-bg-elevated);
+  color: var(--zv-text-primary);
+  font-size: var(--zv-font-size-sm);
+  font-weight: 500;
+  line-height: normal;
+}
+
+.settings-page.oc-app-surface .btn.oc-action.primary:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.settings-page.oc-app-surface .btn.oc-action.primary:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: var(--primary-foreground);
+}
+
+.settings-page.oc-app-surface .btn.oc-action.primary:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--primary-active);
+  color: var(--primary-foreground);
+}
+
+.settings-page.oc-app-surface .btn.btn--sm.oc-action,
+.agents-home .btn.btn--sm:is(.agents-home__template-add, .agents-home__open).oc-action {
+  padding: 6px 10px;
+  font-size: var(--zv-font-size-xs);
+}
+
+.settings-page.oc-app-surface .btn.oc-action:hover:not(:disabled),
+.agents-home
+  .btn:is(.agents-home__template-add, .agents-home__open).oc-action:hover:not(:disabled) {
+  border-color: var(--zv-border-strong);
+  background: var(--zv-surface-interactive-hover);
+  color: var(--zv-text-primary);
+}
+
+.settings-page.oc-app-surface .btn.oc-action-icon {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+}
+
+/* The Control UI radio carries selection as a class while Carapace's generic
+ * item waits for aria-selected/is-active. Keep the shared helper's state
+ * contract and apply Carapace's interactive surface at that adapter seam. */
+.settings-segmented__btn.oc-segmented-item.settings-segmented__btn--active {
+  background: var(--zv-surface-interactive);
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Zavorth Cockpit",
+  "short_name": "Cockpit",
+  "description": "Zavorth Autonomous Agent Flight Deck & Operations Console",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07090e",
+  "theme_color": "#07090e",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

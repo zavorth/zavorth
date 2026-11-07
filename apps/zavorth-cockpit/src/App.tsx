@@ -44,7 +44,6 @@ export const App: React.FC = () => {
           currentSector={activeSector}
           activeTheme={themeStore.activeTheme}
           onThemeChange={themeStore.setTheme}
-          mascotMood={mascotMood}
           latencyMs={telemetryStore.localNode.latencyMs}
         />
 

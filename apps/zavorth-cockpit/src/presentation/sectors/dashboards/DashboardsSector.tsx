@@ -60,7 +60,7 @@ export const DashboardsSector: React.FC<DashboardsSectorProps> = ({
         updatedAt: '14m ago',
         tokens: '32.1k',
         toolsUsed: 12,
-        snippet: 'Radical DNA paraphrase from OpenClaw UI to Zavorth Cockpit domain models and Clean Architecture.',
+        snippet: 'Deep architectural restructuring to Zavorth Cockpit domain aggregates and Clean Architecture.',
         previewOutput: [
           '> domain: session aggregate created',
           '> presentation: glassmorphic design tokens loaded',
