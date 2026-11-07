@@ -36,8 +36,14 @@ if (typeof globalThis !== 'undefined' && !(globalThis as any).Buffer) {
 
 if (typeof window !== 'undefined') {
   try {
-    window.localStorage.setItem('zavorth.onboarding.completed.v1', '1')
-    window.localStorage.setItem('zavorth.onboarding.lifecycle_phase.v1', 'done')
+    const isOnboarding = window.location.hash.includes('onboarding') || window.location.search.includes('onboarding')
+    if (isOnboarding) {
+      window.localStorage.setItem('zavorth.onboarding.completed.v1', '0')
+      window.localStorage.setItem('zavorth.onboarding.lifecycle_phase.v1', 'guided')
+    } else {
+      window.localStorage.setItem('zavorth.onboarding.completed.v1', '1')
+      window.localStorage.setItem('zavorth.onboarding.lifecycle_phase.v1', 'done')
+    }
     window.localStorage.setItem('zavorth.theme.active_mode', 'dark')
     window.localStorage.setItem('zavorth.theme.boot_color_scheme', 'dark')
     window.localStorage.setItem('zavorth-boot-color-scheme', 'dark')
@@ -83,7 +89,7 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
     getAccentColor: async () => '#0078D4',
     onAccentColorChanged: () => () => {},
     localModelsEnabled: true,
-    guestOnboardingEnabled: false,
+    guestOnboardingEnabled: typeof window !== 'undefined' && (window.location.hash.includes('onboarding') || window.location.search.includes('onboarding')),
     skipIntro: true,
 
     // Theme sync must return void/undefined so React useEffect(() => syncNativeTheme()) doesn't get a Promise

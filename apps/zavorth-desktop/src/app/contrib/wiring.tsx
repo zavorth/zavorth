@@ -116,11 +116,14 @@ import { closeAllTerminals } from '../right-sidebar/terminal/terminals'
 import {
   CRON_ROUTE,
   navigateToWorkspacePage,
+  ONBOARDING_ROUTE,
   routeSessionId,
   sessionRoute,
   SETTINGS_ROUTE,
   syncWorkspaceRoute
 } from '../routes'
+import { ONBOARDING_COMPLETED_KEY } from '@/components/onboarding-chat/onboarding-view'
+import { readKey } from '@/lib/storage'
 import { SessionImportView } from '../session-import'
 import { SessionPickerOverlay } from '../session-picker-overlay'
 import { SessionSwitcher } from '../session-switcher'
@@ -221,6 +224,21 @@ export function ContribWiring({ children }: { children: ReactNode }) {
 
   // Generic in-app route intents raised by toast recovery buttons (Open Keys,
   // Open Gateways, Maintenance …) fired from stores with no router context.
+  // Day-Zero First Run Onboarding Redirect:
+  // If the user has never completed onboarding, redirect directly to ONBOARDING_ROUTE on launch.
+  const onboardingFirstRunSeenRef = useRef(false)
+  useEffect(() => {
+    if (onboardingFirstRunSeenRef.current) {
+      return
+    }
+    onboardingFirstRunSeenRef.current = true
+
+    const isCompleted = readKey(ONBOARDING_COMPLETED_KEY) === '1'
+    if (!isCompleted && (location.pathname === '/' || location.pathname === '')) {
+      navigate(ONBOARDING_ROUTE, { replace: true })
+    }
+  }, [location.pathname, navigate])
+
   // eslint-disable-next-line no-restricted-syntax -- one-shot request-seen sentinel, not an atom mirror
   useEffect(() => {
     if (!routeRequest || routeRequest.seq === routeRequestSeenRef.current) {

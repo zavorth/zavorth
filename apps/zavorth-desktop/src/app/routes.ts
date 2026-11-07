@@ -22,6 +22,7 @@ export const AGENTS_ROUTE = '/agents'
 export const STARMAP_ROUTE = '/starmap'
 export const WORKBENCH_ROUTE = '/workbench'
 export const CODEX_ROUTE = '/codex'
+export const ONBOARDING_ROUTE = '/onboarding'
 
 export function codexRoute(codexId?: string): string {
   return codexId ? `/codex/${codexId}` : CODEX_ROUTE
@@ -35,6 +36,7 @@ export type AppView =
   | 'codex'
   | 'command-center'
   | 'cron'
+  | 'onboarding'
   // A contributed (plugin) full page at its own route — NOT chat. Without this
   // distinction contributed paths fell through appViewForPath's 'chat' default,
   // so the sidebar kept a session highlighted and the titlebar kept the
@@ -57,6 +59,7 @@ export type AppRouteId =
   | 'cron'
   | 'messaging'
   | 'new'
+  | 'onboarding'
   | 'profiles'
   | 'settings'
   | 'skills'
@@ -84,7 +87,8 @@ export const APP_ROUTES = [
   { id: 'agents', path: AGENTS_ROUTE, view: 'agents' },
   { id: 'starmap', path: STARMAP_ROUTE, view: 'starmap' },
   { id: 'workbench', path: WORKBENCH_ROUTE, view: 'workbench' },
-  { id: 'codex', path: CODEX_ROUTE, view: 'codex' }
+  { id: 'codex', path: CODEX_ROUTE, view: 'codex' },
+  { id: 'onboarding', path: ONBOARDING_ROUTE, view: 'onboarding' }
 ] as const satisfies readonly AppRoute[]
 
 const APP_VIEW_BY_PATH = new Map<string, AppView>(APP_ROUTES.map(route => [route.path, route.view]))
