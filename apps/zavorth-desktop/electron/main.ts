@@ -447,6 +447,7 @@ import { registerIslandIpc } from './island-ipc'
 import { registerVoiceDictationIpc } from './voice-dictation-ipc'
 import { createRuntimeVoiceDictationComposer } from './voice-dictation-runtime'
 import { createVoiceDictationHost } from './voice-dictation-host'
+import { resolveVoiceRuntimeRoot } from './voice-runtime-root'
 import { createWakeIndicatorWindowController } from './wake-indicator-window'
 import { enumerateWindowsFrontToBack, enumerationFailed, readWindowBelow } from './window-below'
 import {
@@ -15437,7 +15438,16 @@ voiceDictationHost = registerVoiceDictationIpc({
     createVoiceDictationHost({
       compose: createRuntimeVoiceDictationComposer({
         operator: 'cli-operator',
-        projectRoot: ZAVORTH_HOME,
+        // The consent grants and the receipts must land where the runtime
+        // keeps its own state, or the doctor reads a file nobody wrote.
+        resolveProjectRoot: () =>
+          resolveVoiceRuntimeRoot({
+            env: process.env,
+            sourceRepoRoot: SOURCE_REPO_ROOT,
+            activeRuntimeRoot: ACTIVE_ZAVORTH_ROOT,
+            zavorthHome: ZAVORTH_HOME,
+            isRuntimeRoot: isZavorthSourceRoot
+          }),
         clipboard: {
           writeText: (text: string) => {
             clipboard.writeText(text)

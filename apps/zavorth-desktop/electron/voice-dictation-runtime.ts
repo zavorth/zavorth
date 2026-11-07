@@ -28,8 +28,15 @@ export type VoiceDictationClipboard = {
 export type VoiceDictationRuntimeOptions = {
   /** The operator whose consent grants the dictation reads. */
   operator: string;
-  /** Where the runtime data of this profile lives. */
-  projectRoot?: string;
+  /**
+   * Where the runtime state of the dictation lives.
+   *
+   * It is a function because the root can change under the desktop — a
+   * profile switch re-homes the runtime — and a dictation must never write
+   * its proof where the previous profile kept it. When it answers nothing,
+   * the runtime resolves its own root.
+   */
+  resolveProjectRoot?: () => string | undefined;
   /** The clipboard of the machine. */
   clipboard: VoiceDictationClipboard;
   /** The keystroke that pastes into the focused field. */
@@ -60,6 +67,8 @@ export function createRuntimeVoiceDictationComposer(
       '../../../src/domain/channels/infrastructure/adapters/voice/host/VoiceOsPasteBridge.js'
     );
 
+    const projectRoot = options.resolveProjectRoot?.();
+
     const audio = new VoiceDictationPcmAudioAdapter();
     const surface = new VoiceDictationSurfaceAdapter({
       sink: {
@@ -86,7 +95,7 @@ export function createRuntimeVoiceDictationComposer(
         surface,
       },
       userId: options.operator,
-      ...(options.projectRoot ? { projectRoot: options.projectRoot } : {}),
+      ...(projectRoot ? { projectRoot } : {}),
     });
 
     return {
