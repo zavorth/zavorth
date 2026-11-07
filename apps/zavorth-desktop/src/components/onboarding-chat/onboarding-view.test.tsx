@@ -11,21 +11,20 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('OnboardingView Day-Zero Flow', () => {
-  it('renders Day-Zero Guided Onboarding header and steps', () => {
+describe('OnboardingView Clean Flow', () => {
+  it('renders welcome dialog and curated provider list', () => {
     render(
       <MemoryRouter initialEntries={['/onboarding']}>
         <OnboardingView />
       </MemoryRouter>
     )
 
-    expect(screen.getByText('Workspace Setup')).toBeDefined()
-    expect(screen.getByText('Zavorth')).toBeDefined()
-    expect(screen.getByText('1. Bootstrap')).toBeDefined()
-    expect(screen.getByText('2. Profile')).toBeDefined()
-    expect(screen.getByText('3. Providers & Hub')).toBeDefined()
-    expect(screen.getByText('4. Ready')).toBeDefined()
-    expect(screen.getByText(/Preparing your workspace/i)).toBeDefined()
+    // Verify main header and initial providers
+    expect(screen.getByRole('heading', { level: 2 })).toBeDefined()
+    expect(screen.getByText('Ollama')).toBeDefined()
+    expect(screen.getByText('Anthropic Claude')).toBeDefined()
+    expect(screen.getByText('OpenAI GPT')).toBeDefined()
+    expect(screen.getByText('Google Gemini')).toBeDefined()
   })
 
   it('skipping setup marks onboarding as completed and exits', () => {
@@ -37,13 +36,14 @@ describe('OnboardingView Day-Zero Flow', () => {
       </MemoryRouter>
     )
 
-    const skipButton = screen.getByText(/Skip setup for now/i)
-    fireEvent.click(skipButton)
+    // Click "I'll choose a provider later" / "Configurar provedor mais tarde"
+    const chooseLaterBtn = screen.getByRole('button', { name: /choose.*later|configurar.*tarde/i })
+    fireEvent.click(chooseLaterBtn)
 
     expect(readKey(ONBOARDING_COMPLETED_KEY)).toBe('1')
   })
 
-  it('navigates through steps to Ready and completes onboarding on launch', () => {
+  it('allows selecting a provider, saving connection, and launching workspace', () => {
     expect(readKey(ONBOARDING_COMPLETED_KEY)).toBeNull()
 
     render(
@@ -52,50 +52,33 @@ describe('OnboardingView Day-Zero Flow', () => {
       </MemoryRouter>
     )
 
-    // Step 1: Bootstrap -> click Continue
-    const continueBtn1 = screen.getByText(/Continue/i)
-    fireEvent.click(continueBtn1)
+    // Click on Ollama
+    const ollamaBtn = screen.getByText('Ollama')
+    fireEvent.click(ollamaBtn)
 
-    // Step 2: Profile -> click Continue
-    const continueBtn2 = screen.getByText(/Continue/i)
-    fireEvent.click(continueBtn2)
+    // In configuring state: click "Salvar e conectar"
+    const saveBtn = screen.getByRole('button', { name: /salvar.*conectar|save.*connect/i })
+    fireEvent.click(saveBtn)
 
-    // Step 3: Providers & Hub -> click Continue
-    const continueBtn3 = screen.getByText(/Continue/i)
-    fireEvent.click(continueBtn3)
-
-    // Step 4: Ready -> Launch Zavorth Workspace
-    const launchBtn = screen.getByText(/Launch Zavorth Workspace/i)
+    // In ready state: click "Começar" / "Begin"
+    const launchBtn = screen.getByTestId('onboarding-launch-btn')
     fireEvent.click(launchBtn)
 
     expect(readKey(ONBOARDING_COMPLETED_KEY)).toBe('1')
   })
 
-  it('filters providers and opens configuration drawer in the provider hub', () => {
+  it('expands additional providers when other providers button is clicked', () => {
     render(
       <MemoryRouter initialEntries={['/onboarding']}>
         <OnboardingView />
       </MemoryRouter>
     )
 
-    // Navigate to Providers & Hub
-    const providersStepBtn = screen.getByText('3. Providers & Hub')
-    fireEvent.click(providersStepBtn)
+    const otherBtn = screen.getByRole('button', { name: /other providers|outros provedores/i })
+    fireEvent.click(otherBtn)
 
-    expect(screen.getByText(/Inference Engine & Provider Hub/i)).toBeDefined()
-    expect(screen.getByPlaceholderText(/Search 70\+ providers/i)).toBeDefined()
-
-    // Test search filter
-    const searchInput = screen.getByPlaceholderText(/Search 70\+ providers/i)
-    fireEvent.change(searchInput, { target: { value: 'Claude' } })
-
-    expect(screen.getByText('Anthropic Claude')).toBeDefined()
-
-    // Click on provider card to open configuration drawer
-    const claudeBtn = screen.getByText('Anthropic Claude')
-    fireEvent.click(claudeBtn)
-
-    expect(screen.getByText(/Configure Anthropic Claude/i)).toBeDefined()
-    expect(screen.getByText(/Save & Set as Primary Engine/i)).toBeDefined()
+    expect(screen.getByText('Mistral AI')).toBeDefined()
+    expect(screen.getByText('xAI Grok')).toBeDefined()
+    expect(screen.getByText('Perplexity AI')).toBeDefined()
   })
 })

@@ -365,5 +365,21 @@ export const pt = defineLocale({
     change: 'Alterar',
     startChatting: 'Começar',
     docs: (provider: string) => `Documentação do ${provider}`
+  },
+  freeTier: {
+    providerRowTitle: 'Zavorth – nível gratuito',
+    providerRowPitch: 'Acesse modelos e ferramentas essenciais com privacidade local.',
+    readyTitle: 'Zavorth está pronto.',
+    readyCaption: 'Gratuito · conectores locais incluídos',
+    begin: 'Começar',
+    signInInstead: 'Conectar outra conta ou provedor',
+    otherProviders: 'Outros provedores',
+    stripTitle: 'Inferência e ferramentas locais prontas.',
+    stripBody: 'Abra o seletor de modelos ou adicione novos provedores a qualquer momento.',
+    openModelPicker: 'Abrir seletor de modelos',
+    dismiss: 'Dispensar',
+    providerName: 'Zavorth',
+    statusLabel: (model: string) => `Zavorth · ${model}`,
+    signIn: 'Conectar'
   }
 })
