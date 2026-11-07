@@ -13,6 +13,14 @@
 /** How the sentinel daemon is supervised. */
 export type SentinelSupervisionMode = 'auto' | 'out-of-process' | 'in-process';
 
+/**
+ * How the egress boundary treats a refusal.
+ *
+ * Declared here so the config surface and the security domain agree on the
+ * vocabulary without either casting to a string.
+ */
+export type EgressEnforcementMode = 'observe' | 'enforce';
+
 const MODES: readonly SentinelSupervisionMode[] = ['auto', 'out-of-process', 'in-process'];
 
 const TRUTHY = new Set(['1', 'true', 'yes', 'on']);
@@ -46,10 +54,26 @@ export function resolveSentinelSupervisionMode(env: NodeJS.ProcessEnv = process.
   return parseSentinelSupervisionMode(env.ZAVORTH_SENTINEL_SUPERVISION_MODE);
 }
 
+/**
+ * Whether the egress boundary refuses or only reports.
+ *
+ * `observe` is the default: a boundary that can take the runtime down is not a
+ * thing to switch on at install time. The operator reads what the agent reaches
+ * and what the policy would have refused, then turns enforcement on with that
+ * data in hand.
+ */
+function resolveEgressEnforcementMode(env: NodeJS.ProcessEnv = process.env): EgressEnforcementMode {
+  return String(env.ZAVORTH_EGRESS_ENFORCEMENT || '').trim().toLowerCase() === 'enforce' ? 'enforce' : 'observe';
+}
+
 export interface SentinelConfig {
   readonly sentinelSupervisionMode: SentinelSupervisionMode;
+  readonly sentinelEgressEnforcement: EgressEnforcementMode;
 }
 
 export function buildSentinelConfig(env: NodeJS.ProcessEnv = process.env): SentinelConfig {
-  return { sentinelSupervisionMode: resolveSentinelSupervisionMode(env) };
+  return {
+    sentinelSupervisionMode: resolveSentinelSupervisionMode(env),
+    sentinelEgressEnforcement: resolveEgressEnforcementMode(env),
+  };
 }

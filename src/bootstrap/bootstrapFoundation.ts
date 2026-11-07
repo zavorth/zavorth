@@ -42,6 +42,13 @@ import { createFoundationAgentGateway } from './bootstrapFoundation.AgentGateway
 import { wireSessionContinuumCapture } from './bootstrapFoundation.TurnCapture.js';
 import { wireAutonomyPlanes, initializeUserModelPipeline } from './bootstrapFoundation.Autonomy.js';
 import { initializeFoundationBootIntegrations, teardownFoundationBootIntegrations } from './bootstrapFoundation.BootIntegrations.js';
+import {
+  defaultAgentEgressPolicy,
+  observingPolicy,
+  resolveEgressEnforcementMode,
+  sentinelEgressEvidenceSink,
+} from './sentinelEgressBoundary.js';
+import { installAgentEgressGate } from '../domain/security/sentinel/SentinelEgressGate.js';
 import type {
   BootstrapFoundation,
   BootstrapPreflight,
@@ -68,6 +75,14 @@ export async function initializeBootstrapFoundation(
   runtimeArtifactMaintenanceService: RuntimeArtifactMaintenanceService,
   runtimeLogMaintenanceService: RuntimeLogMaintenanceService,
 ): Promise<BootstrapFoundation> {
+  // The network boundary is installed before any provider client is built,
+  // because the OpenAI SDK takes its transport from the global fetch at
+  // construction time - a gate installed later would govern nothing.
+  installAgentEgressGate(
+    observingPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode()),
+    sentinelEgressEvidenceSink(),
+  );
+
   logger.info('[BOOT] storage-init');
   void import('../domain/providers/catalog/DynamicModelCatalogService.js')
     .then(async ({ DynamicModelCatalogService }) => {

@@ -10,6 +10,7 @@ import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/sur
 import type { ZavorthTerminalBackendId } from '../../../../../../src/contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { createGovernedToolProxy, type ToolManifestEntry } from '../../ToolRuntimeCodeModeEngine.js';
 import { getSentinelHarness } from '../../../../../domain/security/sentinel/SentinelHarnessComposition.js';
+import { runWithAgentIdentity } from '../../../../../domain/security/sentinel/AgentIdentityContext.js';
 import { evaluateDelegationLineage } from '../../../../governance/posture/DelegationLineagePolicy.js';
 import type { ApprovalPostureAgentLineage } from '../../../../governance/posture/ApprovalPostureContract.js';
 import { getUnifiedApprovalHarness } from '../../../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -117,7 +118,29 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     }
   }
 
+  /**
+   * Dispatches a persona task.
+   *
+   * The persona's egress policy is enforced here against the URLs the prompt
+   * names, and this is also the boundary where the identity is established, so
+   * the network gate knows *whose* request a connection belongs to. The two
+   * checks answer different questions - this one asks what the prompt asked
+   * for, the gate asks where the run actually connected - and neither replaces
+   * the other.
+   */
   public async runPersonaTask(input: PersonaTaskRunnerInput): Promise<PersonaTaskRunnerResult> {
+    return runWithAgentIdentity(
+      {
+        personaId: input.persona.id,
+        sessionId: input.sessionId ?? null,
+        subagentId: nextPersonaSubagentId(input.persona.id),
+        allowedDomains: input.persona.allowedDomains ?? null,
+      },
+      () => this.dispatchPersonaTask(input),
+    );
+  }
+
+  private async dispatchPersonaTask(input: PersonaTaskRunnerInput): Promise<PersonaTaskRunnerResult> {
     const prompt = String(input.prompt || '').trim();
     if (!prompt) {
       return { ok: false, output: '', error: 'Persona task prompt cannot be empty.' };
