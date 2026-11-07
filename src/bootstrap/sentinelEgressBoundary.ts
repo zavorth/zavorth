@@ -10,6 +10,7 @@
 
 import { buildSentinelConfig } from '../shared/config/sections/sentinelConfig.js';
 import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';
+import { SentinelViolationLedger } from '../domain/security/sentinel/SentinelViolationLedger.js';
 import {
   observingPolicy,
   type AgentEgressPolicy,
@@ -73,31 +74,23 @@ export function resolveEgressEnforcementMode(): EgressEnforcementMode {
   return buildSentinelConfig().sentinelEgressEnforcement;
 }
 
-/** The production evidence sink: the sentinel's own violation ledger. */
-export function sentinelEgressEvidenceSink(): EgressEvidenceSink {
+/**
+ * The production evidence sink: the persistent sentinel ledger.
+ *
+ * Both streams land in one place - the egress decisions from the gate and the
+ * violations the harness already records - because a question about what the
+ * system saw should have one answer, not one per component.
+ */
+export function sentinelEgressEvidenceSink(): EgressEvidenceSink & { close(): void } {
+  const ledger = SentinelViolationLedger.getInstance();
+  getSentinelHarness().onViolation((violation) => {
+    ledger.recordViolation({ reason: violation.reason, details: violation.details });
+  });
   return {
     record: (evidence: EgressEvidence) => {
-      const harness = getSentinelHarness();
-      if (!evidence.allowed) {
-        harness.recordViolation({
-          reason: `egress refused: ${evidence.host} (${evidence.reason})`,
-          details: {
-            host: evidence.host,
-            method: evidence.method,
-            path: evidence.path,
-            personaId: evidence.personaId,
-            sessionId: evidence.sessionId,
-          },
-        });
-        return;
-      }
-      logger.info('[EgressGate] request permitted', {
-        host: evidence.host,
-        method: evidence.method,
-        personaId: evidence.personaId,
-        reason: evidence.reason,
-      });
+      ledger.recordEgress(evidence);
     },
+    close: () => ledger.close(),
   };
 }
 
@@ -106,4 +99,3 @@ export function agentEgressBoundaryPolicy(): AgentEgressPolicy {
   return observingPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode());
 }
 
-import { logger } from '../logger.js';

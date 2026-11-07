@@ -57,6 +57,7 @@ export class SentinelHarnessComposition {
   private readonly operationalGuard: SentinelOperationalGuard;
   private readonly subagentSupervisor: ZavorthSubagentLifecycleSupervisor;
   private readonly killswitch: ZavorthProcessKillswitch;
+  private readonly violationListeners = new Set<(violation: SentinelViolationRecord) => void>();
   private ipcClient: SentinelIpcClient | null = null;
   private containment: ScopedContainmentService | null = null;
   private state: SentinelHarnessState = 'not-started';
@@ -134,13 +135,43 @@ export class SentinelHarnessComposition {
    * Records a violation into the live sentinel ledger, routed by mode:
    * the authenticated IPC channel when the external daemon is supervised,
    * the local daemon ledger in the in-process mode.
+   *
+   * Subscribers hear every violation regardless of route, so a persistent sink
+   * can be attached without changing how the daemon stores it.
    */
   public async recordViolation(violation: SentinelViolationRecord): Promise<void> {
     if (this.externalSupervisor && this.ipcClient) {
       await this.ipcClient.recordViolation(violation.source, violation.reason, violation.details, violation.target);
-      return;
+    } else {
+      this.daemon.recordViolation(violation);
     }
-    this.daemon.recordViolation(violation);
+    this.announceViolation(violation);
+  }
+
+  /**
+   * Subscribes to violations; returns the unsubscribe.
+   *
+   * A listener failure is logged and never propagated: a broken sink must not
+   * stop the other sinks from hearing about a violation.
+   */
+  public onViolation(listener: (violation: SentinelViolationRecord) => void): () => void {
+    this.violationListeners.add(listener);
+    return () => {
+      this.violationListeners.delete(listener);
+    };
+  }
+
+  private announceViolation(violation: SentinelViolationRecord): void {
+    for (const listener of this.violationListeners) {
+      try {
+        listener(violation);
+      } catch (error: unknown) {
+        logger.warn('[SentinelHarness] violation listener failed', {
+          reason: violation.reason,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   }
 
   public getOperationalGuard(): SentinelOperationalGuard {
