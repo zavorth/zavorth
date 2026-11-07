@@ -2,6 +2,7 @@ import {
   resolveSessionAnchor,
   SessionAnchorRegistry,
   InvalidSessionAnchorError,
+  isWorkspaceAnchorSurface,
   type SessionAnchorFacts,
 } from '../../src/domain/memory/domain/scope/SessionAnchorResolver.js';
 
@@ -83,6 +84,30 @@ describe('SessionAnchorResolver (Fase 1.0 — one anchor per session, resolved b
 
       expect(decision.source).toBe('profile-personal');
       expect(decision.scope.level).toBe('profile');
+    });
+  });
+
+  describe('the voice surface — a dictation that happens outside the app', () => {
+    it('resolves the voice surface instead of rejecting it as unknown', () => {
+      const decision = resolveSessionAnchor({
+        ...baseFacts,
+        surface: 'voice',
+        activeProjectId: 'proj-active',
+      });
+
+      expect(decision.source).toBe('profile-active-project');
+      expect(decision.scope.label).toBe('proj-active');
+    });
+
+    it('degrades to the profile scope when the operator has no active project', () => {
+      const decision = resolveSessionAnchor({ ...baseFacts, surface: 'voice' });
+
+      expect(decision.source).toBe('profile-personal');
+      expect(decision.scope.level).toBe('profile');
+    });
+
+    it('is not a workspace surface: nobody opened a folder to dictate', () => {
+      expect(isWorkspaceAnchorSurface('voice')).toBe(false);
     });
   });
 

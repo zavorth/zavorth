@@ -30,6 +30,7 @@ export const SESSION_ANCHOR_SURFACES = [
   'signal',
   'slack',
   'email',
+  'voice',
   'test',
   'unknown',
 ] as const;
@@ -43,6 +44,9 @@ export type SessionAnchorSurface = (typeof SESSION_ANCHOR_SURFACES)[number];
  * channel is the active project of the profile and, without one, the personal
  * profile. The folder the runtime itself runs from is not a workspace of the
  * user, and using it would pin every channel of every user to the same path.
+ *
+ * A dictation has no workspace either: it is triggered while the operator is
+ * inside another application, so the voice surface resolves like a channel.
  */
 export const WORKSPACE_ANCHOR_SURFACES = ['desktop', 'cli', 'tui', 'web'] as const;
 
