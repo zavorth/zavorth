@@ -19,7 +19,13 @@ import type {
 /** What the island says about the dictation. */
 export type VoiceDictationNote =
   | { kind: 'transcript'; text: string }
-  | { kind: 'outcome'; status: VoiceDictationOutcomeStatus; error: string | null };
+  | {
+      kind: 'outcome';
+      status: VoiceDictationOutcomeStatus;
+      error: string | null;
+      /** The capabilities whose grant was missing, when the consent refused it. */
+      pendingConsentScopes: readonly string[];
+    };
 
 /** The facts the island draws. */
 export type VoiceDictationViewState = {
@@ -34,6 +40,19 @@ export const initialVoiceDictationViewState = (): VoiceDictationViewState => ({
   level: null,
   note: null,
 });
+
+/**
+ * The capabilities the operator still has to grant, if any.
+ *
+ * The list comes from the runtime, which is the one that checked the
+ * consent: the island never guesses which permission is missing.
+ */
+export function pendingConsentScopesOf(note: VoiceDictationNote | null): string[] {
+  if (!note || note.kind !== 'outcome' || note.status !== 'consent-denied') {
+    return [];
+  }
+  return [...note.pendingConsentScopes];
+}
 
 /**
  * Applies one phase of the dictation to the state the island draws.
@@ -61,7 +80,12 @@ export function applyVoiceDictationPhase(
     case 'result':
       return {
         level: null,
-        note: { kind: 'outcome', status: event.status, error: event.error },
+        note: {
+          kind: 'outcome',
+          status: event.status,
+          error: event.error,
+          pendingConsentScopes: event.pendingConsentScopes,
+        },
       };
     default:
       return state;

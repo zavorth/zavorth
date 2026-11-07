@@ -15,6 +15,7 @@ import type {
   VoiceDictationHost,
   VoiceDictationPhaseEvent,
 } from './voice-dictation-host.js';
+import type { VoiceDictationConsentService } from './voice-dictation-consent.js';
 
 export type { VoiceDictationCommand };
 
@@ -34,6 +35,10 @@ export const VOICE_DICTATION_CHANNELS = {
   event: 'zavorth:voice:event',
   /** The capture command, main to renderer. */
   command: 'zavorth:voice:command',
+  /** The renderer asks what the operator granted. */
+  consentRead: 'zavorth:voice:consent:read',
+  /** The renderer grants one capability. */
+  consentGrant: 'zavorth:voice:consent:grant',
 } as const;
 
 /** A frame bigger than this is refused: a renderer must not be able to
@@ -45,6 +50,12 @@ export interface VoiceDictationIpcDeps {
   createHost: (onEvent: (event: VoiceDictationPhaseEvent) => void) => VoiceDictationHost;
   /** The window that captures the microphone and shows the phases. */
   getVoiceWindow: () => BrowserWindow | null;
+  /**
+   * The operator's grants. It is a factory because the runtime must be
+   * loaded on demand: a desktop that never asks about consent never pays
+   * for it.
+   */
+  createConsent: () => VoiceDictationConsentService;
   log?: (message: string) => void;
 }
 
@@ -112,6 +123,17 @@ export function registerVoiceDictationIpc(deps: VoiceDictationIpcDeps): VoiceDic
 
   ipcMain.on(VOICE_DICTATION_CHANNELS.frameEnd, () => {
     ensureHost().endCapture();
+  });
+
+  // The consent of the dictation. The runtime owns the grants; the desktop
+  // only asks the owner and reports what the operator decided.
+  ipcMain.handle(VOICE_DICTATION_CHANNELS.consentRead, () => deps.createConsent().read());
+
+  ipcMain.handle(VOICE_DICTATION_CHANNELS.consentGrant, (_event, scope: unknown) => {
+    if (typeof scope !== 'string' || scope.length === 0) {
+      throw new Error('A voice consent grant needs the capability it grants.');
+    }
+    return deps.createConsent().grant(scope);
   });
 
   return ensureHost();

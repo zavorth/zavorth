@@ -258,6 +258,14 @@ export class DockStateStore {
    * would lie about a capture that already ended.
    */
   public voiceLevel: number | null = null;
+  /**
+   * The capabilities the operator still has to grant for the dictation.
+   *
+   * Empty when nothing is pending. The list comes from the runtime, which is
+   * the one that checked the consent: the island never guesses which
+   * permission is missing.
+   */
+  public voiceConsentScopes: string[] = [];
   public moodOverride: SentinelMood | null = null;
   public liveDiff: LiveDiffSample | null = null;
   public planUsage: PlanUsageSnapshot | null = null;

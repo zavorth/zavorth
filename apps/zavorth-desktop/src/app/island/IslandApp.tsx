@@ -8,6 +8,7 @@ import { createVoiceCapture } from './domain/voice-capture';
 import {
   applyVoiceDictationPhase,
   initialVoiceDictationViewState,
+  pendingConsentScopesOf,
 } from './domain/voice-dictation-state';
 import { describeVoiceDictationNote } from './presentation/voice-dictation-copy';
 import { ZavorthDockController } from './presentation/controllers/ZavorthDockController';
@@ -193,6 +194,7 @@ export function IslandApp() {
       voiceView = applyVoiceDictationPhase(voiceView, event);
       DockStore.voiceLevel = voiceView.level;
       DockStore.systemNote = describeVoiceDictationNote(voiceView.note);
+      DockStore.voiceConsentScopes = pendingConsentScopesOf(voiceView.note);
       DockStore.notify();
 
       if (event.phase === 'listening') {

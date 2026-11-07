@@ -446,6 +446,7 @@ import { createIslandWindowController } from './island-window-controller'
 import { registerIslandIpc } from './island-ipc'
 import { registerVoiceDictationIpc } from './voice-dictation-ipc'
 import { createRuntimeVoiceDictationComposer } from './voice-dictation-runtime'
+import { createRuntimeVoiceDictationConsent } from './voice-dictation-consent'
 import { createVoiceDictationHost } from './voice-dictation-host'
 import { resolveVoiceRuntimeRoot } from './voice-runtime-root'
 import { createWakeIndicatorWindowController } from './wake-indicator-window'
@@ -15456,6 +15457,20 @@ voiceDictationHost = registerVoiceDictationIpc({
       }),
       onEvent,
       log: rememberLog
+    }),
+  // The operator grants the capabilities the dictation needs from the
+  // island: the runtime owns the grants, the desktop only asks the owner.
+  createConsent: () =>
+    createRuntimeVoiceDictationConsent({
+      operator: 'cli-operator',
+      resolveProjectRoot: () =>
+        resolveVoiceRuntimeRoot({
+          env: process.env,
+          sourceRepoRoot: SOURCE_REPO_ROOT,
+          activeRuntimeRoot: ACTIVE_ZAVORTH_ROOT,
+          zavorthHome: ZAVORTH_HOME,
+          isRuntimeRoot: isZavorthSourceRoot
+        })
     }),
   getVoiceWindow: () => islandWindowController.getWindow(),
   log: rememberLog

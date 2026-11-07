@@ -25,6 +25,13 @@ export type VoiceDictationOutcome = {
   status: VoiceDictationOutcomeStatus;
   transcript: string | null;
   error: string | null;
+  /**
+   * The capabilities whose grant was missing when the dictation was refused.
+   *
+   * The runtime owns the list — it is the one that checked the consent — so
+   * the surface never guesses which permission the operator still owes.
+   */
+  pendingConsentScopes: readonly string[];
 };
 
 /**
@@ -44,6 +51,8 @@ export type VoiceDictationPhaseEvent =
       status: VoiceDictationOutcomeStatus;
       transcript: string | null;
       error: string | null;
+      /** The capabilities whose grant was missing, when the consent refused it. */
+      pendingConsentScopes: readonly string[];
     };
 
 /** What the main process asks the renderer to do. */
@@ -137,6 +146,7 @@ export function createVoiceDictationHost(options: VoiceDictationHostOptions): Vo
       status: outcome.status,
       transcript: outcome.transcript,
       error: outcome.error,
+      pendingConsentScopes: outcome.pendingConsentScopes,
     });
   };
 
@@ -153,7 +163,13 @@ export function createVoiceDictationHost(options: VoiceDictationHostOptions): Vo
       status = 'failed';
       const message = describe(error);
       log(`Voice dictation could not start: ${message}`);
-      publish({ phase: 'result', status: 'failed', transcript: null, error: message });
+      publish({
+        phase: 'result',
+        status: 'failed',
+        transcript: null,
+        error: message,
+        pendingConsentScopes: [],
+      });
       return false;
     }
 
@@ -166,7 +182,13 @@ export function createVoiceDictationHost(options: VoiceDictationHostOptions): Vo
         const message = describe(error);
         status = 'failed';
         log(`Voice dictation failed: ${message}`);
-        publish({ phase: 'result', status: 'failed', transcript: null, error: message });
+        publish({
+          phase: 'result',
+          status: 'failed',
+          transcript: null,
+          error: message,
+          pendingConsentScopes: [],
+        });
       })
       .finally(() => {
         session = null;

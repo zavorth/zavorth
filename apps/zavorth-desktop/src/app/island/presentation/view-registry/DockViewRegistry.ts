@@ -67,6 +67,8 @@ export interface DockViewActionDelegates {
   openTargetWorkspace(): void;
   openExternalUrl(url: string): void;
   decideHitlApproval(decision: 'allow' | 'deny'): void;
+  /** Grants the capabilities the dictation is waiting for. */
+  grantVoiceConsent(): void;
   toggleAudioEnabled(): void;
   setAudioVolume(volume: number): void;
   setAutoCollapseSeconds(seconds: number): void;
@@ -105,6 +107,8 @@ export interface DockPresenterStateSource {
   systemNotificationMessage?: string;
   /** The level of the voice being heard, 0..1; null when nothing is heard. */
   voiceLevel?: number | null;
+  /** The capabilities the operator still has to grant for the dictation. */
+  voiceConsentScopes?: readonly string[];
   chatMessages: readonly { id: number; role: 'user' | 'assistant'; content: string }[];
   isAgentThinking: boolean;
   liveDiff: LiveDiffSample | null;
@@ -599,6 +603,7 @@ export function buildFinishedNotificationView(
 }
 
 export function buildSystemNoteView(
+  actions: DockViewActionDelegates,
   state: () => DockPresenterStateSource,
 ): DockViewHost {
   const messageBox = createElement('div', { class: 'z-dock-card-title' });
@@ -618,12 +623,27 @@ export function buildSystemNoteView(
   for (const bar of levelBars) {
     levelTrack.appendChild(bar);
   }
+  // The permission the dictation is waiting for is the one thing the island
+  // asks the operator to do, so it is the one thing that gets a button.
+  const consentRow = createElement('div', {
+    class: 'z-dock-card-actions',
+    style: 'display:none;margin-top:8px;',
+  });
+  consentRow.append(
+    createActionButton('Allow', 'primary', () => actions.grantVoiceConsent(), 'Y'),
+  );
   const viewRoot = createElement(
     'div',
     { class: 'z-dock-view' },
     createStyledCardContainer(
       undefined,
-      createElement('div', { class: 'z-dock-card-stack', style: 'padding:0 18px 0 98px;' }, messageBox, levelTrack),
+      createElement(
+        'div',
+        { class: 'z-dock-card-stack', style: 'padding:0 18px 0 98px;' },
+        messageBox,
+        levelTrack,
+        consentRow,
+      ),
     ),
   );
 
@@ -631,6 +651,9 @@ export function buildSystemNoteView(
     element: viewRoot,
     sync(): void {
       messageBox.textContent = state().systemNotificationMessage ?? '';
+
+      const pendingScopes = state().voiceConsentScopes ?? [];
+      consentRow.style.display = pendingScopes.length > 0 ? '' : 'none';
 
       const level = state().voiceLevel ?? null;
       levelTrack.style.opacity = level === null ? '0' : '1';
@@ -1166,7 +1189,7 @@ export function buildCompleteViewRegistry(
   map.set('question', buildQuestionPromptView(state));
   map.set('error', buildErrorNotificationView(actions, state));
   map.set('finished', buildFinishedNotificationView(actions, state));
-  map.set('note', buildSystemNoteView(state));
+  map.set('note', buildSystemNoteView(actions, state));
   map.set('settings', buildDockSettingsView(actions, state));
   map.set('plan', buildPlanUsageView(state));
 

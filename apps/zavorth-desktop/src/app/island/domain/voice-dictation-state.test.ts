@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyVoiceDictationPhase,
   initialVoiceDictationViewState,
+  pendingConsentScopesOf,
 } from './voice-dictation-state';
 
 describe('applyVoiceDictationPhase', () => {
@@ -50,10 +51,40 @@ describe('applyVoiceDictationPhase', () => {
       status: 'completed',
       transcript: 'olá mundo',
       error: null,
+      pendingConsentScopes: [],
     });
 
-    expect(state.note).toEqual({ kind: 'outcome', status: 'completed', error: null });
+    expect(state.note).toEqual({
+      kind: 'outcome',
+      status: 'completed',
+      error: null,
+      pendingConsentScopes: [],
+    });
     expect(state.level).toBeNull();
+  });
+
+  it('names the capabilities the operator still owes', () => {
+    const state = applyVoiceDictationPhase(initialVoiceDictationViewState(), {
+      phase: 'result',
+      status: 'consent-denied',
+      transcript: 'olá mundo',
+      error: 'a required scope was never granted',
+      pendingConsentScopes: ['voice-paste-external'],
+    });
+
+    expect(pendingConsentScopesOf(state.note)).toEqual(['voice-paste-external']);
+  });
+
+  it('owes nothing when the dictation was not refused', () => {
+    const state = applyVoiceDictationPhase(initialVoiceDictationViewState(), {
+      phase: 'result',
+      status: 'completed',
+      transcript: 'olá mundo',
+      error: null,
+      pendingConsentScopes: [],
+    });
+
+    expect(pendingConsentScopesOf(state.note)).toEqual([]);
   });
 
   it('keeps the note of the dictation when the capture ends', () => {

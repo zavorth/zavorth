@@ -125,6 +125,9 @@ export function createRuntimeVoiceDictationComposer(
           status: result.status,
           transcript: result.transcript,
           error: result.error,
+          // The receipt is where the runtime recorded which capabilities were
+          // missing: the surface asks for exactly those, never for a guess.
+          pendingConsentScopes: result.receipt.consent.pending,
         };
       },
     };

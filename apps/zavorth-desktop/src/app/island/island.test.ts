@@ -51,6 +51,7 @@ import {
   buildDockSettingsView,
   buildHitlApprovalView,
   buildOverviewView,
+  buildSystemNoteView,
   buildPlanUsageView,
   type DockViewActionDelegates,
   type DockPresenterStateSource,
@@ -154,6 +155,7 @@ function buildIslandDelegates(): DockViewActionDelegates {
     openTargetWorkspace: () => undefined,
     openExternalUrl: () => undefined,
     decideHitlApproval: () => undefined,
+    grantVoiceConsent: () => undefined,
     toggleAudioEnabled: () => undefined,
     setAudioVolume: () => undefined,
     setAutoCollapseSeconds: () => undefined,
@@ -501,6 +503,65 @@ describe('Zavorth Dynamic Island - Approval Diff Surface', () => {
     const diffBox = host.element.querySelector('.z-dock-diff');
     expect(diffBox).not.toBeNull();
     expect((diffBox as HTMLElement).style.display).toBe('none');
+  });
+});
+
+describe('Zavorth Dynamic Island - Voice dictation note', () => {
+  it('hides the permission when the dictation owes nothing', () => {
+    const host = buildSystemNoteView(
+      buildIslandDelegates(),
+      buildIslandState({
+        systemNotificationMessage: 'Pasted into the focused field.',
+        voiceConsentScopes: [],
+      }),
+    );
+    host.sync();
+
+    const actions = host.element.querySelector('.z-dock-card-actions');
+    expect((actions as HTMLElement).style.display).toBe('none');
+  });
+
+  it('offers the permission when the dictation is waiting for one', () => {
+    let granted = 0;
+    const host = buildSystemNoteView(
+      {
+        ...buildIslandDelegates(),
+        grantVoiceConsent: () => {
+          granted += 1;
+        },
+      },
+      buildIslandState({
+        systemNotificationMessage:
+          'Zavorth needs your permission to write the dictated text into the focused app.',
+        voiceConsentScopes: ['voice-paste-external'],
+      }),
+    );
+    host.sync();
+
+    const actions = host.element.querySelector('.z-dock-card-actions');
+    expect((actions as HTMLElement).style.display).toBe('');
+
+    const button = actions?.querySelector('button');
+    button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(granted).toBe(1);
+  });
+
+  it('draws the level of the voice being heard and hides it when nothing is heard', () => {
+    const listening = buildSystemNoteView(
+      buildIslandDelegates(),
+      buildIslandState({ voiceLevel: 0.8 }),
+    );
+    listening.sync();
+    const listeningTrack = listening.element.querySelector('.z-dock-voice-level');
+    expect((listeningTrack as HTMLElement).style.opacity).toBe('1');
+
+    const silent = buildSystemNoteView(
+      buildIslandDelegates(),
+      buildIslandState({ voiceLevel: null }),
+    );
+    silent.sync();
+    const silentTrack = silent.element.querySelector('.z-dock-voice-level');
+    expect((silentTrack as HTMLElement).style.opacity).toBe('0');
   });
 });
 

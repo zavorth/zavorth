@@ -18,6 +18,7 @@ import { SpringSimulation, TrackedScalar } from '../../motion/SpringPhysics';
 import {
   createElement,
 } from '../components/ElementBuilder';
+import { describeVoiceConsentGranted } from '../voice-dictation-copy';
 import {
   applyMiniSentinelSkin,
   renderMiniSentinels,
@@ -229,6 +230,19 @@ export class ZavorthDockController {
         DockStore.updateTaskState('session_main', 'running');
         this.switchView(DockStore.resolveDefaultView());
       },
+      grantVoiceConsent: () => {
+        // The runtime owns the grant; the desktop only carries the operator's
+        // decision to it. Each capability is granted on its own, because a
+        // grant of one is never a grant of another.
+        const scopes = [...DockStore.voiceConsentScopes];
+        if (scopes.length === 0) return;
+        DockStore.voiceConsentScopes = [];
+        DockStore.systemNote = describeVoiceConsentGranted();
+        DockStore.notify();
+        for (const scope of scopes) {
+          void window.zavorthDesktop?.voice?.grantConsent?.(scope)?.catch?.(() => undefined);
+        }
+      },
       toggleAudioEnabled: () => {
         DockStore.setSoundEnabled(!DockStore.settings.soundEnabled);
         DockAudioFeedback.setEnabled(DockStore.settings.soundEnabled);
@@ -296,6 +310,7 @@ export class ZavorthDockController {
       pendingApprovalDiffSnippet: DockStore.pendingApproval?.diffSnippet,
       systemNotificationMessage: DockStore.systemNote ?? undefined,
       voiceLevel: DockStore.voiceLevel,
+      voiceConsentScopes: DockStore.voiceConsentScopes,
       chatMessages: DockStore.chatHistory,
       isAgentThinking: DockStore.moodOverride === 'thinking',
       liveDiff: DockStore.liveDiff,

@@ -5,6 +5,7 @@ import type { ZavorthNotification } from '../electron/notification-types'
 import type { PoolLimits } from '../electron/pool-limits'
 import type { IslandHotkeySetResult, IslandHotkeysState } from '../electron/island-hotkeys'
 import type { VoiceDictationCommand, VoiceDictationPhaseEvent } from '../electron/voice-dictation-host'
+import type { VoiceDictationConsentReadiness } from '../electron/voice-dictation-consent'
 
 import type { WakeIndicatorState } from './lib/wake-indicator'
 import type {
@@ -146,6 +147,10 @@ declare global {
         pushFrame: (bytes: Uint8Array) => void
         /** The renderer will not deliver more frames. */
         endCapture: () => void
+        /** What the operator granted, capability by capability. */
+        readConsent: () => Promise<VoiceDictationConsentReadiness>
+        /** Grants one capability and answers with the truth that follows. */
+        grantConsent: (scope: string) => Promise<VoiceDictationConsentReadiness>
         onEvent: (callback: (event: VoiceDictationPhaseEvent) => void) => () => void
         onCommand: (callback: (command: VoiceDictationCommand) => void) => () => void
       }

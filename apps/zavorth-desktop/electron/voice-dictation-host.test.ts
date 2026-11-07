@@ -122,7 +122,12 @@ describe('createVoiceDictationHost', () => {
     })
 
     host.start()
-    sessions[0]?.resolve({ status: 'completed', transcript: 'olá mundo', error: null })
+    sessions[0]?.resolve({
+      status: 'completed',
+      transcript: 'olá mundo',
+      error: null,
+      pendingConsentScopes: [],
+    })
     await flush()
 
     expect(events).toEqual([
@@ -131,9 +136,38 @@ describe('createVoiceDictationHost', () => {
         status: 'completed',
         transcript: 'olá mundo',
         error: null,
+        pendingConsentScopes: [],
       },
     ])
     expect(host.listening).toBe(false)
+  })
+
+  it('names the capabilities the operator still owes when the consent refuses', async () => {
+    const { composer, sessions } = fakeComposer()
+    const events: VoiceDictationPhaseEvent[] = []
+    const host = createVoiceDictationHost({
+      compose: composer,
+      onEvent: (event) => events.push(event),
+    })
+
+    host.start()
+    sessions[0]?.resolve({
+      status: 'consent-denied',
+      transcript: 'olá mundo',
+      error: 'a required scope was never granted',
+      pendingConsentScopes: ['voice-paste-external'],
+    })
+    await flush()
+
+    expect(events).toEqual([
+      {
+        phase: 'result',
+        status: 'consent-denied',
+        transcript: 'olá mundo',
+        error: 'a required scope was never granted',
+        pendingConsentScopes: ['voice-paste-external'],
+      },
+    ])
   })
 
   it('publishes the end of the capture and stops listening to the machine', () => {
@@ -184,7 +218,13 @@ describe('createVoiceDictationHost', () => {
 
     expect(host.start()).toBe(false)
     expect(events).toEqual([
-      { phase: 'result', status: 'failed', transcript: null, error: 'the runtime is not reachable' },
+      {
+        phase: 'result',
+        status: 'failed',
+        transcript: null,
+        error: 'the runtime is not reachable',
+        pendingConsentScopes: [],
+      },
     ])
   })
 
@@ -194,7 +234,12 @@ describe('createVoiceDictationHost', () => {
 
     host.start()
     host.pushFrame(new Uint8Array([1]))
-    sessions[0]?.resolve({ status: 'completed', transcript: 'olá mundo', error: null })
+    sessions[0]?.resolve({
+      status: 'completed',
+      transcript: 'olá mundo',
+      error: null,
+      pendingConsentScopes: [],
+    })
     await flush()
 
     host.pushFrame(new Uint8Array([2]))

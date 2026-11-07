@@ -171,6 +171,8 @@ const desktopBridge = {
     toggle: () => ipcRenderer.invoke('zavorth:voice:toggle'),
     pushFrame: bytes => ipcRenderer.send('zavorth:voice:frame', bytes),
     endCapture: () => ipcRenderer.send('zavorth:voice:frame-end'),
+    readConsent: () => ipcRenderer.invoke('zavorth:voice:consent:read'),
+    grantConsent: (scope: string) => ipcRenderer.invoke('zavorth:voice:consent:grant', scope),
     onEvent: callback => {
       const listener = (_event, payload) => callback(payload)
       ipcRenderer.on('zavorth:voice:event', listener)
