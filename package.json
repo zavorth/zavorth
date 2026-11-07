@@ -191,6 +191,11 @@
         "!packages/code/cli/dist/**/*.map"
     ],
     "scripts": {
+        "cockpit:dev": "vite apps/zavorth-cockpit",
+        "cockpit:build": "vite build --config apps/zavorth-cockpit/vite.config.ts apps/zavorth-cockpit",
+        "cockpit:preview": "vite preview --config apps/zavorth-cockpit/vite.config.ts apps/zavorth-cockpit",
+        "cockpit:typecheck": "tsc -p apps/zavorth-cockpit/tsconfig.json --noEmit",
+        "cockpit:test": "node apps/zavorth-cockpit/scripts/verify_dna_integrity.mjs",
         "build": "npm run runtime:build --silent && npm run surfaces:check --silent && npm run product:launchers:build --silent",
         "android:version": "node --import tsx scripts/android-version.ts",
         "android:version:check": "node --import tsx scripts/android-sync-versioning.ts --check",
@@ -329,7 +334,10 @@
         "zavorth:zavorthControl-visual-qa:check": "node scripts/zavorth-control-visual-qa-check.mjs",
         "zavorth:scheduled-task-operational-guard:check": "node scripts/zavorth-scheduled-task-operational-guard-check.mjs",
         "guard:ui-design-system": "node scripts/guard-ui-design-system.mjs",
-        "zavorth:config-canonical:check": "node scripts/config-canonical-check.mjs"
+        "zavorth:config-canonical:check": "node scripts/config-canonical-check.mjs",
+        "build:standalone": "node scripts/build-standalone.mjs",
+        "docs:generate": "npx tsx scripts/generate-living-docs.ts",
+        "docs:check": "npx tsx scripts/generate-living-docs.ts --check"
     },
     "dependencies": {
         "@agentclientprotocol/sdk": "^0.21.1",
