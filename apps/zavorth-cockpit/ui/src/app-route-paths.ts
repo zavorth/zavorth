@@ -1,3 +1,4 @@
+// Sovereign Zavorth Cockpit Routing Protocol & Path Resolution Engine
 import { normalizeAtHashSlug } from "@zavorth/normalization-core/string-normalization";
 import {
   inferControlUiFocusBasePath,
@@ -5,10 +6,10 @@ import {
   SESSION_UUID_SUFFIX_RE,
 } from "@zavorth/session-url-contract";
 import {
-  normalizeRouteBasePath as normalizeBasePath,
-  normalizeRoutePath as normalizePath,
+  normalizeRouteBasePath,
+  normalizeRoutePath,
+  type RouteLocation,
 } from "@zavorth/uirouter";
-import type { RouteLocation } from "@zavorth/uirouter";
 import { isValidWorkboardBoardId } from "@zavorth/workboard-contract";
 import {
   pluginCatalogIdFromRouteSuffix,
@@ -27,6 +28,9 @@ export const INTERNAL_PLUGINS_PATH_PARAM = "__zavorthPluginsPath";
 export const INTERNAL_PLUGIN_SETTINGS_PATH_PARAM = "__zavorthPluginSettingsPath";
 export const INTERNAL_TEMPLATES_PATH_PARAM = "__zavorthTemplatesPath";
 export const INTERNAL_WORKBOARD_PATH_PARAM = "__zavorthWorkboardPath";
+export const INTERNAL_PLUGIN_PATH_PARAM = "__zavorthPluginPath";
+export const ACTIVITY_PERSON_PARAM = "person";
+
 export const CONTROL_UI_DOCUMENT_ROUTE_PATHS = {
   approval: "/approve",
   question: "/ask",
@@ -41,103 +45,144 @@ type AgentRoutePath = {
   invalidPanel: boolean;
 };
 
-const APP_ROUTE_DEFINITIONS = {
-  settings: { path: "/settings" },
-  chat: { path: "/chat" },
-  terminal: { path: "/terminal" },
-  dashboard: { path: "/dashboard" },
-  dashboards: { path: "/dashboards" },
-  custodian: { path: "/custodian" },
-  "new-session": { path: "/new" },
-  activity: { path: "/activity" },
-  meetings: { path: "/meetings" },
-  apps: { path: "/apps" },
-  portals: { path: "/portals" },
-  templates: { path: "/templates" },
-  agents: { path: "/settings/agents" },
-  channels: { path: "/settings/channels", aliases: ["/channels"] },
-  connection: { path: "/settings/connection" },
-  config: { path: "/settings/general", aliases: ["/config"] },
-  profile: { path: "/settings/profile", aliases: ["/profile"] },
-  communications: { path: "/settings/communications", aliases: ["/communications"] },
-  appearance: { path: "/settings/appearance", aliases: ["/appearance"] },
-  codex: { path: "/settings/codex", aliases: ["/codex"] },
-  device: { path: "/settings/device" },
-  "device-permissions": { path: "/settings/device/permissions" },
-  notifications: { path: "/settings/notifications" },
-  security: { path: "/settings/security" },
-  secrets: { path: "/settings/secrets" },
-  advanced: { path: "/settings/advanced" },
-  approvals: { path: "/settings/approvals" },
-  automation: { path: "/settings/automation", aliases: ["/automation"] },
-  mcp: { path: "/settings/mcp", aliases: ["/mcp"] },
-  memory: { path: "/settings/memory" },
-  search: { path: "/settings/search" },
-  talk: { path: "/settings/talk" },
-  infrastructure: { path: "/settings/infrastructure", aliases: ["/infrastructure"] },
-  labs: { path: "/settings/labs" },
-  updates: { path: "/settings/updates" },
-  about: { path: "/settings/about" },
-  "ai-agents": { path: "/settings/ai-agents", aliases: ["/ai-agents"] },
-  "model-setup": { path: "/settings/model-setup", aliases: ["/model-setup"] },
-  "model-providers": { path: "/settings/model-providers", aliases: ["/model-providers"] },
-  // Memory import, sessions, and worktrees are workspace destinations; the
-  // /settings/* aliases keep pre-restructure bookmarks and deep links working.
-  "memory-import": { path: "/memory-import", aliases: ["/settings/memory-import"] },
-  workboard: { path: "/workboard" },
-  worktrees: { path: "/worktrees", aliases: ["/settings/worktrees"] },
-  sessions: { path: "/sessions", aliases: ["/settings/sessions"] },
-  systems: { path: "/systems" },
-  usage: { path: "/usage" },
-  debug: { path: "/debug" },
-  logs: { path: "/logs" },
-  "skill-workshop": { path: "/skills/workshop" },
-  skills: { path: "/skills" },
-  "skill-settings": { path: "/settings/skills" },
-  plugins: { path: "/plugins" },
-  "plugin-settings": { path: "/settings/plugins" },
-  // Automations is the product name; /cron stays as a legacy alias for
-  // pre-rename bookmarks and deep links.
-  cron: { path: "/automations", aliases: ["/cron"] },
-  devices: { path: "/settings/devices", aliases: ["/nodes"] },
-  "cloud-workers": { path: "/settings/cloud-workers" },
-  plugin: { path: "/plugin" },
+type PluginTab = { pluginId: string; id: string; slug?: string };
+
+type SovereignRouteMeta = {
+  readonly path: string;
+  readonly aliases?: readonly string[];
+  readonly category: "workspace" | "operation" | "governance" | "configuration" | "external";
+};
+
+// Domain-partitioned Route Directory
+const WORKSPACE_DOMAIN_ROUTES = {
+  chat: { path: "/chat", category: "workspace" },
+  terminal: { path: "/terminal", category: "workspace" },
+  dashboard: { path: "/dashboard", category: "workspace" },
+  dashboards: { path: "/dashboards", category: "workspace" },
+  custodian: { path: "/custodian", category: "workspace" },
+  "new-session": { path: "/new", category: "workspace" },
+  workboard: { path: "/workboard", category: "workspace" },
+  worktrees: { path: "/worktrees", aliases: ["/settings/worktrees"], category: "workspace" },
+  sessions: { path: "/sessions", aliases: ["/settings/sessions"], category: "workspace" },
+} as const;
+
+const OPERATION_DOMAIN_ROUTES = {
+  activity: { path: "/activity", category: "operation" },
+  meetings: { path: "/meetings", category: "operation" },
+  apps: { path: "/apps", category: "operation" },
+  portals: { path: "/portals", category: "operation" },
+  templates: { path: "/templates", category: "operation" },
+  systems: { path: "/systems", category: "operation" },
+  usage: { path: "/usage", category: "operation" },
+  debug: { path: "/debug", category: "operation" },
+  logs: { path: "/logs", category: "operation" },
+  "skill-workshop": { path: "/skills/workshop", category: "operation" },
+  skills: { path: "/skills", category: "operation" },
+  plugins: { path: "/plugins", category: "operation" },
+  "memory-import": { path: "/memory-import", aliases: ["/settings/memory-import"], category: "operation" },
+} as const;
+
+const CONFIGURATION_DOMAIN_ROUTES = {
+  settings: { path: "/settings", category: "configuration" },
+  agents: { path: "/settings/agents", category: "configuration" },
+  channels: { path: "/settings/channels", aliases: ["/channels"], category: "configuration" },
+  connection: { path: "/settings/connection", category: "configuration" },
+  config: { path: "/settings/general", aliases: ["/config"], category: "configuration" },
+  profile: { path: "/settings/profile", aliases: ["/profile"], category: "configuration" },
+  communications: { path: "/settings/communications", aliases: ["/communications"], category: "configuration" },
+  appearance: { path: "/settings/appearance", aliases: ["/appearance"], category: "configuration" },
+  codex: { path: "/settings/codex", aliases: ["/codex"], category: "configuration" },
+  device: { path: "/settings/device", category: "configuration" },
+  "device-permissions": { path: "/settings/device/permissions", category: "configuration" },
+  notifications: { path: "/settings/notifications", category: "configuration" },
+  security: { path: "/settings/security", category: "configuration" },
+  secrets: { path: "/settings/secrets", category: "configuration" },
+  advanced: { path: "/settings/advanced", category: "configuration" },
+  approvals: { path: "/settings/approvals", category: "configuration" },
+  automation: { path: "/settings/automation", aliases: ["/automation"], category: "configuration" },
+  mcp: { path: "/settings/mcp", aliases: ["/mcp"], category: "configuration" },
+  memory: { path: "/settings/memory", category: "configuration" },
+  search: { path: "/settings/search", category: "configuration" },
+  talk: { path: "/settings/talk", category: "configuration" },
+  infrastructure: { path: "/settings/infrastructure", aliases: ["/infrastructure"], category: "configuration" },
+  labs: { path: "/settings/labs", category: "configuration" },
+  updates: { path: "/settings/updates", category: "configuration" },
+  about: { path: "/settings/about", category: "configuration" },
+  "ai-agents": { path: "/settings/ai-agents", aliases: ["/ai-agents"], category: "configuration" },
+  "model-setup": { path: "/settings/model-setup", aliases: ["/model-setup"], category: "configuration" },
+  "model-providers": { path: "/settings/model-providers", aliases: ["/model-providers"], category: "configuration" },
+  "skill-settings": { path: "/settings/skills", category: "configuration" },
+  "plugin-settings": { path: "/settings/plugins", category: "configuration" },
+  cron: { path: "/automations", aliases: ["/cron"], category: "configuration" },
+  devices: { path: "/settings/devices", aliases: ["/nodes"], category: "configuration" },
+  "cloud-workers": { path: "/settings/cloud-workers", category: "configuration" },
+} as const;
+
+const EXTERNAL_DOMAIN_ROUTES = {
+  plugin: { path: "/plugin", category: "external" },
+} as const;
+
+export const APP_ROUTE_DEFINITIONS = {
+  ...WORKSPACE_DOMAIN_ROUTES,
+  ...OPERATION_DOMAIN_ROUTES,
+  ...CONFIGURATION_DOMAIN_ROUTES,
+  ...EXTERNAL_DOMAIN_ROUTES,
 } as const;
 
 export type RouteId = keyof typeof APP_ROUTE_DEFINITIONS;
-// SAFETY: Object.keys returns only the own keys of this closed route catalog.
-export const APP_ROUTE_IDS = Object.keys(APP_ROUTE_DEFINITIONS) as RouteId[];
-export const APP_ROUTE_PATHS: string[] = [];
-const ROUTE_ID_BY_PATH = new Map<string, RouteId>();
-// Static paths and aliases share one prepared index; earlier declarations keep priority.
-for (const routeId of APP_ROUTE_IDS) {
-  const definition = APP_ROUTE_DEFINITIONS[routeId];
-  const paths: readonly string[] =
-    "aliases" in definition ? [definition.path, ...definition.aliases] : [definition.path];
-  for (const path of paths) {
-    const normalizedPath = normalizePath(path);
-    APP_ROUTE_PATHS.push(normalizedPath);
-    if (!ROUTE_ID_BY_PATH.has(normalizedPath)) {
-      ROUTE_ID_BY_PATH.set(normalizedPath, routeId);
+
+class SovereignRouteDirectoryEngine {
+  private readonly idList: readonly RouteId[];
+  private readonly pathList: string[] = [];
+  private readonly routeIdByPathIndex = new Map<string, RouteId>();
+  private readonly segmentScope: Set<string>;
+
+  constructor() {
+    this.idList = Object.keys(APP_ROUTE_DEFINITIONS) as RouteId[];
+    for (const id of this.idList) {
+      const entry: SovereignRouteMeta = APP_ROUTE_DEFINITIONS[id];
+      const variants = "aliases" in entry && entry.aliases ? [entry.path, ...entry.aliases] : [entry.path];
+      for (const raw of variants) {
+        const canonical = normalizeRoutePath(raw);
+        this.pathList.push(canonical);
+        if (!this.routeIdByPathIndex.has(canonical)) {
+          this.routeIdByPathIndex.set(canonical, id);
+        }
+      }
     }
+    this.segmentScope = new Set(this.pathList.map((p) => p.split("/")[1]));
+  }
+
+  get routeIds(): readonly RouteId[] {
+    return this.idList;
+  }
+
+  get routePaths(): readonly string[] {
+    return this.pathList;
+  }
+
+  hasSegment(segment: string): boolean {
+    return this.segmentScope.has(segment);
+  }
+
+  resolveId(path: string): RouteId | undefined {
+    return this.routeIdByPathIndex.get(path);
   }
 }
 
-const NATIVE_ROUTE_SEGMENTS = new Set(APP_ROUTE_PATHS.map((path) => path.split("/")[1]));
+const sovereignDirectory = new SovereignRouteDirectoryEngine();
+export const APP_ROUTE_IDS = sovereignDirectory.routeIds as RouteId[];
+export const APP_ROUTE_PATHS = sovereignDirectory.routePaths as string[];
 
-export const INTERNAL_PLUGIN_PATH_PARAM = "__zavorthPluginPath";
-type PluginTab = { pluginId: string; id: string; slug?: string };
-const tabsBySlug = new Map<string, PluginTab>();
-const warnedSlugs = new Set<string>();
+const activePluginTabs = new Map<string, PluginTab>();
+const suppressedPluginSlugs = new Set<string>();
 
-function pluginTabSlug(tab: PluginTab): string | undefined {
+function sanitizePluginSlug(tab: PluginTab): string | undefined {
   const slug = tab.slug;
-  if (!slug) {
-    return undefined;
-  }
-  if (NATIVE_ROUTE_SEGMENTS.has(slug)) {
-    if (!warnedSlugs.has(slug)) {
-      warnedSlugs.add(slug);
+  if (!slug) return undefined;
+  if (sovereignDirectory.hasSegment(slug)) {
+    if (!suppressedPluginSlugs.has(slug)) {
+      suppressedPluginSlugs.add(slug);
       console.warn(`[zavorth] /${slug} is a native route; using /plugin.`);
     }
     return undefined;
@@ -146,57 +191,52 @@ function pluginTabSlug(tab: PluginTab): string | undefined {
 }
 
 export function setPluginTabSlugs(tabs: readonly PluginTab[] = []): void {
-  tabsBySlug.clear();
+  activePluginTabs.clear();
   for (const tab of tabs) {
-    const slug = pluginTabSlug(tab);
-    if (slug && !tabsBySlug.has(slug)) {
-      tabsBySlug.set(slug, tab);
+    const slug = sanitizePluginSlug(tab);
+    if (slug && !activePluginTabs.has(slug)) {
+      activePluginTabs.set(slug, tab);
     }
   }
 }
 
 export function pluginSlugCandidate(pathname: string, basePath = ""): string | null {
-  const path = normalizePath(pathname);
-  const base = normalizeBasePath(basePath);
-  if (!path.startsWith(`${base}/`)) {
-    return null;
-  }
-  const slug = path.slice(base.length + 1);
-  return slug.length <= 64 &&
-    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) &&
-    !NATIVE_ROUTE_SEGMENTS.has(slug)
-    ? slug
-    : null;
+  const norm = normalizeRoutePath(pathname);
+  const base = normalizeRouteBasePath(basePath);
+  const prefix = `${base}/`;
+  if (!norm.startsWith(prefix)) return null;
+  const slug = norm.slice(prefix.length);
+  const isValid = slug.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+  return isValid && !sovereignDirectory.hasSegment(slug) ? slug : null;
 }
 
 export function pluginTabSlugFromPath(pathname: string, basePath = ""): PluginTab | null {
-  return tabsBySlug.get(pluginSlugCandidate(pathname, basePath) ?? "") ?? null;
+  const candidate = pluginSlugCandidate(pathname, basePath);
+  return candidate ? activePluginTabs.get(candidate) ?? null : null;
 }
 
 export function pluginTabLocation(tab: PluginTab, basePath = ""): RouteLocation {
-  const slug = pluginTabSlug(tab);
+  const slug = sanitizePluginSlug(tab);
   return {
-    pathname: slug ? `${normalizeBasePath(basePath)}/${slug}` : pathForRoute("plugin", basePath),
+    pathname: slug ? `${normalizeRouteBasePath(basePath)}/${slug}` : pathForRoute("plugin", basePath),
     search: slug ? "" : `?${new URLSearchParams({ plugin: tab.pluginId, id: tab.id })}`,
     hash: "",
   };
 }
 
 export function canonicalPluginTabLocation(location: RouteLocation, basePath = ""): RouteLocation {
-  if (normalizePath(location.pathname) !== pathForRoute("plugin", basePath)) {
+  if (normalizeRoutePath(location.pathname) !== pathForRoute("plugin", basePath)) {
     return location;
   }
-  const search = new URLSearchParams(location.search);
-  const tab = [...tabsBySlug.values()].find(
-    (entry) => entry.pluginId === search.get("plugin") && entry.id === search.get("id"),
+  const query = new URLSearchParams(location.search);
+  const tab = [...activePluginTabs.values()].find(
+    (t) => t.pluginId === query.get("plugin") && t.id === query.get("id"),
   );
-  if (!tab) {
-    return location;
-  }
-  const params = new URLSearchParams([...search].filter(([key]) => key.startsWith("p.")));
+  if (!tab) return location;
+  const forwarded = new URLSearchParams([...query].filter(([k]) => k.startsWith("p.")));
   return {
     ...pluginTabLocation(tab, basePath),
-    search: params.size ? `?${params}` : "",
+    search: forwarded.size ? `?${forwarded}` : "",
     hash: location.hash,
   };
 }
@@ -205,81 +245,65 @@ export function isRouteId(routeId: string): routeId is RouteId {
   return Object.hasOwn(APP_ROUTE_DEFINITIONS, routeId);
 }
 
-// Single source for page definitions: ui/src/pages/*/route.ts spreads this
-// into definePage so router matching can never drift from the table that
-// drives routeIdFromPath and base-path inference.
 export function routePageSpec<Id extends RouteId>(
   routeId: Id,
 ): { id: Id; path: string; aliases?: readonly string[] } {
   return { id: routeId, ...APP_ROUTE_DEFINITIONS[routeId] };
 }
 
-export { normalizeBasePath };
+export { normalizeRouteBasePath as normalizeBasePath };
 
 export function pathForRoute(routeId: RouteId, basePath = ""): string {
-  return `${normalizeBasePath(basePath)}${APP_ROUTE_DEFINITIONS[routeId].path}`;
+  return `${normalizeRouteBasePath(basePath)}${APP_ROUTE_DEFINITIONS[routeId].path}`;
 }
 
-function routePathSuffix(pathname: string, routeId: RouteId, basePath: string): string | null {
-  const normalizedPath = normalizePath(pathname);
-  const routePath = pathForRoute(routeId, basePath);
-  if (normalizedPath === routePath) {
-    return "";
-  }
-  const prefix = `${routePath}/`;
-  return normalizedPath.startsWith(prefix) ? normalizedPath.slice(prefix.length) || null : null;
+function extractPathSuffix(pathname: string, routeId: RouteId, basePath: string): string | null {
+  const norm = normalizeRoutePath(pathname);
+  const target = pathForRoute(routeId, basePath);
+  if (norm === target) return "";
+  const prefix = `${target}/`;
+  return norm.startsWith(prefix) ? norm.slice(prefix.length) || null : null;
 }
 
-/** Legacy person query accepted by existing Activity links. */
-export const ACTIVITY_PERSON_PARAM = "person";
-const ACTIVITY_PERSON_SHORT_REF_RE = /(?:^|-)([0-9a-f]{8,32})$/u;
+const SHORT_REF_REGEX = /(?:^|-)([0-9a-f]{8,32})$/u;
 
-function isProfileUuid(id: string): boolean {
+function isStrictProfileUuid(id: string): boolean {
   return id.length === 36 && SESSION_UUID_SUFFIX_RE.test(id);
 }
 
-/** Activity feed scoped to one person, for every surface that shows an identity. */
 export function activityPersonLocation(
   personId: string,
   basePath = "",
   label?: string,
   minimumRefLength = 12,
 ): { pathname: string; search: string; href: string } {
-  const uuid = isProfileUuid(personId);
-  const slug = takeGraphemes(normalizeAtHashSlug(label), 48).replace(/-+$/u, "");
-  const reference = uuid
-    ? `${slug ? `${slug}-` : ""}${personId.replaceAll("-", "").slice(0, minimumRefLength).toLowerCase()}`
+  const isUuid = isStrictProfileUuid(personId);
+  const cleanSlug = takeGraphemes(normalizeAtHashSlug(label), 48).replace(/-+$/u, "");
+  const descriptor = isUuid
+    ? `${cleanSlug ? `${cleanSlug}-` : ""}${personId.replaceAll("-", "").slice(0, minimumRefLength).toLowerCase()}`
     : personId;
-  // A decorative name must not turn its short reference into another exact UUID.
-  let encodedReference = encodeURIComponent(
-    isProfileUuid(reference) ? `person-${reference}` : reference,
+  let encoded = encodeURIComponent(
+    isStrictProfileUuid(descriptor) ? `person-${descriptor}` : descriptor,
   ).replaceAll(".", "%2E");
-  // Retained protocol identities can be literal strings; escape their short-ref delimiter.
-  if (!uuid) {
-    encodedReference = encodedReference.replace(/-(?=[0-9a-f]{8,32}$)/u, "%2D");
+  if (!isUuid) {
+    encoded = encoded.replace(/-(?=[0-9a-f]{8,32}$)/u, "%2D");
   }
-  const pathname = `${pathForRoute("activity", basePath)}/${encodedReference}`;
+  const pathname = `${pathForRoute("activity", basePath)}/${encoded}`;
   return { pathname, search: "", href: pathname };
 }
 
 export function activityPersonFromPath(pathname: string, basePath = ""): string | null {
-  const reference = routePathSuffix(pathname, "activity", basePath);
-  const personId = decodeRouteSegment(reference);
-  if (!personId?.trim() || personId === "." || personId === "..") {
-    return null;
-  }
-  // A full UUID is an exact identifier; its final group is not a short prefix.
-  return isProfileUuid(personId)
-    ? personId
-    : (reference?.match(ACTIVITY_PERSON_SHORT_REF_RE)?.[1] ?? personId);
+  const ref = extractPathSuffix(pathname, "activity", basePath);
+  const decoded = decodeRouteToken(ref);
+  if (!decoded?.trim() || decoded === "." || decoded === "..") return null;
+  return isStrictProfileUuid(decoded) ? decoded : (ref?.match(SHORT_REF_REGEX)?.[1] ?? decoded);
 }
 
 export function pathForWorkboardBoard(boardId: string, basePath = ""): string {
   if (!isValidWorkboardBoardId(boardId)) {
     throw new Error("Invalid Workboard board id.");
   }
-  const encodedBoardId = encodeURIComponent(boardId).replaceAll(".", "%2E");
-  return `${pathForRoute("workboard", basePath)}/${encodedBoardId}`;
+  return `${pathForRoute("workboard", basePath)}/${encodeURIComponent(boardId).replaceAll(".", "%2E")}`;
 }
 
 export function pathForAgentPanel(
@@ -290,106 +314,91 @@ export function pathForAgentPanel(
   if (!agentId || agentId.includes("/") || agentId === "." || agentId === "..") {
     throw new Error("Invalid agent id for a route path.");
   }
-  const encodedAgentId = encodeURIComponent(agentId).replaceAll(".", "%2E");
-  const agentPath = `${pathForRoute("agents", basePath)}/${encodedAgentId}`;
-  return panel ? `${agentPath}/${panel}` : agentPath;
+  const root = `${pathForRoute("agents", basePath)}/${encodeURIComponent(agentId).replaceAll(".", "%2E")}`;
+  return panel ? `${root}/${panel}` : root;
 }
 
 export function agentRouteFromPath(pathname: string, basePath = ""): AgentRoutePath | null {
-  const suffix = routePathSuffix(pathname, "agents", basePath);
-  if (!suffix) {
-    return null;
-  }
-  const segments = suffix.split("/");
-  if (segments.length > 2 || !segments[0]) {
-    return null;
-  }
-  const agentId = decodeRouteSegment(segments[0]);
-  if (!agentId || agentId.includes("/") || agentId === "." || agentId === "..") {
-    return null;
-  }
-  const rawPanel = segments[1] ?? null;
-  const panelSegment = rawPanel && isAgentsPanel(rawPanel) ? rawPanel : null;
+  const rawSuffix = extractPathSuffix(pathname, "agents", basePath);
+  if (!rawSuffix) return null;
+  const segments = rawSuffix.split("/");
+  if (segments.length > 2 || !segments[0]) return null;
+  const agentId = decodeRouteToken(segments[0]);
+  if (!agentId || agentId.includes("/") || agentId === "." || agentId === "..") return null;
+  const candidatePanel = segments[1] ?? null;
+  const resolvedPanel = candidatePanel && isAgentsPanel(candidatePanel) ? candidatePanel : null;
   return {
     agentId,
-    panel: panelSegment ?? DEFAULT_AGENT_PANEL,
-    panelSegment,
-    invalidPanel: rawPanel !== null && panelSegment === null,
+    panel: resolvedPanel ?? DEFAULT_AGENT_PANEL,
+    panelSegment: resolvedPanel,
+    invalidPanel: candidatePanel !== null && resolvedPanel === null,
   };
 }
 
 export function pathForMemoryTab(tab: MemoryRouteTab, basePath = ""): string {
-  const memoryPath = pathForRoute("memory", basePath);
-  return tab === "overview" ? memoryPath : `${memoryPath}/${tab}`;
+  const base = pathForRoute("memory", basePath);
+  return tab === "overview" ? base : `${base}/${tab}`;
 }
 
 export function memoryTabFromPath(pathname: string, basePath = ""): MemoryRouteTab | null {
-  const segment = routePathSuffix(pathname, "memory", basePath);
-  if (segment === "") {
-    return "overview";
-  }
-  return segment === "memories" || segment === "dreams" || segment === "settings" ? segment : null;
+  const s = extractPathSuffix(pathname, "memory", basePath);
+  if (s === "") return "overview";
+  return s === "memories" || s === "dreams" || s === "settings" ? s : null;
 }
 
-function isLegacyPluginsDiscoveryPath(pathname: string, basePath = ""): boolean {
-  const normalizedPath = normalizePath(pathname);
-  return normalizedPath === `${pathForRoute("plugin-settings", basePath)}/discover`;
+function checkLegacyDiscovery(pathname: string, basePath = ""): boolean {
+  return normalizeRoutePath(pathname) === `${pathForRoute("plugin-settings", basePath)}/discover`;
 }
 
-function isPluginCatalogId(id: string): boolean {
+function validatePluginCatalogIdentifier(id: string): boolean {
   return /^[A-Za-z0-9_-]+$/u.test(id);
 }
 
 export function pathForPluginCatalogEntry(id: string, basePath = ""): string {
-  if (!isPluginCatalogId(id)) {
+  if (!validatePluginCatalogIdentifier(id)) {
     throw new Error("Invalid plugin catalog id for a route path.");
   }
   return `${pathForRoute("plugins", basePath)}/${pluginCatalogRouteSuffix(id)}`;
 }
 
 export function pluginCatalogIdFromPath(pathname: string, basePath = ""): string | null {
-  const id = routePathSuffix(pathname, "plugins", basePath);
-  return id ? pluginCatalogIdFromRouteSuffix(id) : null;
+  const suffix = extractPathSuffix(pathname, "plugins", basePath);
+  return suffix ? pluginCatalogIdFromRouteSuffix(suffix) : null;
+}
+
+function validateCatalogPackageName(name: string): boolean {
+  return /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u.test(name);
 }
 
 export function pathForTemplateCatalogEntry(packageName: string, basePath = ""): string {
-  if (!isZavorthCatalogPackageName(packageName)) {
+  if (!validateCatalogPackageName(packageName)) {
     throw new Error("Invalid Template package name for a route path.");
   }
   return `${pathForRoute("templates", basePath)}/packages/${encodeURIComponent(packageName)}`;
 }
 
-function isZavorthCatalogPackageName(value: string): boolean {
-  return /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u.test(value);
-}
-
 export function templateCatalogPackageNameFromPath(pathname: string, basePath = ""): string | null {
-  const slug = routePathSuffix(pathname, "templates", basePath);
-  if (slug?.startsWith("packages/")) {
-    const packageName = decodeRouteSegment(slug.slice("packages/".length));
-    return packageName && isZavorthCatalogPackageName(packageName) ? packageName : null;
+  const tail = extractPathSuffix(pathname, "templates", basePath);
+  if (tail?.startsWith("packages/")) {
+    const pkg = decodeRouteToken(tail.slice("packages/".length));
+    return pkg && validateCatalogPackageName(pkg) ? pkg : null;
   }
-  // Preserve the original official-only detail links.
-  return slug && /^[a-z0-9][a-z0-9._-]*$/u.test(slug) ? `@zavorth/${slug}` : null;
+  return tail && /^[a-z0-9][a-z0-9._-]*$/u.test(tail) ? `@zavorth/${tail}` : null;
 }
 
 export function pathForPluginSettings(pluginId: string, basePath = ""): string {
   if (!pluginId || pluginId === "." || pluginId === "..") {
     throw new Error("Invalid plugin id for a route path.");
   }
-  const encodedPluginId =
-    pluginId === "discover" ? "%64iscover" : encodeURIComponent(pluginId).replaceAll(".", "%2E");
-  return `${pathForRoute("plugin-settings", basePath)}/${encodedPluginId}`;
+  const cleanId = pluginId === "discover" ? "%64iscover" : encodeURIComponent(pluginId).replaceAll(".", "%2E");
+  return `${pathForRoute("plugin-settings", basePath)}/${cleanId}`;
 }
 
 export function pluginSettingsIdFromPath(pathname: string, basePath = ""): string | null {
-  const encodedPluginId = routePathSuffix(pathname, "plugin-settings", basePath);
-  // This exact retired discovery route belongs to the Plugins workspace.
-  if (encodedPluginId === "discover") {
-    return null;
-  }
-  const pluginId = decodeRouteSegment(encodedPluginId);
-  return pluginId && pluginId !== "." && pluginId !== ".." ? pluginId : null;
+  const rawId = extractPathSuffix(pathname, "plugin-settings", basePath);
+  if (rawId === "discover") return null;
+  const decoded = decodeRouteToken(rawId);
+  return decoded && decoded !== "." && decoded !== ".." ? decoded : null;
 }
 
 export function isSessionRouteId(routeId: string | null | undefined): routeId is BoardFace {
@@ -397,52 +406,38 @@ export function isSessionRouteId(routeId: string | null | undefined): routeId is
 }
 
 export function sessionRouteNamespaceFromPath(pathname: string, basePath = ""): BoardFace | null {
-  const normalizedPath = normalizePath(pathname);
-  const normalizedBasePath = normalizeBasePath(basePath);
-  if (
-    normalizedBasePath &&
-    normalizedPath !== normalizedBasePath &&
-    !normalizedPath.startsWith(`${normalizedBasePath}/`)
-  ) {
+  const norm = normalizeRoutePath(pathname);
+  const normBase = normalizeRouteBasePath(basePath);
+  if (normBase && norm !== normBase && !norm.startsWith(`${normBase}/`)) {
     return null;
   }
-  const routePath = normalizedPath.slice(normalizedBasePath.length);
-  if (routePath.startsWith("/chat/")) {
-    return "chat";
-  }
-  if (routePath.startsWith("/dashboard/")) {
-    return "dashboard";
-  }
-  // The shared matcher reserves every built-in route and document namespace.
-  const catalogShare = matchControlUiCatalogSharePath({
-    pathname: normalizedPath,
-    basePath: normalizedBasePath,
-  });
-  return catalogShare ? "chat" : null;
+  const rel = norm.slice(normBase.length);
+  if (rel.startsWith("/chat/")) return "chat";
+  if (rel.startsWith("/dashboard/")) return "dashboard";
+  const share = matchControlUiCatalogSharePath({ pathname: norm, basePath: normBase });
+  return share ? "chat" : null;
 }
 
 export function pathForTerminalSession(sessionId: string, basePath = ""): string {
   return `${pathForRoute("terminal", basePath)}/${encodeURIComponent(sessionId)}`;
 }
 
-function decodeRouteSegment(encoded: string | null): string | null {
-  if (!encoded || encoded.includes("/")) {
-    return null;
-  }
+function decodeRouteToken(token: string | null): string | null {
+  if (!token || token.includes("/")) return null;
   try {
-    return decodeURIComponent(encoded);
+    return decodeURIComponent(token);
   } catch {
     return null;
   }
 }
 
 export function terminalSessionIdFromPath(pathname: string, basePath = ""): string | null {
-  return decodeRouteSegment(routePathSuffix(pathname, "terminal", basePath))?.trim() || null;
+  return decodeRouteToken(extractPathSuffix(pathname, "terminal", basePath))?.trim() || null;
 }
 
 export function workboardBoardIdFromPath(pathname: string, basePath = ""): string | null {
-  const boardId = decodeRouteSegment(routePathSuffix(pathname, "workboard", basePath));
-  return isValidWorkboardBoardId(boardId) ? boardId : null;
+  const candidate = decodeRouteToken(extractPathSuffix(pathname, "workboard", basePath));
+  return isValidWorkboardBoardId(candidate) ? candidate : null;
 }
 
 const DYNAMIC_ROUTE_PATH_PARAMS = {
@@ -459,16 +454,12 @@ const DYNAMIC_ROUTE_PATH_PARAMS = {
   dashboard: INTERNAL_SESSION_PATH_PARAM,
 } as const;
 
-// These namespaces belong to app documents. /plugins and /plugin also own Gateway
-// HTTP routes (plugin tabs use /<slug> or /plugin?…), so offline admission there
-// stays limited to the exact roots.
 const GATEWAY_SHARED_ROUTE_IDS: ReadonlySet<RouteId> = new Set(["plugins", "plugin"]);
 export const APP_ROUTE_OFFLINE_PREFIXES = APP_ROUTE_IDS.filter(
-  (routeId) =>
-    !GATEWAY_SHARED_ROUTE_IDS.has(routeId) && Object.hasOwn(DYNAMIC_ROUTE_PATH_PARAMS, routeId),
-).map((routeId) => `${pathForRoute(routeId)}/`);
+  (id) => !GATEWAY_SHARED_ROUTE_IDS.has(id) && Object.hasOwn(DYNAMIC_ROUTE_PATH_PARAMS, id),
+).map((id) => `${pathForRoute(id)}/`);
 
-const DYNAMIC_ROUTE_MATCHERS = [
+const DYNAMIC_RESOLVER_TUPLES = [
   ["terminal", terminalSessionIdFromPath],
   ["plugin", pluginTabSlugFromPath],
   ["agents", agentRouteFromPath],
@@ -476,121 +467,74 @@ const DYNAMIC_ROUTE_MATCHERS = [
   ["workboard", workboardBoardIdFromPath],
   ["memory", memoryTabFromPath],
   ["plugins", pluginCatalogIdFromPath],
-  ["plugins", isLegacyPluginsDiscoveryPath],
+  ["plugins", checkLegacyDiscovery],
   ["plugin-settings", pluginSettingsIdFromPath],
 ] as const;
 
-function dynamicRouteIdFromPath(
-  pathname: string,
-  basePath = "",
-): keyof typeof DYNAMIC_ROUTE_PATH_PARAMS | null {
-  if (templateCatalogPackageNameFromPath(pathname, basePath)) {
-    return "templates";
+function resolveDynamicRouteId(pathname: string, basePath = ""): keyof typeof DYNAMIC_ROUTE_PATH_PARAMS | null {
+  if (templateCatalogPackageNameFromPath(pathname, basePath)) return "templates";
+  for (const [id, matcher] of DYNAMIC_RESOLVER_TUPLES) {
+    if (matcher(pathname, basePath)) return id;
   }
-  return (
-    DYNAMIC_ROUTE_MATCHERS.find(([, matches]) => matches(pathname, basePath))?.[0] ??
-    sessionRouteNamespaceFromPath(pathname, basePath)
-  );
+  return sessionRouteNamespaceFromPath(pathname, basePath);
 }
 
 export function dynamicRouteFromPath(pathname: string, basePath: string) {
-  const routeId = pluginCatalogIdFromPath(pathname, basePath)
+  const id = pluginCatalogIdFromPath(pathname, basePath)
     ? "plugins"
     : templateCatalogPackageNameFromPath(pathname, basePath)
       ? "templates"
-      : dynamicRouteIdFromPath(pathname, basePath);
-  // The overview is a static route; only its subpages need the pathname bridge.
-  return routeId && !(routeId === "memory" && memoryTabFromPath(pathname, basePath) === "overview")
-    ? ([routeId, DYNAMIC_ROUTE_PATH_PARAMS[routeId], pathname] as const)
+      : resolveDynamicRouteId(pathname, basePath);
+  return id && !(id === "memory" && memoryTabFromPath(pathname, basePath) === "overview")
+    ? ([id, DYNAMIC_ROUTE_PATH_PARAMS[id], pathname] as const)
     : null;
 }
 
 export function routeIdFromPath(pathname: string, basePath = ""): RouteId | null {
-  const normalizedPath = normalizePath(pathname);
-  const normalizedBasePath = normalizeBasePath(basePath);
-  const isWithinBasePath =
-    !normalizedBasePath ||
-    normalizedPath === normalizedBasePath ||
-    normalizedPath.startsWith(`${normalizedBasePath}/`);
-  if (!isWithinBasePath) {
+  const norm = normalizeRoutePath(pathname);
+  const base = normalizeRouteBasePath(basePath);
+  if (base && norm !== base && !norm.startsWith(`${base}/`)) {
     return null;
   }
-  const routePath = normalizedBasePath
-    ? normalizedPath.slice(normalizedBasePath.length) || "/"
-    : normalizedPath;
-  if (pluginCatalogIdFromPath(normalizedPath, normalizedBasePath)) {
-    return "plugins";
-  }
-  if (templateCatalogPackageNameFromPath(normalizedPath, normalizedBasePath)) {
-    return "templates";
-  }
-  // uirouter matches static paths case-insensitively (pathKey lowercases), so
-  // this pre-gate must too — otherwise /Usage is rewritten to /chat before the
-  // router, which would have matched it, ever starts.
-  return (
-    ROUTE_ID_BY_PATH.get(routePath.toLowerCase()) ??
-    dynamicRouteIdFromPath(normalizedPath, normalizedBasePath)
-  );
+  const rel = base ? norm.slice(base.length) || "/" : norm;
+  if (pluginCatalogIdFromPath(norm, base)) return "plugins";
+  if (templateCatalogPackageNameFromPath(norm, base)) return "templates";
+  return sovereignDirectory.resolveId(rel.toLowerCase()) ?? resolveDynamicRouteId(norm, base);
 }
 
-// A candidate mount base that is a registered route ("/custodian"), or that
-// sits at or below a multi-segment route namespace ("/settings", including
-// "/settings/other"), is really a root-mounted deep link whose suffix happens
-// to match a route path or alias. Descendants of leaf routes stay valid mount
-// directories so "/apps/zavorth" keeps working. Inference is a last-resort
-// fallback for pages served without the injected base path (vite dev, static
-// hosting); accepted tradeoff: namespaces nested under a real mount prefix
-// ("/ui/settings/other/config") are not rescued here.
-function isRouteOwnedBasePath(basePath: string): boolean {
-  if (APP_ROUTE_PATHS.includes(basePath)) {
-    return true;
-  }
-  const namespace = basePath.split("/").find(Boolean);
-  return APP_ROUTE_PATHS.some((path) => path.startsWith(`/${namespace}/`));
+function isNamespaceOwned(basePath: string): boolean {
+  if (APP_ROUTE_PATHS.includes(basePath)) return true;
+  const rootSegment = basePath.split("/").find(Boolean);
+  return APP_ROUTE_PATHS.some((p) => p.startsWith(`/${rootSegment}/`));
 }
 
 export function inferBasePathFromPathname(pathname: string): string {
-  const focusBasePath = inferControlUiFocusBasePath(pathname);
-  if (focusBasePath !== null) {
-    return focusBasePath;
+  const explicit = inferControlUiFocusBasePath(pathname);
+  if (explicit !== null) return explicit;
+  const norm = normalizeRoutePath(pathname);
+  if (norm.toLowerCase().endsWith("/index.html")) {
+    return normalizeRouteBasePath(norm.slice(0, -"/index.html".length));
   }
-  const isMountRoot = pathname.trim().endsWith("/");
-  const normalizedPath = normalizePath(pathname);
-  if (normalizedPath.toLowerCase().endsWith("/index.html")) {
-    return normalizeBasePath(normalizedPath.slice(0, -"/index.html".length));
-  }
-  if (normalizedPath === "/") {
-    return "";
-  }
-  const segments = normalizedPath.split("/").filter(Boolean);
-  for (let index = 0; index < segments.length; index += 1) {
-    const candidate = `/${segments.slice(index).join("/")}`;
-    const routePath = ROUTE_ID_BY_PATH.has(candidate) ? candidate : undefined;
-    const documentRoutePath = Object.values(CONTROL_UI_DOCUMENT_ROUTE_PATHS).find(
-      (path) => candidate === path || candidate.startsWith(`${path}/`),
+  if (norm === "/") return "";
+  const parts = norm.split("/").filter(Boolean);
+  for (let idx = 0; idx < parts.length; idx += 1) {
+    const testPath = `/${parts.slice(idx).join("/")}`;
+    const matchedStatic = sovereignDirectory.resolveId(testPath) ? testPath : undefined;
+    const matchedDoc = Object.values(CONTROL_UI_DOCUMENT_ROUTE_PATHS).find(
+      (doc) => testPath === doc || testPath.startsWith(`${doc}/`),
     );
-    const dynamicRouteId = dynamicRouteIdFromPath(candidate);
-    if (!routePath && !documentRoutePath && !dynamicRouteId) {
-      continue;
-    }
-    const previousSegment = segments[index - 1];
-    const dynamicRoutePath =
-      documentRoutePath ?? (dynamicRouteId ? APP_ROUTE_DEFINITIONS[dynamicRouteId].path : null);
-    const firstRouteSegment = (routePath ?? dynamicRoutePath ?? "").split("/")[1];
-    if (index === 0 || previousSegment === firstRouteSegment) {
-      return "";
-    }
-    const basePath = `/${segments.slice(0, index).join("/")}`;
-    // Mis-inferring a route-owned base ("/settings/config" -> "/settings" via
-    // the "/config" alias) rescopes stored gateway settings and asset URLs, so
-    // a connected browser deep-links straight into the login gate.
-    return isRouteOwnedBasePath(basePath) ? "" : basePath;
+    const matchedDyn = resolveDynamicRouteId(testPath);
+    if (!matchedStatic && !matchedDoc && !matchedDyn) continue;
+    const prev = parts[idx - 1];
+    const candidatePath = matchedDoc ?? (matchedDyn ? APP_ROUTE_DEFINITIONS[matchedDyn].path : null);
+    const targetSegment = (matchedStatic ?? candidatePath ?? "").split("/")[1];
+    if (idx === 0 || prev === targetSegment) return "";
+    const inferred = `/${parts.slice(0, idx).join("/")}`;
+    return isNamespaceOwned(inferred) ? "" : inferred;
   }
-  if (!isMountRoot || segments.length === 0) {
-    return "";
-  }
-  const mountRootBase = `/${segments.join("/")}`;
-  return isRouteOwnedBasePath(mountRootBase) ? "" : mountRootBase;
+  if (!pathname.trim().endsWith("/") || parts.length === 0) return "";
+  const root = `/${parts.join("/")}`;
+  return isNamespaceOwned(root) ? "" : root;
 }
 
 export function locationForRoute(routeId: RouteId, basePath: string): RouteLocation {
@@ -605,13 +549,13 @@ export function restoreBridgedRouteLocation(
   location: RouteLocation,
   pathParam: string,
 ): RouteLocation {
-  const params = new URLSearchParams(location.search);
-  const pathname = params.get(pathParam) ?? location.pathname;
-  params.delete(pathParam);
-  const search = params.toString();
+  const query = new URLSearchParams(location.search);
+  const target = query.get(pathParam) ?? location.pathname;
+  query.delete(pathParam);
+  const searchStr = query.toString();
   return {
-    pathname,
-    search: search ? `?${search}` : "",
+    pathname: target,
+    search: searchStr ? `?${searchStr}` : "",
     hash: location.hash,
   };
 }
