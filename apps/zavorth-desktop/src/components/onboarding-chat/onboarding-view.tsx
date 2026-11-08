@@ -774,24 +774,30 @@ export function OnboardingView() {
       {/* Apple Liquid Glassmorphism Ambient Fluid Light Orbs */}
       <div className="pointer-events-none absolute -inset-32 overflow-hidden">
         <div
-          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[740px] rounded-full bg-[radial-gradient(circle,rgba(0,232,143,0.28)_0%,rgba(16,185,129,0.12)_40%,transparent_70%)] blur-[90px]"
-          style={{ animation: 'zavorth-liquid-mesh 14s ease-in-out infinite' }}
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[780px] rounded-full bg-[radial-gradient(circle,rgba(0,232,143,0.32)_0%,rgba(16,185,129,0.14)_40%,transparent_70%)] blur-[85px]"
+          style={{ animation: 'zavorth-liquid-mesh 16s ease-in-out infinite' }}
         />
         <div
-          className="absolute bottom-6 left-1/4 size-[620px] rounded-full bg-[radial-gradient(circle,rgba(0,209,255,0.22)_0%,rgba(56,189,248,0.08)_45%,transparent_70%)] blur-[95px]"
-          style={{ animation: 'zavorth-liquid-mesh 18s ease-in-out infinite reverse' }}
+          className="absolute bottom-4 left-1/4 size-[680px] rounded-full bg-[radial-gradient(circle,rgba(0,209,255,0.26)_0%,rgba(14,165,233,0.08)_45%,transparent_70%)] blur-[95px]"
+          style={{ animation: 'zavorth-liquid-mesh 20s ease-in-out infinite reverse' }}
         />
         <div
-          className="absolute top-6 right-1/4 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.18)_0%,rgba(99,102,241,0.06)_45%,transparent_70%)] blur-[100px]"
-          style={{ animation: 'zavorth-liquid-mesh 22s ease-in-out infinite' }}
+          className="absolute top-4 right-1/4 size-[620px] rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.22)_0%,rgba(99,102,241,0.06)_45%,transparent_70%)] blur-[90px]"
+          style={{ animation: 'zavorth-liquid-mesh 24s ease-in-out infinite' }}
+        />
+        <div
+          className="absolute bottom-10 right-1/4 size-[440px] rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.12)_0%,transparent_65%)] blur-[80px]"
+          style={{ animation: 'zavorth-liquid-mesh 22s ease-in-out infinite reverse' }}
         />
       </div>
 
       <div
-        className="relative w-full max-w-[42rem] overflow-hidden rounded-[24px] border border-white/[0.14] bg-[radial-gradient(120%_120%_at_50%_0%,rgba(255,255,255,0.12)_0%,rgba(255,255,255,0.03)_40%,rgba(8,12,22,0.55)_100%),rgba(10,15,26,0.52)] shadow-[0_32px_84px_-12px_rgba(0,0,0,0.8),inset_0_1px_1px_0_rgba(255,255,255,0.4),inset_0_-1px_1px_0_rgba(255,255,255,0.04),0_0_0_1px_rgba(255,255,255,0.06)] backdrop-blur-[48px] saturate-[220%] p-5 sm:p-6 transition-all duration-300"
+        className="relative w-full max-w-[42rem] overflow-hidden rounded-[26px] border border-white/[0.18] bg-[linear-gradient(135deg,rgba(255,255,255,0.09)_0%,rgba(255,255,255,0.02)_40%,rgba(8,14,24,0.68)_100%),rgba(6,10,18,0.58)] shadow-[0_32px_84px_-16px_rgba(0,0,0,0.8),0_0_50px_-10px_rgba(0,232,143,0.12),inset_0_1.5px_1px_0_rgba(255,255,255,0.5),inset_0_-1px_1px_0_rgba(255,255,255,0.06),0_0_0_1px_rgba(255,255,255,0.06)] backdrop-blur-[48px] saturate-[210%] contrast-[104%] p-5 sm:p-6 transition-all duration-300"
         role="dialog"
         aria-modal="true"
       >
+        {/* Overhead studio light refraction sheen */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 rounded-t-[26px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.16)_0%,rgba(255,255,255,0.03)_50%,transparent_80%)]" />
         {/* VIEW STATE 1: PROVIDER DIRECTORY */}
         {viewState === 'picker' && (
           <div className="space-y-4 animate-in fade-in-50 duration-150">
@@ -828,7 +834,7 @@ export function OnboardingView() {
                       className={cn(
                         'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
-                          ? 'border-emerald-400/40 bg-white/[0.08] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                          ? 'border-emerald-400/40 bg-gradient-to-r from-emerald-500/[0.1] to-cyan-500/[0.03] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_1px_rgba(255,255,255,0.35)]'
                           : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
                       )}
                       data-testid="onboarding-continue-btn"
@@ -867,7 +873,7 @@ export function OnboardingView() {
                       className={cn(
                         'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
-                          ? 'border-emerald-400/40 bg-white/[0.08] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                          ? 'border-emerald-400/40 bg-gradient-to-r from-emerald-500/[0.1] to-cyan-500/[0.03] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_1px_rgba(255,255,255,0.35)]'
                           : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
                       )}
                       key={provider.id}
@@ -944,7 +950,7 @@ export function OnboardingView() {
                         className={cn(
                           'group relative flex w-full items-center justify-between gap-3.5 rounded-xl p-2 px-3 text-left transition-all duration-150 cursor-pointer border overflow-hidden',
                           isFocused
-                            ? 'border-emerald-400/40 bg-white/[0.08] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                            ? 'border-emerald-400/40 bg-gradient-to-r from-emerald-500/[0.1] to-cyan-500/[0.03] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_1px_rgba(255,255,255,0.35)]'
                             : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
                         )}
                         key={provider.id}
