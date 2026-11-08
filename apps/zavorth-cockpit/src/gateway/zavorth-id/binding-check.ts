@@ -7,12 +7,12 @@ import {
   type IrohEndpointKey,
   type SignedStatement,
 } from "../../../packages/zavorth-id-protocol/src/index.js";
-import type { StoredClaw } from "./claw-store.js";
+import type { StoredZavorth } from "./zavorth-store.js";
 
 /** A refused binding, in the shape the authority returns to its caller. */
 export type BindingRefusal = { ok: false; code: string; detail: string };
 
-/** Expected binding fields: the claw's keys and the binding seq to sign for. */
+/** Expected binding fields: the zavorth's keys and the binding seq to sign for. */
 export type ExpectedBinding = {
   kSrv: IrohEndpointKey;
   kGw: Ed25519PublicKey;
@@ -21,12 +21,12 @@ export type ExpectedBinding = {
 
 /**
  * Verifies a binding under the anchor (signed by R) and that it names exactly this
- * claw, at the expected binding seq.
+ * zavorth, at the expected binding seq.
  */
 export async function verifyBinding(
   state: AuthorityState,
   input: unknown,
-  record: StoredClaw,
+  record: StoredZavorth,
   expected: ExpectedBinding,
   now: number,
 ): Promise<{ ok: true; statement: SignedStatement<"ServerBinding"> } | BindingRefusal> {
@@ -40,13 +40,13 @@ export async function verifyBinding(
   }
   const body = parsed.statement.body;
   if (
-    body.claw_id !== record.claw_id ||
+    body.zavorth_id !== record.zavorth_id ||
     body.hostname !== record.hostname ||
     body.k_srv !== expected.kSrv ||
     body.k_gw !== expected.kGw ||
     body.binding_seq !== expected.bindingSeq
   ) {
-    return { ok: false, code: "target_mismatch", detail: "binding does not name this claw's keys" };
+    return { ok: false, code: "target_mismatch", detail: "binding does not name this zavorth's keys" };
   }
   return { ok: true, statement: parsed.statement };
 }

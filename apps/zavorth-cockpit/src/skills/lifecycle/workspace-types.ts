@@ -1,10 +1,10 @@
 /** File-host lifecycle contracts shared by local operations and remote workspace adapters. */
 import type { ArchiveLogger } from "../../infra/archive.js";
-import type { ClawHubDownloadResult } from "../../infra/clawhub-artifacts.js";
+import type { ZavorthHubDownloadResult } from "../../infra/zavorthhub-artifacts.js";
 import type {
-  ClawHubSkillVerificationResponse,
-  ClawHubSkillsShTrustState,
-} from "../../infra/clawhub-skills.js";
+  ZavorthHubSkillVerificationResponse,
+  ZavorthHubSkillsShTrustState,
+} from "../../infra/zavorthhub-skills.js";
 import type { PackageDirInstallTransaction } from "../../infra/install-package-dir.js";
 import type {
   PluginHookSkillArtifact,
@@ -12,7 +12,7 @@ import type {
 } from "../../plugins/hook-skill.types.js";
 import type { SkillInstallSpec, SkillsInstallPreferences } from "../types.js";
 import type { SkillInstallResult } from "./install-types.js";
-import type { ClawHubSkillFileState } from "./skill-tree-digest.js";
+import type { ZavorthHubSkillFileState } from "./skill-tree-digest.js";
 
 /** Result shape for installing a skill archive into a workspace skills dir. */
 export type SkillArchiveInstallResult =
@@ -40,7 +40,7 @@ export type SkillRootInstallFiles = {
   /** Keep a deferred replacement bound to its current package lifecycle owner. */
   assertOwned?: () => void;
   /** Undefined skips the native update guard; null means the install was absent. */
-  expectedClawHubState?: ClawHubSkillFileState | null;
+  expectedZavorthHubState?: ZavorthHubSkillFileState | null;
   /** Retain the previous directory until the package install settles. */
   deferCommit?: boolean;
 };
@@ -56,21 +56,21 @@ export type SkillRootApplyResult =
     }
   | Extract<SkillArchiveInstallResult, { ok: false }>;
 
-export type ClawHubSkillDownloadedArtifactLock = {
-  kind: ClawHubDownloadResult["artifact"];
+export type ZavorthHubSkillDownloadedArtifactLock = {
+  kind: ZavorthHubDownloadResult["artifact"];
   sha256: string;
   integrity: string;
 };
 
-export type ClawHubSkillFileLock = {
+export type ZavorthHubSkillFileLock = {
   path: string;
   sha256: string;
 };
 
-export type ClawHubSkillVerificationLock = {
-  schema: ClawHubSkillVerificationResponse["schema"];
+export type ZavorthHubSkillVerificationLock = {
+  schema: ZavorthHubSkillVerificationResponse["schema"];
   ok: boolean;
-  decision: ClawHubSkillVerificationResponse["decision"];
+  decision: ZavorthHubSkillVerificationResponse["decision"];
   reasons: string[];
   card?: unknown;
   artifact?: unknown;
@@ -79,49 +79,49 @@ export type ClawHubSkillVerificationLock = {
   signature?: unknown;
 };
 
-export type ClawHubSkillLockEntry = Omit<
-  ClawHubSkillOrigin,
+export type ZavorthHubSkillLockEntry = Omit<
+  ZavorthHubSkillOrigin,
   "version" | "slug" | "installedVersion" | "registry"
 > & {
   version: string;
   registry?: string;
-  verification?: ClawHubSkillVerificationLock;
+  verification?: ZavorthHubSkillVerificationLock;
 };
 
-export type ClawHubSkillOrigin = ClawHubSkillRef & {
+export type ZavorthHubSkillOrigin = ZavorthHubSkillRef & {
   version: 1;
   registry: string;
   installedVersion: string;
   installedAt: number;
   sourceUrl?: string;
-  artifact?: ClawHubSkillDownloadedArtifactLock;
-  skillFile?: ClawHubSkillFileLock;
+  artifact?: ZavorthHubSkillDownloadedArtifactLock;
+  skillFile?: ZavorthHubSkillFileLock;
   fileTreeSha256?: string;
 };
 
-export type ClawHubSkillsLockfile = {
+export type ZavorthHubSkillsLockfile = {
   version: 1;
-  skills: Record<string, ClawHubSkillLockEntry>;
+  skills: Record<string, ZavorthHubSkillLockEntry>;
 };
 
-export type ClawHubSkillRef = {
+export type ZavorthHubSkillRef = {
   slug: string;
   ownerHandle?: string;
   requestedReference?: string;
-  trustState?: ClawHubSkillsShTrustState;
+  trustState?: ZavorthHubSkillsShTrustState;
 };
 
-export type ClawHubSkillVerificationSelector = "installed-version" | "version" | "tag" | "latest";
+export type ZavorthHubSkillVerificationSelector = "installed-version" | "version" | "tag" | "latest";
 
-export type ClawHubSkillVerificationTargetResult =
-  | (ClawHubSkillRef & {
+export type ZavorthHubSkillVerificationTargetResult =
+  | (ZavorthHubSkillRef & {
       ok: true;
       baseUrl: string;
       version: string | undefined;
       tag: string | undefined;
       resolution: {
         source: "installed" | "registry";
-        selector: ClawHubSkillVerificationSelector;
+        selector: ZavorthHubSkillVerificationSelector;
         registry: string;
         skillDir: string | undefined;
         installedVersion: string | undefined;
@@ -129,19 +129,19 @@ export type ClawHubSkillVerificationTargetResult =
     })
   | { ok: false; error: string };
 
-export type ClawHubSkillInstallPreflightResult =
+export type ZavorthHubSkillInstallPreflightResult =
   | { ok: true; action: "install" | "reuse"; integrity: string; warning?: string }
   | { ok: false; code: string; error: string; integrity?: string; warning?: string };
 
 export type TrackedUpdateTarget =
-  | (ClawHubSkillRef & {
+  | (ZavorthHubSkillRef & {
       ok: true;
       baseUrl?: string;
       previousVersion: string | null;
     })
   | { ok: false; slug: string; error: string };
 
-export type ClawHubSkillUninstallPlan = ClawHubSkillFileState & {
+export type ZavorthHubSkillUninstallPlan = ZavorthHubSkillFileState & {
   workspaceDir: string;
   // Replan from the registry identity so publisher/source changes cannot retarget deletion.
   requestedRef: string;
@@ -150,8 +150,8 @@ export type ClawHubSkillUninstallPlan = ClawHubSkillFileState & {
   targetDir: string;
 };
 
-export type ClawHubSkillUninstallPlanResult =
-  | { ok: true; plan: ClawHubSkillUninstallPlan }
+export type ZavorthHubSkillUninstallPlanResult =
+  | { ok: true; plan: ZavorthHubSkillUninstallPlan }
   | {
       ok: false;
       code: "missing" | "ambiguous" | "modified";
@@ -205,61 +205,61 @@ export type WorkspaceSkillLifecycle = {
     targetDir: string;
     origin: SkillSourceOrigin;
   }) => Promise<void>;
-  resolveClawHubSkillVerificationTarget: (params: {
+  resolveZavorthHubSkillVerificationTarget: (params: {
     workspaceDir: string;
     slug: string;
     version?: string;
     tag?: string;
     baseUrl?: string;
-  }) => Promise<ClawHubSkillVerificationTargetResult>;
+  }) => Promise<ZavorthHubSkillVerificationTargetResult>;
   preflightSkillOwnerState: (params: {
     workspaceDir: string;
-    requested: ClawHubSkillRef;
+    requested: ZavorthHubSkillRef;
     requestedLabel: string;
     version: string;
     integrity: string;
-  }) => Promise<ClawHubSkillInstallPreflightResult>;
+  }) => Promise<ZavorthHubSkillInstallPreflightResult>;
   resolveRequestedUpdateSlug: (params: {
     workspaceDir: string;
     requestedSlug: string;
-    lock: ClawHubSkillsLockfile;
+    lock: ZavorthHubSkillsLockfile;
   }) => Promise<string>;
   resolveTrackedUpdateTarget: (params: {
     workspaceDir: string;
     slug: string;
-    lock: ClawHubSkillsLockfile;
+    lock: ZavorthHubSkillsLockfile;
     baseUrl?: string;
   }) => Promise<TrackedUpdateTarget>;
-  readClawHubSkillsLockfile: (workspaceDir: string) => Promise<ClawHubSkillsLockfile>;
-  recordClawHubSkillInstall: (params: {
+  readZavorthHubSkillsLockfile: (workspaceDir: string) => Promise<ZavorthHubSkillsLockfile>;
+  recordZavorthHubSkillInstall: (params: {
     workspaceDir: string;
     skillDir: string;
-    origin: ClawHubSkillOrigin;
-    verification?: ClawHubSkillVerificationLock;
+    origin: ZavorthHubSkillOrigin;
+    verification?: ZavorthHubSkillVerificationLock;
     beforePersistentApply?: () => void;
   }) => Promise<void>;
-  assertClawHubSkillInstallState: (params: {
+  assertZavorthHubSkillInstallState: (params: {
     workspaceDir: string;
     slug: string;
     force?: boolean;
   }) => Promise<void>;
-  readInstalledClawHubSkillFiles: (params: {
+  readInstalledZavorthHubSkillFiles: (params: {
     skillDir: string;
-  }) => Promise<{ fileTreeSha256: string; skillFile?: ClawHubSkillFileLock }>;
-  planClawHubSkillUninstall: (params: {
+  }) => Promise<{ fileTreeSha256: string; skillFile?: ZavorthHubSkillFileLock }>;
+  planZavorthHubSkillUninstall: (params: {
     workspaceDir: string;
     slug: string;
     expectedVersion: string;
-  }) => Promise<ClawHubSkillUninstallPlanResult>;
+  }) => Promise<ZavorthHubSkillUninstallPlanResult>;
   guardTrackedSkillLocalState: (params: {
     workspaceDir: string;
     slug: string;
     previousVersion: string | null;
   }) => Promise<
-    { ok: true; plan: ClawHubSkillUninstallPlan | undefined } | { ok: false; error: string }
+    { ok: true; plan: ZavorthHubSkillUninstallPlan | undefined } | { ok: false; error: string }
   >;
-  applyClawHubSkillUninstall: (
-    plan: ClawHubSkillUninstallPlan,
+  applyZavorthHubSkillUninstall: (
+    plan: ZavorthHubSkillUninstallPlan,
     options: {
       beforePersistentApply?: () => void;
       beforeRollback?: () => void;
@@ -268,8 +268,8 @@ export type WorkspaceSkillLifecycle = {
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
 };
 
-export type ClawHubSkillStatusLink =
-  | (Omit<ClawHubSkillOrigin, "version"> & {
+export type ZavorthHubSkillStatusLink =
+  | (Omit<ZavorthHubSkillOrigin, "version"> & {
       status: "linked";
       valid: true;
       originPath: string;

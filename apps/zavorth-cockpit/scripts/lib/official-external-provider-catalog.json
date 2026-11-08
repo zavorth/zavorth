@@ -37,7 +37,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/abliteration-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/abliteration-provider",
           "npmSpec": "@zavorth/abliteration-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.10.6"
@@ -63,7 +63,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/amazon-bedrock-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/amazon-bedrock-provider",
           "npmSpec": "@zavorth/amazon-bedrock-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.12-beta.1"
@@ -89,7 +89,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/amazon-bedrock-mantle-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/amazon-bedrock-mantle-provider",
           "npmSpec": "@zavorth/amazon-bedrock-mantle-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.12-beta.1"
@@ -115,7 +115,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/anthropic-vertex-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/anthropic-vertex-provider",
           "npmSpec": "@zavorth/anthropic-vertex-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.12-beta.1"
@@ -178,7 +178,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/arcee-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/arcee-provider",
           "npmSpec": "@zavorth/arcee-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -227,7 +227,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/baseten-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/baseten-provider",
           "npmSpec": "@zavorth/baseten-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -284,7 +284,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/byteplus-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/byteplus-provider",
           "npmSpec": "@zavorth/byteplus-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -341,7 +341,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/cerebras-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/cerebras-provider",
           "npmSpec": "@zavorth/cerebras-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -412,7 +412,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/chutes-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/chutes-provider",
           "npmSpec": "@zavorth/chutes-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -458,7 +458,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/cohere-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/cohere-provider",
           "npmSpec": "@zavorth/cohere-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -508,7 +508,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/cloudflare-ai-gateway-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/cloudflare-ai-gateway-provider",
           "npmSpec": "@zavorth/cloudflare-ai-gateway-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -571,7 +571,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/comfy-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/comfy-provider",
           "npmSpec": "@zavorth/comfy-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -646,7 +646,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/deepinfra-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/deepinfra-provider",
           "npmSpec": "@zavorth/deepinfra-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -727,7 +727,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/deepseek-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/deepseek-provider",
           "npmSpec": "@zavorth/deepseek-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -777,7 +777,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/featherless-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/featherless-provider",
           "npmSpec": "@zavorth/featherless-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.11"
@@ -828,7 +828,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/gmi-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/gmi-provider",
           "npmSpec": "@zavorth/gmi-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -887,7 +887,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/liquid-ai-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/liquid-ai-provider",
           "npmSpec": "@zavorth/liquid-ai-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.10.6"
@@ -930,7 +930,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/longcat-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/longcat-provider",
           "npmSpec": "@zavorth/longcat-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -979,7 +979,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/meta-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/meta-provider",
           "npmSpec": "@zavorth/meta-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.11"
@@ -1032,7 +1032,7 @@
           "realtimeTranscriptionProviders": ["mistral"]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/mistral-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/mistral-provider",
           "npmSpec": "@zavorth/mistral-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -1082,7 +1082,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/novita-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/novita-provider",
           "npmSpec": "@zavorth/novita-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -1149,7 +1149,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/opencode-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/opencode-provider",
           "npmSpec": "@zavorth/opencode-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -1211,7 +1211,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/groq-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/groq-provider",
           "npmSpec": "@zavorth/groq-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -1261,7 +1261,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/kilocode-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/kilocode-provider",
           "npmSpec": "@zavorth/kilocode-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -1314,7 +1314,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/kimi-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/kimi-provider",
           "npmSpec": "@zavorth/kimi-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -1382,7 +1382,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/opencode-go-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/opencode-go-provider",
           "npmSpec": "@zavorth/opencode-go-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -1424,7 +1424,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/pixverse-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/pixverse-provider",
           "npmSpec": "@zavorth/pixverse-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.26"
@@ -1482,7 +1482,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/particle-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/particle-provider",
           "npmSpec": "@zavorth/particle-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.10.8"
@@ -1531,7 +1531,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/qianfan-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/qianfan-provider",
           "npmSpec": "@zavorth/qianfan-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -1724,7 +1724,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/qwen-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/qwen-provider",
           "npmSpec": "@zavorth/qwen-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -1784,7 +1784,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/radius-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/radius-provider",
           "npmSpec": "@zavorth/radius-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.4"
@@ -1837,7 +1837,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/fireworks-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/fireworks-provider",
           "npmSpec": "@zavorth/fireworks-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9"
@@ -1945,7 +1945,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/moonshot-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/moonshot-provider",
           "npmSpec": "@zavorth/moonshot-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9"
@@ -2025,7 +2025,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/tencent-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/tencent-provider",
           "npmSpec": "@zavorth/tencent-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9"
@@ -2075,7 +2075,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@telnyx/zavorth-provider@0.2.0",
+          "zavorthhubSpec": "zavorthhub:@telnyx/zavorth-provider@0.2.0",
           "npmSpec": "@telnyx/zavorth-provider@0.2.0",
           "defaultChoice": "npm",
           "expectedIntegrity": "sha512-htqOJfPx+TlLWE/nmpdJJVgrg8zDqRIX87smzY3CnKcdJPlx51Rc1kWzarvE+2hvhpm2lzD5sKkxRSIWKz2AaA==",
@@ -2126,7 +2126,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/venice-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/venice-provider",
           "npmSpec": "@zavorth/venice-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9"
@@ -2184,7 +2184,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/vercel-ai-gateway-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/vercel-ai-gateway-provider",
           "npmSpec": "@zavorth/vercel-ai-gateway-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9"
@@ -2244,7 +2244,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/vydra-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/vydra-provider",
           "npmSpec": "@zavorth/vydra-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -2376,7 +2376,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/xiaomi-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/xiaomi-provider",
           "npmSpec": "@zavorth/xiaomi-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -2508,7 +2508,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/zai-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/zai-provider",
           "npmSpec": "@zavorth/zai-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9"
@@ -2557,7 +2557,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/synthetic-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/synthetic-provider",
           "npmSpec": "@zavorth/synthetic-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -2593,7 +2593,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/voyage-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/voyage-provider",
           "npmSpec": "@zavorth/voyage-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -2662,7 +2662,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/volcengine-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/volcengine-provider",
           "npmSpec": "@zavorth/volcengine-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -2774,7 +2774,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/stepfun-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/stepfun-provider",
           "npmSpec": "@zavorth/stepfun-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9"

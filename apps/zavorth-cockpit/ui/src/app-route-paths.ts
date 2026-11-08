@@ -353,13 +353,13 @@ export function pluginCatalogIdFromPath(pathname: string, basePath = ""): string
 }
 
 export function pathForTemplateCatalogEntry(packageName: string, basePath = ""): string {
-  if (!isClawCatalogPackageName(packageName)) {
+  if (!isZavorthCatalogPackageName(packageName)) {
     throw new Error("Invalid Template package name for a route path.");
   }
   return `${pathForRoute("templates", basePath)}/packages/${encodeURIComponent(packageName)}`;
 }
 
-function isClawCatalogPackageName(value: string): boolean {
+function isZavorthCatalogPackageName(value: string): boolean {
   return /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u.test(value);
 }
 
@@ -367,7 +367,7 @@ export function templateCatalogPackageNameFromPath(pathname: string, basePath = 
   const slug = routePathSuffix(pathname, "templates", basePath);
   if (slug?.startsWith("packages/")) {
     const packageName = decodeRouteSegment(slug.slice("packages/".length));
-    return packageName && isClawCatalogPackageName(packageName) ? packageName : null;
+    return packageName && isZavorthCatalogPackageName(packageName) ? packageName : null;
   }
   // Preserve the original official-only detail links.
   return slug && /^[a-z0-9][a-z0-9._-]*$/u.test(slug) ? `@zavorth/${slug}` : null;

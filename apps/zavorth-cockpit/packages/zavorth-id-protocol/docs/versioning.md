@@ -12,7 +12,7 @@ long an old version stays supported.
 | Surface                   | Marker                                     | Where                              |
 | ------------------------- | ------------------------------------------ | ---------------------------------- |
 | Signed statement envelope | `v` (integer), plus the signing-domain tag | `SUPPORTED_STATEMENT_VERSIONS`     |
-| Claw descriptor           | `v` (integer)                              | `SUPPORTED_DESCRIPTOR_VERSIONS`    |
+| Zavorth descriptor           | `v` (integer)                              | `SUPPORTED_DESCRIPTOR_VERSIONS`    |
 | Tunnel                    | QUIC ALPN `zavorth/tunnel/<n>`            | `TUNNEL_ALPN` (tunnel.md)          |
 | Discovery HTTP API        | `/v<n>/` path prefix                       | `DISCOVERY_ENDPOINTS`              |
 | Discovery request signing | `zavorth/discovery-request/v<n>\0` domain | `src/discovery/request-signing.ts` |
@@ -53,10 +53,10 @@ or fields this build does not know.
 
 ## Bootstrap
 
-The descriptor is what a client reads before it can talk to the claw, so an old client must be
-able to read it while the claw supports both an old and a new protocol. Rules:
+The descriptor is what a client reads before it can talk to the zavorth, so an old client must be
+able to read it while the zavorth supports both an old and a new protocol. Rules:
 
-- Descriptor v1 is the stable bootstrap. A claw keeps publishing a v1-readable descriptor for as
+- Descriptor v1 is the stable bootstrap. A zavorth keeps publishing a v1-readable descriptor for as
   long as it supports any protocol version an old client can use.
 - A breaking descriptor change is published as an explicitly versioned view next to v1, never by
   replacing v1. Both views come from one authority state; each signed part in them is signed by
@@ -115,7 +115,7 @@ an older version the Gateway still accepts, or one it no longer accepts and refu
 
 A protocol version is not an owner-root change. Adding a statement version, a descriptor view or
 a tunnel version never needs a new root key, a new recovery kit or a root epoch. `root_epoch`
-stays the constant 1 so existing signatures verify (enrollment.md). Replacing a claw's root is
+stays the constant 1 so existing signatures verify (enrollment.md). Replacing a zavorth's root is
 owner reset (OCF-319), a separate, machine-local operation.
 
 ### Owner reset (added to v1-draft in place)

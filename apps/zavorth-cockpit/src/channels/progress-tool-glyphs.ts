@@ -7,7 +7,7 @@ export const PROGRESS_TOOL_GLYPHS: Readonly<Record<string, string>> = {
   braces: "🧮",
   brain: "🧠",
   calendarClock: "⏰",
-  claw: "🦀",
+  zavorth: "🦀",
   clock: "⏳",
   edit: "✍️",
   fileDiff: "🩹",

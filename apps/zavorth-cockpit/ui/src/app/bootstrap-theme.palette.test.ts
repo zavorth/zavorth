@@ -14,7 +14,7 @@ let snapshots: Mock<() => (string | undefined)[]>;
 beforeEach(({ onTestFinished }) => {
   const existingFontLinks = new Set(document.querySelectorAll('link[id^="zavorth-typeface-"]'));
   const previous = loadSettings();
-  saveSettings({ ...previous, theme: "claw", themeMode: "light" });
+  saveSettings({ ...previous, theme: "zavorth", themeMode: "light" });
   const { gateway } = createGatewayStoreTestStore({ settings: loadSettings() });
   theme = createApplicationTheme(loadSettings(), gateway);
   snapshots = vi.fn(() => [
@@ -49,7 +49,7 @@ it("publishes authored selection without reapplying the previous document appear
   mutations.observe(root, { attributes: true });
   const palette = theme.appliedPalette;
   try {
-    theme.recordServerSelection("claw", theme.settings.gatewayUrl);
+    theme.recordServerSelection("zavorth", theme.settings.gatewayUrl);
     expect(snapshots).toHaveBeenCalledOnce();
     expect(mutations.takeRecords()).toEqual([]);
     expect(theme.appliedPalette).toBe(palette);
@@ -80,26 +80,26 @@ it("projects immediate preferences separately from the applied palette", () => {
   flush();
   patchSettings({ theme: "tide", themeMode: "dark" });
   flush();
-  expect([preferences, palettes]).toEqual([["claw", "tide"], ["claw"]]);
+  expect([preferences, palettes]).toEqual([["zavorth", "tide"], ["zavorth"]]);
   pendingPalette().dispatchEvent(new Event("load"));
   flush();
   expect([preferences, palettes]).toEqual([
-    ["claw", "tide"],
-    ["claw", "tide"],
+    ["zavorth", "tide"],
+    ["zavorth", "tide"],
   ]);
   projection.dispose();
-  patchSettings({ theme: "claw" });
+  patchSettings({ theme: "zavorth" });
   flush();
-  expect(palettes).toEqual(["claw", "tide"]);
+  expect(palettes).toEqual(["zavorth", "tide"]);
 });
 
 it.each(["synchronous", "load", "error"])("publishes %s without rebranding", (event) => {
   const mascot = document.documentElement.dataset.themeMascot;
   document.documentElement.style.setProperty("--card", "#ffffff");
-  patchSettings({ theme: event === "synchronous" ? "claw" : "tide", themeMode: "dark" });
+  patchSettings({ theme: event === "synchronous" ? "zavorth" : "tide", themeMode: "dark" });
   expect(snapshots).toHaveBeenCalledOnce();
   if (event === "synchronous") {
-    expect(snapshots).toHaveLastReturnedWith(["claw", "dark", "#ffffff"]);
+    expect(snapshots).toHaveLastReturnedWith(["zavorth", "dark", "#ffffff"]);
     return;
   }
   expect(snapshots).toHaveNthReturnedWith(1, ["tide", "light", "#ffffff"]);
@@ -120,7 +120,7 @@ it.each(["superseded", "disposed"])("ignores a %s palette completion", (state) =
   if (state === "disposed") {
     theme.dispose();
   } else {
-    patchSettings({ theme: "claw", themeMode: "light" });
+    patchSettings({ theme: "zavorth", themeMode: "light" });
   }
   snapshots.mockClear();
   link.dispatchEvent(new Event("load"));

@@ -180,7 +180,7 @@ export const ZavorthSchemaShape = {
               driver: z
                 .union([
                   z.literal("zavorth"),
-                  z.literal("clawd"),
+                  z.literal("zavorthd"),
                   z.literal("existing-session"),
                   z.literal("extension"),
                 ])
@@ -305,7 +305,7 @@ export const ZavorthSchemaShape = {
         .strictObject({
           theme: z
             .union([
-              z.literal("claw"),
+              z.literal("zavorth"),
               z.literal("knot"),
               z.literal("dash"),
               z.literal("absolutely"),

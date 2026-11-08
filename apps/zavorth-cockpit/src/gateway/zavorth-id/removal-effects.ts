@@ -97,7 +97,7 @@ export function createZavorthIdRemovalEffects(params: {
           invalidateGatewayPolicyClient(client, {
             reason: "zavorth-id-removed",
             code: 1008,
-            message: "removed from this claw",
+            message: "removed from this zavorth",
           });
         }
       }

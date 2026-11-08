@@ -19,14 +19,14 @@ import { SUPPORTED_DESCRIPTOR_VERSIONS, SUPPORTED_STATEMENT_VERSIONS } from "../
  * How a write reached the Gateway.
  * - `tunnel`: from an authenticated device over the iroh tunnel (relayed or direct path).
  * - `local_operator`: authenticated **direct loopback** (never traffic from the tunnel child).
- * - `mailbox`: through Discovery's per-claw mailbox.
+ * - `mailbox`: through Discovery's per-zavorth mailbox.
  */
 export type Channel = "tunnel" | "local_operator" | "mailbox";
 
 /** Who approved an owner device: R (the recovery kit), or the fingerprint of an owner device. */
 export type OwnerApprover = "root" | KeyFingerprint;
 
-/** An owner device on this claw's allowlist. */
+/** An owner device on this zavorth's allowlist. */
 export type OwnerDeviceRecord = {
   cert: SignedStatement<"OwnerDeviceCert">;
   /**
@@ -48,7 +48,7 @@ export type OwnerDeviceRecord = {
   peer_listed_seq?: number[];
 };
 
-/** A member and the browsers (peer keys) they use at this claw. */
+/** A member and the browsers (peer keys) they use at this zavorth. */
 export type MemberRecord = {
   role: MemberRole;
   peer_keys: IrohEndpointKey[];
@@ -79,9 +79,9 @@ export type InviteRecord = {
   created_by?: OwnerApprover;
 };
 
-/** The Gateway's membership state for one claw. */
+/** The Gateway's membership state for one zavorth. */
 export type AuthorityState = {
-  claw_id: string;
+  zavorth_id: string;
   /** The root R pinned at linking. Only an owner reset on the machine replaces it (enrollment.md). */
   anchor: TrustAnchor;
   /** Monotonic membership seq; a MembershipChange must carry seq + 1. */
@@ -166,8 +166,8 @@ export function certificateWindowError(
  * "Make reachable" (spec section 4): pin R for good. Only over direct loopback,
  * never over the tunnel, even though tunnel traffic reaches the Gateway on loopback.
  */
-export function linkClaw(
-  input: { claw_id: string; root_pub: Ed25519PublicKey },
+export function linkZavorth(
+  input: { zavorth_id: string; root_pub: Ed25519PublicKey },
   channel: Channel,
 ): { ok: true; state: AuthorityState } | { ok: false; code: "not_local_operator" } {
   if (channel !== "local_operator") {
@@ -176,7 +176,7 @@ export function linkClaw(
   return {
     ok: true,
     state: {
-      claw_id: input.claw_id,
+      zavorth_id: input.zavorth_id,
       anchor: { root_pub: input.root_pub },
       seq: 0,
       owner_devices: {},
@@ -249,7 +249,7 @@ export function snapshotBody(
 ): MembershipSnapshotBody {
   const active = activeOwnerDevices(state, now);
   return {
-    claw_id: state.claw_id,
+    zavorth_id: state.zavorth_id,
     seq: state.seq,
     binding_seq: bindingSeq,
     owner_devices: active

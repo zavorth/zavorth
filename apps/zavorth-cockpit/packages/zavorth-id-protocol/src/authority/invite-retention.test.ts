@@ -1,4 +1,4 @@
-// Invites stay bounded without history: each lasts at most a week, a claw keeps at most
+// Invites stay bounded without history: each lasts at most a week, a zavorth keeps at most
 // MAX_INVITES, spent records are deleted, and removing an owner device deletes its open invites.
 import { describe, expect, it } from "vitest";
 import { FIXTURE_INVITE_ID, inviteFixture } from "../acceptance/invite-fixture.js";
@@ -25,7 +25,7 @@ async function register(
   const cap = await signStatement(
     "InviteCap",
     {
-      claw_id: state.claw_id,
+      zavorth_id: state.zavorth_id,
       invite_id: index.toString(16).padStart(32, "0"),
       role: "viewer",
       audience: { kind: "email", value: "guest@example.com" },

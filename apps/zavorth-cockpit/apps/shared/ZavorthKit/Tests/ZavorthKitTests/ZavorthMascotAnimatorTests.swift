@@ -22,8 +22,8 @@ struct ZavorthMascotAnimatorTests {
                 #expect((0...1).contains(pose.leftEyeOpenness), "\(mood)")
                 #expect((0...1).contains(pose.rightEyeOpenness), "\(mood)")
                 #expect((0...1).contains(pose.eyeGlowOpacity), "\(mood)")
-                #expect((-45...45).contains(pose.leftClawDegrees), "\(mood)")
-                #expect((-45...45).contains(pose.rightClawDegrees), "\(mood)")
+                #expect((-45...45).contains(pose.leftZavorthDegrees), "\(mood)")
+                #expect((-45...45).contains(pose.rightZavorthDegrees), "\(mood)")
                 #expect((0...1).contains(pose.hardHat), "\(mood)")
                 #expect((0...1).contains(pose.accessoryAmount), "\(mood)")
                 #expect(abs(pose.gaze.width) <= 1.2 && abs(pose.gaze.height) <= 1.2, "\(mood)")
@@ -49,7 +49,7 @@ struct ZavorthMascotAnimatorTests {
         #expect(opennessSum / CGFloat(samples) > 0.8, "eyes should be mostly open")
     }
 
-    @Test func `celebrating entrance raises claws`() {
+    @Test func `celebrating entrance raises zavorths`() {
         let animator = self.makeAnimator()
         _ = animator.pose(at: 0)
         animator.setMood(.celebrating, at: 1)
@@ -57,7 +57,7 @@ struct ZavorthMascotAnimatorTests {
         var time: TimeInterval = 1
         while time < 2.5 {
             let pose = animator.pose(at: time)
-            if pose.leftClawDegrees > 15, pose.rightClawDegrees < -15 {
+            if pose.leftZavorthDegrees > 15, pose.rightZavorthDegrees < -15 {
                 raised = true
             }
             time += 1.0 / 30
@@ -79,21 +79,21 @@ struct ZavorthMascotAnimatorTests {
         let animator = self.makeAnimator()
         _ = animator.pose(at: 0)
         animator.setMood(.working, at: 0)
-        var minimumClaw: CGFloat = 45
-        var maximumClaw: CGFloat = -45
+        var minimumZavorth: CGFloat = 45
+        var maximumZavorth: CGFloat = -45
         var wearsHat = false
         var sparks = false
         var time: TimeInterval = 0
         while time < 4 {
             let pose = animator.pose(at: time)
-            minimumClaw = min(minimumClaw, pose.rightClawDegrees)
-            maximumClaw = max(maximumClaw, pose.rightClawDegrees)
+            minimumZavorth = min(minimumZavorth, pose.rightZavorthDegrees)
+            maximumZavorth = max(maximumZavorth, pose.rightZavorthDegrees)
             wearsHat = wearsHat || (time > 1 && pose.hardHat == 1)
             sparks = sparks || pose.effect == .sparks
             time += 1.0 / 30
         }
         #expect(wearsHat)
-        #expect(maximumClaw - minimumClaw > 25)
+        #expect(maximumZavorth - minimumZavorth > 25)
         #expect(sparks)
     }
 
@@ -282,13 +282,13 @@ struct ZavorthMascotAnimatorTests {
         #expect(sad.antennaDroop > 0)
         #expect(sad.mouthCurve < 0)
         let celebrating = ZavorthMascotPose.staticPose(for: .celebrating)
-        #expect(celebrating.leftClawDegrees > 0)
+        #expect(celebrating.leftZavorthDegrees > 0)
         #expect(celebrating.mouthCurve > 0)
         let idle = ZavorthMascotPose.staticPose(for: .idle)
         #expect(idle == ZavorthMascotPose())
         let working = ZavorthMascotPose.staticPose(for: .working)
         #expect(working.hardHat == 1)
-        #expect(working.rightClawDegrees < 0)
+        #expect(working.rightZavorthDegrees < 0)
     }
 
     @Test func `clamp channels bounds every channel`() {
@@ -296,7 +296,7 @@ struct ZavorthMascotAnimatorTests {
         pose.floatOffset = -100
         pose.bodyStretch = 3
         pose.bodyTilt = -90
-        pose.leftClawDegrees = 400
+        pose.leftZavorthDegrees = 400
         pose.hardHat = 4
         pose.accessoryAmount = 4
         pose.gaze = CGSize(width: 9, height: -9)
@@ -304,7 +304,7 @@ struct ZavorthMascotAnimatorTests {
         #expect(pose.floatOffset == -12)
         #expect(pose.bodyStretch == 1.05)
         #expect(pose.bodyTilt == -8)
-        #expect(pose.leftClawDegrees == 45)
+        #expect(pose.leftZavorthDegrees == 45)
         #expect(pose.hardHat == 1)
         #expect(pose.accessoryAmount == 1)
         pose.accessoryAmount = -4

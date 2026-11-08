@@ -283,10 +283,10 @@ export async function runTemplatesAddCommand(
           ? [{ target: action.target, warning: details.riskWarning }]
           : [];
       });
-      let riskApproved = Boolean(opts.acknowledgeClawhubRisk);
+      let riskApproved = Boolean(opts.acknowledgeZavorthhubRisk);
       if (warnedPackages.length > 0 && !riskApproved) {
         if (process.stdin.isTTY && process.stdout.isTTY && !opts.json) {
-          runtime.log("ClawHub trust warnings:");
+          runtime.log("ZavorthHub trust warnings:");
           for (const { target, warning } of warnedPackages) {
             runtime.log(redactSensitiveText(`  ${target}: ${warning}`));
           }
@@ -294,12 +294,12 @@ export async function runTemplatesAddCommand(
         }
         if (!riskApproved) {
           const message =
-            "ClawHub trust warnings require --acknowledge-clawhub-risk or interactive confirmation.";
+            "ZavorthHub trust warnings require --acknowledge-zavorthhub-risk or interactive confirmation.";
           emitTemplateFailure(opts.json, message, {
             schemaVersion: TEMPLATE_ADD_RESULT_SCHEMA_VERSION,
             stability: TEMPLATE_OUTPUT_STABILITY,
             status: "failed",
-            error: { code: "clawhub_risk_acknowledgement_required", message },
+            error: { code: "zavorthhub_risk_acknowledgement_required", message },
             warnings: warnedPackages,
           });
           return;

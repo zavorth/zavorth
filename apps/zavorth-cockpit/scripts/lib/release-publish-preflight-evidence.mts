@@ -726,7 +726,7 @@ export function verifyPublishSourceLineage(input: {
   releaseTag: string;
   runGh: PublishPreflightGh;
 }) {
-  if (input.releaseTag.includes("-alpha.") || input.workflowRef.includes("tideclaw/alpha/")) {
+  if (input.releaseTag.includes("-alpha.") || input.workflowRef.includes("tidezavorth/alpha/")) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }
   const branches = ["main"];

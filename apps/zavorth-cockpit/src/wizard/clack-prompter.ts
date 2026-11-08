@@ -37,7 +37,7 @@ import { WizardCancelledError, WizardNavigationError } from "./prompts.js";
 
 // Same species as the pixel-mascot banner, compressed into a four-column
 // spinner for long-running wizard steps.
-const CLAW_SPINNER_FRAMES = ["(\\/)", "(||)", "(--)", "(||)"];
+const ZAVORTH_SPINNER_FRAMES = ["(\\/)", "(||)", "(--)", "(||)"];
 function guardCancel<T>(value: T | symbol, output: NodeJS.WriteStream, signal?: AbortSignal): T {
   if (value === CANCEL_SYMBOL) {
     if (!signal?.aborted) {
@@ -277,10 +277,10 @@ export function createClackPrompter(
         signal,
       ),
     progress: (label: string): WizardProgress => {
-      const useClawSpinner = output.isTTY && isRich() && !process.env.CI && !process.env.VITEST;
+      const useZavorthSpinner = output.isTTY && isRich() && !process.env.CI && !process.env.VITEST;
       const spin = createProgressSpinner(
-        useClawSpinner
-          ? { frames: CLAW_SPINNER_FRAMES, delay: 120, styleFrame: theme.accent, output }
+        useZavorthSpinner
+          ? { frames: ZAVORTH_SPINNER_FRAMES, delay: 120, styleFrame: theme.accent, output }
           : { output },
         10,
       );

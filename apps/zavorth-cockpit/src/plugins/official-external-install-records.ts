@@ -1,6 +1,6 @@
 import type { PluginInstallRecord } from "../config/types.plugins.js";
-import { normalizeClawHubSha256Integrity } from "../infra/clawhub-integrity.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { normalizeZavorthHubSha256Integrity } from "../infra/zavorthhub-integrity.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { parseRegistryNpmSpec } from "../infra/npm-registry-spec.js";
 import {
   getOfficialExternalPluginCatalogEntry,
@@ -16,8 +16,8 @@ function resolveNpmSpecPackageName(spec: string | undefined): string | undefined
   return spec ? parseRegistryNpmSpec(spec)?.name : undefined;
 }
 
-function resolveClawHubSpecPackageName(spec: string | undefined): string | undefined {
-  return spec ? parseClawHubPluginSpec(spec)?.name : undefined;
+function resolveZavorthHubSpecPackageName(spec: string | undefined): string | undefined {
+  return spec ? parseZavorthHubPluginSpec(spec)?.name : undefined;
 }
 
 function resolveExactNpmPackageName(value: string): string | undefined {
@@ -53,35 +53,35 @@ function hasTrustedOfficialNpmProvenance(record: PluginInstallRecord): boolean {
   );
 }
 
-function resolveRecordedClawHubPackageNames(record: PluginInstallRecord): string[] | undefined {
+function resolveRecordedZavorthHubPackageNames(record: PluginInstallRecord): string[] | undefined {
   // Source switches can leave legacy resolution fields in durable records. Treat every
   // populated identity as corroborating evidence so one conflicting field fails closed.
   return resolveRecordedPackageNames([
-    [record.clawhubPackage, resolveExactNpmPackageName],
-    [record.spec, resolveClawHubSpecPackageName],
+    [record.zavorthhubPackage, resolveExactNpmPackageName],
+    [record.spec, resolveZavorthHubSpecPackageName],
     [
       record.resolvedSpec,
-      (spec) => resolveClawHubSpecPackageName(spec) ?? resolveNpmSpecPackageName(spec),
+      (spec) => resolveZavorthHubSpecPackageName(spec) ?? resolveNpmSpecPackageName(spec),
     ],
     [record.resolvedName, resolveExactNpmPackageName],
   ]);
 }
 
-function isOfficialClawHubInstallRecord(record: PluginInstallRecord): boolean {
-  if (record.source !== "clawhub" || record.clawhubChannel !== "official") {
+function isOfficialZavorthHubInstallRecord(record: PluginInstallRecord): boolean {
+  if (record.source !== "zavorthhub" || record.zavorthhubChannel !== "official") {
     return false;
   }
-  return (record.clawhubUrl ?? "").trim().replace(/\/+$/, "") === "https://clawhub.ai";
+  return (record.zavorthhubUrl ?? "").trim().replace(/\/+$/, "") === "https://zavorthhub.ai";
 }
 
-/** Resolves one package identity from a current trusted official ClawHub install record. */
-export function resolveTrustedOfficialClawHubPackageName(
+/** Resolves one package identity from a current trusted official ZavorthHub install record. */
+export function resolveTrustedOfficialZavorthHubPackageName(
   record: PluginInstallRecord,
 ): string | undefined {
-  if (!isOfficialClawHubInstallRecord(record)) {
+  if (!isOfficialZavorthHubInstallRecord(record)) {
     return undefined;
   }
-  const packageNames = resolveRecordedClawHubPackageNames(record);
+  const packageNames = resolveRecordedZavorthHubPackageNames(record);
   return packageNames && new Set(packageNames).size === 1 ? packageNames[0] : undefined;
 }
 
@@ -97,8 +97,8 @@ export function isThirdPartyNpmInstallRecord(
     !getOfficialExternalPluginCatalogEntryForPackage(packageName) &&
     hasTrustedOfficialNpmProvenance(record) &&
     resolveUnanimousRecordedNpmPackageName(record) === packageName &&
-    (record.clawhubPackage === undefined ||
-      resolveExactNpmPackageName(record.clawhubPackage) === packageName),
+    (record.zavorthhubPackage === undefined ||
+      resolveExactNpmPackageName(record.zavorthhubPackage) === packageName),
   );
 }
 
@@ -128,32 +128,32 @@ export function isTrustedOfficialPluginInstallRecord(params: {
       hasTrustedOfficialNpmProvenance(record) &&
       resolveNpmSpecPackageName(install?.npmSpec) === packageName &&
       resolveUnanimousRecordedNpmPackageName(record) === packageName &&
-      (record.clawhubPackage === undefined ||
-        resolveExactNpmPackageName(record.clawhubPackage) === packageName)
+      (record.zavorthhubPackage === undefined ||
+        resolveExactNpmPackageName(record.zavorthhubPackage) === packageName)
     );
   }
   return (
-    Boolean(install?.clawhubSpec || install?.npmSpec) &&
-    (record.clawhubPackage !== undefined || record.spec !== undefined) &&
-    resolveTrustedOfficialClawHubPackageName(record) === packageName
+    Boolean(install?.zavorthhubSpec || install?.npmSpec) &&
+    (record.zavorthhubPackage !== undefined || record.spec !== undefined) &&
+    resolveTrustedOfficialZavorthHubPackageName(record) === packageName
   );
 }
 
-function hasTrustedClawHubSourceAuthority(
+function hasTrustedZavorthHubSourceAuthority(
   record: PluginInstallRecord,
-  officialClawHubSpec: string | undefined,
+  officialZavorthHubSpec: string | undefined,
   officialExpectedIntegrity: string | undefined,
 ): boolean {
-  if (record.clawhubUrl !== undefined || record.clawhubChannel !== undefined) {
-    return isOfficialClawHubInstallRecord(record);
+  if (record.zavorthhubUrl !== undefined || record.zavorthhubChannel !== undefined) {
+    return isOfficialZavorthHubInstallRecord(record);
   }
-  // Older official installs persisted only their catalog-backed ClawHub spec.
+  // Older official installs persisted only their catalog-backed ZavorthHub spec.
   // For a pinned catalog artifact, require the recorded digest before restoring
   // authority; a matching package name alone cannot prove which code was installed.
   if (officialExpectedIntegrity) {
-    const expectedIntegrity = normalizeClawHubSha256Integrity(officialExpectedIntegrity);
+    const expectedIntegrity = normalizeZavorthHubSha256Integrity(officialExpectedIntegrity);
     const recordedIntegrity = record.integrity
-      ? normalizeClawHubSha256Integrity(record.integrity)
+      ? normalizeZavorthHubSha256Integrity(record.integrity)
       : null;
     if (!expectedIntegrity || recordedIntegrity !== expectedIntegrity) {
       return false;
@@ -162,10 +162,10 @@ function hasTrustedClawHubSourceAuthority(
   // Preserve the old spec-only shape for unpinned entries, but do not let
   // package-only records claim official provenance.
   return Boolean(
-    officialClawHubSpec &&
+    officialZavorthHubSpec &&
     record.spec &&
-    resolveClawHubSpecPackageName(record.spec) ===
-      resolveClawHubSpecPackageName(officialClawHubSpec),
+    resolveZavorthHubSpecPackageName(record.spec) ===
+      resolveZavorthHubSpecPackageName(officialZavorthHubSpec),
   );
 }
 
@@ -313,12 +313,12 @@ export function resolveTrustedSourceLinkedOfficialNpmInstall(params: {
   });
 }
 
-/** Resolves official ClawHub/npm specs linked to a trusted-source install record. */
-export function resolveTrustedSourceLinkedOfficialClawHubInstall(params: {
+/** Resolves official ZavorthHub/npm specs linked to a trusted-source install record. */
+export function resolveTrustedSourceLinkedOfficialZavorthHubInstall(params: {
   pluginId: string;
   record: PluginInstallRecord;
-}): { clawhubSpec?: string; npmSpec?: string; expectedIntegrity?: string } | undefined {
-  if (params.record.source !== "clawhub") {
+}): { zavorthhubSpec?: string; npmSpec?: string; expectedIntegrity?: string } | undefined {
+  if (params.record.source !== "zavorthhub") {
     return undefined;
   }
   const entry = getOfficialExternalPluginCatalogEntry(params.pluginId);
@@ -326,13 +326,13 @@ export function resolveTrustedSourceLinkedOfficialClawHubInstall(params: {
     return undefined;
   }
   const install = resolveOfficialExternalPluginInstall(entry);
-  const officialClawHubSpec = install?.clawhubSpec;
+  const officialZavorthHubSpec = install?.zavorthhubSpec;
   const officialNpmSpec = install?.npmSpec;
-  if (!officialClawHubSpec && !officialNpmSpec) {
+  if (!officialZavorthHubSpec && !officialNpmSpec) {
     return undefined;
   }
   const officialNames = [
-    resolveClawHubSpecPackageName(officialClawHubSpec),
+    resolveZavorthHubSpecPackageName(officialZavorthHubSpec),
     resolveNpmSpecPackageName(officialNpmSpec),
     entry.name,
   ].filter((value): value is string => Boolean(value));
@@ -340,15 +340,15 @@ export function resolveTrustedSourceLinkedOfficialClawHubInstall(params: {
     return undefined;
   }
   // resolvedSpec can survive a source switch, so it may corroborate but cannot establish
-  // ClawHub provenance without either the requested spec or resolved package identity.
-  if (params.record.clawhubPackage === undefined && params.record.spec === undefined) {
+  // ZavorthHub provenance without either the requested spec or resolved package identity.
+  if (params.record.zavorthhubPackage === undefined && params.record.spec === undefined) {
     return undefined;
   }
-  const recordedPackageNames = resolveRecordedClawHubPackageNames(params.record);
+  const recordedPackageNames = resolveRecordedZavorthHubPackageNames(params.record);
   if (
-    !hasTrustedClawHubSourceAuthority(
+    !hasTrustedZavorthHubSourceAuthority(
       params.record,
-      officialClawHubSpec,
+      officialZavorthHubSpec,
       install?.expectedIntegrity,
     ) ||
     !recordedPackageNames ||
@@ -358,7 +358,7 @@ export function resolveTrustedSourceLinkedOfficialClawHubInstall(params: {
     return undefined;
   }
   return {
-    ...(officialClawHubSpec ? { clawhubSpec: officialClawHubSpec } : {}),
+    ...(officialZavorthHubSpec ? { zavorthhubSpec: officialZavorthHubSpec } : {}),
     ...(officialNpmSpec ? { npmSpec: officialNpmSpec } : {}),
     ...(officialNpmSpec && install?.expectedIntegrity
       ? { expectedIntegrity: install.expectedIntegrity }

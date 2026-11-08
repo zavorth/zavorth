@@ -297,14 +297,14 @@ export const SkillsUploadCommitParamsSchema = closedObject({
 });
 
 /**
- * ClawHub resolves a bare slug against every publisher, so requests that carry only the slug
+ * ZavorthHub resolves a bare slug against every publisher, so requests that carry only the slug
  * fail with 409 AMBIGUOUS_SKILL_SLUG once two publishers share it. Clients send the reference
  * `skills.search` returned for the entry the operator picked.
  */
-const CLAWHUB_SKILL_REF_DESCRIPTION =
-  "ClawHub skill reference: `@owner/slug`, `skills-sh:owner/repo/slug`, or a bare `slug` when no publisher is known.";
+const ZAVORTHHUB_SKILL_REF_DESCRIPTION =
+  "ZavorthHub skill reference: `@owner/slug`, `skills-sh:owner/repo/slug`, or a bare `slug` when no publisher is known.";
 
-/** Installs a skill from legacy install id, ClawHub, or uploaded archive. */
+/** Installs a skill from legacy install id, ZavorthHub, or uploaded archive. */
 export const SkillsInstallParamsSchema = Type.Union([
   closedObject({
     agentId: Type.Optional(NonEmptyString),
@@ -321,8 +321,8 @@ export const SkillsInstallParamsSchema = Type.Union([
   }),
   closedObject({
     agentId: Type.Optional(NonEmptyString),
-    source: Type.Literal("clawhub"),
-    slug: Type.String({ minLength: 1, description: CLAWHUB_SKILL_REF_DESCRIPTION }),
+    source: Type.Literal("zavorthhub"),
+    slug: Type.String({ minLength: 1, description: ZAVORTHHUB_SKILL_REF_DESCRIPTION }),
     version: Type.Optional(NonEmptyString),
     force: Type.Optional(Type.Boolean()),
     timeoutMs: Type.Optional(Type.Integer({ minimum: 1000 })),
@@ -338,7 +338,7 @@ export const SkillsInstallParamsSchema = Type.Union([
   }),
 ]);
 
-/** Updates installed skill settings or refreshes ClawHub-installed skills. */
+/** Updates installed skill settings or refreshes ZavorthHub-installed skills. */
 export const SkillsUpdateParamsSchema = Type.Union([
   closedObject({
     skillKey: NonEmptyString,
@@ -348,7 +348,7 @@ export const SkillsUpdateParamsSchema = Type.Union([
   }),
   closedObject({
     agentId: Type.Optional(NonEmptyString),
-    source: Type.Literal("clawhub"),
+    source: Type.Literal("zavorthhub"),
     slug: Type.Optional(NonEmptyString),
     all: Type.Optional(Type.Boolean()),
     force: Type.Optional(Type.Boolean()),
@@ -357,7 +357,7 @@ export const SkillsUpdateParamsSchema = Type.Union([
 
 /** Reads registry detail for one skill. */
 export const SkillsDetailParamsSchema = closedObject({
-  slug: Type.String({ minLength: 1, description: CLAWHUB_SKILL_REF_DESCRIPTION }),
+  slug: Type.String({ minLength: 1, description: ZAVORTHHUB_SKILL_REF_DESCRIPTION }),
   version: Type.Optional(NonEmptyString),
 });
 

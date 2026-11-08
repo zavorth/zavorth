@@ -10,12 +10,12 @@ const suite = createControlUiE2eSuite({
   trackBrowserContexts: true,
 });
 const openThemedChat = createThemedChatOpener(suite);
-const id = "ghost-claw-theme/ghost-claw";
-const darkUrl = "/__zavorth__/plugin-theme-art/ghost-claw-theme/ghost-claw/background/dark?v=1";
+const id = "ghost-zavorth-theme/ghost-zavorth";
+const darkUrl = "/__zavorth__/plugin-theme-art/ghost-zavorth-theme/ghost-zavorth/background/dark?v=1";
 // 16 × 10 lossless WebP in a single green.
 const darkImage = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvD0ACAAfQtXZUp/+BiOh/AAA=", "base64");
 const definition: ThemeDefinition = {
-  name: "Ghost Claw",
+  name: "Ghost Zavorth",
   description: "Slime-black glass with glowing ectoplasm green controls.",
   light: createThemePaletteFixture({ background: "#f4f6f3", foreground: "#0f1a12" }),
   dark: createThemePaletteFixture({ background: "#0a100c", primary: "#5dff6b" }),
@@ -25,7 +25,7 @@ const theme = {
   name: definition.name,
   description: definition.description,
   source: "plugin",
-  pluginId: "ghost-claw-theme",
+  pluginId: "ghost-zavorth-theme",
   modes: ["light", "dark"],
   artwork: { backgrounds: { dark: { url: darkUrl } } },
 };

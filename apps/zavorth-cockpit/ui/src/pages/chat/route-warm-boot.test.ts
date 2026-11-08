@@ -24,12 +24,12 @@ it("mounts a literal dashboard before connect", async () => {
     context,
     "chat",
     createRouteLoaderOptions(
-      location("/chat/roboclaw/dashboard/12345678-90ab-cdef-1234-567890abcdef"),
+      location("/chat/robozavorth/dashboard/12345678-90ab-cdef-1234-567890abcdef"),
     ),
   );
   await expect(loading).resolves.toMatchObject({
     kind: "session",
-    sessionKey: "agent:roboclaw:dashboard:12345678-90ab-cdef-1234-567890abcdef",
+    sessionKey: "agent:robozavorth:dashboard:12345678-90ab-cdef-1234-567890abcdef",
   });
   expect(request).not.toHaveBeenCalled();
   expect(context.gateway.snapshot.phase).toBe("connecting");
@@ -70,7 +70,7 @@ function warmRoute(scope: "per-sender" | "global" = "per-sender", mainKey = "wor
     connect(this: void) {
       context.gateway.snapshot.phase = "connected";
       context.gateway.snapshot.client = connectedClient;
-      const sessionDefaults = { defaultAgentId: "roboclaw", mainKey: "workspace", scope };
+      const sessionDefaults = { defaultAgentId: "robozavorth", mainKey: "workspace", scope };
       Object.assign(context.gateway.snapshot, { hello: { snapshot: { sessionDefaults } } });
       for (const listener of listeners) {
         listener(context.gateway.snapshot);
@@ -93,8 +93,8 @@ it.each(["exact", "literal", "short", "title"] as const)(
     const literal = mode === "literal";
     const dashboardId = "12345678-90ab-cdef-1234-567890abcdef";
     const row = createSessionRouteRow({
-      ...(exact ? { key: `agent:roboclaw:dashboard:${dashboardId}` } : {}),
-      ...(literal ? { key: "agent:roboclaw:thread" } : {}),
+      ...(exact ? { key: `agent:robozavorth:dashboard:${dashboardId}` } : {}),
+      ...(literal ? { key: "agent:robozavorth:thread" } : {}),
       displayName: exact ? "Cached dashboard" : "Cached conversation",
     });
     const suffix = {
@@ -108,7 +108,7 @@ it.each(["exact", "literal", "short", "title"] as const)(
     }
     const controller = new AbortController();
     const completed = vi.fn();
-    const pending = load(`/chat/roboclaw/${suffix}`, controller.signal).then((result) => {
+    const pending = load(`/chat/robozavorth/${suffix}`, controller.signal).then((result) => {
       completed(result);
       return result;
     });
@@ -144,8 +144,8 @@ it.each(["exact", "literal", "short", "title"] as const)(
 it("keeps a configured main key that resembles a short link literal before hello", () => {
   const { context } = warmRoute("per-sender", shortName);
   expect(
-    sessionRouteTargetFromLocation(context, location(`/chat/roboclaw/${shortName}`))?.target,
-  ).toMatchObject({ kind: "literal", sessionKey: "agent:roboclaw:cached-conversation-12345678" });
+    sessionRouteTargetFromLocation(context, location(`/chat/robozavorth/${shortName}`))?.target,
+  ).toMatchObject({ kind: "literal", sessionKey: "agent:robozavorth:cached-conversation-12345678" });
 });
 
 it.each(["global literal", "uncached short"] as const)(
@@ -156,7 +156,7 @@ it.each(["global literal", "uncached short"] as const)(
       literal ? "global" : "per-sender",
     );
     const row = createSessionRouteRow(
-      literal ? { key: "agent:roboclaw:thread" } : { displayName: "Cached conversation" },
+      literal ? { key: "agent:robozavorth:thread" } : { displayName: "Cached conversation" },
     );
     if (!literal) {
       seed([]);
@@ -166,7 +166,7 @@ it.each(["global literal", "uncached short"] as const)(
       cache.resolve();
     }
     const completed = vi.fn();
-    const pending = load(`/chat/roboclaw/${literal ? "thread" : shortName}`).then(completed);
+    const pending = load(`/chat/robozavorth/${literal ? "thread" : shortName}`).then(completed);
     await waiting;
     expect(completed).not.toHaveBeenCalled();
     expect(request).not.toHaveBeenCalled();

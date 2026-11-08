@@ -159,7 +159,7 @@ describe("toSanitizedMarkdownHtml links", () => {
   });
 
   describe("session links", () => {
-    const sessionKey = "agent:roboclaw:dashboard:2139bddb-3211-4641-b993-10f619f124e6";
+    const sessionKey = "agent:robozavorth:dashboard:2139bddb-3211-4641-b993-10f619f124e6";
 
     it("linkifies keys in streamed inline code", () => {
       const input = `Open \`${sessionKey}\``;
@@ -181,12 +181,12 @@ describe("toSanitizedMarkdownHtml links", () => {
     });
 
     it.each([
-      ["absolute href", `[Open session](${location.origin}/chat/roboclaw/d0effac9)`],
-      ["literal with a file extension", "[Open session](/chat/roboclaw/d0effac9.md)"],
+      ["absolute href", `[Open session](${location.origin}/chat/robozavorth/d0effac9)`],
+      ["literal with a file extension", "[Open session](/chat/robozavorth/d0effac9.md)"],
     ])("decorates host-local session URLs in %s", (_kind, input) => {
       const fragment = render(input, { sessionLinks: true, fileLinks: true });
       const link = fragment.querySelector<HTMLAnchorElement>("a.markdown-session-link");
-      expect(link?.getAttribute("href")).toContain("/chat/roboclaw/d0effac9");
+      expect(link?.getAttribute("href")).toContain("/chat/robozavorth/d0effac9");
       expect(link?.hasAttribute("target")).toBe(false);
       expect(link?.hasAttribute("data-file-path")).toBe(false);
       expect(link?.hasAttribute("data-session-key")).toBe(false);
@@ -354,16 +354,16 @@ describe("toSanitizedMarkdownHtml links", () => {
 
 describe("github item references", () => {
   it.each([
-    ["zavorth/clawsweeper#1576", "issues", "1576"],
-    ["PR zavorth/clawsweeper#42", "pull", "42"],
-    ["zavorth/clawsweeper PR #42", "pull", "42"],
-    ["pull **request** *zavorth/clawsweeper#42*", "pull", "42"],
-    ["issue zavorth/clawsweeper#42.", "issues", "42"],
+    ["zavorth/zavorthsweeper#1576", "issues", "1576"],
+    ["PR zavorth/zavorthsweeper#42", "pull", "42"],
+    ["zavorth/zavorthsweeper PR #42", "pull", "42"],
+    ["pull **request** *zavorth/zavorthsweeper#42*", "pull", "42"],
+    ["issue zavorth/zavorthsweeper#42.", "issues", "42"],
   ])("renders an explicit repository and item kind in %s", (source, path, number) => {
     for (const fragment of renderBoth(source)) {
       const anchor = fragment.querySelector<HTMLAnchorElement>("a.markdown-github-item");
-      expect(anchor?.href).toBe("https://github.com/zavorth/clawsweeper/" + path + "/" + number);
-      expect(anchor?.textContent).toBe("zavorth/clawsweeper#" + number);
+      expect(anchor?.href).toBe("https://github.com/zavorth/zavorthsweeper/" + path + "/" + number);
+      expect(anchor?.textContent).toBe("zavorth/zavorthsweeper#" + number);
       expect(anchor?.dataset.githubKind).toBe(path === "pull" ? "pull" : "issue");
       expect(anchor?.classList.contains("markdown-github-link")).toBe(true);
     }
@@ -613,11 +613,11 @@ describe("session navigation", () => {
   it("navigates through the canonical chat session route", () => {
     const navigate = vi.fn();
     navigateMarkdownSession(makeContext(undefined, navigate), {
-      sessionKey: "agent:roboclaw:dashboard:2139bddb-3211-4641-b993-10f619f124e6",
-      agentId: "roboclaw",
+      sessionKey: "agent:robozavorth:dashboard:2139bddb-3211-4641-b993-10f619f124e6",
+      agentId: "robozavorth",
     });
     expect(navigate).toHaveBeenCalledWith("chat", {
-      pathname: "/chat/roboclaw/dashboard/2139bddb-3211-4641-b993-10f619f124e6",
+      pathname: "/chat/robozavorth/dashboard/2139bddb-3211-4641-b993-10f619f124e6",
       search: "?__zavorthSessionFacePreference=1",
     });
   });
@@ -634,7 +634,7 @@ describe("session navigation", () => {
     const provider = document.createElement("zavorth-session-progress-hovercard-provider");
     Object.assign(provider, { context });
     const anchor = document.createElement(tag);
-    const href = "https://chat.example/control/chat/roboclaw/d0effac9?view=full#latest";
+    const href = "https://chat.example/control/chat/robozavorth/d0effac9?view=full#latest";
     anchor.setAttribute(tag === "a" ? "href" : "data-session-href", href);
     provider.append(anchor);
     const resolve = vi.fn((event: Event) => {
@@ -653,7 +653,7 @@ describe("session navigation", () => {
     anchor.dispatchEvent(event);
     expect(resolve).toHaveReturnedWith({
       namespace: "chat",
-      pathname: "/control/chat/roboclaw/d0effac9",
+      pathname: "/control/chat/robozavorth/d0effac9",
       search: "?view=full",
       hash: "#latest",
     });

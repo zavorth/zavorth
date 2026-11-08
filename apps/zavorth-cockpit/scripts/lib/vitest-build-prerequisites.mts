@@ -174,7 +174,7 @@ const runtimeConsumers = [
   })),
   {
     // Its cold catalog worker imports the bundled provider's built public SDK.
-    file: "src/agents/clawrouter-catalog-discovery.e2e.test.ts",
+    file: "src/agents/zavorthrouter-catalog-discovery.e2e.test.ts",
     configs: ["test/vitest/vitest.e2e.config.ts"],
     mode: "runtime",
     dir: "src/agents",

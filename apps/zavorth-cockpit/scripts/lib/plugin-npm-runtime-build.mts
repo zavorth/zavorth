@@ -177,7 +177,7 @@ export type PluginPackageJson = JsonRecord & {
     compat?: { pluginApi?: unknown };
     release?: {
       bundleRuntimeDependencies?: unknown;
-      publishToClawHub?: unknown;
+      publishToZavorthHub?: unknown;
       publishToNpm?: unknown;
     };
     [key: string]: unknown;
@@ -203,7 +203,7 @@ function readJsonFile(filePath: string) {
 function isPublishablePluginPackage(packageJson: PluginPackageJson) {
   return (
     packageJson.zavorth?.release?.publishToNpm === true ||
-    packageJson.zavorth?.release?.publishToClawHub === true
+    packageJson.zavorth?.release?.publishToZavorthHub === true
   );
 }
 

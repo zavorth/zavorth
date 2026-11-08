@@ -3,7 +3,7 @@ import type {
   TemplateSkillAcknowledgement,
 } from "../../packages/gateway-protocol/src/schema/templates.js";
 import { withCurrentConfigPolicyReader } from "../config/io.runtime.js";
-import type { ClawHubFetchOptions } from "../infra/clawhub-client.js";
+import type { ZavorthHubFetchOptions } from "../infra/zavorthhub-client.js";
 import {
   PluginInstallRuntimeBatch,
   type PluginInstallBatchReload,
@@ -19,7 +19,7 @@ import {
   type StatelessTemplateAddOptions,
 } from "./add-stateless.js";
 import { TemplateAddMutationError } from "./add.js";
-import { withResolvedClawHubSource, type ClawHubCoordinate } from "./clawhub-source.js";
+import { withResolvedZavorthHubSource, type ZavorthHubCoordinate } from "./zavorthhub-source.js";
 import type { TemplateCronGateway, PersistedTemplateCronRef } from "./cron.js";
 import { digestTemplateValue } from "./digest.js";
 import {
@@ -68,11 +68,11 @@ type StagedAddHandoff = {
 };
 
 export async function applyTemplateAddForGateway(
-  input: ClawHubFetchOptions & {
-    source: ClawHubCoordinate;
+  input: ZavorthHubFetchOptions & {
+    source: ZavorthHubCoordinate;
     agentId?: string;
     planIntegrity?: string;
-    acknowledgeClawHubRisk?: boolean;
+    acknowledgeZavorthHubRisk?: boolean;
     acknowledgeCapabilities?: readonly TemplatePluginAcknowledgement[];
     acknowledgeSkillWarnings?: readonly TemplateSkillAcknowledgement[];
     getPlanningContext: () => Promise<GatewayTemplateAddPlanningContext>;
@@ -99,10 +99,10 @@ export async function applyTemplateAddForGateway(
   const stateContext = captureZavorthStateWorkerContext({ env: input.policyConfig.env });
   let settledResult: GatewayTemplateAddApplyResult | undefined;
   try {
-    const resolved = await withResolvedClawHubSource({
+    const resolved = await withResolvedZavorthHubSource({
       coordinate: input.source,
       mode: "apply",
-      ...(input.acknowledgeClawHubRisk ? { acknowledgeClawHubRisk: true } : {}),
+      ...(input.acknowledgeZavorthHubRisk ? { acknowledgeZavorthHubRisk: true } : {}),
       ...(input.baseUrl ? { baseUrl: input.baseUrl } : {}),
       ...(input.token ? { token: input.token } : {}),
       ...(input.timeoutMs ? { timeoutMs: input.timeoutMs } : {}),
@@ -144,7 +144,7 @@ export async function applyTemplateAddForGateway(
             }
             if (initialPlan.blockers.some((blocker) => blocker.code === "skill_preflight_failed")) {
               throw new TemplateGatewayPlanBlockedError(
-                "A required skill is unavailable from ClawHub. The publisher must fix this Template before it can be added.",
+                "A required skill is unavailable from ZavorthHub. The publisher must fix this Template before it can be added.",
               );
             }
             if (initialProjection.blockers.length > 0 || initialPlan.blockers.length > 0) {

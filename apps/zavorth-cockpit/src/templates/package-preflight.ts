@@ -1,6 +1,6 @@
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import { preflightPluginInstall } from "../plugins/plugin-install-preflight.js";
-import { preflightSkillFromClawHub } from "../skills/lifecycle/clawhub.js";
+import { preflightSkillFromZavorthHub } from "../skills/lifecycle/zavorthhub.js";
 import {
   preflightTemplatePluginPackage,
   type TemplatePluginProbeDeps,
@@ -17,7 +17,7 @@ export async function preflightTemplatePackage(
   } = {},
 ): Promise<TemplatePackagePreflightResult> {
   if (pkg.kind === "skill") {
-    const result = await preflightSkillFromClawHub({
+    const result = await preflightSkillFromZavorthHub({
       workspaceDir,
       slug: pkg.ref,
       version: pkg.version,

@@ -2,7 +2,7 @@
 // G5). A token issued over the tunnel records the device key W that obtained
 // it; presenting it from any other W, or relayed without the W it was issued
 // to, is refused and logged as a security event. The bindings are read from the
-// local claw record once at Gateway start, whatever the Labs switch says, so a
+// local zavorth record once at Gateway start, whatever the Labs switch says, so a
 // restart with the switch off keeps refusing tunnel-issued tokens on ordinary
 // ingress. Without saved bindings no owner is published at start and checks pass;
 // the service publishes one before its tunnel admits a device, and a relayed
@@ -20,7 +20,7 @@ export type DeviceTokenBinding = {
 export type DeviceTokenBindingOwner = {
   /** The bound peer key of a device token, if any. Synchronous: served from memory. */
   lookup(deviceId: string, role: string): string | undefined;
-  /** Records that a token was issued to `peerKey` (write-through to the claw record). */
+  /** Records that a token was issued to `peerKey` (write-through to the zavorth record). */
   record(deviceId: string, role: string, peerKey: string): Promise<void>;
   /** Reports a refused token for the security log. */
   reportMismatch(event: {
@@ -81,7 +81,7 @@ export async function checkDeviceTokenPeer(params: {
   try {
     boundTo = owner.lookup(params.deviceId, params.role);
   } catch {
-    // An uncertain claw commit cannot distinguish unbound tokens from newly bound ones.
+    // An uncertain zavorth commit cannot distinguish unbound tokens from newly bound ones.
     return { ok: false, reason: "device-token-bindings-unreadable" };
   }
   if (boundTo === undefined && params.peerKey === undefined) {

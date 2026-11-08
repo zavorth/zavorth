@@ -10,15 +10,15 @@ struct ChatWorkingProgressTests {
     @Test func `stance selection is deterministic for a run and salt`() {
         let salt: UInt32 = 0xA1B2_C3D4
         let run = "run-4c71b7e8"
-        let first = ChatWorkingClawStance.seeded(run, salt: salt)
-        #expect(first == ChatWorkingClawStance.seeded(run, salt: salt))
+        let first = ChatWorkingZavorthStance.seeded(run, salt: salt)
+        #expect(first == ChatWorkingZavorthStance.seeded(run, salt: salt))
         #expect(first == .southpaw)
-        #expect(ChatWorkingClawStance.seeded("run-a", salt: salt) == .standard)
-        #expect(ChatWorkingClawStance.seeded("run-6", salt: salt) == .spin)
+        #expect(ChatWorkingZavorthStance.seeded("run-a", salt: salt) == .standard)
+        #expect(ChatWorkingZavorthStance.seeded("run-6", salt: salt) == .spin)
     }
 
     @Test func `stance weights total one hundred and match the allowlist`() {
-        let weightedStances = ChatWorkingClawStance.weightedStances
+        let weightedStances = ChatWorkingZavorthStance.weightedStances
         #expect(weightedStances.reduce(0) { $0 + $1.weight } == 100)
         #expect(weightedStances.map(\.weight) == [55, 18, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 1])
         #expect(weightedStances.map(\.stance) == [
@@ -36,37 +36,37 @@ struct ChatWorkingProgressTests {
             .omNom,
             .fakeOut,
         ])
-        #expect(weightedStances.map(\.stance) == ChatWorkingClawStance.allCases)
+        #expect(weightedStances.map(\.stance) == ChatWorkingZavorthStance.allCases)
     }
 
     @Test func `rare stances are selectable`() {
         let salt: UInt32 = 0xA1B2_C3D4
-        #expect(ChatWorkingClawStance.seeded("run-38", salt: salt) == .zen)
-        #expect(ChatWorkingClawStance.seeded("run-21", salt: salt) == .drummer)
-        #expect(ChatWorkingClawStance.seeded("run-8", salt: salt) == .peekaboo)
-        #expect(ChatWorkingClawStance.seeded("run-15", salt: salt) == .nodOff)
-        #expect(ChatWorkingClawStance.seeded("run-10", salt: salt) == .curious)
-        #expect(ChatWorkingClawStance.seeded("run-24", salt: salt) == .omNom)
-        #expect(ChatWorkingClawStance.seeded("run-22", salt: salt) == .fakeOut)
+        #expect(ChatWorkingZavorthStance.seeded("run-38", salt: salt) == .zen)
+        #expect(ChatWorkingZavorthStance.seeded("run-21", salt: salt) == .drummer)
+        #expect(ChatWorkingZavorthStance.seeded("run-8", salt: salt) == .peekaboo)
+        #expect(ChatWorkingZavorthStance.seeded("run-15", salt: salt) == .nodOff)
+        #expect(ChatWorkingZavorthStance.seeded("run-10", salt: salt) == .curious)
+        #expect(ChatWorkingZavorthStance.seeded("run-24", salt: salt) == .omNom)
+        #expect(ChatWorkingZavorthStance.seeded("run-22", salt: salt) == .fakeOut)
     }
 
     @Test func `zen samples the breath and deliberate snip keyframes`() {
         for (elapsed, scale) in [(0.0, 1.0), (1.8, 1.08), (3.3, 1.0), (6.0, 1.0)] {
-            let pose = ChatWorkingClawMotion.pose(stance: .zen, elapsed: elapsed)
+            let pose = ChatWorkingZavorthMotion.pose(stance: .zen, elapsed: elapsed)
             self.expectClose(pose.bodyScale, scale)
             #expect(pose.bodyRotation == 0)
             #expect(pose.xOffset == 0)
             #expect(pose.yOffset == 0)
         }
         for (elapsed, jaw) in [(3.6, -10.0), (4.2, -24.0), (4.56, 2.0), (5.16, -10.0)] {
-            let pose = ChatWorkingClawMotion.pose(stance: .zen, elapsed: elapsed)
+            let pose = ChatWorkingZavorthMotion.pose(stance: .zen, elapsed: elapsed)
             self.expectClose(pose.jawRotation, jaw)
         }
     }
 
     @Test func `drummer samples the two tilt and jaw hit keyframes`() {
         for (elapsed, rotation) in [(0.0, 0.0), (0.18, -8.0), (0.36, 0.0), (0.66, 8.0), (0.84, 0.0)] {
-            let pose = ChatWorkingClawMotion.pose(stance: .drummer, elapsed: elapsed)
+            let pose = ChatWorkingZavorthMotion.pose(stance: .drummer, elapsed: elapsed)
             self.expectClose(pose.bodyRotation, rotation)
             #expect(pose.bodyScale == 1)
             #expect(pose.xOffset == 0)
@@ -80,7 +80,7 @@ struct ChatWorkingProgressTests {
             (0.66, 2.0),
             (0.78, -10.0),
         ] {
-            let pose = ChatWorkingClawMotion.pose(stance: .drummer, elapsed: elapsed)
+            let pose = ChatWorkingZavorthMotion.pose(stance: .drummer, elapsed: elapsed)
             self.expectClose(pose.jawRotation, jaw)
         }
     }
@@ -93,7 +93,7 @@ struct ChatWorkingProgressTests {
             (1.872, -1.5, 1.06),
             (2.016, 0.0, 1.0),
         ] {
-            let pose = ChatWorkingClawMotion.pose(stance: .peekaboo, elapsed: elapsed)
+            let pose = ChatWorkingZavorthMotion.pose(stance: .peekaboo, elapsed: elapsed)
             self.expectClose(pose.yOffset, yOffset)
             self.expectClose(pose.bodyScale, scale)
             #expect(pose.bodyRotation == 0)
@@ -106,14 +106,14 @@ struct ChatWorkingProgressTests {
             (1.872, -28.0),
             (2.064, -10.0),
         ] {
-            let pose = ChatWorkingClawMotion.pose(stance: .peekaboo, elapsed: elapsed)
+            let pose = ChatWorkingZavorthMotion.pose(stance: .peekaboo, elapsed: elapsed)
             self.expectClose(pose.jawRotation, jaw)
         }
     }
 
     @Test func `latest rare stances sample their defining beats`() {
         let samples: [(
-            stance: ChatWorkingClawStance,
+            stance: ChatWorkingZavorthStance,
             elapsed: TimeInterval,
             bodyRotation: CGFloat,
             xOffset: CGFloat,
@@ -126,7 +126,7 @@ struct ChatWorkingProgressTests {
         ]
 
         for sample in samples {
-            let pose = ChatWorkingClawMotion.pose(stance: sample.stance, elapsed: sample.elapsed)
+            let pose = ChatWorkingZavorthMotion.pose(stance: sample.stance, elapsed: sample.elapsed)
             self.expectClose(pose.bodyRotation, sample.bodyRotation)
             self.expectClose(pose.xOffset, sample.xOffset)
             self.expectClose(pose.yOffset, sample.yOffset)
@@ -181,7 +181,7 @@ struct ChatWorkingProgressTests {
         #expect(ChatWorkingPhrase.resources == [
             "Shelling",
             "Scuttling",
-            "Clawing",
+            "Zavorthing",
             "Pinching",
             "Molting",
             "Bubbling",

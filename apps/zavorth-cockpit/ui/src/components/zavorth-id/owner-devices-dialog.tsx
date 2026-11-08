@@ -1,7 +1,7 @@
-// "Your devices" from the account menu (OCF-280): the claw's active owner
+// "Your devices" from the account menu (OCF-280): the zavorth's active owner
 // devices, who approved each one, which one is this browser, and Revoke for the
 // others. Revoking also removes the devices the revoked one approved; the dialog
-// names them first. Device keys are per claw, so a removal applies to this claw.
+// names them first. Device keys are per zavorth, so a removal applies to this zavorth.
 import "./owner-devices-dialog.css";
 import { createSignal, For, Show } from "solid-js";
 import {
@@ -124,7 +124,7 @@ function DeviceRow(props: {
 }
 
 /**
- * Shows the claw's owner devices. Only an owner device (a browser holding its
+ * Shows the zavorth's owner devices. Only an owner device (a browser holding its
  * key) can revoke; this browser can't revoke itself. Resolves when closed.
  */
 export function showOwnerDevicesDialog(params: { client: GatewayBrowserClient }): Promise<void> {

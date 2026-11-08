@@ -157,7 +157,7 @@ export type OfficialExternalPluginCatalogSourceProfile =
       registry?: string;
     }
   | {
-      type: "clawhub";
+      type: "zavorthhub";
       baseUrl?: string;
     }
   | {

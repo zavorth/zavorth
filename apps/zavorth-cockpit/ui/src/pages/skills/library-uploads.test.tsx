@@ -172,13 +172,13 @@ it("keeps removal confirmation outside mutation presentation", async () => {
   expect(request).toHaveBeenCalledTimes(1);
 });
 
-it.each(["files", "clawhub"])(
+it.each(["files", "zavorthhub"])(
   "keeps %s import presentation locked through owner settlement",
   async (kind) => {
     const { library, request } = harness();
     library.setImportOpen(true);
     library.state.importSlug = "imported-skill";
-    if (kind === "clawhub") {
+    if (kind === "zavorthhub") {
       library.state.importSource = { slug: "@fixture/calendar" };
     }
     const mounted = mountLibrary(library);
@@ -188,13 +188,13 @@ it.each(["files", "clawhub"])(
     const reading = createDeferred<ArrayBuffer>();
     const imported = createDeferred<SkillsLibraryReceipt>();
     const reload = createDeferred<SkillsLibraryListResult>();
-    if (kind === "clawhub") {
+    if (kind === "zavorthhub") {
       request.mockReturnValueOnce(imported.promise).mockReturnValueOnce(reload.promise);
     }
     const operation =
       kind === "files"
         ? library.importFiles([fileWithReader("SKILL.md", () => reading.promise)])
-        : library.importClawHub("imported-skill", "@fixture/calendar");
+        : library.importZavorthHub("imported-skill", "@fixture/calendar");
     await waitForFast(() => {
       expect(submit.disabled).toBe(true);
       expect(submit.textContent).toContain("Importing");

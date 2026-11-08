@@ -26,7 +26,7 @@ const TERMINAL_INTRO_ART = [
 // fixed 256-color indices (223/216) bypass the client theme and vanish on light
 // backgrounds. Yellow/bright-red stay warm on dark and darken on light.
 export function composeTerminalIntroBanner(): string {
-  const headline = `\x1b[33mWelcome to the Claw.${RESET}`;
+  const headline = `\x1b[33mWelcome to the Zavorth.${RESET}`;
   const art = `\x1b[91m${TERMINAL_INTRO_ART.join("\r\n")}\r\n\r\n`;
   return `\r\n${headline}\r\n\r\n${art}${RESET}`;
 }

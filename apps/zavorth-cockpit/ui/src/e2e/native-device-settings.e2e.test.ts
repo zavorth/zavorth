@@ -283,7 +283,7 @@ suite.define(() => {
         const iconStyle = devicePage.getByRole("combobox", { name: "Dock icon", exact: true });
         await expect.poll(() => iconStyle.inputValue()).toBe("paper");
         expect(await iconStyle.locator("option").allTextContents()).toEqual(
-          ["Original", "Heritage", "Clawmark", "Origami", "Pincer", "Open C"].map((name) =>
+          ["Original", "Heritage", "Zavorthmark", "Origami", "Pincer", "Open C"].map((name) =>
             expect.stringContaining(name),
           ),
         );

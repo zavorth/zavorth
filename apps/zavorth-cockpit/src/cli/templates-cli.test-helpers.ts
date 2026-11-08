@@ -16,7 +16,7 @@ export async function writeManifestFile(
   value: unknown = minimalManifest,
 ): Promise<string> {
   const dir = tempDirs.make("zavorth-templates-cli-");
-  const path = join(dir, "CLAW.md");
+  const path = join(dir, "ZAVORTH.md");
   await writeFile(path, `---\n${JSON.stringify(value)}\n---\n`);
   return path;
 }
@@ -30,10 +30,10 @@ export async function writePackageFixture(tempDirs: {
   await writeFixtureJson(join(root, "package.json"), {
     name: "@acme/demo-agent",
     version: "1.2.3",
-    zavorth: { template: "CLAW.md" },
+    zavorth: { template: "ZAVORTH.md" },
   });
   await writeFile(
-    join(root, "CLAW.md"),
+    join(root, "ZAVORTH.md"),
     `---\n${JSON.stringify({
       schemaVersion: 1,
       agent: { id: "demo-agent", name: "Demo Agent" },
@@ -43,7 +43,7 @@ export async function writePackageFixture(tempDirs: {
       packages: [
         {
           kind: "skill",
-          source: "clawhub",
+          source: "zavorthhub",
           ref: "@acme/demo-skill",
           version: "1.0.0",
         },

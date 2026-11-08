@@ -52,7 +52,7 @@ export function RecoveryKitPanel(props: {
             )}
           </Show>
           <div>
-            <span class="muted">{t("zavorthId.kitClaw")}</span> https://{props.details.hostname}
+            <span class="muted">{t("zavorthId.kitZavorth")}</span> https://{props.details.hostname}
           </div>
           <div>
             <span class="muted">{t("zavorthId.kitCreated")}</span>{" "}

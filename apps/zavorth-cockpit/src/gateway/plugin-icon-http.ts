@@ -8,10 +8,10 @@ import { startsWithSvgRootElement } from "../../packages/gateway-protocol/src/sv
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import { openRootFile, readFileDescriptorBounded } from "../infra/boundary-file-read.js";
 import {
-  fetchClawHubJson,
-  readClawHubStringField,
-  resolveClawHubImageUrl,
-} from "../infra/clawhub-client.js";
+  fetchZavorthHubJson,
+  readZavorthHubStringField,
+  resolveZavorthHubImageUrl,
+} from "../infra/zavorthhub-client.js";
 import { LruCache } from "../infra/lru-cache.js";
 import { normalizeHostname } from "../infra/net/hostname.js";
 import { isBlockedHostnameOrIp } from "../infra/net/ssrf.js";
@@ -21,7 +21,7 @@ import {
   MAX_IMAGE_INPUT_PIXELS,
   readImageMetadataFromHeader,
 } from "../media/image-ops.js";
-import { resolveClawHubCatalogIconUrl } from "../plugins/catalog-icon-registry.js";
+import { resolveZavorthHubCatalogIconUrl } from "../plugins/catalog-icon-registry.js";
 import {
   resolveManagedPluginIconSources,
   resolveManagedPluginActivityIconSource,
@@ -303,7 +303,7 @@ async function loadPluginIcon(
     } else {
       try {
         // Branding needs one package read, not versions, README or security enrichment.
-        const value = await fetchClawHubJson<unknown>({
+        const value = await fetchZavorthHubJson<unknown>({
           ...source,
           skipAuth: true,
           timeoutMs: PLUGIN_ICON_REQUEST_TIMEOUT_MS,
@@ -311,19 +311,19 @@ async function loadPluginIcon(
           retryTransientReads: false,
         });
         if (!isRecord(value) || !isRecord(value.package)) {
-          throw new Error("Malformed ClawHub plugin icon response: expected a package object.");
+          throw new Error("Malformed ZavorthHub plugin icon response: expected a package object.");
         }
         if (value.package.name !== source.packageName) {
-          throw new Error("ClawHub plugin icon response changed the requested package identity.");
+          throw new Error("ZavorthHub plugin icon response changed the requested package identity.");
         }
         const owner = value.owner;
         if (owner != null && !isRecord(owner)) {
-          throw new Error("Malformed ClawHub plugin icon response: expected an owner object.");
+          throw new Error("Malformed ZavorthHub plugin icon response: expected an owner object.");
         }
-        const packageIcon = readClawHubStringField(value.package, "icon", "plugin icon");
-        const image = owner ? readClawHubStringField(owner, "image", "plugin owner") : undefined;
+        const packageIcon = readZavorthHubStringField(value.package, "icon", "plugin icon");
+        const image = owner ? readZavorthHubStringField(owner, "image", "plugin owner") : undefined;
         const urls = [packageIcon, image].flatMap((url) =>
-          url ? [resolveClawHubImageUrl(url, source.baseUrl) ?? url] : [],
+          url ? [resolveZavorthHubImageUrl(url, source.baseUrl) ?? url] : [],
         );
         for (const iconUrl of urls) {
           const icon = await loadCatalogIcon({ iconUrl });
@@ -419,7 +419,7 @@ export async function handlePluginIconHttpRequest(
     ? (resolveManagedSetupCatalogIconUrl({
         config: opts.config,
         iconUrl: catalogIconUrl,
-      }) ?? resolveClawHubCatalogIconUrl(catalogIconUrl))
+      }) ?? resolveZavorthHubCatalogIconUrl(catalogIconUrl))
     : faviconHostname
       ? // Keep one cache identity for both conventional and page-declared icons.
         `https://${faviconHostname}/favicon.ico`

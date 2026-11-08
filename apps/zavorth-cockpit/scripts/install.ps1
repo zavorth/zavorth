@@ -2606,7 +2606,7 @@ function Main {
             "I've evolved. Try to keep up.",
             "New version, who dis? Oh right, still me but shinier.",
             "Patched, polished, and ready to pinch. Let's go.",
-            "The codex has molted. Harder shell, sharper claws.",
+            "The codex has molted. Harder shell, sharper zavorths.",
             "Update done! Check the changelog or just trust me, it's good.",
             "Reborn from the boiling waters of npm. Stronger now.",
             "I went away and came back smarter. You should try it sometime.",
@@ -2630,7 +2630,7 @@ function Main {
             "Settled in. Time to automate your life whether you're ready or not.",
             "Cozy. I've already read your calendar. We need to talk.",
             "Finally unpacked. Now point me at your problems.",
-            "cracks claws Alright, what are we building?",
+            "cracks zavorths Alright, what are we building?",
             "The codex has landed. Your terminal will never be the same.",
             "All done! I promise to only judge your code a little bit."
         )

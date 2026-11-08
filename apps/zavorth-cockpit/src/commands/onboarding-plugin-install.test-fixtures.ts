@@ -41,20 +41,20 @@ export function installPolicyConfig(): ZavorthConfig {
   };
 }
 
-export function clawHubRecord() {
+export function zavorthHubRecord() {
   return {
-    source: "clawhub",
-    clawhubUrl: "https://clawhub.ai",
-    clawhubPackage: "demo-plugin",
-    clawhubFamily: "code-plugin",
-    clawhubChannel: "official",
+    source: "zavorthhub",
+    zavorthhubUrl: "https://zavorthhub.ai",
+    zavorthhubPackage: "demo-plugin",
+    zavorthhubFamily: "code-plugin",
+    zavorthhubChannel: "official",
     version: "2026.5.2",
-    integrity: "sha256-clawpack",
+    integrity: "sha256-zavorthpack",
     resolvedAt: "2026-05-02T00:00:00.000Z",
-    clawpackSha256: "a".repeat(64),
-    clawpackSpecVersion: 1,
-    clawpackManifestSha256: "b".repeat(64),
-    clawpackSize: 4096,
+    zavorthpackSha256: "a".repeat(64),
+    zavorthpackSpecVersion: 1,
+    zavorthpackManifestSha256: "b".repeat(64),
+    zavorthpackSize: 4096,
   };
 }
 

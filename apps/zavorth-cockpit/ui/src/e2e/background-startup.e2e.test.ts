@@ -45,7 +45,7 @@ suite.define(() => {
             const pathname = new URL(request.url()).pathname;
             if (
               pathname.includes("/__zavorth__/users/background/") ||
-              /(?:claw|knot|dash|absolutely|tide|beacon|phosphor|crt|manuscript|rose|miami|custom)-(?:dark|light).*\.webp$/u.test(
+              /(?:zavorth|knot|dash|absolutely|tide|beacon|phosphor|crt|manuscript|rose|miami|custom)-(?:dark|light).*\.webp$/u.test(
                 pathname,
               )
             ) {

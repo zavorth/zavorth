@@ -494,7 +494,7 @@ export const mainLanes: DockerE2eLane[] = [
   }),
   ...bundledPluginInstallUninstallLanes,
   lane("plugins-offline", {
-    command: "ZAVORTH_PLUGINS_E2E_CLAWHUB=0 ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:plugins",
+    command: "ZAVORTH_PLUGINS_E2E_ZAVORTHHUB=0 ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:plugins",
     resources: ["npm", "service"],
     stateScenario: "empty",
     weight: 6,

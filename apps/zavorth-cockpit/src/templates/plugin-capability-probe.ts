@@ -4,12 +4,12 @@ import { coerceErrorMessage } from "@zavorth/normalization-core";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type { PluginAcceptedDeclaredSurface } from "../config/types.plugins.js";
 import { resolvePathViaExistingAncestorSync } from "../infra/boundary-path.js";
-import { normalizeClawHubSha256Integrity } from "../infra/clawhub-integrity.js";
+import { normalizeZavorthHubSha256Integrity } from "../infra/zavorthhub-integrity.js";
 import { isPathInside } from "../infra/path-guards.js";
 import { resolvePreferredZavorthTmpDir } from "../infra/tmp-zavorth-dir.js";
 import { inspectPluginCapabilityArtifact } from "../plugins/capability-artifact.js";
 import { buildPluginCapabilitySummary } from "../plugins/capability-summary.js";
-import { installPluginFromClawHub } from "../plugins/clawhub.js";
+import { installPluginFromZavorthHub } from "../plugins/zavorthhub.js";
 import {
   normalizePluginId,
   normalizePluginsConfig,
@@ -63,7 +63,7 @@ export function inspectTemplatePluginCapabilities(
 }
 
 export type TemplatePluginProbeDeps = {
-  probePlugin?: typeof installPluginFromClawHub;
+  probePlugin?: typeof installPluginFromZavorthHub;
   inspectPluginCapabilities?: typeof inspectTemplatePluginCapabilities;
   env?: NodeJS.ProcessEnv;
   config?: ZavorthConfig;
@@ -120,7 +120,7 @@ export async function probeTemplatePluginArtifact(
   isolateFromLiveExtensions: boolean,
   deps: TemplatePluginProbeDeps,
 ): Promise<
-  Awaited<ReturnType<typeof installPluginFromClawHub>> & {
+  Awaited<ReturnType<typeof installPluginFromZavorthHub>> & {
     declaredCapabilities?: PluginAcceptedDeclaredSurface;
     capabilityGrants?: ReturnType<typeof buildPluginCapabilitySummary>["grants"];
     capabilityGrantsByPluginId?: ReturnType<
@@ -128,14 +128,14 @@ export async function probeTemplatePluginArtifact(
     >["grantsByPluginId"];
   }
 > {
-  const probePlugin = deps.probePlugin ?? installPluginFromClawHub;
+  const probePlugin = deps.probePlugin ?? installPluginFromZavorthHub;
   const inspect = deps.inspectPluginCapabilities ?? inspectTemplatePluginCapabilities;
   let inspected: ReturnType<typeof inspectTemplatePluginCapabilities> | undefined;
   let inspectionError: unknown;
   const request = {
-    spec: `clawhub:${pkg.ref}@${pkg.version}`,
+    spec: `zavorthhub:${pkg.ref}@${pkg.version}`,
     dryRun: true,
-    requireClawHubTrust: true,
+    requireZavorthHubTrust: true,
     config: deps.config,
     onPluginArtifactInspect: async (artifact: {
       pluginId: string;
@@ -161,7 +161,7 @@ export async function probeTemplatePluginArtifact(
         prefix: "zavorth-template-plugin-probe-",
       })
     : undefined;
-  let probe: Awaited<ReturnType<typeof installPluginFromClawHub>>;
+  let probe: Awaited<ReturnType<typeof installPluginFromZavorthHub>>;
   try {
     probe = await probePlugin(workspace ? { ...request, extensionsDir: workspace.dir } : request);
   } finally {
@@ -195,7 +195,7 @@ export async function preflightTemplatePluginPackage(
   } = {},
 ): Promise<TemplatePackagePreflightResult> {
   const result = await (options.deps?.preflightPlugin ?? preflightPluginInstall)({
-    clawhubPackage: pkg.ref,
+    zavorthhubPackage: pkg.ref,
     expectedVersion: pkg.version,
   });
   const probe = await probeTemplatePluginArtifact(
@@ -225,8 +225,8 @@ export async function preflightTemplatePluginPackage(
       message: `Plugin ${pkg.ref}@${pkg.version} uses unsupported Template extension format agent.`,
     };
   }
-  const integrity = probe.clawhub.integrity
-    ? normalizeClawHubSha256Integrity(probe.clawhub.integrity)
+  const integrity = probe.zavorthhub.integrity
+    ? normalizeZavorthHubSha256Integrity(probe.zavorthhub.integrity)
     : null;
   if (!integrity) {
     return {
@@ -299,7 +299,7 @@ export async function preflightTemplatePluginPackage(
     result.action === "reuse" &&
     (result.installedId !== probe.pluginId ||
       !result.installedIntegrity ||
-      normalizeClawHubSha256Integrity(result.installedIntegrity) !== integrity)
+      normalizeZavorthHubSha256Integrity(result.installedIntegrity) !== integrity)
   ) {
     return {
       ok: false,

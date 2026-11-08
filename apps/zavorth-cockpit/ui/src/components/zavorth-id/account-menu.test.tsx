@@ -28,7 +28,7 @@ function status(overrides: Partial<ZavorthIdStatusResult> = {}): ZavorthIdStatus
     services: {
       issuerUrl: "https://issuer.example.test",
       discoveryUrl: "https://discovery.example.test",
-      loaderDomain: "claws.example.test",
+      loaderDomain: "zavorths.example.test",
       clientId: "control-ui",
     },
     ...overrides,
@@ -217,7 +217,7 @@ describe("approved Zavorth ID account menu", () => {
       await signIn(current);
       expect(zavorthIdMenuIdentity(current).detail).toBe("owner@example.test · Local access");
       expect(menu(current).labels).toEqual([
-        "Copy claw link",
+        "Copy zavorth link",
         "Your devices",
         "Sign out of Zavorth ID",
       ]);
@@ -245,7 +245,7 @@ describe("approved Zavorth ID account menu", () => {
     });
     expect(showConfirmDialog).toHaveBeenCalledWith({
       title: "Sign out of Zavorth ID",
-      message: "This claw stays reachable for you and the people you've invited.",
+      message: "This zavorth stays reachable for you and the people you've invited.",
       confirmLabel: "Sign out of Zavorth ID",
     });
     await vi.waitFor(() => expect(menu(current).labels).toEqual(["Sign in with Zavorth ID"]));

@@ -16,12 +16,12 @@ const SOURCE_CONFIG_PATH = path.join(SOURCE_DOCS_DIR, "docs.json");
 const SLUGIFY_PACKAGE = "@sindresorhus/slugify";
 const INTERNAL_DOCS_DIRS = ["internal"];
 const AUTHORING_INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md"];
-const DEFAULT_CLAWHUB_SOURCE_REPO = "zavorth/clawhub";
-const CLAWHUB_DOCS_TARGET_DIR = "clawhub";
-export const CLAWHUB_REPO_ENV = "ZAVORTH_DOCS_SYNC_CLAWHUB_REPO";
-const DEFAULT_CLAWHUB_REPO_CANDIDATES = [
-  path.resolve(ROOT, "..", "clawhub-docs-clawhub"),
-  path.resolve(ROOT, "..", "clawhub"),
+const DEFAULT_ZAVORTHHUB_SOURCE_REPO = "zavorth/zavorthhub";
+const ZAVORTHHUB_DOCS_TARGET_DIR = "zavorthhub";
+export const ZAVORTHHUB_REPO_ENV = "ZAVORTH_DOCS_SYNC_ZAVORTHHUB_REPO";
+const DEFAULT_ZAVORTHHUB_REPO_CANDIDATES = [
+  path.resolve(ROOT, "..", "zavorthhub-docs-zavorthhub"),
+  path.resolve(ROOT, "..", "zavorthhub"),
 ];
 // File URLs declare the copied runtime closure without executing modules:
 // source sync runs before parser dependencies are installed.
@@ -80,19 +80,19 @@ export function parseArgs(argv) {
     target: "",
     sourceRepo: "",
     sourceSha: "",
-    clawhubRepo: process.env[CLAWHUB_REPO_ENV] || "",
-    clawhubSourceRepo:
-      process.env.ZAVORTH_DOCS_SYNC_CLAWHUB_SOURCE_REPO || DEFAULT_CLAWHUB_SOURCE_REPO,
-    clawhubSourceSha: process.env.ZAVORTH_DOCS_SYNC_CLAWHUB_SOURCE_SHA || "",
+    zavorthhubRepo: process.env[ZAVORTHHUB_REPO_ENV] || "",
+    zavorthhubSourceRepo:
+      process.env.ZAVORTH_DOCS_SYNC_ZAVORTHHUB_SOURCE_REPO || DEFAULT_ZAVORTHHUB_SOURCE_REPO,
+    zavorthhubSourceSha: process.env.ZAVORTH_DOCS_SYNC_ZAVORTHHUB_SOURCE_SHA || "",
   };
 
   const flags = [
     ["--target", "target"],
     ["--source-repo", "sourceRepo"],
     ["--source-sha", "sourceSha"],
-    ["--clawhub-repo", "clawhubRepo"],
-    ["--clawhub-source-repo", "clawhubSourceRepo"],
-    ["--clawhub-source-sha", "clawhubSourceSha"],
+    ["--zavorthhub-repo", "zavorthhubRepo"],
+    ["--zavorthhub-source-repo", "zavorthhubSourceRepo"],
+    ["--zavorthhub-source-sha", "zavorthhubSourceSha"],
   ];
   parseFlagArgs(
     argv,
@@ -173,14 +173,14 @@ function getGitHeadSha(repoPath) {
 }
 
 /**
- * Resolves the local ClawHub repository path used for docs mirroring.
+ * Resolves the local ZavorthHub repository path used for docs mirroring.
  */
-export function resolveClawHubRepoPath(value = "", options = {}) {
+export function resolveZavorthHubRepoPath(value = "", options = {}) {
   const required = options.required !== false;
   const candidates = [
     value,
-    process.env[CLAWHUB_REPO_ENV] || "",
-    ...DEFAULT_CLAWHUB_REPO_CANDIDATES,
+    process.env[ZAVORTHHUB_REPO_ENV] || "",
+    ...DEFAULT_ZAVORTHHUB_REPO_CANDIDATES,
   ].filter((candidate) => candidate.trim().length > 0);
 
   for (const candidate of candidates) {
@@ -191,7 +191,7 @@ export function resolveClawHubRepoPath(value = "", options = {}) {
   }
 
   if (required) {
-    throw new Error(`missing ClawHub docs source; pass --clawhub-repo or set ${CLAWHUB_REPO_ENV}`);
+    throw new Error(`missing ZavorthHub docs source; pass --zavorthhub-repo or set ${ZAVORTHHUB_REPO_ENV}`);
   }
   return "";
 }
@@ -245,7 +245,7 @@ function cloneEnglishLanguageNav(englishNav, locale) {
     language: locale.language,
     tabs: Array.isArray(englishNav.tabs)
       ? englishNav.tabs
-          .filter((tab) => tab?.tab !== "ClawHub")
+          .filter((tab) => tab?.tab !== "ZavorthHub")
           .map((tab) => prefixLocaleNavTab(tab, locale.dir))
       : englishNav.tabs,
   };
@@ -424,7 +424,7 @@ export function reportOrphanLocaleDocs(targetDocsDir) {
     for (const filePath of walkFiles(localeDir).filter((file) => /\.mdx?$/i.test(file))) {
       const relativePath = path.relative(localeDir, filePath);
       // Check the assembled publish tree so externally mirrored docs, such as
-      // ClawHub pages, count as valid English sources too.
+      // ZavorthHub pages, count as valid English sources too.
       const englishBase = path.join(targetDocsDir, relativePath);
       const englishMd = englishBase.replace(/\.mdx?$/i, ".md");
       const englishMdx = englishBase.replace(/\.mdx?$/i, ".mdx");
@@ -467,38 +467,38 @@ function pruneAuthoringInstructions(targetDocsDir) {
   }
 }
 
-function shouldExcludeClawHubDocsPath(relativePath) {
+function shouldExcludeZavorthHubDocsPath(relativePath) {
   const normalized = normalizeSlashes(relativePath);
   return (
     normalized === "specs" || normalized.startsWith("specs/") || normalized.includes("/specs/")
   );
 }
 
-function toClawHubTargetRelativePath(relativePath) {
+function toZavorthHubTargetRelativePath(relativePath) {
   const normalized = normalizeSlashes(relativePath);
   if (normalized === "README.md") {
     return "";
   }
-  if (normalized === "clawhub.md") {
+  if (normalized === "zavorthhub.md") {
     return "index.md";
   }
   return normalized.replace(/\/README\.md$/iu, "/index.md");
 }
 
-function toClawHubDocsRoute(relativePath) {
-  const targetRelativePath = toClawHubTargetRelativePath(relativePath);
+function toZavorthHubDocsRoute(relativePath) {
+  const targetRelativePath = toZavorthHubTargetRelativePath(relativePath);
   if (!targetRelativePath) {
     return "";
   }
 
   const normalized = targetRelativePath.replace(/\.mdx?$/iu, "");
   if (normalized === "index") {
-    return `/${CLAWHUB_DOCS_TARGET_DIR}`;
+    return `/${ZAVORTHHUB_DOCS_TARGET_DIR}`;
   }
   if (normalized.endsWith("/index")) {
-    return `/${CLAWHUB_DOCS_TARGET_DIR}/${normalized.slice(0, -"/index".length)}`;
+    return `/${ZAVORTHHUB_DOCS_TARGET_DIR}/${normalized.slice(0, -"/index".length)}`;
   }
-  return `/${CLAWHUB_DOCS_TARGET_DIR}/${normalized}`;
+  return `/${ZAVORTHHUB_DOCS_TARGET_DIR}/${normalized}`;
 }
 
 function splitLinkTarget(value) {
@@ -523,7 +523,7 @@ function splitTargetParts(value) {
   };
 }
 
-function rewriteClawHubMarkdownLinkTarget(rawTarget, relativeSourceDir, source) {
+function rewriteZavorthHubMarkdownLinkTarget(rawTarget, relativeSourceDir, source) {
   const { target, suffix } = splitLinkTarget(rawTarget);
   if (/^(?:https?:|mailto:|tel:|data:|#)/iu.test(target) || target.startsWith("/")) {
     return rawTarget;
@@ -559,28 +559,28 @@ function rewriteClawHubMarkdownLinkTarget(rawTarget, relativeSourceDir, source) 
     return rawTarget;
   }
 
-  const route = toClawHubDocsRoute(normalizedRelative);
+  const route = toZavorthHubDocsRoute(normalizedRelative);
   return route ? `${route}${rest}${suffix}` : rawTarget;
 }
 
-function rewriteClawHubMarkdownLinks(raw, relativeSourcePath, source) {
+function rewriteZavorthHubMarkdownLinks(raw, relativeSourcePath, source) {
   const relativeSourceDir = normalizeSlashes(path.dirname(relativeSourcePath));
   const baseDir = relativeSourceDir === "." ? "" : relativeSourceDir;
   return raw.replace(/(!?\[[^\]]*\]\()([^)]+)(\))/gu, (_match, prefix, target, suffix) => {
-    return `${prefix}${rewriteClawHubMarkdownLinkTarget(target, baseDir, source)}${suffix}`;
+    return `${prefix}${rewriteZavorthHubMarkdownLinkTarget(target, baseDir, source)}${suffix}`;
   });
 }
 
 /**
- * Mirrors ClawHub docs into the target docs tree.
+ * Mirrors ZavorthHub docs into the target docs tree.
  */
-export function syncClawHubDocsTree(targetDocsDir, options = {}) {
-  const repoPath = resolveClawHubRepoPath(options.repoPath || "", {
+export function syncZavorthHubDocsTree(targetDocsDir, options = {}) {
+  const repoPath = resolveZavorthHubRepoPath(options.repoPath || "", {
     required: options.required !== false,
   });
   if (!repoPath) {
     return {
-      repository: options.sourceRepo || DEFAULT_CLAWHUB_SOURCE_REPO,
+      repository: options.sourceRepo || DEFAULT_ZAVORTHHUB_SOURCE_REPO,
       sha: options.sourceSha || "",
       path: "",
       files: 0,
@@ -588,9 +588,9 @@ export function syncClawHubDocsTree(targetDocsDir, options = {}) {
   }
 
   const sourceDocsDir = path.join(repoPath, "docs");
-  const targetDir = path.join(targetDocsDir, CLAWHUB_DOCS_TARGET_DIR);
+  const targetDir = path.join(targetDocsDir, ZAVORTHHUB_DOCS_TARGET_DIR);
   const source = {
-    repository: options.sourceRepo || DEFAULT_CLAWHUB_SOURCE_REPO,
+    repository: options.sourceRepo || DEFAULT_ZAVORTHHUB_SOURCE_REPO,
     sha: options.sourceSha || getGitHeadSha(repoPath),
   };
 
@@ -600,11 +600,11 @@ export function syncClawHubDocsTree(targetDocsDir, options = {}) {
   let copied = 0;
   for (const sourcePath of walkFiles(sourceDocsDir)) {
     const relativeSourcePath = normalizeSlashes(path.relative(sourceDocsDir, sourcePath));
-    if (shouldExcludeClawHubDocsPath(relativeSourcePath)) {
+    if (shouldExcludeZavorthHubDocsPath(relativeSourcePath)) {
       continue;
     }
 
-    const targetRelativePath = toClawHubTargetRelativePath(relativeSourcePath);
+    const targetRelativePath = toZavorthHubTargetRelativePath(relativeSourcePath);
     if (!targetRelativePath) {
       continue;
     }
@@ -615,7 +615,7 @@ export function syncClawHubDocsTree(targetDocsDir, options = {}) {
       const raw = fs.readFileSync(sourcePath, "utf8");
       fs.writeFileSync(
         targetPath,
-        rewriteClawHubMarkdownLinks(raw, relativeSourcePath, source),
+        rewriteZavorthHubMarkdownLinks(raw, relativeSourcePath, source),
         "utf8",
       );
     } else {
@@ -624,7 +624,7 @@ export function syncClawHubDocsTree(targetDocsDir, options = {}) {
     copied += 1;
   }
 
-  console.log(`Synced ${copied} ClawHub doc asset(s) from ${repoPath}.`);
+  console.log(`Synced ${copied} ZavorthHub doc asset(s) from ${repoPath}.`);
   return {
     ...source,
     path: repoPath,
@@ -673,14 +673,14 @@ function syncDocsTree(targetRoot, options = {}) {
     }
   }
 
-  const clawhubSource = syncClawHubDocsTree(targetDocsDir, {
-    repoPath: options.clawhubRepo,
-    sourceRepo: options.clawhubSourceRepo,
-    sourceSha: options.clawhubSourceSha,
+  const zavorthhubSource = syncZavorthHubDocsTree(targetDocsDir, {
+    repoPath: options.zavorthhubRepo,
+    sourceRepo: options.zavorthhubSourceRepo,
+    sourceSha: options.zavorthhubSourceSha,
   });
   reportOrphanLocaleDocs(targetDocsDir);
   writeJson(path.join(targetDocsDir, "docs.json"), composeDocsConfig());
-  return { clawhub: clawhubSource };
+  return { zavorthhub: zavorthhubSource };
 }
 
 /** Writes the public heading map into the publish tree without committing an expanded mirror. */
@@ -699,10 +699,10 @@ function writeSyncMetadata(targetRoot, args, sources) {
         repository: args.sourceRepo || "",
         sha: args.sourceSha || "",
       },
-      clawhub: {
+      zavorthhub: {
         repository:
-          sources.clawhub.repository || args.clawhubSourceRepo || DEFAULT_CLAWHUB_SOURCE_REPO,
-        sha: sources.clawhub.sha || args.clawhubSourceSha || "",
+          sources.zavorthhub.repository || args.zavorthhubSourceRepo || DEFAULT_ZAVORTHHUB_SOURCE_REPO,
+        sha: sources.zavorthhub.sha || args.zavorthhubSourceSha || "",
       },
     },
     syncedAt: new Date().toISOString(),
@@ -798,11 +798,11 @@ function main() {
     throw new Error(`target does not exist: ${targetRoot}`);
   }
 
-  const clawhubRepo = resolveClawHubRepoPath(args.clawhubRepo);
+  const zavorthhubRepo = resolveZavorthHubRepoPath(args.zavorthhubRepo);
   const sources = syncDocsTree(targetRoot, {
-    clawhubRepo,
-    clawhubSourceRepo: args.clawhubSourceRepo,
-    clawhubSourceSha: args.clawhubSourceSha,
+    zavorthhubRepo,
+    zavorthhubSourceRepo: args.zavorthhubSourceRepo,
+    zavorthhubSourceSha: args.zavorthhubSourceSha,
   });
   syncSupportFiles(targetRoot);
   writeSyncMetadata(targetRoot, args, sources);

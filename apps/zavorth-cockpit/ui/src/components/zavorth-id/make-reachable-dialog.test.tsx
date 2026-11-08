@@ -26,7 +26,7 @@ vi.mock("../../lib/zavorth-id/device-key.ts", () => ({
 }));
 // mock-isolation: key generation and the root ceremony are replaced so the dialog's step flow runs deterministically.
 vi.mock("../../lib/zavorth-id/link.ts", () => ({
-  linkCodePageUrl: () => "https://claws.test/link",
+  linkCodePageUrl: () => "https://zavorths.test/link",
   createZavorthIdCeremony: () => ({
     createKit: async () => ({ text: "synthetic kit", rootFingerprint: "synthetic fingerprint" }),
     sign: async () => ({}),
@@ -90,7 +90,7 @@ describe("Make reachable publication outcome", () => {
             },
           };
         }
-        return { claw_id: "synthetic-claw", hostname: "studio-test.claws.test", available: true };
+        return { zavorth_id: "synthetic-zavorth", hostname: "studio-test.zavorths.test", available: true };
       });
       const signedIn = {
         sub: "owner",
@@ -109,7 +109,7 @@ describe("Make reachable publication outcome", () => {
       );
       const done = showMakeReachableDialog({
         client: { request } as unknown as GatewayBrowserClient,
-        loaderDomain: "claws.test",
+        loaderDomain: "zavorths.test",
         signedIn,
       });
       await click("Continue");
@@ -173,7 +173,7 @@ describe("Make reachable preparation", () => {
       if (params.action === "account_link_code") {
         return Promise.resolve({ code: "synthetic-code" });
       }
-      return Promise.resolve({ hostname: "studio-test.claws.test", available: true });
+      return Promise.resolve({ hostname: "studio-test.zavorths.test", available: true });
     });
     const signedIn = {
       sub: "owner",
@@ -195,7 +195,7 @@ describe("Make reachable preparation", () => {
     );
     const done = showMakeReachableDialog({
       client: { request } as unknown as GatewayBrowserClient,
-      loaderDomain: "claws.test",
+      loaderDomain: "zavorths.test",
       signedIn,
     });
     const next = await vi.waitFor(() => {
@@ -214,7 +214,7 @@ describe("Make reachable preparation", () => {
     next.click();
     next.click();
     expect(preparations).toHaveLength(1);
-    preparations[0]!({ claw_id: "synthetic-claw", hostname: "studio-test.claws.test" });
+    preparations[0]!({ zavorth_id: "synthetic-zavorth", hostname: "studio-test.zavorths.test" });
     await click("Create recovery kit");
     await vi.waitFor(() => expect(document.querySelector('input[type="checkbox"]')).not.toBeNull());
     expect(preparations).toHaveLength(1);
@@ -231,7 +231,7 @@ describe("Make reachable and the Labs switch", () => {
     const request = vi.fn();
     const linked = await showMakeReachableDialog({
       client: { request } as unknown as GatewayBrowserClient,
-      loaderDomain: "claws.test",
+      loaderDomain: "zavorths.test",
     });
     expect(linked).toBe(false);
     expect(document.querySelector("zavorth-modal-dialog")).toBeNull();
@@ -241,7 +241,7 @@ describe("Make reachable and the Labs switch", () => {
   it("closes an open dialog when the feature turns off", async () => {
     const done = showMakeReachableDialog({
       client: { request: vi.fn() } as unknown as GatewayBrowserClient,
-      loaderDomain: "claws.test",
+      loaderDomain: "zavorths.test",
     });
     await vi.waitFor(() => expect(document.querySelector("zavorth-modal-dialog")).not.toBeNull());
     endFeature();

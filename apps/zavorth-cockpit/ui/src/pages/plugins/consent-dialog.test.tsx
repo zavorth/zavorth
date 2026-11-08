@@ -55,12 +55,12 @@ describe("renderPluginConsentDialog", () => {
   it.each([
     {
       source: {
-        kind: "clawhub",
+        kind: "zavorthhub",
         packageName: "@zavorth/calendar-plus",
         integrity: "sha256-0123456789abcdefghijklmnop",
         integrityKind: "ssri",
       },
-      meta: "Global · ClawHub · @zavorth/calendar-plus",
+      meta: "Global · ZavorthHub · @zavorth/calendar-plus",
       provenance: ["Integrity: sha256-0123456789abc…"],
     },
     {
@@ -287,7 +287,7 @@ it("tries the author image after a broken package image, then retains initials u
   const onIconError = vi.fn();
   const view = mountSolid(() => (
     <PluginArtTile
-      slug="lossless-claw"
+      slug="lossless-zavorth"
       name="Lossless Context Management"
       iconUrl={url()}
       authorIconUrl="blob:author"

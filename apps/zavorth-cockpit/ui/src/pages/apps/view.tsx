@@ -201,7 +201,7 @@ const APP_SECTIONS: readonly AppSection[] = [
         copyKey: "appsPage.cards.plugins",
         ctas: [
           { kind: "internal", routeId: "plugins", labelKey: "appsPage.ctaOpenPlugins" },
-          externalCta("https://clawhub.ai", "appsPage.ctaBrowseClawHub"),
+          externalCta("https://zavorthhub.ai", "appsPage.ctaBrowseZavorthHub"),
         ],
       },
     ],

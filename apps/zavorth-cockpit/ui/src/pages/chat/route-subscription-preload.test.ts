@@ -18,7 +18,7 @@ vi.mock("../../lib/sessions/session-message-subscriptions.runtime.ts", async (im
 it("preloads subscriptions without waiting or opening observers", async () => {
   const { context, request } = createSessionRouteContext();
   const load = async (page: (typeof pages)[number]) => {
-    const location = { pathname: `/${page.id}/roboclaw/main`, search: "", hash: "" };
+    const location = { pathname: `/${page.id}/robozavorth/main`, search: "", hash: "" };
     return page.loader!(
       context,
       createRouteLoaderOptions(location, page.loaderDeps!(context, location)),
@@ -29,19 +29,19 @@ it("preloads subscriptions without waiting or opening observers", async () => {
     await runtime.started.promise;
     await expect(loads[0]).resolves.toMatchObject({
       kind: "session",
-      sessionKey: "agent:roboclaw:main",
+      sessionKey: "agent:robozavorth:main",
     });
     const dashboard = load(pages[1]);
     loads.push(dashboard);
     await expect(dashboard).resolves.toMatchObject({
       kind: "session",
-      sessionKey: "agent:roboclaw:main",
+      sessionKey: "agent:robozavorth:main",
     });
     await expect(load(pages[1])).resolves.toMatchObject({ kind: "session" });
     expect(request).not.toHaveBeenCalled();
 
     request.mockImplementation(async (_method, params) => params);
-    const pending = context.sessions.subscribeMessages("agent:roboclaw:main");
+    const pending = context.sessions.subscribeMessages("agent:robozavorth:main");
     expect(request).not.toHaveBeenCalled();
     runtime.release.resolve();
     const subscription = await pending;

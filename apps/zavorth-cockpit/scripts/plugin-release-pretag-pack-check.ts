@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { hasUnjoinedWork, runManagedCommand } from "./lib/managed-child-process.mts";
-import { collectClawHubPublishablePluginPackages } from "./lib/plugin-clawhub-release.ts";
+import { collectZavorthHubPublishablePluginPackages } from "./lib/plugin-zavorthhub-release.ts";
 import { collectPublishablePluginPackages } from "./lib/plugin-npm-release.ts";
 
-const DEFAULT_CLAWHUB_CLI_PACKAGE = "clawhub@0.23.3";
+const DEFAULT_ZAVORTHHUB_CLI_PACKAGE = "zavorthhub@0.23.3";
 // Match the existing npm release-check and shrinkwrap command 10-minute ceilings: complete
 // plugin builds and packs retain their normal budget while lifecycle or registry stalls stop.
 const PLUGIN_RELEASE_PRETAG_COMMAND_TIMEOUT_MS = 10 * 60_000;
@@ -16,7 +16,7 @@ const PLUGIN_RELEASE_PRETAG_COMMAND_TIMEOUT_MS = 10 * 60_000;
 type PluginReleasePretagPackTarget = {
   packageDir: string;
   packageName: string;
-  packClawHub: boolean;
+  packZavorthHub: boolean;
   packNpm: boolean;
 };
 
@@ -44,16 +44,16 @@ function collectPluginReleasePretagPackTargets(
     targets.set(plugin.packageDir, {
       packageDir: plugin.packageDir,
       packageName: plugin.packageName,
-      packClawHub: false,
+      packZavorthHub: false,
       packNpm: true,
     });
   }
-  for (const plugin of collectClawHubPublishablePluginPackages(rootDir)) {
+  for (const plugin of collectZavorthHubPublishablePluginPackages(rootDir)) {
     const existing = targets.get(plugin.packageDir);
     targets.set(plugin.packageDir, {
       packageDir: plugin.packageDir,
       packageName: plugin.packageName,
-      packClawHub: true,
+      packZavorthHub: true,
       packNpm: existing?.packNpm ?? false,
     });
   }
@@ -113,23 +113,23 @@ export async function runPluginReleasePretagPackCheck(
   const tempRoot = mkdtempSync(join(tmpdir(), "zavorth-plugin-pretag-pack-"));
   const wrapperDir = join(tempRoot, "bin");
   mkdirSync(wrapperDir);
-  const clawHubWrapper = join(wrapperDir, "clawhub");
+  const zavorthHubWrapper = join(wrapperDir, "zavorthhub");
   writeFileSync(
-    clawHubWrapper,
+    zavorthHubWrapper,
     [
       "#!/usr/bin/env bash",
       "set -euo pipefail",
-      'exec npm exec --yes --package "${CLAWHUB_CLI_PACKAGE}" -- clawhub "$@"',
+      'exec npm exec --yes --package "${ZAVORTHHUB_CLI_PACKAGE}" -- zavorthhub "$@"',
       "",
     ].join("\n"),
   );
-  chmodSync(clawHubWrapper, 0o755);
+  chmodSync(zavorthHubWrapper, 0o755);
 
   let unjoinedWork = false;
   try {
     const packEnv = {
       ...process.env,
-      CLAWHUB_CLI_PACKAGE: process.env.CLAWHUB_CLI_PACKAGE?.trim() || DEFAULT_CLAWHUB_CLI_PACKAGE,
+      ZAVORTHHUB_CLI_PACKAGE: process.env.ZAVORTHHUB_CLI_PACKAGE?.trim() || DEFAULT_ZAVORTHHUB_CLI_PACKAGE,
       PATH: `${wrapperDir}${delimiter}${process.env.PATH ?? ""}`,
     };
     const prebuiltPackEnv = {
@@ -169,21 +169,21 @@ export async function runPluginReleasePretagPackCheck(
           },
         );
       }
-      if (target.packClawHub) {
-        const outputDir = join(tempRoot, `clawhub-${index}`);
-        console.log(`ClawHub pack: ${target.packageName}`);
+      if (target.packZavorthHub) {
+        const outputDir = join(tempRoot, `zavorthhub-${index}`);
+        console.log(`ZavorthHub pack: ${target.packageName}`);
         await runCommand(
           "bash",
-          ["scripts/plugin-clawhub-publish.sh", "--pack", target.packageDir],
+          ["scripts/plugin-zavorthhub-publish.sh", "--pack", target.packageDir],
           {
-            commandLabel: `bash scripts/plugin-clawhub-publish.sh --pack ${target.packageDir}`,
+            commandLabel: `bash scripts/plugin-zavorthhub-publish.sh --pack ${target.packageDir}`,
             cwd: rootDir,
             env: {
               ...prebuiltPackEnv,
-              ZAVORTH_CLAWHUB_PACK_OUTPUT_DIR: outputDir,
+              ZAVORTH_ZAVORTHHUB_PACK_OUTPUT_DIR: outputDir,
             },
             quietStdout: true,
-            stage: `ClawHub pack for ${target.packageName}`,
+            stage: `ZavorthHub pack for ${target.packageName}`,
             timeoutMs,
           },
         );

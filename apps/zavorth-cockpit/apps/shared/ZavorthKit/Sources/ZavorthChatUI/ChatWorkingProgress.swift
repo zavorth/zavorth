@@ -1,6 +1,6 @@
 import Foundation
 
-enum ChatWorkingClawStance: CaseIterable, Equatable, Sendable {
+enum ChatWorkingZavorthStance: CaseIterable, Equatable, Sendable {
     case standard
     case southpaw
     case flurry
@@ -53,7 +53,7 @@ enum ChatWorkingPhrase {
     static let resources: [String] = [
         String(localized: "Shelling"),
         String(localized: "Scuttling"),
-        String(localized: "Clawing"),
+        String(localized: "Zavorthing"),
         String(localized: "Pinching"),
         String(localized: "Molting"),
         String(localized: "Bubbling"),

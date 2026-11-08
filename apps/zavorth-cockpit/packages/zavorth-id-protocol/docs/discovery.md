@@ -5,7 +5,7 @@ codes, descriptor parsing, signed requests, mailbox types).
 
 ## What Discovery is, and is not
 
-Discovery is **a mirror and a per-claw mailbox**. The Gateway is the membership authority;
+Discovery is **a mirror and a per-zavorth mailbox**. The Gateway is the membership authority;
 the owner root R is the trust root clients pin. Discovery holds no owner key, no Gateway key
 (K_gw), no tunnel key (K_srv) and no device key.
 
@@ -14,21 +14,21 @@ a signed statement that the consumer verifies against its own state:
 
 | Data Discovery serves                      | Signed by                          | Verified by                                             | Against                                                     |
 | ------------------------------------------ | ---------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
-| ServerBinding (in the descriptor)          | R only                             | loader / transport hook                                 | the client pin {fp(R), claw_id, binding_seq}                |
+| ServerBinding (in the descriptor)          | R only                             | loader / transport hook                                 | the client pin {fp(R), zavorth_id, binding_seq}                |
 | RootReset (in the descriptor)              | K_gw of the replaced binding       | Discovery on publish, loader                            | the stored binding (Discovery), the client pin (loader)     |
 | MembershipSnapshot                         | K_gw                               | relay admission (Discovery itself), clients for listing | K_gw of the verified binding                                |
 | InviteRedemption (mailbox)                 | invitee's D_I + invite proof       | Gateway                                                 | registered invite (proof key, expiry, audience, single use) |
-| R-signed statements, Revocations (mailbox) | R / owner device                   | Gateway                                                 | pinned root and the claw's current owner devices            |
+| R-signed statements, Revocations (mailbox) | R / owner device                   | Gateway                                                 | pinned root and the zavorth's current owner devices            |
 | SAS enrollment messages (mailbox)          | end-to-end (commitment, SAS, AEAD) | the two devices                                         | the user comparing 6 digits                                 |
 
 What Discovery **can** do, by design: withhold, delay, drop, replay or reorder messages and
-snapshots; list claws and devices; assert user identity (account id, email, location hint) -
+snapshots; list zavorths and devices; assert user identity (account id, email, location hint) -
 always shown as "reported by Zavorth ID"; refuse relay admission (availability only).
 
 What it **cannot** do: add a member, an owner device or an invite; approve a redemption
 (approvals go **directly** to the Gateway over the tunnel or loopback, never through the
-mailbox); change which K_srv a pinned client dials; replace a claw's root (that needs a
-RootReset signed by the claw's K_gw); keep a removed member connected (removal takes effect at
+mailbox); change which K_srv a pinned client dials; replace a zavorth's root (that needs a
+RootReset signed by the zavorth's K_gw); keep a removed member connected (removal takes effect at
 the Gateway and the tunnel child, G4).
 
 The API follows from this: every write that matters carries a signed statement; Discovery's
@@ -41,7 +41,7 @@ never the security boundary.
 | --------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
 | `user`    | `Authorization: Bearer <Zavorth ID token>`                           | loader, apps                                              |
 | `device`  | `user` + `Zavorth-Signature` by a device key D bound to that account | owner/member devices reading device mail, binding devices |
-| `gateway` | `Zavorth-Signature` by the claw's registered K_gw. No bearer secret  | Gateway (control connection)                              |
+| `gateway` | `Zavorth-Signature` by the zavorth's registered K_gw. No bearer secret  | Gateway (control connection)                              |
 | `relay`   | static bearer token; relay source address allowlisted at the edge     | iroh-relay `access.http`                                  |
 
 `Zavorth-Signature: keyid=ed25519:<hex>,ts=<unix>,sig=<base64url>`, where sig = Ed25519 over
@@ -56,20 +56,20 @@ ready message.
 | Name                    | Method and path                                       | Auth                                      | Request -> response                                                                                |
 | ----------------------- | ----------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | createEnrollmentCode    | `POST /v1/enrollment-codes`                           | user                                      | - -> `{ code, expires_at }` (one-time, 10 min)                                                     |
-| checkClawName           | `POST /v1/claw-names`                                 | gateway (any K_gw; the code is not spent) | `{ code, name }` -> `{ name, account_tag, hostname, available }`                                   |
-| registerClaw            | `POST /v1/claws`                                      | gateway (key = binding.k_gw)              | `{ code, descriptor }` -> `{ claw_id, owner_account_id }`                                          |
-| getRegistration         | `GET /v1/claws/{claw_id}/registration`                | gateway (current registered K_gw only)    | -> `{ claw_id, owner_account_id, descriptor }`; no account-session fallback                        |
-| listClaws               | `GET /v1/claws`                                       | user                                      | -> `{ claws: [{ claw_id, hostname, name, relationship, role, online, descriptor_published_at }] }` |
-| publishDescriptor       | `PUT /v1/claws/{claw_id}/descriptor`                  | gateway                                   | `{ descriptor }` -> 204; `stale_binding` if binding_seq decreases                                  |
-| getDescriptor           | `GET /v1/claws/{claw_id}/descriptor`                  | user                                      | -> `{ descriptor }`                                                                                |
-| publishSnapshot         | `PUT /v1/claws/{claw_id}/snapshot`                    | gateway                                   | `{ snapshot }` -> 204; `stale_snapshot` unless newer by (seq, issued_at)                           |
-| getSnapshot             | `GET /v1/claws/{claw_id}/snapshot`                    | user                                      | -> `{ snapshot }`                                                                                  |
+| checkZavorthName           | `POST /v1/zavorth-names`                                 | gateway (any K_gw; the code is not spent) | `{ code, name }` -> `{ name, account_tag, hostname, available }`                                   |
+| registerZavorth            | `POST /v1/zavorths`                                      | gateway (key = binding.k_gw)              | `{ code, descriptor }` -> `{ zavorth_id, owner_account_id }`                                          |
+| getRegistration         | `GET /v1/zavorths/{zavorth_id}/registration`                | gateway (current registered K_gw only)    | -> `{ zavorth_id, owner_account_id, descriptor }`; no account-session fallback                        |
+| listZavorths               | `GET /v1/zavorths`                                       | user                                      | -> `{ zavorths: [{ zavorth_id, hostname, name, relationship, role, online, descriptor_published_at }] }` |
+| publishDescriptor       | `PUT /v1/zavorths/{zavorth_id}/descriptor`                  | gateway                                   | `{ descriptor }` -> 204; `stale_binding` if binding_seq decreases                                  |
+| getDescriptor           | `GET /v1/zavorths/{zavorth_id}/descriptor`                  | user                                      | -> `{ descriptor }`                                                                                |
+| publishSnapshot         | `PUT /v1/zavorths/{zavorth_id}/snapshot`                    | gateway                                   | `{ snapshot }` -> 204; `stale_snapshot` unless newer by (seq, issued_at)                           |
+| getSnapshot             | `GET /v1/zavorths/{zavorth_id}/snapshot`                    | user                                      | -> `{ snapshot }`                                                                                  |
 | bindDevice              | `POST /v1/devices`                                    | device (signer = device_pub)              | `{ device_pub, peer_key, label, ts, peer_key_proof }` -> `DeviceEntry`                             |
 | listDevices             | `GET /v1/devices`                                     | user                                      | -> `{ devices: [...] }`                                                                            |
 | unbindDevice            | `DELETE /v1/devices/{device_fp}`                      | user                                      | -> 204                                                                                             |
-| sendMail                | `POST /v1/claws/{claw_id}/mailbox`                    | user (device-signed when a device sends)  | `{ to, payload }` -> `{ message_id, expires_at }`                                                  |
-| receiveMail             | `GET /v1/claws/{claw_id}/mailbox?after=&wait=`        | gateway                                   | -> `{ messages, cursor }` (to `gateway`)                                                           |
-| receiveDeviceMail       | `GET /v1/claws/{claw_id}/mailbox/device?after=&wait=` | device                                    | -> `{ messages, cursor }` (to `owners` if an owner device, and to its own fp)                      |
+| sendMail                | `POST /v1/zavorths/{zavorth_id}/mailbox`                    | user (device-signed when a device sends)  | `{ to, payload }` -> `{ message_id, expires_at }`                                                  |
+| receiveMail             | `GET /v1/zavorths/{zavorth_id}/mailbox?after=&wait=`        | gateway                                   | -> `{ messages, cursor }` (to `gateway`)                                                           |
+| receiveDeviceMail       | `GET /v1/zavorths/{zavorth_id}/mailbox/device?after=&wait=` | device                                    | -> `{ messages, cursor }` (to `owners` if an owner device, and to its own fp)                      |
 | ackMail / ackDeviceMail | `POST .../mailbox/ack`, `POST .../mailbox/device/ack` | gateway / device                          | `{ cursor }` -> 204                                                                                |
 | irohAdmit               | `POST /iroh/admit`                                    | relay                                     | header `X-Iroh-Endpoint-Id` -> body `true` / `false`                                               |
 
@@ -88,7 +88,7 @@ rollback").
 ### Descriptor
 
 ```json
-{ "v": 1, "claw_id": "<32 hex>", "transport": "iroh", "relay_url": "https://.../",
+{ "v": 1, "zavorth_id": "<32 hex>", "transport": "iroh", "relay_url": "https://.../",
   "root_pub": "ed25519:<hex>", "binding": <ServerBinding>,
   "reset"?: { "previous_root_pub": "ed25519:<hex>", "previous_binding": <ServerBinding>,
               "statement": <RootReset> },
@@ -105,7 +105,7 @@ rollback").
   (binding verifies under the descriptor's own root, and `reset`, if present, is a valid reset
   into that binding) and refuses a lower binding_seq; neither is a security property.
 - The owner account is Discovery's own record (from the enrollment code), returned by
-  registerClaw and listClaws, never part of the signed data.
+  registerZavorth and listZavorths, never part of the signed data.
 
 ### Owner reset
 
@@ -118,7 +118,7 @@ descriptor as one row. The request is signed by the same K_gw (a reset keeps it)
 - **Accepting a new root.** When a republished descriptor's root differs from the stored one,
   Discovery accepts it only if `checkDescriptorRootReset(stored, next)` passes: `reset` names the
   stored root and the exact stored binding (`reset_mismatch`), and `verifyRootReset` passes with
-  the stored binding as the current one: signed by the stored K_gw, same claw, binding_seq
+  the stored binding as the current one: signed by the stored K_gw, same zavorth, binding_seq
   higher than the stored one, the new binding signed by `new_root_pub` with the same hostname,
   K_srv and K_gw. A new root without `reset` is `root_mismatch`. Refusals are
   `invalid_statement`.
@@ -128,71 +128,71 @@ descriptor as one row. The request is signed by the same K_gw (a reset keeps it)
 - **How long `reset` stays.** The Gateway includes `reset` with the binding the reset created and
   drops it on the next binding change. After the new root's first binding change, a browser
   that missed the reset sees `root_mismatch` and is set up again; this is accepted.
-- **Rows.** A reset leaves the claw id, hostname, K_srv, K_gw and owner account unchanged. The
+- **Rows.** A reset leaves the zavorth id, hostname, K_srv, K_gw and owner account unchanged. The
   stored snapshot is for the old binding_seq, so owner and member relay rows drop until the
   Gateway publishes the snapshot for the new binding (it has no owner devices or members, so
-  this matches the claw).
+  this matches the zavorth).
 
-### Claw addresses
+### Zavorth addresses
 
-A claw's hostname is `<name>-<account tag>.<claw origin domain>`, e.g.
+A zavorth's hostname is `<name>-<account tag>.<zavorth origin domain>`, e.g.
 `studio-k7x2q.crabd.me`. The owner picks the name when linking; the account tag is random (not
 derived from the account id), 5 lower-case Crockford base32 characters, created at the account's
-first link, shared by all of its claws and never given to another account. The address carries
-no identity: clients trust `claw_id` and the pinned key, and check `binding.hostname ==
+first link, shared by all of its zavorths and never given to another account. The address carries
+no identity: clients trust `zavorth_id` and the pinned key, and check `binding.hostname ==
 location.host`.
 
-- `checkClawName` answers which hostname the code's account would get for `name` and whether
+- `checkZavorthName` answers which hostname the code's account would get for `name` and whether
   it is free. Names are 1-57 characters of `a-z`, `0-9` and single hyphens, start with a
   letter and do not end with a hyphen (the whole label stays within 63); some names are
   reserved for service hostnames. Invalid names are `bad_request`.
 - `getRegistration` lets a Gateway recover a lost local registration receipt without relinking.
-  Only the currently registered K_gw can read it; wrong keys and unknown claws get the same 404.
-  Before retaining the account ID, the Gateway must match the returned claw ID, root public key
+  Only the currently registered K_gw can read it; wrong keys and unknown zavorths get the same 404.
+  Before retaining the account ID, the Gateway must match the returned zavorth ID, root public key
   and complete signed binding to its own committed identity. It must not adopt remote authority.
-- `registerClaw` refuses a binding hostname that is not `<valid name>-<the code account's
-  tag>` (`bad_request`) or that any claw ever had (`conflict`). Hostnames are never reused:
-  a retired claw's hostname stays assigned.
-- `listClaws` returns `name` (the `<name>` part), or null for a hostname of another form.
+- `registerZavorth` refuses a binding hostname that is not `<valid name>-<the code account's
+  tag>` (`bad_request`) or that any zavorth ever had (`conflict`). Hostnames are never reused:
+  a retired zavorth's hostname stays assigned.
+- `listZavorths` returns `name` (the `<name>` part), or null for a hostname of another form.
 
 ### Device binding
 
 `bindDevice` links D and W to the signed-in account so Discovery can address device mail and
 list devices. `peer_key_proof` is a base64url Ed25519 signature by W over
 `"zavorth/peer-key-proof/v1\0" || JCS({ account_id, device_pub, peer_key, ts })`.
-Binding grants nothing at any claw: admission comes from the Gateway's membership.
+Binding grants nothing at any zavorth: admission comes from the Gateway's membership.
 `peer_key` must be `iroh:`; a `nodekey:` key is `transport_mismatch`.
 
 ### Mailbox
 
-Store-and-forward of messages for one claw. Recipients: `gateway`, `owners` (every owner
+Store-and-forward of messages for one zavorth. Recipients: `gateway`, `owners` (every owner
 device in the latest snapshot), or one device fingerprint (`fp:<hex>`). Payload kinds:
 
 | kind                | Sent by                   | To          | Reader's check                                                                            |
 | ------------------- | ------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
 | `invite_redemption` | invitee                   | gateway     | `InviteRedemption` self-signature + invite proof; result is only a **pending** redemption |
 | `root_statement`    | a device holding the kit  | gateway     | R-signed statements under the pinned root                                                 |
-| `revocation`        | owner device              | gateway     | signer must be R or a current owner device of the claw                                    |
+| `revocation`        | owner device              | gateway     | signer must be R or a current owner device of the zavorth                                    |
 | `enrollment`        | new device / owner device | fp / owners | SAS protocol (below)                                                                      |
 | `notice`            | Gateway                   | owners / fp | none: a hint; the device confirms at the Gateway directly                                 |
 
 Notice events are `MAILBOX_NOTICE_EVENTS`. `seq_conflict` goes only to the one device fingerprint
 whose `root_statement` the Gateway refused for a stale seq (`noticeRecipientAllowed`); its `ref` is
 the Gateway's current seq in decimal (`parseSeqConflictRef`). Discovery delivers it only to a
-device of the claw's owner account, in the control lane. Every other event goes to `owners`.
+device of the zavorth's owner account, in the control lane. Every other event goes to `owners`.
 
 The Gateway accepts only `GATEWAY_MAILBOX_KINDS` (`invite_redemption`, `root_statement`,
 `revocation`) from the mailbox. **A device-signed MembershipChange that arrives through the
 mailbox is refused**, so an approval can never be forged or replayed by Discovery.
 
-Limits: payload <= 64 KiB, TTL 7 days, long-poll `wait` <= 30 s, rate limits per claw, per
+Limits: payload <= 64 KiB, TTL 7 days, long-poll `wait` <= 30 s, rate limits per zavorth, per
 account and per source address (`rate_limited` with `retry_after`).
 
 Enrollment `data` per step (spec 6.1; messages are relayed verbatim):
 
 | step     | data                                                                                                           |
 | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `start`  | `{ claw_id, device_pub, peer_key, label, commit }` - commit = hex SHA-256(eph_N                                |     | JCS(start fields)) |
+| `start`  | `{ zavorth_id, device_pub, peer_key, label, commit }` - commit = hex SHA-256(eph_N                                |     | JCS(start fields)) |
 | `accept` | `{ eph_pub, device_pub }` - E's X25519 ephemeral key (hex) and D_E                                             |
 | `key`    | `{ eph_pub }` - N's X25519 ephemeral key; E checks the commitment                                              |
 | `sealed` | `{ nonce, ciphertext }` - AEAD under HKDF(ss, `zavorth/sas-mac/v1`) of {R pub, binding, OwnerDeviceCert(D_N)} |
@@ -205,8 +205,8 @@ Unchanged from the spike's iroh-relay `access.http` contract: header
 `true` or `false`; malformed id -> `false`; missing/wrong bearer -> 401 (the relay fails
 closed); log only `fp:` labels. v1 admits:
 
-- the K_srv of each claw's latest descriptor;
-- owner and member peer keys listed in each claw's latest **verified** snapshot (K_gw
+- the K_srv of each zavorth's latest descriptor;
+- owner and member peer keys listed in each zavorth's latest **verified** snapshot (K_gw
   signature checked against the stored binding). A removed key is simply absent.
 
 This is an **abuse and cost filter, not access control**. If Discovery serves a stale
@@ -223,15 +223,15 @@ match `code` only.
 | `bad_request`        | 400  | malformed JSON or parameters                                                |
 | `invalid_statement`  | 400  | a statement fails shape or signature checks                                 |
 | `unauthorized`       | 401  | missing/invalid token or request signature                                  |
-| `forbidden`          | 403  | authenticated but not allowed (not the claw's K_gw, not an owner device...) |
-| `transport_mismatch` | 403  | key type does not match the claw's transport                                |
-| `not_found`          | 404  | unknown claw, device or message                                             |
+| `forbidden`          | 403  | authenticated but not allowed (not the zavorth's K_gw, not an owner device...) |
+| `transport_mismatch` | 403  | key type does not match the zavorth's transport                                |
+| `not_found`          | 404  | unknown zavorth, device or message                                             |
 | `conflict`           | 409  | already registered / duplicate                                              |
 | `stale_binding`      | 409  | descriptor binding_seq lower than stored                                    |
 | `stale_snapshot`     | 409  | snapshot not newer than stored by (seq, issued_at)                          |
 | `code_invalid`       | 410  | enrollment code unknown, used or expired                                    |
 | `payload_too_large`  | 413  | mailbox payload over 64 KiB                                                 |
-| `rate_limited`       | 429  | per claw / account / address limit                                          |
+| `rate_limited`       | 429  | per zavorth / account / address limit                                          |
 | `unavailable`        | 503  | temporary failure                                                           |
 
 ## Open questions
@@ -241,4 +241,4 @@ match `code` only.
 - Device mail for `owners`: Discovery decides "is an owner device" from the snapshot's
   `owner_peer_keys` (or `owner_devices` and their caps for a certificate reader) and its own
   device bindings; withholding it only delays enrollment.
-- Claw retirement (spike threat-model backlog 4) is not specified yet.
+- Zavorth retirement (spike threat-model backlog 4) is not specified yet.

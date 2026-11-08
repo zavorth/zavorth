@@ -1,9 +1,9 @@
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import type { ClawHubTrustErrorCode } from "../infra/clawhub-install-trust.js";
+import type { ZavorthHubTrustErrorCode } from "../infra/zavorthhub-install-trust.js";
 import { isPackageVersionDowngrade } from "../infra/package-update-utils.js";
 import type { UpdateChannel } from "../infra/update-channels.js";
-import { CLAWHUB_INSTALL_ERROR_CODE, isUnavailableClawHubTarget } from "./clawhub-error-codes.js";
-import { installPluginFromClawHub } from "./clawhub.js";
+import { ZAVORTHHUB_INSTALL_ERROR_CODE, isUnavailableZavorthHubTarget } from "./zavorthhub-error-codes.js";
+import { installPluginFromZavorthHub } from "./zavorthhub.js";
 import { installPluginFromGitSpec } from "./git-install.js";
 import { installWithChannelFallback, installWithSourceFallback } from "./install-channel-specs.js";
 import type { InstallSafetyOverrides } from "./install-security-scan.types.js";
@@ -17,7 +17,7 @@ import { installPluginFromMarketplace } from "./marketplace.js";
 import {
   formatBetaChannelFallbackOutcomeSuffix,
   resolveExactNpmSpecVersion,
-  resolveNewerExactPinnedClawHubDefaultLine,
+  resolveNewerExactPinnedZavorthHubDefaultLine,
   resolveNewerExactPinnedNpmDefaultLine,
   type PluginUpdateIntegrityDriftParams,
   type PluginUpdateLogger,
@@ -38,7 +38,7 @@ export function formatNewerExactPinnedNpmDefaultLineMessage(params: {
   );
 }
 
-function formatNewerExactPinnedClawHubDefaultLineMessage(params: {
+function formatNewerExactPinnedZavorthHubDefaultLineMessage(params: {
   pluginId: string;
   recordedSpec: string;
   currentVersion: string;
@@ -47,8 +47,8 @@ function formatNewerExactPinnedClawHubDefaultLineMessage(params: {
   const selector = params.newer.registryLine === "beta" ? "@beta" : "";
   return (
     `${params.pluginId} is pinned to ${params.recordedSpec} (installed ${params.currentVersion}); ` +
-    `ClawHub ${params.newer.registryLine} resolves to ${params.newer.version}. ` +
-    `Pass \`zavorth plugins install clawhub:${params.newer.packageName}${selector} --force\` to replace this version pin.`
+    `ZavorthHub ${params.newer.registryLine} resolves to ${params.newer.version}. ` +
+    `Pass \`zavorth plugins install zavorthhub:${params.newer.packageName}${selector} --force\` to replace this version pin.`
   );
 }
 
@@ -64,26 +64,26 @@ export function formatNpmInstallFailure(params: {
   return `Failed to ${params.phase} ${params.pluginId}: ${params.result.error}`;
 }
 
-export function formatClawHubInstallFailure(params: {
+export function formatZavorthHubInstallFailure(params: {
   pluginId: string;
   spec: string;
   phase: "check" | "update";
   error: string;
 }): string {
-  return `Failed to ${params.phase} ${params.pluginId}: ${params.error} (ClawHub ${params.spec}).`;
+  return `Failed to ${params.phase} ${params.pluginId}: ${params.error} (ZavorthHub ${params.spec}).`;
 }
 
-export function resolveClawHubTrustSkipCode(params: {
+export function resolveZavorthHubTrustSkipCode(params: {
   result: { ok: false; code?: string; version?: string };
   currentVersion: string | undefined;
-}): ClawHubTrustErrorCode | undefined {
+}): ZavorthHubTrustErrorCode | undefined {
   const { result, currentVersion } = params;
   if (!currentVersion) {
     return undefined;
   }
   if (
-    result.code === CLAWHUB_INSTALL_ERROR_CODE.CLAWHUB_SECURITY_UNAVAILABLE ||
-    (result.code === CLAWHUB_INSTALL_ERROR_CODE.CLAWHUB_DOWNLOAD_BLOCKED &&
+    result.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ZAVORTHHUB_SECURITY_UNAVAILABLE ||
+    (result.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ZAVORTHHUB_DOWNLOAD_BLOCKED &&
       result.version &&
       result.version !== currentVersion)
   ) {
@@ -92,11 +92,11 @@ export function resolveClawHubTrustSkipCode(params: {
   return undefined;
 }
 
-export function buildClawHubTrustSkippedOutcome(params: {
+export function buildZavorthHubTrustSkippedOutcome(params: {
   pluginId: string;
   phase: "check" | "update";
   error: string;
-  code: ClawHubTrustErrorCode;
+  code: ZavorthHubTrustErrorCode;
   warning?: string;
   currentVersion?: string;
 }): PluginUpdateOutcome {
@@ -106,15 +106,15 @@ export function buildClawHubTrustSkippedOutcome(params: {
     code: params.code,
     ...(params.currentVersion ? { currentVersion: params.currentVersion } : {}),
     ...(params.warning ? { warning: params.warning } : {}),
-    message: `Skipped ${params.pluginId} ClawHub ${params.phase}: ${params.error} Existing installed plugin left unchanged.`,
+    message: `Skipped ${params.pluginId} ZavorthHub ${params.phase}: ${params.error} Existing installed plugin left unchanged.`,
   };
 }
 
-export function isClawHubTrustSkippedOutcome(outcome: { status: string; code?: string }): boolean {
+export function isZavorthHubTrustSkippedOutcome(outcome: { status: string; code?: string }): boolean {
   return (
     outcome.status === "skipped" &&
-    (outcome.code === CLAWHUB_INSTALL_ERROR_CODE.CLAWHUB_DOWNLOAD_BLOCKED ||
-      outcome.code === CLAWHUB_INSTALL_ERROR_CODE.CLAWHUB_SECURITY_UNAVAILABLE)
+    (outcome.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ZAVORTHHUB_DOWNLOAD_BLOCKED ||
+      outcome.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ZAVORTHHUB_SECURITY_UNAVAILABLE)
   );
 }
 
@@ -127,7 +127,7 @@ type PluginUpdateSpecPlan = {
 
 type PluginUpdateInstallResult =
   | Awaited<ReturnType<typeof installPluginFromNpmSpec>>
-  | Awaited<ReturnType<typeof installPluginFromClawHub>>
+  | Awaited<ReturnType<typeof installPluginFromZavorthHub>>
   | Awaited<ReturnType<typeof installPluginFromGitSpec>>
   | Awaited<ReturnType<typeof installPluginFromMarketplace>>;
 
@@ -135,8 +135,8 @@ export type NpmPluginUpdateSuccess = Extract<
   Awaited<ReturnType<typeof installPluginFromNpmSpec>>,
   { ok: true }
 >;
-export type ClawHubPluginUpdateSuccess = Extract<
-  Awaited<ReturnType<typeof installPluginFromClawHub>>,
+export type ZavorthHubPluginUpdateSuccess = Extract<
+  Awaited<ReturnType<typeof installPluginFromZavorthHub>>,
   { ok: true }
 >;
 export type GitPluginUpdateSuccess = Extract<
@@ -150,7 +150,7 @@ export type MarketplacePluginUpdateSuccess = Extract<
 type PluginUpdateSuccess = Extract<PluginUpdateInstallResult, { ok: true }>;
 
 type PluginUpdateAttemptState = {
-  activeClawHubInstallSpec?: string;
+  activeZavorthHubInstallSpec?: string;
   npmFallbackSpec?: string;
   channelFallbackSuffix: string;
 };
@@ -167,7 +167,7 @@ type PluginUpdateVersionOutcomeParams = {
   currentVersion?: string;
   nextVersion?: string;
   channelFallbackSuffix: string;
-  checkNewerExactPinnedClawHubDefaultLine?: boolean;
+  checkNewerExactPinnedZavorthHubDefaultLine?: boolean;
   updateChannel?: UpdateChannel;
   timeoutMs?: number;
 };
@@ -213,21 +213,21 @@ export async function buildPluginUpdateVersionOutcome(
           timeoutMs: params.timeoutMs,
         })
       : undefined;
-  const newerExactPinnedClawHubDefaultLine =
+  const newerExactPinnedZavorthHubDefaultLine =
     unchanged &&
-    params.record.source === "clawhub" &&
-    params.checkNewerExactPinnedClawHubDefaultLine
-      ? await resolveNewerExactPinnedClawHubDefaultLine({
+    params.record.source === "zavorthhub" &&
+    params.checkNewerExactPinnedZavorthHubDefaultLine
+      ? await resolveNewerExactPinnedZavorthHubDefaultLine({
           currentVersion: params.currentVersion,
           recordedSpec: params.record.spec,
-          probeClawHubVersion: params.nextVersion,
-          baseUrl: params.record.clawhubUrl,
+          probeZavorthHubVersion: params.nextVersion,
+          baseUrl: params.record.zavorthhubUrl,
           updateChannel: params.updateChannel,
           timeoutMs: params.timeoutMs,
         })
       : undefined;
 
-  const newer = newerExactPinnedDefaultLine ?? newerExactPinnedClawHubDefaultLine;
+  const newer = newerExactPinnedDefaultLine ?? newerExactPinnedZavorthHubDefaultLine;
   let message: string;
   if (!unchanged) {
     const downgrade = isPackageVersionDowngrade(params.currentVersion, params.nextVersion);
@@ -241,7 +241,7 @@ export async function buildPluginUpdateVersionOutcome(
   } else if (newer && params.record.spec) {
     const formatPinned = newerExactPinnedDefaultLine
       ? formatNewerExactPinnedNpmDefaultLineMessage
-      : formatNewerExactPinnedClawHubDefaultLineMessage;
+      : formatNewerExactPinnedZavorthHubDefaultLineMessage;
     message = formatPinned({
       pluginId: params.pluginId,
       recordedSpec: params.record.spec,
@@ -276,7 +276,7 @@ export async function runPluginUpdateAttempt(params: {
   onInstallPolicyWarning?: InstallSafetyOverrides["onInstallPolicyWarning"];
   onBeforePluginArtifactCommit?: PluginInstallArtifactConsentHandler;
   expectedIntegrity?: string;
-  clawhubSpecs?: PluginUpdateSpecPlan;
+  zavorthhubSpecs?: PluginUpdateSpecPlan;
   officialNpmFallback?: { installSpec: string; recordSpec: string; expectedIntegrity?: string };
   trustedSourceLinkedOfficialInstall: boolean;
   expectedReplacementPluginId?: string;
@@ -300,8 +300,8 @@ export async function runPluginUpdateAttempt(params: {
   if (params.record.source === "npm" && !params.dryRun) {
     params.onNpmInstall();
   }
-  const clawhubFallbackSpec = params.clawhubSpecs?.fallbackSpec;
-  let activeClawHubInstallSpec = params.effectiveSpec;
+  const zavorthhubFallbackSpec = params.zavorthhubSpecs?.fallbackSpec;
+  let activeZavorthHubInstallSpec = params.effectiveSpec;
   let channelFallbackSuffix = "";
   const result: PluginUpdateInstallResult =
     params.record.source === "npm"
@@ -331,27 +331,27 @@ export async function runPluginUpdateAttempt(params: {
             return false;
           },
         })
-      : params.record.source === "clawhub"
+      : params.record.source === "zavorthhub"
         ? await installWithChannelFallback({
-            installSpec: params.effectiveSpec ?? `clawhub:${params.record.clawhubPackage!}`,
-            fallbackSpec: clawhubFallbackSpec,
+            installSpec: params.effectiveSpec ?? `zavorthhub:${params.record.zavorthhubPackage!}`,
+            fallbackSpec: zavorthhubFallbackSpec,
             install: (spec) =>
-              installPluginFromClawHub({
+              installPluginFromZavorthHub({
                 spec,
-                baseUrl: params.record.clawhubUrl,
+                baseUrl: params.record.zavorthhubUrl,
                 ...commonInstallOptions,
               }),
-            isRetryable: (attempt) => !attempt.ok && isUnavailableClawHubTarget(attempt),
+            isRetryable: (attempt) => !attempt.ok && isUnavailableZavorthHubTarget(attempt),
             onFallback: () => {
               channelFallbackSuffix = formatBetaChannelFallbackOutcomeSuffix({
-                fallbackLabel: params.clawhubSpecs?.fallbackLabel ?? params.effectiveSpec,
-                fallbackSpec: clawhubFallbackSpec,
+                fallbackLabel: params.zavorthhubSpecs?.fallbackLabel ?? params.effectiveSpec,
+                fallbackSpec: zavorthhubFallbackSpec,
                 verb: params.dryRun ? "would use" : "used",
               });
               params.logger.info?.(
-                `Plugin "${params.pluginId}" has no beta ClawHub release for ${params.clawhubSpecs?.fallbackLabel ?? params.effectiveSpec}; using ${clawhubFallbackSpec} instead. Core update can still complete.`,
+                `Plugin "${params.pluginId}" has no beta ZavorthHub release for ${params.zavorthhubSpecs?.fallbackLabel ?? params.effectiveSpec}; using ${zavorthhubFallbackSpec} instead. Core update can still complete.`,
               );
-              activeClawHubInstallSpec = clawhubFallbackSpec;
+              activeZavorthHubInstallSpec = zavorthhubFallbackSpec;
             },
           })
         : params.record.source === "git"
@@ -368,20 +368,20 @@ export async function runPluginUpdateAttempt(params: {
   const attempt: PluginUpdateAttemptResult = {
     kind: "result",
     result,
-    activeClawHubInstallSpec,
+    activeZavorthHubInstallSpec,
     channelFallbackSuffix,
   };
   const fallback = params.officialNpmFallback;
-  if (params.record.source !== "clawhub" || !fallback || !activeClawHubInstallSpec) {
+  if (params.record.source !== "zavorthhub" || !fallback || !activeZavorthHubInstallSpec) {
     return attempt;
   }
   const selected = await installWithSourceFallback<PluginUpdateAttemptResult>({
     sources: [
-      { source: "clawhub", spec: activeClawHubInstallSpec },
+      { source: "zavorthhub", spec: activeZavorthHubInstallSpec },
       { source: "npm", spec: fallback.installSpec },
     ],
     install: async (source) => {
-      if (source.source === "clawhub") {
+      if (source.source === "zavorthhub") {
         return attempt;
       }
       const npmAttempt = await runPluginUpdateAttempt(

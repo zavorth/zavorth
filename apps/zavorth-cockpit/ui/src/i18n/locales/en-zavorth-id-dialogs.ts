@@ -36,8 +36,8 @@ const enZavorthIdDialogs = {
     enrollmentCode: "Link code",
     enrollmentCodeHint: "Paste the code from the Add an instance page.",
     getLinkCode: "Get a link code",
-    clawName: "Node name",
-    clawNameHint:
+    zavorthName: "Node name",
+    zavorthNameHint:
       "Use lowercase letters, numbers, and single hyphens. Start with a letter and end with a letter or number.",
     nameAvailable: "Available: https://{host}",
     nameTaken: "https://{host} is taken. Choose another name.",
@@ -52,7 +52,7 @@ const enZavorthIdDialogs = {
       "Save this kit somewhere safe. You need it to recover this instance if you lose your devices. It appears only once.",
     kitOwnerFingerprint: "Recovery kit ID",
     kitOwner: "Owner",
-    kitClaw: "First node",
+    kitZavorth: "First node",
     kitCreated: "Created",
     kitWarning:
       "Anyone with this kit can control the instances it protects. Never share it or read it to anyone.",

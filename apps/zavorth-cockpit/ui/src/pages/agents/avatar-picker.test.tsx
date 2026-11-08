@@ -63,7 +63,7 @@ function mount(
 
 it("offers bundled character presets without a EpistemicCodex collection", () => {
   const view = mount(null);
-  for (const name of ["Clawnstantine", "Clawie Stardust", "24K"]) {
+  for (const name of ["Zavorthnstantine", "Zavorthie Stardust", "24K"]) {
     const preset = view.query(`.avatar-picker__preset[aria-label="${name}"]`);
     expect(preset).toMatchObject({ disabled: false });
   }
@@ -116,7 +116,7 @@ it("selects a generated avatar directly in the creation dialog and clears busy o
   generateTab.click();
   flush();
   const prompt = view.container.querySelector("textarea")!;
-  prompt.value = "A bright coral claw";
+  prompt.value = "A bright coral zavorth";
   prompt.dispatchEvent(new Event("input", { bubbles: true }));
   flush();
   const actions = actionsRef.current;

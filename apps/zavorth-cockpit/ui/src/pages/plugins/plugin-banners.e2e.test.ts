@@ -38,7 +38,7 @@ describeControlUiE2e("Plugin pages without generic trust banners", () => {
           },
         },
         detail: {
-          origin: "clawhub",
+          origin: "zavorthhub",
           packageName: "calendar-plus",
           topics: [],
           configuration: [],

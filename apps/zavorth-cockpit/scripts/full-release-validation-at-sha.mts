@@ -545,8 +545,8 @@ export function parseArgs(argv: string[]) {
   }
   if (
     args.targetRef.includes("-alpha.") ||
-    args.targetRef.includes("tideclaw/alpha/") ||
-    args.trustedWorkflowRef.includes("tideclaw/alpha/")
+    args.targetRef.includes("tidezavorth/alpha/") ||
+    args.trustedWorkflowRef.includes("tidezavorth/alpha/")
   ) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }

@@ -12,7 +12,7 @@ import { runAsScript } from "./lib/ts-guard-utils.mts";
 const ALLOWED_PATCHED_DEPENDENCIES = new Map([
   ["@homebridge/ciao@1.3.12", "patches/@homebridge__ciao@1.3.12.patch"],
   ["proper-lockfile@4.1.2", "patches/proper-lockfile@4.1.2.patch"],
-  ["@clawdbot/codex@2026.10.1", "patches/@clawdbot__codex@2026.10.1.patch"],
+  ["@zavorthdbot/codex@2026.10.1", "patches/@zavorthdbot__codex@2026.10.1.patch"],
   ["apache-arrow@21.2.0", "patches/apache-arrow@21.2.0.patch"],
   ["@shinyoshiaki/binary-data@0.6.1", "patches/@shinyoshiaki__binary-data@0.6.1.patch"],
   ["@zavorth/crabline@0.2.0", "patches/@zavorth__crabline@0.2.0.patch"],

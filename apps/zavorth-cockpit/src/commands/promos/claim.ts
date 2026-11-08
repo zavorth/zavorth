@@ -6,8 +6,8 @@ import { readConfigFileSnapshotForWrite, replaceConfigFile } from "../../config/
 import { formatConfigIssueLines } from "../../config/issue-format.js";
 import type { AgentModelEntryConfig } from "../../config/types.agent-defaults.js";
 import type { ZavorthConfig } from "../../config/types.zavorth.js";
-import { ClawHubRequestError } from "../../infra/clawhub-client.js";
-import { fetchClawHubPromotion, type ClawHubPromotion } from "../../infra/clawhub-promotions.js";
+import { ZavorthHubRequestError } from "../../infra/zavorthhub-client.js";
+import { fetchZavorthHubPromotion, type ZavorthHubPromotion } from "../../infra/zavorthhub-promotions.js";
 import { enablePluginWithCapabilityConsent } from "../../plugins/enable.js";
 import { loadManifestMetadataSnapshot } from "../../plugins/manifest-contract-eligibility.js";
 import { applyAuthChoiceLoadedPluginProvider } from "../../plugins/provider-auth-choice.js";
@@ -30,7 +30,7 @@ type PromosClaimOptions = {
 };
 
 // Remote offers cannot register models outside the provider being authenticated.
-function resolvePromotionModelTarget(promotion: ClawHubPromotion, modelRef: string) {
+function resolvePromotionModelTarget(promotion: ZavorthHubPromotion, modelRef: string) {
   const provider = promotion.provider ?? "";
   const prefix = `${provider}/`;
   if (!modelRef.startsWith(prefix) || modelRef.length <= prefix.length) {
@@ -41,11 +41,11 @@ function resolvePromotionModelTarget(promotion: ClawHubPromotion, modelRef: stri
   return { provider, model: modelRef.slice(prefix.length) };
 }
 
-async function fetchLivePromotion(slug: string): Promise<ClawHubPromotion> {
+async function fetchLivePromotion(slug: string): Promise<ZavorthHubPromotion> {
   try {
-    return await fetchClawHubPromotion({ slug });
+    return await fetchZavorthHubPromotion({ slug });
   } catch (error) {
-    if (error instanceof ClawHubRequestError && error.status === 404) {
+    if (error instanceof ZavorthHubRequestError && error.status === 404) {
       throw new Error(
         `Promotion "${slug}" was not found or is not live. See ${formatCliCommand("zavorth promos list")}.`,
         { cause: error },
@@ -56,7 +56,7 @@ async function fetchLivePromotion(slug: string): Promise<ClawHubPromotion> {
 }
 
 // A stale server-provided `active` flag cannot extend the offer window.
-function requireLiveWindow(promotion: ClawHubPromotion) {
+function requireLiveWindow(promotion: ZavorthHubPromotion) {
   const now = Date.now();
   if (now > promotion.endsAt) {
     throw new Error(
@@ -68,7 +68,7 @@ function requireLiveWindow(promotion: ClawHubPromotion) {
   }
 }
 
-function promotionClaimContract(promotion: ClawHubPromotion): string {
+function promotionClaimContract(promotion: ZavorthHubPromotion): string {
   return JSON.stringify({
     slug: promotion.slug,
     startsAt: promotion.startsAt,
@@ -84,7 +84,7 @@ function promotionClaimContract(promotion: ClawHubPromotion): string {
   });
 }
 
-function resolveAuthChoice(promotion: ClawHubPromotion, provider: string, cfg: ZavorthConfig) {
+function resolveAuthChoice(promotion: ZavorthHubPromotion, provider: string, cfg: ZavorthConfig) {
   const authChoiceId = promotion.authChoiceId?.trim();
   if (!authChoiceId) {
     return undefined;
@@ -128,7 +128,7 @@ function resolveAuthChoice(promotion: ClawHubPromotion, provider: string, cfg: Z
       catalogEntry.installSource?.npm?.packageName;
     packageNames = [
       ...new Set(
-        [npmPackage, catalogEntry.installSource?.clawhub?.packageName].filter(
+        [npmPackage, catalogEntry.installSource?.zavorthhub?.packageName].filter(
           (name): name is string => Boolean(name),
         ),
       ),
@@ -153,7 +153,7 @@ async function readValidConfigWriteSnapshot() {
 
 // Catalog-only choices still need installation, even when credentials are available.
 async function ensureProviderAuth(params: {
-  promotion: ClawHubPromotion;
+  promotion: ZavorthHubPromotion;
   provider: string;
   authChoice: ReturnType<typeof resolveAuthChoice> | undefined;
   prepared: Awaited<ReturnType<typeof readValidConfigWriteSnapshot>>;

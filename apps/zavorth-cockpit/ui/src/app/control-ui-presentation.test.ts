@@ -22,7 +22,7 @@ describe("Control UI accent presentation", () => {
   it("reuses palette colors across breakpoint changes", () => {
     const root = document.documentElement;
     // Shared jsdom workers can retain a previous file's theme attributes.
-    root.dataset.theme = "claw";
+    root.dataset.theme = "zavorth";
     root.dataset.themeMode = "dark";
     const shell = document.body.appendChild(document.createElement("div"));
     const metas = ["light", "dark"].map((mode) => {
@@ -196,7 +196,7 @@ describe("Control UI accent presentation", () => {
       applyControlUiAccent("#fbbf24");
       expect(style.getPropertyValue("--accent")).toBe("#fbbf24");
       expect(style.getPropertyValue("--primary")).toBe("#fbbf24");
-      // Hover must ride the accent too; dark Claw/Knot primary buttons read it.
+      // Hover must ride the accent too; dark Zavorth/Knot primary buttons read it.
       expect(style.getPropertyValue("--primary-hover")).toBe("#fccb4b");
       expect(style.getPropertyValue("--accent-foreground")).toBe("#000000");
       expect(style.getPropertyValue("--primary-foreground")).toBe("#000000");
@@ -239,7 +239,7 @@ describe("Control UI accent presentation", () => {
 describe("Live display preference presentation", () => {
   it("adopts navigation bindings without publishing or reapplying presentation", () => {
     const previous = loadSettings();
-    saveSettings({ ...previous, theme: "claw", themeMode: "dark", chatShowThinking: true });
+    saveSettings({ ...previous, theme: "zavorth", themeMode: "dark", chatShowThinking: true });
     const { gateway } = createGatewayStoreTestStore({ settings: loadSettings() });
     const theme = createApplicationTheme(loadSettings(), gateway);
     const notify = vi.fn();

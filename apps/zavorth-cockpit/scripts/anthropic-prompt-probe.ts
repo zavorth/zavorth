@@ -34,7 +34,7 @@ const TRANSPORT = process.env.ZAVORTH_PROMPT_TRANSPORT?.trim() === "direct" ? "d
 const GATEWAY_PROMPT_MODE = "extra";
 const PROMPT_TEXT = process.env.ZAVORTH_PROMPT_TEXT?.trim() ?? "";
 const PROMPT_LIST_JSON = process.env.ZAVORTH_PROMPT_LIST_JSON?.trim() ?? "";
-const USER_PROMPT = process.env.ZAVORTH_USER_PROMPT?.trim() || "is clawd here?";
+const USER_PROMPT = process.env.ZAVORTH_USER_PROMPT?.trim() || "is zavorthd here?";
 const ENABLE_CAPTURE = readBooleanEnv("ZAVORTH_PROMPT_CAPTURE");
 const INCLUDE_RAW = readBooleanEnv("ZAVORTH_PROMPT_INCLUDE_RAW");
 const KEEP_TMP = readBooleanEnv("ZAVORTH_PROMPT_KEEP_TMP");

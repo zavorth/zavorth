@@ -78,12 +78,12 @@ describe("Zavorth shell locale preferences", () => {
     expect(recordServerSelection).toHaveBeenLastCalledWith("custom", "ws://theme.test");
 
     state.configSnapshot = {
-      config: { ui: { prefs: { theme: "claw" } } },
-      hash: "theme-claw",
+      config: { ui: { prefs: { theme: "zavorth" } } },
+      hash: "theme-zavorth",
     };
     await shell.shellGateway.reconcileServerUiPrefs(runtimeConfig);
-    expect(recordServerSelection).toHaveBeenLastCalledWith("claw", "ws://theme.test");
-    expect(loadSettings().theme).toBe("claw");
+    expect(recordServerSelection).toHaveBeenLastCalledWith("zavorth", "ws://theme.test");
+    expect(loadSettings().theme).toBe("zavorth");
   });
 });
 

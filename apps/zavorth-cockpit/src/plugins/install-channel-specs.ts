@@ -1,4 +1,4 @@
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import type { NpmSpecResolution } from "../infra/install-source-utils.js";
 import {
   isExactSemverVersion,
@@ -7,30 +7,30 @@ import {
   resolveZavorthReleaseCohortVersion,
 } from "../infra/npm-registry-spec.js";
 import { selectNpmChannelVersion, type UpdateChannel } from "../infra/update-channels.js";
-import { CLAWHUB_INSTALL_ERROR_CODE, isUnavailableClawHubTarget } from "./clawhub-error-codes.js";
+import { ZAVORTHHUB_INSTALL_ERROR_CODE, isUnavailableZavorthHubTarget } from "./zavorthhub-error-codes.js";
 import { isUnavailableNpmTarget, PLUGIN_INSTALL_ERROR_CODE } from "./install-types.js";
 import type { PluginPackageInstall } from "./package-manifest.types.js";
 
 export type PluginInstallSource = {
-  source: "npm" | "clawhub";
+  source: "npm" | "zavorthhub";
   spec: string;
   expectedIntegrity?: string;
 };
 
-/** Only declared identities participate; a ClawHub slug never implies an npm package. */
+/** Only declared identities participate; a ZavorthHub slug never implies an npm package. */
 export function resolvePluginInstallSources(
   install: PluginPackageInstall,
   explicitSource?: PluginInstallSource["source"],
 ): PluginInstallSource[] {
   const sources: PluginInstallSource[] = [];
-  for (const source of ["npm", "clawhub"] as const) {
-    const spec = (source === "npm" ? install.npmSpec : install.clawhubSpec)?.trim();
+  for (const source of ["npm", "zavorthhub"] as const) {
+    const spec = (source === "npm" ? install.npmSpec : install.zavorthhubSpec)?.trim();
     if (!spec || (explicitSource && source !== explicitSource)) {
       continue;
     }
-    // Manifest integrity pins npm even when the old default was ClawHub. A
-    // ClawHub-only catalog projection carries that candidate's own digest.
-    const integritySource = install.npmSpec?.trim() ? "npm" : "clawhub";
+    // Manifest integrity pins npm even when the old default was ZavorthHub. A
+    // ZavorthHub-only catalog projection carries that candidate's own digest.
+    const integritySource = install.npmSpec?.trim() ? "npm" : "zavorthhub";
     sources.push({
       source,
       spec,
@@ -52,9 +52,9 @@ export function isUnavailablePluginSource(
   return source === "npm"
     ? result.code === PLUGIN_INSTALL_ERROR_CODE.RELEASE_COHORT_UNAVAILABLE ||
         isUnavailableNpmTarget({ ok: false, code: result.code })
-    : isUnavailableClawHubTarget({ ok: false, code: result.code }) ||
-        result.code === CLAWHUB_INSTALL_ERROR_CODE.ARTIFACT_UNAVAILABLE ||
-        result.code === CLAWHUB_INSTALL_ERROR_CODE.ARTIFACT_DOWNLOAD_UNAVAILABLE;
+    : isUnavailableZavorthHubTarget({ ok: false, code: result.code }) ||
+        result.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ARTIFACT_UNAVAILABLE ||
+        result.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ARTIFACT_DOWNLOAD_UNAVAILABLE;
 }
 
 /** Availability alone permits a declared secondary; every attempt owns its artifact review. */
@@ -83,7 +83,7 @@ type NpmChannelInstallSpecs = {
   channelReason?: "tag-behind-latest";
 };
 
-type ClawHubChannelInstallSpecs = {
+type ZavorthHubChannelInstallSpecs = {
   installSpec: string;
   recordSpec: string;
   fallbackSpec?: string;
@@ -203,7 +203,7 @@ export async function resolveNpmInstallSpecsForUpdateChannel(
   };
 }
 
-export function resolveClawHubInstallSpecsForUpdateChannel(params: {
+export function resolveZavorthHubInstallSpecsForUpdateChannel(params: {
   spec: string;
   updateChannel?: UpdateChannel;
   officialPackageName?: string;
@@ -211,8 +211,8 @@ export function resolveClawHubInstallSpecsForUpdateChannel(params: {
   versionBoundToCore?: boolean;
   /** Managed installs may prefer the host build; updates retain their registry target. */
   preferCoreVersion?: boolean;
-}): ClawHubChannelInstallSpecs {
-  const parsed = parseClawHubPluginSpec(params.spec);
+}): ZavorthHubChannelInstallSpecs {
+  const parsed = parseZavorthHubPluginSpec(params.spec);
   if (
     parsed &&
     params.officialPackageName === parsed.name &&
@@ -227,7 +227,7 @@ export function resolveClawHubInstallSpecsForUpdateChannel(params: {
       },
       params.preferCoreVersion,
     );
-    const installSpec = npmSpec ? `clawhub:${npmSpec}` : params.spec;
+    const installSpec = npmSpec ? `zavorthhub:${npmSpec}` : params.spec;
     return {
       installSpec,
       recordSpec: params.spec,
@@ -246,7 +246,7 @@ export function resolveClawHubInstallSpecsForUpdateChannel(params: {
       recordSpec: params.spec,
     };
   }
-  const betaSpec = `clawhub:${parsed.name}@beta`;
+  const betaSpec = `zavorthhub:${parsed.name}@beta`;
   return {
     installSpec: betaSpec,
     recordSpec: params.spec,

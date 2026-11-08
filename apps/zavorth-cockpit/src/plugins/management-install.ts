@@ -3,8 +3,8 @@ import { uniqueStrings } from "@zavorth/normalization-core/string-normalization"
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type { PluginInstallRecord } from "../config/types.plugins.js";
 import { composeConfigWriteAssertions } from "../config/write-authority.js";
-import { isDefaultClawHubBaseUrl, resolveClawHubBaseUrl } from "../infra/clawhub-client.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { isDefaultZavorthHubBaseUrl, resolveZavorthHubBaseUrl } from "../infra/zavorthhub-client.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { buildNpmResolutionFields, type NpmSpecResolution } from "../infra/install-source-utils.js";
 import { parseRegistryNpmSpec } from "../infra/npm-registry-spec.js";
 import { normalizeUpdateChannel, resolveRegistryUpdateChannel } from "../infra/update-channels.js";
@@ -17,19 +17,19 @@ import {
   type PluginCapabilityConsentAcknowledgment,
   type PluginCapabilityConsentHandler,
 } from "./capability-consent.js";
-import { isUnavailableClawHubTarget } from "./clawhub-error-codes.js";
+import { isUnavailableZavorthHubTarget } from "./zavorthhub-error-codes.js";
 import {
-  buildClawHubPluginInstallRecordFields,
-  type ClawHubPluginInstallRecordFields,
-} from "./clawhub-install-records.js";
-import { installPluginFromClawHub } from "./clawhub.js";
+  buildZavorthHubPluginInstallRecordFields,
+  type ZavorthHubPluginInstallRecordFields,
+} from "./zavorthhub-install-records.js";
+import { installPluginFromZavorthHub } from "./zavorthhub.js";
 import { installPluginFromGitSpec } from "./git-install.js";
 import {
   installWithChannelFallback,
   installWithSourceFallback,
   NpmChannelResolutionError,
   type PluginInstallSource,
-  resolveClawHubInstallSpecsForUpdateChannel,
+  resolveZavorthHubInstallSpecsForUpdateChannel,
   resolveNpmInstallSpecsForUpdateChannel,
 } from "./install-channel-specs.js";
 import type { ConfigSnapshotForInstallPersist } from "./install-config-mutation.js";
@@ -84,8 +84,8 @@ export type ManagedPluginSourceInstallRequest =
       mode: "install" | "update";
     }
   | {
-      source: "clawhub";
-      clawhubUrl?: string;
+      source: "zavorthhub";
+      zavorthhubUrl?: string;
       spec: string;
       /** Spec recorded for the install; keeps user intent when `spec` is channel-resolved. */
       recordSpec?: string;
@@ -95,7 +95,7 @@ export type ManagedPluginSourceInstallRequest =
       /** Host-validated official catalog provenance for release-cohort resolution. */
       trustedSourceLinkedOfficialInstall?: true;
       confirmInstall?: NonNullable<
-        Parameters<typeof installPluginFromClawHub>[0]["confirmInstall"]
+        Parameters<typeof installPluginFromZavorthHub>[0]["confirmInstall"]
       >;
     }
   | {
@@ -106,7 +106,7 @@ export type ManagedPluginSourceInstallRequest =
     }
   | {
       source: "official";
-      clawhubUrl?: string;
+      zavorthhubUrl?: string;
       spec: string;
       installSources: PluginInstallSource[];
       expectedPluginId?: string;
@@ -134,7 +134,7 @@ type ManagedPluginSourceInstallResult =
       targetDir?: string;
       version?: string;
       npmResolution?: NpmSpecResolution;
-      clawhub?: ClawHubPluginInstallRecordFields;
+      zavorthhub?: ZavorthHubPluginInstallRecordFields;
     }
   | {
       ok: false;
@@ -152,24 +152,24 @@ type SourceInstallerResult =
 
 /** Apply the shared release-channel policy while preserving operator pins. */
 async function resolveOfficialManagedInstallSpec(params: {
-  request: Extract<ManagedPluginSourceInstallRequest, { source: "npm" | "clawhub" }>;
+  request: Extract<ManagedPluginSourceInstallRequest, { source: "npm" | "zavorthhub" }>;
   config: ZavorthConfig;
-}): Promise<ReturnType<typeof resolveClawHubInstallSpecsForUpdateChannel> | null> {
+}): Promise<ReturnType<typeof resolveZavorthHubInstallSpecsForUpdateChannel> | null> {
   const { request } = params;
   const trustedSourceLinkedOfficialInstall = request.trustedSourceLinkedOfficialInstall === true;
   if (
     !trustedSourceLinkedOfficialInstall &&
-    (request.source === "npm" || !isDefaultClawHubBaseUrl(request.clawhubUrl))
+    (request.source === "npm" || !isDefaultZavorthHubBaseUrl(request.zavorthhubUrl))
   ) {
     return null;
   }
   // Operator pins outrank the channel; recordSpec carries a catalog default’s original intent.
-  if (request.expectedIntegrity && !(request.source === "clawhub" && request.recordSpec)) {
+  if (request.expectedIntegrity && !(request.source === "zavorthhub" && request.recordSpec)) {
     return null;
   }
   const packageName =
-    request.source === "clawhub"
-      ? parseClawHubPluginSpec(request.spec)?.name
+    request.source === "zavorthhub"
+      ? parseZavorthHubPluginSpec(request.spec)?.name
       : parseRegistryNpmSpec(request.spec)?.name;
   if (
     !packageName ||
@@ -185,9 +185,9 @@ async function resolveOfficialManagedInstallSpec(params: {
   if (request.source === "npm" && updateChannel !== "beta" && updateChannel !== "extended-stable") {
     return null;
   }
-  const clawhub =
-    request.source === "clawhub"
-      ? resolveClawHubInstallSpecsForUpdateChannel({
+  const zavorthhub =
+    request.source === "zavorthhub"
+      ? resolveZavorthHubInstallSpecsForUpdateChannel({
           spec: request.recordSpec ?? request.spec,
           updateChannel,
           officialPackageName: packageName,
@@ -196,7 +196,7 @@ async function resolveOfficialManagedInstallSpec(params: {
         })
       : undefined;
   const specs =
-    clawhub ??
+    zavorthhub ??
     (await resolveNpmInstallSpecsForUpdateChannel({
       spec: request.spec,
       updateChannel,
@@ -208,7 +208,7 @@ async function resolveOfficialManagedInstallSpec(params: {
     : {
         ...specs,
         fallbackSpec:
-          updateChannel === "stable" && clawhub?.fallbackSpec ? request.spec : undefined,
+          updateChannel === "stable" && zavorthhub?.fallbackSpec ? request.spec : undefined,
       };
 }
 
@@ -224,7 +224,7 @@ type ManagedPluginSourceInstallParams = {
   acknowledgeCapabilities?: PluginCapabilityConsentAcknowledgment;
   onCapabilityConsent?: PluginCapabilityConsentHandler;
   requireCapabilityConsent?: boolean;
-  requireClawHubTrust?: boolean;
+  requireZavorthHubTrust?: boolean;
   applyRuntime?: PluginLifecycleRuntimeApply;
   deferRuntime?: PluginInstallRuntimeDeferral;
   beforePersistentApply?: () => void;
@@ -243,7 +243,7 @@ export type ManagedPluginInstallOptions = Omit<
   | "acknowledgeCapabilities"
   | "enable"
   | "requireCapabilityConsent"
-  | "requireClawHubTrust"
+  | "requireZavorthHubTrust"
 > & {
   /** The enclosing Template coordinator owns its package lease and adoption record. */
   templateManaged?: boolean;
@@ -256,10 +256,10 @@ export async function installManagedPluginSource(
   input: ManagedPluginSourceInstallParams,
 ): Promise<ManagedPluginSourceInstallResult> {
   const request =
-    input.request.source === "clawhub" || input.request.source === "official"
+    input.request.source === "zavorthhub" || input.request.source === "official"
       ? {
           ...input.request,
-          clawhubUrl: resolveClawHubBaseUrl(input.request.clawhubUrl, input.env),
+          zavorthhubUrl: resolveZavorthHubBaseUrl(input.request.zavorthhubUrl, input.env),
         }
       : input.request;
   return await withPluginLifecycleLeaseAsync({ env: input.env }, async (lease) => {
@@ -283,17 +283,17 @@ export async function installManagedPluginSource(
           ? request.installSources.filter((source) => source.source === "npm")
           : request.installSources,
         install: async (source) => {
-          const clawhub = source.source === "clawhub" ? parseClawHubPluginSpec(source.spec) : null;
+          const zavorthhub = source.source === "zavorthhub" ? parseZavorthHubPluginSpec(source.spec) : null;
           return await installManagedPluginSource({
             ...params,
             request: {
               source: source.source,
               spec: source.spec,
-              ...(clawhub ? { recordSpec: `clawhub:${clawhub.name}` } : {}),
+              ...(zavorthhub ? { recordSpec: `zavorthhub:${zavorthhub.name}` } : {}),
               mode: request.mode,
               expectedPluginId: request.expectedPluginId,
               trustedSourceLinkedOfficialInstall: true,
-              ...(source.source === "clawhub" ? { clawhubUrl: request.clawhubUrl } : {}),
+              ...(source.source === "zavorthhub" ? { zavorthhubUrl: request.zavorthhubUrl } : {}),
               ...(source.expectedIntegrity ? { expectedIntegrity: source.expectedIntegrity } : {}),
               ...(source.source === "npm" && request.pin ? { pin: true } : {}),
             },
@@ -306,7 +306,7 @@ export async function installManagedPluginSource(
         ? installAttempt
         : { ...installAttempt, installSource: installedSource };
     }
-    if (request.source !== "npm" && request.source !== "clawhub") {
+    if (request.source !== "npm" && request.source !== "zavorthhub") {
       return await installResolvedManagedPluginSource(
         { ...params, request },
         assertCurrent,
@@ -333,7 +333,7 @@ export async function installManagedPluginSource(
       );
     }
     const isUnavailableTarget =
-      request.source === "clawhub" ? isUnavailableClawHubTarget : isUnavailableNpmTarget;
+      request.source === "zavorthhub" ? isUnavailableZavorthHubTarget : isUnavailableNpmTarget;
     const install = (spec: string) =>
       installResolvedManagedPluginSource(
         {
@@ -354,7 +354,7 @@ export async function installManagedPluginSource(
         : await installWithChannelFallback({
             ...specs,
             install,
-            isRetryable: (attempt) => !attempt.ok && isUnavailableClawHubTarget(attempt),
+            isRetryable: (attempt) => !attempt.ok && isUnavailableZavorthHubTarget(attempt),
             onFallback: (message) => params.logger?.warn?.(message),
           });
     if (result.ok || !isUnavailableTarget(result)) {
@@ -402,7 +402,7 @@ async function installResolvedManagedPluginSource(
       : request.source === "npm-pack"
         ? "npm"
         : request.source;
-  const finalClawArtifactReview =
+  const finalZavorthArtifactReview =
     params.requireCapabilityConsent &&
     (params.onBeforePluginArtifactCommit || params.beforePersistentEffect)
       ? async (artifact: PluginInstallArtifactConsentRequest) => {
@@ -427,7 +427,7 @@ async function installResolvedManagedPluginSource(
         acknowledgeCapabilities: params.acknowledgeCapabilities,
         onCapabilityConsent: params.onCapabilityConsent,
         requireCapabilityConsent: params.requireCapabilityConsent,
-        ...(finalClawArtifactReview ? { beforePersistentEffect: finalClawArtifactReview } : {}),
+        ...(finalZavorthArtifactReview ? { beforePersistentEffect: finalZavorthArtifactReview } : {}),
       });
 
   const common = requestDeferredPluginInstall(
@@ -441,7 +441,7 @@ async function installResolvedManagedPluginSource(
         ? {
             onBeforePluginArtifactCommit: async (artifact: PluginInstallArtifactConsentRequest) => {
               await capabilityConsent?.onBeforePluginArtifactCommit(artifact);
-              if (!finalClawArtifactReview) {
+              if (!finalZavorthArtifactReview) {
                 await params.onBeforePluginArtifactCommit?.(artifact, params.snapshot.config);
                 await params.beforePersistentEffect?.();
               }
@@ -613,23 +613,23 @@ async function installResolvedManagedPluginSource(
     );
   }
 
-  if (request.source === "clawhub") {
+  if (request.source === "zavorthhub") {
     return await complete(
-      installPluginFromClawHub({
+      installPluginFromZavorthHub({
         ...common,
-        baseUrl: request.clawhubUrl,
+        baseUrl: request.zavorthhubUrl,
         spec: request.spec,
         mode: request.mode,
         ...(request.expectedPluginId ? { expectedPluginId: request.expectedPluginId } : {}),
         ...(request.expectedIntegrity ? { expectedIntegrity: request.expectedIntegrity } : {}),
         ...(request.confirmInstall ? { confirmInstall: request.confirmInstall } : {}),
         ...(params.requireCapabilityConsent ? { confirmOnUpdate: true } : {}),
-        ...(params.requireClawHubTrust ? { requireClawHubTrust: true } : {}),
+        ...(params.requireZavorthHubTrust ? { requireZavorthHubTrust: true } : {}),
       }),
       {
         expectedPluginId: request.expectedPluginId,
         install: (result) => ({
-          ...buildClawHubPluginInstallRecordFields(result.clawhub),
+          ...buildZavorthHubPluginInstallRecordFields(result.zavorthhub),
           spec: request.recordSpec ?? request.spec,
           installPath: result.targetDir,
         }),

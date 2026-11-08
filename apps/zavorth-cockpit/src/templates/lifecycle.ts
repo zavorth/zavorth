@@ -297,7 +297,7 @@ export async function buildTemplateAddPlan(params: {
       const diagnostic = blocker(
         "template_body_soul_conflict",
         "$.workspace",
-        "CLAW.md body content and an explicit SOUL.md workspace declaration cannot both be present.",
+        "ZAVORTH.md body content and an explicit SOUL.md workspace declaration cannot both be present.",
       );
       blockers.push(diagnostic);
       actions.push({

@@ -47,7 +47,7 @@ export function mockCompactHooksContextEngine(resolveContextEngine: () => Promis
     isContextEngineAbortRejection: (error: unknown, signal?: AbortSignal) =>
       signal?.aborted === true && error === signal.reason,
     resolveContextEngine,
-    resolveContextEngineOwnerPluginId: vi.fn(() => "lossless-claw"),
+    resolveContextEngineOwnerPluginId: vi.fn(() => "lossless-zavorth"),
     resolveLogicalTurnContextEngines: async () => {
       const ref = { engine: await resolveContextEngine(), registeredId: "legacy" };
       return { configured: ref, configuredId: "legacy", fallback: ref };

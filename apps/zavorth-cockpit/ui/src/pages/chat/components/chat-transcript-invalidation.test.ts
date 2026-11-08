@@ -105,7 +105,7 @@ describe("chat transcript invalidation", () => {
   it.each(["ready", "delayed"])(
     "updates settled avatars when only the theme hat changes with a %s palette",
     (palette) => {
-      const branding = resolveThemeBranding({ mascot: "claw", critters: [], avatarHat: "fedora" });
+      const branding = resolveThemeBranding({ mascot: "zavorth", critters: [], avatarHat: "fedora" });
       const agentId = Array.from({ length: 100 }, (_, index) => `agent-${index}`).find((id) =>
         resolveAvatarHat(id, branding),
       )!;

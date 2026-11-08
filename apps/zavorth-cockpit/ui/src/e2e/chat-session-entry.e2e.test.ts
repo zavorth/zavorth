@@ -215,7 +215,7 @@ suite.define(() => {
             {
               key: controlUiBundledSettingsStorageKey(suite.server.baseUrl),
               gatewayUrl: controlUiBundledGatewayUrl(suite.server.baseUrl),
-              theme: "claw",
+              theme: "zavorth",
               themeMode: colorScheme,
             },
           );

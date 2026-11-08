@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { isPreparedClawHubTrustedPublisher } from "./clawhub-prepared-artifact.mjs";
+import { isPreparedZavorthHubTrustedPublisher } from "./zavorthhub-prepared-artifact.mjs";
 import { canonicalizeJsonValue, compareAscii } from "./lib/canonical-json.mjs";
-import { classifyClawHubPublication } from "./lib/clawhub-publication-state.mjs";
+import { classifyZavorthHubPublication } from "./lib/zavorthhub-publication-state.mjs";
 import {
   dispatchEnvelopeFromInputs,
   publicationInputRecord as object,
@@ -274,7 +274,7 @@ function validatePublicationSourceFact(value, expected = {}) {
             !parseReleaseVersion(entry.version) ||
             !Array.isArray(entry.targets) ||
             entry.targets.length === 0 ||
-            entry.targets.some((target) => !["npm", "clawhub"].includes(target)) ||
+            entry.targets.some((target) => !["npm", "zavorthhub"].includes(target)) ||
             JSON.stringify(entry.targets) !==
               JSON.stringify([...new Set(entry.targets)].toSorted(compareAscii))
           ) {
@@ -475,7 +475,7 @@ function observationNames(rows, label, maximum = 1024) {
 function validateObservationPlan(plan, registry, required, observations) {
   // Retained v1 artifacts keep their original boolean-only, digest-bound shape.
   const publicationGroups =
-    registry === "clawhub" &&
+    registry === "zavorthhub" &&
     (Object.hasOwn(plan, "pendingPublication") || Object.hasOwn(plan, "failedPublication"))
       ? ["pendingPublication", "failedPublication"]
       : [];
@@ -504,8 +504,8 @@ function validateObservationPlan(plan, registry, required, observations) {
       throw new Error("publication planning entry differs from selected registry roster");
     }
   }
-  if (registry === "clawhub" && plan.all.length !== required.length) {
-    throw new Error("publication ClawHub planning roster is incomplete");
+  if (registry === "zavorthhub" && plan.all.length !== required.length) {
+    throw new Error("publication ZavorthHub planning roster is incomplete");
   }
   for (const group of groups) {
     if (
@@ -530,7 +530,7 @@ function validateObservationPlan(plan, registry, required, observations) {
       entry.alreadyPublished !== published ||
       plan.skippedPublished.includes(entry.name) !== entry.alreadyPublished ||
       plan.candidates.includes(entry.name) !== candidate ||
-      (registry === "clawhub" &&
+      (registry === "zavorthhub" &&
         (Boolean(publicationGroups.length) !== Object.hasOwn(observed, "publication") ||
           (publicationGroups.length > 0 &&
             publicationObservationJson(entry.publication) !==
@@ -598,7 +598,7 @@ export function publicationPendingAuthority(source, registry, row) {
       throw new Error(`${row.name}: npm bootstrap is unsupported for this publication route.`);
     }
     action = "owner-preparation-and-access";
-  } else if (registry === "clawhub") {
+  } else if (registry === "zavorthhub") {
     if (["pending", "failed"].includes(row.state.publication?.state)) {
       return null;
     }
@@ -606,9 +606,9 @@ export function publicationPendingAuthority(source, registry, row) {
       selection.route === "prepared" &&
       (!row.state.packageExists ||
         !row.state.hasTrustedPublisher ||
-        !isPreparedClawHubTrustedPublisher(row.state.trustedPublisher))
+        !isPreparedZavorthHubTrustedPublisher(row.state.trustedPublisher))
     ) {
-      throw new Error("publication ClawHub prepared-trust-required");
+      throw new Error("publication ZavorthHub prepared-trust-required");
     }
     if (row.state.packageExists && row.state.hasTrustedPublisher) {
       return null;
@@ -639,7 +639,7 @@ function validatePublicationObservations(source, value) {
       "collectionStartedAt",
       "collectionCompletedAt",
       "npm",
-      "clawhub",
+      "zavorthhub",
       "pendingAuthority",
       "plans",
     ],
@@ -664,10 +664,10 @@ function validatePublicationObservations(source, value) {
   }
   const required = (registry) =>
     source.projection.packages.filter((entry) => entry.targets.includes(registry));
-  for (const registry of ["npm", "clawhub"]) {
+  for (const registry of ["npm", "zavorthhub"]) {
     observationNames(value[registry], registry);
     const selected = required(registry);
-    const actual = registry === "npm" ? value.npm.filter((entry) => entry.required) : value.clawhub;
+    const actual = registry === "npm" ? value.npm.filter((entry) => entry.required) : value.zavorthhub;
     if (
       actual.length !== selected.length ||
       actual.some(
@@ -738,7 +738,7 @@ function validatePublicationObservations(source, value) {
         closedObject(
           row,
           ["name", "version", "observedAt", "state"],
-          "publication ClawHub observation",
+          "publication ZavorthHub observation",
         );
         closedObject(
           row.state,
@@ -749,10 +749,10 @@ function validatePublicationObservations(source, value) {
             "trustedPublisher",
             ...(Object.hasOwn(row.state, "publication") ? ["publication"] : []),
           ],
-          "publication ClawHub state",
+          "publication ZavorthHub state",
         );
         const publication = Object.hasOwn(row.state, "publication")
-          ? classifyClawHubPublication(
+          ? classifyZavorthHubPublication(
               { name: row.name, version: row.version, ...row.state.publication },
               row,
             )
@@ -772,7 +772,7 @@ function validatePublicationObservations(source, value) {
               row.state.hasTrustedPublisher ||
               row.state.trustedPublisher !== null))
         ) {
-          throw new Error("invalid publication ClawHub state");
+          throw new Error("invalid publication ZavorthHub state");
         }
         if (row.state.trustedPublisher !== null) {
           closedObject(
@@ -803,7 +803,7 @@ function validatePublicationObservations(source, value) {
     if (
       pendingKeys.has(key) ||
       pending.status !== "unresolved" ||
-      !["npm", "clawhub"].includes(pending.registry) ||
+      !["npm", "zavorthhub"].includes(pending.registry) ||
       !required(pending.registry).some((entry) => entry.name === pending.name) ||
       !(
         pending.registry === "npm"
@@ -819,7 +819,7 @@ function validatePublicationObservations(source, value) {
     ...value.npm
       .filter((entry) => entry.required)
       .map((row) => publicationPendingAuthority(source, "npm", row)),
-    ...value.clawhub.map((row) => publicationPendingAuthority(source, "clawhub", row)),
+    ...value.zavorthhub.map((row) => publicationPendingAuthority(source, "zavorthhub", row)),
   ]
     .filter(Boolean)
     .toSorted((a, b) => compareAscii(`${a.registry}/${a.name}`, `${b.registry}/${b.name}`));
@@ -829,8 +829,8 @@ function validatePublicationObservations(source, value) {
   ) {
     throw new Error("publication pending authority differs from required observation states");
   }
-  closedObject(value.plans, ["npm", "clawhub"], "publication plans");
-  for (const registry of ["npm", "clawhub"]) {
+  closedObject(value.plans, ["npm", "zavorthhub"], "publication plans");
+  for (const registry of ["npm", "zavorthhub"]) {
     validateObservationPlan(value.plans[registry], registry, required(registry), value[registry]);
   }
   return value;
@@ -962,7 +962,7 @@ export function validatePublicationAdmissionBinding(record, expected = {}) {
   if (
     admitted < completed ||
     admitted - completed > PUBLICATION_OBSERVATION_WINDOW_MS ||
-    [...observations.npm.filter((row) => row.required), ...observations.clawhub].some(
+    [...observations.npm.filter((row) => row.required), ...observations.zavorthhub].some(
       (row) => completed - observationTime(row.observedAt) > PUBLICATION_OBSERVATION_WINDOW_MS,
     )
   ) {

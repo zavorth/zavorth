@@ -173,7 +173,7 @@ export function validateFullReleaseValidationEvidence({
   if (
     expectedReleaseTag?.includes("-alpha.") ||
     expectedCoreNpmPublication?.npmDistTag === "alpha" ||
-    expectedTrustedWorkflowFullRef?.includes("tideclaw/alpha/")
+    expectedTrustedWorkflowFullRef?.includes("tidezavorth/alpha/")
   ) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }

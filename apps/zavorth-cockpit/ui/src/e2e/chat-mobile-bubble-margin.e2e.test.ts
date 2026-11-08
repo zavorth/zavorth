@@ -140,8 +140,8 @@ suite.define(() => {
       const measure = () => measureMargin(page, testCase);
       const imageSize = "imageSize" in testCase ? testCase.imageSize : undefined;
       await page.bringToFront();
-      if (testCase.id === "clawhub") {
-        await expectBrowser(activePane.locator(".chat-thread .chat-clawhub-card")).toHaveAttribute(
+      if (testCase.id === "zavorthhub") {
+        await expectBrowser(activePane.locator(".chat-thread .chat-zavorthhub-card")).toHaveAttribute(
           "aria-busy",
           "false",
         );
@@ -183,9 +183,9 @@ suite.define(() => {
             )
             .toBe(true);
         }
-        if (testCase.id === "clawhub") {
+        if (testCase.id === "zavorthhub") {
           // Compare settled catalog content, not the transient loading card.
-          await expectBrowser(activePane.locator(".chat-clawhub-card")).toHaveAttribute(
+          await expectBrowser(activePane.locator(".chat-zavorthhub-card")).toHaveAttribute(
             "aria-busy",
             "false",
           );

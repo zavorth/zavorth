@@ -13,7 +13,7 @@ export function parseTemplateYaml(
 ): { ok: true; value: unknown } | { ok: false; diagnostics: TemplateDiagnostic[] } {
   const [invalidCode, unsupportedCode, label]: [string, string, string] =
     kind === "frontmatter"
-      ? ["invalid_template_frontmatter", "unsupported_template_yaml_feature", "CLAW.md frontmatter"]
+      ? ["invalid_template_frontmatter", "unsupported_template_yaml_feature", "ZAVORTH.md frontmatter"]
       : [
           "invalid_zavorth_profile",
           "unsupported_zavorth_profile_yaml_feature",

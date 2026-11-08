@@ -97,8 +97,8 @@ async function publishPr(gateway: Gateway, key: string, withChecks = false) {
             number: 144615,
             owner: "zavorth",
             repo: "zavorth",
-            branch: "fix/clawhub-publish-metadata-2026-9-4",
-            title: "fix: publish ClawHub metadata",
+            branch: "fix/zavorthhub-publish-metadata-2026-9-4",
+            title: "fix: publish ZavorthHub metadata",
             url: "https://github.com/zavorth/zavorth/pull/144615",
             state: "open",
             additions: 295,
@@ -149,7 +149,7 @@ suite.define(() => {
     const watchedKey = await waitForWatchedSessionKey(gateway);
     await publishPr(gateway, watchedKey, true);
     const pullRequests = await openDetailsPullRequests(page);
-    await pullRequests.getByText("fix: publish ClawHub metadata", { exact: true }).waitFor();
+    await pullRequests.getByText("fix: publish ZavorthHub metadata", { exact: true }).waitFor();
     await waitForChatScrollIdle(page);
     report.afterPr = await dockGeometry(page);
     if (width <= 900) {
@@ -176,7 +176,7 @@ suite.define(() => {
       "progressCard.get",
       progressCard(
         watchedKey,
-        "Core npm and Docker publication verified.\n\n- 90 npm plugins + 3 companions verified; core install and Docker digests passed.\n- ClawHub repair CI found a native-Node import regression; owner-boundary fix underway.\n- Repair PR must land before selected-package recovery.\n- 58 ClawHub uploads await owner recovery; selector sync pending.\n- Telegram/Parallels skipped; Vercel mirror advisory failed.",
+        "Core npm and Docker publication verified.\n\n- 90 npm plugins + 3 companions verified; core install and Docker digests passed.\n- ZavorthHub repair CI found a native-Node import regression; owner-boundary fix underway.\n- Repair PR must land before selected-package recovery.\n- 58 ZavorthHub uploads await owner recovery; selector sync pending.\n- Telegram/Parallels skipped; Vercel mirror advisory failed.",
       ),
     );
     await gateway.emitGatewayEvent("progressCard.changed", {

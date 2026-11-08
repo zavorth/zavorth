@@ -238,13 +238,13 @@ export function createUpdateCliFixture() {
     ...packageFixtures,
     baseConfig,
     baseSnapshot,
-    clawHubSuspiciousPayloadWarning:
-      "╭─ ClawHub Security Audit ─────────────────────────────────╮\n" +
+    zavorthHubSuspiciousPayloadWarning:
+      "╭─ ZavorthHub Security Audit ─────────────────────────────────╮\n" +
       "│ Outcome: Review                                         │\n" +
       "│ Overview: Review the requested capabilities.             │\n" +
       "╰───────────────────────────────────────────────────────────────────────╯",
-    clawHubSyncRiskError:
-      "Failed to update demo: ClawHub blocked this release; update was not started. (ClawHub clawhub:demo@1.2.4).",
+    zavorthHubSyncRiskError:
+      "Failed to update demo: ZavorthHub blocked this release; update was not started. (ZavorthHub zavorthhub:demo@1.2.4).",
     completeChangedPostCorePluginUpdate: (
       overrides: Partial<Parameters<typeof update.completePostCorePluginUpdate>[0]> = {},
     ) => update.completePostCorePluginUpdate(configs.createChangedPostCoreUpdateOptions(overrides)),

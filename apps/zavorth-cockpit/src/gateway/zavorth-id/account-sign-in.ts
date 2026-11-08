@@ -3,10 +3,10 @@
 // authorization URL in a popup and hands the returned code back; the Gateway
 // holds the verifier and redeems the code, because the issuer serves no CORS.
 // The ID token goes back to the browser, which keeps the account; the Gateway
-// keeps only display claims in its claw record through the trusted completion callback.
+// keeps only display claims in its zavorth record through the trusted completion callback.
 import { createHash, randomBytes } from "node:crypto";
 import { asRecord } from "@zavorth/normalization-core/record-coerce";
-import type { ZavorthIdAccount } from "./claw-store.js";
+import type { ZavorthIdAccount } from "./zavorth-store.js";
 
 /** A refusal with a stable code, mapped to an RPC error by the method handler. */
 export type ZavorthIdSignInRefusal = { ok: false; code: string; detail: string };

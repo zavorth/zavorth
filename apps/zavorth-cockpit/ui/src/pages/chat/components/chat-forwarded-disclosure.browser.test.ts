@@ -25,7 +25,7 @@ beforeEach(async () => {
     groupedCss,
   ].join("\n");
   document.head.append(stylesheet);
-  const typefaces = resolveTypefaces("claw");
+  const typefaces = resolveTypefaces("zavorth");
   syncTypefaceStylesheets(typefaces);
   await expect
     .poll(() =>

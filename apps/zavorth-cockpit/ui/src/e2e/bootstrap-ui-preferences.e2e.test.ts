@@ -25,7 +25,7 @@ suite.define(() => {
           tts: null as { maxTextLength: number } | null,
         };
         const entries = {
-          "ui.theme": "claw",
+          "ui.theme": "zavorth",
           "ui.themeMode": "light",
           "ui.railShortcuts": ["route:sessions"],
         };

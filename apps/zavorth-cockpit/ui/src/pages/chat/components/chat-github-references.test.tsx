@@ -6,7 +6,7 @@ import { StreamGroupParts } from "./chat-message-stream-view.tsx";
 import { SidebarPanel } from "./chat-sidebar-content.tsx";
 
 const text =
-  "PR zavorth/clawsweeper#1558; PR zavorth/clawsweeper#1576; PR zavorth/zavorth#1576; PR #1576.";
+  "PR zavorth/zavorthsweeper#1558; PR zavorth/zavorthsweeper#1576; PR zavorth/zavorth#1576; PR #1576.";
 
 describe("GitHub reference presentation parity", () => {
   it.each(["persisted", "streaming", "sidebar"] as const)(
@@ -61,8 +61,8 @@ describe("GitHub reference presentation parity", () => {
           (a) => a.href,
         ),
       ).toEqual([
-        "https://github.com/zavorth/clawsweeper/pull/1558",
-        "https://github.com/zavorth/clawsweeper/pull/1576",
+        "https://github.com/zavorth/zavorthsweeper/pull/1558",
+        "https://github.com/zavorth/zavorthsweeper/pull/1576",
         "https://github.com/zavorth/zavorth/pull/1576",
       ]);
     },

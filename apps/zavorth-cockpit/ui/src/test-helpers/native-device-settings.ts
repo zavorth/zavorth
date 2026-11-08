@@ -34,7 +34,7 @@ export function createNativeDeviceSettingsSnapshot(): MacDeviceSettingsSnapshot 
         available: [
           { id: "paper", name: "Original" },
           { id: "heritage", name: "Heritage" },
-          { id: "clawmark", name: "Clawmark" },
+          { id: "zavorthmark", name: "Zavorthmark" },
           { id: "origami", name: "Origami" },
           { id: "pincer", name: "Pincer" },
           { id: "openC", name: "Open C" },

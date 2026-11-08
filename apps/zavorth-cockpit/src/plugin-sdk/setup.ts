@@ -28,12 +28,12 @@ export { formatCliCommand } from "../cli/command-format.js";
 export { detectBinary } from "../infra/detect-binary.js";
 export { formatDocsLink } from "../../packages/terminal-core/src/links.js";
 export { hasConfiguredSecretInput, normalizeSecretInputString } from "../config/types.secrets.js";
-// Registry readers (2026-07-22): @cyzlmh/zavorth-sms, @spicerhome/claw-messenger,
-// @chatu-ai/webhub, @rowger_go/chatu, and @emotion-machine/claw-messenger.
+// Registry readers (2026-07-22): @cyzlmh/zavorth-sms, @spicerhome/zavorth-messenger,
+// @chatu-ai/webhub, @rowger_go/chatu, and @emotion-machine/zavorth-messenger.
 export { normalizeE164 } from "../utils.js";
 // Registry readers (2026-07-22): zavorth-rcs, @woowonjae/rol-websocket-channel,
-// zavorth-swarm-layer, rol-websocket-channel, @clawling/clawchat-plugin-zavorth,
-// @workclaw/zavorth-workclaw, clawspec, and @privateclaw/privateclaw.
+// zavorth-swarm-layer, rol-websocket-channel, @zavorthling/zavorthchat-plugin-zavorth,
+// @workzavorth/zavorth-workzavorth, zavorthspec, and @privatezavorth/privatezavorth.
 export { pathExists } from "../utils.js";
 
 export {

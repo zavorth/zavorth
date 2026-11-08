@@ -152,7 +152,7 @@ describe(acceptanceTitle(4), () => {
     const revocation = await signStatement(
       "Revocation",
       {
-        claw_id: world.state.claw_id,
+        zavorth_id: world.state.zavorth_id,
         seq: world.state.seq,
         target_fp: await fingerprint(world.device1.pub),
         target_kind: "owner_device",
@@ -201,7 +201,7 @@ describe(acceptanceTitle(9), () => {
     const rotation = await signStatement(
       "MembershipChange",
       {
-        claw_id: world.state.claw_id,
+        zavorth_id: world.state.zavorth_id,
         seq: 99,
         target: { op: "remove", account_id: "x" },
         issued_at: WORLD_NOW,
@@ -242,7 +242,7 @@ describe(acceptanceTitle(9), () => {
       rootA.signer,
     );
     const pin = {
-      claw_id: world.state.claw_id,
+      zavorth_id: world.state.zavorth_id,
       root_fp: await fingerprint(world.rootPub),
       binding_seq: 1,
     };

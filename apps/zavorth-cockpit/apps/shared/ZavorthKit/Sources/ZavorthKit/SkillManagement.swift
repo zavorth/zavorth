@@ -34,7 +34,7 @@ public struct SkillStatus: Codable, Identifiable, Sendable {
     public let missing: SkillMissing
     public let configChecks: [SkillStatusConfigCheck]
     public let install: [SkillInstallOption]
-    public let clawhub: ClawHubInstalledSkillLink?
+    public let hub: hubInstalledSkillLink?
 
     public var id: String {
         self.skillKey
@@ -61,7 +61,7 @@ public struct SkillStatus: Codable, Identifiable, Sendable {
         missing: SkillMissing,
         configChecks: [SkillStatusConfigCheck],
         install: [SkillInstallOption],
-        clawhub: ClawHubInstalledSkillLink? = nil)
+        hub: hubInstalledSkillLink? = nil)
     {
         self.name = name
         self.description = description
@@ -83,7 +83,7 @@ public struct SkillStatus: Codable, Identifiable, Sendable {
         self.missing = missing
         self.configChecks = configChecks
         self.install = install
-        self.clawhub = clawhub
+        self.hub = hub
     }
 }
 
@@ -137,7 +137,7 @@ public struct SkillInstallOption: Codable, Identifiable, Sendable {
     public let bins: [String]
 }
 
-public struct ClawHubInstalledSkillLink: Codable, Sendable {
+public struct hubInstalledSkillLink: Codable, Sendable {
     public let status: String
     public let valid: Bool
     public let slug: String?

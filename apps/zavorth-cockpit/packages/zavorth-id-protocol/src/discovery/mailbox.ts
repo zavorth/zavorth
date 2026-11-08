@@ -1,8 +1,8 @@
-// Per-claw mailbox: store-and-forward of opaque, end-to-end authenticated messages.
+// Per-zavorth mailbox: store-and-forward of opaque, end-to-end authenticated messages.
 import { isKeyFingerprint, type KeyFingerprint } from "../keys.js";
 import type { SignedStatement, UnixSeconds } from "../statements/types.js";
 
-/** Who reads a message: the claw's Gateway, every owner device, or one device by key fingerprint. */
+/** Who reads a message: the zavorth's Gateway, every owner device, or one device by key fingerprint. */
 export type MailboxRecipient = "gateway" | "owners" | KeyFingerprint;
 
 /** SAS enrollment steps carried through the mailbox (owner-key spec section 6.1). */
@@ -88,7 +88,7 @@ export type ReportedSender = {
 /** A stored message as returned to its reader. */
 export type MailboxMessage = {
   message_id: string;
-  claw_id: string;
+  zavorth_id: string;
   to: MailboxRecipient;
   from: ReportedSender;
   /** Coarse location hint for approval prompts ("reported by Zavorth ID"). */

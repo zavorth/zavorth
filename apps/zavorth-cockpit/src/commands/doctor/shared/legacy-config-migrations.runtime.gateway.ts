@@ -31,30 +31,30 @@ function escapeControlForLog(value: string): string {
 
 export const LEGACY_CONFIG_MIGRATIONS_RUNTIME_GATEWAY: LegacyConfigMigrationSpec[] = [
   {
-    id: "gateway.controlUi.experimental.claws->templates",
+    id: "gateway.controlUi.experimental.zavorths->templates",
     legacyRules: [
       {
-        path: ["gateway", "controlUi", "experimental", "claws"],
+        path: ["gateway", "controlUi", "experimental", "zavorths"],
         message:
-          'gateway.controlUi.experimental.claws moved to gateway.controlUi.experimental.templates. Run "zavorth doctor --fix".',
+          'gateway.controlUi.experimental.zavorths moved to gateway.controlUi.experimental.templates. Run "zavorth doctor --fix".',
       },
     ],
     apply: (raw, changes) => {
       const experimental = getRecord(getRecord(getRecord(raw.gateway)?.controlUi)?.experimental);
-      if (!experimental || !Object.hasOwn(experimental, "claws")) {
+      if (!experimental || !Object.hasOwn(experimental, "zavorths")) {
         return;
       }
       if (Object.hasOwn(experimental, "templates")) {
         changes.push(
-          "Removed gateway.controlUi.experimental.claws; kept explicit gateway.controlUi.experimental.templates.",
+          "Removed gateway.controlUi.experimental.zavorths; kept explicit gateway.controlUi.experimental.templates.",
         );
       } else {
-        experimental.templates = experimental.claws;
+        experimental.templates = experimental.zavorths;
         changes.push(
-          "Moved gateway.controlUi.experimental.claws to gateway.controlUi.experimental.templates.",
+          "Moved gateway.controlUi.experimental.zavorths to gateway.controlUi.experimental.templates.",
         );
       }
-      delete experimental.claws;
+      delete experimental.zavorths;
     },
   },
   {

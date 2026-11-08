@@ -10,8 +10,8 @@ import { cloneEnvWithPlatformSemantics } from "../config/config-env-vars.js";
 import { resolveConfigWidePluginMetadataSnapshot } from "../config/io.plugin-metadata.js";
 import { resolveIsConfigReadOnly } from "../config/paths.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import { resolveClawHubBaseUrl } from "../infra/clawhub-client.js";
-import { fetchClawHubPluginDetail } from "../infra/clawhub-plugin-catalog.js";
+import { resolveZavorthHubBaseUrl } from "../infra/zavorthhub-client.js";
+import { fetchZavorthHubPluginDetail } from "../infra/zavorthhub-plugin-catalog.js";
 import { idFeatureVisible } from "../shared/zavorth-id-policy.js";
 import { resolvePluginActivationSourceConfig } from "./activation-source-config.js";
 import { resolvePendingPluginCapabilityReview } from "./capability-consent.js";
@@ -22,7 +22,7 @@ import {
   resolvePluginInstallRecordTrust,
   resolvePluginPackageDeclaredSurface,
 } from "./capability-summary.js";
-import { projectClawHubPluginInspection } from "./catalog-discovery.js";
+import { projectZavorthHubPluginInspection } from "./catalog-discovery.js";
 import { normalizeCatalogIconUrl } from "./catalog-icon-registry.js";
 import {
   appendPluginControlPlaneWorkspaceDiagnostic,
@@ -47,8 +47,8 @@ import {
 import { createInstalledPluginOwnershipResolver } from "./installed-plugin-package-ownership.js";
 import {
   type ManagedPluginIconSource,
-  type ManagedPluginClawHubIconSource,
-  resolveInstalledPluginClawHubIconSource,
+  type ManagedPluginZavorthHubIconSource,
+  resolveInstalledPluginZavorthHubIconSource,
   resolvePluginIconSource,
   resolvePluginIconSources,
   resolvePluginActivityIconSource,
@@ -95,7 +95,7 @@ import { resolveManifestProviderAuthChoices } from "./provider-auth-choices.js";
 import { listRecommendedToolInstalls } from "./recommended-tool-installs.js";
 import { projectPluginInstallHealth } from "./status-snapshot.js";
 
-const CLAWHUB_CATEGORY_BATCH_LIMIT = 200;
+const ZAVORTHHUB_CATEGORY_BATCH_LIMIT = 200;
 
 function resolveManagedPluginMetadataParams(config: ZavorthConfig, env: NodeJS.ProcessEnv) {
   const workspace = resolvePluginControlPlaneWorkspace({ config, env });
@@ -254,9 +254,9 @@ export const listManagedPlugins = withManagedPluginCache(
       listOfficialExternalPluginCatalogEntries(),
     );
     const installedIconsById = new Map<string, boolean>();
-    const installedToolBrandSources = new Map<string, ManagedPluginClawHubIconSource>();
-    const installedClawHubPackages = new Set<string>();
-    const discoveryRegistry = resolveClawHubBaseUrl();
+    const installedToolBrandSources = new Map<string, ManagedPluginZavorthHubIconSource>();
+    const installedZavorthHubPackages = new Set<string>();
+    const discoveryRegistry = resolveZavorthHubBaseUrl();
     const categoryTargetsByRegistry = new Map<
       string,
       Map<
@@ -275,16 +275,16 @@ export const listManagedPlugins = withManagedPluginCache(
       const packageOwner = ownership.resolvePackage(record.pluginId);
       const installOwner = packageOwner.ok ? packageOwner.value.installOwner : undefined;
       const installRecord = installOwner ? metadata.index.installRecords[installOwner] : undefined;
-      const { entry: officialEntry, clawhubPackage } = resolveInstalledHostedOfficialEntry({
+      const { entry: officialEntry, zavorthhubPackage } = resolveInstalledHostedOfficialEntry({
         record,
         ...(installOwner ? { installOwner } : {}),
         installRecord,
         officialEntries,
         bundledOfficialEntries,
       });
-      // A declared counterpart suppresses the same ClawHub package, not an npm namesake.
-      if (clawhubPackage) {
-        installedClawHubPackages.add(clawhubPackage);
+      // A declared counterpart suppresses the same ZavorthHub package, not an npm namesake.
+      if (zavorthhubPackage) {
+        installedZavorthHubPackages.add(zavorthhubPackage);
       }
       const officialCatalogMetadata = officialEntry
         ? normalizeManifestCatalog(getOfficialExternalPluginCatalogManifest(officialEntry)?.catalog)
@@ -292,7 +292,7 @@ export const listManagedPlugins = withManagedPluginCache(
       // Published plugin curation follows the live feed even after install, including
       // omission. Private bundled plugins without an exact package/source match stay local.
       const catalog =
-        clawhubPackage && officialCatalog.hostedFeaturedAuthoritative
+        zavorthhubPackage && officialCatalog.hostedFeaturedAuthoritative
           ? {
               ...localCatalog,
               ...officialCatalogMetadata,
@@ -312,7 +312,7 @@ export const listManagedPlugins = withManagedPluginCache(
       // Only externally installed plugins (tracked install record, non-bundled) can be removed.
       const removable = record.origin !== "bundled" && Boolean(installOwner);
       const hostedListingAuthoritative =
-        Boolean(clawhubPackage) && officialCatalog.hostedFeaturedAuthoritative === true;
+        Boolean(zavorthhubPackage) && officialCatalog.hostedFeaturedAuthoritative === true;
       const featuredAt =
         hostedListingAuthoritative && catalog?.featured === true
           ? normalizeFeaturedAt(officialEntry?.featuredAt)
@@ -343,12 +343,12 @@ export const listManagedPlugins = withManagedPluginCache(
       if (record.packageName) {
         plugin.packageName = record.packageName;
       }
-      const remoteIcon = resolveInstalledPluginClawHubIconSource({ installRecord, clawhubPackage });
+      const remoteIcon = resolveInstalledPluginZavorthHubIconSource({ installRecord, zavorthhubPackage });
       // Discovery names are registry-scoped; trusted official/npm counterparts belong to the public catalog.
-      const discoveryClawHubPackage =
+      const discoveryZavorthHubPackage =
         remoteIcon?.baseUrl === discoveryRegistry ? remoteIcon.packageName : undefined;
-      if (discoveryClawHubPackage) {
-        plugin.clawhubPackage = discoveryClawHubPackage;
+      if (discoveryZavorthHubPackage) {
+        plugin.zavorthhubPackage = discoveryZavorthHubPackage;
       }
       if (presentation.description) {
         plugin.description = presentation.description;
@@ -401,12 +401,12 @@ export const listManagedPlugins = withManagedPluginCache(
       if (
         !plugin.categories?.length &&
         record.origin !== "bundled" &&
-        installRecord?.source === "clawhub"
+        installRecord?.source === "zavorthhub"
       ) {
-        const name = normalizeOptionalString(installRecord.clawhubPackage);
+        const name = normalizeOptionalString(installRecord.zavorthhubPackage);
         const version = normalizeOptionalString(installRecord.version);
         if (name && version) {
-          const baseUrl = resolveClawHubBaseUrl(installRecord.clawhubUrl);
+          const baseUrl = resolveZavorthHubBaseUrl(installRecord.zavorthhubUrl);
           let categoryTargets = categoryTargetsByRegistry.get(baseUrl);
           if (!categoryTargets) {
             categoryTargets = new Map();
@@ -416,7 +416,7 @@ export const listManagedPlugins = withManagedPluginCache(
           const target = categoryTargets.get(key);
           if (target) {
             target.plugins.push(plugin);
-          } else if (categoryTargetCount < CLAWHUB_CATEGORY_BATCH_LIMIT) {
+          } else if (categoryTargetCount < ZAVORTHHUB_CATEGORY_BATCH_LIMIT) {
             categoryTargets.set(key, { request: { name, version }, plugins: [plugin] });
             categoryTargetCount += 1;
           }
@@ -477,7 +477,7 @@ export const listManagedPlugins = withManagedPluginCache(
     // Hosted rows without a declared runtime id fall back to their package name,
     // so id matching alone would keep them visible after a successful install.
     for (const facts of officialEntries()) {
-      const { entry, clawhub, npmPackage } = facts;
+      const { entry, zavorthhub, npmPackage } = facts;
       const pluginId = resolveOfficialExternalPluginId(entry);
       const manifest = getOfficialExternalPluginCatalogManifest(entry);
       const manifestCatalog = normalizeManifestCatalog(manifest?.catalog);
@@ -494,21 +494,21 @@ export const listManagedPlugins = withManagedPluginCache(
         !pluginId ||
         !catalog ||
         installedIds.has(pluginId) ||
-        (clawhub &&
-          (installedPackageNames.has(clawhub.name) ||
-            installedClawHubPackages.has(clawhub.name))) ||
+        (zavorthhub &&
+          (installedPackageNames.has(zavorthhub.name) ||
+            installedZavorthHubPackages.has(zavorthhub.name))) ||
         (npmPackage && installedPackageNames.has(npmPackage))
       ) {
         continue;
       }
       const kind = normalizeKinds(entry.kind);
       const install: ManagedPluginCatalogEntry["install"] =
-        facts.selectedSource?.source === "clawhub" && clawhub && !clawhub.version
-          ? { source: "clawhub", packageName: clawhub.name }
+        facts.selectedSource?.source === "zavorthhub" && zavorthhub && !zavorthhub.version
+          ? { source: "zavorthhub", packageName: zavorthhub.name }
           : facts.install
             ? { source: "official", pluginId }
             : undefined;
-      const packageName = npmPackage ?? clawhub?.name;
+      const packageName = npmPackage ?? zavorthhub?.name;
       const description = normalizeOptionalString(entry.description);
       const version = normalizeOptionalString(entry.version);
       const featuredAt =
@@ -517,7 +517,7 @@ export const listManagedPlugins = withManagedPluginCache(
         id: pluginId,
         name: resolveOfficialExternalPluginLabel(entry),
         ...(packageName ? { packageName } : {}),
-        ...(clawhub ? { clawhubPackage: clawhub.name } : {}),
+        ...(zavorthhub ? { zavorthhubPackage: zavorthhub.name } : {}),
         ...(description ? { description } : {}),
         ...(version ? { version } : {}),
         ...(kind ? { kind } : {}),
@@ -553,16 +553,16 @@ export const inspectManagedPlugin = withManagedPluginCache(
   async (params: {
     config: ZavorthConfig;
     pluginId?: string;
-    clawhub?: { packageName: string; version?: string };
+    zavorthhub?: { packageName: string; version?: string };
     env?: NodeJS.ProcessEnv;
   }): Promise<PluginsInspectResult> => {
     const env = params.env ?? process.env;
-    if (params.clawhub) {
+    if (params.zavorthhub) {
       const [remote, local] = await Promise.all([
-        fetchClawHubPluginDetail(params.clawhub),
+        fetchZavorthHubPluginDetail(params.zavorthhub),
         listManagedPlugins({ config: params.config, env }),
       ]);
-      return projectClawHubPluginInspection({ remote, local, config: params.config });
+      return projectZavorthHubPluginInspection({ remote, local, config: params.config });
     }
     if (!params.pluginId) {
       throw new ManagedPluginLifecycleError("A plugin inspection identity is required.", {
@@ -607,7 +607,7 @@ export const inspectManagedPlugin = withManagedPluginCache(
       );
       const installOwner = ownership.ok ? ownership.value.installOwner : undefined;
       const installRecord = installOwner ? metadata.index.installRecords[installOwner] : undefined;
-      const { entry: officialEntry, clawhubPackage } = resolveInstalledHostedOfficialEntry({
+      const { entry: officialEntry, zavorthhubPackage } = resolveInstalledHostedOfficialEntry({
         record,
         ...(installOwner ? { installOwner } : {}),
         installRecord,
@@ -615,7 +615,7 @@ export const inspectManagedPlugin = withManagedPluginCache(
         bundledOfficialEntries: prepareCatalogEntries(listOfficialExternalPluginCatalogEntries()),
       });
       const spec = installRecord?.resolvedSpec ?? installRecord?.spec;
-      const packageName = installRecord?.clawhubPackage ?? record.packageName;
+      const packageName = installRecord?.zavorthhubPackage ?? record.packageName;
       const source: PluginInspectSource | undefined = installRecord
         ? {
             kind: installRecord.source,
@@ -652,7 +652,7 @@ export const inspectManagedPlugin = withManagedPluginCache(
             manifest,
             officialEntry,
             hostedListingAuthoritative:
-              Boolean(clawhubPackage) && officialCatalog.hostedFeaturedAuthoritative === true,
+              Boolean(zavorthhubPackage) && officialCatalog.hostedFeaturedAuthoritative === true,
           }),
           origin: record.origin,
           installed: true,
@@ -692,8 +692,8 @@ export const inspectManagedPlugin = withManagedPluginCache(
       });
     }
     const manifest = getOfficialExternalPluginCatalogManifest(entry);
-    const { selectedSource, clawhub, npmPackage } = prepareCatalogEntry(entry);
-    const packageName = npmPackage ?? clawhub?.name;
+    const { selectedSource, zavorthhub, npmPackage } = prepareCatalogEntry(entry);
+    const packageName = npmPackage ?? zavorthhub?.name;
     const spec = selectedSource?.spec;
     const description = normalizeOptionalString(entry.description);
     const version = normalizeOptionalString(entry.version);
@@ -720,7 +720,7 @@ export const inspectManagedPlugin = withManagedPluginCache(
         ...(selectedSource?.expectedIntegrity
           ? {
               integrity: selectedSource.expectedIntegrity,
-              integrityKind: selectedSource.source === "clawhub" ? "sha256" : "ssri",
+              integrityKind: selectedSource.source === "zavorthhub" ? "sha256" : "ssri",
             }
           : {}),
       },

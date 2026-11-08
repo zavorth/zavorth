@@ -53,7 +53,7 @@ suite.define(() => {
               "plugins.controlUi.report",
             ],
             methodResponses: {
-              "config.get": themeConfigResponse("claw", mode),
+              "config.get": themeConfigResponse("zavorth", mode),
               "plugins.controlUi.list": catalog("before"),
               "plugins.controlUi.report": { ok: true },
             },

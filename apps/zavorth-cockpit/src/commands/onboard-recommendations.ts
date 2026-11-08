@@ -15,7 +15,7 @@ const SAFE_INSTALL_ID_RE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i
 
 type BootstrapRecommendation = {
   id: string;
-  source: "official-plugin" | "clawhub-skill";
+  source: "official-plugin" | "zavorthhub-skill";
   tier: "recommended" | "optional";
 };
 
@@ -32,9 +32,9 @@ async function createDefaultOnboardingRecommendationsStore(
   return createOnboardingRecommendationsStore({ workspaceDir });
 }
 
-function isLegacyBareClawHubId(match: OnboardingRecommendationsRecord["matches"][number]): boolean {
+function isLegacyBareZavorthHubId(match: OnboardingRecommendationsRecord["matches"][number]): boolean {
   return (
-    match.candidate.source === "clawhub-skill" &&
+    match.candidate.source === "zavorthhub-skill" &&
     SAFE_INSTALL_ID_RE.test(match.candidate.id) &&
     !match.candidate.id.startsWith("@")
   );
@@ -51,11 +51,11 @@ function bootstrapRecommendations(
     const id = match.candidate.id;
     if (
       !SAFE_INSTALL_ID_RE.test(id) ||
-      (match.candidate.source === "clawhub-skill" && !id.startsWith("@"))
+      (match.candidate.source === "zavorthhub-skill" && !id.startsWith("@"))
     ) {
       continue;
     }
-    const source = match.candidate.source === "clawhub-skill" ? "clawhub-skill" : "official-plugin";
+    const source = match.candidate.source === "zavorthhub-skill" ? "zavorthhub-skill" : "official-plugin";
     const key = `${source}:${id.toLocaleLowerCase("en-US")}`;
     const existing = byInstall.get(key);
     if (!existing || (existing.tier === "optional" && match.tier === "recommended")) {
@@ -74,8 +74,8 @@ export async function onboardRecommendationsCommand(
 ): Promise<void> {
   const store = await createDefaultOnboardingRecommendationsStore(opts.agent);
   const stored = await store.read();
-  const hasLegacyClawHubId = stored?.matches.some(isLegacyBareClawHubId);
-  if (hasLegacyClawHubId && stored && stored.acceptedAt == null) {
+  const hasLegacyZavorthHubId = stored?.matches.some(isLegacyBareZavorthHubId);
+  if (hasLegacyZavorthHubId && stored && stored.acceptedAt == null) {
     const cleared = await store.clearPending({
       expected: stored,
     });
@@ -85,7 +85,7 @@ export async function onboardRecommendationsCommand(
       return;
     }
   }
-  const record = hasLegacyClawHubId ? null : stored;
+  const record = hasLegacyZavorthHubId ? null : stored;
   // The bootstrap consumes only safe opaque install ids. Marketplace prose,
   // model reasons, and local app labels are untrusted prompt input.
   const matches = bootstrapRecommendations(record);
@@ -100,7 +100,7 @@ export async function onboardRecommendationsCommand(
   runtime.log(
     matches
       .map((match) => {
-        const source = match.source === "clawhub-skill" ? "ClawHub skill" : "official plugin";
+        const source = match.source === "zavorthhub-skill" ? "ZavorthHub skill" : "official plugin";
         return `- ${match.id} [${source}; ${match.tier}]`;
       })
       .join("\n"),

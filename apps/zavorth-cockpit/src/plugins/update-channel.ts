@@ -1,7 +1,7 @@
 import { PLUGIN_CAPABILITY_CONSENT_REQUIRED } from "../../packages/gateway-protocol/src/capability-consent-error-details.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type { PluginInstallRecord } from "../config/types.plugins.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { readInstalledPackageVersion } from "../infra/package-update-utils.js";
 import type { UpdateChannel } from "../infra/update-channels.js";
 import { buildBundledPluginLoadPathAliases } from "./bundled-load-path-aliases.js";
@@ -11,11 +11,11 @@ import {
   prepareManagedPluginArtifactConsentHandler,
   type PluginCapabilityConsentHandler,
 } from "./capability-consent.js";
-import { isUnavailableClawHubTarget } from "./clawhub-error-codes.js";
-import { buildClawHubPluginInstallRecordFields } from "./clawhub-install-records.js";
-import { installPluginFromClawHub } from "./clawhub.js";
+import { isUnavailableZavorthHubTarget } from "./zavorthhub-error-codes.js";
+import { buildZavorthHubPluginInstallRecordFields } from "./zavorthhub-install-records.js";
+import { installPluginFromZavorthHub } from "./zavorthhub.js";
 import {
-  getExternalizedBundledPluginClawHubSpec,
+  getExternalizedBundledPluginZavorthHubSpec,
   getExternalizedBundledPluginNpmSpec,
   getExternalizedBundledPluginTargetId,
   type ExternalizedBundledPluginBridge,
@@ -25,7 +25,7 @@ import {
   installWithSourceFallback,
   NpmChannelResolutionError,
   resolvePluginInstallSources,
-  resolveClawHubInstallSpecsForUpdateChannel,
+  resolveZavorthHubInstallSpecsForUpdateChannel,
   resolveNpmInstallSpecsForUpdateChannel,
 } from "./install-channel-specs.js";
 import {
@@ -37,7 +37,7 @@ import { installPluginFromNpmSpec } from "./install.js";
 import { buildNpmResolutionInstallFields, recordPluginInstall } from "./installs.js";
 import { ManagedPluginLifecycleError } from "./management-lifecycle-error.js";
 import { withPluginLifecycleLease } from "./plugin-lifecycle-lease.js";
-import { formatClawHubInstallFailure, formatNpmInstallFailure } from "./update-attempt.js";
+import { formatZavorthHubInstallFailure, formatNpmInstallFailure } from "./update-attempt.js";
 import {
   buildLoadPathHelpers,
   isBridgeBundledPathRecord,
@@ -57,7 +57,7 @@ import {
 
 type PluginChannelSyncSummary = {
   switchedToBundled: string[];
-  switchedToClawHub: string[];
+  switchedToZavorthHub: string[];
   switchedToNpm: string[];
   warnings: string[];
   errors: Pick<PluginUpdateOutcome, "pluginId" | "message" | "code">[];
@@ -97,7 +97,7 @@ async function syncPluginsForUpdateChannelWithLease(
   const consent = capturePluginCapabilityConsentHandlerErrors(params.onCapabilityConsent);
   const summary: PluginChannelSyncSummary = {
     switchedToBundled: [],
-    switchedToClawHub: [],
+    switchedToZavorthHub: [],
     switchedToNpm: [],
     warnings: [],
     errors: [],
@@ -209,7 +209,7 @@ async function syncPluginsForUpdateChannelWithLease(
       }
 
       const npmSpec = getExternalizedBundledPluginNpmSpec(bridge);
-      const clawhubSpec = getExternalizedBundledPluginClawHubSpec(bridge);
+      const zavorthhubSpec = getExternalizedBundledPluginZavorthHubSpec(bridge);
       const trustedSourceLinkedOfficialInstall = isTrustedSourceLinkedOfficialBridgeNpmInstall({
         targetPluginId,
         npmSpec,
@@ -237,19 +237,19 @@ async function syncPluginsForUpdateChannelWithLease(
         continue;
       }
       const effectiveNpmSpec = channelNpmSpecs?.installSpec ?? npmSpec;
-      const channelClawHubSpecs = clawhubSpec
-        ? resolveClawHubInstallSpecsForUpdateChannel({
-            spec: clawhubSpec,
+      const channelZavorthHubSpecs = zavorthhubSpec
+        ? resolveZavorthHubInstallSpecsForUpdateChannel({
+            spec: zavorthhubSpec,
             updateChannel: params.channel,
             officialPackageName: trustedSourceLinkedOfficialInstall
-              ? parseClawHubPluginSpec(clawhubSpec)?.name
+              ? parseZavorthHubPluginSpec(zavorthhubSpec)?.name
               : undefined,
             coreVersion: params.coreVersion,
           })
         : undefined;
       const sources = resolvePluginInstallSources({
         npmSpec: effectiveNpmSpec,
-        clawhubSpec: channelClawHubSpecs?.installSpec,
+        zavorthhubSpec: channelZavorthHubSpecs?.installSpec,
       });
       if (sources.length === 0) {
         const message = `Failed to update ${targetPluginId}: no declared remote source.`;
@@ -262,7 +262,7 @@ async function syncPluginsForUpdateChannelWithLease(
         summary.warnings.push(warning);
         logger.warn?.(warning);
       };
-      const install = async (source: "npm" | "clawhub", spec: string) => {
+      const install = async (source: "npm" | "zavorthhub", spec: string) => {
         // A catalog digest authenticates only its original npm target, never another source/version.
         const expectedIntegrity =
           source === "npm" && spec === npmSpec ? bridge.expectedIntegrity?.trim() : undefined;
@@ -289,11 +289,11 @@ async function syncPluginsForUpdateChannelWithLease(
         });
         let result:
           | Awaited<ReturnType<typeof installPluginFromNpmSpec>>
-          | Awaited<ReturnType<typeof installPluginFromClawHub>>;
+          | Awaited<ReturnType<typeof installPluginFromZavorthHub>>;
         try {
           result =
-            source === "clawhub"
-              ? await installPluginFromClawHub({ ...options, baseUrl: bridge.clawhubUrl, env })
+            source === "zavorthhub"
+              ? await installPluginFromZavorthHub({ ...options, baseUrl: bridge.zavorthhubUrl, env })
               : await installPluginFromNpmSpec({
                   ...options,
                   expectedIntegrity,
@@ -333,10 +333,10 @@ async function syncPluginsForUpdateChannelWithLease(
             ? install("npm", source.spec)
             : installWithChannelFallback({
                 installSpec: source.spec,
-                fallbackSpec: channelClawHubSpecs?.fallbackSpec,
-                install: (spec) => install("clawhub", spec),
+                fallbackSpec: channelZavorthHubSpecs?.fallbackSpec,
+                install: (spec) => install("zavorthhub", spec),
                 isRetryable: (attempt) =>
-                  !attempt.result.ok && isUnavailableClawHubTarget(attempt.result),
+                  !attempt.result.ok && isUnavailableZavorthHubTarget(attempt.result),
                 onFallback,
               }),
         result: (attempt) => attempt.result,
@@ -345,19 +345,19 @@ async function syncPluginsForUpdateChannelWithLease(
       const installSource = installedSource.source;
 
       if (!result.ok) {
-        const clawHubTrustWarning =
-          installSource === "clawhub" &&
+        const zavorthHubTrustWarning =
+          installSource === "zavorthhub" &&
           "warning" in result &&
           typeof result.warning === "string" &&
           result.warning.trim().length > 0
             ? result.warning
             : null;
-        if (clawHubTrustWarning) {
-          summary.warnings.push(clawHubTrustWarning);
+        if (zavorthHubTrustWarning) {
+          summary.warnings.push(zavorthHubTrustWarning);
         }
         const failure =
-          installSource === "clawhub"
-            ? formatClawHubInstallFailure({
+          installSource === "zavorthhub"
+            ? formatZavorthHubInstallFailure({
                 pluginId: targetPluginId,
                 spec: installSpec,
                 phase: "update",
@@ -381,14 +381,14 @@ async function syncPluginsForUpdateChannelWithLease(
       }
       const nextVersion = result.version ?? (await readInstalledPackageVersion(result.targetDir));
       let record: PluginInstallRecord;
-      if (installSource === "clawhub") {
-        const clawhubResult = result as Extract<
-          Awaited<ReturnType<typeof installPluginFromClawHub>>,
+      if (installSource === "zavorthhub") {
+        const zavorthhubResult = result as Extract<
+          Awaited<ReturnType<typeof installPluginFromZavorthHub>>,
           { ok: true }
         >;
         record = {
-          ...buildClawHubPluginInstallRecordFields(clawhubResult.clawhub),
-          spec: channelClawHubSpecs?.recordSpec ?? installSpec,
+          ...buildZavorthHubPluginInstallRecordFields(zavorthhubResult.zavorthhub),
+          spec: channelZavorthHubSpecs?.recordSpec ?? installSpec,
           installPath: result.targetDir,
           version: nextVersion,
         };
@@ -417,8 +417,8 @@ async function syncPluginsForUpdateChannelWithLease(
         loadHelpers.removePath(existing.record.installPath);
       }
       removeBridgeBundledLoadPaths({ bridge, loadPaths: loadHelpers, env });
-      if (installSource === "clawhub") {
-        summary.switchedToClawHub.push(resolvedPluginId);
+      if (installSource === "zavorthhub") {
+        summary.switchedToZavorthHub.push(resolvedPluginId);
       } else {
         summary.switchedToNpm.push(resolvedPluginId);
       }

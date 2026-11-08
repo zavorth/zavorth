@@ -30,10 +30,10 @@ async function expectToastPosition(toast: Locator, viewport: { width: number; he
 
 suite.define(() => {
   it.each([
-    ["chat", "desktop", desktop, "claw", "dark"],
-    ["chat", "mobile", mobileViewport, "claw", "dark"],
-    ["new", "mobile", mobileViewport, "claw", "dark"],
-    ["chat", "desktop-light", desktop, "claw", "light"],
+    ["chat", "desktop", desktop, "zavorth", "dark"],
+    ["chat", "mobile", mobileViewport, "zavorth", "dark"],
+    ["new", "mobile", mobileViewport, "zavorth", "dark"],
+    ["chat", "desktop-light", desktop, "zavorth", "light"],
     ["chat", "mobile-beacon", mobileViewport, "beacon", "dark"],
   ] as const)(
     "rejects oversized files with a centered toast and preserves the %s composer on %s",
@@ -56,7 +56,7 @@ suite.define(() => {
           await page.goto(suite.server.baseUrl + route);
           await expect
             .poll(() => page.locator("html").getAttribute("data-theme"))
-            .toBe(theme === "claw" ? mode : theme);
+            .toBe(theme === "zavorth" ? mode : theme);
           if (route === "chat") {
             await page.getByText("Ready for attachments.", { exact: true }).waitFor();
           }

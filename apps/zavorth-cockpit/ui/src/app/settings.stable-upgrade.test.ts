@@ -16,7 +16,7 @@ const group = { id: "first", label: "First", sessionKeys: ["agent:main:saved"] }
 // This is a production-owner storage fixture, not a shipped-app upgrade test.
 const stableSettings = {
   gatewayUrl: scope,
-  theme: "claw",
+  theme: "zavorth",
   themeMode: "light",
   fontUi: "geist",
   chatShowThinking: true,

@@ -21,13 +21,13 @@ export class HostedCatalogSignedFeedMonotonicityError extends Error {
 
 const SUPPORTED_OFFICIAL_EXTERNAL_CATALOG_FEED_SCHEMA_VERSIONS = new Set([1, 2]);
 
-const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_URL = "https://clawhub.ai/v1/feeds/plugins";
+const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_URL = "https://zavorthhub.ai/v1/feeds/plugins";
 
-const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_PROFILE = "clawhub-public";
+const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_PROFILE = "zavorthhub-public";
 
-const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_ID = "clawhub-official";
+const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_ID = "zavorthhub-official";
 
-const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_CLAWHUB_SOURCE_REF = "public-clawhub";
+const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_ZAVORTHHUB_SOURCE_REF = "public-zavorthhub";
 
 const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_NPM_SOURCE_REF = "public-npm";
 
@@ -40,9 +40,9 @@ export const DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_PROFILE_CONFIG: OfficialEx
       },
     },
     sources: {
-      [DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_CLAWHUB_SOURCE_REF]: {
-        type: "clawhub",
-        baseUrl: "https://clawhub.ai",
+      [DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_ZAVORTHHUB_SOURCE_REF]: {
+        type: "zavorthhub",
+        baseUrl: "https://zavorthhub.ai",
       },
       [DEFAULT_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_NPM_SOURCE_REF]: {
         type: "npm",
@@ -181,7 +181,7 @@ function getManifestInstallSourceRefCandidate(
     return undefined;
   }
   const hasInstallSpec = Boolean(
-    normalizeOptionalString(install.clawhubSpec) ||
+    normalizeOptionalString(install.zavorthhubSpec) ||
     normalizeOptionalString(install.npmSpec) ||
     normalizeOptionalString(install.localPath),
   );
@@ -191,7 +191,7 @@ function getManifestInstallSourceRefCandidate(
   return {
     sourceRef: normalizeOptionalString(install.sourceRef),
     package:
-      normalizeOptionalString(install.npmSpec) ?? normalizeOptionalString(install.clawhubSpec),
+      normalizeOptionalString(install.npmSpec) ?? normalizeOptionalString(install.zavorthhubSpec),
   };
 }
 
@@ -271,7 +271,7 @@ export function resolveOfficialExternalPluginId(
   );
 }
 
-const OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_HOSTNAME_ALLOWLIST = ["clawhub.ai"];
+const OFFICIAL_EXTERNAL_PLUGIN_CATALOG_FEED_HOSTNAME_ALLOWLIST = ["zavorthhub.ai"];
 
 function resolveHostedCatalogFeedUrl(raw: string): URL {
   const parsed = URL.parse(raw.trim());

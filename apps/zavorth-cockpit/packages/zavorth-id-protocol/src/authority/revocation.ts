@@ -1,5 +1,5 @@
 // Revocation rules of the reference membership authority. A Revocation covers only the
-// listings its signer saw (its claw, at or before its seq), so replaying captured bytes after
+// listings its signer saw (its zavorth, at or before its seq), so replaying captured bytes after
 // a key is approved again changes nothing and no list of past revocations is kept.
 import { fingerprint, type IrohEndpointKey, type KeyFingerprint } from "../keys.js";
 import type { SignedStatement } from "../statements/types.js";
@@ -21,7 +21,7 @@ type RevocationMatch =
 
 /**
  * Applies a verified Revocation. It removes the key now when it covers the key's listing: the
- * revocation is for this claw, its seq is not ahead of the claw's, and the key was listed at
+ * revocation is for this zavorth, its seq is not ahead of the zavorth's, and the key was listed at
  * or before that seq. A key listed again later is a new approval the signer never saw, so
  * replaying the same bytes is refused and changes nothing. An owner device goes with every
  * device it approved (from approved_by now, whenever they were listed); a peer key leaves its
@@ -33,11 +33,11 @@ export async function applyRevocation(
   revocation: SignedStatement<"Revocation">,
 ): Promise<AuthorityResult> {
   const body = revocation.body;
-  if (body.claw_id !== state.claw_id) {
-    return refuse(state, "wrong_claw", "revocation is for another claw");
+  if (body.zavorth_id !== state.zavorth_id) {
+    return refuse(state, "wrong_zavorth", "revocation is for another zavorth");
   }
   if (body.seq > state.seq) {
-    return refuse(state, "seq_conflict", `revocation seq is ahead of the claw's seq ${state.seq}`);
+    return refuse(state, "seq_conflict", `revocation seq is ahead of the zavorth's seq ${state.seq}`);
   }
   const matches =
     body.target_kind === "owner_device"

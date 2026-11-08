@@ -4,7 +4,7 @@ import { sha256 } from "./crypto.js";
 
 /** Ed25519 signing key (owner root R, owner device D, Gateway key K_gw): `ed25519:<64 hex>`. */
 export type Ed25519PublicKey = `ed25519:${string}`;
-/** iroh endpoint id (device peer key W, claw server key K_srv): `iroh:<64 hex>`. */
+/** iroh endpoint id (device peer key W, zavorth server key K_srv): `iroh:<64 hex>`. */
 export type IrohEndpointKey = `iroh:${string}`;
 /** SHA-256 over the raw 32 public-key bytes: `fp:<64 hex>`. */
 export type KeyFingerprint = `fp:${string}`;
@@ -14,7 +14,7 @@ export type PublicKeyText = Ed25519PublicKey | IrohEndpointKey;
 const ED25519_RE = /^ed25519:[0-9a-f]{64}$/;
 const IROH_RE = /^iroh:[0-9a-f]{64}$/;
 const FP_RE = /^fp:[0-9a-f]{64}$/;
-const CLAW_ID_RE = /^[0-9a-f]{32}$/;
+const ZAVORTH_ID_RE = /^[0-9a-f]{32}$/;
 const HEX32_RE = /^[0-9a-f]{64}$/;
 const ID_RE = /^[0-9a-f]{32}$/;
 
@@ -33,9 +33,9 @@ export function isKeyFingerprint(value: unknown): value is KeyFingerprint {
   return typeof value === "string" && FP_RE.test(value);
 }
 
-/** True for a claw id: 128 random bits as 32 lowercase hex characters. */
-export function isClawId(value: unknown): value is string {
-  return typeof value === "string" && CLAW_ID_RE.test(value);
+/** True for a zavorth id: 128 random bits as 32 lowercase hex characters. */
+export function isZavorthId(value: unknown): value is string {
+  return typeof value === "string" && ZAVORTH_ID_RE.test(value);
 }
 
 /** True for a 128-bit random identifier (invite_id, request_id) as 32 lowercase hex characters. */

@@ -2472,7 +2472,7 @@ describe("chat attachment picker", () => {
     );
 
     const withComment = renderChatView({
-      assistantName: "Roboclaw",
+      assistantName: "Robozavorth",
       attachments: [
         {
           id: "comment",
@@ -2489,7 +2489,7 @@ describe("chat attachment picker", () => {
       ],
     });
     expect(withComment.querySelector("textarea")?.getAttribute("placeholder")).toBe(
-      t("chat.composer.placeholder", { name: "Roboclaw" }),
+      t("chat.composer.placeholder", { name: "Robozavorth" }),
     );
   });
 
@@ -2614,7 +2614,7 @@ describe("chat welcome", () => {
     await vi.waitFor(() =>
       expect(container.querySelector(".identity-avatar__agent-face")).not.toBeNull(),
     );
-    expect(container.querySelector(".agent-chat__welcome-clawd")).toBeNull();
+    expect(container.querySelector(".agent-chat__welcome-zavorthd")).toBeNull();
   });
 
   it("replaces sendable welcome actions with model setup", () => {

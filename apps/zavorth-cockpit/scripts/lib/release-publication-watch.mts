@@ -5,10 +5,10 @@ import { parseJson, positiveInteger } from "./release-stable-workflows.mts";
 
 const PUBLISH_WORKFLOW = ".github/workflows/zavorth-release-publish.yml";
 const PLUGIN_NPM_WORKFLOW = ".github/workflows/plugin-npm-release.yml";
-const BOOTSTRAP_WORKFLOW = ".github/workflows/plugin-clawhub-new.yml";
+const BOOTSTRAP_WORKFLOW = ".github/workflows/plugin-zavorthhub-new.yml";
 const PUBLICATION_CHILD_WORKFLOWS = [
   PLUGIN_NPM_WORKFLOW,
-  ".github/workflows/plugin-clawhub-release.yml",
+  ".github/workflows/plugin-zavorthhub-release.yml",
   BOOTSTRAP_WORKFLOW,
   ".github/workflows/zavorth-npm-release.yml",
 ] as const;
@@ -335,7 +335,7 @@ async function readFailedJobs(
   deadlineAt?: number,
 ): Promise<JobObservation[]> {
   const jobs: unknown[] = [];
-  // Matrix children such as ClawHub publish hundreds of jobs; page to the bounded total.
+  // Matrix children such as ZavorthHub publish hundreds of jobs; page to the bounded total.
   for (let page = 1; page <= MAX_JOB_PAGES; page++) {
     const listed = await readJson(
       run,

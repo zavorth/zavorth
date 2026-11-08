@@ -14,7 +14,7 @@ function installSettingsGateway(page: Page) {
     },
   };
   return installMockGateway(page, {
-    assistantName: "Clawd",
+    assistantName: "Zavorthd",
     agentModel: "openai/gpt-4.1",
     models: [{ id: "gpt-4.1", name: "GPT-4.1", provider: "openai" }],
     methodResponses: {
@@ -23,7 +23,7 @@ function installSettingsGateway(page: Page) {
         mainKey: "main",
         scope: "per-sender",
         agents: [
-          { id: "main", name: "Clawd", identity: { name: "Clawd", emoji: "⚡" } },
+          { id: "main", name: "Zavorthd", identity: { name: "Zavorthd", emoji: "⚡" } },
           { id: "research", name: "Research", identity: { name: "Research", emoji: "🔬" } },
         ],
       },
@@ -86,7 +86,7 @@ function withSettingsPage(
 
 async function expectAgentRoute(page: Page, agentId: "main" | "research") {
   await waitForControlUiRoute(page, { routeId: "agents", pathname: `/settings/agents/${agentId}` });
-  await expectSelectedAgent(page, agentId === "main" ? "Clawd" : "Research");
+  await expectSelectedAgent(page, agentId === "main" ? "Zavorthd" : "Research");
 }
 
 async function chooseAgent(page: Page, name: string | RegExp) {
@@ -122,7 +122,7 @@ suite.define(() => {
 
       const picker = page.locator("zavorth-agent-select");
       await picker.locator(".agent-select__trigger").press("Enter");
-      const selectedOption = picker.getByRole("option", { name: /^Clawd(?:,|$)/ });
+      const selectedOption = picker.getByRole("option", { name: /^Zavorthd(?:,|$)/ });
       await expect
         .poll(() =>
           selectedOption.evaluate(
@@ -157,7 +157,7 @@ suite.define(() => {
       await page.keyboard.press("Escape");
       await expectSidebarPickerOnly(page);
 
-      await chooseAgent(page, /^Clawd(?:,|$)/);
+      await chooseAgent(page, /^Zavorthd(?:,|$)/);
       await expectAgentRoute(page, "main");
       await page.locator(".agents-page-menu__trigger").click();
       await expect
@@ -184,7 +184,7 @@ suite.define(() => {
       expect(subscription.params).toMatchObject({ key: "agent:main:main" });
       await expect
         .poll(async () => (await page.locator(".sidebar-agent-card__name").textContent())?.trim())
-        .toBe("Clawd");
+        .toBe("Zavorthd");
     });
   });
 

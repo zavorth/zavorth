@@ -174,12 +174,12 @@ describe("CodexPage discovery", () => {
 
   it.each`
     id                        | name                        | hint                                         | flavor
-    ${"clawnstantine"}        | ${"Clawnstantine"}          | ${"All tides lead here."}                    | ${"Built an empire. Still rules from the ledge."}
-    ${"clawiestardust"}       | ${"Clawie Stardust"}        | ${"Something electric washed ashore."}       | ${"Changes shells. Never changes style."}
+    ${"zavorthnstantine"}        | ${"Zavorthnstantine"}          | ${"All tides lead here."}                    | ${"Built an empire. Still rules from the ledge."}
+    ${"zavorthiestardust"}       | ${"Zavorthie Stardust"}        | ${"Something electric washed ashore."}       | ${"Changes shells. Never changes style."}
     ${"taylorpinch"}          | ${"Taylor Pinch"}           | ${"Someone is shaking off the sand."}        | ${"Turns every tide into an era."}
-    ${"clawtoodeetoo"}        | ${"Clawtoo Deetoo"}         | ${"A resourceful little droid."}             | ${"Speaks fluent beep. Fixes things anyway."}
+    ${"zavorthtoodeetoo"}        | ${"Zavorthtoo Deetoo"}         | ${"A resourceful little droid."}             | ${"Speaks fluent beep. Fixes things anyway."}
     ${"leonardodepinchy"}     | ${"Leonardo DaPinchy"}      | ${"A little Renaissance is washing ashore."} | ${"Every shell is a canvas."}
-    ${"shellvis"}             | ${"Shellvis"}               | ${"Someone brought blue suede claws."}       | ${"The king of rock and claw."}
+    ${"shellvis"}             | ${"Shellvis"}               | ${"Someone brought blue suede zavorths."}       | ${"The king of rock and zavorth."}
     ${"alexandergrahamshell"} | ${"Alexander Graham Shell"} | ${"A familiar ringing from the shore."}      | ${"Good ideas ring a bell."}
   `(
     "discovers $id by palette, preserving first visitor and shiny sightings",

@@ -1,23 +1,23 @@
 import type { persistPluginInstall } from "../../plugins/install-persistence.js";
 import { metadataSnapshot } from "../../plugins/management-service.test-helpers.js";
 
-export function clawHubInstallResult(pluginId: string, clawhubPackage: string, official = false) {
+export function zavorthHubInstallResult(pluginId: string, zavorthhubPackage: string, official = false) {
   const version = "1.2.3";
   return {
     ok: true,
     pluginId,
     targetDir: `/tmp/${pluginId}`,
     version,
-    ...(official ? { extensions: ["index.js"], packageName: clawhubPackage } : {}),
-    clawhub: {
-      source: "clawhub",
-      clawhubUrl: "https://clawhub.ai",
-      clawhubPackage,
-      clawhubFamily: "code-plugin",
+    ...(official ? { extensions: ["index.js"], packageName: zavorthhubPackage } : {}),
+    zavorthhub: {
+      source: "zavorthhub",
+      zavorthhubUrl: "https://zavorthhub.ai",
+      zavorthhubPackage,
+      zavorthhubFamily: "code-plugin",
       version,
       ...(official
         ? {
-            clawhubChannel: "official",
+            zavorthhubChannel: "official",
             integrity: "sha512-demo",
             resolvedAt: "2026-03-22T12:00:00.000Z",
           }

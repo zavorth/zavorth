@@ -30,8 +30,8 @@ function render(
       ...buildInfo,
     },
     gateway: { version: "2026.7.9", commit: "abcdef0", builtAt: "2026-07-09T08:07:00.000Z" },
-    clawdWaving: false,
-    onPokeClawd: vi.fn(),
+    zavorthdWaving: false,
+    onPokeZavorthd: vi.fn(),
     ...overrides,
   };
   let setProps!: (props: AboutProps) => void;
@@ -51,20 +51,20 @@ function render(
 
 beforeEach(() => i18n.setLocale("en"));
 
-it("renders the identity, links, license, and Clawd's active wave", () => {
-  const { container, query, props, update } = render({ clawdWaving: true });
+it("renders the identity, links, license, and Zavorthd's active wave", () => {
+  const { container, query, props, update } = render({ zavorthdWaving: true });
   const identity = query(".about-identity");
   expect(identity?.querySelector(".about-identity__name")?.textContent).toBe("Zavorth");
-  expect(identity?.querySelector(".about-identity__clawd svg")).not.toBeNull();
+  expect(identity?.querySelector(".about-identity__zavorthd svg")).not.toBeNull();
 
-  const clawd = identity?.querySelector<HTMLButtonElement>(".about-identity__clawd");
-  expect(clawd?.getAttribute("aria-label")).toBe("Wave hello to Clawd");
-  clawd?.click();
-  expect(props.onPokeClawd).toHaveBeenCalledOnce();
-  expect(query(".about-identity__clawd--wave")).not.toBeNull();
-  update({ ...props, clawdWaving: false });
+  const zavorthd = identity?.querySelector<HTMLButtonElement>(".about-identity__zavorthd");
+  expect(zavorthd?.getAttribute("aria-label")).toBe("Wave hello to Zavorthd");
+  zavorthd?.click();
+  expect(props.onPokeZavorthd).toHaveBeenCalledOnce();
+  expect(query(".about-identity__zavorthd--wave")).not.toBeNull();
+  update({ ...props, zavorthdWaving: false });
   flush();
-  expect(query(".about-identity__clawd--wave")).toBeNull();
+  expect(query(".about-identity__zavorthd--wave")).toBeNull();
 
   const links = Array.from(
     container.querySelectorAll<HTMLAnchorElement>("nav a.settings-row--nav"),

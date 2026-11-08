@@ -36,7 +36,7 @@ type ChannelUiMetaEntry = {
 };
 
 type ChannelPluginCatalogInstall = PluginPackageInstall &
-  ({ clawhubSpec: string } | { npmSpec: string });
+  ({ zavorthhubSpec: string } | { npmSpec: string });
 
 export type ChannelPluginCatalogEntry = {
   id: string;
@@ -132,11 +132,11 @@ function resolveInstallInfo(params: {
   packageDir?: string;
   workspaceDir?: string;
 }): ChannelPluginCatalogEntry["install"] | null {
-  const clawhubSpec = normalizeOptionalString(params.install?.clawhubSpec);
+  const zavorthhubSpec = normalizeOptionalString(params.install?.zavorthhubSpec);
   const expectedPackageName = normalizeOptionalString(params.packageName);
   let npmSpec =
     normalizeOptionalString(params.install?.npmSpec) ??
-    (clawhubSpec ? undefined : expectedPackageName);
+    (zavorthhubSpec ? undefined : expectedPackageName);
   const packageVersion = normalizeOptionalString(params.packageVersion);
   const parsedNpmSpec = npmSpec ? parseRegistryNpmSpec(npmSpec) : null;
   const parsedPackageName = expectedPackageName ? parseRegistryNpmSpec(expectedPackageName) : null;
@@ -149,7 +149,7 @@ function resolveInstallInfo(params: {
   ) {
     npmSpec = `${parsedNpmSpec.name}@${packageVersion}`;
   }
-  if (!clawhubSpec && !npmSpec) {
+  if (!zavorthhubSpec && !npmSpec) {
     return null;
   }
   let localPath = normalizeOptionalString(params.install?.localPath);
@@ -157,7 +157,7 @@ function resolveInstallInfo(params: {
     localPath = path.relative(params.workspaceDir, params.packageDir) || undefined;
   }
   const defaultChoice: NonNullable<PluginPackageInstall["defaultChoice"]> =
-    params.install?.defaultChoice === "local" && localPath ? "local" : npmSpec ? "npm" : "clawhub";
+    params.install?.defaultChoice === "local" && localPath ? "local" : npmSpec ? "npm" : "zavorthhub";
   const install = {
     ...(localPath ? { localPath } : {}),
     defaultChoice,
@@ -169,9 +169,9 @@ function resolveInstallInfo(params: {
       ? { allowInvalidConfigRecovery: true }
       : {}),
   };
-  if (clawhubSpec) {
+  if (zavorthhubSpec) {
     return {
-      clawhubSpec,
+      zavorthhubSpec,
       ...(npmSpec ? { npmSpec } : {}),
       ...install,
     };
@@ -274,7 +274,7 @@ function resolveOfficialCatalogDocsPath(
         [
           candidate.installSource?.npm?.expectedPackageName,
           candidate.installSource?.npm?.packageName,
-          candidate.installSource?.clawhub?.packageName,
+          candidate.installSource?.zavorthhub?.packageName,
         ].includes(trustedOfficialPackageName),
     );
   }

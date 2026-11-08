@@ -4,7 +4,7 @@ import type { Readable, Writable } from "node:stream";
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
 import { createFileWatchNotifier } from "../../infra/file-watch-notifier.js";
 import type { applyExtractedSkillRoot } from "../lifecycle/archive-install.js";
-import type * as Uninstall from "../lifecycle/clawhub-uninstall.js";
+import type * as Uninstall from "../lifecycle/zavorthhub-uninstall.js";
 import { normalizeWorkspaceSkillRoots } from "../loading/workspace-skill-roots.js";
 import type { WorkspaceSkillSourceRequest } from "../loading/workspace-skill-sources.js";
 import {
@@ -17,7 +17,7 @@ type ApplyRequest = Omit<
   Parameters<typeof applyExtractedSkillRoot>[0],
   "workspaceDir" | "logger" | "beforeInstall" | "authorizeMutation"
 > & { publicationCheckpoints?: boolean };
-type RemovalRequest = { plan: Uninstall.ClawHubSkillUninstallPlan; reportChange?: boolean };
+type RemovalRequest = { plan: Uninstall.ZavorthHubSkillUninstallPlan; reportChange?: boolean };
 type Decision = { decision: null | { error: string; failureKind?: unknown } };
 type WatchRequest = Pick<WorkspaceSkillSourceRequest, "sourcePlan" | "executionWorkspaceDir">;
 
@@ -95,7 +95,7 @@ export async function serveWorkspaceSkills(options: {
     return;
   }
   if (operation === "removeSkill") {
-    const { applyClawHubSkillUninstall } = await import("../lifecycle/clawhub-uninstall.js");
+    const { applyZavorthHubSkillUninstall } = await import("../lifecycle/zavorthhub-uninstall.js");
     const { resolveWorkspaceSkillInstallDir } = await import("../lifecycle/install-paths.js");
     const lines = skillWorkerLines(input);
     try {
@@ -123,7 +123,7 @@ export async function serveWorkspaceSkills(options: {
           throw new Error("Skill removal transport closed");
         }
       };
-      const result = await applyClawHubSkillUninstall(
+      const result = await applyZavorthHubSkillUninstall(
         { ...request.plan, workspaceDir: workspace },
         {
           beforePersistentApply: assertConnected,
@@ -234,65 +234,65 @@ export async function serveWorkspaceSkills(options: {
     return;
   }
   // These operations retain native error envelopes used by the Gateway callers.
-  if (operation.startsWith("clawhub")) {
-    const store = await import("../lifecycle/clawhub-store.js");
-    const status = await import("../lifecycle/clawhub-status.js");
-    const uninstall = await import("../lifecycle/clawhub-uninstall.js");
+  if (operation.startsWith("zavorthhub")) {
+    const store = await import("../lifecycle/zavorthhub-store.js");
+    const status = await import("../lifecycle/zavorthhub-status.js");
+    const uninstall = await import("../lifecycle/zavorthhub-uninstall.js");
     // The provisioned host owns workspaceDir for every paired-adapter request.
     const hostRequest = { ...decoded, workspaceDir: workspace };
     try {
       let result: unknown;
-      if (operation === "clawhubReadFiles") {
+      if (operation === "zavorthhubReadFiles") {
         // SAFETY: The adapter sends the installed path; its workspace boundary is checked next.
-        const request = decoded as Parameters<typeof store.readInstalledClawHubSkillFiles>[0];
+        const request = decoded as Parameters<typeof store.readInstalledZavorthHubSkillFiles>[0];
         assertSkillDir(request.skillDir, workspace);
-        result = await store.readInstalledClawHubSkillFiles(request);
-      } else if (operation === "clawhubRecordInstall") {
+        result = await store.readInstalledZavorthHubSkillFiles(request);
+      } else if (operation === "zavorthhubRecordInstall") {
         // SAFETY: The adapter sends native provenance; path and slug consistency are checked below.
-        const request = hostRequest as Parameters<typeof store.recordClawHubSkillInstall>[0];
+        const request = hostRequest as Parameters<typeof store.recordZavorthHubSkillInstall>[0];
         const { resolveWorkspaceSkillInstallDir } = await import("../lifecycle/install-paths.js");
         assertSkillDir(request.skillDir, workspace);
         if (request.skillDir !== resolveWorkspaceSkillInstallDir(workspace, request.origin.slug)) {
-          throw new Error("ClawHub metadata does not match the installed skill");
+          throw new Error("ZavorthHub metadata does not match the installed skill");
         }
-        await store.recordClawHubSkillInstall(request);
+        await store.recordZavorthHubSkillInstall(request);
       } else {
         const operations: Record<string, () => Promise<unknown>> = {
-          clawhubPlanRemoval: () =>
-            uninstall.planClawHubSkillUninstall(
+          zavorthhubPlanRemoval: () =>
+            uninstall.planZavorthHubSkillUninstall(
               // SAFETY: The paired adapter sends native removal arguments.
-              hostRequest as Parameters<typeof uninstall.planClawHubSkillUninstall>[0],
+              hostRequest as Parameters<typeof uninstall.planZavorthHubSkillUninstall>[0],
             ),
-          clawhubVerifyTarget: () =>
-            status.resolveClawHubSkillVerificationTarget(
+          zavorthhubVerifyTarget: () =>
+            status.resolveZavorthHubSkillVerificationTarget(
               // SAFETY: The paired adapter sends native verification arguments.
-              hostRequest as Parameters<typeof status.resolveClawHubSkillVerificationTarget>[0],
+              hostRequest as Parameters<typeof status.resolveZavorthHubSkillVerificationTarget>[0],
             ),
-          clawhubPreflight: () =>
+          zavorthhubPreflight: () =>
             status.preflightSkillOwnerState(
               // SAFETY: The paired adapter sends native preflight arguments.
               hostRequest as Parameters<typeof status.preflightSkillOwnerState>[0],
             ),
-          clawhubReadLock: () => store.readClawHubSkillsLockfile(workspace),
-          clawhubUpdateSlug: () =>
+          zavorthhubReadLock: () => store.readZavorthHubSkillsLockfile(workspace),
+          zavorthhubUpdateSlug: () =>
             status.resolveRequestedUpdateSlug(
               // SAFETY: The paired adapter sends the native selector and lock snapshot.
               hostRequest as Parameters<typeof status.resolveRequestedUpdateSlug>[0],
             ),
-          clawhubUpdateTarget: () =>
+          zavorthhubUpdateTarget: () =>
             status.resolveTrackedUpdateTarget(
               // SAFETY: The paired adapter sends native target lookup arguments.
               hostRequest as Parameters<typeof status.resolveTrackedUpdateTarget>[0],
             ),
-          clawhubUpdateGuard: () =>
+          zavorthhubUpdateGuard: () =>
             uninstall.guardTrackedSkillLocalState(
               // SAFETY: The paired adapter sends native guard arguments; the owner checks state.
               hostRequest as Parameters<typeof uninstall.guardTrackedSkillLocalState>[0],
             ),
-          clawhubCheckInstall: () =>
-            store.assertClawHubSkillInstallState(
+          zavorthhubCheckInstall: () =>
+            store.assertZavorthHubSkillInstallState(
               // SAFETY: The paired adapter sends native install-check arguments.
-              hostRequest as Parameters<typeof store.assertClawHubSkillInstallState>[0],
+              hostRequest as Parameters<typeof store.assertZavorthHubSkillInstallState>[0],
             ),
         };
         const invoke = Object.hasOwn(operations, operation) ? operations[operation] : undefined;
@@ -373,6 +373,6 @@ function assertWorkspace(request: WatchRequest, workspace: string) {
 
 function assertSkillDir(skillDir: string, workspace: string) {
   if (path.dirname(skillDir) !== path.join(workspace, "skills")) {
-    throw new Error("ClawHub skill is outside the provisioned workspace");
+    throw new Error("ZavorthHub skill is outside the provisioned workspace");
   }
 }

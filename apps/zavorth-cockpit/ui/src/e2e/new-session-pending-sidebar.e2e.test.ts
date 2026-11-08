@@ -121,14 +121,14 @@ suite.define(() => {
           ...(category ? { category } : {}),
         });
         const sessions = [
-          row("agent:main:gateway", "Start clean gateway", 3, "Claws"),
-          row("agent:main:audit", "Audit model usage", 2, "ClawHub"),
+          row("agent:main:gateway", "Start clean gateway", 3, "Zavorths"),
+          row("agent:main:audit", "Audit model usage", 2, "ZavorthHub"),
           row("agent:main:other", "Chat catch-up panel", 1),
         ];
         const gateway = await installMockGateway(page, {
           sessionKey: "agent:main:other",
           sessions,
-          sessionGroups: ["Claws", "ClawHub"],
+          sessionGroups: ["Zavorths", "ZavorthHub"],
           featureMethods: [
             "chat.startup",
             "sessions.create",
@@ -139,16 +139,16 @@ suite.define(() => {
         await page.goto(
           new URL(controlUiSessionPath("agent:main:other"), suite.server.baseUrl).href,
         );
-        const templates = page.locator('[data-session-section="category:Claws"]');
+        const templates = page.locator('[data-session-section="category:Zavorths"]');
         const existing = templates.locator('[data-session-key="agent:main:gateway"]');
         await existing.waitFor();
-        await navigateInApp(page, "new-session", "?agent=main&group=Claws");
+        await navigateInApp(page, "new-session", "?agent=main&group=Zavorths");
         await page.locator(".new-session-page__message").fill("Draft the next release notes");
         await gateway.deferNext("sessions.create");
         await page.getByRole("button", { name: "Start session", exact: true }).click();
         const create = await gateway.waitForRequest("sessions.create");
         const params = create.params as { key: string; category?: string };
-        expect(params.category).toBe("Claws");
+        expect(params.category).toBe("Zavorths");
 
         const top = (locator: typeof existing) =>
           locator.evaluate((element) => Math.round(element.getBoundingClientRect().top));
@@ -163,7 +163,7 @@ suite.define(() => {
           mock.setRequestHandler("sessions.list", ({ respond }) => replies.push(respond));
           mock.setRequestHandler("sessions.describe", () => {});
         });
-        const accepted = row(params.key, "Draft the next release notes", 4, "Claws");
+        const accepted = row(params.key, "Draft the next release notes", 4, "Zavorths");
         await gateway.setMethodResponse("chat.startup", {
           messages: [],
           sessionId: accepted.sessionId,

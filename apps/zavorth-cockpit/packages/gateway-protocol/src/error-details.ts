@@ -1,6 +1,6 @@
 export * from "./agent-runtime-restriction-error-details.js";
 export * from "./capability-consent-error-details.js";
-export * from "./clawhub-trust-error-details.js";
+export * from "./zavorthhub-trust-error-details.js";
 export * from "./install-policy-warning-error-details.js";
 export * from "./system-agent-error-details.js";
 export {
@@ -8,7 +8,7 @@ export {
   GatewayErrorDetailCodes,
   isMcpAppViewExpiredError,
   readCronJobNotFoundError,
-  readClawHubRiskAcknowledgementRequiredError,
+  readZavorthHubRiskAcknowledgementRequiredError,
   readTemplateReviewRequiredError,
   readMissingScopeError,
   readMissingScopeErrorDetails,
@@ -25,7 +25,7 @@ export type {
   WizardNotFoundErrorDetails,
   SetupAdmissionBusyErrorDetails,
   SessionWorkspaceRecoveryRequiredErrorDetails,
-  ClawHubRiskAcknowledgementRequiredErrorDetails,
+  ZavorthHubRiskAcknowledgementRequiredErrorDetails,
   TemplateReviewRequiredErrorDetails,
 } from "./gateway-error-details.js";
 export {
@@ -38,7 +38,7 @@ export {
   WizardNotFoundErrorDetailsSchema,
   SetupAdmissionBusyErrorDetailsSchema,
   SessionWorkspaceRecoveryRequiredErrorDetailsSchema,
-  ClawHubRiskAcknowledgementRequiredErrorDetailsSchema,
+  ZavorthHubRiskAcknowledgementRequiredErrorDetailsSchema,
   TemplateReviewRequiredErrorDetailsSchema,
   buildMissingScopeErrorDetails,
   errorShape,

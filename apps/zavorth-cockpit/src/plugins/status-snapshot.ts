@@ -78,8 +78,8 @@ export function projectPluginInstallHealth<T extends PluginDependencyHealthRegis
         const spec =
           record.spec ??
           record.resolvedSpec ??
-          (record.source === "clawhub"
-            ? `clawhub:${record.clawhubPackage ?? owner}`
+          (record.source === "zavorthhub"
+            ? `zavorthhub:${record.zavorthhubPackage ?? owner}`
             : (record.resolvedName ?? owner));
         return [owner, record.source === "npm" ? `npm:${spec}` : spec];
       }),
@@ -107,7 +107,7 @@ export function projectPluginInstallHealth<T extends PluginDependencyHealthRegis
         install?.source === "npm" && install.installPath
           ? resolveUserPath(install.installPath, params.env)
           : undefined;
-      if (installed && (install?.source === "npm" || install?.source === "clawhub")) {
+      if (installed && (install?.source === "npm" || install?.source === "zavorthhub")) {
         installTargets.set(
           plugin.id,
           installSelectors.get(installed.installOwner) ?? installed.installOwner,
@@ -195,12 +195,12 @@ export function projectPluginInstallHealth<T extends PluginDependencyHealthRegis
         : [];
       const missingPackage =
         (installRecord.source === "npm" ||
-          (installRecord.source === "clawhub" &&
+          (installRecord.source === "zavorthhub" &&
             pluginIds.some(
               (id) =>
                 (manifests.get(id)?.format ??
                   records.get(id)?.format ??
-                  (installRecord.clawhubFamily === "bundle-plugin" ? "bundle" : "zavorth")) !==
+                  (installRecord.zavorthhubFamily === "bundle-plugin" ? "bundle" : "zavorth")) !==
                 "bundle",
             ))) &&
         (!installPath ||

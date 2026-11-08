@@ -16,7 +16,7 @@ const artifactRoot = path.resolve(
   process.env.ZAVORTH_PLUGIN_INIT_VALIDATE_ROOT ?? ".artifacts/plugin-init-provider-scaffold",
 );
 const projectDir = path.join(artifactRoot, "plugin-init-test");
-const reportPath = path.join(projectDir, ".clawhub-validation", "plugin-inspector-report.json");
+const reportPath = path.join(projectDir, ".zavorthhub-validation", "plugin-inspector-report.json");
 
 function run(command: string, args: string[], cwd: string): void {
   console.log(`$ ${[command, ...args].join(" ")}`);
@@ -35,7 +35,7 @@ function run(command: string, args: string[], cwd: string): void {
 
 function readInspectorReport(): InspectorReport {
   if (!fs.existsSync(reportPath)) {
-    throw new Error(`ClawHub validation report not found: ${reportPath}`);
+    throw new Error(`ZavorthHub validation report not found: ${reportPath}`);
   }
   return JSON.parse(fs.readFileSync(reportPath, "utf8")) as InspectorReport;
 }
@@ -67,4 +67,4 @@ run("npm", ["run", "validate"], projectDir);
 run("npm", ["test"], projectDir);
 assertCleanInspectorReport(readInspectorReport());
 
-console.log(`Generated provider scaffold passed ClawHub validation: ${projectDir}`);
+console.log(`Generated provider scaffold passed ZavorthHub validation: ${projectDir}`);

@@ -123,7 +123,7 @@ defineSolidBridge<Props>(
         animator = loadedAnimator;
         stillPose = motionReduced || !animator ? staticMascotPose(currentMood) : undefined;
         playbackEnabled =
-          currentBranding.brandIcon === "claw" && !motionReduced && documentIsVisible;
+          currentBranding.brandIcon === "pod" && !motionReduced && documentIsVisible;
         // Visibility changes resume playback without resetting the tease timestamp.
         if (current !== previous?.[0] || animator !== previous?.[3]) {
           const time = performance.now() / 1_000;
@@ -157,7 +157,7 @@ defineSolidBridge<Props>(
     });
     return (
       <>
-        {branding.read().brandIcon === "claw" ? (
+        {branding.read().brandIcon === "pod" ? (
           <canvas ref={(element) => (canvas = element)} />
         ) : (
           <span class="zavorth-mascot--neutral">

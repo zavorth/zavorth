@@ -57,7 +57,7 @@ export async function loadAgentRole(role: string): Promise<{
   if (!AGENT_ROLES.some((candidate) => candidate === role)) {
     throw new Error(`Unknown agent role "${role}". Available roles: ${AGENT_ROLES.join(", ")}.`);
   }
-  const read = await readTemplateManifestFile(await resolveCatalogFile(role, "CLAW.md"));
+  const read = await readTemplateManifestFile(await resolveCatalogFile(role, "ZAVORTH.md"));
   if (!read.ok) {
     throw new Error(read.diagnostics.map(({ message }) => message).join("\n"));
   }

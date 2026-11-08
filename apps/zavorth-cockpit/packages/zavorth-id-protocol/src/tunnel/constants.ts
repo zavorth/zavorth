@@ -21,7 +21,7 @@ export const HTTP_STREAM_IDLE_TIMEOUT_MS = 120_000;
 
 /** Client QUIC keep-alive interval. */
 export const CLIENT_KEEP_ALIVE_MS = 1_000;
-/** Receive silence after which the client probes the claw with a fresh connection. */
+/** Receive silence after which the client probes the zavorth with a fresh connection. */
 export const LIVENESS_SILENCE_MS = 3_000;
 /** Deadline of a liveness probe's handshake. */
 export const LIVENESS_PROBE_TIMEOUT_MS = 5_000;
@@ -48,7 +48,7 @@ export const CONNECTION_CLOSE = {
   /** The peer key or its member was removed while connected. */
   revoked: 2,
   /** Client watchdog gave up on a silent connection. */
-  claw_lost: 10,
+  zavorth_lost: 10,
 } as const;
 
 /** QUIC stream reset codes for one request stream. */

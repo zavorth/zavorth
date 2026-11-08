@@ -97,7 +97,7 @@ export function defineMobileFooterActionCases(suite: ReturnType<typeof createCon
       const reply = "The reply, its metadata, and its controls stay together.";
       const timestamp = Date.now() - 7_200_000;
       await installMockGateway(page, {
-        assistantName: "RoboClaw Frontend Engineer",
+        assistantName: "RoboZavorth Frontend Engineer",
         historyMessages: [
           { role: "user", content: "Check the mobile controls." },
           {

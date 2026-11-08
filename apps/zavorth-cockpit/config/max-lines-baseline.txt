@@ -341,7 +341,7 @@ src/media/web-media.ts
 src/node-host/invoke-system-run.test.ts
 src/node-host/invoke-system-run.ts
 src/plugins/channel-plugin-ids.test.ts
-src/plugins/clawhub.ts
+src/plugins/hub.ts
 src/plugins/commands.test.ts
 src/plugins/contracts/host-hooks.contract.test.ts
 src/plugins/contracts/tts-contract-suites.ts
@@ -368,7 +368,7 @@ src/secrets/configure.ts
 src/secrets/runtime-state.ts
 src/security/audit-extra.sync.ts
 src/security/audit.ts
-src/skills/lifecycle/clawhub.test.ts
+src/skills/lifecycle/hub.test.ts
 src/snapshot/local-repository.test.ts
 src/snapshot/local-repository.ts
 src/state/zavorth-agent-db.test.ts

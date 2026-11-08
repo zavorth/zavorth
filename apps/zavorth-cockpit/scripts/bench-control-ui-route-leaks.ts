@@ -575,7 +575,7 @@ function censusFixture(
           displayName: "Census fixture skill",
           summary: "Synthetic census discovery ready",
           score: 1,
-          registry: "https://clawhub.ai",
+          registry: "https://zavorthhub.ai",
         },
       ],
     });
@@ -864,8 +864,8 @@ function fixtureFor(
     ...fixture.methodResponses["config.get"].config,
     gateway: { controlUi: { experimental: { templates: true } } },
   };
-  const clawEntry = {
-    packageName: "@synthetic/route-claw",
+  const zavorthEntry = {
+    packageName: "@synthetic/route-zavorth",
     displayName: "Synthetic route Template",
     summary: "Synthetic catalog entry for route proof.",
     latestVersion: "1.0.0",
@@ -979,9 +979,9 @@ function fixtureFor(
             },
             "templates.catalog.search": {
               cases: [
-                { match: { featured: true }, response: { entries: [clawEntry] } },
-                { match: { category: "productivity" }, response: { entries: [clawEntry] } },
-                { match: { query: "synthetic" }, response: { entries: [clawEntry] } },
+                { match: { featured: true }, response: { entries: [zavorthEntry] } },
+                { match: { category: "productivity" }, response: { entries: [zavorthEntry] } },
+                { match: { query: "synthetic" }, response: { entries: [zavorthEntry] } },
                 { response: { entries: [] } },
               ],
             },
@@ -1940,7 +1940,7 @@ try {
                         getComputedStyle(node).visibility !== "hidden" &&
                         !node.matches(":disabled,[aria-disabled=true],[aria-busy=true]"),
                     );
-                  const clawsSettled =
+                  const zavorthsSettled =
                     routeId !== "templates" ||
                     (enabled("input[data-templates-search]") &&
                       document.querySelector("[data-templates-featured] [data-templates-entry] h3")
@@ -2034,7 +2034,7 @@ try {
                       return style.display === "grid" && style.gap === "3px";
                     })();
                   return (
-                    clawsSettled &&
+                    zavorthsSettled &&
                     worktreesSettled &&
                     composerSettled &&
                     desktopSettled &&

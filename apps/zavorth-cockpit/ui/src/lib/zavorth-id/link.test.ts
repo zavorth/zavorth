@@ -13,8 +13,8 @@ import {
 import { createZavorthIdCeremony, type ZavorthIdLinkPreparation } from "./link.ts";
 
 const prep: ZavorthIdLinkPreparation = {
-  claw_id: "0123456789abcdef0123456789abcdef",
-  hostname: "0123456789abcdef0123456789abcdef.claws.example.test",
+  zavorth_id: "0123456789abcdef0123456789abcdef",
+  hostname: "0123456789abcdef0123456789abcdef.zavorths.example.test",
   k_srv: formatIrohEndpointKey(randomBytes(32)) as IrohEndpointKey,
   k_gw: formatEd25519PublicKey(randomBytes(32)) as Ed25519PublicKey,
   binding_seq: 1,
@@ -22,7 +22,7 @@ const prep: ZavorthIdLinkPreparation = {
 };
 
 describe("Make reachable ceremony", () => {
-  it("creates a kit whose root signs D1's certificate and the binding for this claw", async () => {
+  it("creates a kit whose root signs D1's certificate and the binding for this zavorth", async () => {
     const ceremony = createZavorthIdCeremony();
     const kit = await ceremony.createKit();
     expect(kit.text).toMatch(/^OCK1-/);
@@ -40,7 +40,7 @@ describe("Make reachable ceremony", () => {
     });
     expect(binding.ok).toBe(true);
     expect(signed.binding.body).toMatchObject({
-      claw_id: prep.claw_id,
+      zavorth_id: prep.zavorth_id,
       hostname: prep.hostname,
       k_srv: prep.k_srv,
       k_gw: prep.k_gw,

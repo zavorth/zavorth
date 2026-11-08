@@ -56,8 +56,8 @@ export type AuthorizedBetaFocusedPolicy = {
   inventory: {
     npmCount: number;
     npmNamesSha256: string;
-    clawHubCount: number;
-    clawHubNamesSha256: string;
+    zavorthHubCount: number;
+    zavorthHubNamesSha256: string;
     trustedPublisherCount: number;
     trustedPublisherNamesSha256: string;
     bootstrapCount: number;
@@ -699,18 +699,18 @@ async function collectInventory(policy: AuthorizedBetaFocusedPolicy, candidateRo
   const npmNames = plan.inventory.packages
     .filter((entry) => entry.targets.includes("npm"))
     .map((entry) => entry.name);
-  const clawHubNames = plan.inventory.packages
-    .filter((entry) => entry.targets.includes("clawhub"))
+  const zavorthHubNames = plan.inventory.packages
+    .filter((entry) => entry.targets.includes("zavorthhub"))
     .map((entry) => entry.name);
   const packageInventory = {
     eligibilityPlanDigest,
     npmCount: npmNames.length,
     npmNamesSha256: digestAuthorizedPackageNames(npmNames),
-    clawHubCount: clawHubNames.length,
-    clawHubNamesSha256: digestAuthorizedPackageNames(clawHubNames),
+    zavorthHubCount: zavorthHubNames.length,
+    zavorthHubNamesSha256: digestAuthorizedPackageNames(zavorthHubNames),
   };
-  const { collectPluginClawHubReleasePlan } = await import("./lib/plugin-clawhub-release.ts");
-  const trustPlan = await collectPluginClawHubReleasePlan({
+  const { collectPluginZavorthHubReleasePlan } = await import("./lib/plugin-zavorthhub-release.ts");
+  const trustPlan = await collectPluginZavorthHubReleasePlan({
     rootDir: candidateRoot,
     selectionMode: "all-publishable",
   });

@@ -54,7 +54,7 @@ function installPrefsGateway(page: Page, initial: ReturnType<typeof configRespon
   return installMockGateway(page, { methodResponses: { "config.get": initial } });
 }
 
-const systemPrefs = { theme: "claw", themeMode: "system" };
+const systemPrefs = { theme: "zavorth", themeMode: "system" };
 const themePatch = { theme: "knot", accent: "theme" };
 const knotPrefs = { ...themePatch, themeMode: "system" };
 
@@ -77,7 +77,7 @@ async function visitAppearance(page: Page, gateway: MockGatewayControls, checkSt
   if (checkStatus) {
     expect(response?.status()).toBe(200);
   }
-  await themeCard(page, "claw").waitFor();
+  await themeCard(page, "zavorth").waitFor();
   await gateway.waitForRequest("config.get");
 }
 
@@ -95,7 +95,7 @@ async function appearancePair(hash: string, prefs: Record<string, unknown>, shar
   await Promise.all(
     [pageA, pageB].map((page) => page.goto(`${suite.server.baseUrl}settings/appearance`)),
   );
-  await Promise.all([pageA, pageB].map((page) => themeCard(page, "claw").waitFor()));
+  await Promise.all([pageA, pageB].map((page) => themeCard(page, "zavorth").waitFor()));
   if (shared) {
     await Promise.all([gatewayA, gatewayB].map((gateway) => gateway.waitForRequest("config.get")));
   }
@@ -113,7 +113,7 @@ async function resolvePatch(
 async function expectLightTheme(page: Page) {
   await expect.poll(() => page.locator("html").getAttribute("data-theme-mode")).toBe("light");
   await expect.poll(() => page.locator("html").getAttribute("data-theme-resolved")).toBe("light");
-  await expectMirror(page, { theme: "claw", themeMode: "light" });
+  await expectMirror(page, { theme: "zavorth", themeMode: "light" });
 }
 
 async function expectMirror(page: Page, prefs: Record<string, unknown>) {
@@ -175,11 +175,11 @@ async function readPendingPrefStorage(page: Page): Promise<Record<string, unknow
   );
 }
 
-function themeCard(page: Page, theme: "claw" | "knot" | "dash") {
+function themeCard(page: Page, theme: "zavorth" | "knot" | "dash") {
   return page.locator(`.settings-theme-card--${theme}`);
 }
 
-async function expectThemeActive(page: Page, theme: "claw" | "knot" | "dash"): Promise<void> {
+async function expectThemeActive(page: Page, theme: "zavorth" | "knot" | "dash"): Promise<void> {
   await expect
     .poll(() => themeCard(page, theme).getAttribute("class"), { timeout: 10_000 })
     .toContain("settings-theme-card--active");
@@ -272,7 +272,7 @@ suite.define(() => {
       methodResponses: {
         "config.get": initial,
         "users.prefs.get": {
-          entries: { "ui.theme": "claw", "ui.themeMode": "light" },
+          entries: { "ui.theme": "zavorth", "ui.themeMode": "light" },
           status: "ok",
         },
       },
@@ -400,7 +400,7 @@ suite.define(() => {
 
   it("keeps disjoint edits from two pages after both hash-free patches", async () => {
     const { pageA, pageB, gatewayA, gatewayB } = await appearancePair("prefs-b-1", {
-      theme: "claw",
+      theme: "zavorth",
     });
     await Promise.all([gatewayA.deferNext("config.patch"), gatewayB.deferNext("config.patch")]);
 
@@ -432,7 +432,7 @@ suite.define(() => {
   });
 
   it("applies a server delta without reverting a pending local key", async () => {
-    const { page, gateway } = await openAppearance("prefs-c-1", { locale: "en", theme: "claw" });
+    const { page, gateway } = await openAppearance("prefs-c-1", { locale: "en", theme: "zavorth" });
 
     await visitAppearance(page, gateway);
     const initialConfigGets = (await gateway.getRequests("config.get")).length;
@@ -442,7 +442,7 @@ suite.define(() => {
     const patch = await gateway.waitForRequest("config.patch");
     expect(patchPrefs(patch)).toEqual(themePatch);
 
-    const serverChanged = configResponse({ locale: "de", theme: "claw" }, "prefs-c-2");
+    const serverChanged = configResponse({ locale: "de", theme: "zavorth" }, "prefs-c-2");
     await gateway.setMethodResponse("config.get", serverChanged);
     await gateway.emitGatewayEvent("config.changed", {
       path: "/tmp/zavorth.json",

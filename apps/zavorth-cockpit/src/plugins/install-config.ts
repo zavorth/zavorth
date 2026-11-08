@@ -325,7 +325,7 @@ function resolvePluginInstallRecoveryMetadata(
     (source === undefined || source === "official") && isBareNpmPackageName(rawSpec)
       ? rawSpec.trim()
       : undefined;
-  // ClawHub package names cannot borrow recovery authority from npm catalog identities.
+  // ZavorthHub package names cannot borrow recovery authority from npm catalog identities.
   if (!requestedNpmSpec && !canonicalPluginId) {
     return {};
   }

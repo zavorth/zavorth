@@ -406,7 +406,7 @@ export function buildPluginInspectMock(options: PluginCatalogMockOptions = {}) {
       {
         source: {
           kind: "official-catalog",
-          spec: "clawhub:zavorth/browser@1.4.0",
+          spec: "zavorthhub:zavorth/browser@1.4.0",
           packageName: "zavorth/browser",
           integrity: "2f7c1a9be03d5c44a8a14a4e9d0d5375f4f3f0f5f7f1b9f2c3d4e5f60718293a",
           integrityKind: "sha256",
@@ -519,7 +519,7 @@ function installPluginLifecycleMock(
         acknowledgeCapabilities?: { reviewToken?: string };
       };
       const plugin =
-        params.source === "clawhub"
+        params.source === "zavorthhub"
           ? [...plugins.values()].find(
               (entry) => entry.install && `zavorth/${entry.id}` === params.packageName,
             )
@@ -541,7 +541,7 @@ function installPluginLifecycleMock(
         return;
       }
       if (method === "plugins.install") {
-        if ((params.source !== "official" && params.source !== "clawhub") || !plugin.install) {
+        if ((params.source !== "official" && params.source !== "zavorthhub") || !plugin.install) {
           reject("This mock plugin has no official install action.");
           return;
         }

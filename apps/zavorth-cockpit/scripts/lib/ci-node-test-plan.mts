@@ -1994,7 +1994,7 @@ const INFRA_SHARD_PREFIXES = [
     [
       "build-stamp",
       "changelog",
-      "clawhub",
+      "zavorthhub",
       "detect-package-manager",
       "git-",
       "zavorth-root",

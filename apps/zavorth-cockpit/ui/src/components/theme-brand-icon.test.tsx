@@ -12,10 +12,10 @@ it("follows published branding when no override is supplied", () => {
   const previous = currentThemeBranding();
   const branding = resolveThemeBranding(undefined);
   try {
-    setCurrentThemeBranding({ ...branding, brandIcon: "claw" });
-    const view = mountSolid(() => <ThemeBrandingIcon claw={<span>Caller claw</span>} />);
+    setCurrentThemeBranding({ ...branding, brandIcon: "zavorth" });
+    const view = mountSolid(() => <ThemeBrandingIcon zavorth={<span>Caller zavorth</span>} />);
     flush();
-    expect(view.container.textContent).toBe("Caller claw");
+    expect(view.container.textContent).toBe("Caller zavorth");
     setCurrentThemeBranding({ ...branding, brandIcon: "mark" });
     flush();
     expect(view.container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 120 120");
@@ -24,17 +24,17 @@ it("follows published branding when no override is supplied", () => {
   }
 });
 
-it("follows the selected brand while preserving caller-owned claw artwork", () => {
-  const [brandIcon, setBrandIcon] = createSignal("claw");
+it("follows the selected brand while preserving caller-owned zavorth artwork", () => {
+  const [brandIcon, setBrandIcon] = createSignal("zavorth");
   const branding = resolveThemeBranding(undefined);
   const view = mountSolid(() => (
     <ThemeBrandingIcon
       branding={{ ...branding, brandIcon: brandIcon() }}
-      claw={<span>Caller claw</span>}
+      zavorth={<span>Caller zavorth</span>}
     />
   ));
   flush();
-  expect(view.container.textContent).toBe("Caller claw");
+  expect(view.container.textContent).toBe("Caller zavorth");
   setBrandIcon("mark");
   flush();
   expect(view.container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 120 120");

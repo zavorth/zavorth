@@ -44,7 +44,7 @@ suite.define(() => {
           results: [
             result,
             { ...result, startLine: 1, endLine: 1 },
-            { ...result, path: "memory/projects/Open Claw.md" },
+            { ...result, path: "memory/projects/Open Zavorth.md" },
             { ...result, path: "sessions/main/session-1.jsonl", source: "sessions" },
             { ...result, path: "memory/../outside.md" },
           ],

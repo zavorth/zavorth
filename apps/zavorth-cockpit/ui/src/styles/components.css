@@ -3527,9 +3527,9 @@ select.data-table-pagination__size {
 .provider-brand-icon[data-provider-icon="pi"] {
   color: var(--text-strong);
 }
-/* Shared working-claw motion: chat and settings use the same body flex and
+/* Shared working-zavorth motion: chat and settings use the same body flex and
    jaw snip timing so the brand activity signal stays consistent. */
-@keyframes chatWorkingClawFlex {
+@keyframes chatWorkingZavorthFlex {
   0%,
   6%,
   42%,
@@ -3549,7 +3549,7 @@ select.data-table-pagination__size {
   }
 }
 
-@keyframes chatWorkingClawSnip {
+@keyframes chatWorkingZavorthSnip {
   0%,
   6%,
   42%,

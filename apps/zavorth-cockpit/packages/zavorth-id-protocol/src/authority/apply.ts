@@ -134,8 +134,8 @@ async function applyMembershipChange(
   context: WriteContext,
 ): Promise<AuthorityResult> {
   const body = change.body;
-  if (body.claw_id !== state.claw_id) {
-    return refuse(state, "wrong_claw", "change is for another claw");
+  if (body.zavorth_id !== state.zavorth_id) {
+    return refuse(state, "wrong_zavorth", "change is for another zavorth");
   }
   if (body.seq !== state.seq + 1) {
     return refuse(state, "seq_conflict", `expected seq ${state.seq + 1}`);
@@ -229,14 +229,14 @@ function addMember(
 ): AuthorityResult {
   const existing = state.members[target.account_id];
   if (!existing && Object.keys(state.members).length >= MAX_MEMBERS) {
-    return refuse(state, "limit_reached", `a claw has at most ${MAX_MEMBERS} members`);
+    return refuse(state, "limit_reached", `a zavorth has at most ${MAX_MEMBERS} members`);
   }
   const peerKeys = [...new Set([...(existing?.peer_keys ?? []), ...target.peer_keys])];
   if (peerKeys.length > MAX_MEMBER_PEER_KEYS) {
     return refuse(
       state,
       "limit_reached",
-      `a member has at most ${MAX_MEMBER_PEER_KEYS} devices at a claw`,
+      `a member has at most ${MAX_MEMBER_PEER_KEYS} devices at a zavorth`,
     );
   }
   const lastSeen = { ...existing?.last_seen };
@@ -388,7 +388,7 @@ async function addOwnerDevice(
     return refuse(
       state,
       "limit_reached",
-      `a claw has at most ${MAX_OWNER_DEVICES} owner devices; remove one to add another`,
+      `a zavorth has at most ${MAX_OWNER_DEVICES} owner devices; remove one to add another`,
     );
   }
   // A device already listed keeps its listing seq, and each peer key already listed anywhere
@@ -444,8 +444,8 @@ export async function registerInvite(
     return refuse(state, verified.code, verified.detail);
   }
   const cap = parsed.statement.body;
-  if (cap.claw_id !== state.claw_id) {
-    return refuse(state, "wrong_claw", "invite is for another claw");
+  if (cap.zavorth_id !== state.zavorth_id) {
+    return refuse(state, "wrong_zavorth", "invite is for another zavorth");
   }
   if ((await inviteSecretHash(proofKey)) !== cap.secret_hash) {
     return refuse(state, "bad_proof", "proof key does not match secret_hash");
@@ -463,7 +463,7 @@ export async function registerInvite(
     return refuse(
       state,
       "limit_reached",
-      `a claw keeps at most ${MAX_INVITES} invites; wait for one to expire`,
+      `a zavorth keeps at most ${MAX_INVITES} invites; wait for one to expire`,
     );
   }
   const createdBy: OwnerApprover =

@@ -173,7 +173,7 @@ export function describeChannelPluginCatalogEntriesContract() {
           env: {
             ...process.env,
             ZAVORTH_STATE_DIR: stateDir,
-            CLAWDBOT_STATE_DIR: undefined,
+            ZAVORTHDBOT_STATE_DIR: undefined,
             ZAVORTH_BUNDLED_PLUGINS_DIR: "/nonexistent/bundled/plugins",
           },
         }),
@@ -220,13 +220,13 @@ export function describeChannelPluginCatalogEntriesContract() {
         });
       },
     );
-    it("preserves ClawHub-only install metadata", () => {
-      const spec = "clawhub:zavorth/clawhub-chat@2026.5.2";
-      const install = { clawhubSpec: spec, defaultChoice: "clawhub", minHostVersion: ">=2026.5.1" };
-      const file = catalogFile(catalogEntry("clawhub-chat", null, {}, install));
-      expect(lookup("clawhub-chat", { catalogPaths: [file] })).toMatchObject({
+    it("preserves ZavorthHub-only install metadata", () => {
+      const spec = "zavorthhub:zavorth/zavorthhub-chat@2026.5.2";
+      const install = { zavorthhubSpec: spec, defaultChoice: "zavorthhub", minHostVersion: ">=2026.5.1" };
+      const file = catalogFile(catalogEntry("zavorthhub-chat", null, {}, install));
+      expect(lookup("zavorthhub-chat", { catalogPaths: [file] })).toMatchObject({
         install,
-        installSource: { defaultChoice: "clawhub", clawhub: { spec }, warnings: [] },
+        installSource: { defaultChoice: "zavorthhub", zavorthhub: { spec }, warnings: [] },
       });
     });
   });

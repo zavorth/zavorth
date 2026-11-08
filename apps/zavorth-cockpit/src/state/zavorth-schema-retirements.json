@@ -95,9 +95,9 @@
       "database": "state",
       "status": "completed",
       "targetVersion": 12,
-      "table": "clawhub_promotions_feed_state",
+      "table": "zavorthhub_promotions_feed_state",
       "indexes": [],
-      "note": "Folded into config_machine_state key clawhub.promotionsFeed."
+      "note": "Folded into config_machine_state key zavorthhub.promotionsFeed."
     },
     {
       "database": "state",

@@ -39,7 +39,7 @@ describe("AppSidebar session ownership filtering", () => {
     discordChannel.createdActor = { type: "human", id: "discord:channel:123" };
     sessionPrincipal.createdActor = {
       type: "agent",
-      id: "agent:roboclaw:discord:channel:456",
+      id: "agent:robozavorth:discord:channel:456",
     };
     result.owners = [
       { type: "human", id: "profile:channel:opaque", label: "Channel Keeper" },
@@ -75,7 +75,7 @@ describe("AppSidebar session ownership filtering", () => {
     ).toBeNull();
     expect(menu?.querySelector('[data-value="owner:discord:channel:123"]')).toBeNull();
     expect(
-      menu?.querySelector('[data-value="owner:agent:roboclaw:discord:channel:456"]'),
+      menu?.querySelector('[data-value="owner:agent:robozavorth:discord:channel:456"]'),
     ).toBeNull();
 
     result.owners = undefined;

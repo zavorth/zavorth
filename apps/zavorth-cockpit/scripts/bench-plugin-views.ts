@@ -28,7 +28,7 @@ import {
 } from "./lib/control-ui-cold-load-trace.ts";
 import { summarizeInteractionTrace } from "./lib/control-ui-interaction-trace.ts";
 import {
-  createClawRouterFixture,
+  createZavorthRouterFixture,
   createKnowledgeFixture,
   createMcpRelayFixture,
   createWhatsAppFixture,
@@ -381,7 +381,7 @@ function scenario(
   if (remaining) {
     const methods = {
       x: ["x.allowlist.list", "x.allowlist.add", "x.allowlist.remove", "x.guests.set"],
-      clawrouter: ["clawrouter.pool.get"],
+      zavorthrouter: ["zavorthrouter.pool.get"],
       "mcp-relay": [
         "mcp-relay.grants",
         "mcp-relay.pair",
@@ -541,8 +541,8 @@ try {
           const remainingFixture =
             plugin === "x"
               ? createXFixture(itemCount, fixtureTime)
-              : plugin === "clawrouter"
-                ? createClawRouterFixture(fixtureTime)
+              : plugin === "zavorthrouter"
+                ? createZavorthRouterFixture(fixtureTime)
                 : plugin === "mcp-relay"
                   ? createMcpRelayFixture(itemCount, fixtureTime)
                   : plugin === "whatsapp"
@@ -1012,7 +1012,7 @@ try {
             await navigate("/new");
             await expect(
               page.locator(
-                ".workboard-board--page, .memory-memories, zavorth-channels-page, .x-replies, .clawrouter-pool, .knowledge-page, .mcp-connected-apps",
+                ".workboard-board--page, .memory-memories, zavorth-channels-page, .x-replies, .zavorthrouter-pool, .knowledge-page, .mcp-connected-apps",
               ),
             ).toHaveCount(0);
             await expect(page.locator(".new-session-page__message")).toBeVisible();
@@ -1707,7 +1707,7 @@ await writeFile(
             githubEntriesPerAccount: Math.ceil(itemCount / 2),
             accounts: 2,
           },
-          clawrouter: {
+          zavorthrouter: {
             grants: 20,
             models: 20,
             windowsPerGrant: 4,

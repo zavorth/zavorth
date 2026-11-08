@@ -2101,7 +2101,7 @@ async function createChatPickerScenario(
       {
         category: "Research",
         createdActor: MOCK_ACTOR_MIRA,
-        execCwd: "/Users/demo/Projects/clawdbot",
+        execCwd: "/Users/demo/Projects/zavorthdbot",
         owner: { actor: MOCK_ACTOR_MIRA },
       },
     ),
@@ -2177,11 +2177,11 @@ async function createChatPickerScenario(
     }),
     // Second repo plus a spawned worktree checkout so the sidebar's
     // Project grouping shows several sections and the worktree fold.
-    sessionRow("agent:main:clawdbot-vite", "Vite upgrade spike", baseTime - 160_000, {
+    sessionRow("agent:main:zavorthdbot-vite", "Vite upgrade spike", baseTime - 160_000, {
       worktree: {
-        id: "wt-clawdbot-vite",
+        id: "wt-zavorthdbot-vite",
         branch: "zavorth/vite-upgrade",
-        repoRoot: "~/Projects/clawdbot",
+        repoRoot: "~/Projects/zavorthdbot",
       },
     }),
     sessionRow("agent:main:project-grouping", "Sidebar project grouping", baseTime - 170_000, {
@@ -2725,7 +2725,7 @@ async function createChatPickerScenario(
           directoryListCase("/Users/demo/Projects/zavorth", ["ui", "src", "docs", "packages"]),
           directoryListCase("/Users/demo/Projects", [
             "zavorth",
-            "clawdbot",
+            "zavorthdbot",
             "sweetistics",
             "Peekaboo",
           ]),
@@ -2735,7 +2735,7 @@ async function createChatPickerScenario(
       "worktrees.branches": {
         cases: [
           { repoRoot: "/Users/demo/Projects/zavorth", branch: "steipete/place-picker" },
-          { repoRoot: "/Users/demo/Projects/clawdbot", branch: "steipete/storage-selector-design" },
+          { repoRoot: "/Users/demo/Projects/zavorthdbot", branch: "steipete/storage-selector-design" },
         ].map(({ repoRoot: repositoryRoot, branch }) => ({
           match: { repoRoot: repositoryRoot },
           response: {

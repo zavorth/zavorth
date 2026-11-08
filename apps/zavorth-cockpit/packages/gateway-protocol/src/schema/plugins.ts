@@ -6,12 +6,12 @@ import {
 } from "../../../plugin-package-contract/src/recommended-prompts.js";
 import { PLUGIN_UI_CAPABILITIES } from "../plugin-ui-capabilities.js";
 import {
-  ClawHubDownloadabilitySchema,
-  ClawHubSelectedReleaseSchema,
-  ClawHubPluginMetadataSchema,
-  ClawHubPluginConfigFieldSchema,
-  ClawHubPluginMcpServerSchema,
-} from "./clawhub-listing.js";
+  ZavorthHubDownloadabilitySchema,
+  ZavorthHubSelectedReleaseSchema,
+  ZavorthHubPluginMetadataSchema,
+  ZavorthHubPluginConfigFieldSchema,
+  ZavorthHubPluginMcpServerSchema,
+} from "./zavorthhub-listing.js";
 import { closedObject } from "./closed-object.js";
 import {
   ControlUiLinkReaderMetadataSchema,
@@ -35,7 +35,7 @@ import { NonEmptyString } from "./primitives.js";
 import { stringLiteralUnion } from "./string-literal-union.js";
 
 export {
-  PluginCatalogClawHubInstallSchema,
+  PluginCatalogZavorthHubInstallSchema,
   PluginCatalogOfficialInstallSchema,
   PluginCatalogInstallActionSchema,
 } from "./plugin-catalog-install.js";
@@ -252,9 +252,9 @@ export const PluginCatalogEntrySchema = closedObject({
   id: NonEmptyString,
   name: NonEmptyString,
   packageName: Type.Optional(NonEmptyString),
-  /** Canonical ClawHub identity proven by install provenance or the official catalog. */
-  clawhubPackage: Type.Optional(NonEmptyString),
-  /** Opaque discovery identity for loading local or ClawHub presentation metadata. */
+  /** Canonical ZavorthHub identity proven by install provenance or the official catalog. */
+  zavorthhubPackage: Type.Optional(NonEmptyString),
+  /** Opaque discovery identity for loading local or ZavorthHub presentation metadata. */
   catalogId: Type.Optional(NonEmptyString),
   description: Type.Optional(Type.String()),
   recommendedPrompts: Type.Optional(PluginRecommendedPromptsSchema),
@@ -271,7 +271,7 @@ export const PluginCatalogEntrySchema = closedObject({
   hasNativeUi: Type.Optional(Type.Boolean()),
   /** True when the gateway can resolve a manifest or catalog icon for this plugin identity. */
   hasIcon: Type.Optional(Type.Boolean()),
-  /** Usable branding for tools: nonbundled, with a proven non-Zavorth ClawHub publisher. */
+  /** Usable branding for tools: nonbundled, with a proven non-Zavorth ZavorthHub publisher. */
   hasToolBrandIcon: Type.Optional(Type.Boolean()),
   /** True when the installed package supplies a default compact activity glyph. */
   hasActivityIcon: Type.Optional(Type.Boolean()),
@@ -317,7 +317,7 @@ export const PluginsListResultSchema = closedObject({
 export const PluginsInspectParamsSchema = Type.Union([
   closedObject({ pluginId: NonEmptyString }),
   closedObject({
-    source: Type.Literal("clawhub"),
+    source: Type.Literal("zavorthhub"),
     packageName: NonEmptyString,
     version: Type.Optional(NonEmptyString),
   }),
@@ -345,7 +345,7 @@ const PluginCapabilityAcknowledgmentSchema = closedObject({
   reviewToken: NonEmptyString,
 });
 
-/** Request payload for searching installable ClawHub plugin families. */
+/** Request payload for searching installable ZavorthHub plugin families. */
 export const PluginsSearchParamsSchema = closedObject({
   query: NonEmptyString,
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
@@ -416,7 +416,7 @@ export const PluginDiscoveryCatalogFactsSchema = closedObject({
   featuredRank: Type.Optional(Type.Integer({ minimum: 0 })),
   trendingRank: Type.Optional(Type.Integer({ minimum: 0 })),
   categoryRanks: Type.Optional(Type.Record(NonEmptyString, Type.Integer({ minimum: 0 }))),
-  publishedToClawHub: Type.Optional(Type.Boolean()),
+  publishedToZavorthHub: Type.Optional(Type.Boolean()),
 });
 
 export const PluginDiscoveryLocalFactsSchema = closedObject({
@@ -479,15 +479,15 @@ const PluginDiscoveryVersionSchema = closedObject({
 });
 
 export const PluginDiscoveryDetailSchema = closedObject({
-  origin: stringLiteralUnion(["clawhub", "local"]),
+  origin: stringLiteralUnion(["zavorthhub", "local"]),
   packageName: Type.Optional(NonEmptyString),
   registry: Type.Optional(NonEmptyString),
   requestedVersion: Type.Optional(NonEmptyString),
   tags: Type.Optional(Type.Record(NonEmptyString, NonEmptyString)),
-  selectedRelease: Type.Optional(Type.Union([ClawHubSelectedReleaseSchema, Type.Null()])),
-  downloadability: Type.Optional(ClawHubDownloadabilitySchema),
+  selectedRelease: Type.Optional(Type.Union([ZavorthHubSelectedReleaseSchema, Type.Null()])),
+  downloadability: Type.Optional(ZavorthHubDownloadabilitySchema),
   remoteError: Type.Optional(Type.String()),
-  metadata: Type.Optional(ClawHubPluginMetadataSchema),
+  metadata: Type.Optional(ZavorthHubPluginMetadataSchema),
   author: Type.Optional(
     closedObject({
       handle: Type.Optional(NonEmptyString),
@@ -508,9 +508,9 @@ export const PluginDiscoveryDetailSchema = closedObject({
   channels: Type.Optional(Type.Array(NonEmptyString)),
   uiCapabilities: Type.Optional(PluginUiCapabilitiesSchema),
   recommendedPrompts: Type.Optional(PluginRecommendedPromptsSchema),
-  configuration: Type.Array(ClawHubPluginConfigFieldSchema),
+  configuration: Type.Array(ZavorthHubPluginConfigFieldSchema),
   mcpServers: Type.Array(NonEmptyString),
-  mcpServerDetails: Type.Optional(Type.Array(ClawHubPluginMcpServerSchema)),
+  mcpServerDetails: Type.Optional(Type.Array(ZavorthHubPluginMcpServerSchema)),
   skills: Type.Array(
     closedObject({
       name: NonEmptyString,
@@ -611,7 +611,7 @@ export const PluginsInspectResultSchema = closedObject({
   declaredSurfaceStatus: Type.Optional(stringLiteralUnion(["partial", "unavailable"])),
   grants: PluginOperatorGrantsSchema,
   trust: Type.Optional(PluginInstallTrustSchema),
-  /** Exact installed-version ClawHub metadata when a canonical package match exists. */
+  /** Exact installed-version ZavorthHub metadata when a canonical package match exists. */
   catalog: Type.Optional(PluginsCatalogGetResultSchema),
 });
 
@@ -627,7 +627,7 @@ const PluginInstallOptions = {
 export const PluginsInstallParamsSchema = Type.Union([
   closedObject({
     ...PluginInstallOptions,
-    source: Type.Literal("clawhub"),
+    source: Type.Literal("zavorthhub"),
     packageName: NonEmptyString,
     version: Type.Optional(NonEmptyString),
     expectedPluginId: Type.Optional(NonEmptyString),

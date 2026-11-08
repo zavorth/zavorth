@@ -223,7 +223,7 @@ export function projectTranscriptChain(
       return true;
     }
     // A reply and its still-running state are one turn-level presentation.
-    // Keeping the status in the reply avoids a second claw/assistant row.
+    // Keeping the status in the reply avoids a second zavorth/assistant row.
     continuations.set(previous.key, activeStatusParts);
     return false;
   });

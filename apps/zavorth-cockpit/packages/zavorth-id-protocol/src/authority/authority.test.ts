@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildWorld, signChange, WORLD_NOW } from "../testing/world.js";
 import { submitStatement } from "./apply.js";
-import { isAdmitted, linkClaw, snapshotBody } from "./state.js";
+import { isAdmitted, linkZavorth, snapshotBody } from "./state.js";
 
 describe("reference membership authority", () => {
   it("links only over direct loopback and admits owner devices from their certificates", async () => {
     const world = await buildWorld();
-    expect(linkClaw({ claw_id: world.state.claw_id, root_pub: world.rootPub }, "tunnel")).toEqual({
+    expect(linkZavorth({ zavorth_id: world.state.zavorth_id, root_pub: world.rootPub }, "tunnel")).toEqual({
       ok: false,
       code: "not_local_operator",
     });

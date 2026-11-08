@@ -12,11 +12,11 @@ import {
 } from "../../../plugins/installed-plugin-index-store.js";
 import {
   isTrustedOfficialPluginInstallRecord,
-  resolveTrustedOfficialClawHubPackageName,
-  resolveTrustedSourceLinkedOfficialClawHubInstall,
+  resolveTrustedOfficialZavorthHubPackageName,
+  resolveTrustedSourceLinkedOfficialZavorthHubInstall,
 } from "../../../plugins/official-external-install-records.js";
 
-/** Backfill shipped ClawHub authority only from a catalog-bound legacy install record. */
+/** Backfill shipped ZavorthHub authority only from a catalog-bound legacy install record. */
 export function migrateOfficialPluginInstallProvenance(
   records: Record<string, PluginInstallRecord>,
 ): Record<string, PluginInstallRecord> {
@@ -25,20 +25,20 @@ export function migrateOfficialPluginInstallProvenance(
     // Partial or conflicting authority is not a legacy shape. Local sources must
     // be reinstalled; package metadata cannot establish the missing source fact.
     if (
-      record.source !== "clawhub" ||
-      record.clawhubUrl !== undefined ||
-      record.clawhubChannel !== undefined ||
+      record.source !== "zavorthhub" ||
+      record.zavorthhubUrl !== undefined ||
+      record.zavorthhubChannel !== undefined ||
       record.sourcePath !== undefined ||
-      !resolveTrustedSourceLinkedOfficialClawHubInstall({ pluginId, record })
+      !resolveTrustedSourceLinkedOfficialZavorthHubInstall({ pluginId, record })
     ) {
       continue;
     }
     const normalized: PluginInstallRecord = {
       ...record,
-      clawhubUrl: "https://clawhub.ai",
-      clawhubChannel: "official",
+      zavorthhubUrl: "https://zavorthhub.ai",
+      zavorthhubChannel: "official",
     };
-    const packageName = resolveTrustedOfficialClawHubPackageName(normalized);
+    const packageName = resolveTrustedOfficialZavorthHubPackageName(normalized);
     if (isTrustedOfficialPluginInstallRecord({ pluginId, packageName, record: normalized })) {
       setPluginInstallRecordMapEntry(migrated, pluginId, normalized);
     }

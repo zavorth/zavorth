@@ -266,7 +266,7 @@ it.skipIf(!chromiumAvailable)(
           },
         ],
         files: [
-          { path: "CLAW.md", content: "Portable release instructions" },
+          { path: "ZAVORTH.md", content: "Portable release instructions" },
           { path: optionalFile, content: "Check each date and citation." },
         ],
         scope,
@@ -292,7 +292,7 @@ it.skipIf(!chromiumAvailable)(
           "templates.drafts.publish": {
             name: reviewed.name,
             version: reviewed.version,
-            url: "https://clawhub.ai/maker/templates/release-brief",
+            url: "https://zavorthhub.ai/maker/templates/release-brief",
             publicationStatus: "pending",
           },
         },
@@ -315,7 +315,7 @@ it.skipIf(!chromiumAvailable)(
       await dialog.getByRole("checkbox", { name: optionalFile }).uncheck();
       await waitForRequests("templates.drafts.review", 2);
       await gateway.deferNext("templates.drafts.publish");
-      await dialog.getByRole("button", { name: "Publish to ClawHub" }).click();
+      await dialog.getByRole("button", { name: "Publish to ZavorthHub" }).click();
       await gateway.waitForRequest("templates.drafts.publish");
       await expect
         .poll(() => dialog.locator("button.btn.primary").getAttribute("aria-busy"))
@@ -334,7 +334,7 @@ it.skipIf(!chromiumAvailable)(
       await setReview("e");
       await publicationError.getByRole("button", { name: "Retry review" }).click();
       await waitForRequests("templates.drafts.review", 3);
-      await dialog.getByRole("button", { name: "Publish to ClawHub" }).click();
+      await dialog.getByRole("button", { name: "Publish to ZavorthHub" }).click();
       await waitForRequests("templates.drafts.publish", 2);
       const published = await gateway.getRequests("templates.drafts.publish");
       expect(published[1]?.params).toMatchObject({
@@ -344,9 +344,9 @@ it.skipIf(!chromiumAvailable)(
         },
       });
       await page
-        .getByText("Submitted to ClawHub. Publication pending security review.")
+        .getByText("Submitted to ZavorthHub. Publication pending security review.")
         .waitFor({ state: "visible" });
-      await page.getByRole("button", { name: "View on ClawHub" }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "View on ZavorthHub" }).waitFor({ state: "visible" });
       expect(await page.locator(".template-creator__notice").count()).toBe(0);
       expect(await dialog.count()).toBe(0);
     } finally {
@@ -402,10 +402,10 @@ it.skipIf(!process.env.ZAVORTH_TEMPLATE_CREATOR_AUTHORITY_PROOF)(
         // These processes exercise private draft creation, never a real registry
         // identity. The generic fixture inherits environment keys beyond HOME.
         for (const key of [
-          "CLAWHUB_TOKEN",
-          "CLAWHUB_AUTH_TOKEN",
-          "CLAWHUB_CONFIG_PATH",
-          "CLAWDHUB_CONFIG_PATH",
+          "ZAVORTHHUB_TOKEN",
+          "ZAVORTHHUB_AUTH_TOKEN",
+          "ZAVORTHHUB_CONFIG_PATH",
+          "ZAVORTHDHUB_CONFIG_PATH",
         ]) {
           delete instance.env[key];
         }

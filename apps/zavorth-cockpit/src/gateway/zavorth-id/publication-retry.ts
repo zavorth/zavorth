@@ -2,17 +2,17 @@
 // Discovery is only a mirror, but a stale snapshot blocks kit enrollment (the
 // new device signs at the mirror's seq + 1) and relay admission, so a failed
 // publication must not wait for the next membership change. A publication is
-// pending, durably in the claw record, from the moment a change asks for one
+// pending, durably in the zavorth record, from the moment a change asks for one
 // until a publish succeeds with no newer request in between. Pending work runs
 // now, again after transient failures with bounded exponential backoff, at
 // startup and whenever the mailbox reconnects.
 //
 // Freshness (freshness/v1): clients treat a snapshot older than 3 h as no evidence,
-// so a registered claw also re-signs and publishes at every start and again before
+// so a registered zavorth also re-signs and publishes at every start and again before
 // SNAPSHOT_REPUBLISH_SECONDS pass after each successful publication, even when
 // nothing changed.
 import { SNAPSHOT_REPUBLISH_SECONDS } from "../../../packages/zavorth-id-protocol/src/index.js";
-import type { StoredClaw } from "./claw-store.js";
+import type { StoredZavorth } from "./zavorth-store.js";
 import type { PublishOutcome } from "./publisher.js";
 
 /** First retry delay after a transient failure. */
@@ -31,7 +31,7 @@ export const PUBLICATION_REFRESH_MS = SNAPSHOT_REPUBLISH_SECONDS * 1000 - 5 * 60
  * Before registration (no owner account) the Gateway can't publish without the
  * owner's one-time enrollment code, so nothing is pending.
  */
-export function publicationPending(record: StoredClaw | undefined): boolean {
+export function publicationPending(record: StoredZavorth | undefined): boolean {
   if (!record?.authority || !record.discovery.owner_account_id) {
     return false;
   }
@@ -48,8 +48,8 @@ type RetryLogger = { info: (message: string) => void; warn: (message: string) =>
 export type PublicationRetryParams = {
   /** One publication attempt (descriptor and snapshot); undefined when not configured or linked. */
   publish: () => Promise<PublishOutcome | undefined>;
-  /** The current claw record, read for {@link publicationPending}. */
-  current: () => StoredClaw | undefined;
+  /** The current zavorth record, read for {@link publicationPending}. */
+  current: () => StoredZavorth | undefined;
   /** Durably records whether a publication is pending. */
   setPending: (pending: boolean) => Promise<void>;
   log: RetryLogger;

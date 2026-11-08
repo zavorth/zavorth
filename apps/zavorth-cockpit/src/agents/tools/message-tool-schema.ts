@@ -12,7 +12,7 @@ import {
 } from "../schema/typebox.js";
 import { gatewayCallOptionSchemaProperties } from "./gateway-schema.js";
 type MessageToolSchemaOptions = {
-  includeClawHub?: boolean;
+  includeZavorthHub?: boolean;
   includePresentation: boolean;
   includeDeliveryPin: boolean;
   includeBestEffort: boolean;
@@ -183,8 +183,8 @@ function buildSendSchema(options: MessageToolSchemaOptions) {
     forceDocument: optionalBooleanSchema("Send media as document; no compression."),
     asDocument: optionalBooleanSchema("Alias for forceDocument."),
   };
-  if (options.includeClawHub) {
-    props.clawhub = Type.Optional(
+  if (options.includeZavorthHub) {
+    props.zavorthhub = Type.Optional(
       Type.Object(
         {
           query: Type.String({ minLength: 1, maxLength: 160 }),
@@ -503,7 +503,7 @@ const messageToolSchemas = createCachedToolSchema({
   key: ({ actions, options }: { actions: readonly string[]; options: MessageToolSchemaOptions }) =>
     JSON.stringify([
       actions,
-      options.includeClawHub === true,
+      options.includeZavorthHub === true,
       options.includePresentation,
       options.includeDeliveryPin,
       options.includeBestEffort,

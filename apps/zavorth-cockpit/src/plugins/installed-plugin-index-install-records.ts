@@ -46,8 +46,8 @@ export function extractPluginInstallRecordsFromInstalledPluginIndex(
     // Match schema parsing's copies of known structured fields; passthrough fields stay intact.
     setPluginInstallRecordMapEntry(records, pluginId, {
       ...record,
-      ...(record.clawhubTrustReasons
-        ? { clawhubTrustReasons: [...record.clawhubTrustReasons] }
+      ...(record.zavorthhubTrustReasons
+        ? { zavorthhubTrustReasons: [...record.zavorthhubTrustReasons] }
         : {}),
       ...(record.contextEngineIdsByPlugin
         ? { contextEngineIdsByPlugin: structuredClone(record.contextEngineIdsByPlugin) }

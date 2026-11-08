@@ -55,7 +55,7 @@ function gateway(beforeWrite?: () => Promise<void>, configOverride?: ZavorthConf
     channels: {
       x: {
         userId: "100",
-        username: "roboclawbot",
+        username: "robozavorthbot",
         allowFrom: ["x:10", "20"],
         accounts: { second: { userId: "101", username: "anotherbot", allowFrom: [] } },
       },
@@ -421,7 +421,7 @@ describe("X allowlist Gateway methods", () => {
       guests: expect.objectContaining({ enabled: false }),
       spend: emptySpend,
       accounts: [
-        { accountId: "default", username: "roboclawbot" },
+        { accountId: "default", username: "robozavorthbot" },
         { accountId: "second", username: "anotherbot" },
       ],
       entries: [

@@ -1,6 +1,6 @@
 /** Lightweight theme identifiers used while browser preferences boot. */
 export const BUILTIN_THEME_IDS = [
-  "claw",
+  "zavorth",
   "knot",
   "dash",
   "absolutely",

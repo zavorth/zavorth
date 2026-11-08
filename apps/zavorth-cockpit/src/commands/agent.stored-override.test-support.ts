@@ -239,7 +239,7 @@ export function registerAgentStoredOverrideTests({
       });
       // Replace mode supplies no plugin catalog; both routes exist only as configured models.
       const cfg = mockConfig(home, store, {
-        model: { primary: "clawrouter/anthropic/claude-opus-5-5" },
+        model: { primary: "zavorthrouter/anthropic/claude-opus-5-5" },
       });
       cfg.models = {
         mode: "replace",
@@ -247,7 +247,7 @@ export function registerAgentStoredOverrideTests({
           anthropic: providerEntry("http://127.0.0.1:1", {
             models: [modelDefinition("claude-opus-5-5")],
           }),
-          clawrouter: providerEntry("http://127.0.0.1:1", {
+          zavorthrouter: providerEntry("http://127.0.0.1:1", {
             models: [modelDefinition("anthropic/claude-opus-5-5")],
           }),
         },
@@ -263,7 +263,7 @@ export function registerAgentStoredOverrideTests({
   it.each([
     {
       name: "keeps a cataloged direct pick",
-      wrapper: "clawrouter",
+      wrapper: "zavorthrouter",
       cataloged: true,
       provider: "anthropic",
       model: "claude-opus-5-5",

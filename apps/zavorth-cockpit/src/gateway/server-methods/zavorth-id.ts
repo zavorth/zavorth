@@ -198,12 +198,12 @@ export const zavorthIdHandlers: GatewayRequestHandlers = {
       resolveZavorthIdClientPeerKey(opts.client),
     );
     if (!ownerCheck()) {
-      refuse(opts, { code: "not_owner", detail: "only an owner device of this claw sees people" });
+      refuse(opts, { code: "not_owner", detail: "only an owner device of this zavorth sees people" });
       return;
     }
     const link = await service.linkStatus();
     if (!ownerCheck()) {
-      refuse(opts, { code: "not_owner", detail: "only an owner device of this claw sees people" });
+      refuse(opts, { code: "not_owner", detail: "only an owner device of this zavorth sees people" });
       return;
     }
     opts.respond(true, { link });
@@ -212,13 +212,13 @@ export const zavorthIdHandlers: GatewayRequestHandlers = {
   // Writes to the membership authority, by action:
   // - check_name / prepare / commit: the local link ceremony ("Make reachable"),
   //   direct loopback only. check_name and prepare take the owner's link code and
-  //   claw name; Discovery assigns the address "<name>-<account tag>.<domain>";
+  //   zavorth name; Discovery assigns the address "<name>-<account tag>.<domain>";
   // - publish: (re)publish to Discovery, optionally with an enrollment code;
   // - submit: an owner-signed statement (MembershipChange, Revocation, root
   //   re-certification of a known device) sent directly over the tunnel or loopback.
   //   The authority verifies signature, capability and seq; the mailbox never
   //   reaches here. Approving (`add` with invite_id) or denying (`deny_invite`) a
-  //   pending redemption is a submit too. A claw's root never changes: there is no
+  //   pending redemption is a submit too. A zavorth's root never changes: there is no
   //   owner reset in this version (OCF-319);
   // - register_invite: an owner-signed InviteCap and its base64url proof key;
   // - account_*: the Control UI's Zavorth ID sign-in (see handleAccount).
@@ -247,7 +247,7 @@ export const zavorthIdHandlers: GatewayRequestHandlers = {
       name: optionalCode(params.name),
     };
     if (params.action === "check_name") {
-      const result = await service.checkClawName(channel, nameRequest);
+      const result = await service.checkZavorthName(channel, nameRequest);
       if ("ok" in result) {
         refuse(opts, result);
         return;
@@ -271,12 +271,12 @@ export const zavorthIdHandlers: GatewayRequestHandlers = {
         resolveZavorthIdClientPeerKey(opts.client),
       );
       if (!ownerCheck()) {
-        refuse(opts, { code: "not_owner", detail: "only an owner device of this claw publishes" });
+        refuse(opts, { code: "not_owner", detail: "only an owner device of this zavorth publishes" });
         return;
       }
       const publication = await service.publish(optionalCode(params.enrollmentCode));
       if (!ownerCheck()) {
-        refuse(opts, { code: "not_owner", detail: "only an owner device of this claw publishes" });
+        refuse(opts, { code: "not_owner", detail: "only an owner device of this zavorth publishes" });
         return;
       }
       opts.respond(true, { publication: publication ?? null });

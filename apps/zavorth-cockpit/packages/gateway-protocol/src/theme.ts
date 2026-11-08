@@ -39,10 +39,10 @@ export const THEME_COLOR_KEYS = [
   "ring",
 ] as const;
 export const THEME_FONT_KEYS = ["font-sans", "font-mono"] as const;
-export const THEME_MASCOT_VALUES = ["claw", "none"] as const;
+export const THEME_MASCOT_VALUES = ["zavorth", "none"] as const;
 export type ThemeMascot = (typeof THEME_MASCOT_VALUES)[number];
-export const THEME_BRAND_ICON_IDS = ["claw", "mark"] as const;
-export const THEME_WORKING_INDICATOR_VALUES = ["claw", "dots", "brand", "none"] as const;
+export const THEME_BRAND_ICON_IDS = ["zavorth", "mark"] as const;
+export const THEME_WORKING_INDICATOR_VALUES = ["zavorth", "dots", "brand", "none"] as const;
 export type ThemeWorkingIndicator = (typeof THEME_WORKING_INDICATOR_VALUES)[number];
 export const THEME_BRAND_NAME_MAX_LENGTH = 80;
 export const THEME_CRITTER_IDS = ["penguin", "fedora"] as const;
@@ -124,12 +124,12 @@ export function resolveThemeBranding(
       >
     | undefined,
 ): ThemeBranding {
-  const mascot = source?.mascot ?? "claw";
+  const mascot = source?.mascot ?? "zavorth";
   return {
     mascot,
     brandName: source?.brandName ?? "Zavorth",
-    brandIcon: source?.brandIcon ?? (mascot === "claw" ? "claw" : "mark"),
-    workingIndicator: source?.workingIndicator ?? (mascot === "claw" ? "claw" : "dots"),
+    brandIcon: source?.brandIcon ?? (mascot === "zavorth" ? "zavorth" : "mark"),
+    workingIndicator: source?.workingIndicator ?? (mascot === "zavorth" ? "zavorth" : "dots"),
     codex: source?.codex ?? true,
     communityLinks: source?.communityLinks ?? true,
     workingPhrases: source?.workingPhrases,
@@ -142,8 +142,8 @@ export function resolveThemeBranding(
 export const BUILTIN_THEMES: readonly ThemeDescriptor[] = (
   [
     {
-      id: "claw",
-      name: "Claw",
+      id: "zavorth",
+      name: "Zavorth",
       description:
         "Signature coral red and teal on charcoal or pale surfaces, with Instrument Sans throughout. A balanced everyday workspace.",
     },

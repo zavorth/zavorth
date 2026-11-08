@@ -1,5 +1,5 @@
-import type { ClawHubPublicationState } from "./lib/clawhub-publication-state.mjs";
-import type { ClawHubPackageObservation } from "./lib/plugin-clawhub-release.ts";
+import type { ZavorthHubPublicationState } from "./lib/zavorthhub-publication-state.mjs";
+import type { ZavorthHubPackageObservation } from "./lib/plugin-zavorthhub-release.ts";
 import type { observeNpmPackage } from "./lib/plugin-npm-release.ts";
 export const FULL_RELEASE_SOURCE_ADMISSION_CONTRACT: "1";
 export const FULL_RELEASE_PUBLICATION_ADMISSION_CONTRACT: "1";
@@ -106,19 +106,19 @@ export type PublicationNpmObservation = {
     }
   | { outcome: "unavailable"; error: string }
 );
-export interface PublicationClawHubObservation {
+export interface PublicationZavorthHubObservation {
   name: string;
   version: string;
   observedAt: string;
-  state: Omit<ClawHubPackageObservation, "publication"> &
-    Partial<Pick<ClawHubPackageObservation, "publication">>;
+  state: Omit<ZavorthHubPackageObservation, "publication"> &
+    Partial<Pick<ZavorthHubPackageObservation, "publication">>;
 }
 export interface PublicationPlanningSummary {
   all: Array<{
     name: string;
     version: string;
     alreadyPublished: boolean;
-    publication?: ClawHubPublicationState;
+    publication?: ZavorthHubPublicationState;
   }>;
   candidates: string[];
   skippedPublished: string[];
@@ -130,16 +130,16 @@ export interface PublicationObservationCollection {
   collectionStartedAt: string;
   collectionCompletedAt: string;
   npm: PublicationNpmObservation[];
-  clawhub: PublicationClawHubObservation[];
+  zavorthhub: PublicationZavorthHubObservation[];
   pendingAuthority: Array<{
-    registry: "npm" | "clawhub";
+    registry: "npm" | "zavorthhub";
     name: string;
     action: string;
     status: "unresolved";
   }>;
   plans: {
     npm: PublicationPlanningSummary;
-    clawhub: PublicationPlanningSummary & {
+    zavorthhub: PublicationPlanningSummary & {
       bootstrapCandidates: string[];
       missingTrustedPublisher: string[];
       pendingPublication?: string[];
@@ -177,13 +177,13 @@ export function publicationAdmissionContract(source: string): "1" | undefined;
 export function publicationObservationJson(value: unknown): string;
 export function publicationPendingAuthority(
   source: PublicationSourceFact,
-  registry: "npm" | "clawhub",
+  registry: "npm" | "zavorthhub",
   row: {
     name: string;
     version: string | null;
     state:
       | Extract<PublicationNpmObservation, { outcome: "observed" }>["state"]
-      | PublicationClawHubObservation["state"];
+      | PublicationZavorthHubObservation["state"];
   },
 ): PublicationObservationCollection["pendingAuthority"][number] | null;
 export function createPublicationObservations(

@@ -8,9 +8,9 @@ import {
 } from "./bundled-sources.js";
 import { resolveCatalogOfficialExternalNpmPackageTrust } from "./official-external-install-trust.js";
 
-export const NON_CLAWHUB_INSTALL_FORCE_FLAG = "--force";
+export const NON_ZAVORTHHUB_INSTALL_FORCE_FLAG = "--force";
 
-export type NonClawHubInstallSourceClass =
+export type NonZavorthHubInstallSourceClass =
   | "git"
   | "local-archive"
   | "local-path"
@@ -39,7 +39,7 @@ export function resolveZavorthTrustedNpmPackageInstall(
   return resolveCatalogOfficialExternalNpmPackageTrust(npmSpec);
 }
 
-const sourceClassLabels: Record<NonClawHubInstallSourceClass, string> = {
+const sourceClassLabels: Record<NonZavorthHubInstallSourceClass, string> = {
   git: "Git repository",
   "local-archive": "local archive",
   "local-path": "local path",
@@ -48,14 +48,14 @@ const sourceClassLabels: Record<NonClawHubInstallSourceClass, string> = {
   "npm-pack": "local npm-pack archive",
 };
 
-export function formatNonClawHubInstallWarning(params: {
-  sourceClass: NonClawHubInstallSourceClass;
+export function formatNonZavorthHubInstallWarning(params: {
+  sourceClass: NonZavorthHubInstallSourceClass;
   spec: string;
 }): string {
   const sourceLabel = sourceClassLabels[params.sourceClass];
   const spec = sanitizeTerminalText(params.spec);
   return [
     `WARNING - Installing plugin from ${sourceLabel}: ${spec}`,
-    "This source is outside ClawHub review and trust metadata. Only continue if you trust the publisher, package contents, and install source.",
+    "This source is outside ZavorthHub review and trust metadata. Only continue if you trust the publisher, package contents, and install source.",
   ].join("\n");
 }

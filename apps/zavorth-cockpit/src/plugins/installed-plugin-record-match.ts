@@ -112,9 +112,9 @@ export function resolvePluginTrust(params: {
       record.spec === undefined &&
       record.resolvedName === undefined &&
       record.resolvedSpec === undefined) ||
-    (record.source === "clawhub" &&
-      record.clawhubUrl === undefined &&
-      record.clawhubChannel === undefined)
+    (record.source === "zavorthhub" &&
+      record.zavorthhubUrl === undefined &&
+      record.zavorthhubChannel === undefined)
   ) {
     reason = "provenance-missing";
   } else if (isThirdPartyNpmInstallRecord(installOwner, params.candidate.packageName, record)) {

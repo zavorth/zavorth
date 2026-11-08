@@ -102,8 +102,8 @@ export function validateReleaseApprovalReceipt(value) {
   if (
     value.releaseTag.includes("-alpha.") ||
     value.npmDistTag === "alpha" ||
-    value.toolingRef.includes("tideclaw/alpha/") ||
-    value.toolingFullRef.includes("tideclaw/alpha/")
+    value.toolingRef.includes("tidezavorth/alpha/") ||
+    value.toolingFullRef.includes("tidezavorth/alpha/")
   ) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }
@@ -309,7 +309,7 @@ export async function downloadReleaseApprovalReceipt(params) {
   return { receipt, artifact };
 }
 
-// ClawHub may finish after its parent; npm publication requires a live parent
+// ZavorthHub may finish after its parent; npm publication requires a live parent
 // even when its approval artifact already exists.
 export async function awaitParentAuthorization({
   parentRunId,
@@ -374,13 +374,13 @@ async function main() {
     options: { output: { type: "string" } },
   });
   const env = process.env;
-  if (["wait-clawhub-authorization", "wait-npm-authorization"].includes(positionals[0])) {
+  if (["wait-zavorthhub-authorization", "wait-npm-authorization"].includes(positionals[0])) {
     const npm = positionals[0] === "wait-npm-authorization";
     const parentRunId = env.RELEASE_PUBLISH_RUN_ID;
     const parentRunAttempt = env.RELEASE_PUBLISH_RUN_ATTEMPT;
     const expectedArtifactName = npm
       ? releaseApprovalArtifactName({ parentRunId, parentRunAttempt })
-      : `zavorth-clawhub-parent-authorization-v2-${parentRunId}-${parentRunAttempt}-${pattern(env.GITHUB_RUN_ID, ID, "Child run id")}-${pattern(env.GITHUB_RUN_ATTEMPT, ID, "Child run attempt")}`;
+      : `zavorth-zavorthhub-parent-authorization-v2-${parentRunId}-${parentRunAttempt}-${pattern(env.GITHUB_RUN_ID, ID, "Child run id")}-${pattern(env.GITHUB_RUN_ATTEMPT, ID, "Child run attempt")}`;
     const artifact = await awaitParentAuthorization({
       parentRunId,
       parentRunAttempt,
@@ -389,13 +389,13 @@ async function main() {
       toolingSha: env.EXPECTED_WORKFLOW_SHA,
     });
     console.log(
-      `Release parent authorized ${npm ? "npm publication" : "ClawHub transactions"}: ${artifact.name}`,
+      `Release parent authorized ${npm ? "npm publication" : "ZavorthHub transactions"}: ${artifact.name}`,
     );
     return;
   }
   if (!values.output || positionals.length !== 1) {
     throw new Error(
-      "Expected create, verify --output <path>, wait-clawhub-authorization, or wait-npm-authorization.",
+      "Expected create, verify --output <path>, wait-zavorthhub-authorization, or wait-npm-authorization.",
     );
   }
   let bytes;

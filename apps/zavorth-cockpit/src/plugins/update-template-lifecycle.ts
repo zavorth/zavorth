@@ -1,38 +1,38 @@
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { formatErrorMessage } from "../infra/errors.js";
-import { withClawPackageLifecycleLease } from "../state/claw-package-lifecycle-lease.js";
+import { withZavorthPackageLifecycleLease } from "../state/zavorth-package-lifecycle-lease.js";
 
-type ClawHubInstallRecord = {
+type ZavorthHubInstallRecord = {
   source?: string;
-  clawhubPackage?: string;
+  zavorthhubPackage?: string;
   spec?: string;
   resolvedSpec?: string;
 };
 
-export function resolveRecordedClawHubPackage(record: ClawHubInstallRecord): string | undefined {
-  if (record.source !== "clawhub") {
+export function resolveRecordedZavorthHubPackage(record: ZavorthHubInstallRecord): string | undefined {
+  if (record.source !== "zavorthhub") {
     return undefined;
   }
   return (
-    record.clawhubPackage ??
-    parseClawHubPluginSpec(record.spec ?? "")?.name ??
-    parseClawHubPluginSpec(record.resolvedSpec ?? "")?.name
+    record.zavorthhubPackage ??
+    parseZavorthHubPluginSpec(record.spec ?? "")?.name ??
+    parseZavorthHubPluginSpec(record.resolvedSpec ?? "")?.name
   );
 }
 
-export async function runPluginUpdateWithClawHubLease<T>(params: {
+export async function runPluginUpdateWithZavorthHubLease<T>(params: {
   pluginId: string;
-  clawhubPackage?: string;
+  zavorthhubPackage?: string;
   dryRun: boolean;
   beforePersistentEffect?: () => void;
   run: () => Promise<T>;
 }): Promise<T | { kind: "exception"; message: string; error: unknown }> {
   try {
-    if (!params.clawhubPackage || params.dryRun) {
+    if (!params.zavorthhubPackage || params.dryRun) {
       return await params.run();
     }
-    return await withClawPackageLifecycleLease(
-      { kind: "plugin", source: "clawhub", ref: params.clawhubPackage },
+    return await withZavorthPackageLifecycleLease(
+      { kind: "plugin", source: "zavorthhub", ref: params.zavorthhubPackage },
       async () => {
         params.beforePersistentEffect?.();
         return await params.run();

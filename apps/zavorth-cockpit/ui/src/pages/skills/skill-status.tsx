@@ -8,7 +8,7 @@ import {
   computeSkillReasons,
   isSkillAvailable,
 } from "../../lib/skills-shared.ts";
-import { clawhubVerdictKey, type ClawHubSkillSecurityVerdict } from "../../lib/skills/index.ts";
+import { zavorthhubVerdictKey, type ZavorthHubSkillSecurityVerdict } from "../../lib/skills/index.ts";
 
 registerSkillsBrowserEnglish();
 
@@ -31,15 +31,15 @@ export function SkillStatusChips(props: { skill: SkillStatusEntry; showBundledBa
 
 export function verdictForSkill(
   skill: SkillStatusEntry,
-  verdicts: Record<string, ClawHubSkillSecurityVerdict>,
+  verdicts: Record<string, ZavorthHubSkillSecurityVerdict>,
 ) {
-  const link = skill.clawhub;
+  const link = skill.zavorthhub;
   if (!link?.valid) {
     return null;
   }
   return (
     verdicts[
-      clawhubVerdictKey({
+      zavorthhubVerdictKey({
         registry: link.registry,
         slug: link.slug,
         ownerHandle: link.ownerHandle,
@@ -51,12 +51,12 @@ export function verdictForSkill(
 
 type SkillStateProps = {
   skill: SkillStatusEntry | { disabled: boolean };
-  verdict?: ClawHubSkillSecurityVerdict | null;
+  verdict?: ZavorthHubSkillSecurityVerdict | null;
 };
 
 function skillStateStatus({ skill, verdict }: SkillStateProps) {
   const invalid =
-    "clawhub" in skill && skill.clawhub?.status === "invalid" ? skill.clawhub.reason : null;
+    "zavorthhub" in skill && skill.zavorthhub?.status === "invalid" ? skill.zavorthhub.reason : null;
   const available = "eligible" in skill ? isSkillAvailable(skill) : !skill.disabled;
   const flagged = verdict && (!verdict.ok || verdict.decision !== "pass");
   const blocked = flagged && verdict.securityStatus === "malicious";
@@ -137,7 +137,7 @@ export function SkillStateStatus(props: SkillStateProps) {
 }
 
 export function verdictStatus(
-  verdict: ClawHubSkillSecurityVerdict | null | undefined,
+  verdict: ZavorthHubSkillSecurityVerdict | null | undefined,
   loading: boolean,
 ): { label: string; kind: "ok" | "warn" | "muted"; chipClass: string } {
   if (!verdict) {

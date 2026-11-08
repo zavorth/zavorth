@@ -1,7 +1,7 @@
 import { normalizeOptionalString } from "@zavorth/normalization-core/string-coerce";
 import { terminalText } from "../../packages/terminal-core/src/safe-text.js";
 import { theme } from "../../packages/terminal-core/src/theme.js";
-import type { ClawHubPackageSearchResult } from "../infra/clawhub-packages.js";
+import type { ZavorthHubPackageSearchResult } from "../infra/zavorthhub-packages.js";
 import { formatErrorMessage } from "../infra/errors.js";
 import { searchInstallablePluginPackages } from "../plugins/catalog-search.js";
 import { isBareNpmPackageName } from "../plugins/install-source-spec.js";
@@ -16,7 +16,7 @@ export type PluginsSearchOptions = {
   limit?: number;
 };
 
-function formatPackageSearchLine(entry: ClawHubPackageSearchResult): string {
+function formatPackageSearchLine(entry: ZavorthHubPackageSearchResult): string {
   const pkg = entry.package;
   // A selector keeps legacy unscoped results from resolving as local plugin-ID shortcuts.
   const installSpec = isBareNpmPackageName(pkg.name) ? `${pkg.name}@latest` : pkg.name;
@@ -58,10 +58,10 @@ export async function runPluginsSearchCommand(
       return;
     }
     if (results.length === 0) {
-      runtime.log("No ClawHub plugins found.");
+      runtime.log("No ZavorthHub plugins found.");
       return;
     }
-    runtime.log(`${theme.heading("ClawHub plugins")} ${theme.muted(`(${results.length})`)}`);
+    runtime.log(`${theme.heading("ZavorthHub plugins")} ${theme.muted(`(${results.length})`)}`);
     runtime.log(results.map(formatPackageSearchLine).join("\n"));
   } catch (error) {
     if (signal?.aborted) {

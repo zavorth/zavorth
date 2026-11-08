@@ -13,7 +13,7 @@ describe("Zavorth ID display errors", () => {
     ["id_token_invalid", "your account could not be verified"],
     ["registration_mismatch", "does not match the saved ownership details"],
     ["target_mismatch", "could not be verified"],
-    ["wrong_domain", "claw address did not match"],
+    ["wrong_domain", "zavorth address did not match"],
     ["signed_out", "sign-in expired"],
     ["seq_conflict", "Access changed"],
     ["invite_not_pending", "no longer waiting for approval"],

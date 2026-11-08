@@ -344,7 +344,7 @@ export function seedLocalPublication(
     identity_source: "system-configured",
     identity_profile_id: "ghp_11111111111111111111111111111111",
     identity_account_id: 42,
-    identity_login: "roboclaw-bot",
+    identity_login: "robozavorth-bot",
     title: "Resume the publication",
     body: "Recovered after Gateway restart.",
     status: params.status,
@@ -592,7 +592,7 @@ export function installGitHubPublicationTestHarness(
     mocks.prepareIdentity.mockResolvedValue({
       source: "system-configured",
       profileId: "ghp_11111111111111111111111111111111",
-      account: { accountId: 42, login: "roboclaw-bot", avatarUrl: null },
+      account: { accountId: 42, login: "robozavorth-bot", avatarUrl: null },
       env: {
         GH_CONFIG_DIR: "/private/github-profile",
         GH_TOKEN: undefined,

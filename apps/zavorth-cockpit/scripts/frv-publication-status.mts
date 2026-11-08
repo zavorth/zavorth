@@ -210,10 +210,10 @@ export function parsePublicationJobs(values: unknown[], runId: string, attempt: 
 export const PUBLICATION_CHILDREN = {
   zavorthNpm: { workflow: ".github/workflows/zavorth-npm-release.yml", surface: "coreNpm" },
   pluginNpm: { workflow: ".github/workflows/plugin-npm-release.yml", surface: "pluginNpm" },
-  pluginClawHub: { workflow: ".github/workflows/plugin-clawhub-release.yml", surface: "clawHub" },
-  pluginClawHubBootstrap: {
-    workflow: ".github/workflows/plugin-clawhub-new.yml",
-    surface: "clawHub",
+  pluginZavorthHub: { workflow: ".github/workflows/plugin-zavorthhub-release.yml", surface: "zavorthHub" },
+  pluginZavorthHubBootstrap: {
+    workflow: ".github/workflows/plugin-zavorthhub-new.yml",
+    surface: "zavorthHub",
   },
   npmTelegram: { workflow: ".github/workflows/npm-telegram-beta-e2e.yml", surface: "npmTelegram" },
 } as const;
@@ -325,7 +325,7 @@ type Surface = {
 const surfaces = [
   "coreNpm",
   "pluginNpm",
-  "clawHub",
+  "zavorthHub",
   "docker",
   "activation",
   "vcr",
@@ -375,7 +375,7 @@ export type PublicationObservation = {
   binding: Phase;
   assets: Phase;
   dispatches: {
-    scope: "normal-clawhub" | "windows" | "linux";
+    scope: "normal-zavorthhub" | "windows" | "linux";
     state: "acknowledged" | "not-dispatched" | "unknown";
     runId: string;
     runAttempt: number;
@@ -482,7 +482,7 @@ export function observePublicationJobs(
   const mapping: [SurfaceName, string, boolean][] = [
     ["coreNpm", "Publish plugins, then Zavorth", false],
     ["pluginNpm", "Publish plugins, then Zavorth", false],
-    ["clawHub", "Publish plugins, then Zavorth", false],
+    ["zavorthHub", "Publish plugins, then Zavorth", false],
     ["coreNpm", "Verify already-published core npm package", false],
     ["docker", "Publish Docker images / ", true],
     ["vcr", "Mirror Docker images to Vercel Container Registry / ", true],
@@ -557,7 +557,7 @@ export function observePublicationDiagnostic(
   observation.verification = { state: diagnostic.verification, evidence };
   observation.binding = { state: diagnostic.stages.binding.state, evidence };
   observation.assets = { state: diagnostic.stages.assets.state, evidence };
-  for (const name of ["coreNpm", "pluginNpm", "clawHub", "npmTelegram"] as const) {
+  for (const name of ["coreNpm", "pluginNpm", "zavorthHub", "npmTelegram"] as const) {
     const stage = diagnostic.stages[name];
     const surface = observation.surfaces[name];
     surface.verification = { state: stage.state, evidence };
@@ -633,7 +633,7 @@ export function boundPublicationManifest(value: unknown) {
   }
 }
 
-export function parseClawHubDispatch(value: unknown, run: PublicationRun, candidateSha: string) {
+export function parseZavorthHubDispatch(value: unknown, run: PublicationRun, candidateSha: string) {
   const parsed = z
     .object({
       schemaVersion: z.literal(1),
@@ -645,8 +645,8 @@ export function parseClawHubDispatch(value: unknown, run: PublicationRun, candid
       toolingFullRef: ref,
       toolingSha: sha,
       candidateSha: sha,
-      normalClawHubRunId: decimal.nullable(),
-      normalClawHubRunAttempt: decimal.nullable(),
+      normalZavorthHubRunId: decimal.nullable(),
+      normalZavorthHubRunAttempt: decimal.nullable(),
     })
     .safeParse(value);
   requirePublication(parsed.success, "malformed-evidence");
@@ -663,7 +663,7 @@ export function parseClawHubDispatch(value: unknown, run: PublicationRun, candid
       ) &&
       (record.toolingFullRef === `refs/heads/${run.head_branch}` ||
         record.toolingFullRef === `refs/tags/${run.head_branch}`) &&
-      (record.normalClawHubRunId === null) === (record.normalClawHubRunAttempt === null),
+      (record.normalZavorthHubRunId === null) === (record.normalZavorthHubRunAttempt === null),
   );
   return record;
 }

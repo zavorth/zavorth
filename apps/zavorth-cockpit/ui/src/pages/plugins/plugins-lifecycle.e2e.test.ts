@@ -123,7 +123,7 @@ describeControlUiE2e("Control UI plugin lifecycle", () => {
     await page.getByRole("button", { name: "Install", exact: true }).click();
     expect(await page.locator("zavorth-modal-dialog").count()).toBe(0);
     expect((await gateway.waitForRequest("plugins.install")).params).toEqual({
-      source: "clawhub",
+      source: "zavorthhub",
       packageName: "calendar-plus",
     });
     expect(await page.locator("[data-plugin-consent]").count()).toBe(0);
@@ -258,7 +258,7 @@ describeControlUiE2e("Control UI plugin lifecycle", () => {
     await gateway.deferNext("plugins.install");
     await page.getByRole("button", { name: "Install", exact: true }).click();
     expect((await gateway.waitForRequest("plugins.install", { after: 1 })).params).toEqual({
-      source: "clawhub",
+      source: "zavorthhub",
       packageName: "calendar-plus",
     });
     expect(await notice.count()).toBe(0);
@@ -294,7 +294,7 @@ describeControlUiE2e("Control UI plugin lifecycle", () => {
           },
         },
         detail: {
-          origin: "clawhub",
+          origin: "zavorthhub",
           packageName: "calendar-plus",
           topics: [],
           configuration: [],
@@ -545,7 +545,7 @@ describeControlUiE2e("Control UI plugin lifecycle", () => {
     await gateway.deferNext("plugins.install");
     await install.click();
     expect((await gateway.waitForRequest("plugins.install", { after: 1 })).params).toEqual({
-      source: "clawhub",
+      source: "zavorthhub",
       packageName: "calendar-plus",
     });
     const reinstalled = { ...calendarPlugin, catalogId: calendarDiscoveryPlugin.id };
@@ -575,7 +575,7 @@ describeControlUiE2e("Control UI plugin lifecycle", () => {
     await gateway.deferNext("plugins.install");
     await page.getByRole("button", { name: "Install", exact: true }).click();
     expect((await gateway.waitForRequest("plugins.install")).params).toEqual({
-      source: "clawhub",
+      source: "zavorthhub",
       packageName: "calendar-plus",
     });
     await gateway.rejectDeferred("plugins.install", {
@@ -595,7 +595,7 @@ describeControlUiE2e("Control UI plugin lifecycle", () => {
       await gateway.deferNext("plugins.install");
       await warning.getByRole("button", { name: "Continue installation", exact: true }).click();
       expect((await gateway.waitForRequest("plugins.install", { after: attempt })).params).toEqual({
-        source: "clawhub",
+        source: "zavorthhub",
         packageName: "calendar-plus",
         acknowledgeInstallPolicyWarning: true,
       });

@@ -25,7 +25,7 @@ export type EphemeralKey = { privateKey: CryptoKey; publicKey: Bytes };
 /** The `start` message fields N commits to (everything but the commitment itself). */
 export type SasStart = {
   request_id: string;
-  claw_id: string;
+  zavorth_id: string;
   device_pub: string;
   peer_key: string;
   label: string;

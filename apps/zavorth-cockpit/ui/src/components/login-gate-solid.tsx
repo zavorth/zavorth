@@ -516,7 +516,7 @@ function LoginGateContent(model: () => LoginGateProps, host: LoginGateElement): 
   };
   const branding = () => model().branding ?? currentThemeBranding();
   const brandIcon = () =>
-    model().branding?.brandIcon ?? (model().mascot === "none" ? "mark" : "claw");
+    model().branding?.brandIcon ?? (model().mascot === "none" ? "mark" : "zavorth");
   return (
     <div
       class="login-gate"
@@ -529,7 +529,7 @@ function LoginGateContent(model: () => LoginGateProps, host: LoginGateElement): 
       <zavorth-toast-host />
       <div class="login-gate__card" data-mode={feedback()?.placement ?? "form"}>
         <header class="login-gate__brand">
-          {brandIcon() === "claw" ? (
+          {brandIcon() === "zavorth" ? (
             <img
               class="login-gate__logo"
               src={controlUiPublicAssetPath(
@@ -540,7 +540,7 @@ function LoginGateContent(model: () => LoginGateProps, host: LoginGateElement): 
             />
           ) : (
             <span class="login-gate__logo login-gate__logo--neutral" aria-hidden="true">
-              {branding().brandIcon !== "claw" && branding().brandIcon !== "mark" ? (
+              {branding().brandIcon !== "zavorth" && branding().brandIcon !== "mark" ? (
                 <ThemeBrandIcon branding={branding()} aria-hidden="true" />
               ) : (
                 <Icon name="mark" />

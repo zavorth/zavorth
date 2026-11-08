@@ -37,7 +37,7 @@ async function frame(page: Page, label: string, target: Locator) {
 
 suite.define(() => {
   it.each(
-    ["claw", "absolutely", "beacon"].flatMap((theme) =>
+    ["zavorth", "absolutely", "beacon"].flatMap((theme) =>
       (["dark", "light"] as const).map((mode) => ({ theme, mode })),
     ),
   )("preserves selection while distinguishing hover in $theme $mode", async ({ theme, mode }) => {
@@ -88,7 +88,7 @@ suite.define(() => {
         await page.goto(controlUiSessionUrl(suite.server.baseUrl, key));
         await waitForSessionRosterHydration(page);
         await expect.poll(() => page.locator("html").getAttribute("data-theme-mode")).toBe(mode);
-        if (theme !== "claw") {
+        if (theme !== "zavorth") {
           await expect
             .poll(() =>
               page.evaluate(

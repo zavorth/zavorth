@@ -1,4 +1,4 @@
-// Connection identity and current-owner disclosure checks consume the claw authority.
+// Connection identity and current-owner disclosure checks consume the zavorth authority.
 // Display claims never authorize access and are bound to the registered owner subject.
 import type {
   Channel,
@@ -80,7 +80,7 @@ export function createZavorthIdConnectionAccess(params: {
 
     /**
      * Who this connection is, for the account menu: the direct-loopback operator,
-     * or over the tunnel the owner device (its label and the claw's Zavorth ID
+     * or over the tunnel the owner device (its label and the zavorth's Zavorth ID
      * owner account) or the member (their own account, role and the name and email
      * reported when they joined), plus inviter display details. No member roster.
      */

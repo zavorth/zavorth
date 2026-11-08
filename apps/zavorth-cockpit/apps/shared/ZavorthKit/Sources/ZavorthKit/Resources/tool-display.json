@@ -33,7 +33,7 @@
     "dismiss_task": {"icon":"trash","title":"Dismiss Task","detailKeys":["task_id","reason"]},
     "skill_workshop": {"icon":"wrench","title":"Skill Workshop","detailKeys":["action","name","proposal_id"]},
     "skill_library": {"icon":"wrench","title":"Skill Library","detailKeys":["action","name","skill_id"]},
-    "zavorth": {"icon":"claw","title":"Zavorth","detailKeys":["action","path","model"]},
+    "zavorth": {"icon":"zavorth","title":"Zavorth","detailKeys":["action","path","model"]},
     "gateway": {"icon":"plug","title":"Gateway","detailKeys":["action","path"]},
     "plugins": {"icon":"puzzle","title":"Plugins","detailKeys":["action","pluginId","packageName","query"]},
     "exec": {"icon":"squareTerminal","title":"Exec","detailKeys":["command"]},

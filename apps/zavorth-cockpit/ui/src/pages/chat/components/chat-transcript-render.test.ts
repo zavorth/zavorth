@@ -245,7 +245,7 @@ describe("chat transcript rendering", () => {
       .spyOn(artworkLoader, "fetchPluginThemeArtworkBlobUrl")
       .mockImplementation(async ({ url }) => `blob:${url}`);
     let branding = resolveThemeBranding({
-      mascot: "claw",
+      mascot: "zavorth",
       critters: [],
       avatarHat: "beret",
       artwork: { hats: { beret: { url: "/hat?v=1" } } },
@@ -615,14 +615,14 @@ describe("chat transcript rendering", () => {
   });
 
   it.each(["click", " "])("handles transcript session links with %j", async (action) => {
-    const sessionKey = "agent:roboclaw:dashboard:2139bddb-3211-4641-b993-10f619f124e6";
+    const sessionKey = "agent:robozavorth:dashboard:2139bddb-3211-4641-b993-10f619f124e6";
     const { container, onOpenSessionLink, onHistoryIntent } = await linkFixture(
       `Open \`${sessionKey}\``,
     );
 
     const link = container.querySelector<HTMLAnchorElement>("a.markdown-session-link");
     if (action === "click") {
-      link?.setAttribute("href", "/chat/roboclaw/2139bddb");
+      link?.setAttribute("href", "/chat/robozavorth/2139bddb");
     } else {
       link?.focus();
     }
@@ -630,7 +630,7 @@ describe("chat transcript rendering", () => {
     if (action !== "click") {
       expect(onHistoryIntent).not.toHaveBeenCalled();
     }
-    expect(onOpenSessionLink).toHaveBeenCalledWith({ sessionKey, agentId: "roboclaw" });
+    expect(onOpenSessionLink).toHaveBeenCalledWith({ sessionKey, agentId: "robozavorth" });
   });
 
   it.each(["click", "Enter"])("SPA-routes transcript session hrefs with %s", async (action) => {

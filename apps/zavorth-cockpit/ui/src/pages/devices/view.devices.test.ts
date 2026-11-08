@@ -232,7 +232,7 @@ describe("devices pending rendering", () => {
       nodes: [
         {
           nodeId: "node-pending",
-          displayName: "clawmac",
+          displayName: "zavorthmac",
           paired: true,
           connected: true,
           approvalState: "pending-reapproval",
@@ -247,7 +247,7 @@ describe("devices pending rendering", () => {
     const section = getSection(container, "Pending approval");
 
     expect(section.querySelector(".settings-count")?.textContent).toBe("2");
-    const row = getSettingsRow(section, "clawmac");
+    const row = getSettingsRow(section, "zavorthmac");
     expect(row.textContent).toContain("Screen");
     expect(row.textContent).toContain("screen.snapshot");
     findButton(row, "Approve").click();
@@ -255,7 +255,7 @@ describe("devices pending rendering", () => {
     expect(approvals).toEqual(["node-req-1"]);
     expect(rejections).toEqual(["node-req-1"]);
 
-    const inventoryRow = getSettingsRow(getInventorySection(container), "clawmac");
+    const inventoryRow = getSettingsRow(getInventorySection(container), "zavorthmac");
     expect(statusesByText(inventoryRow, "Approval needed")).toHaveLength(1);
     expect(inventoryRow.querySelector('[data-device-action="approve"]')).toBeNull();
   });
@@ -265,7 +265,7 @@ describe("devices pending rendering", () => {
       nodes: [
         {
           nodeId: "node-pending",
-          displayName: "clawmac",
+          displayName: "zavorthmac",
           paired: true,
           connected: true,
           approvalState: "pending-reapproval",
@@ -274,7 +274,7 @@ describe("devices pending rendering", () => {
       ],
       devicesDeciding: [{ requestId: "node-req-1" }],
     });
-    const row = getSettingsRow(getSection(container, "Pending approval"), "clawmac");
+    const row = getSettingsRow(getSection(container, "Pending approval"), "zavorthmac");
     for (const name of ["approve", "reject"]) {
       expect(action(row, name).disabled).toBe(true);
     }

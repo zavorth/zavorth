@@ -3483,7 +3483,7 @@ html[dir="rtl"] .chat-attachments-preview .chat-attachment-loading__line > span 
   line-height: 1;
 }
 
-.agent-chat__welcome-clawd {
+.agent-chat__welcome-zavorthd {
   width: 128px;
   height: 112px;
   margin-bottom: 2px;
@@ -3513,7 +3513,7 @@ html[dir="rtl"] .chat-attachments-preview .chat-attachment-loading__line > span 
     font-size: 40px;
   }
 
-  .agent-chat__welcome-clawd {
+  .agent-chat__welcome-zavorthd {
     width: 88px;
     height: 77px;
   }
@@ -3526,7 +3526,7 @@ html[dir="rtl"] .chat-attachments-preview .chat-attachment-loading__line > span 
     gap: 6px;
   }
 
-  .agent-chat__welcome-clawd zavorth-mascot {
+  .agent-chat__welcome-zavorthd zavorth-mascot {
     width: 77px;
     height: 77px;
   }

@@ -1,4 +1,4 @@
-// Membership API for owner devices that reach the claw over the tunnel (the
+// Membership API for owner devices that reach the zavorth over the tunnel (the
 // browser loader's Service Worker, which is not a Gateway WebSocket client).
 // Only requests relayed by the tunnel child reach it, so the caller is an
 // admitted device whose key W the QUIC handshake authenticated. Every write is
@@ -13,7 +13,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AuthorityAccepted, AuthorityRefusal } from "./authority.js";
 import { decodeInviteProofKey } from "./invites-view.js";
 
-/** Path prefix the tunnel API owns on the claw origin. */
+/** Path prefix the tunnel API owns on the zavorth origin. */
 const TUNNEL_API_PREFIX = "/_zavorth-id/v1/";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -88,7 +88,7 @@ async function readJsonObject(req: IncomingMessage): Promise<Record<string, unkn
 }
 
 function routeOf(url: string | undefined): Route | undefined {
-  const pathname = new URL(url ?? "/", "http://claw.invalid").pathname;
+  const pathname = new URL(url ?? "/", "http://zavorth.invalid").pathname;
   if (!pathname.startsWith(TUNNEL_API_PREFIX)) {
     return undefined;
   }

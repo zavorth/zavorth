@@ -9,11 +9,11 @@ import type {
   UnixSeconds,
 } from "./types.js";
 
-/** The pinned owner root a verifier trusts: R's public key, fixed for the claw's lifetime. */
+/** The pinned owner root a verifier trusts: R's public key, fixed for the zavorth's lifetime. */
 export type TrustAnchor = { root_pub: Ed25519PublicKey };
 
 /**
- * The claw's current owner devices, as only its Gateway knows them: the capabilities of
+ * The zavorth's current owner devices, as only its Gateway knows them: the capabilities of
  * `devicePub` while it is an active owner device there, otherwise undefined.
  */
 export type OwnerDeviceLookup = (devicePub: Ed25519PublicKey) => OwnerCapability[] | undefined;
@@ -22,7 +22,7 @@ export type OwnerDeviceLookup = (devicePub: Ed25519PublicKey) => OwnerCapability
 export type VerifyOptions = {
   /** Current time, unix seconds. */
   now: UnixSeconds;
-  /** The claw's current owner devices. Without it, only R's signatures verify. */
+  /** The zavorth's current owner devices. Without it, only R's signatures verify. */
   owners?: OwnerDeviceLookup;
   /** Tolerated clock skew for `issued_at` in seconds. Default 300. */
   clockSkew?: number;
@@ -48,13 +48,13 @@ export type VerifyErrorCode =
   | "not_yet_valid"
   | "root_mismatch"
   /**
-   * The pinned root was replaced by an owner reset that the claw's K_gw vouched for. Not an
+   * The pinned root was replaced by an owner reset that the zavorth's K_gw vouched for. Not an
    * attack: the client dials nothing, keeps no pin and asks the user to set the browser up again.
    */
   | "owner_reset"
   /** A root reset whose new binding does not keep K_srv, K_gw and the reset's binding_seq. */
   | "reset_mismatch"
-  | "wrong_claw"
+  | "wrong_zavorth"
   | "host_mismatch"
   | "rollback"
   | "bad_proof"
@@ -109,7 +109,7 @@ function requiredCapability(
 
 /**
  * Verifies a statement that R or an owner device signs: signature and authority.
- * R may sign anything. An owner device must be one of the claw's current owner devices
+ * R may sign anything. An owner device must be one of the zavorth's current owner devices
  * (`options.owners`) holding the capability the statement type needs; an OwnerDeviceCert it
  * signs may not grant caps it lacks. A ServerBinding verifies only when R signed it.
  */
@@ -129,7 +129,7 @@ export async function verifyOwnerStatement<T extends OwnerSignedType>(
   }
   const caps = options.owners?.(statement.signer);
   if (!caps) {
-    return failure("not_an_owner", "signer is neither R nor a current owner device of this claw");
+    return failure("not_an_owner", "signer is neither R nor a current owner device of this zavorth");
   }
   // SAFETY: the ServerBinding member of the union returned above.
   const owned = statement as SignedStatement<Exclude<OwnerSignedType, "ServerBinding">>;
@@ -151,7 +151,7 @@ export async function verifyOwnerStatement<T extends OwnerSignedType>(
   };
 }
 
-/** Verifies a Gateway-signed membership snapshot against the claw's verified ServerBinding (K_gw). */
+/** Verifies a Gateway-signed membership snapshot against the zavorth's verified ServerBinding (K_gw). */
 export async function verifyMembershipSnapshot(
   statement: SignedStatement<"MembershipSnapshot">,
   binding: ServerBindingBody,
@@ -162,15 +162,15 @@ export async function verifyMembershipSnapshot(
   if (!(await hasValidSignature(statement))) {
     return failure("bad_signature", "envelope signature does not verify");
   }
-  if (statement.body.claw_id !== binding.claw_id) {
-    return failure("wrong_claw", "snapshot is for another claw");
+  if (statement.body.zavorth_id !== binding.zavorth_id) {
+    return failure("wrong_zavorth", "snapshot is for another zavorth");
   }
   return { ok: true, statement, authority: { kind: "gateway" } };
 }
 
 /**
  * Verifies a RootReset's signature against a verified ServerBinding: signed by that binding's
- * K_gw, for the same claw. `verifyRootReset` (reset.ts) checks the rest of the succession.
+ * K_gw, for the same zavorth. `verifyRootReset` (reset.ts) checks the rest of the succession.
  */
 export async function verifyRootResetSignature(
   statement: SignedStatement<"RootReset">,
@@ -182,8 +182,8 @@ export async function verifyRootResetSignature(
   if (!(await hasValidSignature(statement))) {
     return failure("bad_signature", "envelope signature does not verify");
   }
-  if (statement.body.claw_id !== binding.claw_id) {
-    return failure("wrong_claw", "root reset is for another claw");
+  if (statement.body.zavorth_id !== binding.zavorth_id) {
+    return failure("wrong_zavorth", "root reset is for another zavorth");
   }
   return { ok: true, statement, authority: { kind: "gateway" } };
 }

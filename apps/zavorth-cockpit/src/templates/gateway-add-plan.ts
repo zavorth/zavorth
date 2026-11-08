@@ -9,16 +9,16 @@ import {
 import { resolveCanonicalWorkspacePath } from "../agents/workspace-state-identity.js";
 import { resolveStateDir } from "../config/paths.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import type { ClawHubFetchOptions } from "../infra/clawhub-client.js";
+import type { ZavorthHubFetchOptions } from "../infra/zavorthhub-client.js";
 import { hasErrnoCode } from "../infra/errno.js";
 import { isPathInside } from "../infra/path-guards.js";
 import { normalizeAgentId } from "../routing/session-key.js";
 import { selectNextTemplateAgentId } from "./add-agent-id.js";
 import {
-  withResolvedClawHubSource,
-  type ClawHubTemplateTrust,
-  type ClawHubCoordinate,
-} from "./clawhub-source.js";
+  withResolvedZavorthHubSource,
+  type ZavorthHubTemplateTrust,
+  type ZavorthHubCoordinate,
+} from "./zavorthhub-source.js";
 import { bindTemplateLifecycleTrust, projectTemplateAddPlan } from "./gateway-plan-projection.js";
 import { buildTemplateAddPlan } from "./lifecycle.js";
 import { preflightTemplatePackage } from "./packages.js";
@@ -116,7 +116,7 @@ export async function buildGatewayTemplateAddPlan(
 export function projectGatewayTemplateAddPlan(
   plan: TemplateAddPlan,
   source: VerifiedTemplateSource,
-  trust: ClawHubTemplateTrust,
+  trust: ZavorthHubTemplateTrust,
   config: ZavorthConfig,
 ): TemplateLifecyclePlanResult {
   const pluginReviews = projectTemplatePluginCapabilityReviews(plan);
@@ -128,11 +128,11 @@ export function projectGatewayTemplateAddPlan(
 
 export async function planTemplateAddForGateway(
   input: GatewayTemplateAddPlanningContext &
-    ClawHubFetchOptions & {
-      source: ClawHubCoordinate;
+    ZavorthHubFetchOptions & {
+      source: ZavorthHubCoordinate;
     },
 ): Promise<TemplateLifecyclePlanResult> {
-  const resolved = await withResolvedClawHubSource({
+  const resolved = await withResolvedZavorthHubSource({
     coordinate: input.source,
     mode: "preview",
     ...(input.baseUrl ? { baseUrl: input.baseUrl } : {}),

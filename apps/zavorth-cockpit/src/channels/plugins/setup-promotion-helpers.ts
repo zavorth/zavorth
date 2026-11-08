@@ -61,8 +61,8 @@ type SingleAccountPromotion =
   | { kind: "promote"; keysToMove: string[]; shouldDeferPromotion: boolean };
 
 // Published undeclared adapters still depend on these keys: Chatu, GroupMe, OneBot,
-// and WhatsApp Cloud use accessToken; Claworld uses appToken; OneBot uses httpUrl;
-// MQTT and TrueConf use password; Rocket.Chat uses rooms and userId; WorkClaw and
+// and WhatsApp Cloud use accessToken; Zavorthorld uses appToken; OneBot uses httpUrl;
+// MQTT and TrueConf use password; Rocket.Chat uses rooms and userId; WorkZavorth and
 // TIMBot use userId; Vama, Pinto, and Roam use webhookSecret (2026-07-22 sweep).
 // Delete each key as soon as no published plugin reads it; no version boundary is needed.
 const LEGACY_UNDECLARED_ADAPTER_PROMOTION_KEYS = {

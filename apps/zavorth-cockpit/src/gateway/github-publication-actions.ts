@@ -479,7 +479,7 @@ export async function performSessionGitHubAction(options: Options): Promise<void
   // The transport never retries writes. Lifecycle state can be reread; a lost comment response stays uncertain.
   let commandResult: string;
   let reviewCommentUrl: string | undefined;
-  const reviewCommand = "@clawsweeper re-review";
+  const reviewCommand = "@zavorthsweeper re-review";
   try {
     const result = await runPublicationCommand(
       githubPublicationApiArgs(
@@ -567,7 +567,7 @@ export async function performSessionGitHubAction(options: Options): Promise<void
           status: "posted",
           url: reviewCommentUrl,
           message:
-            "ClawSweeper re-review request posted; review acceptance and completion are not confirmed.",
+            "ZavorthSweeper re-review request posted; review acceptance and completion are not confirmed.",
         },
       });
     }

@@ -349,5 +349,5 @@ export async function runSystemAgentRescueMessage(
     auditDetails: buildAuditDetails(input),
     deps: input.deps,
   });
-  return capture.read() || "Zavorth listened, clicked a claw, and found nothing to change.";
+  return capture.read() || "Zavorth listened, clicked a zavorth, and found nothing to change.";
 }

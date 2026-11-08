@@ -38,7 +38,7 @@ type JsonRecord = Record<string, unknown>;
 type PluginPackageParams = Parameters<typeof resolvePluginNpmRuntimeBuildPlan>[0] & {
   bundleDependencies?: unknown;
   patchedDependencies?: WorkspacePatchedDependency[];
-  clawhubMetadataDir?: string;
+  zavorthhubMetadataDir?: string;
 };
 type GeneratedChannelConfig = {
   description?: string;
@@ -1002,8 +1002,8 @@ export function resolveAugmentedPluginNpmManifest(params: PluginPackageParams) {
   const packageDir = resolvePackageDir(repoRoot, params.packageDir);
   const manifestPath = path.join(packageDir, "zavorth.plugin.json");
   if (!fs.existsSync(manifestPath)) {
-    if (params.clawhubMetadataDir) {
-      throw new Error("ClawHub metadata requires a candidate plugin manifest");
+    if (params.zavorthhubMetadataDir) {
+      throw new Error("ZavorthHub metadata requires a candidate plugin manifest");
     }
     return {
       manifestPath,
@@ -1020,11 +1020,11 @@ export function resolveAugmentedPluginNpmManifest(params: PluginPackageParams) {
       ? resolvePluginNpmRuntimeBuildPlan({ repoRoot, packageDir, profile: params.profile })
       : undefined;
   let publicationManifest = fixturePlan?.manifest ?? manifest;
-  if (fixturePlan && params.clawhubMetadataDir) {
+  if (fixturePlan && params.zavorthhubMetadataDir) {
     throw new Error("Private QA Gateway fixtures cannot use publication metadata.");
   }
-  if (params.clawhubMetadataDir) {
-    const metadataDir = path.resolve(params.clawhubMetadataDir);
+  if (params.zavorthhubMetadataDir) {
+    const metadataDir = path.resolve(params.zavorthhubMetadataDir);
     const metadata = readJsonFile(path.join(metadataDir, "zavorth.plugin.json"));
     const sourcePackage = readJsonFile(path.join(packageDir, "package.json"));
     const toolingPackage = readJsonFile(path.join(metadataDir, "package.json"));
@@ -1036,17 +1036,17 @@ export function resolveAugmentedPluginNpmManifest(params: PluginPackageParams) {
       !sourcePackage.name ||
       toolingPackage.name !== sourcePackage.name
     ) {
-      throw new Error("ClawHub metadata must match the candidate package name and plugin ID");
+      throw new Error("ZavorthHub metadata must match the candidate package name and plugin ID");
     }
     const result = validatePluginCategories(metadata.categories);
     if (!result.ok || result.categories?.length !== 1) {
-      throw new Error("ClawHub metadata must declare exactly one supported plugin category");
+      throw new Error("ZavorthHub metadata must declare exactly one supported plugin category");
     }
     // The published 2026.9.4 reader rejects the renamed agent-runtimes slug.
     // Remove this pack-only encoding when recovery no longer packs 2026.9.4.
     if (sourcePackage.version === "2026.9.4" && result.categories[0] === "agent-runtimes") {
       if (!Array.isArray(manifest.categories) || !manifest.categories.includes("runtime")) {
-        throw new Error("ClawHub 2026.9.4 metadata requires the candidate to declare runtime");
+        throw new Error("ZavorthHub 2026.9.4 metadata requires the candidate to declare runtime");
       }
       result.categories = ["runtime"];
     }
@@ -1137,7 +1137,7 @@ export function withAugmentedPluginNpmManifestForPackage<T>(
     patchedDependencies,
   );
   if (
-    !params.clawhubMetadataDir &&
+    !params.zavorthhubMetadataDir &&
     (!packageJson || !bundleDependencies || !hasPackageRuntimeDependencies(packageJson))
   ) {
     return withPluginNpmManifestOverlay(resolvedParams, bundleDependencies, callback);
@@ -1145,7 +1145,7 @@ export function withAugmentedPluginNpmManifestForPackage<T>(
 
   // pnpm owns the source install. npm bundling needs a separate tree so its
   // production-only install and cleanup cannot replace source versions or links.
-  // ClawHub metadata overlays likewise never write into the frozen candidate.
+  // ZavorthHub metadata overlays likewise never write into the frozen candidate.
   const stagingRoot = fs.mkdtempSync(path.join(tmpdir(), "zavorth-plugin-npm-pack-"));
   const stagedPackageDir = path.join(stagingRoot, path.basename(packageDir));
   try {
@@ -1173,7 +1173,7 @@ function withPluginNpmManifestOverlay<T>(
   const resolvedManifest = resolveAugmentedPluginNpmManifest({
     repoRoot,
     packageDir,
-    clawhubMetadataDir: params.clawhubMetadataDir,
+    zavorthhubMetadataDir: params.zavorthhubMetadataDir,
     profile: params.profile,
   });
   const resolvedPackageJson = resolveAugmentedPluginNpmPackageJson({
@@ -1226,7 +1226,7 @@ function withPluginNpmManifestOverlay<T>(
 }
 
 const RUN_USAGE =
-  "usage: node scripts/lib/plugin-npm-package-manifest.mjs --run <package-dir> [--clawhub-metadata <package-dir> | --qa-gateway-fixture] -- <command> [args...]";
+  "usage: node scripts/lib/plugin-npm-package-manifest.mjs --run <package-dir> [--zavorthhub-metadata <package-dir> | --qa-gateway-fixture] -- <command> [args...]";
 
 export function parseRunArgs(argv: string[]):
   | { help: true; packageDir: string; command: string; args: string[] }
@@ -1234,7 +1234,7 @@ export function parseRunArgs(argv: string[]):
       packageDir: string;
       command: string;
       args: string[];
-      clawhubMetadataDir?: string;
+      zavorthhubMetadataDir?: string;
       profile?: "qa-gateway-fixture";
       help?: undefined;
     } {
@@ -1253,11 +1253,11 @@ export function parseRunArgs(argv: string[]):
     throw new Error(RUN_USAGE);
   }
   const fixture = argv[2] === "--qa-gateway-fixture";
-  const clawhubMetadataDir = argv[2] === "--clawhub-metadata" ? argv[3] : undefined;
+  const zavorthhubMetadataDir = argv[2] === "--zavorthhub-metadata" ? argv[3] : undefined;
   if (
     separatorIndex !== 2 &&
     !(fixture && separatorIndex === 3) &&
-    (separatorIndex !== 4 || !clawhubMetadataDir || clawhubMetadataDir.startsWith("--"))
+    (separatorIndex !== 4 || !zavorthhubMetadataDir || zavorthhubMetadataDir.startsWith("--"))
   ) {
     throw new Error(`unexpected plugin npm package manifest run argument: ${argv[2]}`);
   }
@@ -1267,7 +1267,7 @@ export function parseRunArgs(argv: string[]):
   }
   return {
     packageDir,
-    ...(clawhubMetadataDir ? { clawhubMetadataDir: path.resolve(clawhubMetadataDir) } : {}),
+    ...(zavorthhubMetadataDir ? { zavorthhubMetadataDir: path.resolve(zavorthhubMetadataDir) } : {}),
     ...(fixture ? { profile: "qa-gateway-fixture" as const } : {}),
     command,
     args: argv.slice(separatorIndex + 2),
@@ -1285,7 +1285,7 @@ function main(argv: string[] = process.argv.slice(2)) {
     {
       packageDir,
       bundleDependencies: process.env.ZAVORTH_PLUGIN_NPM_BUNDLE_DEPENDENCIES,
-      clawhubMetadataDir: parsedArgs.clawhubMetadataDir,
+      zavorthhubMetadataDir: parsedArgs.zavorthhubMetadataDir,
       profile: parsedArgs.profile,
     },
     ({ packageDir: cwd }) => {

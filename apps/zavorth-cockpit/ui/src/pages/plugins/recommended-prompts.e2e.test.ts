@@ -38,7 +38,7 @@ const installed = {
 const detail = {
   plugin: calendarDiscoveryPlugin,
   detail: {
-    origin: "clawhub",
+    origin: "zavorthhub",
     packageName: "calendar-plus",
     topics: [],
     configuration: [],
@@ -204,7 +204,7 @@ describeControlUiE2e("recommended plugin prompts (mock Gateway boundary)", () =>
       await recommendation(page).first().click();
       await page.getByRole("button", { name: "Install and continue", exact: true }).click();
       expect((await gateway.waitForRequest("plugins.install")).params).toEqual({
-        source: "clawhub",
+        source: "zavorthhub",
         packageName: "calendar-plus",
       });
       await expect

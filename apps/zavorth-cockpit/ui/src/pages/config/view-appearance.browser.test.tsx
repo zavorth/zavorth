@@ -174,9 +174,9 @@ describe("config appearance preferences", () => {
     });
 
     const customButton = findButtonByText(container, "Import");
-    const clawPalette = required(
+    const zavorthPalette = required(
       container,
-      ".settings-theme-card--claw .settings-theme-card__palette",
+      ".settings-theme-card--zavorth .settings-theme-card__palette",
       HTMLElement,
     );
 
@@ -215,12 +215,12 @@ describe("config appearance preferences", () => {
     props.theme = "custom";
     renderConfigInto(props, container);
     expect(pressed(container, "Light Green")).toBe("true");
-    expect(pressed(container, "Claw")).toBe("false");
+    expect(pressed(container, "Zavorth")).toBe("false");
     expect(
-      container.querySelector(".settings-theme-card--claw .settings-theme-card__palette"),
-    ).toBe(clawPalette);
+      container.querySelector(".settings-theme-card--zavorth .settings-theme-card__palette"),
+    ).toBe(zavorthPalette);
     expect(customButton.querySelector(".settings-theme-card__palette")).not.toBeNull();
-    props.theme = "claw";
+    props.theme = "zavorth";
     renderConfigInto(props, container);
     expect(customButton.querySelector(".settings-theme-card__icon")).not.toBeNull();
   });
@@ -276,7 +276,7 @@ describe("config appearance preferences", () => {
       vi.restoreAllMocks();
     });
     const { container, props } = renderAppearance({
-      theme: "claw",
+      theme: "zavorth",
       themeOverridden: true,
       themeProvenance: "synced",
       themeMode: "system",
@@ -304,12 +304,12 @@ describe("config appearance preferences", () => {
     expect(props.onAppearanceChange).toHaveBeenCalledExactlyOnceWith({
       chatSendShortcut: "modifier-enter",
     });
-    findButtonByText(themeSection, "Claw").click();
+    findButtonByText(themeSection, "Zavorth").click();
     themeSection
       .querySelector<HTMLInputElement>('.settings-segmented__input[value="system"]')
       ?.click();
 
-    expect(props.setTheme).toHaveBeenCalledWith("claw");
+    expect(props.setTheme).toHaveBeenCalledWith("zavorth");
     expect(props.setThemeMode).toHaveBeenCalledWith("system");
   });
 
@@ -335,7 +335,7 @@ describe("config appearance preferences", () => {
 
   it("shows pending synced preferences without claiming they already synced", () => {
     const { container } = renderAppearance({
-      theme: "claw",
+      theme: "zavorth",
       themeOverridden: false,
       themeProvenance: "pending",
       chatFollowUpMode: "queue",

@@ -11,9 +11,9 @@ import { err, ok, type Result } from "@zavorth/normalization-core/result";
 import MarkdownIt from "markdown-it";
 import type { Nodes } from "mdast";
 import {
-  CLAWHUB_REPO_ENV,
-  resolveClawHubRepoPath,
-  syncClawHubDocsTree,
+  ZAVORTHHUB_REPO_ENV,
+  resolveZavorthHubRepoPath,
+  syncZavorthHubDocsTree,
 } from "./docs-sync-publish.mjs";
 import { parseDocsDocument, resolveDocsFragment } from "./lib/docs-markdown.mjs";
 import {
@@ -303,7 +303,7 @@ function createRedirectMap(docsConfig: Record<string, unknown>): Map<string, str
 
 function buildAuditIndex(
   docsDir = DOCS_DIR,
-  options: { allowExternalClawHubRoutes?: boolean } = {},
+  options: { allowExternalZavorthHubRoutes?: boolean } = {},
 ) {
   const docsJsonPath = path.join(docsDir, "docs.json");
   const parsedConfig: unknown = JSON.parse(fs.readFileSync(docsJsonPath, "utf8"));
@@ -329,11 +329,11 @@ function buildAuditIndex(
     addRoute(routes, slug);
   }
 
-  // Without a ClawHub checkout the mirrored tree is absent, so its pages cannot be
+  // Without a ZavorthHub checkout the mirrored tree is absent, so its pages cannot be
   // parsed. The navigation still declares the published routes, so keep them
   // resolvable and remember which ones are only backed by that declaration.
   const mirroredRoutes = new Set<string>();
-  if (options.allowExternalClawHubRoutes === true) {
+  if (options.allowExternalZavorthHubRoutes === true) {
     for (const route of collectMirroredDocsRoutes(docsConfig.navigation)) {
       routes.add(route);
       mirroredRoutes.add(route);
@@ -371,15 +371,15 @@ function resolveRoute(
   return { ok: routes.has(current), terminal: current };
 }
 
-/** Prepares a docs directory, mirroring ClawHub docs when available. */
+/** Prepares a docs directory, mirroring ZavorthHub docs when available. */
 export function prepareMirroredDocsDir(
   sourceDir = DOCS_DIR,
   options: {
-    resolveClawHubRepoPathImpl?: (
+    resolveZavorthHubRepoPathImpl?: (
       value?: string,
       options?: { required?: boolean },
     ) => string | undefined;
-    syncClawHubDocsTreeImpl?: (
+    syncZavorthHubDocsTreeImpl?: (
       targetDocsDir: string,
       options?: { repoPath?: string; required?: boolean },
     ) => unknown;
@@ -387,24 +387,24 @@ export function prepareMirroredDocsDir(
 ) {
   const sourceRoot = path.resolve(sourceDir);
   if (sourceRoot !== path.resolve(DOCS_DIR)) {
-    return { dir: sourceRoot, mirroredClawHub: false, cleanup: () => {} };
+    return { dir: sourceRoot, mirroredZavorthHub: false, cleanup: () => {} };
   }
 
-  const resolveClawHubRepoPathImpl = options.resolveClawHubRepoPathImpl ?? resolveClawHubRepoPath;
-  const syncClawHubDocsTreeImpl = options.syncClawHubDocsTreeImpl ?? syncClawHubDocsTree;
-  const clawhubRepo = resolveClawHubRepoPathImpl("", { required: false });
-  if (!clawhubRepo) {
-    return { dir: sourceRoot, mirroredClawHub: false, cleanup: () => {} };
+  const resolveZavorthHubRepoPathImpl = options.resolveZavorthHubRepoPathImpl ?? resolveZavorthHubRepoPath;
+  const syncZavorthHubDocsTreeImpl = options.syncZavorthHubDocsTreeImpl ?? syncZavorthHubDocsTree;
+  const zavorthhubRepo = resolveZavorthHubRepoPathImpl("", { required: false });
+  if (!zavorthhubRepo) {
+    return { dir: sourceRoot, mirroredZavorthHub: false, cleanup: () => {} };
   }
 
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "zavorth-docs-link-audit-"));
   const tempDir = path.join(tempRoot, "docs");
   try {
     fs.cpSync(sourceRoot, tempDir, { recursive: true });
-    syncClawHubDocsTreeImpl(tempDir, { repoPath: clawhubRepo, required: false });
+    syncZavorthHubDocsTreeImpl(tempDir, { repoPath: zavorthhubRepo, required: false });
     return {
       dir: tempDir,
-      mirroredClawHub: true,
+      mirroredZavorthHub: true,
       cleanup: () => fs.rmSync(tempRoot, { recursive: true, force: true }),
     };
   } catch (error) {
@@ -431,19 +431,19 @@ function parseAuditUrl(
 }
 
 /**
- * Explains that a fragment into a ClawHub-mirrored route could not be checked
+ * Explains that a fragment into a ZavorthHub-mirrored route could not be checked
  * because the upstream source is absent from this checkout.
  */
 function mirroredFragmentReason(terminal: string, hash: string) {
-  return `fragment unverified without the ClawHub source checkout (terminal: ${terminal}${hash}); set ${CLAWHUB_REPO_ENV}`;
+  return `fragment unverified without the ZavorthHub source checkout (terminal: ${terminal}${hash}); set ${ZAVORTHHUB_REPO_ENV}`;
 }
 
 export function auditDocsLinks(
-  options: { docsDir?: string; allowExternalClawHubRoutes?: boolean; anchors?: boolean } = {},
+  options: { docsDir?: string; allowExternalZavorthHubRoutes?: boolean; anchors?: boolean } = {},
 ) {
   const docsDir = options.docsDir ?? DOCS_DIR;
   const index = buildAuditIndex(docsDir, {
-    allowExternalClawHubRoutes: options.allowExternalClawHubRoutes === true,
+    allowExternalZavorthHubRoutes: options.allowExternalZavorthHubRoutes === true,
   });
   const broken: Array<{ file: string; line: number; link: string; reason: string }> = [];
   let checked = 0;
@@ -521,7 +521,7 @@ export function auditDocsLinks(
         });
         continue;
       }
-      // A redirect into a ClawHub-mirrored route now resolves off the navigation
+      // A redirect into a ZavorthHub-mirrored route now resolves off the navigation
       // declaration, which proves the route but not the fragment. Say so instead
       // of letting the destination fragment go silently unchecked.
       if (!page && destination.hash) {
@@ -572,7 +572,7 @@ export function auditDocsLinks(
       const terminal = pageRoute(destination.pathname).replace(/^\/en(?:\/|$)/, "/");
       const page = pages.get(terminal);
       const resolved = resolveRoute(route, { redirects: index.redirects, routes: index.routes });
-      // A route the navigation mirrors from ClawHub is published even though no
+      // A route the navigation mirrors from ZavorthHub is published even though no
       // Markdown page exists locally. Its existence is proven by the declaration;
       // only its fragments need the real source checkout.
       const mirroredOnly = !page && index.mirroredRoutes.has(terminal);
@@ -663,7 +663,7 @@ function runDocsLinkAuditCli() {
   try {
     const { checked, broken, collisions, unverifiedMirroredFragments } = auditDocsLinks({
       docsDir: mirroredDocsDir.dir,
-      allowExternalClawHubRoutes: !mirroredDocsDir.mirroredClawHub,
+      allowExternalZavorthHubRoutes: !mirroredDocsDir.mirroredZavorthHub,
       anchors: args.includes("--anchors"),
     });
     console.log(`checked_internal_links=${checked}`);
@@ -672,13 +672,13 @@ function runDocsLinkAuditCli() {
       console.log(
         `omitted_compatibility_aliases=${collisions.filter((item) => item.reason === "compatibility alias collision").length}`,
       );
-      console.log(`mirrored_clawhub_docs=${mirroredDocsDir.mirroredClawHub ? "yes" : "no"}`);
-      if (!mirroredDocsDir.mirroredClawHub) {
+      console.log(`mirrored_zavorthhub_docs=${mirroredDocsDir.mirroredZavorthHub ? "yes" : "no"}`);
+      if (!mirroredDocsDir.mirroredZavorthHub) {
         console.error(
-          `docs:check-links: ClawHub docs are authored in zavorth/clawhub and are absent from this checkout. ` +
-            `/clawhub/** routes were accepted from docs.json navigation and their fragments were not checked` +
+          `docs:check-links: ZavorthHub docs are authored in zavorth/zavorthhub and are absent from this checkout. ` +
+            `/zavorthhub/** routes were accepted from docs.json navigation and their fragments were not checked` +
             `${unverifiedMirroredFragments > 0 ? ` (${unverifiedMirroredFragments} reported unverified)` : ""}. ` +
-            `Set ${CLAWHUB_REPO_ENV} to a ClawHub checkout to verify them.`,
+            `Set ${ZAVORTHHUB_REPO_ENV} to a ZavorthHub checkout to verify them.`,
         );
       }
     }

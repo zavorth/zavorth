@@ -10,7 +10,7 @@ import { normalizePluginsConfig, resolveEffectiveEnableState } from "./config-st
 import { loadInstalledPluginIndex } from "./installed-plugin-index.js";
 import { createInstalledPluginOwnershipResolver } from "./installed-plugin-package-ownership.js";
 import {
-  resolveTrustedSourceLinkedOfficialClawHubInstall,
+  resolveTrustedSourceLinkedOfficialZavorthHubInstall,
   resolveTrustedSourceLinkedOfficialNpmInstall,
 } from "./official-external-install-records.js";
 import {
@@ -75,11 +75,11 @@ export function filterRecordsToActive(params: {
     // Trusted-source-linked official installs remain authoritative sync targets
     // even when their plugin entry is disabled.
     const officialNpm = resolveTrustedSourceLinkedOfficialNpmInstall({ pluginId, record })?.npmSpec;
-    const officialClawHub = resolveTrustedSourceLinkedOfficialClawHubInstall({
+    const officialZavorthHub = resolveTrustedSourceLinkedOfficialZavorthHubInstall({
       pluginId,
       record,
-    })?.clawhubSpec;
-    if (officialNpm || officialClawHub) {
+    })?.zavorthhubSpec;
+    if (officialNpm || officialZavorthHub) {
       setPluginInstallRecordMapEntry(filtered, pluginId, record);
     }
   }

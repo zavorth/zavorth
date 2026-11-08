@@ -106,7 +106,7 @@ describe("X stored allowlist authority", () => {
         // Both accounts are recipients so the wrong-account case reaches the origin restriction.
         entities: {
           mentions: [
-            { id: "100", username: "roboclawbot" },
+            { id: "100", username: "robozavorthbot" },
             { id: "101", username: "other_bot" },
           ],
         },

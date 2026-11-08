@@ -4,7 +4,7 @@ import { flush } from "solid-js";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createDeferred as deferred } from "../../../../test/helpers/promise.js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
-import type { ClawHubSkillDetail } from "../../lib/skills/index.ts";
+import type { ZavorthHubSkillDetail } from "../../lib/skills/index.ts";
 import { gatewayHelloForMethods } from "../../test-helpers/gateway-methods.ts";
 import { getRenderedModalDialog, installDialogPolyfill } from "../../test-helpers/modal-dialog.ts";
 import { cleanupSolid } from "../../test-helpers/mount-solid.ts";
@@ -131,15 +131,15 @@ describe("Skills discovery lifecycle", () => {
         createSkill({
           skillKey: "linked",
           name: "Linked Skill",
-          clawhub: {
+          zavorthhub: {
             status: "linked",
             valid: true,
-            registry: "https://clawhub.ai",
+            registry: "https://zavorthhub.ai",
             slug: "linked",
             installedVersion: "1.0.0",
             installedAt: 1,
-            originPath: "/workspace/.clawhub/origin.json",
-            lockPath: "/workspace/.clawhub/lock.json",
+            originPath: "/workspace/.zavorthhub/origin.json",
+            lockPath: "/workspace/.zavorthhub/lock.json",
           },
         }),
         createSkill(),
@@ -184,7 +184,7 @@ describe("Skills discovery lifecycle", () => {
 
   it("keeps detail chrome usable while one admitted read is pending", async () => {
     const warnings = vi.spyOn(console, "warn");
-    const pending = deferred<ClawHubSkillDetail>();
+    const pending = deferred<ZavorthHubSkillDetail>();
     const request = vi.fn(async (method: string) => {
       if (method === "skills.detail") {
         return pending.promise;
@@ -198,19 +198,19 @@ describe("Skills discovery lifecycle", () => {
       throw new Error(`Unexpected method: ${method}`);
     });
     const { page, publishRouteData } = mountSkills(request);
-    publishRouteData({ clawhubRef: "@fixture/guide" });
+    publishRouteData({ zavorthhubRef: "@fixture/guide" });
     await waitForFast(() =>
-      expect(page.querySelector(".clawhub-skill-detail__body")?.textContent).toContain("Loading"),
+      expect(page.querySelector(".zavorthhub-skill-detail__body")?.textContent).toContain("Loading"),
     );
     const panel = page.querySelector(".skill-reader-dialog");
-    const body = page.querySelector(".clawhub-skill-detail__body");
+    const body = page.querySelector(".zavorthhub-skill-detail__body");
     expect(page.querySelector(".exec-approval-title")?.textContent).toContain("@fixture/guide");
     expect(
       page.querySelector<HTMLButtonElement>('.skill-reader-dialog [aria-label="Close"]')?.disabled,
     ).toBe(false);
     expect(page.querySelector(".skill-reader-dialog__actions")).toBeNull();
 
-    publishRouteData({ clawhubRef: "@fixture/guide", error: "Unrelated report refresh" });
+    publishRouteData({ zavorthhubRef: "@fixture/guide", error: "Unrelated report refresh" });
     pending.resolve({
       skill: {
         slug: "guide",
@@ -222,12 +222,12 @@ describe("Skills discovery lifecycle", () => {
       latestVersion: { version: "2.0.0", createdAt: 2 },
     });
     await waitForFast(() =>
-      expect(page.querySelector(".clawhub-skill-detail__body")?.textContent).toContain(
+      expect(page.querySelector(".zavorthhub-skill-detail__body")?.textContent).toContain(
         "Latest: v2.0.0",
       ),
     );
     expect(page.querySelector(".skill-reader-dialog")).toBe(panel);
-    expect(page.querySelector(".clawhub-skill-detail__body")).toBe(body);
+    expect(page.querySelector(".zavorthhub-skill-detail__body")).toBe(body);
     expect(page.querySelector(".exec-approval-title")?.textContent).toBe("Guide");
     expect(page.querySelector(".skill-reader-dialog__actions")?.textContent).toContain("Import");
     expect(request.mock.calls.filter(([method]) => method === "skills.detail")).toHaveLength(1);
@@ -238,7 +238,7 @@ describe("Skills discovery lifecycle", () => {
   it.each(["error", "missing"])(
     "renders an admitted %s detail outcome without an install footer",
     async (outcome) => {
-      const pending = deferred<ClawHubSkillDetail | null>();
+      const pending = deferred<ZavorthHubSkillDetail | null>();
       const request = vi.fn(async (method: string) => {
         if (method === "skills.detail") {
           return pending.promise;
@@ -252,7 +252,7 @@ describe("Skills discovery lifecycle", () => {
         throw new Error(`Unexpected method: ${method}`);
       });
       const { page, publishRouteData } = mountSkills(request);
-      publishRouteData({ clawhubRef: "@fixture/guide" });
+      publishRouteData({ zavorthhubRef: "@fixture/guide" });
       await waitForFast(() =>
         expect(request).toHaveBeenCalledWith("skills.detail", { slug: "@fixture/guide" }),
       );
@@ -262,7 +262,7 @@ describe("Skills discovery lifecycle", () => {
         pending.resolve(null);
       }
       await waitForFast(() =>
-        expect(page.querySelector(".clawhub-skill-detail__body")?.textContent).toContain(
+        expect(page.querySelector(".zavorthhub-skill-detail__body")?.textContent).toContain(
           outcome === "error" ? "Synthetic detail failure" : "Skill not found",
         ),
       );
@@ -274,8 +274,8 @@ describe("Skills discovery lifecycle", () => {
   it.each(["close", "connection", "reference"])(
     "retires pending detail after %s replacement",
     async (replacement) => {
-      const oldRead = deferred<ClawHubSkillDetail>();
-      const newRead = deferred<ClawHubSkillDetail>();
+      const oldRead = deferred<ZavorthHubSkillDetail>();
+      const newRead = deferred<ZavorthHubSkillDetail>();
       const request = vi.fn(async (method: string, params?: unknown) => {
         if (method === "skills.detail") {
           return params && typeof params === "object" && "slug" in params && params.slug === "old"
@@ -294,7 +294,7 @@ describe("Skills discovery lifecycle", () => {
         throw new Error(`Unexpected method: ${method}`);
       });
       const { page, connection, publishRouteData } = mountSkills(request);
-      publishRouteData({ clawhubRef: "old" });
+      publishRouteData({ zavorthhubRef: "old" });
       await waitForFast(() =>
         expect(request).toHaveBeenCalledWith("skills.detail", { slug: "old" }),
       );
@@ -309,7 +309,7 @@ describe("Skills discovery lifecycle", () => {
         flush();
         expect(page.querySelector(".skill-reader-dialog")).toBeNull();
       }
-      publishRouteData({ clawhubRef: "new", gatewaySnapshot: connection.gateway.snapshot });
+      publishRouteData({ zavorthhubRef: "new", gatewaySnapshot: connection.gateway.snapshot });
       await waitForFast(() =>
         expect(request).toHaveBeenCalledWith("skills.detail", { slug: "new" }),
       );
@@ -665,7 +665,7 @@ describe("Skills discovery lifecycle", () => {
     await waitForFast(() =>
       expect(request).toHaveBeenCalledWith("skills.install", {
         agentId: "research",
-        source: "clawhub",
+        source: "zavorthhub",
         slug: "@alice/calendar",
       }),
     );
@@ -683,14 +683,14 @@ describe("Skills discovery lifecycle", () => {
     },
     {
       outcome: "failure",
-      install: () => Promise.reject(new Error("ClawHub download failed")),
+      install: () => Promise.reject(new Error("ZavorthHub download failed")),
       role: "alert",
-      text: "ClawHub download failed",
+      text: "ZavorthHub download failed",
       action: "Install Calendar",
       disabled: false,
     },
   ])(
-    "shows the install $outcome in the open ClawHub dialog",
+    "shows the install $outcome in the open ZavorthHub dialog",
     async ({ install, role, text, action, disabled }) => {
       onTestFinished(installDialogPolyfill());
       const admitted = deferred();
@@ -716,7 +716,7 @@ describe("Skills discovery lifecycle", () => {
         throw new Error(`Unexpected method: ${method}`);
       });
       const { page, publishRouteData } = mountSkills(request);
-      publishRouteData({ clawhubRef: "@alice/calendar" });
+      publishRouteData({ zavorthhubRef: "@alice/calendar" });
       const actionButton = () =>
         page.querySelector<HTMLButtonElement>(".skill-reader-dialog__actions button");
       await waitForFast(() => expect(actionButton()?.textContent).toBe("Install Calendar"));
@@ -744,16 +744,16 @@ describe("Skills discovery lifecycle", () => {
           createSkill({
             name: "Calendar",
             primaryEnv: undefined,
-            clawhub: {
+            zavorthhub: {
               status: "linked",
               valid: true,
-              registry: "https://clawhub.ai",
+              registry: "https://zavorthhub.ai",
               ownerHandle: "alice",
               slug: "calendar",
               installedVersion: "1.0.0",
               installedAt: 1,
-              originPath: "/workspace/skills/calendar/.clawhub/origin.json",
-              lockPath: "/workspace/.clawhub/lock.json",
+              originPath: "/workspace/skills/calendar/.zavorthhub/origin.json",
+              lockPath: "/workspace/.zavorthhub/lock.json",
             },
           }),
         ],
@@ -779,7 +779,7 @@ describe("Skills discovery lifecycle", () => {
         throw new Error("Unexpected method: " + method);
       });
       const { page, publishRouteData } = mountSkills(request, "settings");
-      publishRouteData({ clawhubRef: "@alice/calendar" });
+      publishRouteData({ zavorthhubRef: "@alice/calendar" });
       const action = () =>
         page.querySelector<HTMLButtonElement>(".skill-reader-dialog__actions button");
       await waitForFast(() => expect(action()?.textContent).toBe("Install Calendar"));
@@ -788,7 +788,7 @@ describe("Skills discovery lifecycle", () => {
       expect(action()?.disabled).toBe(true);
 
       if (next === "unchanged") {
-        publishRouteData({ clawhubRef: "@alice/calendar", report });
+        publishRouteData({ zavorthhubRef: "@alice/calendar", report });
         await waitForFast(() => expect(action()?.textContent).toBe("Installed"));
         expect(action()?.disabled).toBe(true);
         expect(page.querySelector(".skill-reader-dialog__notice")?.textContent).toContain(
@@ -801,12 +801,12 @@ describe("Skills discovery lifecycle", () => {
         await waitForFast(() => expect(action()).toBeNull());
         page.querySelector<HTMLInputElement>('input[type="radio"][value="mine"]')!.click();
         // The same installed inventory must not disable a different destination.
-        publishRouteData({ clawhubRef: "@alice/calendar", report });
+        publishRouteData({ zavorthhubRef: "@alice/calendar", report });
       } else {
         // Model a supported external removal through the next accepted inventory, not a CLI deletion.
         report = { ...report, skills: [] };
         if (next === "route") {
-          publishRouteData({ clawhubRef: "@alice/calendar", report });
+          publishRouteData({ zavorthhubRef: "@alice/calendar", report });
         } else {
           [...page.querySelectorAll<HTMLButtonElement>("button")]
             .find((button) => button.getAttribute("aria-label") === "Refresh")!

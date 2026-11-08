@@ -1,10 +1,10 @@
 import { vi } from "vitest";
-import type { installPluginFromClawHub } from "../plugins/clawhub.js";
+import type { installPluginFromZavorthHub } from "../plugins/zavorthhub.js";
 import * as managedInstall from "../plugins/management-mutations.js";
 import * as managedUninstall from "../plugins/management-uninstall.js";
 import * as pluginPreflight from "../plugins/plugin-install-preflight.js";
-import * as skillLifecycle from "../skills/lifecycle/clawhub.js";
-import * as packageLease from "../state/claw-package-lifecycle-lease.js";
+import * as skillLifecycle from "../skills/lifecycle/zavorthhub.js";
+import * as packageLease from "../state/zavorth-package-lifecycle-lease.js";
 import * as addState from "./add-state-write.js";
 import { installTemplatePackages as installPackages } from "./packages.js";
 import * as pluginProbe from "./plugin-capability-probe.js";
@@ -12,13 +12,13 @@ import type { readTemplatePackageRefs } from "./provenance.js";
 
 export const testPluginPackage = {
   kind: "plugin",
-  source: "clawhub",
+  source: "zavorthhub",
   ref: "@owner/audit",
   version: "2.0.1",
   integrity: `sha256:${"a".repeat(64)}`,
 } as const;
 
-type Probe = typeof installPluginFromClawHub;
+type Probe = typeof installPluginFromZavorthHub;
 type PluginProbe = Extract<Awaited<ReturnType<Probe>>, { ok: true }>;
 export function testPluginProbe(overrides: Partial<PluginProbe> = {}): PluginProbe {
   return {
@@ -27,11 +27,11 @@ export function testPluginProbe(overrides: Partial<PluginProbe> = {}): PluginPro
     packageName: testPluginPackage.ref,
     targetDir: "/tmp/plugin",
     extensions: [],
-    clawhub: {
-      source: "clawhub",
-      clawhubUrl: "https://clawhub.ai",
-      clawhubPackage: testPluginPackage.ref,
-      clawhubFamily: "code-plugin",
+    zavorthhub: {
+      source: "zavorthhub",
+      zavorthhubUrl: "https://zavorthhub.ai",
+      zavorthhubPackage: testPluginPackage.ref,
+      zavorthhubFamily: "code-plugin",
       integrity: testPluginPackage.integrity,
     },
     ...overrides,
@@ -53,7 +53,7 @@ export const withStagedInspection = (probe: Probe) => async (request: Parameters
 export function testPackageLease(onRelease: () => void = () => {}) {
   return {
     identity: {
-      scope: "claw-package-lifecycle" as const,
+      scope: "zavorth-package-lifecycle" as const,
       key: "test-package",
       owner: "test-owner",
     },
@@ -74,16 +74,16 @@ type PackageBoundaryFixtures = {
     Parameters<typeof pluginProbe.probeTemplatePluginArtifact>[2]
   >["probePlugin"];
   inspectPluginCapabilities?: typeof pluginProbe.inspectTemplatePluginCapabilities;
-  installSkill?: typeof skillLifecycle.installSkillFromClawHub;
+  installSkill?: typeof skillLifecycle.installSkillFromZavorthHub;
   preflightPlugin?: typeof pluginPreflight.preflightPluginInstall;
-  preflightSkill?: typeof skillLifecycle.preflightSkillFromClawHub;
+  preflightSkill?: typeof skillLifecycle.preflightSkillFromZavorthHub;
   readPackageRefs?: (
     ...args: Parameters<typeof readTemplatePackageRefs>
   ) =>
     | ReturnType<typeof readTemplatePackageRefs>
     | Promise<ReturnType<typeof readTemplatePackageRefs>>;
-  acquirePackageLease?: typeof packageLease.acquireClawPackageLifecycleLease;
-  resolvePlugin?: typeof pluginPreflight.resolveInstalledClawHubPlugin;
+  acquirePackageLease?: typeof packageLease.acquireZavorthPackageLifecycleLease;
+  resolvePlugin?: typeof pluginPreflight.resolveInstalledZavorthHubPlugin;
 };
 
 export type PackageInstallFixtureOptions = NonNullable<Parameters<typeof installPackages>[1]> & {
@@ -137,10 +137,10 @@ export async function withPackageBoundaries<T>(
       vi.spyOn(pluginPreflight, "preflightPluginInstall").mockImplementation(implementation),
     );
     mockIf(deps.installSkill, (implementation) =>
-      vi.spyOn(skillLifecycle, "installSkillFromClawHub").mockImplementation(implementation),
+      vi.spyOn(skillLifecycle, "installSkillFromZavorthHub").mockImplementation(implementation),
     );
     mockIf(deps.preflightSkill, (implementation) =>
-      vi.spyOn(skillLifecycle, "preflightSkillFromClawHub").mockImplementation(implementation),
+      vi.spyOn(skillLifecycle, "preflightSkillFromZavorthHub").mockImplementation(implementation),
     );
     mockIf(deps.readPackageRefs, (read) =>
       vi
@@ -148,12 +148,12 @@ export async function withPackageBoundaries<T>(
         .mockImplementation(async (...args) => await read(...args)),
     );
     mockIf(deps.acquirePackageLease, (implementation) =>
-      vi.spyOn(packageLease, "acquireClawPackageLifecycleLease").mockImplementation(implementation),
+      vi.spyOn(packageLease, "acquireZavorthPackageLifecycleLease").mockImplementation(implementation),
     );
     if (deps.resolvePlugin || deps.installPlugin) {
       mocks.push(
         vi
-          .spyOn(pluginPreflight, "resolveInstalledClawHubPlugin")
+          .spyOn(pluginPreflight, "resolveInstalledZavorthHubPlugin")
           .mockImplementation(deps.resolvePlugin ?? (async () => ({ status: "missing" }))),
       );
     }

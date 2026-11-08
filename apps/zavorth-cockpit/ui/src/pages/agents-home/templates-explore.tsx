@@ -42,7 +42,7 @@ import {
 
 registerEnglishCatalog(registerTemplatesEnglish);
 
-// ClawHub's current Template taxonomy. The "other" bucket is assigned by ClawHub.
+// ZavorthHub's current Template taxonomy. The "other" bucket is assigned by ZavorthHub.
 const templateCategories = [
   ["", "templatesCatalog.categoryAll", "layoutGrid"],
   ["personal", "templatesCatalog.categoryPersonal", "users"],

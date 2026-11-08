@@ -19,7 +19,7 @@ import {
 
 /** What the Gateway asks the owner root to sign (`zavorthId.authority` prepare). */
 export type ZavorthIdLinkPreparation = {
-  claw_id: string;
+  zavorth_id: string;
   hostname: string;
   k_srv: IrohEndpointKey;
   k_gw: Ed25519PublicKey;
@@ -107,13 +107,13 @@ export function createZavorthIdCeremony() {
       );
       const ownerDevice = await signStatement(
         "MembershipChange",
-        { claw_id: prep.claw_id, seq: 1, target: { op: "add_owner_device", cert }, issued_at: now },
+        { zavorth_id: prep.zavorth_id, seq: 1, target: { op: "add_owner_device", cert }, issued_at: now },
         root,
       );
       const binding = await signStatement(
         "ServerBinding",
         {
-          claw_id: prep.claw_id,
+          zavorth_id: prep.zavorth_id,
           hostname: prep.hostname,
           k_srv: prep.k_srv,
           k_gw: prep.k_gw,
@@ -137,8 +137,8 @@ export function createZavorthIdCeremony() {
 
 /**
  * The Zavorth ID page that hands the signed-in owner a one-time enrollment
- * code for this claw's loader domain (https://claws.<loaderDomain>/link).
+ * code for this zavorth's loader domain (https://zavorths.<loaderDomain>/link).
  */
 export function linkCodePageUrl(loaderDomain: string): string {
-  return `https://claws.${loaderDomain}/link`;
+  return `https://zavorths.${loaderDomain}/link`;
 }

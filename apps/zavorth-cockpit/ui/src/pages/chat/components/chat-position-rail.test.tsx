@@ -637,10 +637,10 @@ describe("conversation position rail", () => {
           "⚡",
         );
         expect(markers()[0]?.getAttribute("aria-label")).toContain("ZavorthMascot");
-        props.assistantName = "Roboclaw";
+        props.assistantName = "Robozavorth";
         rerender();
-        expect(part(container, "preview-label")?.textContent).toBe("Roboclaw");
-        expect(avatar()?.getAttribute("aria-label")).toBe("Roboclaw");
+        expect(part(container, "preview-label")?.textContent).toBe("Robozavorth");
+        expect(avatar()?.getAttribute("aria-label")).toBe("Robozavorth");
       }
       expect(preview.querySelector("strong")?.textContent).toBe("Important");
       expect(preview.querySelector("script")).toBeNull();

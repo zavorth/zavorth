@@ -32,9 +32,9 @@ type SkillsCheckOptions = {
   agent?: string;
 };
 
-function appendClawHubHint(output: string): string {
+function appendZavorthHubHint(output: string): string {
   const command = formatCliCommand("zavorth skills");
-  return `${output}\n\nTip: use \`${command} search\`, \`${command} install\`, and \`${command} update\` for ClawHub-backed skills.`;
+  return `${output}\n\nTip: use \`${command} search\`, \`${command} install\`, and \`${command} update\` for ZavorthHub-backed skills.`;
 }
 
 function formatSkillStatus(skill: SkillStatusEntry, detailed = false): string {
@@ -135,10 +135,10 @@ export function formatSkillsList(report: SkillStatusReport, opts: SkillsListOpti
     const message = opts.eligible
       ? `No eligible skills found. Run \`${formatCliCommand("zavorth skills list")}\` to see all skills.`
       : "No skills found.";
-    return appendClawHubHint(message);
+    return appendZavorthHubHint(message);
   }
 
-  return appendClawHubHint(
+  return appendZavorthHubHint(
     formatCliStatusTable({
       title: "Skills",
       ready: skills.filter(isReadyForAgent).length,
@@ -175,7 +175,7 @@ export function formatSkillInfo(
         skill: requestedName,
       });
     }
-    return appendClawHubHint(
+    return appendZavorthHubHint(
       terminalText`Skill "${requestedName}" not found. Run \`${formatCliCommand("zavorth skills list")}\` to see available skills.`,
     );
   }
@@ -242,7 +242,7 @@ export function formatSkillInfo(
     );
   }
 
-  return appendClawHubHint(lines.join("\n"));
+  return appendZavorthHubHint(lines.join("\n"));
 }
 
 export function formatSkillsCheck(report: SkillStatusReport, opts: SkillsCheckOptions): string {
@@ -362,5 +362,5 @@ export function formatSkillsCheck(report: SkillStatusReport, opts: SkillsCheckOp
     ...formatSkillCheckSection("Missing requirements:", missingReqs, formatSkillMissingSummary),
   );
 
-  return appendClawHubHint(lines.join("\n"));
+  return appendZavorthHubHint(lines.join("\n"));
 }

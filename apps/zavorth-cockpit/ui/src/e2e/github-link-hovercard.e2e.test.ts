@@ -295,7 +295,7 @@ suite.define(() => {
     const context = await newBrowserContext();
     const page = await context.newPage();
     const repository = { owner: "zavorth", repo: "zavorth" };
-    const namedRepository = { owner: "zavorth", repo: "clawsweeper" };
+    const namedRepository = { owner: "zavorth", repo: "zavorthsweeper" };
     const gateway = await installPreview(page, {
       featureMethods: [
         ...defaultControlUiFeatureMethods,
@@ -308,8 +308,8 @@ suite.define(() => {
         assistantMessage(
           [
             "Synthetic cross-repository reproduction",
-            "Original PR **zavorth/clawsweeper#1558 merged**",
-            "Follow-up PR **zavorth/clawsweeper#1576 opened**",
+            "Original PR **zavorth/zavorthsweeper#1558 merged**",
+            "Follow-up PR **zavorth/zavorthsweeper#1576 opened**",
             "Explicit checkout: PR zavorth/zavorth#1576.",
             "Unqualified: Zavorth PR #1576 and PR #1558.",
           ].join("\n\n"),
@@ -320,7 +320,7 @@ suite.define(() => {
         "projects.list": {
           projects: [
             ["zavorth", "Zavorth"],
-            ["clawsweeper", "ClawSweeper"],
+            ["zavorthsweeper", "ZavorthSweeper"],
           ].map(([id, displayName]) => ({
             id,
             displayName,
@@ -334,8 +334,8 @@ suite.define(() => {
               referencePreview(
                 `https://github.com/${repo.owner}/${repo.repo}/pull/${number}`,
                 `${repo.owner}/${repo.repo} #${number}`,
-                repo.repo === "clawsweeper"
-                  ? "Synthetic ClawSweeper pull request"
+                repo.repo === "zavorthsweeper"
+                  ? "Synthetic ZavorthSweeper pull request"
                   : "Synthetic Zavorth pull request",
               ),
             ),
@@ -357,12 +357,12 @@ suite.define(() => {
     await followUp.focus();
     const card = page.locator(".link-reader-hovercard");
     await card.waitFor({ state: "visible" });
-    const href = "https://github.com/zavorth/clawsweeper/pull/1576";
+    const href = "https://github.com/zavorth/zavorthsweeper/pull/1576";
     await expectAttr(followUp, "href", href);
     await expectAttr(part(card, "title"), "href", href);
-    await expectText(card, "Synthetic ClawSweeper pull request");
+    await expectText(card, "Synthetic ZavorthSweeper pull request");
     expect(
-      await page.locator('a[href="https://github.com/zavorth/clawsweeper/pull/1558"]').count(),
+      await page.locator('a[href="https://github.com/zavorth/zavorthsweeper/pull/1558"]').count(),
     ).toBe(1);
     expect(
       await page.locator('a[href="https://github.com/zavorth/zavorth/pull/1576"]').count(),
@@ -377,8 +377,8 @@ suite.define(() => {
       await expectPolledAttr(part(card, "title"), "href", target);
       await expectText(
         card,
-        repo.repo === "clawsweeper"
-          ? "Synthetic ClawSweeper pull request"
+        repo.repo === "zavorthsweeper"
+          ? "Synthetic ZavorthSweeper pull request"
           : "Synthetic Zavorth pull request",
       );
     }
@@ -392,8 +392,8 @@ suite.define(() => {
       return new URL(params.url).pathname.slice(1);
     });
     expect(requests.toSorted()).toEqual([
-      "zavorth/clawsweeper/pull/1558",
-      "zavorth/clawsweeper/pull/1576",
+      "zavorth/zavorthsweeper/pull/1558",
+      "zavorth/zavorthsweeper/pull/1576",
       "zavorth/zavorth/pull/1576",
     ]);
   });

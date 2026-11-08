@@ -1,4 +1,4 @@
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { loadInstalledPluginIndexInstallRecords } from "./installed-plugin-index-records.js";
 
 type PluginInstallPreflightResult =
@@ -18,14 +18,14 @@ type PluginInstallPreflightResult =
       installedVersion: string;
     };
 
-/** Resolves one installed plugin by its stable ClawHub package identity. */
-export async function resolveInstalledClawHubPlugin(params: { clawhubPackage: string }) {
+/** Resolves one installed plugin by its stable ZavorthHub package identity. */
+export async function resolveInstalledZavorthHubPlugin(params: { zavorthhubPackage: string }) {
   const records = await loadInstalledPluginIndexInstallRecords();
   const matches = Object.entries(records).filter(
     ([, record]) =>
-      (record.clawhubPackage ??
-        parseClawHubPluginSpec(record.spec ?? "")?.name ??
-        parseClawHubPluginSpec(record.resolvedSpec ?? "")?.name) === params.clawhubPackage,
+      (record.zavorthhubPackage ??
+        parseZavorthHubPluginSpec(record.spec ?? "")?.name ??
+        parseZavorthHubPluginSpec(record.resolvedSpec ?? "")?.name) === params.zavorthhubPackage,
   );
   if (matches.length === 0) {
     return { status: "missing" as const };
@@ -46,14 +46,14 @@ export async function resolveInstalledClawHubPlugin(params: { clawhubPackage: st
 }
 
 export async function preflightPluginInstall(params: {
-  clawhubPackage: string;
+  zavorthhubPackage: string;
   expectedVersion: string;
 }): Promise<PluginInstallPreflightResult> {
   const records = await loadInstalledPluginIndexInstallRecords();
   const installedEntry = Object.entries(records).find(
     ([, record]) =>
-      (record.clawhubPackage ?? parseClawHubPluginSpec(record.spec ?? "")?.name) ===
-      params.clawhubPackage,
+      (record.zavorthhubPackage ?? parseZavorthHubPluginSpec(record.spec ?? "")?.name) ===
+      params.zavorthhubPackage,
   );
   const installedId = installedEntry?.[0];
   const installed = installedEntry?.[1];

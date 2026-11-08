@@ -37,7 +37,7 @@ it("keeps the walking gap between supplied controls and releases removed obstacl
   await frame(element, "render");
   const x = () =>
     Number.parseFloat(
-      element.querySelector<HTMLElement>(".codex-pet")!.style.getPropertyValue("--lob-x"),
+      element.querySelector<HTMLElement>(".codex-pet")!.style.getPropertyValue("--zc-pet-x"),
     );
   const between = x();
   expect(between).toBeGreaterThanOrEqual(178);

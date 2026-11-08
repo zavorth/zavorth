@@ -36,8 +36,8 @@ type AboutBuild = {
 type AboutProps = {
   buildInfo: ControlUiBuildInfo;
   gateway: AboutBuild;
-  clawdWaving: boolean;
-  onPokeClawd: () => void;
+  zavorthdWaving: boolean;
+  onPokeZavorthd: () => void;
 };
 
 const SHORT_COMMIT_LENGTH = 7;
@@ -175,17 +175,17 @@ export function AboutView(props: AboutProps) {
   return (
     <SettingsPage>
       <section class="about-identity">
-        {branding.read().brandIcon !== "claw" ? (
+        {branding.read().brandIcon !== "zavorth" ? (
           <span class="about-identity__mark" aria-hidden="true">
             <ThemeBrandIcon branding={branding.read()} aria-hidden="true" />
           </span>
         ) : (
           <button
             type="button"
-            class={["about-identity__clawd", { "about-identity__clawd--wave": props.clawdWaving }]}
+            class={["about-identity__zavorthd", { "about-identity__zavorthd--wave": props.zavorthdWaving }]}
             style={codexLookStyle(look)}
             aria-label={t("aboutPage.waveHello")}
-            onClick={() => props.onPokeClawd()}
+            onClick={() => props.onPokeZavorthd()}
           >
             <CodexSvg look={look} />
           </button>

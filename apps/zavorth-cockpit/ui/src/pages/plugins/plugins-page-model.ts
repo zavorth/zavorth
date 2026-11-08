@@ -100,5 +100,5 @@ export function installRequestForDiscoveryDetail(
     return result.plugin.local.install;
   }
   const packageName = result.detail.packageName?.trim();
-  return packageName ? { source: "clawhub", packageName } : null;
+  return packageName ? { source: "zavorthhub", packageName } : null;
 }

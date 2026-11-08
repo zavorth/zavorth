@@ -537,7 +537,7 @@ describe("loadControlUiSessionPullRequests", () => {
   });
 
   it("reuses an owner's list while finding a renamed fork among its repositories", async () => {
-    const head = { owner: "lonexreb", repo: "paloa-claw" };
+    const head = { owner: "lonexreb", repo: "paloa-zavorth" };
     const fetchImpl = routedFetch(forkRoutes(183571, head));
     vi.stubGlobal("fetch", fetchImpl);
     const result = await loadFork([{ ...head, repo: "another-repository" }, head]);

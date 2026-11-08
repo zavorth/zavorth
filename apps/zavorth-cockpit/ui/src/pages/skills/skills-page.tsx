@@ -24,14 +24,14 @@ import { projectAgents } from "../../lib/reactive/domain-capabilities.ts";
 import { useGatewayPage } from "../../lib/reactive/gateway-page.ts";
 import { listen } from "../../lib/reactive/listener.ts";
 import { observeState } from "../../lib/reactive/observe-state.ts";
-import { searchClawHub } from "../../lib/skills/clawhub-search.ts";
+import { searchZavorthHub } from "../../lib/skills/zavorthhub-search.ts";
 import {
   acceptSkillsReport,
-  closeClawHubDetail,
+  closeZavorthHubDetail,
   createSkillsChangeReloader,
-  installFromClawHub,
+  installFromZavorthHub,
   installSkill,
-  loadClawHubDetail,
+  loadZavorthHubDetail,
   loadSkillCard,
   loadSkills,
   refreshSkills,
@@ -52,7 +52,7 @@ import { createSkillsMutationPresentation } from "./mutation-presentation.ts";
 import { SkillsHeader } from "./skills-header.tsx";
 import { createSkillsData } from "./skills-page-state.ts";
 import type {
-  ClawHubDetailReceipt,
+  ZavorthHubDetailReceipt,
   SkillDetailTab,
   SkillsPageProps,
   SkillsPresentation,
@@ -81,10 +81,10 @@ export function SkillsPage(props: SkillsPageProps) {
     skillsStatusFilter: "all",
     skillsDetailKey: null,
     skillsDetailTab: "overview",
-    clawhubSearchQuery: "",
+    zavorthhubSearchQuery: "",
   });
   let active = true;
-  let clawhubSearchTimer: {
+  let zavorthhubSearchTimer: {
     timeout: ReturnType<typeof setTimeout>;
     resolve: (result: PageReadResult) => void;
   } | null = null;
@@ -104,10 +104,10 @@ export function SkillsPage(props: SkillsPageProps) {
     },
   });
   const data = skills.state;
-  const verdictCompletion = createMemo(() => skills.read().clawhubVerdictsRead);
-  const acceptedVerdicts = createMemo(() => skills.read().clawhubVerdicts);
+  const verdictCompletion = createMemo(() => skills.read().zavorthhubVerdictsRead);
+  const acceptedVerdicts = createMemo(() => skills.read().zavorthhubVerdicts);
   // Optional verdict enrichment must not hold independent inventory or detail selection.
-  const readClawHubVerdicts = createDeferred(() => {
+  const readZavorthHubVerdicts = createDeferred(() => {
     const receipt = verdictCompletion();
     const value = acceptedVerdicts();
     return (receipt?.completion ?? Promise.resolve({ value, error: null })).then((outcome) => {
@@ -117,19 +117,19 @@ export function SkillsPage(props: SkillsPageProps) {
       return outcome.value;
     });
   });
-  const [detailReceipt, setDetailReceipt] = createSignal<ClawHubDetailReceipt | null>(null);
+  const [detailReceipt, setDetailReceipt] = createSignal<ZavorthHubDetailReceipt | null>(null);
   const [searchCompletion, setSearchCompletion] = createSignal<Promise<PageReadResult> | null>(
     null,
   );
   const searchRequest = createPageRequest(() => {}, {
     task: ({ client, query }: { client: GatewayBrowserClient; query: string }, { signal }) =>
-      searchClawHub(client, query, signal),
+      searchZavorthHub(client, query, signal),
     onComplete: (results) => {
-      data.clawhubSearchResults = results;
+      data.zavorthhubSearchResults = results;
     },
     onError: () => {},
   });
-  const readClawHubSearch = createMemo(() => {
+  const readZavorthHubSearch = createMemo(() => {
     const completion = searchCompletion();
     // First readiness belongs to Loading too, before request admission publishes its receipt.
     return (completion ?? Promise.resolve(null)).then((result) => {
@@ -182,9 +182,9 @@ export function SkillsPage(props: SkillsPageProps) {
   // Unrelated skill publications must not re-arm the detail boundary.
   const detailClient = createMemo(() => gateway.client);
   const detailEpoch = createMemo(() => gateway.epoch);
-  const detailRef = createMemo(() => skills.read().clawhubDetailRef);
-  const detailSnapshot = createMemo(() => skills.read().clawhubDetail);
-  const detailError = createMemo(() => skills.read().clawhubDetailError);
+  const detailRef = createMemo(() => skills.read().zavorthhubDetailRef);
+  const detailSnapshot = createMemo(() => skills.read().zavorthhubDetail);
+  const detailError = createMemo(() => skills.read().zavorthhubDetailError);
   const detailAgent = createMemo(() => skills.read().skillsAgentId);
   const detailAgentRevision = createMemo(() => skills.read().skillsAgentRevision);
   const mutations = createSkillsMutationPresentation({
@@ -199,7 +199,7 @@ export function SkillsPage(props: SkillsPageProps) {
     readEpoch: () => gateway.readEpoch(),
     active: () => active,
   });
-  const readClawHubDetail = createMemo(() => {
+  const readZavorthHubDetail = createMemo(() => {
     const client = detailClient();
     const epoch = detailEpoch();
     const agentId = detailAgent();
@@ -220,10 +220,10 @@ export function SkillsPage(props: SkillsPageProps) {
         ? receipt.completion
         : Promise.resolve();
     return completion.then(() => {
-      if (data.clawhubDetailError) {
-        throw new Error(data.clawhubDetailError);
+      if (data.zavorthhubDetailError) {
+        throw new Error(data.zavorthhubDetailError);
       }
-      return data.clawhubDetail;
+      return data.zavorthhubDetail;
     });
   });
   const viewState = createMemo(() => ({ ...skills.read(), ...local }));
@@ -236,12 +236,12 @@ export function SkillsPage(props: SkillsPageProps) {
     library.retire();
     mutations.retire();
   }
-  const clawhubIcons = new PluginIconOwner({
+  const zavorthhubIcons = new PluginIconOwner({
     kind: "catalog",
     getFetchContext: () => pluginIconFetchContext(context),
     isConnected: () => context.gateway.snapshot.phase === "connected",
     onUrlsChange: (urls) => {
-      data.clawhubIconUrls = urls;
+      data.zavorthhubIconUrls = urls;
     },
   });
   const agents = projectAgents(context.agents);
@@ -264,7 +264,7 @@ export function SkillsPage(props: SkillsPageProps) {
       client: gateway.client,
       connected: gateway.connected,
       epoch: gateway.epoch,
-      query: local.clawhubSearchQuery,
+      query: local.zavorthhubSearchQuery,
     }),
     (current, previous) => {
       if (!previous || current.route !== previous.route || current.surface !== previous.surface) {
@@ -309,20 +309,20 @@ export function SkillsPage(props: SkillsPageProps) {
         }
       }),
     );
-    let previousResults: SkillsState["clawhubSearchResults"] | undefined;
-    let previousDetail: SkillsState["clawhubDetail"] | undefined;
+    let previousResults: SkillsState["zavorthhubSearchResults"] | undefined;
+    let previousDetail: SkillsState["zavorthhubDetail"] | undefined;
     const syncIcons = () => {
       if (!active) {
         return;
       }
-      const results = data.clawhubSearchResults;
-      const detail = data.clawhubDetail;
+      const results = data.zavorthhubSearchResults;
+      const detail = data.zavorthhubDetail;
       if (results === previousResults && detail === previousDetail) {
         return;
       }
       previousResults = results;
       previousDetail = detail;
-      clawhubIcons.syncCatalog(
+      zavorthhubIcons.syncCatalog(
         [],
         [
           ...(results ?? []).flatMap((result) => (result.icon ? [result.icon] : [])),
@@ -348,10 +348,10 @@ export function SkillsPage(props: SkillsPageProps) {
       [stopLifecycle, stopNavigation, stopAgents, ...stopSelections, stopSkills].forEach((stop) =>
         stop(),
       );
-      clearClawHubSearchTimer();
+      clearZavorthHubSearchTimer();
       searchRequest.cancel();
       skills.dispose();
-      clawhubIcons.reset();
+      zavorthhubIcons.reset();
     };
   });
 
@@ -360,7 +360,7 @@ export function SkillsPage(props: SkillsPageProps) {
       return;
     }
     lastSearchScope = scope;
-    if (scope[1] && !clawhubSearchTimer) {
+    if (scope[1] && !zavorthhubSearchTimer) {
       void setSearchCompletion(performSearch(query));
     }
   }
@@ -408,8 +408,8 @@ export function SkillsPage(props: SkillsPageProps) {
     data.skillOperation = null;
     setSearchCompletion(null);
     searchRequest.reset();
-    clearClawHubSearchTimer();
-    clawhubIcons.reconcileKeys(new Set(Object.keys(data.clawhubIconUrls)));
+    clearZavorthHubSearchTimer();
+    zavorthhubIcons.reconcileKeys(new Set(Object.keys(data.zavorthhubIconUrls)));
   }
 
   function resetLoadedSkillState() {
@@ -419,7 +419,7 @@ export function SkillsPage(props: SkillsPageProps) {
     library.reset();
     setSearchCompletion(null);
     searchRequest.reset();
-    clearClawHubSearchTimer();
+    clearZavorthHubSearchTimer();
     if (routeDataInitialized) {
       routeDataEnabled = false;
     }
@@ -427,7 +427,7 @@ export function SkillsPage(props: SkillsPageProps) {
     Object.assign(data, createSkillsData(), {
       skillsAgentRevision: data.skillsAgentRevision + 1,
     });
-    clawhubIcons.reset();
+    zavorthhubIcons.reset();
   }
 
   function applyRouteData(route: SkillsRouteData | undefined) {
@@ -465,8 +465,8 @@ export function SkillsPage(props: SkillsPageProps) {
     } else {
       data.skillsReport = null;
     }
-    if (route.clawhubRef && route.clawhubRef !== data.clawhubDetailRef) {
-      zavorthHubDetail(route.clawhubRef);
+    if (route.zavorthhubRef && route.zavorthhubRef !== data.zavorthhubDetailRef) {
+      zavorthHubDetail(route.zavorthhubRef);
     }
   }
 
@@ -513,30 +513,30 @@ export function SkillsPage(props: SkillsPageProps) {
     await Promise.all([refreshSkills(data, loadAgents), library.load()]);
   }
 
-  function changeClawHubQuery(query: string) {
+  function changeZavorthHubQuery(query: string) {
     setLocal((state) => {
-      state.clawhubSearchQuery = query;
+      state.zavorthhubSearchQuery = query;
     });
-    data.clawhubSearchResults = null;
-    data.clawhubInstallMessage = null;
-    clearClawHubSearchTimer();
+    data.zavorthhubSearchResults = null;
+    data.zavorthhubInstallMessage = null;
+    clearZavorthHubSearchTimer();
     searchRequest.reset();
     void setSearchCompletion(
       new Promise<PageReadResult>((resolve) => {
         const timeout = setTimeout(() => {
-          clawhubSearchTimer = null;
+          zavorthhubSearchTimer = null;
           void performSearch(query).then(resolve);
         }, 300);
-        clawhubSearchTimer = { timeout, resolve };
+        zavorthhubSearchTimer = { timeout, resolve };
       }),
     );
   }
 
-  function clearClawHubSearchTimer() {
-    if (clawhubSearchTimer) {
-      clearTimeout(clawhubSearchTimer.timeout);
-      clawhubSearchTimer.resolve(null);
-      clawhubSearchTimer = null;
+  function clearZavorthHubSearchTimer() {
+    if (zavorthhubSearchTimer) {
+      clearTimeout(zavorthhubSearchTimer.timeout);
+      zavorthhubSearchTimer.resolve(null);
+      zavorthhubSearchTimer = null;
     }
   }
 
@@ -552,13 +552,13 @@ export function SkillsPage(props: SkillsPageProps) {
     const epoch = gateway.readEpoch();
     const agentId = data.skillsAgentId;
     const agentRevision = data.skillsAgentRevision;
-    const completion = loadClawHubDetail(data, ref);
+    const completion = loadZavorthHubDetail(data, ref);
     setDetailReceipt({ client, epoch, agentId, agentRevision, ref, completion });
   }
 
   function closeDetail() {
     setDetailReceipt(null);
-    closeClawHubDetail(data);
+    closeZavorthHubDetail(data);
   }
 
   function changeDetailTab(tab: SkillDetailTab) {
@@ -578,7 +578,7 @@ export function SkillsPage(props: SkillsPageProps) {
     return canCallGatewayMethod(gateway.snapshot, "skills.install", "operator.admin");
   }
 
-  function canInstallFromClawHub(): boolean {
+  function canInstallFromZavorthHub(): boolean {
     // The library owns the destination; a pending or failed first load is not workspace consent.
     const current = library.state;
     return (
@@ -628,10 +628,10 @@ export function SkillsPage(props: SkillsPageProps) {
               ((skills.read().skillsLoading || skills.read().skillOperation !== null) &&
                 skills.read().skillOperation !== mutations.toggle()?.operation)
             }
-            readClawHubDetail={readClawHubDetail}
-            readClawHubVerdicts={readClawHubVerdicts}
-            readClawHubSearch={readClawHubSearch}
-            clawhubSearchEpoch={gateway.epoch}
+            readZavorthHubDetail={readZavorthHubDetail}
+            readZavorthHubVerdicts={readZavorthHubVerdicts}
+            readZavorthHubSearch={readZavorthHubSearch}
+            zavorthhubSearchEpoch={gateway.epoch}
             surface={surface()}
             libraryEntries={library.entries()}
             onLibraryOpen={(skillId) => void library.open(skillId)}
@@ -652,7 +652,7 @@ export function SkillsPage(props: SkillsPageProps) {
             pageMenu={surface() === "discovery" ? undefined : libraryPageMenu}
             showInventory={library.showWorkspace()}
             canUpdate={canUpdateSkills()}
-            canInstall={canInstallFromClawHub()}
+            canInstall={canInstallFromZavorthHub()}
             loading={
               skills.read().skillsLoading || agents.read().agentsLoading || library.state.busy
             }
@@ -698,11 +698,11 @@ export function SkillsPage(props: SkillsPageProps) {
               })
             }
             onDetailTabChange={changeDetailTab}
-            onClawHubQueryChange={changeClawHubQuery}
-            onClawHubDetailOpen={zavorthHubDetail}
-            onClawHubDetailClose={closeDetail}
-            onClawHubInstall={(ref, version) => {
-              if (!canInstallFromClawHub()) {
+            onZavorthHubQueryChange={changeZavorthHubQuery}
+            onZavorthHubDetailOpen={zavorthHubDetail}
+            onZavorthHubDetailClose={closeDetail}
+            onZavorthHubInstall={(ref, version) => {
+              if (!canInstallFromZavorthHub()) {
                 return;
               }
               if (!library.showWorkspace()) {
@@ -713,7 +713,7 @@ export function SkillsPage(props: SkillsPageProps) {
                 });
                 library.setImportOpen(true);
               } else {
-                void mutations.run(() => installFromClawHub(data, ref, version));
+                void mutations.run(() => installFromZavorthHub(data, ref, version));
               }
             }}
           />

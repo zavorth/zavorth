@@ -19,7 +19,7 @@ suite.define(() => {
     await suite.withPage(
       { colorScheme: "dark", locale: "en-US", viewport: { height: 1000, width: 1440 } },
       async ({ page }) => {
-        const config = { ui: { prefs: { accent: "#c3cfdb", theme: "claw" } } };
+        const config = { ui: { prefs: { accent: "#c3cfdb", theme: "zavorth" } } };
         await installMockGateway(page, {
           methodResponses: {
             "config.get": configSnapshot(config, "appearance-layout", true),

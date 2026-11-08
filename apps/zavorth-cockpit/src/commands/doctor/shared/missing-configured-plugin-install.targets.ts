@@ -1,7 +1,7 @@
 import { formatCliCommand } from "../../../cli/command-format.js";
 import type { ZavorthConfig } from "../../../config/types.zavorth.js";
 import type { PluginInstallRecord } from "../../../config/types.plugins.js";
-import { parseClawHubPluginSpec } from "../../../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../../../infra/zavorthhub-spec.js";
 import {
   parseRegistryNpmSpec,
   resolveZavorthReleaseCohortVersion,
@@ -149,10 +149,10 @@ export function resolveRecordedInstallCandidate(params: {
     }
   }
   const recordedSource =
-    record?.source === "npm" || record?.source === "clawhub" ? record.source : undefined;
-  const parseSpec = recordedSource === "npm" ? parseRegistryNpmSpec : parseClawHubPluginSpec;
+    record?.source === "npm" || record?.source === "zavorthhub" ? record.source : undefined;
+  const parseSpec = recordedSource === "npm" ? parseRegistryNpmSpec : parseZavorthHubPluginSpec;
   const candidateSpec =
-    recordedSource === "npm" ? params.candidate.npmSpec : params.candidate.clawhubSpec;
+    recordedSource === "npm" ? params.candidate.npmSpec : params.candidate.zavorthhubSpec;
   const staleRuntimeRepair = params.repairReason === "stale-version-bound-runtime";
   const declaredSource = recordedSource
     ? resolvePluginInstallSources(params.candidate, recordedSource)[0]
@@ -167,8 +167,8 @@ export function resolveRecordedInstallCandidate(params: {
         ...params.candidate,
         defaultChoice: recordedSource,
         ...(recordedSource === "npm"
-          ? { npmSpec: recordedSpec, clawhubSpec: undefined }
-          : { clawhubSpec: recordedSpec, npmSpec: undefined }),
+          ? { npmSpec: recordedSpec, zavorthhubSpec: undefined }
+          : { zavorthhubSpec: recordedSpec, npmSpec: undefined }),
         expectedIntegrity: staleRuntimeRepair
           ? declaredSource?.expectedIntegrity
           : expectedIntegrityForUpdate(record.spec, record.integrity),

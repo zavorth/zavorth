@@ -50,7 +50,7 @@ type TunnelPongMessage = { type: "pong"; id: number; rssBytes: number };
 
 /**
  * Relay attachment and live connection counts. `relayDenied` carries the relay's
- * reason when it refused this claw's endpoint (not yet admitted by Discovery).
+ * reason when it refused this zavorth's endpoint (not yet admitted by Discovery).
  */
 type TunnelStateMessage = {
   type: "state";

@@ -36,7 +36,7 @@ import {
   hasRetainedManagedNpmInstallMarker,
   markRetainedManagedNpmInstall,
 } from "../../../plugins/managed-npm-retention.js";
-import { resolveTrustedSourceLinkedOfficialClawHubInstall } from "../../../plugins/official-external-install-records.js";
+import { resolveTrustedSourceLinkedOfficialZavorthHubInstall } from "../../../plugins/official-external-install-records.js";
 import { VERSION_BOUND_RUNTIME_PLUGIN_IDS } from "../../../plugins/official-runtime-plugins.js";
 import { isPayloadMissing } from "../../../plugins/payload-verification.js";
 import {
@@ -49,7 +49,7 @@ import {
   type PluginMetadataLeaseContext,
 } from "../../../plugins/plugin-lifecycle-lease.js";
 import {
-  isClawHubTrustSkippedOutcome,
+  isZavorthHubTrustSkippedOutcome,
   updateNpmInstalledPlugins,
   type PluginUpdateOutcome,
 } from "../../../plugins/update.js";
@@ -62,7 +62,7 @@ import {
 } from "./missing-configured-plugin-install.ids.js";
 import {
   installCandidate,
-  isClawHubReviewNotice,
+  isZavorthHubReviewNotice,
 } from "./missing-configured-plugin-install.install.js";
 import {
   forceNpmInstallRecordRepair,
@@ -422,7 +422,7 @@ async function repairMissingPluginInstallsWithLease(
                 VERSION_BOUND_RUNTIME_PLUGIN_IDS.has(pluginId) &&
                 ((record.source === "npm" && Boolean(cohortSpecs[pluginId])) ||
                   Boolean(
-                    resolveTrustedSourceLinkedOfficialClawHubInstall({ pluginId, record }),
+                    resolveTrustedSourceLinkedOfficialZavorthHubInstall({ pluginId, record }),
                   )) &&
                 !newerRecordedPluginIds.has(pluginId) &&
                 (installedPluginIdsWithStaleVersionBoundRuntimePackages.has(pluginId) ||
@@ -437,7 +437,7 @@ async function repairMissingPluginInstallsWithLease(
         logger: {
           terminalLinks: false,
           warn: (message) => {
-            if (isClawHubReviewNotice(message)) {
+            if (isZavorthHubReviewNotice(message)) {
               notices.push(stripAnsi(message));
               return;
             }
@@ -476,7 +476,7 @@ async function repairMissingPluginInstallsWithLease(
         );
       } else if (
         outcome.status === "error" ||
-        isClawHubTrustSkippedOutcome(outcome) ||
+        isZavorthHubTrustSkippedOutcome(outcome) ||
         (outcome.status === "skipped" &&
           installedPluginMissingRequiredDependencies.has(outcome.pluginId))
       ) {

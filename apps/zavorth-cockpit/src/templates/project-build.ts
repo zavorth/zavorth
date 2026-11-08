@@ -22,7 +22,7 @@ async function readSelectedProjectFile(projectRoot: string, path: string): Promi
   const read = await sourceRoot.read(path, {
     hardlinks: "reject",
     maxBytes: MAX_MANAGED_FILE_BYTES,
-    symlinks: path === "CLAW.md" ? "follow-within-root" : "reject",
+    symlinks: path === "ZAVORTH.md" ? "follow-within-root" : "reject",
   });
   return read.buffer;
 }
@@ -103,9 +103,9 @@ export async function buildTemplateProject(projectPath: string, outputPath: stri
     const staging = await fsSafeRoot(stagingRoot, { mkdir: false, mode: 0o644, durable: false });
     const files = new Map<string, Buffer | string>();
     files.set("package.json", `${JSON.stringify(project.packageJson, null, 2)}\n`);
-    const templateMarkdown = await readSelectedProjectFile(project.root, "CLAW.md");
-    assertValidatedBytes("CLAW.md", templateMarkdown, project.template.snapshot.manifest);
-    files.set("CLAW.md", templateMarkdown);
+    const templateMarkdown = await readSelectedProjectFile(project.root, "ZAVORTH.md");
+    assertValidatedBytes("ZAVORTH.md", templateMarkdown, project.template.snapshot.manifest);
+    files.set("ZAVORTH.md", templateMarkdown);
     if (project.license) {
       const license = await readSelectedProjectFile(project.root, "LICENSE");
       assertValidatedBytes("LICENSE", license, project.license);

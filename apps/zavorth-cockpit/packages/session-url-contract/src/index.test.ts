@@ -165,8 +165,8 @@ describe("Control UI session URLs", () => {
     ["/chat/main/channel/~~dot", literal("agent:main:channel:~dot")],
     ["/chat/main/boot", literal("agent:main:boot")],
     [
-      `/control/chat/roboclaw/~key/dashboard/${UUID}`,
-      literal(`agent:roboclaw:dashboard:${UUID}`, "roboclaw"),
+      `/control/chat/robozavorth/~key/dashboard/${UUID}`,
+      literal(`agent:robozavorth:dashboard:${UUID}`, "robozavorth"),
       "/control",
     ],
   ])("parses %s", (pathname, expected, basePath, mainKey) => {

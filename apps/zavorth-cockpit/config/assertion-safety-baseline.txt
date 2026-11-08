@@ -77,7 +77,7 @@ extensions/canvas/src/config-migration.ts	2
 extensions/canvas/src/tool.ts	1
 extensions/chutes/models.ts	1
 extensions/chutes/oauth.ts	1
-extensions/clawrouter/usage.ts	1
+extensions/meshrouter/usage.ts	1
 extensions/clickclack/src/access.ts	2
 extensions/clickclack/src/channel-config.ts	5
 extensions/clickclack/src/channel.ts	3
@@ -1825,8 +1825,8 @@ src/infra/boundary-file-read.ts	1
 src/infra/channel-runtime-context.ts	1
 src/infra/channel-summary.ts	1
 src/infra/channels-status-issues.ts	2
-src/infra/clawhub-client.ts	2
-src/infra/clawhub-install-trust.ts	2
+src/infra/hub-client.ts	2
+src/infra/hub-install-trust.ts	2
 src/infra/delivery-queue-sqlite-bound.ts	2
 src/infra/delivery-recovery.shared.ts	4
 src/infra/diagnostic-model-request.ts	1
@@ -2052,7 +2052,7 @@ src/plugins/bundled-plugin-scan.ts	1
 src/plugins/candidate-install-owner.ts	1
 src/plugins/capability-provider-runtime.ts	8
 src/plugins/channel-presence-policy.ts	2
-src/plugins/clawhub.ts	3
+src/plugins/hub.ts	3
 src/plugins/cli-gateway-nodes-runtime.ts	2
 src/plugins/command-registration.ts	3
 src/plugins/config-normalization-shared.ts	1
@@ -2202,8 +2202,8 @@ src/shared/pid-alive.ts	2
 src/shared/runtime-import.ts	1
 src/shared/store-writer-queue.ts	1
 src/shared/worker-bundle-archive.ts	1
-src/skills/lifecycle/clawhub-install-core.ts	1
-src/skills/lifecycle/clawhub-store.ts	4
+src/skills/lifecycle/hub-install-core.ts	1
+src/skills/lifecycle/hub-store.ts	4
 src/skills/loading/frontmatter.ts	1
 src/skills/loading/workspace-skill-sync.runtime.ts	1
 src/skills/runtime/remote-skills.ts	1

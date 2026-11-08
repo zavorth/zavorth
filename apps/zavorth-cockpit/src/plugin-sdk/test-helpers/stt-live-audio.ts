@@ -9,7 +9,7 @@ export function normalizeTranscriptForMatch(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
-export const ZAVORTH_LIVE_TRANSCRIPT_MARKER_RE = /open(?:claw|cl|flaw|clar|core)/;
+export const ZAVORTH_LIVE_TRANSCRIPT_MARKER_RE = /open(?:zavorth|cl|flaw|clar|core)/;
 
 export function expectZavorthLiveTranscriptMarker(value: string): void {
   expect(normalizeTranscriptForMatch(value)).toMatch(ZAVORTH_LIVE_TRANSCRIPT_MARKER_RE);

@@ -23,7 +23,7 @@ suite.define(() => {
         const profileId = "theme-defaults-user";
         const config = {
           ui: {
-            prefs: { theme: "claw", accent: "#abcdef", locale: "en", chatShowThinking: false },
+            prefs: { theme: "zavorth", accent: "#abcdef", locale: "en", chatShowThinking: false },
           },
         };
         const initialEntries = {

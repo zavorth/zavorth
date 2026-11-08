@@ -21,7 +21,7 @@ const scenario = {
 const ready = (page: Page) =>
   page.getByText("Theme continuity is ready.", { exact: true }).waitFor();
 const appearance = (theme: string, mode: string) => ({
-  theme: theme === "claw" ? mode : mode === "light" ? `${theme}-light` : theme,
+  theme: theme === "zavorth" ? mode : mode === "light" ? `${theme}-light` : theme,
   mode,
 });
 const variants = [
@@ -146,7 +146,7 @@ async function checkStartup({
       viewport: { width, height: 900 },
     },
     async ({ page }) => {
-      const theme = saved ? "rose" : "claw";
+      const theme = saved ? "rose" : "zavorth";
       const resolvedMode = mode === "system" ? system : mode;
       const config = saved ? { ui: { prefs: { theme: "absolutely", themeMode: system } } } : {};
       const profileResponse = {
@@ -267,7 +267,7 @@ suite.define(() => {
         await page.goto(`${suite.server.baseUrl}chat`);
         await page.getByText("Chrome colors are ready.", { exact: true }).waitFor();
         for (const prefs of [
-          { theme: "claw", themeMode: "light", accent: "#123456" },
+          { theme: "zavorth", themeMode: "light", accent: "#123456" },
           { theme: "rose", themeMode: "light", accent: "#123456" },
           { theme: "rose", themeMode: "dark", accent: "#123456" },
           { theme: "rose", themeMode: "dark", accent: "#abcdef" },
@@ -326,7 +326,7 @@ suite.define(() => {
           entries: { "ui.theme": "rose", "ui.themeMode": "dark" },
         };
         const config = {
-          ui: { prefs: { theme: "claw", themeMode: "light", chatShowThinking: true } },
+          ui: { prefs: { theme: "zavorth", themeMode: "light", chatShowThinking: true } },
         };
         await installMockGateway(page, {
           ...scenario,

@@ -24,7 +24,7 @@ export async function generateCodexValidators(options: {
     : path.resolve(
         path.dirname(
           createRequire(path.join(repoRoot, "extensions/codex/package.json")).resolve(
-            "@clawdbot/codex/core",
+            "@zavorthdbot/codex/core",
           ),
         ),
         "../../..",

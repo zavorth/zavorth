@@ -4,15 +4,15 @@ import type {
   TemplateLifecyclePlanResult,
 } from "../../../../packages/gateway-protocol/src/schema/templates.js";
 import type {
-  ClawHubTemplateCatalogDetail,
-  ClawHubTemplateCatalogEntry,
-  ClawHubTemplateCatalogPreview,
-  ClawHubTemplateCatalogOverview,
-} from "../../../../src/templates/clawhub-source.js";
+  ZavorthHubTemplateCatalogDetail,
+  ZavorthHubTemplateCatalogEntry,
+  ZavorthHubTemplateCatalogPreview,
+  ZavorthHubTemplateCatalogOverview,
+} from "../../../../src/templates/zavorthhub-source.js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 
-export type TemplateCatalogEntry = ClawHubTemplateCatalogEntry;
-export type TemplateCatalogDetail = ClawHubTemplateCatalogDetail;
+export type TemplateCatalogEntry = ZavorthHubTemplateCatalogEntry;
+export type TemplateCatalogDetail = ZavorthHubTemplateCatalogDetail;
 export type TemplateCatalogSource = { packageName: string; version: string };
 export type TemplateAddReviewPlan = TemplateLifecyclePlanResult;
 
@@ -49,8 +49,8 @@ export async function searchTemplates(
 export async function readTemplatesOverview(
   client: GatewayBrowserClient,
   limit: number,
-): Promise<ClawHubTemplateCatalogOverview | undefined> {
-  const result = await client.request<{ overview?: ClawHubTemplateCatalogOverview }>(
+): Promise<ZavorthHubTemplateCatalogOverview | undefined> {
+  const result = await client.request<{ overview?: ZavorthHubTemplateCatalogOverview }>(
     "templates.catalog.search",
     { overview: true, limit },
   );
@@ -84,7 +84,7 @@ export async function readTemplateDetail(
     !Array.isArray(detail.contents.integrations) ||
     !Array.isArray(detail.contents.automations)
   ) {
-    throw new Error("ClawHub did not return the contents of this Template release.");
+    throw new Error("ZavorthHub did not return the contents of this Template release.");
   }
   return detail;
 }
@@ -92,9 +92,9 @@ export async function readTemplateDetail(
 export async function readTemplatePreview(
   client: GatewayBrowserClient,
   source: TemplateCatalogSource,
-  request: Pick<ClawHubTemplateCatalogPreview, "kind" | "name">,
-): Promise<ClawHubTemplateCatalogPreview> {
-  const result = await client.request<{ preview: ClawHubTemplateCatalogPreview }>(
+  request: Pick<ZavorthHubTemplateCatalogPreview, "kind" | "name">,
+): Promise<ZavorthHubTemplateCatalogPreview> {
+  const result = await client.request<{ preview: ZavorthHubTemplateCatalogPreview }>(
     "templates.catalog.preview",
     { ...source, ...request },
   );
@@ -107,7 +107,7 @@ export async function readTemplateAddReviewPlan(
 ): Promise<TemplateAddReviewPlan> {
   const plan = await client.request<TemplateLifecyclePlanResult>("templates.add.plan", { source });
   if (plan.operation !== "add" || !plan.planIntegrity) {
-    throw new Error("ClawHub did not return a valid Add review.");
+    throw new Error("ZavorthHub did not return a valid Add review.");
   }
   return plan;
 }
@@ -116,14 +116,14 @@ export async function applyTemplateAdd(
   client: GatewayBrowserClient,
   source: TemplateCatalogSource,
   options: {
-    acknowledgeClawHubRisk?: boolean;
+    acknowledgeZavorthHubRisk?: boolean;
     reviewPlan?: TemplateAddReviewPlan;
   } = {},
 ): Promise<TemplateAddApplyResult> {
   const plan = options.reviewPlan;
   return await client.request<TemplateAddApplyResult>("templates.add.apply", {
     source,
-    ...(options.acknowledgeClawHubRisk ? { acknowledgeClawHubRisk: true } : {}),
+    ...(options.acknowledgeZavorthHubRisk ? { acknowledgeZavorthHubRisk: true } : {}),
     ...(plan
       ? {
           planIntegrity: plan.planIntegrity,

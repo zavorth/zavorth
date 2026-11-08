@@ -1,4 +1,4 @@
-import { CLAW_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS } from "../../state/zavorth-state-db-additive-columns.js";
+import { ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS } from "../../state/zavorth-state-db-additive-columns.js";
 import {
   DOCTOR_OWNED_STATE_TABLES,
   ZAVORTH_STATE_SCHEMA_VERSION,
@@ -239,7 +239,7 @@ export async function loadStatePortDescriptor(
       return {
         version,
         migrationRequired: false,
-        pendingColumns: pendingSqliteColumns(db, CLAW_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS),
+        pendingColumns: pendingSqliteColumns(db, ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS),
       };
     },
     migrateSqliteSource(file, _version, assertCurrent) {

@@ -36,7 +36,7 @@ export function DreamingScene(props: DreamingProps) {
     );
   // Keep the sleeper's seeded identity consistent with this agent's sidebar pet.
   const look = createMemo(() => createCodexPetLook(codexPetSeed(props.selectedAgentId)));
-  const style = () => `--lob-shell:${look().palette.shell};--lob-claw:${look().palette.claw}`;
+  const style = () => `--lob-shell:${look().palette.shell};--lob-zavorth:${look().palette.zavorth}`;
   return (
     <section class={["dreams", { "dreams--idle": !props.active }]}>
       <For each={STARS}>

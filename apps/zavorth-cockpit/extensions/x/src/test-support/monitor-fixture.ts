@@ -24,7 +24,7 @@ const unexpected = (message: string) => async () => {
   throw new Error(`Unexpected ${message}`);
 };
 
-export function post(id: string, authorId: string, text = "@roboclawbot please help"): XPost {
+export function post(id: string, authorId: string, text = "@robozavorthbot please help"): XPost {
   return {
     id,
     author_id: authorId,
@@ -53,7 +53,7 @@ export const config: ZavorthConfig = {
   channels: {
     x: {
       userId: "100",
-      username: "roboclawbot",
+      username: "robozavorthbot",
       clientId: "test-client",
       clientSecret: "test-secret",
       refreshToken: "test-refresh",

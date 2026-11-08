@@ -8,7 +8,7 @@ import { registerSkillsBrowserEnglish } from "../../i18n/locales/en-skills-brows
 import { formatUiError } from "../../lib/format-error.ts";
 import { isPhoneLayout } from "../../lib/phone-layout.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import type { ClawHubSearchResult } from "../../lib/skills/clawhub-search.ts";
+import type { ZavorthHubSearchResult } from "../../lib/skills/zavorthhub-search.ts";
 import { PluginCatalogGrid } from "../plugins/catalog-grid.tsx";
 import { PluginCardSummary } from "../plugins/plugin-card.tsx";
 import { SkillStateStatus, verdictForSkill } from "./skill-status.tsx";
@@ -24,11 +24,11 @@ type SkillDiscoveryEntry = {
   attribution: string;
   skill?: SkillStatusEntry;
   library?: SkillLibraryEntry;
-  remote?: ClawHubSearchResult;
+  remote?: ZavorthHubSearchResult;
 };
 
 function installedReference(skill: SkillStatusEntry): string | null {
-  const link = skill.clawhub;
+  const link = skill.zavorthhub;
   if (!link?.valid) {
     return null;
   }
@@ -44,11 +44,11 @@ function DiscoveryCard(props: {
   const installed = () => Boolean(props.entry.skill || props.entry.library);
   const icon = () => {
     const remote = props.entry.remote;
-    return remote?.icon ? props.skills.state.clawhubIconUrls?.[remote.icon] : undefined;
+    return remote?.icon ? props.skills.state.zavorthhubIconUrls?.[remote.icon] : undefined;
   };
   const busy = () => {
     const operation = props.skills.state.skillOperation;
-    return operation?.kind === "clawhub" && operation.ref === reference();
+    return operation?.kind === "zavorthhub" && operation.ref === reference();
   };
   return (
     <article class="plugin-catalog-card zc-card zc-card-interactive" data-skill-id={props.entry.id}>
@@ -64,7 +64,7 @@ function DiscoveryCard(props: {
             } else if (entry.skill) {
               props.skills.onDetailOpen(entry.skill.skillKey);
             } else {
-              props.skills.onClawHubDetailOpen(reference());
+              props.skills.onZavorthHubDetailOpen(reference());
             }
           }}
         />
@@ -88,7 +88,7 @@ function DiscoveryCard(props: {
                       skill={props.entry.skill ?? { disabled: !props.entry.library!.enabled }}
                       verdict={
                         props.entry.skill
-                          ? verdictForSkill(props.entry.skill, props.skills.state.clawhubVerdicts)
+                          ? verdictForSkill(props.entry.skill, props.skills.state.zavorthhubVerdicts)
                           : null
                       }
                     />
@@ -104,7 +104,7 @@ function DiscoveryCard(props: {
                         props.skills.state.skillOperation !== null
                       }
                       aria-label={t("skillsPage.installNamed", { name: props.entry.name })}
-                      onClick={() => props.skills.onClawHubInstall(reference())}
+                      onClick={() => props.skills.onZavorthHubInstall(reference())}
                     >
                       {t(busy() ? "skillsPage.installing" : "skillsPage.install")}
                     </button>
@@ -118,7 +118,7 @@ function DiscoveryCard(props: {
         <PluginCardSummary summary={props.entry.description} />
         {props.entry.remote?.trustState && (
           <span class="muted skill-discovery-card__notice">
-            {t("skillsPage.notScannedByClawHub")}
+            {t("skillsPage.notScannedByZavorthHub")}
           </span>
         )}
       </div>
@@ -127,16 +127,16 @@ function DiscoveryCard(props: {
 }
 
 export function SkillDiscovery(props: SkillsProps) {
-  const query = createMemo(() => props.state.clawhubSearchQuery);
+  const query = createMemo(() => props.state.zavorthhubSearchQuery);
   const connected = createMemo(() => props.state.connected);
-  const epoch = createMemo(() => props.clawhubSearchEpoch);
-  const pending = createMemo(() => isPending(props.readClawHubSearch), { loadingValue: true });
+  const epoch = createMemo(() => props.zavorthhubSearchEpoch);
+  const pending = createMemo(() => isPending(props.readZavorthHubSearch), { loadingValue: true });
   let input: HTMLInputElement | undefined;
   const entries = createMemo<SkillDiscoveryEntry[]>(() => {
     const skills = props.mutationSkills;
     const libraries = props.libraryEntries ?? [];
-    const results = props.state.clawhubSearchResults ?? [];
-    const queryValue = props.state.clawhubSearchQuery;
+    const results = props.state.zavorthhubSearchResults ?? [];
+    const queryValue = props.state.zavorthhubSearchQuery;
     const items: SkillDiscoveryEntry[] = libraries
       .filter((entry) => !entry.removed)
       .map((library) => ({
@@ -174,8 +174,8 @@ export function SkillDiscovery(props: SkillsProps) {
       // A name match is never installation proof. Match the registry and verified publisher/source.
       const installed = items.find(
         (entry) =>
-          entry.skill?.clawhub?.valid &&
-          entry.skill.clawhub.registry === remote.registry &&
+          entry.skill?.zavorthhub?.valid &&
+          entry.skill.zavorthhub.registry === remote.registry &&
           installedReference(entry.skill) === reference,
       );
       if (installed) {
@@ -227,8 +227,8 @@ export function SkillDiscovery(props: SkillsProps) {
           autofocus={focusOnArrival}
           aria-label={t("skillDiscovery.search")}
           placeholder={t("skillDiscovery.search")}
-          value={props.state.clawhubSearchQuery}
-          onInput={(event) => props.onClawHubQueryChange(event.currentTarget.value)}
+          value={props.state.zavorthhubSearchQuery}
+          onInput={(event) => props.onZavorthHubQueryChange(event.currentTarget.value)}
         />
       </label>
       {props.error && (
@@ -244,14 +244,14 @@ export function SkillDiscovery(props: SkillsProps) {
       <Errored
         fallback={(error, reset) => (
           <Loading fallback={null}>
-            <Show when={!isPending(props.readClawHubSearch)}>
+            <Show when={!isPending(props.readZavorthHubSearch)}>
               <InlineAlert tone="danger" role="alert">
                 {formatUiError(error())}{" "}
                 <button
                   type="button"
                   class="btn btn--sm"
                   onClick={() => {
-                    props.onClawHubQueryChange(query());
+                    props.onZavorthHubQueryChange(query());
                     reset();
                   }}
                 >
@@ -263,14 +263,14 @@ export function SkillDiscovery(props: SkillsProps) {
         )}
       >
         <Loading on={[query(), connected(), epoch()]} fallback={null}>
-          {props.readClawHubSearch() && null}
+          {props.readZavorthHubSearch() && null}
         </Loading>
       </Errored>
-      {props.state.clawhubInstallMessage && (
+      {props.state.zavorthhubInstallMessage && (
         <InlineAlert
-          tone={props.state.clawhubInstallMessage!.kind === "error" ? "danger" : "success"}
+          tone={props.state.zavorthhubInstallMessage!.kind === "error" ? "danger" : "success"}
         >
-          {props.state.clawhubInstallMessage!.text}
+          {props.state.zavorthhubInstallMessage!.text}
         </InlineAlert>
       )}
       <PluginCatalogGrid items={entries()} results busy={props.loading || pending()}>
@@ -280,7 +280,7 @@ export function SkillDiscovery(props: SkillsProps) {
       </PluginCatalogGrid>
       <Errored fallback={() => null}>
         <Loading on={[query(), connected(), epoch()]} fallback={null}>
-          {props.readClawHubSearch() &&
+          {props.readZavorthHubSearch() &&
             entries().length === 0 &&
             !props.loading &&
             props.state.connected && (

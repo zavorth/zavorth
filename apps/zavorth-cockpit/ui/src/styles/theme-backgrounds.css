@@ -2,11 +2,11 @@
    root/subpath installs; separate assets keep inactive artwork out of startup
    CSS. Imported palettes use quiet neutral artwork. */
 :root {
-  --app-background-image: url("../assets/themes/claw-dark.webp?no-inline");
+  --app-background-image: url("../assets/themes/zavorth-dark.webp?no-inline");
 }
 
 :root[data-theme-mode="light"] {
-  --app-background-image: url("../assets/themes/claw-light.webp?no-inline");
+  --app-background-image: url("../assets/themes/zavorth-light.webp?no-inline");
 }
 
 :root[data-theme="openknot"] {

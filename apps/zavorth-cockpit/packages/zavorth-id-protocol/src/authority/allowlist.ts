@@ -47,7 +47,7 @@ export function memberPeerListedSeq(
 }
 
 /**
- * The earliest seq at which `key` is listed anywhere at the claw (as an owner device's peer key
+ * The earliest seq at which `key` is listed anywhere at the zavorth (as an owner device's peer key
  * or a member's browser), or undefined when it is not listed. Listing a key that is still listed
  * somewhere keeps this seq, so copying it into another record cannot move it out of reach of a
  * revocation already signed; only a key absent from every listing is listed afresh.

@@ -12,13 +12,13 @@ const FORBIDDEN_INTERNAL_THANKS_HANDLES = new Set([
   "codex",
   "hugin-bot",
   "zavorth",
-  "roboclaw-bot",
+  "robozavorth-bot",
   "steipete-oai",
-  "tideclaw-bot",
+  "tidezavorth-bot",
 ]);
 const CHANGELOG_THANKS_REQUIRE_HUMAN_CREDIT_HANDLES = new Set([
-  "clawsweeper",
-  "zavorth-clawsweeper",
+  "zavorthsweeper",
+  "zavorth-zavorthsweeper",
 ]);
 
 const THANKS_PATTERN = /\bThanks\b/iu;

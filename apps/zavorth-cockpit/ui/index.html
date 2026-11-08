@@ -8,7 +8,7 @@
     />
     <title>Zavorth Control</title>
     <meta name="color-scheme" content="dark light" />
-    <!-- These mirror the claw theme's --bg tokens for first paint; runtime theme application keeps them synchronized. -->
+    <!-- These mirror the zavorth theme's --bg tokens for first paint; runtime theme application keeps them synchronized. -->
     <meta
       id="zavorth-theme-color-light"
       name="theme-color"
@@ -81,7 +81,7 @@
         document.documentElement.setAttribute("data-zavorth-boot-route", bootRoute);
         document.documentElement.toggleAttribute("data-zavorth-boot-chat", bootRoute === "chat");
         var THEMES = {
-          claw: 1,
+          zavorth: 1,
           knot: 1,
           dash: 1,
           absolutely: 1,
@@ -95,12 +95,12 @@
         };
         var MODES = { system: 1, light: 1, dark: 1 };
         var LEGACY = {
-          dark: "claw:dark",
-          light: "claw:light",
+          dark: "zavorth:dark",
+          light: "zavorth:light",
           openknot: "knot:dark",
           fieldmanual: "dash:dark",
-          clawdash: "dash:light",
-          system: "claw:system",
+          zavorthdash: "dash:light",
+          system: "zavorth:system",
         };
         try {
           var keys = Object.keys(localStorage);
@@ -127,7 +127,7 @@
           if (typeof t !== "string") t = "";
           if (typeof m !== "string") m = "";
           var legacy = LEGACY[t];
-          var theme = THEMES[t] ? t : legacy ? legacy.split(":")[0] : "claw";
+          var theme = THEMES[t] ? t : legacy ? legacy.split(":")[0] : "zavorth";
           var mode = MODES[m] ? m : legacy ? legacy.split(":")[1] : "system";
           if (mode === "system") {
             mode = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -1458,11 +1458,11 @@
         transform-origin: 60px 35px;
       }
 
-      .mount-fallback__mascot-claw-left {
+      .mount-fallback__mascot-zavorth-left {
         transform-origin: 28px 52px;
       }
 
-      .mount-fallback__mascot-claw-right {
+      .mount-fallback__mascot-zavorth-right {
         transform-origin: 92px 52px;
       }
 
@@ -1478,11 +1478,11 @@
         animation: mount-fallback-ground 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
       }
 
-      .mount-fallback:not([data-recovery="stopped"]) .mount-fallback__mascot-claw-left {
+      .mount-fallback:not([data-recovery="stopped"]) .mount-fallback__mascot-zavorth-left {
         animation: mount-fallback-pinch-left 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
       }
 
-      .mount-fallback:not([data-recovery="stopped"]) .mount-fallback__mascot-claw-right {
+      .mount-fallback:not([data-recovery="stopped"]) .mount-fallback__mascot-zavorth-right {
         animation: mount-fallback-pinch-right 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
       }
 
@@ -1748,8 +1748,8 @@
 
         .mount-fallback__mascot-figure,
         .mount-fallback__mascot-ground,
-        .mount-fallback__mascot-claw-left,
-        .mount-fallback__mascot-claw-right,
+        .mount-fallback__mascot-zavorth-left,
+        .mount-fallback__mascot-zavorth-right,
         .mount-fallback .mount-fallback__mascot-lids {
           animation: none !important;
         }

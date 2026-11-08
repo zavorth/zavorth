@@ -5,7 +5,7 @@ import { parseThemeSelection, resolveTheme, type ThemeName } from "./theme.ts";
 
 describe("resolveTheme", () => {
   it.each([
-    ["claw", "dark", "light"],
+    ["zavorth", "dark", "light"],
     ["knot", "openknot", "openknot-light"],
     ["dash", "dash", "dash-light"],
   ] satisfies [ThemeName, string, string][])(
@@ -26,7 +26,7 @@ describe("resolveTheme", () => {
 describe("parseThemeSelection", () => {
   it("falls back to defaults for unknown stored values", () => {
     expect(parseThemeSelection("fieldmanual", "invalid-mode")).toEqual({
-      theme: "claw",
+      theme: "zavorth",
       mode: "system",
     });
     expect(parseThemeSelection("dash", "light")).toEqual({

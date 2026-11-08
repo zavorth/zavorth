@@ -16,10 +16,10 @@ export type StatementVersion = (typeof SUPPORTED_STATEMENT_VERSIONS)[number];
 /** Envelope version new statements are signed with. */
 export const STATEMENT_VERSION: StatementVersion = 1;
 
-/** ClawDescriptor versions this package parses (see docs/versioning.md, "Bootstrap"). */
+/** ZavorthDescriptor versions this package parses (see docs/versioning.md, "Bootstrap"). */
 export const SUPPORTED_DESCRIPTOR_VERSIONS = [1] as const;
 
-/** A ClawDescriptor version this package implements. */
+/** A ZavorthDescriptor version this package implements. */
 export type DescriptorVersion = (typeof SUPPORTED_DESCRIPTOR_VERSIONS)[number];
 
 /**

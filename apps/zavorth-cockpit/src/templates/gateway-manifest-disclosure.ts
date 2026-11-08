@@ -1,5 +1,5 @@
 import type { TemplateManifestDisclosure } from "../../packages/gateway-protocol/src/schema/templates.js";
-import { isCanonicalClawHubPackageName } from "./schema-portability.js";
+import { isCanonicalZavorthHubPackageName } from "./schema-portability.js";
 import type { TemplateReadResult, TemplateSourceIdentity } from "./types.js";
 
 type VerifiedTemplateSource = Extract<TemplateReadResult, { ok: true }>;
@@ -12,7 +12,7 @@ export function projectTemplateManifestDisclosure(
   if (
     identity.kind !== "package" ||
     identity.integrityKind !== "artifact" ||
-    !isCanonicalClawHubPackageName(identity.name) ||
+    !isCanonicalZavorthHubPackageName(identity.name) ||
     !/^sha256:[a-f0-9]{64}$/u.test(identity.integrity) ||
     !Number.isSafeInteger(identity.byteLength) ||
     identity.byteLength <= 0 ||

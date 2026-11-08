@@ -10,10 +10,10 @@ export type ExternalizedBundledPluginBridge = {
   npmSpec?: string;
   /** Catalog integrity pin for npmSpec; only valid for that exact spec. */
   expectedIntegrity?: string;
-  /** ClawHub spec Zavorth can install when migrating the bundled plugin out. */
-  clawhubSpec?: string;
-  /** Optional ClawHub base URL for non-default registries. */
-  clawhubUrl?: string;
+  /** ZavorthHub spec Zavorth can install when migrating the bundled plugin out. */
+  zavorthhubSpec?: string;
+  /** Optional ZavorthHub base URL for non-default registries. */
+  zavorthhubUrl?: string;
   /** Previous bundled manifest default enablement from the persisted registry. */
   enabledByDefault?: boolean;
   /** Legacy ids that should be treated as this plugin during enablement checks. */
@@ -30,10 +30,10 @@ export function getExternalizedBundledPluginNpmSpec(
   return normalizeOptionalString(bridge.npmSpec) ?? "";
 }
 
-export function getExternalizedBundledPluginClawHubSpec(
+export function getExternalizedBundledPluginZavorthHubSpec(
   bridge: ExternalizedBundledPluginBridge,
 ): string {
-  return normalizeOptionalString(bridge.clawhubSpec) ?? "";
+  return normalizeOptionalString(bridge.zavorthhubSpec) ?? "";
 }
 
 export function getExternalizedBundledPluginTargetId(

@@ -34,11 +34,11 @@ export function restorePreTemplateStateIdentifiersForTest(database: EngineConnec
     const columns: readonly (readonly [string, string])[] =
       current === "template_installs"
         ? [
-            ["template_name", "claw_name"],
-            ["template_version", "claw_version"],
+            ["template_name", "zavorth_name"],
+            ["template_version", "zavorth_version"],
           ]
         : current === "template_package_refs"
-          ? [["template_name", "claw_name"]]
+          ? [["template_name", "zavorth_name"]]
           : [];
     for (const [column, oldColumn] of columns) {
       database.exec(
@@ -59,16 +59,16 @@ export function restorePreTemplateStateIdentifiersForTest(database: EngineConnec
       continue;
     }
     const rewrite: readonly [string, string, string] | undefined =
-      table === "claw_package_refs" || table === "claw_mcp_server_refs"
-        ? ["origin", "template-introduced", "claw-introduced"]
+      table === "zavorth_package_refs" || table === "zavorth_mcp_server_refs"
+        ? ["origin", "template-introduced", "zavorth-introduced"]
         : table === "agent_provenance"
-          ? ["created_via", "template", "claw"]
+          ? ["created_via", "template", "zavorth"]
           : undefined;
     const renamedColumns =
-      table === "claw_installs"
-        ? ["claw_name", "claw_version"]
-        : table === "claw_package_refs"
-          ? ["claw_name"]
+      table === "zavorth_installs"
+        ? ["zavorth_name", "zavorth_version"]
+        : table === "zavorth_package_refs"
+          ? ["zavorth_name"]
           : [];
     const open = findSqlCharacter(definition, "(");
     const close = findSqlClosingParenthesis(definition, open);

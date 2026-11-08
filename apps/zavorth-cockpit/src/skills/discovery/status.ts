@@ -296,7 +296,7 @@ export function buildWorkspaceSkillStatus(
     const fileFacts = files.find(
       (facts) => facts.name === entry.skill.name && facts.filePath === entry.skill.filePath,
     );
-    const clawhub = fileFacts?.clawhub;
+    const zavorthhub = fileFacts?.zavorthhub;
     const card = fileFacts?.skillCard;
     // Card bodies belong to skills.skillCard, not the inventory response.
     const skillCard = card
@@ -380,7 +380,7 @@ export function buildWorkspaceSkillStatus(
       commandVisible: availableToAgent && userInvocable,
       requirements: required,
       install: installOptions,
-      ...(clawhub ? { clawhub } : {}),
+      ...(zavorthhub ? { zavorthhub } : {}),
       ...(skillCard ? { skillCard } : {}),
     });
   }

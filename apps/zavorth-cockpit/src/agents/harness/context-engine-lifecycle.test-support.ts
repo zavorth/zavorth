@@ -5,7 +5,7 @@ import type { ContextEngine } from "../../context-engine/types.js";
 export function createContextEngineRequiringAssembly(): ContextEngine {
   return {
     info: {
-      id: "lossless-claw",
+      id: "lossless-zavorth",
       name: "Lossless",
       hostRequirements: {
         "agent-run": {

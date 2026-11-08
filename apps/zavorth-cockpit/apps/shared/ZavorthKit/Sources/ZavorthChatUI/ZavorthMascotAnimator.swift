@@ -11,11 +11,11 @@ public enum ZavorthMascotMood: String, CaseIterable, Equatable, Sendable {
     case curious
     /// Eyes drift up and scan, antennae twitch asymmetrically — work in flight.
     case thinking
-    /// Hard-hat construction loop — hammering claw, impact sparks, periodic brow wipes (setup/install work in flight).
+    /// Hard-hat construction loop — hammering zavorth, impact sparks, periodic brow wipes (setup/install work in flight).
     case working
     /// Perky antennae, soft smile, happy-squint eyes.
     case happy
-    /// One big jump-and-claw-raise entrance, then sparkly happy loop.
+    /// One big jump-and-zavorth-raise entrance, then sparkly happy loop.
     case celebrating
     /// Droopy antennae, dim glow, downward gaze, periodic sighs.
     case sad
@@ -36,7 +36,7 @@ enum ZavorthMascotEffect: Equatable {
 }
 
 /// Drives the mascot's behavior over time: per-mood base loops, randomized
-/// micro-behaviors (blinks, glances, claw snaps, rare quirks), one-shot
+/// micro-behaviors (blinks, glances, zavorth snaps, rare quirks), one-shot
 /// gestures, and interaction Easter eggs (click reactions, dizzy spiral,
 /// auto-sleep). Not thread-safe by design — SwiftUI drives it from the view
 /// body on the main thread only.
@@ -77,7 +77,7 @@ final class ZavorthMascotAnimator {
     private var gazeHoldUntil: TimeInterval = 0
     private var gazeTarget: CGSize = .zero
     private var currentGaze: CGSize = .zero
-    private var nextClawSnapAt: TimeInterval = 0
+    private var nextZavorthSnapAt: TimeInterval = 0
     private var nextQuirkAt: TimeInterval = 0
     private var nextMoodBeatAt: TimeInterval = 0
     private var lastClickReaction: ZavorthMascotGesture?
@@ -235,7 +235,7 @@ final class ZavorthMascotAnimator {
         self.sleepAfter = self.randomSleepDelay()
         self.nextBlinkAt = time + self.random(in: 0.8...2.4)
         self.nextGlanceAt = time + self.random(in: 1.5...4.0)
-        self.nextClawSnapAt = time + self.random(in: 2.0...5.0)
+        self.nextZavorthSnapAt = time + self.random(in: 2.0...5.0)
         self.nextQuirkAt = time + self.random(in: 9...18)
         self.rescheduleMoodBeat(at: time)
         // Say hello: a little wave shortly after first appearing.
@@ -285,13 +285,13 @@ final class ZavorthMascotAnimator {
         }
 
         let dozing = self.isDozing(at: time)
-        if time >= self.nextClawSnapAt {
+        if time >= self.nextZavorthSnapAt {
             if self.activeGesture == nil, !dozing, self.mood != .sad, self.mood != .working,
                time >= self.dizzyUntil
             {
-                self.startGesture(.clawSnap, at: time)
+                self.startGesture(.zavorthSnap, at: time)
             }
-            self.nextClawSnapAt = time + self.random(in: 4...9)
+            self.nextZavorthSnapAt = time + self.random(in: 4...9)
         }
 
         if time >= self.nextQuirkAt {
@@ -409,16 +409,16 @@ final class ZavorthMascotAnimator {
         case .working:
             let phase = Self.cyclePhase(time, period: 0.95)
             if phase < 0.05 {
-                pose.rightClawDegrees = -6
+                pose.rightZavorthDegrees = -6
             } else if phase < 0.60 {
-                pose.rightClawDegrees = -6 - 28 * ZavorthMascotGesture.easeInOut((phase - 0.05) / 0.55)
+                pose.rightZavorthDegrees = -6 - 28 * ZavorthMascotGesture.easeInOut((phase - 0.05) / 0.55)
             } else if phase < 0.72 {
                 let strike = ((phase - 0.60) / 0.12).clamped(to: 0...1)
-                pose.rightClawDegrees = -34 + 46 * strike * strike
+                pose.rightZavorthDegrees = -34 + 46 * strike * strike
             } else {
-                pose.rightClawDegrees = 12 - 18 * ZavorthMascotGesture.easeInOut((phase - 0.72) / 0.28)
+                pose.rightZavorthDegrees = 12 - 18 * ZavorthMascotGesture.easeInOut((phase - 0.72) / 0.28)
             }
-            pose.leftClawDegrees = 4 + 2 * sin(2 * .pi * phase)
+            pose.leftZavorthDegrees = 4 + 2 * sin(2 * .pi * phase)
             let impact = ZavorthMascotGesture.bell(((phase - 0.72) / 0.14).clamped(to: 0...1))
             pose.floatOffset = -2 * (1 - cos(2 * .pi * Self.cyclePhase(time, period: 3.8))) + 0.8 * impact
             pose.bodyStretch = 1 - 0.03 * impact
@@ -444,9 +444,9 @@ final class ZavorthMascotAnimator {
             pose.floatOffset = -9 * hop
             pose.bodyStretch = 1 + 0.03 * hop
             pose.antennaDegrees = -6 * sin(2 * .pi * Self.cyclePhase(time, period: 0.8))
-            let clawWave = sin(2 * .pi * Self.cyclePhase(time, period: 0.9))
-            pose.leftClawDegrees = 20 + 8 * clawWave
-            pose.rightClawDegrees = -20 + 8 * clawWave
+            let zavorthWave = sin(2 * .pi * Self.cyclePhase(time, period: 0.9))
+            pose.leftZavorthDegrees = 20 + 8 * zavorthWave
+            pose.rightZavorthDegrees = -20 + 8 * zavorthWave
             pose.mouthCurve = 0.9
             pose.mouthOpen = 0.35
             pose.happyEyes = 0.7
@@ -568,7 +568,7 @@ enum ZavorthMascotGesture: Equatable {
     case yawn
     case startle
     case shake
-    case clawSnap
+    case zavorthSnap
     case donHardHat
     case wipeBrow
     case hatTip
@@ -589,7 +589,7 @@ enum ZavorthMascotGesture: Equatable {
         case .yawn: 2.0
         case .startle: 0.8
         case .shake: 0.8
-        case .clawSnap: 0.6
+        case .zavorthSnap: 0.6
         case .donHardHat: 1.0
         case .wipeBrow: 2.0
         case .hatTip: 0.9
@@ -600,7 +600,7 @@ enum ZavorthMascotGesture: Equatable {
         switch self {
         case .wave:
             let raised = Self.plateau(p, attack: 0.18, release: 0.82)
-            pose.rightClawDegrees += raised * (-28 + 9 * sin(p * 6 * .pi))
+            pose.rightZavorthDegrees += raised * (-28 + 9 * sin(p * 6 * .pi))
             pose.bodyTilt += -2 * raised
             pose.mouthCurve = max(pose.mouthCurve, 0.5 * raised)
         case .hop:
@@ -619,8 +619,8 @@ enum ZavorthMascotGesture: Equatable {
             let hops = abs(sin(p * 4 * .pi))
             pose.floatOffset += -11 * hops * env
             pose.bodyStretch += 0.035 * hops * env
-            pose.leftClawDegrees += 38 * env
-            pose.rightClawDegrees += -38 * env
+            pose.leftZavorthDegrees += 38 * env
+            pose.rightZavorthDegrees += -38 * env
             pose.happyEyes = max(pose.happyEyes, env)
             pose.mouthCurve = max(pose.mouthCurve, env)
             pose.mouthOpen = max(pose.mouthOpen, 0.6 * Self.bell(p))
@@ -694,11 +694,11 @@ enum ZavorthMascotGesture: Equatable {
         case .shake:
             pose.bodyTilt += 5 * (1 - p) * sin(p * 6 * .pi)
             pose.gaze = .zero
-        case .clawSnap:
+        case .zavorthSnap:
             // The site's 4s-cycle snap, compressed into a schedulable clip:
-            // snap to -8° and back, right claw trailing slightly.
-            pose.leftClawDegrees += -8 * Self.bell((p / 0.7).clamped(to: 0...1))
-            pose.rightClawDegrees += -8 * Self.bell(((p - 0.25) / 0.7).clamped(to: 0...1))
+            // snap to -8° and back, right zavorth trailing slightly.
+            pose.leftZavorthDegrees += -8 * Self.bell((p / 0.7).clamped(to: 0...1))
+            pose.rightZavorthDegrees += -8 * Self.bell(((p - 0.25) / 0.7).clamped(to: 0...1))
         case .donHardHat:
             let drop = Self.easeInOut((p / 0.55).clamped(to: 0...1))
             pose.hardHat = min(pose.hardHat, drop)
@@ -707,13 +707,13 @@ enum ZavorthMascotGesture: Equatable {
             }
             pose.bodyStretch -= 0.04 * Self.bell(((p - 0.5) / 0.2).clamped(to: 0...1))
             let ready = Self.bell(((p - 0.7) / 0.3).clamped(to: 0...1))
-            pose.leftClawDegrees += -8 * ready
-            pose.rightClawDegrees += 8 * ready
+            pose.leftZavorthDegrees += -8 * ready
+            pose.rightZavorthDegrees += 8 * ready
         case .wipeBrow:
             let env = Self.plateau(p, attack: 0.2, release: 0.8)
-            pose.leftClawDegrees *= 1 - env
-            pose.rightClawDegrees *= 1 - env
-            pose.leftClawDegrees += 38 * env * (0.9 + 0.1 * sin(p * 5 * .pi))
+            pose.leftZavorthDegrees *= 1 - env
+            pose.rightZavorthDegrees *= 1 - env
+            pose.leftZavorthDegrees += 38 * env * (0.9 + 0.1 * sin(p * 5 * .pi))
             pose.bodyTilt *= 1 - env
             pose.bodyStretch += 0.02 * env
             pose.happyEyes = max(pose.happyEyes, 0.7 * env)
@@ -724,7 +724,7 @@ enum ZavorthMascotGesture: Equatable {
         case .hatTip:
             let reach = Self.plateau(p, attack: 0.22, release: 0.82)
             let brimAngle = -33 + 3 * sin(p * 4 * .pi)
-            pose.rightClawDegrees = pose.rightClawDegrees * (1 - reach) + brimAngle * reach
+            pose.rightZavorthDegrees = pose.rightZavorthDegrees * (1 - reach) + brimAngle * reach
             let bow = Self.bell(p)
             pose.bodyTilt += 3 * bow
             pose.bodyStretch -= 0.02 * bow

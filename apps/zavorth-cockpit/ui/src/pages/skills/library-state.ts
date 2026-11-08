@@ -643,7 +643,7 @@ export function createSkillLibrary(
         }
       }, true);
     },
-    async importClawHub(slug: string, sourceSlug: string, version?: string) {
+    async importZavorthHub(slug: string, sourceSlug: string, version?: string) {
       const connection = gateway.capture();
       if (!connection || !data.list?.profileId || !canWrite()) {
         return;
@@ -651,7 +651,7 @@ export function createSkillLibrary(
       await perform(async () => {
         const receipt = await connection.client.request<SkillsLibraryReceipt>(
           "skills.library.import",
-          { slug, source: { kind: "clawhub", slug: sourceSlug, ...(version ? { version } : {}) } },
+          { slug, source: { kind: "zavorthhub", slug: sourceSlug, ...(version ? { version } : {}) } },
         );
         if (gateway.isCurrent(connection)) {
           setImportOpen(false);

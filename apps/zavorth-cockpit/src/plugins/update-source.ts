@@ -1,12 +1,12 @@
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type { PluginInstallRecord } from "../config/types.plugins.js";
-import type { ClawHubTrustErrorCode } from "../infra/clawhub-install-trust.js";
+import type { ZavorthHubTrustErrorCode } from "../infra/zavorthhub-install-trust.js";
 import {
-  fetchClawHubPackageDetail,
+  fetchZavorthHubPackageDetail,
   resolveLatestVersionFromPackage,
-} from "../infra/clawhub-packages.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+} from "../infra/zavorthhub-packages.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { unscopedPackageName } from "../infra/install-safe-path.js";
 import type { NpmSpecResolution } from "../infra/install-source-utils.js";
 import { resolveNpmSpecMetadata } from "../infra/install-source-utils.js";
@@ -25,7 +25,7 @@ import { resolveCompatibilityHostVersion } from "../version.js";
 import type { PluginCapabilityConsentHandler } from "./capability-consent.js";
 import type { ExternalizedBundledPluginBridge } from "./externalized-bundled-plugins.js";
 import {
-  resolveClawHubInstallSpecsForUpdateChannel,
+  resolveZavorthHubInstallSpecsForUpdateChannel,
   resolveDefaultNpmSpec,
   resolveNpmInstallSpecsForUpdateChannel,
 } from "./install-channel-specs.js";
@@ -66,7 +66,7 @@ export type PluginUpdateOutcome =
       })
   | (BasePluginUpdateOutcome & {
       status: "skipped";
-      code?: ClawHubTrustErrorCode;
+      code?: ZavorthHubTrustErrorCode;
     })
   | (BasePluginUpdateOutcome & {
       status: Exclude<PluginUpdateStatus, "skipped">;
@@ -139,7 +139,7 @@ export type UpdateInstalledPluginsParams = {
 };
 
 export type UpdatablePluginInstallRecord = PluginInstallRecord & {
-  source: "npm" | "marketplace" | "clawhub" | "git";
+  source: "npm" | "marketplace" | "zavorthhub" | "git";
 };
 
 export function isPluginInstallRecordUpdateSource(
@@ -148,7 +148,7 @@ export function isPluginInstallRecordUpdateSource(
   return (
     record?.source === "npm" ||
     record?.source === "marketplace" ||
-    record?.source === "clawhub" ||
+    record?.source === "zavorthhub" ||
     record?.source === "git"
   );
 }
@@ -307,31 +307,31 @@ export async function resolveNewerExactPinnedNpmDefaultLine(params: {
     : undefined;
 }
 
-export async function resolveNewerExactPinnedClawHubDefaultLine(params: {
+export async function resolveNewerExactPinnedZavorthHubDefaultLine(params: {
   currentVersion: string | undefined;
   recordedSpec: string | undefined;
-  probeClawHubVersion: string | undefined;
+  probeZavorthHubVersion: string | undefined;
   baseUrl?: string;
   updateChannel?: UpdateChannel;
   timeoutMs?: number;
 }): Promise<{ packageName: string; registryLine: "beta" | "latest"; version: string } | undefined> {
-  if (!params.currentVersion || !params.probeClawHubVersion || !params.recordedSpec) {
+  if (!params.currentVersion || !params.probeZavorthHubVersion || !params.recordedSpec) {
     return undefined;
   }
-  const parsed = parseClawHubPluginSpec(params.recordedSpec);
+  const parsed = parseZavorthHubPluginSpec(params.recordedSpec);
   const exactVersion = normalizeExactSemverVersion(parsed?.version);
-  const probeClawHubVersion = normalizeExactSemverVersion(params.probeClawHubVersion);
+  const probeZavorthHubVersion = normalizeExactSemverVersion(params.probeZavorthHubVersion);
   if (
     !parsed?.name ||
     !parsed.version ||
     !exactVersion ||
-    !probeClawHubVersion ||
-    probeClawHubVersion !== exactVersion
+    !probeZavorthHubVersion ||
+    probeZavorthHubVersion !== exactVersion
   ) {
     return undefined;
   }
 
-  const detail = await fetchClawHubPackageDetail({
+  const detail = await fetchZavorthHubPackageDetail({
     name: parsed.name,
     baseUrl: params.baseUrl,
     timeoutMs: params.timeoutMs,
@@ -494,7 +494,7 @@ export function resolveNpmUpdateTarget(params: {
   };
 }
 
-export function resolveClawHubUpdateSpecs(params: {
+export function resolveZavorthHubUpdateSpecs(params: {
   record: PluginInstallRecord;
   officialSpec?: string;
   officialSpecOverride?: string;
@@ -508,20 +508,20 @@ export function resolveClawHubUpdateSpecs(params: {
   fallbackSpec?: string;
   fallbackLabel?: string;
 } {
-  const clawhubPackage =
-    params.record.clawhubPackage ??
-    parseClawHubPluginSpec(params.record.spec ?? "")?.name ??
-    parseClawHubPluginSpec(params.record.resolvedSpec ?? "")?.name;
-  if (!params.officialSpecOverride && !clawhubPackage) {
+  const zavorthhubPackage =
+    params.record.zavorthhubPackage ??
+    parseZavorthHubPluginSpec(params.record.spec ?? "")?.name ??
+    parseZavorthHubPluginSpec(params.record.resolvedSpec ?? "")?.name;
+  if (!params.officialSpecOverride && !zavorthhubPackage) {
     return {};
   }
   const recordSpec =
     params.record.spec ??
     params.officialSpecOverride ??
     params.record.resolvedSpec ??
-    `clawhub:${clawhubPackage}`;
-  const recorded = parseClawHubPluginSpec(recordSpec);
-  const official = params.officialSpec ? parseClawHubPluginSpec(params.officialSpec) : null;
+    `zavorthhub:${zavorthhubPackage}`;
+  const recorded = parseZavorthHubPluginSpec(recordSpec);
+  const official = params.officialSpec ? parseZavorthHubPluginSpec(params.officialSpec) : null;
   const unpinnedSpec =
     recorded && official
       ? resolveUnpinnedOfficialReleaseSpec({
@@ -530,8 +530,8 @@ export function resolveClawHubUpdateSpecs(params: {
           coreVersion: params.coreVersion,
         })
       : undefined;
-  return resolveClawHubInstallSpecsForUpdateChannel({
-    spec: unpinnedSpec ? `clawhub:${unpinnedSpec}` : recordSpec,
+  return resolveZavorthHubInstallSpecsForUpdateChannel({
+    spec: unpinnedSpec ? `zavorthhub:${unpinnedSpec}` : recordSpec,
     updateChannel: params.updateChannel,
     officialPackageName: params.officialPackageName,
     coreVersion: params.coreVersion,
@@ -539,18 +539,18 @@ export function resolveClawHubUpdateSpecs(params: {
   });
 }
 
-/** Only a catalog-declared alternate may satisfy an implicit exact ClawHub target. */
-export function resolveClawHubNpmUpdateFallback(
+/** Only a catalog-declared alternate may satisfy an implicit exact ZavorthHub target. */
+export function resolveZavorthHubNpmUpdateFallback(
   officialInstall: ReturnType<
-    typeof officialInstallRecords.resolveTrustedSourceLinkedOfficialClawHubInstall
+    typeof officialInstallRecords.resolveTrustedSourceLinkedOfficialZavorthHubInstall
   >,
-  clawhubSpecs: { installSpec?: string; recordSpec?: string } | undefined,
+  zavorthhubSpecs: { installSpec?: string; recordSpec?: string } | undefined,
 ) {
   const { npmSpec, expectedIntegrity } = officialInstall ?? {};
-  const target = parseClawHubPluginSpec(clawhubSpecs?.installSpec ?? "");
+  const target = parseZavorthHubPluginSpec(zavorthhubSpecs?.installSpec ?? "");
   if (
     !npmSpec ||
-    clawhubSpecs?.installSpec === clawhubSpecs?.recordSpec ||
+    zavorthhubSpecs?.installSpec === zavorthhubSpecs?.recordSpec ||
     !target?.version ||
     !isExactSemverVersion(target.version)
   ) {
@@ -582,7 +582,7 @@ export function isBridgeRegistryInstall(
       resolveNpmSpecPackageName(record.resolvedSpec);
     return Boolean(packageName && packageName === recordedName);
   }
-  const packageName = parseClawHubPluginSpec(bridge.clawhubSpec ?? "")?.name;
-  const recordedName = record.clawhubPackage ?? parseClawHubPluginSpec(record.spec ?? "")?.name;
-  return record.source === "clawhub" && Boolean(packageName && packageName === recordedName);
+  const packageName = parseZavorthHubPluginSpec(bridge.zavorthhubSpec ?? "")?.name;
+  const recordedName = record.zavorthhubPackage ?? parseZavorthHubPluginSpec(record.spec ?? "")?.name;
+  return record.source === "zavorthhub" && Boolean(packageName && packageName === recordedName);
 }

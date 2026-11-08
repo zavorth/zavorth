@@ -10,7 +10,7 @@ import type {
 import type { PluginsListResult } from "../../packages/gateway-protocol/src/schema/plugins.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type { SkillStatusReport } from "../skills/discovery/status.js";
-import { joinClawHubPluginCatalog } from "./catalog-discovery.js";
+import { joinZavorthHubPluginCatalog } from "./catalog-discovery.js";
 import { listManagedPlugins } from "./management-service.js";
 
 export class CatalogDiscoveryRequestError extends Error {}
@@ -59,15 +59,15 @@ async function readCatalogPage(params: {
   nextCursor?: string;
 }> {
   const { request, local } = params;
-  const { resolveClawHubBaseUrl } = await import("../infra/clawhub-client.js");
-  const registry = resolveClawHubBaseUrl();
+  const { resolveZavorthHubBaseUrl } = await import("../infra/zavorthhub-client.js");
+  const registry = resolveZavorthHubBaseUrl();
   const query = request.query?.trim();
   const limit = request.pageSize ?? 20;
   let items: CatalogEntry[];
   let nextCursor: string | undefined;
   if (request.kind === "plugin") {
-    const { fetchClawHubPluginCatalog } = await import("../infra/clawhub-plugin-catalog.js");
-    const remote = await fetchClawHubPluginCatalog({
+    const { fetchZavorthHubPluginCatalog } = await import("../infra/zavorthhub-plugin-catalog.js");
+    const remote = await fetchZavorthHubPluginCatalog({
       query,
       intent: request.feed === "trending" ? "trending" : "all",
       officialOnly: request.officialOnly,
@@ -78,13 +78,13 @@ async function readCatalogPage(params: {
       throw new Error("Plugin installation status is unavailable.");
     }
     // Join only registry listings. Bundled provenance cannot qualify an official catalog result.
-    items = joinClawHubPluginCatalog({ remote: remote.items, local: local.plugins }).map((entry) =>
+    items = joinZavorthHubPluginCatalog({ remote: remote.items, local: local.plugins }).map((entry) =>
       Object.assign({ kind: "plugin" as const, registry }, entry),
     );
     nextCursor = remote.nextCursor;
   } else {
-    const { fetchClawHubSkillCatalog } = await import("../infra/clawhub-skills.js");
-    const remote = await fetchClawHubSkillCatalog({
+    const { fetchZavorthHubSkillCatalog } = await import("../infra/zavorthhub-skills.js");
+    const remote = await fetchZavorthHubSkillCatalog({
       query,
       feed: request.feed,
       officialOnly: request.officialOnly,
@@ -98,7 +98,7 @@ async function readCatalogPage(params: {
     const agentId = report.agentId;
     const installed = new Map(
       report.skills.flatMap((skill) => {
-        const link = skill.clawhub;
+        const link = skill.zavorthhub;
         if (!link?.valid) {
           return [];
         }
@@ -127,7 +127,7 @@ async function readCatalogPage(params: {
           ...(entry.ownerHandle ? { author: entry.ownerHandle } : {}),
           ...(entry.icon ? { imageUrl: entry.icon } : {}),
           ...(entry.version ? { latestVersion: entry.version } : {}),
-          publishedToClawHub: !entry.installOnly,
+          publishedToZavorthHub: !entry.installOnly,
         },
         local: {
           agentId,
@@ -148,7 +148,7 @@ async function readCatalogPage(params: {
   return { items: [...unique.values()].slice(0, limit), ...(nextCursor ? { nextCursor } : {}) };
 }
 
-export async function browseClawHubCatalog(
+export async function browseZavorthHubCatalog(
   params: CatalogScope & {
     request: CatalogBrowseParams;
   },
@@ -159,8 +159,8 @@ export async function browseClawHubCatalog(
   const searchFacts = mode === "search" ? { searchLimit: request.pageSize ?? 20 } : {};
   try {
     const page = await readCatalogPage({ request, local });
-    const { registerClawHubCatalogIconUrls } = await import("./catalog-icon-registry.js");
-    registerClawHubCatalogIconUrls(page.items.map((entry) => entry.catalog.imageUrl));
+    const { registerZavorthHubCatalogIconUrls } = await import("./catalog-icon-registry.js");
+    registerZavorthHubCatalogIconUrls(page.items.map((entry) => entry.catalog.imageUrl));
     return { ...page, mode, ...searchFacts };
   } catch (error) {
     const { formatErrorMessage } = await import("../infra/errors.js");
@@ -169,18 +169,18 @@ export async function browseClawHubCatalog(
       mode,
       ...searchFacts,
       ...(request.cursor ? { nextCursor: request.cursor } : {}),
-      remoteError: `ClawHub discovery is unavailable: ${formatErrorMessage(error)}. Retry this request.`,
+      remoteError: `ZavorthHub discovery is unavailable: ${formatErrorMessage(error)}. Retry this request.`,
     };
   }
 }
 
-export async function searchClawHubCatalogKeywords(
+export async function searchZavorthHubCatalogKeywords(
   params: CatalogScope & {
     request: CatalogSearchKeywordsParams;
   },
 ): Promise<CatalogSearchKeywordsResult> {
   const { createHash } = await import("node:crypto");
-  const { resolveClawHubBaseUrl } = await import("../infra/clawhub-client.js");
+  const { resolveZavorthHubBaseUrl } = await import("../infra/zavorthhub-client.js");
   const { formatErrorMessage } = await import("../infra/errors.js");
   const { request } = params;
   const keywords = [
@@ -188,7 +188,7 @@ export async function searchClawHubCatalogKeywords(
   ].toSorted();
   const kinds = (request.kinds ?? ["plugin", "skill"]).toSorted();
   const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
-  const key = hash([keywords, kinds, resolveClawHubBaseUrl(), params.agentId, params.workspaceDir]);
+  const key = hash([keywords, kinds, resolveZavorthHubBaseUrl(), params.agentId, params.workspaceDir]);
   let offset = 0;
   if (request.cursor) {
     const match = /^kw1\.([a-f0-9]{64})\.([a-f0-9]{64})\.(\d{1,5})$/u.exec(request.cursor);
@@ -233,8 +233,8 @@ export async function searchClawHubCatalogKeywords(
   const signature = hash(identities);
   const pageSize = request.pageSize ?? 20;
   const items = identities.slice(offset, offset + pageSize).map((id) => union.get(id)!);
-  const { registerClawHubCatalogIconUrls } = await import("./catalog-icon-registry.js");
-  registerClawHubCatalogIconUrls(items.map((entry) => entry.catalog.imageUrl));
+  const { registerZavorthHubCatalogIconUrls } = await import("./catalog-icon-registry.js");
+  registerZavorthHubCatalogIconUrls(items.map((entry) => entry.catalog.imageUrl));
   return {
     items,
     keywords,

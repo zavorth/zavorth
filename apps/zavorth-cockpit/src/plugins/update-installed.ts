@@ -14,7 +14,7 @@ import {
   resolveSourceCheckoutBundledPluginIds,
 } from "./bundled-sources.js";
 import { capturePluginCapabilityConsentHandlerErrors } from "./capability-consent.js";
-import { buildClawHubPluginInstallRecordFields } from "./clawhub-install-records.js";
+import { buildZavorthHubPluginInstallRecordFields } from "./zavorthhub-install-records.js";
 import { normalizePluginsConfig, resolveEffectiveEnableState } from "./config-state.js";
 import { formatSourceBundledPluginNotice } from "./dev-source-root.js";
 import {
@@ -37,7 +37,7 @@ import { buildNpmResolutionInstallFields, recordPluginInstall } from "./installs
 import { ManagedPluginLifecycleError } from "./management-lifecycle-error.js";
 import type { PackageManifest } from "./manifest.js";
 import {
-  resolveTrustedSourceLinkedOfficialClawHubInstall as resolveOfficialClawHubInstall,
+  resolveTrustedSourceLinkedOfficialZavorthHubInstall as resolveOfficialZavorthHubInstall,
   resolveTrustedSourceLinkedOfficialNpmInstall as resolveOfficialNpmInstall,
 } from "./official-external-install-records.js";
 import { withPluginLifecycleLeaseAsync } from "./plugin-lifecycle-lease.js";
@@ -46,14 +46,14 @@ import {
   repairInstalledZavorthHostLinks,
 } from "./plugin-peer-link.js";
 import {
-  buildClawHubTrustSkippedOutcome,
+  buildZavorthHubTrustSkippedOutcome,
   buildDryRunPluginUpdateOutcome,
   buildPluginUpdateVersionOutcome,
-  formatClawHubInstallFailure,
+  formatZavorthHubInstallFailure,
   formatNpmInstallFailure,
-  resolveClawHubTrustSkipCode,
+  resolveZavorthHubTrustSkipCode,
   runPluginUpdateAttempt,
-  type ClawHubPluginUpdateSuccess,
+  type ZavorthHubPluginUpdateSuccess,
   type GitPluginUpdateSuccess,
   type MarketplacePluginUpdateSuccess,
   type NpmPluginUpdateSuccess,
@@ -73,8 +73,8 @@ import {
   expectedIntegrityForNpmUpdate,
   isNpmMetadataCompatibleWithCurrentHost,
   isPluginInstallRecordUpdateSource,
-  resolveClawHubNpmUpdateFallback,
-  resolveClawHubUpdateSpecs,
+  resolveZavorthHubNpmUpdateFallback,
+  resolveZavorthHubUpdateSpecs,
   resolveNpmUpdateTarget,
   shouldSkipUnchangedNpmInstall,
   type PluginUpdateOutcome,
@@ -83,8 +83,8 @@ import {
 } from "./update-source.js";
 import { finalizePluginUpdateSummary } from "./update-summary.js";
 import {
-  resolveRecordedClawHubPackage,
-  runPluginUpdateWithClawHubLease,
+  resolveRecordedZavorthHubPackage,
+  runPluginUpdateWithZavorthHubLease,
 } from "./update-template-lifecycle.js";
 import { reconcileUnchangedUpdate } from "./update-unchanged.js";
 
@@ -173,16 +173,16 @@ async function runInstalledPluginUpdate(
       continue;
     }
     const trustedOfficialNpmSpec = trustedOfficialNpmInstall?.npmSpec;
-    const trustedOfficialClawHubInstall = resolveOfficialClawHubInstall({ pluginId, record });
-    const recordClawHubPackage = resolveRecordedClawHubPackage(record);
+    const trustedOfficialZavorthHubInstall = resolveOfficialZavorthHubInstall({ pluginId, record });
+    const recordZavorthHubPackage = resolveRecordedZavorthHubPackage(record);
     const officialNpmSpec = params.syncOfficialPluginInstalls ? trustedOfficialNpmSpec : undefined;
-    const officialClawHubSpec = params.syncOfficialPluginInstalls
-      ? trustedOfficialClawHubInstall?.clawhubSpec
+    const officialZavorthHubSpec = params.syncOfficialPluginInstalls
+      ? trustedOfficialZavorthHubInstall?.zavorthhubSpec
       : undefined;
     // Catalog-verified targeted updates inherit the core channel; explicit and third-party selectors stay authoritative.
     const updateChannel =
       params.updateChannel ??
-      (trustedOfficialNpmSpec || trustedOfficialClawHubInstall
+      (trustedOfficialNpmSpec || trustedOfficialZavorthHubInstall
         ? params.officialPluginUpdateChannel
         : undefined);
     const { specOverride: npmSpecOverride, target: npmTarget } = resolveNpmUpdateTarget({
@@ -201,7 +201,7 @@ async function runInstalledPluginUpdate(
         config: normalizedPluginConfig,
         rootConfig: params.config,
       });
-      if (!enableState.enabled && !officialNpmSpec && !officialClawHubSpec) {
+      if (!enableState.enabled && !officialNpmSpec && !officialZavorthHubSpec) {
         const reason = enableState.reason ?? "disabled by plugin config";
         recordSkippedOutcome(pluginId, `Skipping "${pluginId}" (${reason}).`);
         continue;
@@ -230,14 +230,14 @@ async function runInstalledPluginUpdate(
       }
       npmResolutionError = error;
     }
-    const clawhubSpecs =
-      record.source === "clawhub"
-        ? resolveClawHubUpdateSpecs({
+    const zavorthhubSpecs =
+      record.source === "zavorthhub"
+        ? resolveZavorthHubUpdateSpecs({
             record,
-            officialSpec: trustedOfficialClawHubInstall?.clawhubSpec,
-            officialSpecOverride: officialClawHubSpec,
+            officialSpec: trustedOfficialZavorthHubInstall?.zavorthhubSpec,
+            officialSpecOverride: officialZavorthHubSpec,
             updateChannel,
-            officialPackageName: trustedOfficialClawHubInstall ? recordClawHubPackage : undefined,
+            officialPackageName: trustedOfficialZavorthHubInstall ? recordZavorthHubPackage : undefined,
             coreVersion: params.coreVersion,
             versionBoundToCore: params.versionBoundPluginIds?.has(pluginId),
           })
@@ -245,12 +245,12 @@ async function runInstalledPluginUpdate(
     const effectiveSpec =
       record.source === "npm"
         ? (npmSpecs?.installSpec ?? npmTarget?.spec)
-        : record.source === "clawhub"
-          ? clawhubSpecs?.installSpec
+        : record.source === "zavorthhub"
+          ? zavorthhubSpecs?.installSpec
           : record.spec;
-    const officialNpmFallback = resolveClawHubNpmUpdateFallback(
-      trustedOfficialClawHubInstall,
-      clawhubSpecs,
+    const officialNpmFallback = resolveZavorthHubNpmUpdateFallback(
+      trustedOfficialZavorthHubInstall,
+      zavorthhubSpecs,
     );
     let npmMetadata: Parameters<typeof installPluginFromNpmSpec>[0]["npmMetadata"] =
       npmSpecs?.npmResolution && effectiveSpec
@@ -264,8 +264,8 @@ async function runInstalledPluginUpdate(
     const recordSpec =
       record.source === "npm"
         ? npmSpecs?.recordSpec
-        : record.source === "clawhub"
-          ? clawhubSpecs?.recordSpec
+        : record.source === "zavorthhub"
+          ? zavorthhubSpecs?.recordSpec
           : record.spec;
     const trustedSourceLinkedOfficialInstall = Boolean(
       npmTarget?.officialPackageName &&
@@ -283,12 +283,12 @@ async function runInstalledPluginUpdate(
       continue;
     }
 
-    if (record.source === "clawhub" && !recordClawHubPackage && !officialClawHubSpec) {
-      recordSkippedOutcome(pluginId, `Skipping "${pluginId}" (missing ClawHub package metadata).`);
+    if (record.source === "zavorthhub" && !recordZavorthHubPackage && !officialZavorthHubSpec) {
+      recordSkippedOutcome(pluginId, `Skipping "${pluginId}" (missing ZavorthHub package metadata).`);
       continue;
     }
 
-    if (record.source === "clawhub" || record.source === "marketplace") {
+    if (record.source === "zavorthhub" || record.source === "marketplace") {
       const bundledSource = bundled.get(pluginId);
       if (
         bundledSource?.version &&
@@ -354,7 +354,7 @@ async function runInstalledPluginUpdate(
     const recordSourceFailure = async (
       message: string,
       code?: string,
-      source: "npm" | "clawhub" = "npm",
+      source: "npm" | "zavorthhub" = "npm",
     ): Promise<void> => {
       let installedPayloadRunnable = false;
       // Metadata failures precede target availability; core sync must retain a
@@ -499,7 +499,7 @@ async function runInstalledPluginUpdate(
           onInstallPolicyWarning: params.onInstallPolicyWarning,
           onBeforePluginArtifactCommit: capabilityConsent.onBeforePluginArtifactCommit,
           expectedIntegrity,
-          clawhubSpecs,
+          zavorthhubSpecs,
           officialNpmFallback,
           trustedSourceLinkedOfficialInstall,
           expectedReplacementPluginId: replacementPluginId,
@@ -510,9 +510,9 @@ async function runInstalledPluginUpdate(
           onIntegrityDrift: params.onIntegrityDrift,
         }),
       );
-    const attempt = await runPluginUpdateWithClawHubLease({
+    const attempt = await runPluginUpdateWithZavorthHubLease({
       pluginId,
-      clawhubPackage: recordClawHubPackage,
+      zavorthhubPackage: recordZavorthHubPackage,
       dryRun: params.dryRun === true,
       run: runAttempt,
       beforePersistentEffect: assertCurrent,
@@ -537,13 +537,13 @@ async function runInstalledPluginUpdate(
       continue;
     }
 
-    const { result, activeClawHubInstallSpec, channelFallbackSuffix, npmFallbackSpec } = attempt;
+    const { result, activeZavorthHubInstallSpec, channelFallbackSuffix, npmFallbackSpec } = attempt;
     if (!result.ok) {
       const trustSkipCode =
-        record.source === "clawhub" && resolveClawHubTrustSkipCode({ result, currentVersion });
+        record.source === "zavorthhub" && resolveZavorthHubTrustSkipCode({ result, currentVersion });
       if (trustSkipCode) {
         outcomes.push(
-          buildClawHubTrustSkippedOutcome({
+          buildZavorthHubTrustSkippedOutcome({
             pluginId,
             phase: params.dryRun ? "check" : "update",
             error: result.error,
@@ -564,10 +564,10 @@ async function runInstalledPluginUpdate(
               phase,
               result,
             })
-          : record.source === "clawhub"
-            ? formatClawHubInstallFailure({
+          : record.source === "zavorthhub"
+            ? formatZavorthHubInstallFailure({
                 pluginId,
-                spec: activeClawHubInstallSpec ?? `clawhub:${record.clawhubPackage!}`,
+                spec: activeZavorthHubInstallSpec ?? `zavorthhub:${record.zavorthhubPackage!}`,
                 phase,
                 error: result.error,
               })
@@ -577,7 +577,7 @@ async function runInstalledPluginUpdate(
       await recordSourceFailure(
         message + channelFallbackSuffix,
         code,
-        record.source === "clawhub" && !npmFallbackSpec ? "clawhub" : "npm",
+        record.source === "zavorthhub" && !npmFallbackSpec ? "zavorthhub" : "npm",
       );
       continue;
     }
@@ -593,8 +593,8 @@ async function runInstalledPluginUpdate(
           updateChannel,
           timeoutMs: params.timeoutMs,
           channelFallbackSuffix,
-          checkNewerExactPinnedClawHubDefaultLine:
-            Boolean(trustedOfficialClawHubInstall) && recordSpec === record.spec,
+          checkNewerExactPinnedZavorthHubDefaultLine:
+            Boolean(trustedOfficialZavorthHubInstall) && recordSpec === record.spec,
         }),
       );
       completedCanonicalUpdates.add(pluginId);
@@ -617,11 +617,11 @@ async function runInstalledPluginUpdate(
         spec: npmFallbackSpec ?? recordSpec,
         ...buildNpmResolutionInstallFields(npmResult.npmResolution),
       };
-    } else if (record.source === "clawhub") {
-      const clawhubResult = result as ClawHubPluginUpdateSuccess;
+    } else if (record.source === "zavorthhub") {
+      const zavorthhubResult = result as ZavorthHubPluginUpdateSuccess;
       installRecord = {
-        ...buildClawHubPluginInstallRecordFields(clawhubResult.clawhub),
-        spec: recordSpec ?? record.spec ?? `clawhub:${record.clawhubPackage!}`,
+        ...buildZavorthHubPluginInstallRecordFields(zavorthhubResult.zavorthhub),
+        spec: recordSpec ?? record.spec ?? `zavorthhub:${record.zavorthhubPackage!}`,
       };
     } else if (record.source === "git") {
       const gitResult = result as GitPluginUpdateSuccess;
@@ -662,8 +662,8 @@ async function runInstalledPluginUpdate(
         currentVersion,
         nextVersion,
         channelFallbackSuffix,
-        checkNewerExactPinnedClawHubDefaultLine:
-          Boolean(trustedOfficialClawHubInstall) && recordSpec === record.spec,
+        checkNewerExactPinnedZavorthHubDefaultLine:
+          Boolean(trustedOfficialZavorthHubInstall) && recordSpec === record.spec,
         updateChannel,
         timeoutMs: params.timeoutMs,
       }),

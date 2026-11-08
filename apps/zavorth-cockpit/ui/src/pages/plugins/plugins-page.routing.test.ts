@@ -51,7 +51,7 @@ function discoveryDetail(
       },
     },
     detail: {
-      origin: "clawhub",
+      origin: "zavorthhub",
       packageName: plugin.id,
       topics: [],
       configuration: [],
@@ -446,7 +446,7 @@ it("keeps the latest Install request while an older catalog detail is pending", 
       expect(request).toHaveBeenCalledWith(
         "plugins.install",
         {
-          source: "clawhub",
+          source: "zavorthhub",
           packageName: "beta",
         },
         expect.objectContaining({ onSent: expect.any(Function) }),
@@ -475,7 +475,7 @@ it.each(["disabled", "needs-setup"] as const)(
   async (state) => {
     const plugin = {
       ...createPlugin({
-        clawhubPackage: "@zavorth/workboard",
+        zavorthhubPackage: "@zavorth/workboard",
         version: "1.2.3",
         state,
       }),
@@ -608,7 +608,7 @@ it("uses a late local inventory while catalog metadata is pending", async () => 
       if (++catalogs === 1) {
         return remote.promise;
       }
-      throw new Error("ClawHub unavailable");
+      throw new Error("ZavorthHub unavailable");
     },
   });
   const { page } = await mountRoute(harness, null, `/plugins/${plugin.catalogId}`);

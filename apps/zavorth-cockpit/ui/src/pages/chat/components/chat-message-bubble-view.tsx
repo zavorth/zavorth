@@ -48,7 +48,7 @@ import {
 import { MessageWorkContext } from "./chat-message-context-view.tsx";
 import {
   AssistantAttachments,
-  ChatClawHubCard,
+  ChatZavorthHubCard,
   MessageAttachment,
 } from "./chat-message-deferred.tsx";
 import { MessageImages } from "./chat-message-images-solid.tsx";
@@ -352,8 +352,8 @@ function BubbleContents(props: ContentProps) {
   return (
     <>
       <Show when={props.state().sourceRole === "assistant"}>
-        <For each={props.state().clawHubCards} keyed={(card) => card.id}>
-          {(card) => <ChatClawHubCard recommendation={card()} agentId={props.options.agentId} />}
+        <For each={props.state().zavorthHubCards} keyed={(card) => card.id}>
+          {(card) => <ChatZavorthHubCard recommendation={card()} agentId={props.options.agentId} />}
         </For>
       </Show>
       <PairingQrNotices count={props.state().expiredPairingQrCount} />

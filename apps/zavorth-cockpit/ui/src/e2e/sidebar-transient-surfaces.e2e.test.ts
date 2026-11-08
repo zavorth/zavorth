@@ -17,8 +17,8 @@ const suite = createSidebarCustomizationSuite(
 );
 
 const themes = [
-  { colorScheme: "light", resolvedTheme: "light", theme: "claw" },
-  { colorScheme: "dark", resolvedTheme: "dark", theme: "claw" },
+  { colorScheme: "light", resolvedTheme: "light", theme: "zavorth" },
+  { colorScheme: "dark", resolvedTheme: "dark", theme: "zavorth" },
   { colorScheme: "light", resolvedTheme: "openknot-light", theme: "knot" },
   { colorScheme: "dark", resolvedTheme: "openknot", theme: "knot" },
   { colorScheme: "light", resolvedTheme: "dash-light", theme: "dash" },

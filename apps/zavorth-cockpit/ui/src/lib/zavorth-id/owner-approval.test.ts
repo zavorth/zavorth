@@ -58,7 +58,7 @@ async function setup(refuse = false, invalid?: "sender" | "expired" | "commitmen
   const n = await generateEd25519Signer();
   const ephN = await generateEphemeralKey();
   const rootPub = formatEd25519PublicKey(root.publicKey);
-  const clawId = "12".repeat(16);
+  const zavorthId = "12".repeat(16);
   const ts = Math.floor(Date.now() / 1000);
   const cert = await signStatement(
     "OwnerDeviceCert",
@@ -72,8 +72,8 @@ async function setup(refuse = false, invalid?: "sender" | "expired" | "commitmen
   const binding = await signStatement(
     "ServerBinding",
     {
-      claw_id: clawId,
-      hostname: "lab.claws.test",
+      zavorth_id: zavorthId,
+      hostname: "lab.zavorths.test",
       k_srv: formatIrohEndpointKey(n.publicKey),
       k_gw: formatEd25519PublicKey(n.publicKey),
       binding_seq: 1,
@@ -84,7 +84,7 @@ async function setup(refuse = false, invalid?: "sender" | "expired" | "commitmen
   );
   const start = {
     request_id: "34".repeat(16),
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     device_pub: formatEd25519PublicKey(n.publicKey),
     peer_key: formatIrohEndpointKey(n.publicKey),
     label: "New browser",
@@ -93,7 +93,7 @@ async function setup(refuse = false, invalid?: "sender" | "expired" | "commitmen
   const sender = await fingerprint(start.device_pub);
   const message = (step: "start" | "key", data: Record<string, unknown>): MailboxMessage => ({
     message_id: "56".repeat(16),
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     to: "owners",
     from: {
       device_fp: sender,
@@ -133,7 +133,7 @@ async function setup(refuse = false, invalid?: "sender" | "expired" | "commitmen
           throw new Error("seq conflict");
         }
         submitted = params.statement as SignedStatement<"MembershipChange">;
-        // The claw lists the approving device D; it is the only owner it accepts.
+        // The zavorth lists the approving device D; it is the only owner it accepts.
         const owners = (key: string) => (key === cert.body.device_pub ? cert.body.caps : undefined);
         expect(
           (await verifyOwnerStatement(submitted, { root_pub: rootPub }, { now: ts, owners })).ok,
@@ -145,7 +145,7 @@ async function setup(refuse = false, invalid?: "sender" | "expired" | "commitmen
           binding,
           link: {
             linked: true,
-            clawId,
+            zavorthId,
             rootPub,
             seq: 1,
             ownerDevices: [

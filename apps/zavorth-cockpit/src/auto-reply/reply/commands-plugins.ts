@@ -18,8 +18,8 @@ import {
   selectInstallMutationWriteOptions,
 } from "../../plugins/install-config-mutation.js";
 import {
-  formatNonClawHubInstallWarning,
-  NON_CLAWHUB_INSTALL_FORCE_FLAG,
+  formatNonZavorthHubInstallWarning,
+  NON_ZAVORTHHUB_INSTALL_FORCE_FLAG,
 } from "../../plugins/install-provenance.js";
 import { resolvePluginInstallSourcePlan } from "../../plugins/install-source-plan.js";
 import { createInstalledPluginOwnershipResolver } from "../../plugins/installed-plugin-package-ownership.js";
@@ -108,7 +108,7 @@ function parsePluginsCommand(raw: string): PluginsCommand | null {
       return {
         action: "error",
         message:
-          "Usage: /plugins install <package|npm:package|path|archive|npm-pack:path|git:repo|clawhub:pkg> [--force] [--accept-capabilities]",
+          "Usage: /plugins install <package|npm:package|path|archive|npm-pack:path|git:repo|zavorthhub:pkg> [--force] [--accept-capabilities]",
       };
     }
     return { action: "install", acceptCapabilities, force, spec };
@@ -282,11 +282,11 @@ export const handlePluginsCommand: CommandHandler = defineAuthorizedTextCommand(
           );
         }
         const acknowledgement = plan.acknowledgement
-          ? formatNonClawHubInstallWarning(plan.acknowledgement)
+          ? formatNonZavorthHubInstallWarning(plan.acknowledgement)
           : undefined;
         if (acknowledgement !== undefined && !pluginsCommand.force) {
           return commandReply(
-            `⚠️ ${acknowledgement}\nReview the source, then rerun this chat command with ${NON_CLAWHUB_INSTALL_FORCE_FLAG} to continue.`,
+            `⚠️ ${acknowledgement}\nReview the source, then rerun this chat command with ${NON_ZAVORTHHUB_INSTALL_FORCE_FLAG} to continue.`,
           );
         }
         const warnings: string[] = plan.warning ? [plan.warning] : [];

@@ -8,27 +8,27 @@ import { createControlUiE2eSuite } from "./control-ui-e2e-suite.test-support.ts"
 const suite = createControlUiE2eSuite({ name: "Control UI model and effort controls" });
 
 suite.define(() => {
-  it("hides the ClawRouter suffix without changing the selected model route", async () => {
+  it("hides the ZavorthRouter suffix without changing the selected model route", async () => {
     await suite.withPage({ viewport: { width: 1280, height: 900 } }, async ({ page }) => {
       const id = "anthropic/claude-opus-5-5";
-      const name = "Claude Opus 5.5 via ClawRouter";
+      const name = "Claude Opus 5.5 via ZavorthRouter";
       await installMockGateway(page, {
-        agentModel: `clawrouter/${id}`,
-        models: [{ id, name, alias: name, provider: "clawrouter" }],
-        sessionInfo: { model: id, modelProvider: "clawrouter" },
+        agentModel: `zavorthrouter/${id}`,
+        models: [{ id, name, alias: name, provider: "zavorthrouter" }],
+        sessionInfo: { model: id, modelProvider: "zavorthrouter" },
       });
       await page.goto(`${suite.server.baseUrl}chat`);
       const composer = page.locator(".agent-chat__input").first();
       const trigger = composer.locator("[data-chat-model-select]");
       await trigger.waitFor({ state: "visible" });
       await expect.poll(() => trigger.textContent()).toContain("Claude Opus 5.5");
-      await composer.screenshot({ path: `${suite.artifactDir}/clawrouter-model-label.png` });
-      expect(await trigger.textContent()).not.toContain("via ClawRouter");
+      await composer.screenshot({ path: `${suite.artifactDir}/zavorthrouter-model-label.png` });
+      expect(await trigger.textContent()).not.toContain("via ZavorthRouter");
       await trigger.click();
-      const option = page.locator(`[data-chat-model-option="clawrouter/${id}"]`);
+      const option = page.locator(`[data-chat-model-option="zavorthrouter/${id}"]`);
       await option.waitFor({ state: "visible" });
       expect(await option.textContent()).toContain("Claude Opus 5.5");
-      expect(await option.textContent()).not.toContain("via ClawRouter");
+      expect(await option.textContent()).not.toContain("via ZavorthRouter");
       expect(await option.getAttribute("aria-selected")).toBe("true");
     });
   });

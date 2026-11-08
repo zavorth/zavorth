@@ -646,7 +646,7 @@ describe("Templates discovery", () => {
     );
     expect(
       request.mock.calls.findLast(([method]) => method === "templates.add.apply")?.[1],
-    ).toHaveProperty("acknowledgeClawHubRisk", true);
+    ).toHaveProperty("acknowledgeZavorthHubRisk", true);
     await waitForSolid(() => {
       expect(find(".templates-trust-warning")).toBeNull();
       expect(find("[data-templates-confirm] button")?.getAttribute("aria-busy")).toBe("true");
@@ -811,11 +811,11 @@ describe("Templates discovery", () => {
     expect(navigate.mock.calls.filter(([route]) => route === "chat")).toHaveLength(1);
   });
 
-  it("asks before acknowledging a ClawHub trust warning", async () => {
+  it("asks before acknowledging a ZavorthHub trust warning", async () => {
     const { detail, request, navigate } = createDetail({
       templatesEnabled: true,
       riskConsentRequired: true,
-      clawHubTrustWarning: "Review this release before adding it.",
+      zavorthHubTrustWarning: "Review this release before adding it.",
     });
 
     await vi.waitFor(() =>
@@ -835,7 +835,7 @@ describe("Templates discovery", () => {
     );
     expect(
       request.mock.calls.find(([method]) => method === "templates.add.apply")?.[1],
-    ).not.toHaveProperty("acknowledgeClawHubRisk");
+    ).not.toHaveProperty("acknowledgeZavorthHubRisk");
     expect(navigate).not.toHaveBeenCalledWith("chat", expect.anything());
 
     detail.querySelector<HTMLButtonElement>(".templates-add-consent__actions .btn")?.click();
@@ -848,7 +848,7 @@ describe("Templates discovery", () => {
     );
     expect(
       request.mock.calls.findLast(([method]) => method === "templates.add.apply")?.[1],
-    ).not.toHaveProperty("acknowledgeClawHubRisk");
+    ).not.toHaveProperty("acknowledgeZavorthHubRisk");
     await vi.waitFor(() => expect(detail.querySelector(".templates-trust-warning")).not.toBeNull());
 
     detail
@@ -857,7 +857,7 @@ describe("Templates discovery", () => {
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("chat", expect.anything()));
     expect(
       request.mock.calls.findLast(([method]) => method === "templates.add.apply")?.[1],
-    ).toHaveProperty("acknowledgeClawHubRisk", true);
+    ).toHaveProperty("acknowledgeZavorthHubRisk", true);
   });
 
   it.each(["plugin", "skill"] as const)("asks before applying a %s review plan", async (kind) => {
@@ -899,7 +899,7 @@ describe("Templates discovery", () => {
       ([method]) => method === "templates.add.apply",
     )?.[1];
     expect(applyParams).toHaveProperty("planIntegrity", "sha256:reviewed-plan");
-    expect(applyParams).not.toHaveProperty("acknowledgeClawHubRisk");
+    expect(applyParams).not.toHaveProperty("acknowledgeZavorthHubRisk");
   });
 
   it("requires both consents when trust and plugin review are needed", async () => {
@@ -937,7 +937,7 @@ describe("Templates discovery", () => {
     const applyParams = request.mock.calls.findLast(
       ([method]) => method === "templates.add.apply",
     )?.[1];
-    expect(applyParams).toHaveProperty("acknowledgeClawHubRisk", true);
+    expect(applyParams).toHaveProperty("acknowledgeZavorthHubRisk", true);
     expect(applyParams).toHaveProperty("planIntegrity", "sha256:reviewed-plan");
   });
 });
@@ -945,7 +945,7 @@ describe("Templates discovery", () => {
 it.each(["card", "detail"])(
   "shows Template artwork and falls back on an image error in the %s",
   async (surface) => {
-    const templateIconUrl = `https://clawhub.ai/api/v1/skill-icons/${"a".repeat(64)}`;
+    const templateIconUrl = `https://zavorthhub.ai/api/v1/skill-icons/${"a".repeat(64)}`;
     const options = { templateIconUrl, templatesEnabled: true };
     const container = surface === "card" ? createPage(options).page : createDetail(options).detail;
     const selector =

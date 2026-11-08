@@ -14,7 +14,7 @@ const enable = validation(p.validatePluginsSetEnabledParams);
 const report = validation(p.validatePluginsControlUiReportParams);
 const consentDetails = validation(p.validateCapabilityConsentErrorDetails);
 const official = { source: "official", pluginId: "workboard" };
-const clawhub = { source: "clawhub", packageName: "memory-plus" };
+const zavorthhub = { source: "zavorthhub", packageName: "memory-plus" };
 const reloadRequest = { plugins: [{ pluginId: "notes" }] };
 const enableRequest = { pluginId: "workboard", enabled: true };
 const consent = { reviewToken: "surface-sha256" };
@@ -145,19 +145,19 @@ describe("plugin lifecycle protocol validators", () => {
     catalog.accepts({ id: "ch_c2FtcGxl" });
     catalog.rejects({ id: "publisher/plugin" });
   });
-  it("keeps official and ClawHub install requests distinct", () => {
+  it("keeps official and ZavorthHub install requests distinct", () => {
     const acknowledgments = {
       acknowledgeInstallPolicyWarning: true,
       acknowledgeCapabilities: consent,
     };
     install.accepts(
-      { ...clawhub, version: "2.1.0", ...acknowledgments },
+      { ...zavorthhub, version: "2.1.0", ...acknowledgments },
       { ...official, ...acknowledgments },
     );
     install.rejects(
       { ...official, acknowledgeInstallPolicyWarning: false },
       { ...official, packageName: "memory-plus" },
-      { ...clawhub, acknowledgeCapabilities: true },
+      { ...zavorthhub, acknowledgeCapabilities: true },
     );
   });
   it.each([

@@ -24,7 +24,7 @@ import { createSubsystemLogger } from "../../logging/subsystem.js";
 import type { PluginInstallBatchReload } from "../../plugins/install-runtime-batch.js";
 import { reloadManagedPlugin } from "../../plugins/management-mutations.js";
 import { captureGatewayRootWorkAdmissionContinuationScope } from "../../process/gateway-work-admission.js";
-import { ClawHubSourceError } from "../../templates/clawhub-source.js";
+import { ZavorthHubSourceError } from "../../templates/zavorthhub-source.js";
 import {
   templateCronGatewayJobMatchesRef,
   type PersistedTemplateCronRef,
@@ -82,7 +82,7 @@ export const templatesAddHandlers: GatewayRequestHandlers = {
         `templates.add.plan failed: ${error instanceof Error ? error.message : String(error)}`,
       );
       const message =
-        error instanceof ClawHubSourceError
+        error instanceof ZavorthHubSourceError
           ? error.message
           : "Template Add preview is unavailable. Review Gateway logs.";
       respond(false, undefined, errorShape(ErrorCodes.UNAVAILABLE, message));
@@ -153,7 +153,7 @@ export const templatesAddHandlers: GatewayRequestHandlers = {
         source: params.source,
         ...(params.agentId ? { agentId: params.agentId } : {}),
         planIntegrity: params.planIntegrity,
-        ...(params.acknowledgeClawHubRisk ? { acknowledgeClawHubRisk: true } : {}),
+        ...(params.acknowledgeZavorthHubRisk ? { acknowledgeZavorthHubRisk: true } : {}),
         ...(params.acknowledgeCapabilities
           ? { acknowledgeCapabilities: params.acknowledgeCapabilities }
           : {}),
@@ -319,8 +319,8 @@ export const templatesAddHandlers: GatewayRequestHandlers = {
               error instanceof TemplateGatewayPlanBlockedError ||
               error instanceof TemplateGatewayConsentError ||
               error instanceof TemplateSkillConsentError ||
-              (error instanceof ClawHubSourceError &&
-                error.code === "clawhub_risk_acknowledgement_required")
+              (error instanceof ZavorthHubSourceError &&
+                error.code === "zavorthhub_risk_acknowledgement_required")
             ? ErrorCodes.INVALID_REQUEST
             : ErrorCodes.UNAVAILABLE;
       const message =
@@ -330,7 +330,7 @@ export const templatesAddHandlers: GatewayRequestHandlers = {
         error instanceof TemplateSkillConsentError ||
         error instanceof TemplateGatewayPlanBlockedError ||
         error instanceof TemplateGatewayPlanChangedError ||
-        error instanceof ClawHubSourceError
+        error instanceof ZavorthHubSourceError
           ? error.message
           : "Could not add this Template. Review Gateway logs before retrying.";
       respond(
@@ -339,11 +339,11 @@ export const templatesAddHandlers: GatewayRequestHandlers = {
         errorShape(
           code,
           message,
-          error instanceof ClawHubSourceError &&
-            error.code === "clawhub_risk_acknowledgement_required"
+          error instanceof ZavorthHubSourceError &&
+            error.code === "zavorthhub_risk_acknowledgement_required"
             ? {
                 details: {
-                  code: GatewayErrorDetailCodes.CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED,
+                  code: GatewayErrorDetailCodes.ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED,
                   warning: error.warning?.trim() || error.message,
                 },
               }

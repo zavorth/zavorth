@@ -24,11 +24,11 @@ must perform (`disconnect`, `invalidate_tokens`, `cancel_runs`, `notify_owners`,
 
 | Write                                         | Function                                   | Allowed channels       | Notes                                                                                               |
 | --------------------------------------------- | ------------------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------- |
-| Link claw (pin R for good)                    | `linkClaw`                                 | local_operator         | spec 4                                                                                              |
+| Link zavorth (pin R for good)                    | `linkZavorth`                                 | local_operator         | spec 4                                                                                              |
 | MembershipChange by an owner device           | `submitStatement`                          | tunnel, local_operator | `seq` must be current + 1; an `add_owner_device` certificate has the change's signer                |
 | MembershipChange signed by R (kit enrollment) | `submitStatement`                          | any, incl. mailbox     | `add_owner_device` via mailbox emits `notify_owners: kit_used`                                      |
 | Revocation                                    | `submitStatement`                          | any                    | removes keys listed at or before its `seq`, with every owner device they approved (no history kept) |
-| InviteCap + proof key                         | `registerInvite`                           | tunnel, local_operator | `secret_hash` must equal SHA-256(proof key); expires within a week; at most 100 per claw            |
+| InviteCap + proof key                         | `registerInvite`                           | tunnel, local_operator | `secret_hash` must equal SHA-256(proof key); expires within a week; at most 100 per zavorth            |
 | InviteRedemption                              | `submitRedemption`                         | any (normally mailbox) | becomes **pending**, reserves the invite, admits nothing                                            |
 | Approve redemption                            | `submitStatement` (`add` with `invite_id`) | tunnel, local_operator | must match the pending account and peer key; role <= invite role                                    |
 | Deny redemption                               | `submitStatement` (`deny_invite`)          | tunnel, local_operator | consumes the invite                                                                                 |
@@ -38,8 +38,8 @@ the mailbox. A refusal leaves the state unchanged and has no events.
 
 ### Owner reset (OCF-319)
 
-The person at the machine always wins. Owner reset replaces a claw's root R with a new one R'
-from a new recovery kit, for a lost or leaked kit or a claw the owner no longer controls
+The person at the machine always wins. Owner reset replaces a zavorth's root R with a new one R'
+from a new recovery kit, for a lost or leaked kit or a zavorth the owner no longer controls
 remotely. It is offered only on the machine: `zavorth id reset` (also with the Gateway
 stopped) and a Control UI button on a direct `local_operator` connection. Over the tunnel the
 Gateway refuses it with `not_local_operator` and the UI does not show it. Anyone who can run
@@ -52,10 +52,10 @@ Reset:
   new ServerBinding and is dropped;
 - removes every owner device, member and invite, closes every tunnel session and invalidates
   every tunnel-bound token. Local access is unaffected;
-- keeps K_srv, K_gw, the claw id, the hostname and all claw data. The membership `seq` keeps
+- keeps K_srv, K_gw, the zavorth id, the hostname and all zavorth data. The membership `seq` keeps
   counting up (Discovery and clients order snapshots by it);
-- publishes, together, the new binding (signed by R', same claw, hostname, K_srv and K_gw,
-  binding_seq + 1) and a `RootReset { claw_id, new_root_pub: R', binding_seq, issued_at }`
+- publishes, together, the new binding (signed by R', same zavorth, hostname, K_srv and K_gw,
+  binding_seq + 1) and a `RootReset { zavorth_id, new_root_pub: R', binding_seq, issued_at }`
   signed by K_gw, the key in the binding being replaced (discovery.md, "Owner reset").
 
 There is no root rotation, no root epoch and no frozen state: `root_epoch` stays in
@@ -64,15 +64,15 @@ value is `malformed`. Nothing R signed counts under R'.
 
 A browser pinned to R that reads the new descriptor gets `owner_reset` from
 `verifyBindingForPin` when the reset is valid and signed by the K_gw its pin stored: it opens no socket, keeps no new pin and shows
-"The owner reset access to this claw. Set up this browser again." It is set up again with the
+"The owner reset access to this zavorth. Set up this browser again." It is set up again with the
 new kit (kit enrollment below) or an approval from a new owner device. A root change without a
 valid RootReset is still `root_mismatch`, the substitution warning.
 
 Trade-off: K_gw now vouches for a root change, so whoever holds K_gw (the machine) can reset
-the claw. Moving a claw to new machine keys is a separate operation, not designed yet.
+the zavorth. Moving a zavorth to new machine keys is a separate operation, not designed yet.
 
 Owner device certificates have **no expiry unless the person approving the device enters
-one** (`expires_at: null`). A device stops being an owner when it is removed from the claw's
+one** (`expires_at: null`). A device stops being an owner when it is removed from the zavorth's
 allowlist.
 
 `ownerDeviceCertBody` is the certificate builder approvers use: `expires_at` defaults to
@@ -107,14 +107,14 @@ Not modeled here (Gateway work): pending-redemption expiry after 7 days, and per
    never reaches a server.
 3. The invitee signs in, makes D_I and W_I, and mails a self-signed `InviteRedemption` with
    `proof = HMAC-SHA-256(proof key, "zavorth/invite-proof/v1\0" || JCS({ account_id,
-   claw_id, device_pub, invite_id, peer_key }))`.
+   zavorth_id, device_pub, invite_id, peer_key }))`.
 4. The Gateway verifies (`verifyInviteRedemption`): self-signature, invite match, expiry,
    proof, audience (account id or email asserted by Zavorth ID). Result: **pending**.
 5. An owner approves (`add` with `invite_id`) or denies (`deny_invite`) **directly**.
 
 The Gateway keeps an invite only while it can matter. `registerInvite` refuses a cap that has
 expired or expires more than a week from now, deletes spent records first, and refuses a new
-invite while the claw holds 100. A record is spent once its cap expired (plus the clock skew)
+invite while the zavorth holds 100. A record is spent once its cap expired (plus the clock skew)
 and no redemption is pending on it (`withoutSpentInvites`); the Gateway also deletes spent
 records before its other writes. Removing an owner device deletes the open invites it
 registered.
@@ -123,7 +123,7 @@ registered.
 
 | Step | Message                                                                          | Function                                      |
 | ---- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| 1    | N -> E `start` {request_id, claw_id, device_pub, peer_key, label, commit}        | `sasCommitment(eph_N, start)` = SHA-256(eph_N |                                                   | JCS(start))                   |
+| 1    | N -> E `start` {request_id, zavorth_id, device_pub, peer_key, label, commit}        | `sasCommitment(eph_N, start)` = SHA-256(eph_N |                                                   | JCS(start))                   |
 | 2    | E -> N `accept` {eph_E, device_pub(D_E)}                                         |                                               |
 | 3    | N -> E `key` {eph_N}                                                             | E: `verifySasCommitment`                      |
 | 4    | both: ss = X25519, T = SHA-256(JCS({start, commit, eph_e, eph_n, device_pub_e})) | `sasSharedSecret`, `sasTranscript`            |
@@ -155,8 +155,8 @@ For mail addressing, the browser binds D with a separate non-extractable mailbox
 proof key W. W is not added to its owner certificate, membership, or tunnel admission.
 Discovery's optional `Zavorth-Owner-Certificate` header names the request's own D (the
 certificate's `device_pub` must equal the signing device). Discovery then requires D in the
-`owner_devices` of the claw's K_gw-signed snapshot for the current binding, with
-`approve_device` among the caps listed there, for the claw's owner account. It does not trust
+`owner_devices` of the zavorth's K_gw-signed snapshot for the current binding, with
+`approve_device` among the caps listed there, for the zavorth's owner account. It does not trust
 the certificate's own caps, signature or window: the snapshot is the authority. This
 lets a local certificate with no peer keys read owner mail. It does not grant
 membership or give an account session owner-device authority.
@@ -166,11 +166,11 @@ Approve a new device** without refreshing. Approval requires matching six-digit 
 Expiry is optional and defaults to none. Failed or uncertain membership submissions are not
 resubmitted by the attempt; no sealed handoff is sent before confirmed admission.
 
-Manual verification on an existing claw:
+Manual verification on an existing zavorth:
 
-1. Use the original browser profile and exact local origin that linked the claw. `localhost`
+1. Use the original browser profile and exact local origin that linked the zavorth. `localhost`
    and `127.0.0.1` have different IndexedDB key stores. Sign in to Zavorth ID if needed.
-2. Open the claw's remote address in a separate fresh browser profile. Sign in as the same
+2. Open the zavorth's remote address in a separate fresh browser profile. Sign in as the same
    owner and choose **Approve from another device**.
 3. In the original local Control UI, open the new-browser notification or **Your devices →
    Approve a new device**. Compare all six digits on both screens; deny if they differ.

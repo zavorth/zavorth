@@ -280,27 +280,27 @@ suite.define(() => {
   });
 
   it("retains a real dashboard, article position, and chat draft across navigation and Settings", async () => {
-    const dashboardKey = "agent:main:daily-claw-retention";
+    const dashboardKey = "agent:main:daily-zavorth-retention";
     const chatKey = "agent:main:chat-navigation-retention";
-    const widgetName = "daily-claw";
+    const widgetName = "daily-zavorth";
     const note = "Read the navigation story after lunch.";
     const draft = "Explain how retaining this dashboard preserves my reading position.";
     const articleHtml = (edition: string) =>
       buildWidgetDocument(
-        "The Daily Claw",
+        "The Daily Zavorth",
         `<style>article{height:280px;overflow:auto}article p{min-height:48px}</style>
-        <h1>The Daily Claw</h1><p id="edition">${edition}</p>
+        <h1>The Daily Zavorth</h1><p id="edition">${edition}</p>
         <label>Reading note <input aria-label="Reading note"></label>
-        <article aria-label="Daily Claw article" tabindex="0">
+        <article aria-label="Daily Zavorth article" tabindex="0">
           ${Array.from({ length: 30 }, (_, index) => `<p>Story ${index + 1}: Synthetic engineering news for the navigation retention proof.</p>`).join("")}
         </article>`,
       );
-    await createSession(dashboardKey, "The Daily Claw");
+    await createSession(dashboardKey, "The Daily Zavorth");
     await rpc("sessions.patch", { key: dashboardKey, boardFace: "dashboard" });
     const widgetParams = {
       sessionKey: dashboardKey,
       name: widgetName,
-      title: "The Daily Claw",
+      title: "The Daily Zavorth",
       placement: { size: "full" },
     };
     await rpc("board.widget.put", {
@@ -326,7 +326,7 @@ suite.define(() => {
       );
       const inner = outer.contentFrame().frameLocator("iframe");
       const readingNote = inner.getByRole("textbox", { name: "Reading note" });
-      const article = inner.getByRole("article", { name: "Daily Claw article" });
+      const article = inner.getByRole("article", { name: "Daily Zavorth article" });
       await readingNote.fill(note);
       await article.evaluate((element) => {
         element.scrollTop = 480;
@@ -336,7 +336,7 @@ suite.define(() => {
       const originalFrame = await outer.elementHandle();
       const originalBoard = await board.elementHandle();
       if (!originalFrame || !originalBoard) {
-        throw new Error("Daily Claw frame and board were not mounted");
+        throw new Error("Daily Zavorth frame and board were not mounted");
       }
       const expectRetainedArticle = async () => {
         expect(

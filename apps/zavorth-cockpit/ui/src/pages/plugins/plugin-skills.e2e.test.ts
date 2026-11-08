@@ -98,7 +98,7 @@ function responses(installed = true) {
       },
     },
     detail: {
-      origin: "clawhub",
+      origin: "zavorthhub",
       packageName: "@acme/calendar",
       topics: [],
       configuration: [],

@@ -69,7 +69,7 @@ function startImport(settings: Partial<UiSettings> = {}, url = "first") {
 }
 
 function expectNoTheme() {
-  expect([loadSettings().theme, loadSettings().customTheme]).toEqual(["claw", undefined]);
+  expect([loadSettings().theme, loadSettings().customTheme]).toEqual(["zavorth", undefined]);
 }
 
 function importState(props: ReturnType<typeof createCustomThemePage>["props"]) {
@@ -78,7 +78,7 @@ function importState(props: ReturnType<typeof createCustomThemePage>["props"]) {
 }
 
 function mountCustomThemeImporter() {
-  patchSettings({ theme: "claw", customTheme: undefined });
+  patchSettings({ theme: "zavorth", customTheme: undefined });
   const { container } = mountConfigPage(customThemeContext(), { pageId: "appearance" });
   container.querySelector<HTMLButtonElement>('[data-theme-id="custom"]')!.click();
   flush();
@@ -148,7 +148,7 @@ it("lets a newer import own state when the stale import settles first", async ()
 });
 
 it("keeps the rendered import pending across a retired request and later imports", async () => {
-  patchSettings({ theme: "claw", customTheme: undefined });
+  patchSettings({ theme: "zavorth", customTheme: undefined });
   const first = deferred<ImportedCustomTheme>();
   const second = deferred<ImportedCustomTheme>();
   const third = deferred<ImportedCustomTheme>();

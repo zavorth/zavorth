@@ -186,9 +186,9 @@ describe.skipIf(!hasBrowserLayout)("session owner stack layout", () => {
   it.each(
     BUILTIN_THEME_IDS.flatMap((theme) =>
       modes.flatMap((mode) =>
-        (theme === "claw" ? [2, 3, 5, 12, 13] : [12]).flatMap((ownerCount) =>
+        (theme === "zavorth" ? [2, 3, 5, 12, 13] : [12]).flatMap((ownerCount) =>
           // Run/unread share fixed geometry; retain the avatar pair and widest overflow.
-          (theme === "claw" && (ownerCount === 2 || ownerCount === 13)
+          (theme === "zavorth" && (ownerCount === 2 || ownerCount === 13)
             ? ["present", "running", "away", "unread"]
             : ["present", "away"]
           ).flatMap((presence) =>
@@ -257,7 +257,7 @@ describe.skipIf(!hasBrowserLayout)("session owner stack layout", () => {
         );
         expect(row.matches(":hover")).toBe(state === "hover");
         if (
-          theme === "claw" &&
+          theme === "zavorth" &&
           presence === "present" &&
           ownerCount <= 3 &&
           (state === "idle" || state === "selected")
@@ -341,7 +341,7 @@ describe.skipIf(!hasBrowserLayout)("session owner stack layout", () => {
         ).toBeGreaterThanOrEqual(4.5);
       }
       const { row, primary, peer, setOwnerViewing } = rows[0]!;
-      if (theme === "claw" && presence === "away" && ownerCount <= 3) {
+      if (theme === "zavorth" && presence === "away" && ownerCount <= 3) {
         await expect.poll(() => getComputedStyle(primary).opacity).toBe("0.45");
         const foreground = ownerCount === 2 ? primary : peer;
         const rear = ownerCount === 2 ? peer : primary;
@@ -355,7 +355,7 @@ describe.skipIf(!hasBrowserLayout)("session owner stack layout", () => {
         expect(await overlapPixels()).toEqual(visible);
         rear.style.visibility = "";
       }
-      if (theme === "claw" && presence === "away" && ownerCount === 3) {
+      if (theme === "zavorth" && presence === "away" && ownerCount === 3) {
         setOwnerViewing(true);
         flush();
         await expect
@@ -378,7 +378,7 @@ describe.skipIf(!hasBrowserLayout)("session owner stack layout", () => {
   )(
     "centers a single $size initial in $mode with profile=$profile",
     async ({ mode, size, profile }) => {
-      await applyTheme("claw", mode);
+      await applyTheme("zavorth", mode);
       const view = mountSolid(() => (
         <SessionOwnerChip
           owner={profile ? { ...ada, identity } : ada}

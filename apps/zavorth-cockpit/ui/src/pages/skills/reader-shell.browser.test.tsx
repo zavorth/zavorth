@@ -45,7 +45,7 @@ describe.runIf(browserMode)("skill reader shell", () => {
     const showContent = (content: string) =>
       variant === "error"
         ? renderSkills(
-            createProps({ clawhubDetailRef: "example-skill", clawhubDetailError: content }),
+            createProps({ zavorthhubDetailRef: "example-skill", zavorthhubDetailError: content }),
             container!,
           )
         : showInstalled({ description: content, primaryEnv: undefined });
@@ -92,11 +92,11 @@ describe.runIf(browserMode)("skill reader shell", () => {
       createContainer();
       renderSkills(
         createProps({
-          clawhubDetailRef: "@fixture/calendar",
-          clawhubDetail: {
+          zavorthhubDetailRef: "@fixture/calendar",
+          zavorthhubDetail: {
             skill: { slug: "calendar", displayName: "Calendar", createdAt: 1, updatedAt: 2 },
           },
-          clawhubInstallMessage: {
+          zavorthhubInstallMessage: {
             ref: "@fixture/calendar",
             kind,
             text: "REVIEW RECOMMENDED — inspect this release before use.\n".repeat(24),

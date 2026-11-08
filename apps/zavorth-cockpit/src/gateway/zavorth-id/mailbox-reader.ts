@@ -1,4 +1,4 @@
-// Reads the claw's Discovery mailbox (store-and-forward). Only three kinds are
+// Reads the zavorth's Discovery mailbox (store-and-forward). Only three kinds are
 // accepted: invite redemptions (which become pending, never admitted), and
 // root-signed statements and revocations. The authority verifies each one; a
 // device-signed approval that arrives this way is refused (spec section 7).
@@ -81,7 +81,7 @@ export async function applyMailboxMessage(
  * recovery from a failed read: Discovery is reachable again.
  */
 export function startMailboxReader(params: {
-  clawId: string;
+  zavorthId: string;
   client: DiscoveryClient;
   sink: MailboxSink;
   cursor: string | null;
@@ -98,7 +98,7 @@ export function startMailboxReader(params: {
     while (!controller.signal.aborted) {
       try {
         const batch = await params.client.receiveMail(
-          params.clawId,
+          params.zavorthId,
           cursor,
           MAILBOX_MAX_WAIT_SECONDS,
           controller.signal,
@@ -140,7 +140,7 @@ export function startMailboxReader(params: {
           );
         }
         if (batch.messages.length > 0 && !controller.signal.aborted) {
-          await params.client.ackMail(params.clawId, batch.cursor);
+          await params.client.ackMail(params.zavorthId, batch.cursor);
           await params.sink.saveCursor(batch.cursor);
         }
         cursor = batch.cursor;

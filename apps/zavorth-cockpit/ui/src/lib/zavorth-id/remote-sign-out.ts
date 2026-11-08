@@ -1,8 +1,8 @@
-// The per-claw loader owns the remote session. Its existing ocl-signout command
+// The per-zavorth loader owns the remote session. Its existing ocl-signout command
 // drops the tunnel and clears the origin session, not the trusted device keys.
 import { listen } from "../reactive/listener.ts";
 
-/** Disconnects this claw in every tab, then ends this browser's Zavorth ID issuer session. */
+/** Disconnects this zavorth in every tab, then ends this browser's Zavorth ID issuer session. */
 export async function signOutOfRemoteZavorthId(): Promise<void> {
   const controller = navigator.serviceWorker?.controller;
   if (!controller) {

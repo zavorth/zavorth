@@ -365,14 +365,14 @@ const resolveLauncherConfigPaths = () => {
   const stateOverride = process.env.ZAVORTH_STATE_DIR?.trim();
   if (stateOverride) {
     const stateDir = resolveLauncherUserPath(stateOverride);
-    return [path.join(stateDir, "zavorth.json"), path.join(stateDir, "clawdbot.json")];
+    return [path.join(stateDir, "zavorth.json"), path.join(stateDir, "zavorthdbot.json")];
   }
   const homeDir = resolveLauncherHomeDir();
   return [
     path.join(homeDir, ".zavorth", "zavorth.json"),
-    path.join(homeDir, ".zavorth", "clawdbot.json"),
-    path.join(homeDir, ".clawdbot", "zavorth.json"),
-    path.join(homeDir, ".clawdbot", "clawdbot.json"),
+    path.join(homeDir, ".zavorth", "zavorthdbot.json"),
+    path.join(homeDir, ".zavorthdbot", "zavorth.json"),
+    path.join(homeDir, ".zavorthdbot", "zavorthdbot.json"),
   ];
 };
 

@@ -86,7 +86,7 @@ export const localOnlyDiscoveryPlugin = {
     official: false,
     categories: ["scheduling"],
     latestVersion: "1.0.0",
-    publishedToClawHub: false,
+    publishedToZavorthHub: false,
   },
   local: {
     ...localFacts("local-calendar"),

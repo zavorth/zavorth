@@ -91,7 +91,7 @@ const codexPlugin = {
   state: "not-installed",
   featured: true,
   order: 50,
-  install: { source: "clawhub", packageName: "@zavorth/codex" },
+  install: { source: "zavorthhub", packageName: "@zavorth/codex" },
 } satisfies PluginCatalogItem;
 
 const remoteIconPlugin = {
@@ -106,7 +106,7 @@ const remoteIconPlugin = {
   featured: true,
   order: 60,
   hasIcon: true,
-  install: { source: "clawhub", packageName: "@zavorth/firecrawl" },
+  install: { source: "zavorthhub", packageName: "@zavorth/firecrawl" },
 } satisfies PluginCatalogItem;
 
 const calendarPlugin = {
@@ -182,7 +182,7 @@ const installPolicyWarning = {
   targetName: "@zavorth/codex",
   targetType: "plugin",
   requestMode: "install",
-  reason: "ClawScan found issues to review.",
+  reason: "ZavorthScan found issues to review.",
   findings: [
     {
       ruleId: "semgrep-finding",
@@ -196,7 +196,7 @@ const installPolicyWarning = {
 
 const changedInstallPolicyWarning = {
   ...installPolicyWarning,
-  reason: "ClawScan returned a changed warning after the fresh check.",
+  reason: "ZavorthScan returned a changed warning after the fresh check.",
   findings: [
     {
       ruleId: "dependency-finding",
@@ -260,7 +260,7 @@ const calendarInspection = {
   ...workboardInspection,
   reviewToken: "c".repeat(64),
   plugin: { ...calendarPlugin, installed: false, enabled: false },
-  source: { kind: "clawhub", packageName: "calendar-plus" },
+  source: { kind: "zavorthhub", packageName: "calendar-plus" },
   declared: { ...workboardInspection.declared, tools: ["calendar_create"] },
 } satisfies PluginsInspectResult;
 
@@ -270,7 +270,7 @@ const matrixDetail = {
     catalog: { ...matrixDiscoveryPlugin.catalog, latestVersion: "2.1.0" },
   },
   detail: {
-    origin: "clawhub",
+    origin: "zavorthhub",
     packageName: "matrix",
     author: { handle: "zavorth", displayName: "Zavorth" },
     topics: ["Matrix", "Messaging"],
@@ -317,7 +317,7 @@ const matrixDetail = {
     security: {
       status: "clean",
       verdict: "benign",
-      auditUrl: "https://clawhub.ai/zavorth/plugins/matrix/security-audit",
+      auditUrl: "https://zavorthhub.ai/zavorth/plugins/matrix/security-audit",
       summary: "Capabilities match the stated purpose.",
       guidance: "Review the access token before enabling.",
       checkedAt: 1_780_000_000_000,
@@ -340,7 +340,7 @@ const calendarDiscoveryPlugin = {
 const calendarDetail = {
   plugin: calendarDiscoveryPlugin,
   detail: {
-    origin: "clawhub",
+    origin: "zavorthhub",
     packageName: "calendar-plus",
     topics: [],
     configuration: [],
@@ -621,7 +621,7 @@ function pluginMethodResponses() {
       cases: [
         {
           match: {
-            source: "clawhub",
+            source: "zavorthhub",
             packageName: "calendar-plus",
             acknowledgeCapabilities: { reviewToken: calendarInspection.reviewToken },
           },

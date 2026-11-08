@@ -142,7 +142,7 @@ suite.define(() => {
     });
   });
 
-  it("keeps recovery in the claw row and retires it when the run resumes", async () => {
+  it("keeps recovery in the zavorth row and retires it when the run resumes", async () => {
     await suite.withPage({ viewport: { width: 1160, height: 850 } }, async ({ page }) => {
       await page.clock.install();
       const { gateway, runId } = await openRun(page);

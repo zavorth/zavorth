@@ -21,7 +21,7 @@ import type {
   DeviceTokenRef,
   ZavorthIdAuthority,
 } from "./authority.js";
-import type { ZavorthIdAccount, StoredClaw } from "./claw-store.js";
+import type { ZavorthIdAccount, StoredZavorth } from "./zavorth-store.js";
 import { createZavorthIdConnectionAccess } from "./connection-identity.js";
 import { setDeviceTokenBindingOwner } from "./device-token-binding.js";
 import type { TunnelApiHandler } from "./ingress-listener.js";
@@ -86,11 +86,11 @@ type ZavorthIdLogger = {
 
 const refusal = (code: string, detail: string): AuthorityRefusal => ({ ok: false, code, detail });
 
-/** The owner's choice for "Make reachable": a one-time link code and a claw name. */
-export type ClawNameRequest = { enrollmentCode?: string; name?: string };
+/** The owner's choice for "Make reachable": a one-time link code and a zavorth name. */
+export type ZavorthNameRequest = { enrollmentCode?: string; name?: string };
 
-/** The address Discovery assigns for a claw name, and whether it is free. */
-export type ClawNameCheck = {
+/** The address Discovery assigns for a zavorth name, and whether it is free. */
+export type ZavorthNameCheck = {
   name: string;
   accountTag: string;
   hostname: string;
@@ -307,7 +307,7 @@ export function createZavorthIdService(params: {
     if (!config?.discoveryUrl || !config.relayUrl || !record?.authority) {
       return undefined;
     }
-    const [{ publishClaw }, { createDiscoveryClient }, { loadGatewaySigner }] = await Promise.all([
+    const [{ publishZavorth }, { createDiscoveryClient }, { loadGatewaySigner }] = await Promise.all([
       import("./publisher.js"),
       import("./discovery-client.js"),
       import("./gateway-key.js"),
@@ -323,7 +323,7 @@ export function createZavorthIdService(params: {
     record = owner.current()!;
     const outcome =
       recoveryFailure ??
-      (await publishClaw({
+      (await publishZavorth({
         record,
         relayUrl: config.relayUrl,
         client,
@@ -416,7 +416,7 @@ export function createZavorthIdService(params: {
   // them (seconds), and each device key's live activity read from this Gateway.
   const describeMembers = async (
     members: Record<string, { role: MemberRole; peer_keys: IrohEndpointKey[] }>,
-    approvedAt: StoredClaw["member_approved_at"],
+    approvedAt: StoredZavorth["member_approved_at"],
   ) => {
     const effects = await getEffects();
     const profiles = await (await getAuthority()).memberProfiles(Object.keys(members));
@@ -439,7 +439,7 @@ export function createZavorthIdService(params: {
     });
   };
 
-  // Mails owner notices through Discovery once the claw is registered there.
+  // Mails owner notices through Discovery once the zavorth is registered there.
   const notifyOwners = async (events: AuthorityEvent[]) => {
     // The admitting lifetime is captured before any await, so a stop during import ends the notice.
     const signal = lifecycle.signal;
@@ -465,7 +465,7 @@ export function createZavorthIdService(params: {
           return undefined;
         }
         return {
-          clawId: record.claw_id,
+          zavorthId: record.zavorth_id,
           client: createDiscoveryClient({ baseUrl: config.discoveryUrl, signer, signal }),
         };
       },
@@ -500,7 +500,7 @@ export function createZavorthIdService(params: {
     localPrincipals.publish();
   };
 
-  // Reads the Discovery mailbox once the claw is registered there.
+  // Reads the Discovery mailbox once the zavorth is registered there.
   const startMailbox = async () => {
     const signal = lifecycle.signal;
     const config = params.getConfig();
@@ -528,7 +528,7 @@ export function createZavorthIdService(params: {
     }
     const client = createDiscoveryClient({ baseUrl: config.discoveryUrl, signer, signal });
     mailbox = startMailboxReader({
-      clawId: record.claw_id,
+      zavorthId: record.zavorth_id,
       client,
       cursor: record.discovery.mailbox_cursor,
       sink: {
@@ -547,7 +547,7 @@ export function createZavorthIdService(params: {
             message,
             currentSeq: owner.current()?.authority?.seq ?? 0,
             republish: () => publicationRetry.request(),
-            target: async () => ({ clawId: record.claw_id, client }),
+            target: async () => ({ zavorthId: record.zavorth_id, client }),
             log: params.log,
           });
         }
@@ -593,13 +593,13 @@ export function createZavorthIdService(params: {
   };
 
   /**
-   * Asks Discovery which address the link code's account gets for a claw name
+   * Asks Discovery which address the link code's account gets for a zavorth name
    * ("<name>-<account tag>.<loader domain>") and whether it is free. Local only.
    */
-  const checkClawName = async (
+  const checkZavorthName = async (
     channel: Channel | undefined,
-    request: ClawNameRequest,
-  ): Promise<ClawNameCheck | AuthorityRefusal> => {
+    request: ZavorthNameRequest,
+  ): Promise<ZavorthNameCheck | AuthorityRefusal> => {
     if (channel !== "local_operator") {
       return refusal("not_local_operator", "Make reachable only works on this machine");
     }
@@ -608,7 +608,7 @@ export function createZavorthIdService(params: {
       return refusal("unconfigured", "set gateway.zavorthId.loaderDomain and discoveryUrl first");
     }
     if (!request.enrollmentCode || !request.name) {
-      return refusal("malformed", "a link code and a claw name are required");
+      return refusal("malformed", "a link code and a zavorth name are required");
     }
     const signal = lifecycle.signal;
     const [{ createDiscoveryClient }, { loadGatewaySigner }] = await Promise.all([
@@ -621,7 +621,7 @@ export function createZavorthIdService(params: {
     }
     const client = createDiscoveryClient({ baseUrl: config.discoveryUrl, signer, signal });
     try {
-      const checked = await client.checkClawName(request.enrollmentCode, request.name);
+      const checked = await client.checkZavorthName(request.enrollmentCode, request.name);
       // The binding is only usable on a single label under the loader domain.
       if (checked.hostname !== `${checked.name}-${checked.account_tag}.${config.loaderDomain}`) {
         return refusal("wrong_domain", `Discovery offered ${checked.hostname}`);
@@ -649,14 +649,14 @@ export function createZavorthIdService(params: {
     const { describeOwnerDevices } = await import("./owner-devices-view.js");
     return {
       linked: Boolean(state),
-      clawId: record?.claw_id,
+      zavorthId: record?.zavorth_id,
       hostname: record?.hostname ?? undefined,
       rootPub: state?.anchor.root_pub,
       seq: state?.seq,
       ownerDevices: state ? describeOwnerDevices(state, Math.floor(Date.now() / 1000)) : [],
       members: state ? await describeMembers(state.members, record?.member_approved_at) : [],
       invites: listInviteViews(record, Math.floor(Date.now() / 1000)),
-      // After a restart, the last publication recorded with the claw stands in.
+      // After a restart, the last publication recorded with the zavorth stands in.
       publication:
         (lastPublish?.state === "failed"
           ? { ...lastPublish, retryAt: publicationRetry.nextRetryAt() }
@@ -708,7 +708,7 @@ export function createZavorthIdService(params: {
     },
 
     /**
-     * What any admitted client may read about the link: whether the claw is linked,
+     * What any admitted client may read about the link: whether the zavorth is linked,
      * its address and pinned owner key (both public). No people, devices, activity
      * or publication account; those are owner-only (`linkStatus`).
      */
@@ -723,7 +723,7 @@ export function createZavorthIdService(params: {
       }
       return {
         linked: true as const,
-        clawId: record.claw_id,
+        zavorthId: record.zavorth_id,
         hostname: record.hostname ?? undefined,
         rootPub: state.anchor.root_pub,
       };
@@ -742,14 +742,14 @@ export function createZavorthIdService(params: {
     },
 
     /**
-     * Step 1 of "Make reachable": the claw identity, keys and the address for the
+     * Step 1 of "Make reachable": the zavorth identity, keys and the address for the
      * owner's chosen name, which the owner root will sign.
      */
     async prepareLink(
       channel: Channel | undefined,
-      request: ClawNameRequest,
+      request: ZavorthNameRequest,
     ): Promise<LinkPreparation | AuthorityRefusal> {
-      const checked = await checkClawName(channel, request);
+      const checked = await checkZavorthName(channel, request);
       if ("ok" in checked) {
         return checked;
       }
@@ -767,7 +767,7 @@ export function createZavorthIdService(params: {
       ).prepareLink({ kSrv, kGw: pub, hostname: checked.hostname });
     },
 
-    checkClawName,
+    checkZavorthName,
 
     /** Step 2: pin fp(R), admit owner device D1, store the binding, then publish. */
     async commitLink(
@@ -807,7 +807,7 @@ export function createZavorthIdService(params: {
       input: unknown,
     ): Promise<(AuthorityAccepted & { removal?: ZavorthIdRemovalSummary }) | AuthorityRefusal> {
       if (!channel) {
-        return refusal("not_direct", "membership changes come from an owner device on this claw");
+        return refusal("not_direct", "membership changes come from an owner device on this zavorth");
       }
       return await applyResult(await (await getAuthority()).submit(input, channel));
     },
@@ -821,7 +821,7 @@ export function createZavorthIdService(params: {
       input: { cap: unknown; proofKey: Uint8Array },
     ): Promise<AuthorityAccepted | AuthorityRefusal> {
       if (!channel) {
-        return refusal("not_direct", "invites are registered from an owner device on this claw");
+        return refusal("not_direct", "invites are registered from an owner device on this zavorth");
       }
       const result = await (await getAuthority()).registerInvite(input, channel);
       if (result.ok) {

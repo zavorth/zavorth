@@ -179,7 +179,7 @@ export async function resolvePairingApprovalPlan(
   // mismatch stays a manual owner decision (possible deviceId squat).
   const isSameKeyScopeUpgrade =
     reason === "scope-upgrade" && existingPairedDevice?.publicKey === params.devicePublicKey;
-  // An admitted Zavorth ID tunnel device was approved by the claw's owner when it
+  // An admitted Zavorth ID tunnel device was approved by the zavorth's owner when it
   // joined, so its browser and app clients pair within its membership ceiling.
   const zavorthIdPrincipal = authMethod === "trusted-proxy" ? authResult.zavorthId : undefined;
   const zavorthIdPairing =

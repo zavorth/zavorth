@@ -4,7 +4,7 @@ import {
   withoutSpentInvites,
   type AuthorityEvent,
 } from "../../../packages/zavorth-id-protocol/src/index.js";
-import type { StoredClaw, InviteReport } from "./claw-store.js";
+import type { StoredZavorth, InviteReport } from "./zavorth-store.js";
 import { expirePendingRedemptions } from "./invite-expiry.js";
 
 // Sweeps invites before a write sees the state: consumes expired pending redemptions
@@ -12,10 +12,10 @@ import { expirePendingRedemptions } from "./invite-expiry.js";
 // stored invites stay within the protocol's cap. Returns the record to write from
 // and the owner notices.
 export function withSweptInvites(
-  record: StoredClaw & { authority: NonNullable<StoredClaw["authority"]> },
+  record: StoredZavorth & { authority: NonNullable<StoredZavorth["authority"]> },
   now: number,
 ): {
-  record: StoredClaw & { authority: NonNullable<StoredClaw["authority"]> };
+  record: StoredZavorth & { authority: NonNullable<StoredZavorth["authority"]> };
   events: AuthorityEvent[];
 } {
   const swept = expirePendingRedemptions(record.authority, now);
@@ -43,9 +43,9 @@ export function withSweptInvites(
 
 // Drops the reports of deleted invites.
 function withoutReports(
-  reports: StoredClaw["invite_reports"],
+  reports: StoredZavorth["invite_reports"],
   inviteIds: readonly string[],
-): StoredClaw["invite_reports"] {
+): StoredZavorth["invite_reports"] {
   if (!reports || inviteIds.length === 0) {
     return reports;
   }
@@ -55,11 +55,11 @@ function withoutReports(
 
 // Marks how an invite ended in its report (kept for display).
 export function resolveReport(
-  reports: StoredClaw["invite_reports"],
+  reports: StoredZavorth["invite_reports"],
   inviteId: string,
   resolution: NonNullable<InviteReport["resolution"]>,
   now: number,
-): StoredClaw["invite_reports"] {
+): StoredZavorth["invite_reports"] {
   const report = reports?.[inviteId] ?? { email: null, display_name: null, location_hint: null };
   return { ...reports, [inviteId]: { ...report, resolution, resolved_at: now } };
 }

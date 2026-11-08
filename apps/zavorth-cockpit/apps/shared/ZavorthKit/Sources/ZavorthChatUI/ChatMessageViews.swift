@@ -881,7 +881,7 @@ private struct ChatWorkingIndicatorContent: View {
 
     var body: some View {
         HStack(spacing: 9) {
-            ChatWorkingClawView(seed: self.seed)
+            ChatWorkingProgressView(seed: self.seed)
             ChatWorkingStatusText(
                 startedAt: self.startedAt,
                 seed: self.seed,

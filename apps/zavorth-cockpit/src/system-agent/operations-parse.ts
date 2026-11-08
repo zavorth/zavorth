@@ -80,9 +80,9 @@ const SET_MODEL_RE =
 const GATEWAY_RE =
   /^(?:gateway\s+(?<sub>status|start|stop|restart)|(?<verb>start|stop|restart)\s+(?:the\s+)?gateway)$/i;
 const PLUGIN_SEARCH_RE =
-  /^(?:(?:plugins?|clawhub)\s+search|search\s+plugins?(?:\s+for)?)\s+(?<query>.+)$/i;
+  /^(?:(?:plugins?|zavorthhub)\s+search|search\s+plugins?(?:\s+for)?)\s+(?<query>.+)$/i;
 const PLUGIN_INSTALL_RE =
-  /^(?:plugins?\s+install|install\s+(?:(?<source>npm|clawhub)\s+)?plugins?)\s+(?<spec>\S+)$/i;
+  /^(?:plugins?\s+install|install\s+(?:(?<source>npm|zavorthhub)\s+)?plugins?)\s+(?<spec>\S+)$/i;
 const PLUGIN_UNINSTALL_RE =
   /^(?:plugins?\s+(?:uninstall|remove)|(?:uninstall|remove)\s+plugins?)\s+(?<pluginId>[A-Za-z0-9_.@/-]+)$/i;
 const CHANNEL_CONNECT_RE =
@@ -111,7 +111,7 @@ const SIMPLE_COMMANDS: ReadonlyArray<readonly [readonly string[] | RegExp, Syste
     ],
     [["tui", "open tui", "chat"], { kind: "open-tui" }],
     [["quit", "exit"], { kind: "none", message: "Zavorth retracts into shell. Bye." }],
-    [/^(?:(?:plugins?|clawhub)\s+list|list\s+plugins?)$/i, { kind: "plugin-list" }],
+    [/^(?:(?:plugins?|zavorthhub)\s+list|list\s+plugins?)$/i, { kind: "plugin-list" }],
     [/^(?:channels|list\s+channels|show\s+channels)$/i, { kind: "channel-list" }],
     [/^(?:configure|set\s*up|setup)\s+skills$/i, { kind: "skills-setup" }],
     [
@@ -239,7 +239,7 @@ export function parseSystemAgentOperation(input: string): SystemAgentOperation {
   if (!trimmed) {
     return {
       kind: "none",
-      message: "Tiny claw tap: say status, doctor, models, agents, or talk to agent.",
+      message: "Tiny zavorth tap: say status, doctor, models, agents, or talk to agent.",
     };
   }
   for (const [commands, operation] of SIMPLE_COMMANDS) {

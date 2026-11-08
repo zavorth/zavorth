@@ -44,7 +44,7 @@ const GATEWAY_EFFECTIVE_CONFIG_CONFLICT_CODE = "GATEWAY_EFFECTIVE_CONFIG_CONFLIC
 
 // Legacy env warnings are process-wide and intentionally one-shot so normal
 // gateway startup is noisy enough to notice but not spammed by repeated imports.
-const LEGACY_ENV_PREFIXES = ["CLAWDBOT_", "MOLTBOT_"] as const;
+const LEGACY_ENV_PREFIXES = ["ZAVORTHDBOT_", "MOLTBOT_"] as const;
 type LegacyEnvPrefix = (typeof LEGACY_ENV_PREFIXES)[number];
 let warned = false;
 
@@ -112,7 +112,7 @@ export function assertGatewayRuntimeSecurityConfig(
   }
   if (!isLoopbackHost(bindHost) && !hasSharedSecret && authMode !== "trusted-proxy") {
     throw new GatewayEffectiveConfigConflictError(
-      `refusing to bind gateway to ${bindHost}:${params.port} without auth (set gateway.auth.token/password, or set ZAVORTH_GATEWAY_TOKEN/ZAVORTH_GATEWAY_PASSWORD; legacy CLAWDBOT_* and MOLTBOT_* environment variables are ignored)`,
+      `refusing to bind gateway to ${bindHost}:${params.port} without auth (set gateway.auth.token/password, or set ZAVORTH_GATEWAY_TOKEN/ZAVORTH_GATEWAY_PASSWORD; legacy ZAVORTHDBOT_* and MOLTBOT_* environment variables are ignored)`,
     );
   }
   if (

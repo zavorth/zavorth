@@ -7,7 +7,7 @@ export type InstanceResourceFamily =
   | "link-providers"
   | "link-metadata"
   | "ci-pairs"
-  | "clawhub-cards";
+  | "zavorthhub-cards";
 export type ProjectionFamily = CoreProjectionFamily | SdkAvatarFamily | InstanceResourceFamily;
 export type ProjectionFixtureFacts = {
   family: ProjectionFamily;

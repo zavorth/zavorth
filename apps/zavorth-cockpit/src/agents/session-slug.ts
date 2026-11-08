@@ -57,7 +57,7 @@ const SLUG_NOUNS = [
   "breeze",
   "canyon",
   "cedar",
-  "claw",
+  "zavorth",
   "cloud",
   "comet",
   "coral",
@@ -108,7 +108,7 @@ const SLUG_NOUNS = [
 
 const CRUSTACEAN_NOUNS = [
   "barnacle",
-  "claw",
+  "zavorth",
   "crab",
   "crayfish",
   "krill",

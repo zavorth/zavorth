@@ -32,19 +32,19 @@ export function readOwnerApprovalContext(client: GatewayBrowserClient) {
 /** Binds the original browser D for device mail without enrolling its transport-only W. */
 export async function createDeviceMail(client: GatewayBrowserClient, signal: AbortSignal) {
   const context = await readOwnerApprovalContext(client);
-  const clawId = context.link.clawId;
-  const signer = clawId ? await loadOwnerDeviceSigner(clawId) : undefined;
+  const zavorthId = context.link.zavorthId;
+  const signer = zavorthId ? await loadOwnerDeviceSigner(zavorthId) : undefined;
   const pub = signer ? formatEd25519PublicKey(signer.publicKey) : null;
   const own = context.link.ownerDevices?.find((device) => device.devicePub === pub);
-  if (!clawId || !signer || !own?.cert.body.caps.includes("approve_device")) {
+  if (!zavorthId || !signer || !own?.cert.body.caps.includes("approve_device")) {
     throw new Error("This browser does not hold an active owner device key.");
   }
-  const mail = signedDeviceMail(client, clawId, signer, own.cert, signal);
+  const mail = signedDeviceMail(client, zavorthId, signer, own.cert, signal);
   const account = zavorthIdAccount();
   if (!account) {
     throw new Error("Sign in with Zavorth ID to approve another device.");
   }
-  const peer = await loadMailboxPeerSigner(clawId);
+  const peer = await loadMailboxPeerSigner(zavorthId);
   const ts = Math.floor(Date.now() / 1000);
   const parts = {
     account_id: account.sub,
@@ -59,13 +59,13 @@ export async function createDeviceMail(client: GatewayBrowserClient, signal: Abo
     label: own.label,
     peer_key_proof: proof,
   });
-  return { ...mail, signer, own: own.cert, context, clawId };
+  return { ...mail, signer, own: own.cert, context, zavorthId };
 }
 
 // Signs with D, keeping account credentials and exact body bytes out of Gateway persistence.
 function signedDeviceMail(
   client: GatewayBrowserClient,
-  clawId: string,
+  zavorthId: string,
   signer: StatementSigner,
   certificate: SignedStatement<"OwnerDeviceCert">,
   signal: AbortSignal,
@@ -77,7 +77,7 @@ function signedDeviceMail(
       if (!account) {
         throw new Error("Zavorth ID sign-in expired. Sign in again to continue.");
       }
-      const route = deviceMailRoute(operation, clawId, after);
+      const route = deviceMailRoute(operation, zavorthId, after);
       const body = payload === undefined ? "" : JSON.stringify(payload);
       const signature = await signDiscoveryRequest(
         { ...route, body: new TextEncoder().encode(body), ts: Math.floor(Date.now() / 1000) },

@@ -37,7 +37,7 @@ function canonicalPackages(value) {
     new Set(packages).size !== packages.length ||
     packages.some((entry) => !/^@zavorth\/[a-z0-9][a-z0-9._-]*$/u.test(entry))
   ) {
-    fail("ClawHub bootstrap approval requires a unique @zavorth/* package set.");
+    fail("ZavorthHub bootstrap approval requires a unique @zavorth/* package set.");
   }
   return packages.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
@@ -65,9 +65,9 @@ function resolveRemoteReleaseTag(tag) {
   );
 }
 
-if (["clawhub-bootstrap", "npm-stable-bootstrap"].includes(approvalKind) && !approvalPath) {
+if (["zavorthhub-bootstrap", "npm-stable-bootstrap"].includes(approvalKind) && !approvalPath) {
   fail(
-    `${approvalKind === "clawhub-bootstrap" ? "ClawHub" : "Stable npm"} bootstrap approval requires an attested approval artifact.`,
+    `${approvalKind === "zavorthhub-bootstrap" ? "ZavorthHub" : "Stable npm"} bootstrap approval requires an attested approval artifact.`,
   );
 }
 
@@ -90,13 +90,13 @@ if (approvalPath) {
       ...(approval.version === 3 ? { nativeCi: approval.nativeCi } : {}),
     };
     mismatchMessage = "Attested Android release approval does not match this run request.";
-  } else if (approvalKind === "clawhub-bootstrap") {
+  } else if (approvalKind === "zavorthhub-bootstrap") {
     if (!/^[a-f0-9]{40}$/u.test(childWorkflowSha)) {
-      fail("Plugin ClawHub New workflow SHA must be a full lowercase commit SHA.");
+      fail("Plugin ZavorthHub New workflow SHA must be a full lowercase commit SHA.");
     }
     expectedApproval = {
       version: 2,
-      kind: "clawhub-bootstrap",
+      kind: "zavorthhub-bootstrap",
       repository: process.env.GITHUB_REPOSITORY,
       workflow: "Zavorth Release Publish",
       parentRunId: releasePublishRunId,
@@ -109,7 +109,7 @@ if (approvalPath) {
       packages: canonicalPackages(process.env.RELEASE_PACKAGES ?? ""),
     };
     mismatchMessage =
-      "Attested ClawHub bootstrap approval does not match this release target and package set.";
+      "Attested ZavorthHub bootstrap approval does not match this release target and package set.";
   } else if (approvalKind === "npm-stable-bootstrap") {
     validateStablePluginNpmBootstrapApproval(approval, {
       repository: process.env.GITHUB_REPOSITORY,

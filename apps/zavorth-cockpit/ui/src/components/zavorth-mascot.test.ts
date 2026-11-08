@@ -9,7 +9,7 @@ import "./zavorth-mascot.tsx";
 afterEach(() => {
   document.body.replaceChildren();
   delete document.documentElement.dataset.themeMascot;
-  setCurrentThemeBranding(resolveThemeBranding({ mascot: "claw", critters: [] }));
+  setCurrentThemeBranding(resolveThemeBranding({ mascot: "pod", critters: [] }));
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -49,7 +49,7 @@ function canvasRenderer() {
 it("replaces the animated mascot with a same-size neutral mark and restores it on theme changes", async () => {
   const warning = vi.spyOn(console, "warn");
   delete document.documentElement.dataset.themeMascot;
-  setCurrentThemeBranding(resolveThemeBranding({ mascot: "claw", critters: [] }));
+  setCurrentThemeBranding(resolveThemeBranding({ mascot: "pod", critters: [] }));
   const { requestFrame, cancelFrame } = playback();
   const mascot = mountMascot({ size: "48" });
   await waitForSolid(() => expect(mascot.querySelector("canvas")).not.toBeNull());
@@ -62,8 +62,8 @@ it("replaces the animated mascot with a same-size neutral mark and restores it o
   expect(mascot.style.getPropertyValue("--zavorth-mascot-size")).toBe("48px");
   expect(cancelFrame).toHaveBeenCalledWith(1);
 
-  setCurrentThemeBranding(resolveThemeBranding({ mascot: "claw", critters: [] }));
-  document.documentElement.dataset.themeMascot = "claw";
+  setCurrentThemeBranding(resolveThemeBranding({ mascot: "pod", critters: [] }));
+  document.documentElement.dataset.themeMascot = "pod";
   await waitForSolid(() => expect(mascot.querySelector("canvas")).not.toBeNull());
   expect(mascot.querySelector(".zavorth-mascot--neutral")).toBeNull();
   expect(requestFrame).toHaveBeenCalledTimes(2);
@@ -134,7 +134,7 @@ it("draws current size and expression across animation frames and reduced-motion
   mascot.setAttribute("mood", "working");
   await waitForSolid(() => expect(mascot.querySelector("canvas")?.width).toBe(240));
   expect(mascot.style.getPropertyValue("--zavorth-mascot-size")).toBe("120px");
-  expect(draw.mock.lastCall?.[0]).toMatchObject({ hardHat: 1, rightClawDegrees: -28 });
+  expect(draw.mock.lastCall?.[0]).toMatchObject({ hardHat: 1, rightpodDegrees: -28 });
   expect(warning.mock.calls.flat().join(" ")).not.toContain("STRICT_READ_UNTRACKED");
 });
 

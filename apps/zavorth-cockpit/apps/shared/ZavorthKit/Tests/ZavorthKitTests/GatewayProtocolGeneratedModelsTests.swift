@@ -3,18 +3,18 @@ import ZavorthProtocol
 import Testing
 
 struct GatewayProtocolGeneratedModelsTests {
-    @Test(arguments: ["clawhub", "official"], [false, true])
+    @Test(arguments: ["hub", "official"], [false, true])
     func `optional install literals preserve omitted and explicit values`(
         source: String,
         acknowledged: Bool) throws
     {
-        let identifier = source == "clawhub" ? "packageName" : "pluginId"
+        let identifier = source == "hub" ? "packageName" : "pluginId"
         let acknowledgement = acknowledged ? #","acknowledgeInstallPolicyWarning":true"# : ""
         let data = Data(#"{"source":"\#(source)","\#(identifier)":"fixture"\#(acknowledgement)}"#.utf8)
         let request = try JSONDecoder().decode(PluginsInstallParams.self, from: data)
         let expected: Bool? = acknowledged ? true : nil
         switch request {
-        case let .clawhub(value): #expect(value.acknowledgeinstallpolicywarning == expected)
+        case let .hub(value): #expect(value.acknowledgeinstallpolicywarning == expected)
         case let .official(value): #expect(value.acknowledgeinstallpolicywarning == expected)
         case let .npm(value): #expect(value.acknowledgeinstallpolicywarning == expected)
         case let .git(value): #expect(value.acknowledgeinstallpolicywarning == expected)
@@ -30,7 +30,7 @@ struct GatewayProtocolGeneratedModelsTests {
     }
 
     @Test(arguments: [
-        #"{"source":"clawhub","packageName":"@fixture/plugin","version":"1.2.3","expectedPluginId":"fixture","expectedIntegrity":"sha512-fixture"}"#,
+        #"{"source":"hub","packageName":"@fixture/plugin","version":"1.2.3","expectedPluginId":"fixture","expectedIntegrity":"sha512-fixture"}"#,
         #"{"source":"official","pluginId":"fixture","version":"latest","pin":false}"#,
         #"{"source":"npm","spec":"@fixture/plugin@1.2.3","pin":true,"expectedPluginId":"fixture","expectedIntegrity":"sha512-fixture"}"#,
         #"{"source":"git","spec":"git:https://example.invalid/fixture.git#main"}"#,
@@ -59,11 +59,11 @@ struct GatewayProtocolGeneratedModelsTests {
 
     @Test
     func `optional install literals default to absent`() throws {
-        let clawhub = PluginsInstallParamsClawhub(packagename: "fixture")
+        let hub = PluginsInstallParamshub(packagename: "fixture")
         let official = PluginsInstallParamsOfficial(pluginid: "fixture")
-        #expect(clawhub.acknowledgeinstallpolicywarning == nil)
+        #expect(hub.acknowledgeinstallpolicywarning == nil)
         #expect(official.acknowledgeinstallpolicywarning == nil)
-        for request in [PluginsInstallParams.clawhub(clawhub), .official(official)] {
+        for request in [PluginsInstallParams.hub(hub), .official(official)] {
             let encoded = try #require(
                 JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
             #expect(encoded["acknowledgeInstallPolicyWarning"] == nil)
@@ -72,11 +72,11 @@ struct GatewayProtocolGeneratedModelsTests {
 
     @Test(arguments: [true, false])
     func `optional install literal initializers preserve and validate supplied values`(literal: Bool) throws {
-        let clawhub = PluginsInstallParamsClawhub(acknowledgeinstallpolicywarning: literal, packagename: "fixture")
+        let hub = PluginsInstallParamshub(acknowledgeinstallpolicywarning: literal, packagename: "fixture")
         let official = PluginsInstallParamsOfficial(acknowledgeinstallpolicywarning: literal, pluginid: "fixture")
-        #expect(clawhub.acknowledgeinstallpolicywarning == literal)
+        #expect(hub.acknowledgeinstallpolicywarning == literal)
         #expect(official.acknowledgeinstallpolicywarning == literal)
-        for request in [PluginsInstallParams.clawhub(clawhub), .official(official)] {
+        for request in [PluginsInstallParams.hub(hub), .official(official)] {
             if literal {
                 let encoded = try #require(
                     JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
@@ -89,9 +89,9 @@ struct GatewayProtocolGeneratedModelsTests {
         }
     }
 
-    @Test(arguments: ["clawhub", "official"], ["false", "null"])
+    @Test(arguments: ["hub", "official"], ["false", "null"])
     func `optional install literals reject present invalid values`(source: String, literal: String) {
-        let identifier = source == "clawhub" ? "packageName" : "pluginId"
+        let identifier = source == "hub" ? "packageName" : "pluginId"
         let data = Data(
             #"{"source":"\#(source)","\#(identifier)":"fixture","acknowledgeInstallPolicyWarning":\#(literal)}"#
                 .utf8)

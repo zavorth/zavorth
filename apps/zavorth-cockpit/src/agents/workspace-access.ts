@@ -41,7 +41,7 @@ export type AgentWorkspaceAccess = {
   /** Transfer the source tree and apply it on the host; run beforeInstall on Gateway. */
   applySkillRoot?: WorkspaceSkillLifecycle["applyExtractedSkillRoot"];
   recordSkillSourceInstall?: WorkspaceSkillLifecycle["recordSkillSourceInstall"];
-  clawHubSkills?: Omit<
+  zavorthHubSkills?: Omit<
     WorkspaceSkillLifecycle,
     "installSkillDependencies" | "applyExtractedSkillRoot" | "recordSkillSourceInstall"
   >;
@@ -308,14 +308,14 @@ export function registerAgentWorkspaceAccess(
   if (recordSkillSourceInstall) {
     boundAccess.recordSkillSourceInstall = guardCall(recordSkillSourceInstall);
   }
-  const clawHubSkills = access.clawHubSkills;
-  if (clawHubSkills) {
-    boundAccess.clawHubSkills = Object.freeze({
-      planClawHubSkillUninstall: guardCall((params) =>
-        clawHubSkills.planClawHubSkillUninstall(params),
+  const zavorthHubSkills = access.zavorthHubSkills;
+  if (zavorthHubSkills) {
+    boundAccess.zavorthHubSkills = Object.freeze({
+      planZavorthHubSkillUninstall: guardCall((params) =>
+        zavorthHubSkills.planZavorthHubSkillUninstall(params),
       ),
-      applyClawHubSkillUninstall: guardCall((plan, options) =>
-        clawHubSkills.applyClawHubSkillUninstall(plan, {
+      applyZavorthHubSkillUninstall: guardCall((plan, options) =>
+        zavorthHubSkills.applyZavorthHubSkillUninstall(plan, {
           ...options,
           beforePersistentApply() {
             assertCurrent();
@@ -327,32 +327,32 @@ export function registerAgentWorkspaceAccess(
           },
         }),
       ),
-      resolveClawHubSkillVerificationTarget: guardCall((params) =>
-        clawHubSkills.resolveClawHubSkillVerificationTarget(params),
+      resolveZavorthHubSkillVerificationTarget: guardCall((params) =>
+        zavorthHubSkills.resolveZavorthHubSkillVerificationTarget(params),
       ),
-      readClawHubSkillsLockfile: guardCall((params) =>
-        clawHubSkills.readClawHubSkillsLockfile(params),
+      readZavorthHubSkillsLockfile: guardCall((params) =>
+        zavorthHubSkills.readZavorthHubSkillsLockfile(params),
       ),
       resolveRequestedUpdateSlug: guardCall((params) =>
-        clawHubSkills.resolveRequestedUpdateSlug(params),
+        zavorthHubSkills.resolveRequestedUpdateSlug(params),
       ),
       resolveTrackedUpdateTarget: guardCall((params) =>
-        clawHubSkills.resolveTrackedUpdateTarget(params),
+        zavorthHubSkills.resolveTrackedUpdateTarget(params),
       ),
       guardTrackedSkillLocalState: guardCall((params) =>
-        clawHubSkills.guardTrackedSkillLocalState(params),
+        zavorthHubSkills.guardTrackedSkillLocalState(params),
       ),
       preflightSkillOwnerState: guardCall((params) =>
-        clawHubSkills.preflightSkillOwnerState(params),
+        zavorthHubSkills.preflightSkillOwnerState(params),
       ),
-      assertClawHubSkillInstallState: guardCall((params) =>
-        clawHubSkills.assertClawHubSkillInstallState(params),
+      assertZavorthHubSkillInstallState: guardCall((params) =>
+        zavorthHubSkills.assertZavorthHubSkillInstallState(params),
       ),
-      readInstalledClawHubSkillFiles: guardCall((params) =>
-        clawHubSkills.readInstalledClawHubSkillFiles(params),
+      readInstalledZavorthHubSkillFiles: guardCall((params) =>
+        zavorthHubSkills.readInstalledZavorthHubSkillFiles(params),
       ),
-      recordClawHubSkillInstall: guardCall((params) =>
-        clawHubSkills.recordClawHubSkillInstall(params),
+      recordZavorthHubSkillInstall: guardCall((params) =>
+        zavorthHubSkills.recordZavorthHubSkillInstall(params),
       ),
     });
   }

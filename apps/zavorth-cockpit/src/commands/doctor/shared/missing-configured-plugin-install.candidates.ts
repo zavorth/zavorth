@@ -112,7 +112,7 @@ function collectInstalledPluginMissingRequiredDependencies(params: {
 
 export type DownloadableInstallCandidate = Pick<
   PluginPackageInstall,
-  "npmSpec" | "clawhubSpec" | "expectedIntegrity" | "defaultChoice"
+  "npmSpec" | "zavorthhubSpec" | "expectedIntegrity" | "defaultChoice"
 > & {
   pluginId: string;
   label: string;
@@ -471,15 +471,15 @@ export function collectDownloadableInstallCandidates(params: {
     trustedSourceLinkedOfficialInstall?: boolean;
   }): void {
     const npmSpec = candidate.install.npmSpec?.trim();
-    const clawhubSpec = candidate.install.clawhubSpec?.trim();
-    if (!npmSpec && !clawhubSpec) {
+    const zavorthhubSpec = candidate.install.zavorthhubSpec?.trim();
+    if (!npmSpec && !zavorthhubSpec) {
       return;
     }
     candidates.set(candidate.pluginId, {
       pluginId: candidate.pluginId,
       label: candidate.label,
       ...(npmSpec ? { npmSpec } : {}),
-      ...(clawhubSpec ? { clawhubSpec } : {}),
+      ...(zavorthhubSpec ? { zavorthhubSpec } : {}),
       ...(candidate.install.expectedIntegrity
         ? { expectedIntegrity: candidate.install.expectedIntegrity }
         : {}),

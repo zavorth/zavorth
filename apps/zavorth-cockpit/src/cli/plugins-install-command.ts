@@ -26,7 +26,7 @@ import {
   resolvePackageDirInstallTransaction,
 } from "../infra/install-package-dir.js";
 import { buildNpmResolutionFields } from "../infra/install-source-utils.js";
-import { CLAWHUB_INSTALL_ERROR_CODE } from "../plugins/clawhub.js";
+import { ZAVORTHHUB_INSTALL_ERROR_CODE } from "../plugins/zavorthhub.js";
 import {
   loadConfigForInstall,
   resolvePluginInstallRequestContext,
@@ -44,9 +44,9 @@ import {
 } from "../plugins/plugin-lifecycle-lease.js";
 import { defaultRuntime, type RuntimeEnv } from "../runtime.js";
 import { displayPath } from "../utils.js";
-import { resolveClawHubInstallConfirmation } from "./clawhub-install-confirmation.js";
+import { resolveZavorthHubInstallConfirmation } from "./zavorthhub-install-confirmation.js";
 import { resolveInstallPolicyWarningAcknowledgementCliOptions } from "./install-policy-warning-acknowledgement.js";
-import { confirmNonClawHubInstall } from "./non-clawhub-install-acknowledgement.js";
+import { confirmNonZavorthHubInstall } from "./non-zavorthhub-install-acknowledgement.js";
 import { resolvePluginCapabilityConsentCliOptions } from "./plugin-capability-consent.js";
 import {
   createPluginInstallLogger,
@@ -82,7 +82,7 @@ export async function runPluginInstallCommand(params: RunPluginInstallCommandPar
       : undefined);
   if (
     acknowledgment &&
-    !(await confirmNonClawHubInstall({
+    !(await confirmNonZavorthHubInstall({
       acknowledged: opts.force,
       runtime,
       ...acknowledgment,
@@ -124,7 +124,7 @@ export async function runPluginInstallCommand(params: RunPluginInstallCommandPar
       install: gateway
         ? async (installParams) => {
             if (
-              installParams.request.source === "clawhub" &&
+              installParams.request.source === "zavorthhub" &&
               installParams.request.mode !== "update" &&
               installParams.confirmInstall &&
               !(await installParams.confirmInstall())
@@ -178,7 +178,7 @@ export async function runPluginInstallCommand(params: RunPluginInstallCommandPar
                 const source = details.pluginInstallSource;
                 const installSource: ManagedPluginLifecycleError["installSource"] =
                   isRecord(source) &&
-                  (source.source === "npm" || source.source === "clawhub") &&
+                  (source.source === "npm" || source.source === "zavorthhub") &&
                   typeof source.spec === "string"
                     ? {
                         source: source.source,
@@ -219,7 +219,7 @@ export async function runPluginInstallCommand(params: RunPluginInstallCommandPar
               }),
             ),
       logger: createPluginInstallLogger(runtime),
-      confirmInstall: resolveClawHubInstallConfirmation(),
+      confirmInstall: resolveZavorthHubInstallConfirmation(),
       ...resolvePluginCapabilityConsentCliOptions({
         acceptCapabilities: opts.acceptCapabilities,
         action: "install",
@@ -241,7 +241,7 @@ export async function runPluginInstallCommand(params: RunPluginInstallCommandPar
   }
   if (!result.ok) {
     if (
-      result.code !== CLAWHUB_INSTALL_ERROR_CODE.CLAWHUB_DOWNLOAD_BLOCKED ||
+      result.code !== ZAVORTHHUB_INSTALL_ERROR_CODE.ZAVORTHHUB_DOWNLOAD_BLOCKED ||
       !result.warning?.trim()
     ) {
       runtime.error(terminalText`${result.error}`);
@@ -587,7 +587,7 @@ async function installPluginWithHookFallback(params: InstallParams): Promise<Ins
     return result;
   }
   const selectedSource = result.installSource;
-  // Only the install owner knows which declared artifact failed. A ClawHub
+  // Only the install owner knows which declared artifact failed. A ZavorthHub
   // rejection must never probe an npm namesake or the catalog's display id.
   const hookSource: HookCompatibleSource | undefined =
     request.source === "official" &&

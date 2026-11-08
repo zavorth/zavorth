@@ -59,7 +59,7 @@ type PluginsInitOptions = {
 };
 
 const SUPPORTED_PLUGIN_SCAFFOLD_TYPES = ["tool", "provider", "feature"] as const;
-const CLAWHUB_PACKAGE_PUBLISH_WORKFLOW_REF = "9d49df109d4ad3dc8a6ecf05d26b39f46d294721";
+const ZAVORTHHUB_PACKAGE_PUBLISH_WORKFLOW_REF = "9d49df109d4ad3dc8a6ecf05d26b39f46d294721";
 const TOOL_PLUGIN_API_RANGE = ">=2026.5.17";
 
 function writeJsonFile(filePath: string, value: unknown): void {
@@ -347,7 +347,7 @@ export async function runPluginsInitCommand(
       scripts: {
         build: "tsc -p tsconfig.json",
         test: "vitest run --config ./vitest.config.ts",
-        validate: "npm run build && clawhub package validate . --out .clawhub-validation",
+        validate: "npm run build && zavorthhub package validate . --out .zavorthhub-validation",
       },
       files: ["dist", "zavorth.plugin.json", "README.md"],
       peerDependencies: {
@@ -359,7 +359,7 @@ export async function runPluginsInitCommand(
         },
       },
       devDependencies: {
-        clawhub: "latest",
+        zavorthhub: "latest",
         zavorth: "latest",
         typescript: "7.0.2",
         vitest: "^3.2.0",
@@ -367,12 +367,12 @@ export async function runPluginsInitCommand(
       zavorth: {
         ...createPluginPackageMetadata(`>=${VERSION}`),
         install: {
-          clawhubSpec: `clawhub:${packageName}`,
-          defaultChoice: "clawhub",
+          zavorthhubSpec: `zavorthhub:${packageName}`,
+          defaultChoice: "zavorthhub",
           minHostVersion: `>=${VERSION}`,
         },
         release: {
-          publishToClawHub: true,
+          publishToZavorthHub: true,
         },
       },
       pluginInspector: {
@@ -541,7 +541,7 @@ npm test
 npm run validate
 \`\`\`
 
-\`npm run validate\` builds the plugin and runs \`clawhub package validate . --out .clawhub-validation\`.
+\`npm run validate\` builds the plugin and runs \`zavorthhub package validate . --out .zavorthhub-validation\`.
 
 ## Provider Setup
 
@@ -549,30 +549,30 @@ The generated provider uses an OpenAI-compatible API shape, \`${envVar}\` for AP
 
 ## First Publish
 
-Install dependencies, log in to the ClawHub CLI, then validate and publish manually once:
+Install dependencies, log in to the ZavorthHub CLI, then validate and publish manually once:
 
 \`\`\`bash
 npm install
-npm exec clawhub -- login
+npm exec zavorthhub -- login
 npm run validate
-npm exec clawhub -- package publish .
+npm exec zavorthhub -- package publish .
 \`\`\`
 
-That first publish creates the ClawHub package and establishes the package managers who can configure trusted publishing.
+That first publish creates the ZavorthHub package and establishes the package managers who can configure trusted publishing.
 
 ## Trusted Publishing
 
 After the first publish, configure GitHub Actions OIDC publishing for future releases:
 
 \`\`\`bash
-npm exec clawhub -- package trusted-publisher set ${packageName} \\
+npm exec zavorthhub -- package trusted-publisher set ${packageName} \\
   --repository <owner>/<repo> \\
-  --workflow-filename clawhub-publish.yml
+  --workflow-filename zavorthhub-publish.yml
 \`\`\`
 
-Future release publishes can run through the manually dispatched \`.github/workflows/clawhub-publish.yml\` action without a long-lived ClawHub token. Run it first with \`dry_run=true\`, then rerun with \`dry_run=false\` after the preview is clean.
+Future release publishes can run through the manually dispatched \`.github/workflows/zavorthhub-publish.yml\` action without a long-lived ZavorthHub token. Run it first with \`dry_run=true\`, then rerun with \`dry_run=false\` after the preview is clean.
 `;
-    const workflowSource = `name: ClawHub Publish
+    const workflowSource = `name: ZavorthHub Publish
 
 on:
   workflow_dispatch:
@@ -589,7 +589,7 @@ jobs:
       actions: read
       contents: read
       id-token: write
-    uses: zavorth/clawhub/.github/workflows/package-publish.yml@${CLAWHUB_PACKAGE_PUBLISH_WORKFLOW_REF}
+    uses: zavorth/zavorthhub/.github/workflows/package-publish.yml@${ZAVORTHHUB_PACKAGE_PUBLISH_WORKFLOW_REF}
     with:
       dry_run: \${{ inputs.dry_run }}
 `;
@@ -599,7 +599,7 @@ jobs:
     fs.writeFileSync(path.join(rootDir, "src/index.test.ts"), testSource);
     fs.writeFileSync(path.join(rootDir, "README.md"), readmeSource);
     fs.mkdirSync(path.join(rootDir, ".github/workflows"), { recursive: true });
-    fs.writeFileSync(path.join(rootDir, ".github/workflows/clawhub-publish.yml"), workflowSource);
+    fs.writeFileSync(path.join(rootDir, ".github/workflows/zavorthhub-publish.yml"), workflowSource);
     writeJsonFile(path.join(rootDir, PLUGIN_MANIFEST_FILENAME), {
       id,
       name,

@@ -39,7 +39,7 @@ describe("AppSidebar embedder Gateway menu", () => {
       const rows = [...menu.querySelectorAll<HTMLElement>('[data-value^="gateway:"]')];
       expect(
         rows.map((row) => row.querySelector(".sidebar-customize-menu__text")?.textContent),
-      ).toEqual(["My Claw", "Team"]);
+      ).toEqual(["My Zavorth", "Team"]);
       expect(menu.querySelector(".sidebar-gateway-details kbd")).toBeNull();
 
       const modifiedClick = new MouseEvent("click", { metaKey: true, cancelable: true });

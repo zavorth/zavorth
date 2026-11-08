@@ -2,5 +2,5 @@
   "name": "@acme/delegating-agent",
   "version": "1.0.0",
   "type": "module",
-  "zavorth": { "template": "CLAW.md" }
+  "zavorth": { "template": "ZAVORTH.md" }
 }

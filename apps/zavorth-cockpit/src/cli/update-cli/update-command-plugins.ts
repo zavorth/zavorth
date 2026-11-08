@@ -57,7 +57,7 @@ import {
   resolveExactNpmSpecVersion,
   resolveNpmSpecPackageName,
 } from "../../plugins/update-source.js";
-import { isClawHubTrustSkippedOutcome, type PluginUpdateOutcome } from "../../plugins/update.js";
+import { isZavorthHubTrustSkippedOutcome, type PluginUpdateOutcome } from "../../plugins/update.js";
 import { defaultRuntime, type RuntimeEnv } from "../../runtime.js";
 import { formatCliCommand } from "../command-format.js";
 import { resolvePluginCapabilityConsentCliOptions } from "../plugin-capability-consent.js";
@@ -186,7 +186,7 @@ async function updatePluginsAfterCoreUpdateWithLease(
   params.assertCurrent?.();
   const runtime = params.runtime ?? defaultRuntime;
   const referenceSource = prepareDoctorConfigReferenceSource(params.configSnapshot);
-  const clawHubTrustNotices = new Set<string>();
+  const zavorthHubTrustNotices = new Set<string>();
   const loggedPluginWarnings = new Set<string>();
   const logPluginWarning = (message: string) => {
     const plain = stripAnsi(message);
@@ -205,12 +205,12 @@ async function updatePluginsAfterCoreUpdateWithLease(
     warn: (msg: string) => {
       const plain = stripAnsi(msg);
       if (
-        plain.includes("ClawHub Security Audit") &&
+        plain.includes("ZavorthHub Security Audit") &&
         (params.json || plain.includes("Outcome: Review"))
       ) {
-        clawHubTrustNotices.add(plain);
+        zavorthHubTrustNotices.add(plain);
       }
-      if (plain.includes("ClawHub") && plain.includes("╭─")) {
+      if (plain.includes("ZavorthHub") && plain.includes("╭─")) {
         logPluginWarning(msg);
       }
     },
@@ -254,7 +254,7 @@ async function updatePluginsAfterCoreUpdateWithLease(
       });
     }
     pluginUpdateOutcomes.push(outcome);
-    if (outcome.status !== "error" && !isClawHubTrustSkippedOutcome(outcome)) {
+    if (outcome.status !== "error" && !isZavorthHubTrustSkippedOutcome(outcome)) {
       return;
     }
     const includeWarningInReason =
@@ -617,7 +617,7 @@ async function updatePluginsAfterCoreUpdateWithLease(
     params.assertCurrent?.();
   }
 
-  for (const notice of clawHubTrustNotices) {
+  for (const notice of zavorthHubTrustNotices) {
     if (warnings.some((warning) => warning.reason.includes(notice))) {
       continue;
     }

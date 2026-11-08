@@ -1,4 +1,4 @@
-// Canonical join between ClawHub discovery identity and Gateway-owned runtime state.
+// Canonical join between ZavorthHub discovery identity and Gateway-owned runtime state.
 import type {
   PluginCatalogEntry,
   PluginDiscoveryCategory,
@@ -11,9 +11,9 @@ import type {
 import { comparePluginCatalogEntries } from "../../packages/plugin-package-contract/src/catalog-order.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type {
-  ClawHubPluginCatalogEntry,
-  ClawHubPluginDetail,
-} from "../infra/clawhub-plugin-catalog.js";
+  ZavorthHubPluginCatalogEntry,
+  ZavorthHubPluginDetail,
+} from "../infra/zavorthhub-plugin-catalog.js";
 import { buildPluginCapabilitySummary } from "./capability-summary.js";
 import { emptyInstalledPluginComponents } from "./installed-plugin-components.js";
 import { projectPluginOverviewCapabilities } from "./installed-plugin-overview.js";
@@ -27,12 +27,12 @@ function normalizedAlias(value: string | null | undefined): string | undefined {
   return normalized || undefined;
 }
 
-function indexClawHubPlugins(
+function indexZavorthHubPlugins(
   plugins: readonly PluginCatalogEntry[],
 ): Map<string, PluginCatalogEntry> {
   const index = new Map<string, PluginCatalogEntry>();
   for (const plugin of plugins) {
-    const packageName = localClawHubIdentity(plugin);
+    const packageName = localZavorthHubIdentity(plugin);
     const identity = normalizedAlias(packageName);
     if (identity) {
       index.set(identity, plugin);
@@ -82,7 +82,7 @@ function encodeDiscoveryId(prefix: string, identity: string): string {
 function encodePluginDiscoveryId(packageName: string): string {
   const normalized = packageName.trim();
   if (!normalized) {
-    throw new Error("Cannot encode an empty ClawHub package identity.");
+    throw new Error("Cannot encode an empty ZavorthHub package identity.");
   }
   return encodeDiscoveryId(DISCOVERY_ID_PREFIX, normalized);
 }
@@ -92,15 +92,15 @@ function encodeLocalPluginDiscoveryId(identity: string): string {
 }
 
 /** Discovery identity that joins an installed inventory row to its catalog entry. */
-export function pluginCatalogId(plugin: Pick<PluginCatalogEntry, "id" | "clawhubPackage">): string {
-  return plugin.clawhubPackage
-    ? encodePluginDiscoveryId(plugin.clawhubPackage)
+export function pluginCatalogId(plugin: Pick<PluginCatalogEntry, "id" | "zavorthhubPackage">): string {
+  return plugin.zavorthhubPackage
+    ? encodePluginDiscoveryId(plugin.zavorthhubPackage)
     : encodeLocalPluginDiscoveryId(plugin.id);
 }
 
 export function resolvePluginDiscoveryIdentity(
   id: string,
-): { origin: "clawhub" | "local"; identity: string } | undefined {
+): { origin: "zavorthhub" | "local"; identity: string } | undefined {
   const prefix = id.startsWith(DISCOVERY_ID_PREFIX)
     ? DISCOVERY_ID_PREFIX
     : id.startsWith(LOCAL_DISCOVERY_ID_PREFIX)
@@ -117,15 +117,15 @@ export function resolvePluginDiscoveryIdentity(
     const identity = Buffer.from(payload, "base64url").toString("utf8");
     const encoded = encodeDiscoveryId(prefix, identity);
     return encoded === id
-      ? { origin: prefix === DISCOVERY_ID_PREFIX ? "clawhub" : "local", identity }
+      ? { origin: prefix === DISCOVERY_ID_PREFIX ? "zavorthhub" : "local", identity }
       : undefined;
   } catch {
     return undefined;
   }
 }
 
-export function joinClawHubPluginCatalog(params: {
-  remote: readonly ClawHubPluginCatalogEntry[];
+export function joinZavorthHubPluginCatalog(params: {
+  remote: readonly ZavorthHubPluginCatalogEntry[];
   categories?: readonly PluginDiscoveryCategory[];
   local: PluginsListResult;
   includeBundledOnly?: boolean;
@@ -134,7 +134,7 @@ export function joinClawHubPluginCatalog(params: {
   query?: string;
   cursor?: string;
 }): PluginDiscoveryEntry[] {
-  const localIndex = indexClawHubPlugins(params.local.plugins);
+  const localIndex = indexZavorthHubPlugins(params.local.plugins);
   const remote = params.remote.map((plugin) => {
     const localPlugin = localIndex.get(normalizedAlias(plugin.packageName) ?? "");
     // Keep the registry purpose first; later pages must retain known local capabilities.
@@ -161,7 +161,7 @@ export function joinClawHubPluginCatalog(params: {
         ...(plugin.trending !== undefined ? { trending: plugin.trending } : {}),
         ...(plugin.featuredRank !== undefined ? { featuredRank: plugin.featuredRank } : {}),
         ...(plugin.trendingRank !== undefined ? { trendingRank: plugin.trendingRank } : {}),
-        publishedToClawHub: true,
+        publishedToZavorthHub: true,
       },
       local: projectLocalFacts(localPlugin, params.local.mutationAllowed),
     };
@@ -177,7 +177,7 @@ export function joinClawHubPluginCatalog(params: {
   const localOnly = params.local.plugins
     .filter(
       (plugin) =>
-        !publishedPackages.has(normalizedAlias(localClawHubIdentity(plugin))) &&
+        !publishedPackages.has(normalizedAlias(localZavorthHubIdentity(plugin))) &&
         ((params.intent === "all" &&
           plugin.installed &&
           (!params.categories ||
@@ -187,7 +187,7 @@ export function joinClawHubPluginCatalog(params: {
             ))) ||
           (params.includeBundledOnly &&
             plugin.origin === "bundled" &&
-            (params.intent !== "bundled" || !localClawHubIdentity(plugin)))),
+            (params.intent !== "bundled" || !localZavorthHubIdentity(plugin)))),
     )
     .filter((plugin) => {
       const categories = localDiscoveryCategories(plugin);
@@ -225,10 +225,10 @@ function localDiscoveryCategories(plugin: PluginCatalogEntry): string[] {
   ];
 }
 
-function localClawHubIdentity(plugin: PluginCatalogEntry): string | undefined {
+function localZavorthHubIdentity(plugin: PluginCatalogEntry): string | undefined {
   return (
-    plugin.clawhubPackage ??
-    (plugin.install?.source === "clawhub" ? plugin.install.packageName : undefined)
+    plugin.zavorthhubPackage ??
+    (plugin.install?.source === "zavorthhub" ? plugin.install.packageName : undefined)
   );
 }
 
@@ -238,14 +238,14 @@ function projectLocalDiscoveryEntry(
   publicationVerified = false,
   categories?: readonly PluginDiscoveryCategory[],
 ): PluginDiscoveryEntry {
-  const clawhubIdentity = localClawHubIdentity(plugin);
-  const publishedToClawHub = clawhubIdentity ? true : publicationVerified ? false : undefined;
-  const packageName = plugin.clawhubPackage ?? plugin.packageName;
+  const zavorthhubIdentity = localZavorthHubIdentity(plugin);
+  const publishedToZavorthHub = zavorthhubIdentity ? true : publicationVerified ? false : undefined;
+  const packageName = plugin.zavorthhubPackage ?? plugin.packageName;
   // Distribution provenance is host-owned; an npm scope alone proves no publisher.
   const official = plugin.origin === "bundled";
   return {
-    id: clawhubIdentity
-      ? encodePluginDiscoveryId(clawhubIdentity)
+    id: zavorthhubIdentity
+      ? encodePluginDiscoveryId(zavorthhubIdentity)
       : encodeLocalPluginDiscoveryId(plugin.id),
     catalog: {
       name: plugin.name,
@@ -257,7 +257,7 @@ function projectLocalDiscoveryEntry(
       ...(official
         ? categoryPriorityFacts(packageName, localDiscoveryCategories(plugin), categories)
         : {}),
-      ...(publishedToClawHub !== undefined ? { publishedToClawHub } : {}),
+      ...(publishedToZavorthHub !== undefined ? { publishedToZavorthHub } : {}),
       ...(plugin.version ? { latestVersion: plugin.version } : {}),
     },
     local: projectLocalFacts(plugin, mutationAllowed, false),
@@ -283,11 +283,11 @@ function categoryPriorityFacts(
 export function findLocalPluginByIdentity(
   local: PluginsListResult,
   identity: string,
-  origin: "clawhub" | "local" = "clawhub",
+  origin: "zavorthhub" | "local" = "zavorthhub",
 ): PluginCatalogEntry | undefined {
   return origin === "local"
     ? local.plugins.find((plugin) => plugin.id === identity)
-    : indexClawHubPlugins(local.plugins).get(normalizedAlias(identity) ?? "");
+    : indexZavorthHubPlugins(local.plugins).get(normalizedAlias(identity) ?? "");
 }
 
 export function joinLocalPluginDetail(params: {
@@ -337,22 +337,22 @@ export function joinLocalPluginDetail(params: {
       selectedRelease: null,
       downloadability: {
         status: "unknown",
-        reason: "Local metadata does not establish ClawHub release downloadability.",
+        reason: "Local metadata does not establish ZavorthHub release downloadability.",
       },
     },
   };
 }
 
-export function joinClawHubPluginDetail(params: {
-  remote: ClawHubPluginDetail;
+export function joinZavorthHubPluginDetail(params: {
+  remote: ZavorthHubPluginDetail;
   local: PluginsListResult;
 }): { plugin: PluginDiscoveryEntry; detail: PluginDiscoveryDetail } {
-  const [plugin] = joinClawHubPluginCatalog({ remote: [params.remote], local: params.local });
+  const [plugin] = joinZavorthHubPluginCatalog({ remote: [params.remote], local: params.local });
   if (!plugin) {
-    throw new Error("ClawHub returned no plugin detail.");
+    throw new Error("ZavorthHub returned no plugin detail.");
   }
   const detail: PluginDiscoveryDetail = {
-    origin: "clawhub",
+    origin: "zavorthhub",
     packageName: params.remote.packageName,
     registry: params.remote.registry,
     tags: params.remote.tags,
@@ -388,8 +388,8 @@ export function joinClawHubPluginDetail(params: {
 }
 
 /** Project advisory registry metadata without issuing package capability consent. */
-export function projectClawHubPluginInspection(params: {
-  remote: ClawHubPluginDetail;
+export function projectZavorthHubPluginInspection(params: {
+  remote: ZavorthHubPluginDetail;
   local: PluginsListResult;
   config: ZavorthConfig;
 }): PluginsInspectResult {
@@ -413,7 +413,7 @@ export function projectClawHubPluginInspection(params: {
     origin: "global",
     entryConfig: runtimePlugin?.installed ? config.plugins?.entries?.[runtimePlugin.id] : undefined,
   });
-  const catalog = joinClawHubPluginDetail({ remote, local });
+  const catalog = joinZavorthHubPluginDetail({ remote, local });
   return {
     ok: true,
     plugin: {
@@ -421,12 +421,12 @@ export function projectClawHubPluginInspection(params: {
       name: remote.displayName,
       ...(remote.selectedRelease ? { version: remote.selectedRelease.version } : {}),
       ...(remote.summary ? { description: remote.summary } : {}),
-      origin: "clawhub",
+      origin: "zavorthhub",
       installed: Boolean(installedPlugin),
       enabled: installedPlugin?.enabled ?? false,
     },
     source: {
-      kind: "clawhub",
+      kind: "zavorthhub",
       packageName: remote.packageName,
     },
     ...summary,

@@ -59,7 +59,7 @@ import { setConsoleSubsystemFilter, setConsoleTimestampPrefix } from "../../logg
 import { createSubsystemLogger } from "../../logging/subsystem.js";
 import { defaultRuntime, ExitError } from "../../runtime.js";
 import { sleep as defaultSleep } from "../../utils/sleep.js";
-import { printClawBanner, type ClawBannerResult } from "../claw-banner.js";
+import { printZavorthBanner, type ZavorthBannerResult } from "../zavorth-banner.js";
 import { formatCliCommand } from "../command-format.js";
 import { formatInvalidConfigPort, formatInvalidPortOption } from "../error-format.js";
 import { requestExitAfterOneShotOutput } from "../one-shot-exit.js";
@@ -390,8 +390,8 @@ async function runGatewayCommandOnce(opts: GatewayRunOpts, hooks: GatewayRunRunt
     () => import("../../gateway/server.js"),
   );
   const rawServerImport = serverImportMeasurement.result;
-  const bannerDone: Promise<ClawBannerResult> = process.stdout.isTTY
-    ? printClawBanner(defaultRuntime, { settleWhen: rawServerImport })
+  const bannerDone: Promise<ZavorthBannerResult> = process.stdout.isTTY
+    ? printZavorthBanner(defaultRuntime, { settleWhen: rawServerImport })
     : Promise.resolve("static");
   const loadServerModule = async () => {
     try {

@@ -317,7 +317,7 @@
 }
 
 /* Real-palette previews. Colors mirror the :root[data-theme] blocks in base.css
-   (claw = the default :root palette); keep both in sync when retuning a theme.
+   (zavorth = the default :root palette); keep both in sync when retuning a theme.
    The custom card reads the live variables instead: it is only rendered with a
    palette while the imported theme is active. */
 .settings-theme-card__palette {
@@ -365,8 +365,8 @@
 
 /* Preview swatches are theme-invariant and must not inherit the active theme. */
 /* stylelint-disable color-no-hex */
-.settings-theme-card--claw,
-.settings-accent-theme--claw {
+.settings-theme-card--zavorth,
+.settings-accent-theme--zavorth {
   --theme-chip-bg: #111318;
   --theme-chip-accent: #ff5c5c;
   --theme-chip-accent-2: #14b8a6;
@@ -443,8 +443,8 @@
 }
 
 :root[data-theme-mode="light"] {
-  .settings-theme-card--claw,
-  .settings-accent-theme--claw {
+  .settings-theme-card--zavorth,
+  .settings-accent-theme--zavorth {
     --theme-chip-bg: #f4f4f4;
     --theme-chip-accent: #bd4531;
     --theme-chip-accent-2: #0d9488;

@@ -633,7 +633,7 @@ suite.define(() => {
         await changeSession(resumedParent, null, "run-start", [restartedChild]);
         // The resumed run continues the block that handed off. That holds even
         // before its first output, when the pane cannot name the run yet: the
-        // claw is already there, on the request's clock, with the tokens so far.
+        // zavorth is already there, on the request's clock, with the tokens so far.
         const block = activePane.locator(".chat-group.assistant", {
           hasText: "Backend work is now delegated.",
         });
@@ -735,7 +735,7 @@ suite.define(() => {
         const recap = activePane.locator(".chat-turn-recap");
         await recap.waitFor();
         expect(
-          await recap.locator(":scope > span:not(.chat-turn-recap__claw)").allTextContents(),
+          await recap.locator(":scope > span:not(.chat-turn-recap__zavorth)").allTextContents(),
         ).toEqual(["4.4k output tokens"]);
         expect(await block.locator(".chat-turn-recap").count()).toBe(1);
         expect(await activePane.locator(".chat-group.assistant").count()).toBe(1);

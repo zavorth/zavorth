@@ -1,5 +1,5 @@
 // Browser navigation to the issuer's CSRF-protected logout confirmation. This never mutates
-// claw membership, remote access or approved device credentials.
+// zavorth membership, remote access or approved device credentials.
 
 /** Builds a top-level issuer logout URL from the verified sign-in's issuer and app base. */
 export function browserSignOutUrl(issuer: string, returnTo: string): string {

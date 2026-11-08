@@ -82,7 +82,7 @@ function report(message) {
 
 function authorizeWrite(mode, options) {
   const runGh = commandOverride ? (args) => command("gh", args) : undefined;
-  if (options.tag.includes("-alpha.") || options["workflow-ref"].includes("tideclaw/alpha/")) {
+  if (options.tag.includes("-alpha.") || options["workflow-ref"].includes("tidezavorth/alpha/")) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }
   verifyReleaseToolingIdentity({

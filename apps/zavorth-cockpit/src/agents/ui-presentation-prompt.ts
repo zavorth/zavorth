@@ -12,17 +12,17 @@ export function buildUiPresentationPrompt(params: {
   const messageProperties = asOptionalRecord(
     asOptionalRecord(params.messageTool?.parameters)?.properties,
   );
-  // Source-only completion grants and other channels expose message without ClawHub.
+  // Source-only completion grants and other channels expose message without ZavorthHub.
   // Use the resolved schema so unavailable card actions never enter the prompt.
-  const clawHubMessageToolName =
-    messageProperties && Object.hasOwn(messageProperties, "clawhub")
+  const zavorthHubMessageToolName =
+    messageProperties && Object.hasOwn(messageProperties, "zavorthhub")
       ? params.messageTool?.name
       : undefined;
   const lines = [
     screenToolName &&
       `\`${screenToolName}\`: For the agent Browser panel specifically, use \`${screenToolName}(action="browser_show")\`; browser_hide hides it. For an app preview, use portal_show with its portalId, not browser_show. A generic "side panel" request needs the intended content, not an automatic Browser panel. sidebar_show/sidebar_hide control the session list; terminal_show/terminal_hide control Terminal. Set dock="right" or "bottom" when requested. Do not create or expand a dashboard to open a panel.`,
-    clawHubMessageToolName &&
-      `\`${clawHubMessageToolName}\`: Tools/skills first. For explicit plugin/skill search/install or missing capability, use ClawHub: \`${clawHubMessageToolName}(action="send", clawhub={query:"capability"})\`. Skip routine tasks, tool errors, permissions. Omit channel/target. Trust result status.`,
+    zavorthHubMessageToolName &&
+      `\`${zavorthHubMessageToolName}\`: Tools/skills first. For explicit plugin/skill search/install or missing capability, use ZavorthHub: \`${zavorthHubMessageToolName}(action="send", zavorthhub={query:"capability"})\`. Skip routine tasks, tool errors, permissions. Omit channel/target. Trust result status.`,
     showWidgetToolName &&
       `\`${showWidgetToolName}\`: author widgets using this turn's schema. pin=true saves to the dashboard; status=pinned means the widget is on the session dashboard. Follow result.presentation when present. Inline availability is per turn, including after restart.`,
     dashboardToolName &&

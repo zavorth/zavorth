@@ -26,9 +26,9 @@ import { readBooleanParam } from "../../plugin-sdk/boolean-param.js";
 import { hasPollCreationParams } from "../../poll-params.js";
 import { withChannelReadAuthority } from "../../shared/channel-read-authority.js";
 import {
-  CLAWHUB_RECOMMENDATIONS_CHANNEL_DATA_KEY,
-  readClawHubRecommendations,
-} from "../../shared/clawhub-recommendations.js";
+  ZAVORTHHUB_RECOMMENDATIONS_CHANNEL_DATA_KEY,
+  readZavorthHubRecommendations,
+} from "../../shared/zavorthhub-recommendations.js";
 import { createLazyRuntimeModule } from "../../shared/lazy-runtime.js";
 import { INTERNAL_MESSAGE_CHANNEL, normalizeMessageChannel } from "../../utils/message-channel.js";
 import { formatErrorMessage, toErrorObject } from "../errors.js";
@@ -75,8 +75,8 @@ import { getRuntimeVisibleChannelPlugin } from "./runtime-visible-channels.js";
 const loadInternalSourceReplyPersistence = createLazyRuntimeModule(
   () => import("../../gateway/internal-source-reply-persistence.js"),
 );
-const loadClawHubRecommendations = createLazyRuntimeModule(
-  () => import("./clawhub-recommendations.js"),
+const loadZavorthHubRecommendations = createLazyRuntimeModule(
+  () => import("./zavorthhub-recommendations.js"),
 );
 
 export function getToolResult(result: MessageActionResult): AgentToolResult<unknown> | undefined {
@@ -307,19 +307,19 @@ async function handleInternalSourceReplySendAction(
   const agentId = input.agentId;
   let recommendations:
     | Awaited<
-        ReturnType<typeof import("./clawhub-recommendations.js").resolveClawHubRecommendations>
+        ReturnType<typeof import("./zavorthhub-recommendations.js").resolveZavorthHubRecommendations>
       >
     | undefined;
-  if (params.clawhub !== undefined) {
+  if (params.zavorthhub !== undefined) {
     if (
       normalizeMessageChannel(input.toolContext?.currentChannelProvider) !==
       INTERNAL_MESSAGE_CHANNEL
     ) {
-      throw new Error("ClawHub recommendation cards require the current Control UI conversation.");
+      throw new Error("ZavorthHub recommendation cards require the current Control UI conversation.");
     }
-    const { resolveClawHubRecommendations } = await loadClawHubRecommendations();
-    recommendations = await resolveClawHubRecommendations({
-      request: params.clawhub,
+    const { resolveZavorthHubRecommendations } = await loadZavorthHubRecommendations();
+    recommendations = await resolveZavorthHubRecommendations({
+      request: params.zavorthhub,
       config: input.cfg,
       agentId,
       workspaceDir:
@@ -374,7 +374,7 @@ async function handleInternalSourceReplySendAction(
       ...sourceReplyPayload,
       channelData: {
         ...sourceReplyPayload.channelData,
-        [CLAWHUB_RECOMMENDATIONS_CHANNEL_DATA_KEY]: recommendations.cards,
+        [ZAVORTHHUB_RECOMMENDATIONS_CHANNEL_DATA_KEY]: recommendations.cards,
       },
     };
   }
@@ -488,7 +488,7 @@ async function handleInternalSourceReplySendAction(
       ? "Prepared reply for the current session transcript."
       : `Recorded reply in the current session transcript${sink}. This send did not deliver it to an external channel.`
     : `${payload.dryRun ? "Prepared" : "Sent"} visible reply to the current source conversation${sink}.`;
-  const cards = readClawHubRecommendations(payload.sourceReply.channelData);
+  const cards = readZavorthHubRecommendations(payload.sourceReply.channelData);
   // The model sees content, not private details. Report verified state even when it supplied prose.
   const recommendationSummary = cards.length
     ? cards
@@ -537,8 +537,8 @@ export async function runMessageAction(input: MessageActionInput): Promise<Messa
     agentId: resolvedAgentId,
     action,
   });
-  if (params.clawhub !== undefined && action !== "send") {
-    throw new Error('ClawHub recommendations require action="send".');
+  if (params.zavorthhub !== undefined && action !== "send") {
+    throw new Error('ZavorthHub recommendations require action="send".');
   }
   if (action === "broadcast") {
     return handleBroadcastAction({ ...input, agentId: resolvedAgentId }, params);
@@ -549,9 +549,9 @@ export async function runMessageAction(input: MessageActionInput): Promise<Messa
   if (await shouldUseInternalSourceReplySink(input, params)) {
     return handleInternalSourceReplySendAction({ ...input, agentId: resolvedAgentId }, params);
   }
-  if (params.clawhub !== undefined) {
+  if (params.zavorthhub !== undefined) {
     throw new Error(
-      'ClawHub recommendation cards require action="send" to the current Control UI conversation; omit channel and target.',
+      'ZavorthHub recommendation cards require action="send" to the current Control UI conversation; omit channel and target.',
     );
   }
 

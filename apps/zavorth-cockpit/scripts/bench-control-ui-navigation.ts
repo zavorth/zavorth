@@ -169,7 +169,7 @@ if (
 }
 type Scenario = {
   id: string;
-  routeId?: RouteId | "claws";
+  routeId?: RouteId | "zavorths";
   selector: string;
   shortcut?: string;
   trigger?: string;
@@ -323,15 +323,15 @@ function createFixture(buildId: string, version: string) {
   const fixture = createInteractionFixture(buildId, version);
   const config = {
     ...fixture.methodResponses["config.get"].config,
-    // Historical bundles called this catalog Claws before the Templates rename.
-    gateway: { controlUi: { experimental: { templates: true, claws: true } } },
+    // Historical bundles called this catalog Zavorths before the Templates rename.
+    gateway: { controlUi: { experimental: { templates: true, zavorths: true } } },
   };
   return {
     ...fixture,
     featureMethods: [
       ...defaultControlUiFeatureMethods,
       "templates.catalog.search",
-      "claws.catalog.search",
+      "zavorths.catalog.search",
     ],
     methodResponses: {
       ...fixture.methodResponses,
@@ -342,7 +342,7 @@ function createFixture(buildId: string, version: string) {
         raw: JSON.stringify(config),
       },
       "templates.catalog.search": { entries: [] },
-      "claws.catalog.search": { entries: [] },
+      "zavorths.catalog.search": { entries: [] },
       "sessions.usage": {
         updatedAt: 1_800_000_000_000,
         startDate: "2026-10-01",
@@ -401,7 +401,7 @@ async function prepareTarget(
   const catalog = scenario.routeId === "templates";
   const target = page.locator(
     catalog
-      ? '.sidebar-pages :is([data-sidebar-entry="route:templates"], [data-sidebar-entry="route:claws"]) a'
+      ? '.sidebar-pages :is([data-sidebar-entry="route:templates"], [data-sidebar-entry="route:zavorths"]) a'
       : `.sidebar-pages [data-sidebar-entry="route:${scenario.routeId}"] a`,
   );
   if (!(await target.isVisible())) {
@@ -415,10 +415,10 @@ async function prepareTarget(
     catalog &&
     (await target.evaluate((element) =>
       element.closest("[data-sidebar-entry]")?.getAttribute("data-sidebar-entry"),
-    )) === "route:claws"
+    )) === "route:zavorths"
   ) {
     return {
-      scenario: { ...scenario, routeId: "claws", selector: ".claws-catalog-header" },
+      scenario: { ...scenario, routeId: "zavorths", selector: ".zavorths-catalog-header" },
       target,
     };
   }

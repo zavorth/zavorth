@@ -1907,7 +1907,7 @@ const policyTestWatches: readonly PolicyTestWatch[] = [
       "scripts/e2e/lib/plugin-update/corrupt-update-scenario.sh",
       "scripts/e2e/lib/plugin-update/unchanged-scenario.sh",
       "scripts/e2e/lib/plugins/assertions.mjs",
-      "scripts/e2e/lib/plugins/clawhub.sh",
+      "scripts/e2e/lib/plugins/zavorthhub.sh",
       "scripts/e2e/lib/plugins/marketplace.sh",
       "scripts/e2e/lib/plugins/npm-registry-server.mjs",
       "scripts/e2e/lib/plugins/sweep.sh",

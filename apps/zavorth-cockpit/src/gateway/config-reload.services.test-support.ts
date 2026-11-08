@@ -103,9 +103,9 @@ function serviceRegistrar(registry: ReturnType<typeof createTestRegistry>, plugi
 }
 
 function agentConfig(
-  roboclaw: NonNullable<NonNullable<ZavorthConfig["agents"]>["entries"]>[string] = {},
+  robozavorth: NonNullable<NonNullable<ZavorthConfig["agents"]>["entries"]>[string] = {},
 ): ZavorthConfig {
-  return { agents: { entries: { roboclaw } } };
+  return { agents: { entries: { robozavorth } } };
 }
 
 export function registerPluginServiceReloadTests() {
@@ -192,7 +192,7 @@ export function registerPluginServiceReloadTests() {
       await flushReload(harness.reloader);
       expect(harness.onHotReload).toHaveBeenCalledOnce();
       expect(harness.onHotReload.mock.calls[0]?.[0]).toMatchObject({
-        changedPaths: ["agents.entries.roboclaw.tools.sandbox.tools.alsoAllow"],
+        changedPaths: ["agents.entries.robozavorth.tools.sandbox.tools.alsoAllow"],
         restartGateway: false,
         restartServices: new Set(),
         reloadPlugins: false,
@@ -206,9 +206,9 @@ export function registerPluginServiceReloadTests() {
         [{ agents: { defaults: { workspace: "/workspace" }, ...sole.agents } }, true],
         [{ agents: { ownership: "explicit", ...sole.agents } }, true],
         [{ agents: { entries: {} } }, true, false, {}],
-        [{ agents: { entries: { roboclaw: {}, added: {} } } }, true],
+        [{ agents: { entries: { robozavorth: {}, added: {} } } }, true],
         [
-          { agents: { entries: { roboclaw: {}, added: { decisionModel: "fixture/fast" } } } },
+          { agents: { entries: { robozavorth: {}, added: { decisionModel: "fixture/fast" } } } },
           true,
           true,
         ],

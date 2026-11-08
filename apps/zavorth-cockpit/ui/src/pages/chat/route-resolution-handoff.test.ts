@@ -22,7 +22,7 @@ import {
 
 const monitor = (suffix: string) =>
   row({
-    key: `agent:roboclaw:thread:12345678-${suffix}`,
+    key: `agent:robozavorth:thread:12345678-${suffix}`,
     displayName: "Deploy monitor",
   });
 const location = (pathname: string, search = "") => ({ pathname, search, hash: "" });
@@ -39,10 +39,10 @@ describe("session route navigation handoffs", () => {
   ])(
     "carries a confirmed key through $hint cleanup only on its connection",
     async ({ search, reconnect }) => {
-      const sessionKey = "agent:roboclaw:thread:0f403cb8-3920-4cf1-8eb7-79f2f00ce488";
-      const pathname = "/chat/roboclaw/0f403cb839204cf18eb779f2f00ce488";
+      const sessionKey = "agent:robozavorth:thread:0f403cb8-3920-4cf1-8eb7-79f2f00ce488";
+      const pathname = "/chat/robozavorth/0f403cb839204cf18eb779f2f00ce488";
       const currentKey = sessionKey.replace(":thread:", ":dashboard:");
-      const { context, request } = contextFor({ ok: true, key: currentKey, agentId: "roboclaw" });
+      const { context, request } = contextFor({ ok: true, key: currentKey, agentId: "robozavorth" });
       prepareSessionNavigationHandoff(context.gateway, pathname, sessionKey);
       const first = canonicalSession(
         await load(
@@ -78,7 +78,7 @@ describe("session route navigation handoffs", () => {
     const target = sessionNavigationTarget({
       face: "chat",
       sessionKey: storedRow.key,
-      fallbackAgentId: "roboclaw",
+      fallbackAgentId: "robozavorth",
       row: storedRow,
     });
     prepareSessionNavigationHandoff(context.gateway, target.options.pathname, storedRow.key);
@@ -104,7 +104,7 @@ describe("session route navigation handoffs", () => {
       const h = contextFor({
         ok: true,
         ...(pending ? currentSession : oldSession),
-        agentId: "roboclaw",
+        agentId: "robozavorth",
       });
       const { context, list } = h;
       const snapshot = context.gateway.snapshot;
@@ -122,7 +122,7 @@ describe("session route navigation handoffs", () => {
       const navigation = load(
         context,
         location(
-          pending ? "/dashboard/roboclaw/old-name-12345678" : "/chat/roboclaw/deploy-monitor",
+          pending ? "/dashboard/robozavorth/old-name-12345678" : "/chat/robozavorth/deploy-monitor",
         ),
         face,
       );
@@ -136,7 +136,7 @@ describe("session route navigation handoffs", () => {
       } else {
         snapshot.client = createTestGatewayClient(request);
       }
-      deferred.resolve({ ok: true, ...oldSession, agentId: "roboclaw" });
+      deferred.resolve({ ok: true, ...oldSession, agentId: "robozavorth" });
       const resolved = completed ?? canonicalSession(await navigation);
       expect(resolved.sessionKey).toBe(oldSession.key);
       await expect(load(context, resolved.canonicalLocation, face)).resolves.toMatchObject({
@@ -152,7 +152,7 @@ describe("session route navigation handoffs", () => {
     const current = monitor("0aaa-4000-8000-000000000001");
     const residual = monitor("0bbb-4000-8000-000000000002");
     const { context, list } = contextFor({ ok: false }, [current, residual]);
-    const pathname = "/chat/roboclaw/deploy-monitor-12345678";
+    const pathname = "/chat/robozavorth/deploy-monitor-12345678";
     prepareSessionNavigationHandoff(context.gateway, pathname, residual.key);
 
     const loaded = await load(
@@ -170,14 +170,14 @@ describe("session route navigation handoffs", () => {
 
   it("does not trust a URL-only full key that is absent from cached rows", async () => {
     const expected = monitor("0aaa-4000-8000-000000000001");
-    const staleKey = "agent:roboclaw:thread:12345678-0bbb-4000-8000-000000000002";
+    const staleKey = "agent:robozavorth:thread:12345678-0bbb-4000-8000-000000000002";
     const { context, list } = contextFor();
     const request = installShortResolver(context, [expected]);
 
     const loaded = await load(
       context,
       location(
-        "/chat/roboclaw/deploy-monitor-12345678",
+        "/chat/robozavorth/deploy-monitor-12345678",
         `?${SESSION_NAVIGATION_KEY_PARAM}=${encodeURIComponent(staleKey)}`,
       ),
     );

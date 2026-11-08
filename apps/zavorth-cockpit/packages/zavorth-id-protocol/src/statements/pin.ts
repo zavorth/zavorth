@@ -11,13 +11,13 @@ import {
 } from "./verify.js";
 
 /**
- * What a client stores per origin: {fp(R), claw_id, highest binding_seq seen, K_gw of that
+ * What a client stores per origin: {fp(R), zavorth_id, highest binding_seq seen, K_gw of that
  * binding}. Only an owner reset replaces the root, and then the client sets up a new pin from the
- * new kit; it never moves this one. A fresh pin from an invite link or kit has `claw_id: null`,
+ * new kit; it never moves this one. A fresh pin from an invite link or kit has `zavorth_id: null`,
  * `binding_seq: 0` and no `k_gw`.
  */
-export type ClawPin = {
-  claw_id: string | null;
+export type ZavorthPin = {
+  zavorth_id: string | null;
   root_fp: KeyFingerprint;
   binding_seq: number;
   /**
@@ -35,7 +35,7 @@ export type BindingEvidence = RootBinding & {
 
 /** Result of {@link verifyBindingForPin}. */
 export type BindingCheck =
-  | { ok: true; binding: ServerBindingBody; anchor: TrustAnchor; pin: ClawPin }
+  | { ok: true; binding: ServerBindingBody; anchor: TrustAnchor; pin: ZavorthPin }
   | VerifyFailure;
 
 type PinContext = Omit<VerifyOptions, "owners"> & { host: string };
@@ -43,11 +43,11 @@ type PinContext = Omit<VerifyOptions, "owners"> & { host: string };
 /**
  * Verifies Discovery-served binding evidence against a pin before any socket opens:
  * the root is the pinned root, the binding is signed by it, binding_seq does not go backwards,
- * the hostname is this origin's host and the claw id matches. A replaced server key is retired
+ * the hostname is this origin's host and the zavorth id matches. A replaced server key is retired
  * by a higher binding_seq. Returns the pin to store afterwards.
  *
  * A different root fails with `root_mismatch` (substitution), except after an owner reset the
- * pinned claw vouched for: the evidence's previous binding passes these same checks under the
+ * pinned zavorth vouched for: the evidence's previous binding passes these same checks under the
  * pinned root and names the pinned K_gw, and that K_gw signed a valid RootReset to the served
  * root (`verifyRootReset`). That fails with `owner_reset`: nothing is dialed and no pin is
  * returned; the browser must be set up again with the new kit. The pinned K_gw matters: the
@@ -55,7 +55,7 @@ type PinContext = Omit<VerifyOptions, "owners"> & { host: string };
  */
 export async function verifyBindingForPin(
   evidence: BindingEvidence,
-  pin: ClawPin,
+  pin: ZavorthPin,
   context: PinContext,
 ): Promise<BindingCheck> {
   if ((await fingerprint(evidence.root_pub)) === pin.root_fp) {
@@ -80,13 +80,13 @@ export async function verifyBindingForPin(
   if (!checked.ok) {
     return failure("root_mismatch", `root reset: ${checked.code}`);
   }
-  return failure("owner_reset", "the owner reset access to this claw");
+  return failure("owner_reset", "the owner reset access to this zavorth");
 }
 
 // The pin checks for a binding under the pinned root.
 async function verifyUnderPin(
   evidence: RootBinding,
-  pin: ClawPin,
+  pin: ZavorthPin,
   context: PinContext,
 ): Promise<BindingCheck> {
   const anchor: TrustAnchor = { root_pub: evidence.root_pub };
@@ -95,8 +95,8 @@ async function verifyUnderPin(
     return verified;
   }
   const binding = evidence.binding.body;
-  if (pin.claw_id !== null && binding.claw_id !== pin.claw_id) {
-    return failure("wrong_claw", "binding is for another claw");
+  if (pin.zavorth_id !== null && binding.zavorth_id !== pin.zavorth_id) {
+    return failure("wrong_zavorth", "binding is for another zavorth");
   }
   if (binding.hostname !== context.host) {
     return failure("host_mismatch", "binding hostname is not this origin");
@@ -109,7 +109,7 @@ async function verifyUnderPin(
     binding,
     anchor,
     pin: {
-      claw_id: binding.claw_id,
+      zavorth_id: binding.zavorth_id,
       root_fp: pin.root_fp,
       binding_seq: binding.binding_seq,
       k_gw: binding.k_gw,

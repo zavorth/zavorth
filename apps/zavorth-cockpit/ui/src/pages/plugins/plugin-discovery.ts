@@ -173,7 +173,7 @@ export function createPluginDiscovery(gateway: PluginDiscoveryGateway, onChange:
     if (page.overview) {
       overview = page.remoteError ? null : page;
       // The overview is already fetched for cards. Use its canonical categories
-      // if it beats the lightweight read (including older ClawHub servers that
+      // if it beats the lightweight read (including older ZavorthHub servers that
       // cannot serve that endpoint), and retire the slower request.
       if (page.categories) {
         categoriesTask.reset();

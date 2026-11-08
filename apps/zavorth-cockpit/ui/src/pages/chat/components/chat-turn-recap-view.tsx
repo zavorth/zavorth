@@ -22,8 +22,8 @@ export function TurnRecapRow(props: {
         role="status"
       >
         <Show when={props.presentation !== "continuation"}>
-          <span class="chat-turn-recap__claw" aria-hidden="true">
-            <WorkingBrandGlyph branding={branding.read()} claw="claw" />
+          <span class="chat-turn-recap__zavorth" aria-hidden="true">
+            <WorkingBrandGlyph branding={branding.read()} zavorth="zavorth" />
           </span>
         </Show>
         <span>{outputTokensLabel(props.recap.outputTokens!)}</span>

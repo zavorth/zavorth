@@ -229,7 +229,7 @@ export const toolIconData = {
   listTree: strokePathData(
     "M21 12h-8M21 6H8M21 18h-8M3 6v4c0 1.1.9 2 2 2h3M3 10v6c0 1.1.9 2 2 2h3",
   ),
-  claw: strokeIconData([
+  zavorth: strokeIconData([
     [
       "path",
       {
@@ -239,7 +239,7 @@ export const toolIconData = {
     [
       "path",
       {
-        class: "claw-icon__jaw",
+        class: "zavorth-icon__jaw",
         d: "M5.6 12.2 C5.2 5.6 10.4 1.4 15.6 2 C19.4 2.6 21.8 5.2 22.6 8.2 C20.9 7.7 19.2 7.6 17.6 7.9 L16.9 6.3 L15.2 8.5 C13.6 9.4 12.2 10.9 11.6 12.4 L6.8 13 Z",
       },
     ],

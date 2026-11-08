@@ -238,14 +238,14 @@ describe("markdown sidebar", () => {
     const panel = document.createElement("zavorth-chat-detail-panel") as DetailPanel;
     Object.assign(panel, { filePresentation: "mobile" });
     const onOpenSessionLink = vi.fn();
-    const sessionKey = "agent:roboclaw:dashboard:2139bddb-3211-4641-b993-10f619f124e6";
+    const sessionKey = "agent:robozavorth:dashboard:2139bddb-3211-4641-b993-10f619f124e6";
     panel.content = { kind: "markdown", content: `Open \`${sessionKey}\`` };
     panel.onOpenSessionLink = onOpenSessionLink;
     container.append(panel);
     await panel.updateComplete;
 
     const link = panel.querySelector<HTMLAnchorElement>("a.markdown-session-link");
-    link?.setAttribute("href", "/chat/roboclaw/2139bddb");
+    link?.setAttribute("href", "/chat/robozavorth/2139bddb");
     const event = new MouseEvent("click", {
       bubbles: true,
       button: 0,
@@ -254,7 +254,7 @@ describe("markdown sidebar", () => {
     link?.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
 
-    expect(onOpenSessionLink).toHaveBeenCalledWith({ sessionKey, agentId: "roboclaw" });
+    expect(onOpenSessionLink).toHaveBeenCalledWith({ sessionKey, agentId: "robozavorth" });
     panel.remove();
   });
 

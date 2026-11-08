@@ -15,7 +15,7 @@ type Gesture =
   | "celebrate"
   | "sigh"
   | "yawn"
-  | "clawSnap"
+  | "podPulse"
   | "donHardHat"
   | "wipeBrow";
 
@@ -48,7 +48,7 @@ const GESTURE_DURATION: Record<Gesture, number> = {
   sigh: 1.8,
   yawn: 2,
   wipeBrow: 2,
-  clawSnap: 0.6,
+  podPulse: 0.6,
   donHardHat: 1,
 };
 
@@ -103,7 +103,7 @@ export class MascotAnimator {
   private gazeHoldUntil = 0;
   private gazeTarget = { x: 0, y: 0 };
   private currentGaze = { x: 0, y: 0 };
-  private nextClawSnapAt = 0;
+  private nextPodPulseAt = 0;
   private nextMoodBeatAt = 0;
   private teaseActive = false;
   private teaseChangedAt = 0;
@@ -135,7 +135,7 @@ export class MascotAnimator {
       this.lastPoseTime = time;
       this.nextBlinkAt = time + this.random(0.8, 2.4);
       this.nextGlanceAt = time + this.random(1.5, 4);
-      this.nextClawSnapAt = time + this.random(2, 5);
+      this.nextPodPulseAt = time + this.random(2, 5);
       this.rescheduleMoodBeat(time);
       if (
         this.currentMood === "idle" ||
@@ -195,15 +195,15 @@ export class MascotAnimator {
       this.gazeTarget = { x: 0, y: 0 };
     }
 
-    if (time >= this.nextClawSnapAt) {
+    if (time >= this.nextPodPulseAt) {
       if (
         this.activeGesture === null &&
         this.currentMood !== "sad" &&
         this.currentMood !== "working"
       ) {
-        this.startGesture("clawSnap", time);
+        this.startGesture("podPulse", time);
       }
-      this.nextClawSnapAt = time + this.random(4, 9);
+      this.nextPodPulseAt = time + this.random(4, 9);
     }
 
     if (time >= this.nextMoodBeatAt) {
@@ -247,16 +247,16 @@ export class MascotAnimator {
       case "working": {
         const phase = cyclePhase(time, 0.95);
         if (phase < 0.05) {
-          pose.rightClawDegrees = -6;
+          pose.rightPodDegrees = -6;
         } else if (phase < 0.6) {
-          pose.rightClawDegrees = -6 - 28 * easeInOut((phase - 0.05) / 0.55);
+          pose.rightPodDegrees = -6 - 28 * easeInOut((phase - 0.05) / 0.55);
         } else if (phase < 0.72) {
           const strike = clamp((phase - 0.6) / 0.12);
-          pose.rightClawDegrees = -34 + 46 * strike * strike;
+          pose.rightPodDegrees = -34 + 46 * strike * strike;
         } else {
-          pose.rightClawDegrees = 12 - 18 * easeInOut((phase - 0.72) / 0.28);
+          pose.rightPodDegrees = 12 - 18 * easeInOut((phase - 0.72) / 0.28);
         }
-        pose.leftClawDegrees = 4 + 2 * Math.sin(TAU * phase);
+        pose.leftPodDegrees = 4 + 2 * Math.sin(TAU * phase);
         const impact = bell(clamp((phase - 0.72) / 0.14));
         pose.floatOffset = -2 * (1 - Math.cos(TAU * cyclePhase(time, 3.8))) + 0.8 * impact;
         pose.bodyStretch = 1 - 0.03 * impact;
@@ -285,9 +285,9 @@ export class MascotAnimator {
         pose.floatOffset = -9 * hop;
         pose.bodyStretch = 1 + 0.03 * hop;
         pose.antennaDegrees = -6 * Math.sin(TAU * cyclePhase(time, 0.8));
-        const clawWave = Math.sin(TAU * cyclePhase(time, 0.9));
-        pose.leftClawDegrees = 20 + 8 * clawWave;
-        pose.rightClawDegrees = -20 + 8 * clawWave;
+        const podWave = Math.sin(TAU * cyclePhase(time, 0.9));
+        pose.leftPodDegrees = 20 + 8 * podWave;
+        pose.rightPodDegrees = -20 + 8 * podWave;
         pose.mouthCurve = 0.9;
         pose.mouthOpen = 0.35;
         pose.happyEyes = 0.7;
@@ -377,7 +377,7 @@ export class MascotAnimator {
     switch (gesture) {
       case "wave": {
         const raised = plateau(p, 0.18, 0.82);
-        pose.rightClawDegrees += raised * (-28 + 9 * Math.sin(p * 6 * Math.PI));
+        pose.rightPodDegrees += raised * (-28 + 9 * Math.sin(p * 6 * Math.PI));
         pose.bodyTilt += -2 * raised;
         pose.mouthCurve = Math.max(pose.mouthCurve, 0.5 * raised);
         break;
@@ -395,8 +395,8 @@ export class MascotAnimator {
         const hops = Math.abs(Math.sin(p * 4 * Math.PI));
         pose.floatOffset += -11 * hops * envelope;
         pose.bodyStretch += 0.035 * hops * envelope;
-        pose.leftClawDegrees += 38 * envelope;
-        pose.rightClawDegrees += -38 * envelope;
+        pose.leftPodDegrees += 38 * envelope;
+        pose.rightPodDegrees += -38 * envelope;
         pose.happyEyes = Math.max(pose.happyEyes, envelope);
         pose.mouthCurve = Math.max(pose.mouthCurve, envelope);
         pose.mouthOpen = Math.max(pose.mouthOpen, 0.6 * bell(p));
@@ -423,9 +423,9 @@ export class MascotAnimator {
         pose.bodyTilt += -2 * openness;
         break;
       }
-      case "clawSnap":
-        pose.leftClawDegrees += -8 * bell(clamp(p / 0.7));
-        pose.rightClawDegrees += -8 * bell(clamp((p - 0.25) / 0.7));
+      case "podPulse":
+        pose.leftPodDegrees += -8 * bell(clamp(p / 0.7));
+        pose.rightPodDegrees += -8 * bell(clamp((p - 0.25) / 0.7));
         break;
       case "donHardHat": {
         const drop = easeInOut(clamp(p / 0.55));
@@ -435,15 +435,15 @@ export class MascotAnimator {
         }
         pose.bodyStretch -= 0.04 * bell(clamp((p - 0.5) / 0.2));
         const ready = bell(clamp((p - 0.7) / 0.3));
-        pose.leftClawDegrees += -8 * ready;
-        pose.rightClawDegrees += 8 * ready;
+        pose.leftPodDegrees += -8 * ready;
+        pose.rightPodDegrees += 8 * ready;
         break;
       }
       case "wipeBrow": {
         const envelope = plateau(p, 0.2, 0.8);
-        pose.leftClawDegrees *= 1 - envelope;
-        pose.rightClawDegrees *= 1 - envelope;
-        pose.leftClawDegrees += 38 * envelope * (0.9 + 0.1 * Math.sin(p * 5 * Math.PI));
+        pose.leftPodDegrees *= 1 - envelope;
+        pose.rightPodDegrees *= 1 - envelope;
+        pose.leftPodDegrees += 38 * envelope * (0.9 + 0.1 * Math.sin(p * 5 * Math.PI));
         pose.bodyTilt *= 1 - envelope;
         pose.bodyStretch += 0.02 * envelope;
         pose.happyEyes = Math.max(pose.happyEyes, 0.7 * envelope);

@@ -1,5 +1,5 @@
 // Resolves trusted official external plugin installs from the Zavorth-owned catalog.
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { parseRegistryNpmSpec } from "../infra/npm-registry-spec.js";
 import { resolveDefaultNpmSpec } from "./install-channel-specs.js";
 import {
@@ -37,7 +37,7 @@ export function resolveCatalogOfficialExternalNpmPackageTrust(npmSpec: string): 
     resolveOfficialExternalPluginInstallSources(entry).find(
       (candidate) => candidate.source === "npm",
     );
-  // A catalog's ClawHub identity does not endorse an npm namesake.
+  // A catalog's ZavorthHub identity does not endorse an npm namesake.
   if (!parsed || !pluginId || !source || parseRegistryNpmSpec(source.spec)?.name !== parsed.name) {
     return null;
   }
@@ -61,11 +61,11 @@ export function resolveOfficialInstallSources(
     const name =
       source.source === "npm"
         ? parseRegistryNpmSpec(source.spec)?.name
-        : parseClawHubPluginSpec(source.spec)?.name;
+        : parseZavorthHubPluginSpec(source.spec)?.name;
     if (!name) {
       return source;
     }
-    const spec = `${source.source === "clawhub" ? "clawhub:" : ""}${name}@${selector}`;
+    const spec = `${source.source === "zavorthhub" ? "zavorthhub:" : ""}${name}@${selector}`;
     // Requested latest intent follows each declared identity; a catalog digest
     // authenticates only its original spec, never a different release target.
     return spec === source.spec ? source : { source: source.source, spec };

@@ -54,7 +54,7 @@ function detail(id: string, name: string, installed = false): PluginDiscoveryDet
       },
     },
     detail: {
-      origin: "clawhub",
+      origin: "zavorthhub",
       packageName: name.toLowerCase(),
       topics: [],
       configuration: [],
@@ -229,7 +229,7 @@ suite.define(() => {
       await gateway.waitForRequest("plugins.catalog.get", { match: { id: alpha.plugin.id } });
       await page.getByRole("button", { name: "Install Beta", exact: true }).first().click();
       const request = await gateway.waitForRequest("plugins.install");
-      expect(request.params).toEqual({ source: "clawhub", packageName: "beta" });
+      expect(request.params).toEqual({ source: "zavorthhub", packageName: "beta" });
       await gateway.resolveDeferred("plugins.catalog.get", alpha);
       await captureSettled(page, "plugin-installing-ownership");
       expect(await page.locator("zavorth-modal-dialog").count()).toBe(0);

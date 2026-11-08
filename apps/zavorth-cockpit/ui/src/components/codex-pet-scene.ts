@@ -26,7 +26,7 @@ export type CodexComposerScene = {
   passage: readonly [number, number] | null;
 };
 type Box = Pick<DOMRectReadOnly, "left" | "right" | "top" | "bottom" | "width" | "height">;
-const CLEARANCE = 38; // Elder/mighty claws, body sway, and a small safety margin.
+const CLEARANCE = 38; // Elder/mighty pods, body sway, and a small safety margin.
 const HEADROOM = 88; // Includes top-lane hops and balloon entrances.
 
 function widestGap(start: number, end: number, obstacles: readonly Box[], padding: number) {

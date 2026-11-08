@@ -25,7 +25,7 @@ it.each([false, true])("persists Gateway-scoped bubbles (legacy preferences=%s)"
   const gatewayUrl = "ws://bubbles.example:18789";
   const preferences = {
     gatewayUrl,
-    theme: "claw",
+    theme: "zavorth",
     themeMode: "dark",
     chatShowThinking: false,
     chatShowToolCalls: false,

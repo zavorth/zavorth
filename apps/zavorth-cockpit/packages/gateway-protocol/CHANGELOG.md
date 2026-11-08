@@ -184,7 +184,7 @@ Enhancement-only month (no new schema modules):
 - Remove same-month `users.setGitHubIdentity` / `users.clearGitHubIdentity` in favor of authenticated sign-in facts (#125827, #126114); remove `delivery.failures.resubmit` and retained failed-delivery payloads (#123410, #123642).
 - Replace `audit.run.inspect.decisions` with required bounded `decisionDisplays` (#126007); replace flat GitHub status fields with `selected` / `effective` identity facts and require `selectedScope` (#126474).
 - Replace worker machine-option `description` with `cpu` / `memoryGb` (#125696), and participant actor arrays with tagged `SessionParticipant.identity` records (#130986).
-- Remove `acknowledgeClawHubRisk` from skill install/update and plugin install, plus `clawhub_risk_acknowledgement_required`; expose security-audit metadata instead (#131233).
+- Remove `acknowledgeZavorthHubRisk` from skill install/update and plugin install, plus `zavorthhub_risk_acknowledgement_required`; expose security-audit metadata instead (#131233).
 - Retire session `execSecurity` / `execAsk`: both stay wire-valid in v4 but `sessions.patch` / `sessions.patchMany` now reject them with guidance naming `permissionMode` (#132740). Schema deletion remains deferred above.
 
 #### Handshake and capabilities

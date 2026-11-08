@@ -2,9 +2,9 @@ import path from "node:path";
 import {
   readLocalSkillCardContentSync,
   readLocalSkillCardSync,
-  resolveClawHubSkillStatusLinkSync,
-} from "../lifecycle/clawhub-status.js";
-import { readClawHubSkillsLockfileStatusSync } from "../lifecycle/clawhub-store.js";
+  resolveZavorthHubSkillStatusLinkSync,
+} from "../lifecycle/zavorthhub-status.js";
+import { readZavorthHubSkillsLockfileStatusSync } from "../lifecycle/zavorthhub-store.js";
 import { resolveSkillKey } from "../loading/frontmatter.js";
 import { resolveSkillSource } from "../loading/source.js";
 import type { SkillEntry } from "../types.js";
@@ -17,12 +17,12 @@ export function readWorkspaceSkillStatusFacts(params: {
   managedSkillsDir: string;
   skillCardKey?: string;
 }): WorkspaceSkillStatusFacts {
-  const workspaceLock = readClawHubSkillsLockfileStatusSync(params.workspaceDir);
+  const workspaceLock = readZavorthHubSkillsLockfileStatusSync(params.workspaceDir);
   const managedParent = path.dirname(path.resolve(params.managedSkillsDir));
   const managedLock =
     managedParent === path.resolve(params.workspaceDir)
       ? workspaceLock
-      : readClawHubSkillsLockfileStatusSync(managedParent);
+      : readZavorthHubSkillsLockfileStatusSync(managedParent);
   return {
     workspaceDir: params.workspaceDir,
     managedSkillsDir: params.managedSkillsDir,
@@ -31,9 +31,9 @@ export function readWorkspaceSkillStatusFacts(params: {
       const bundled = source === "zavorth-bundled" || source === "zavorth-custodian";
       const managed = source === "zavorth-managed";
       const skillKey = resolveSkillKey(entry);
-      const clawhub =
+      const zavorthhub =
         params.workspaceDir && !bundled
-          ? resolveClawHubSkillStatusLinkSync({
+          ? resolveZavorthHubSkillStatusLinkSync({
               workspaceDir: managed ? managedParent : params.workspaceDir,
               skillDir: entry.skill.baseDir,
               skillKey,
@@ -49,7 +49,7 @@ export function readWorkspaceSkillStatusFacts(params: {
       return {
         name: entry.skill.name,
         filePath: entry.skill.filePath,
-        ...(clawhub ? { clawhub } : {}),
+        ...(zavorthhub ? { zavorthhub } : {}),
         ...(card ? { skillCard: { ...card, ...(content !== undefined ? { content } : {}) } } : {}),
       };
     }),

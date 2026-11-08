@@ -1,7 +1,7 @@
 // Structural validation of untrusted statements (from Discovery, the mailbox or a peer).
 // Validation happens once here; verify.ts then trusts the shape.
 import {
-  isClawId,
+  isZavorthId,
   isEd25519PublicKey,
   isIrohEndpointKey,
   isKeyFingerprint,
@@ -85,7 +85,7 @@ const versionList: Check = predicate(
     ),
   "expected ascending list of versions",
 );
-const clawId: Check = predicate(isClawId, "expected claw id (32 lowercase hex)");
+const zavorthId: Check = predicate(isZavorthId, "expected zavorth id (32 lowercase hex)");
 const randomId: Check = predicate(isRandomId, "expected id (32 lowercase hex)");
 const ed25519Key: Check = predicate(isEd25519PublicKey, "expected ed25519:<64 hex>");
 const irohKey: Check = predicate(isIrohEndpointKey, "expected iroh:<64 hex>");
@@ -193,7 +193,7 @@ function envelope(type: StatementType, version: StatementVersion, body: Check): 
 const V1_BODIES: Record<StatementType, Check> = {
   OwnerDeviceCert: ownerDeviceCertBody,
   ServerBinding: object({
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     hostname,
     k_srv: irohKey,
     k_gw: ed25519Key,
@@ -202,7 +202,7 @@ const V1_BODIES: Record<StatementType, Check> = {
     issued_at: seconds,
   }),
   InviteCap: object({
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     invite_id: randomId,
     role,
     audience: tagged("kind", {
@@ -216,7 +216,7 @@ const V1_BODIES: Record<StatementType, Check> = {
     secret_hash: sha256Hex,
   }),
   MembershipChange: object({
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     seq: positive,
     target: tagged("op", {
       add: object({
@@ -239,7 +239,7 @@ const V1_BODIES: Record<StatementType, Check> = {
     issued_at: seconds,
   }),
   Revocation: object({
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     seq: nonNegative,
     target_fp: keyFp,
     target_kind: oneOf(REVOCATION_KINDS),
@@ -248,7 +248,7 @@ const V1_BODIES: Record<StatementType, Check> = {
     issued_at: seconds,
   }),
   MembershipSnapshot: object({
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     seq: nonNegative,
     binding_seq: positive,
     owner_devices: list(object({ device_pub: ed25519Key, caps: list(oneOf(OWNER_CAPABILITIES)) })),
@@ -258,7 +258,7 @@ const V1_BODIES: Record<StatementType, Check> = {
     issued_at: seconds,
   }),
   InviteRedemption: object({
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     invite_id: randomId,
     account_id: nonEmptyText,
     device_pub: ed25519Key,
@@ -268,7 +268,7 @@ const V1_BODIES: Record<StatementType, Check> = {
   }),
   // Added to v1-draft in place (pre-release); see docs/versioning.md, "Owner reset".
   RootReset: object({
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     new_root_pub: ed25519Key,
     binding_seq: positive,
     issued_at: seconds,

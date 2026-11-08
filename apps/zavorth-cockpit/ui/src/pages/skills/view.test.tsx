@@ -5,11 +5,11 @@ import { createDeferred as createDeferredRead, createSignal } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDeferred } from "../../../../test/helpers/promise.ts";
 import type { SkillStatusReport } from "../../api/types.ts";
-import type { ClawHubSearchResult } from "../../lib/skills/clawhub-search.ts";
+import type { ZavorthHubSearchResult } from "../../lib/skills/zavorthhub-search.ts";
 import {
-  clawhubVerdictKey,
-  type ClawHubSkillDetail,
-  type ClawHubSkillSecurityVerdict,
+  zavorthhubVerdictKey,
+  type ZavorthHubSkillDetail,
+  type ZavorthHubSkillSecurityVerdict,
 } from "../../lib/skills/index.ts";
 import { getRenderedModalDialog } from "../../test-helpers/modal-dialog.ts";
 import { mountSolid } from "../../test-helpers/mount-solid.ts";
@@ -55,7 +55,7 @@ function findButton(root: ParentNode, label: string) {
   );
 }
 
-function githubDetail(skill: Partial<ClawHubSkillDetail["skill"]> = {}): ClawHubSkillDetail {
+function githubDetail(skill: Partial<ZavorthHubSkillDetail["skill"]> = {}): ZavorthHubSkillDetail {
   return {
     skill: {
       slug: "github",
@@ -67,20 +67,20 @@ function githubDetail(skill: Partial<ClawHubSkillDetail["skill"]> = {}): ClawHub
   };
 }
 
-function searchResult(overrides: Partial<ClawHubSearchResult> = {}): ClawHubSearchResult {
+function searchResult(overrides: Partial<ZavorthHubSearchResult> = {}): ZavorthHubSearchResult {
   return {
     score: 1,
     slug: "pdf",
     installRef: "@fixture/pdf",
-    registry: "https://clawhub.ai",
+    registry: "https://zavorthhub.ai",
     displayName: "Pdf",
     ...overrides,
   };
 }
 
-function verdict(overrides: Partial<ClawHubSkillSecurityVerdict> = {}) {
+function verdict(overrides: Partial<ZavorthHubSkillSecurityVerdict> = {}) {
   return {
-    registry: "https://clawhub.ai",
+    registry: "https://zavorthhub.ai",
     ok: true,
     decision: "pass",
     reasons: [],
@@ -91,13 +91,13 @@ function verdict(overrides: Partial<ClawHubSkillSecurityVerdict> = {}) {
     securityStatus: "clean",
     securityPassed: true,
     ...overrides,
-  } satisfies ClawHubSkillSecurityVerdict;
+  } satisfies ZavorthHubSkillSecurityVerdict;
 }
 
 function verdicts(value = verdict(), ownerHandle?: string) {
   return {
-    [clawhubVerdictKey({
-      registry: "https://clawhub.ai",
+    [zavorthhubVerdictKey({
+      registry: "https://zavorthhub.ai",
       slug: "agentreceipt",
       version: "1.2.3",
       ownerHandle,
@@ -109,7 +109,7 @@ function renderView(container: HTMLElement, overrides: Parameters<typeof createP
   renderSkills(createProps(overrides), container);
 }
 
-type Verdicts = Record<string, ClawHubSkillSecurityVerdict>;
+type Verdicts = Record<string, ZavorthHubSkillSecurityVerdict>;
 
 function mountVerdictView(container: HTMLElement, initial: Promise<Verdicts>) {
   let changeRead: ((next: Promise<Verdicts>) => void) | undefined;
@@ -122,7 +122,7 @@ function mountVerdictView(container: HTMLElement, initial: Promise<Verdicts>) {
       const read = createDeferredRead(() => receipt());
       const props = createProps({
         report: skillReport([createLinkedSkill()]),
-        readClawHubVerdicts: read,
+        readZavorthHubVerdicts: read,
         detailKey: "agentreceipt",
       });
       return <Skills {...props} />;
@@ -137,16 +137,16 @@ function createLinkedSkill(ownerHandle?: string) {
   return createSkill({
     skillKey: "agentreceipt",
     name: "AgentReceipt",
-    clawhub: {
+    zavorthhub: {
       status: "linked",
       valid: true,
-      registry: "https://clawhub.ai",
+      registry: "https://zavorthhub.ai",
       slug: "agentreceipt",
       ownerHandle,
       installedVersion: "1.2.3",
       installedAt: 123,
-      originPath: "/tmp/.clawhub/origin.json",
-      lockPath: "/tmp/workspace/.clawhub/lock.json",
+      originPath: "/tmp/.zavorthhub/origin.json",
+      lockPath: "/tmp/workspace/.zavorthhub/lock.json",
     },
   });
 }
@@ -204,7 +204,7 @@ describe("renderSkills", () => {
     const { container, render } = createView();
     render({ report: skillReport([]) });
     await Promise.resolve();
-    expect(container.textContent).toContain("No skills yet. Search ClawHub to add one.");
+    expect(container.textContent).toContain("No skills yet. Search ZavorthHub to add one.");
     render({ report: skillReport([createSkill()]), filter: "no-matching-skill" });
     await Promise.resolve();
     expect(container.textContent).toContain("No skills match your search.");
@@ -293,12 +293,12 @@ describe("renderSkills", () => {
       report,
       detailKey: "calendar",
       operation: { kind: "skill", skillKey: "repo-skill" },
-      clawhubResults: [searchResult({ installRef: "@zavorth/github" })],
+      zavorthhubResults: [searchResult({ installRef: "@zavorth/github" })],
       onRefresh: onMutation,
       onToggle: onMutation,
       onSaveKey: onMutation,
       onInstall: onMutation,
-      onClawHubInstall: onMutation,
+      onZavorthHubInstall: onMutation,
     });
     renderSkills(
       {
@@ -464,10 +464,10 @@ describe("renderSkills", () => {
     );
   });
 
-  it("closes installed details and installs ClawHub details with their cached icon", async () => {
+  it("closes installed details and installs ZavorthHub details with their cached icon", async () => {
     const { container, query, render } = createView(true);
     const onDetailClose = vi.fn();
-    const onClawHubInstall = vi.fn();
+    const onZavorthHubInstall = vi.fn();
     installDialogMethod("close", function () {
       this.removeAttribute("open");
       this.dispatchEvent(new Event("close"));
@@ -479,44 +479,44 @@ describe("renderSkills", () => {
       .click();
     expect(onDetailClose).toHaveBeenCalledOnce();
 
-    const icon = `https://clawhub.ai/api/v1/skill-icons/${"b".repeat(64)}`;
+    const icon = `https://zavorthhub.ai/api/v1/skill-icons/${"b".repeat(64)}`;
     render({
       surface: "discovery",
-      clawhubSearchError: "rate limited",
-      clawhubInstallMessage: { ref: "other", kind: "success", text: "Installed other" },
-      clawhubDetailRef: "github",
-      clawhubDetail: githubDetail({ icon }),
-      clawhubIconUrls: { [icon]: "blob:clawhub-detail-icon" },
-      onClawHubInstall,
+      zavorthhubSearchError: "rate limited",
+      zavorthhubInstallMessage: { ref: "other", kind: "success", text: "Installed other" },
+      zavorthhubDetailRef: "github",
+      zavorthhubDetail: githubDetail({ icon }),
+      zavorthhubIconUrls: { [icon]: "blob:zavorthhub-detail-icon" },
+      onZavorthHubInstall,
     });
     await getRenderedModalDialog(container);
     expect([...container.querySelectorAll(".callout")].map(normalizeText)).toEqual([
       "rate limited Retry",
       "Installed other",
     ]);
-    expect(container.querySelector<HTMLImageElement>(".clawhub-skill-icon--detail")?.src).toBe(
-      "blob:clawhub-detail-icon",
+    expect(container.querySelector<HTMLImageElement>(".zavorthhub-skill-icon--detail")?.src).toBe(
+      "blob:zavorthhub-detail-icon",
     );
-    expect(query(".clawhub-skill-icon--profile")).toBeNull();
+    expect(query(".zavorthhub-skill-icon--profile")).toBeNull();
     const install = findButton(container, "Install GitHub");
     install!.click();
-    expect(onClawHubInstall).toHaveBeenCalledExactlyOnceWith("github");
+    expect(onZavorthHubInstall).toHaveBeenCalledExactlyOnceWith("github");
   });
 
-  it("updates the latest ClawHub version in an open detail dialog", async () => {
+  it("updates the latest ZavorthHub version in an open detail dialog", async () => {
     const { container, query, render } = createView(true);
     const detail = {
       ...githubDetail({ summary: "GitHub integration for Zavorth" }),
       latestVersion: { version: "1.0.0", createdAt: 1_700_000_200 },
     };
-    render({ clawhubDetailRef: "github", clawhubDetail: detail });
+    render({ zavorthhubDetailRef: "github", zavorthhubDetail: detail });
     const { dialog } = await getRenderedModalDialog(container);
-    const body = expectDefined(query(".skill-reader-dialog__body"), "ClawHub detail body");
+    const body = expectDefined(query(".skill-reader-dialog__body"), "ZavorthHub detail body");
     expect(normalizeText(body)).toContain("Latest: v1.0.0");
 
     render({
-      clawhubDetailRef: "github",
-      clawhubDetail: {
+      zavorthhubDetailRef: "github",
+      zavorthhubDetail: {
         ...detail,
         latestVersion: { version: "2.0.0", createdAt: 1_700_000_300 },
       },
@@ -532,16 +532,16 @@ describe("renderSkills", () => {
     [true, 1],
     [undefined, 0],
   ])(
-    "marks official ClawHub skills in the detail title: isOfficial=%s",
+    "marks official ZavorthHub skills in the detail title: isOfficial=%s",
     async (isOfficial, count) => {
       const { container, render } = createView(true);
       render({
-        clawhubDetailRef: "@zavorth/github",
-        clawhubDetail: githubDetail({ isOfficial }),
+        zavorthhubDetailRef: "@zavorth/github",
+        zavorthhubDetail: githubDetail({ isOfficial }),
       });
       await getRenderedModalDialog(container);
       const badges = container.querySelectorAll(
-        ".clawhub-skill-detail__identity [role='img'][aria-label='Official']",
+        ".zavorthhub-skill-detail__identity [role='img'][aria-label='Official']",
       );
       expect(badges).toHaveLength(count);
     },
@@ -549,25 +549,25 @@ describe("renderSkills", () => {
 
   it("offers install without a detail card for an install-only search result", async () => {
     const { container, render } = createView();
-    const onClawHubDetailOpen = vi.fn();
-    const onClawHubInstall = vi.fn();
-    const icon = `https://clawhub.ai/api/v1/skill-icons/${"a".repeat(64)}`;
+    const onZavorthHubDetailOpen = vi.fn();
+    const onZavorthHubInstall = vi.fn();
+    const icon = `https://zavorthhub.ai/api/v1/skill-icons/${"a".repeat(64)}`;
 
     render({
       surface: "discovery",
-      clawhubQuery: "pdf",
-      clawhubResults: [
+      zavorthhubQuery: "pdf",
+      zavorthhubResults: [
         searchResult({
           // The Gateway marks external sources install-only; it serves no card for them.
           installRef: "skills-sh:openai/skills/pdf",
           installOnly: true,
-          trustState: "not-scanned-by-clawhub",
+          trustState: "not-scanned-by-zavorthhub",
         }),
         searchResult({ installRef: "@awspace/pdf", summary: "Native PDF integration", icon }),
       ],
-      clawhubIconUrls: { [icon]: "blob:clawhub-search-icon" },
-      onClawHubDetailOpen,
-      onClawHubInstall,
+      zavorthhubIconUrls: { [icon]: "blob:zavorthhub-search-icon" },
+      onZavorthHubDetailOpen,
+      onZavorthHubInstall,
     });
     await Promise.resolve();
 
@@ -583,9 +583,9 @@ describe("renderSkills", () => {
     expect(native.querySelector("h2")?.textContent).toBe("Pdf");
     expect(native.querySelector(".plugin-card-author")?.textContent).toBe("@awspace/pdf");
     expect(native.textContent).toContain("Native PDF integration");
-    expect(native.querySelector<HTMLImageElement>("img")?.src).toBe("blob:clawhub-search-icon");
+    expect(native.querySelector<HTMLImageElement>("img")?.src).toBe("blob:zavorthhub-search-icon");
     // The row is the only place left to say the source was never scanned.
-    expect(rows[0]!.textContent).toContain("Not scanned by ClawHub");
+    expect(rows[0]!.textContent).toContain("Not scanned by ZavorthHub");
 
     for (const row of rows) {
       row
@@ -594,24 +594,24 @@ describe("renderSkills", () => {
     }
 
     // Install keeps the exact source the operator picked instead of a same-slug native skill.
-    expect(onClawHubInstall.mock.calls.flat()).toEqual([
+    expect(onZavorthHubInstall.mock.calls.flat()).toEqual([
       "skills-sh:openai/skills/pdf",
       "@awspace/pdf",
     ]);
-    expect(onClawHubDetailOpen).not.toHaveBeenCalled();
+    expect(onZavorthHubDetailOpen).not.toHaveBeenCalled();
     detail.click();
-    expect(onClawHubDetailOpen).toHaveBeenCalledExactlyOnceWith("@awspace/pdf");
+    expect(onZavorthHubDetailOpen).toHaveBeenCalledExactlyOnceWith("@awspace/pdf");
   });
 
   it("shows one installed external card without another install action", async () => {
     const { container, render } = createView();
-    const onClawHubInstall = vi.fn();
+    const onZavorthHubInstall = vi.fn();
 
     render({
       surface: "discovery",
       showInventory: false,
-      clawhubQuery: "pdf",
-      clawhubResults: [
+      zavorthhubQuery: "pdf",
+      zavorthhubResults: [
         searchResult({
           installRef: "skills-sh:openai/skills/pdf",
           installOnly: true,
@@ -619,20 +619,20 @@ describe("renderSkills", () => {
       ],
       report: skillReport([
         createSkill({
-          clawhub: {
+          zavorthhub: {
             status: "linked",
             valid: true,
-            registry: "https://clawhub.ai",
+            registry: "https://zavorthhub.ai",
             slug: "pdf",
             requestedReference: "skills-sh:openai/skills/pdf",
             installedVersion: "0.0.0",
             installedAt: 1,
-            originPath: "/tmp/.clawhub/origin.json",
-            lockPath: "/tmp/workspace/.clawhub/lock.json",
+            originPath: "/tmp/.zavorthhub/origin.json",
+            lockPath: "/tmp/workspace/.zavorthhub/lock.json",
           },
         }),
       ]),
-      onClawHubInstall,
+      onZavorthHubInstall,
     });
     await Promise.resolve();
 
@@ -640,10 +640,10 @@ describe("renderSkills", () => {
     expect(cards).toHaveLength(1);
     expect(cards[0]?.querySelector('[role="img"]')).not.toBeNull();
     expect(cards[0]?.querySelector(".plugin-catalog-card__install")).toBeNull();
-    expect(onClawHubInstall).not.toHaveBeenCalled();
+    expect(onZavorthHubInstall).not.toHaveBeenCalled();
   });
 
-  it("renders installed ClawHub verdicts and the local Skill Card tab", async () => {
+  it("renders installed ZavorthHub verdicts and the local Skill Card tab", async () => {
     const { container, query, text, render } = createView(true);
 
     const linkedSkill = createSkill({
@@ -664,7 +664,7 @@ describe("renderSkills", () => {
         securityStatus: "suspicious",
         securityPassed: false,
         securityAuditUrl:
-          "https://clawhub.ai/zavorth/skills/agentreceipt/security-audit?version=1.2.3",
+          "https://zavorthhub.ai/zavorth/skills/agentreceipt/security-audit?version=1.2.3",
       }),
       "zavorth",
     );
@@ -674,7 +674,7 @@ describe("renderSkills", () => {
       report,
       detailKey: "agentreceipt",
       onDetailTabChange,
-      clawhubVerdicts: suspicious,
+      zavorthhubVerdicts: suspicious,
     });
     await Promise.resolve();
 
@@ -697,7 +697,7 @@ describe("renderSkills", () => {
       skillCardContents: {
         agentreceipt: "# AgentReceipt\n\nLocal **trust** card.",
       },
-      clawhubVerdicts: suspicious,
+      zavorthhubVerdicts: suspicious,
     });
     await Promise.resolve();
 
@@ -710,17 +710,17 @@ describe("renderSkills", () => {
     const { query, render } = createView();
     const skill = createLinkedSkill();
     const report = skillReport([skill]);
-    render({ report, clawhubVerdicts: verdicts() });
+    render({ report, zavorthhubVerdicts: verdicts() });
     const row = query(".plugins-item");
     const status = query(".skill-row-status");
-    render({ report, filter: skill.name, clawhubVerdicts: verdicts() });
+    render({ report, filter: skill.name, zavorthhubVerdicts: verdicts() });
     expect(query(".plugins-item")).toBe(row);
     expect(query(".skill-row-status")).toBe(status);
 
     render({
       report,
       filter: skill.name,
-      clawhubVerdicts: verdicts(
+      zavorthhubVerdicts: verdicts(
         verdict({
           ok: false,
           decision: "fail",
@@ -737,7 +737,7 @@ describe("renderSkills", () => {
         { ...skill, eligible: false, missing: { ...skill.missing, bins: ["fixture-cli"] } },
       ]),
       filter: skill.name,
-      clawhubVerdicts: verdicts(),
+      zavorthhubVerdicts: verdicts(),
     });
     expect(query(".skill-row-status")).toBe(status);
     expect(status?.getAttribute("title")).toContain("Needs setup · bin:fixture-cli");
@@ -815,7 +815,7 @@ describe("renderSkills", () => {
 
   it("retains inventory and dialog through missing verdicts, read failure, and retry", async () => {
     const { container, query } = createView(true);
-    const first = createDeferred<Record<string, ClawHubSkillSecurityVerdict>>();
+    const first = createDeferred<Record<string, ZavorthHubSkillSecurityVerdict>>();
     const changeRead = mountVerdictView(container, first.promise);
     const { dialog } = await getRenderedModalDialog(container);
     const row = query(".plugins-item");
@@ -827,7 +827,7 @@ describe("renderSkills", () => {
     await waitForFast(() =>
       expect(normalizeText(dialog)).toContain("Verdicts temporarily unavailable"),
     );
-    const retry = createDeferred<Record<string, ClawHubSkillSecurityVerdict>>();
+    const retry = createDeferred<Record<string, ZavorthHubSkillSecurityVerdict>>();
     changeRead(retry.promise);
     await waitForFast(() => expect(normalizeText(dialog)).toContain("Refreshing"));
     expect(normalizeText(dialog)).not.toContain("Verdicts temporarily unavailable");
@@ -840,14 +840,14 @@ describe("renderSkills", () => {
     expect(normalizeText(dialog)).not.toContain("Verdicts temporarily unavailable");
   });
 
-  it("fails closed for inconsistent ClawHub verdict envelopes", async () => {
+  it("fails closed for inconsistent ZavorthHub verdict envelopes", async () => {
     const { container, render } = createView(true);
 
     const report = skillReport([createLinkedSkill()]);
     render({
       report,
       detailKey: "agentreceipt",
-      clawhubVerdicts: verdicts(verdict({ ok: false })),
+      zavorthhubVerdicts: verdicts(verdict({ ok: false })),
     });
     await Promise.resolve();
 

@@ -161,7 +161,7 @@ suite.define(() => {
       await message.waitFor();
 
       const identity = page.locator(
-        ".agent-chat__welcome-clawd, .agent-chat__welcome-avatar, .agent-chat__avatar--text",
+        ".agent-chat__welcome-zavorthd, .agent-chat__welcome-avatar, .agent-chat__avatar--text",
       );
       const triggers = page.locator(".new-session-page__triggers");
       const composer = page.locator(".new-session-page__composer");

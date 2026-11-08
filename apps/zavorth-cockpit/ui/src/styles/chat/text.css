@@ -831,7 +831,7 @@
   word-break: break-word;
 }
 
-/* Keep the static claw out of flow so it cannot wrap away from the label.
+/* Keep the static zavorth out of flow so it cannot wrap away from the label.
    Empty generated content adds no accessible or copied text; em sizing and
    currentColor follow the surrounding link. */
 :is(.chat-text, .sidebar-markdown, .chat-reply-attribution, .chat-question-panel__source)

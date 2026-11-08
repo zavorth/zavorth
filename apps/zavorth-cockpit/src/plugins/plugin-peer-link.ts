@@ -447,7 +447,7 @@ async function reconcileRegisteredHostLinks(
     ([left], [right]) => left.localeCompare(right),
   )) {
     if (
-      (record.source !== "npm" && record.source !== "clawhub" && record.source !== "archive") ||
+      (record.source !== "npm" && record.source !== "zavorthhub" && record.source !== "archive") ||
       !record.installPath?.trim()
     ) {
       continue;

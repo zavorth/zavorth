@@ -88,7 +88,7 @@ export const hostedFeedDiffsEntry = {
   install: {
     candidates: [
       {
-        sourceRef: "public-clawhub",
+        sourceRef: "public-zavorthhub",
         package: "@zavorth/diffs",
         version: "2026.6.11",
         integrity: `sha256:${"a".repeat(64)}`,
@@ -105,6 +105,6 @@ export function mockHostedOfficialCatalog(
     source: "hosted",
     entries,
     feed: { schemaVersion: 1, id: "test", generatedAt: "now", sequence: 1, entries: [] },
-    metadata: { url: "https://clawhub.ai/feed", status: 200, checksum: "hash" },
+    metadata: { url: "https://zavorthhub.ai/feed", status: 200, checksum: "hash" },
   });
 }

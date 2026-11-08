@@ -443,13 +443,13 @@ struct ChatMarkdownBlockSegmenterTests {
     }
 
     @Test func `heading composes with an unchanged native table`() {
-        let blocks = self.segments("# Results\n\n| Name | Count |\n| --- | ---: |\n| Claw | 2 |")
+        let blocks = self.segments("# Results\n\n| Name | Count |\n| --- | ---: |\n| Zavorth | 2 |")
         #expect(blocks == [
             .heading(ChatMarkdownHeading(level: 1, markdown: "# Results")),
             .table(ChatMarkdownTable(
                 header: ["Name", "Count"],
                 alignments: [.leading, .trailing],
-                rows: [["Claw", "2"]])),
+                rows: [["Zavorth", "2"]])),
         ])
     }
 

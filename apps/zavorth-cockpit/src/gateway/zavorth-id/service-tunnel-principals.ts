@@ -1,5 +1,5 @@
 import type { ZavorthIdAuthority } from "./authority.js";
-import { clawOriginOfRecord, setZavorthIdClawOriginResolver } from "./claw-origin.js";
+import { zavorthOriginOfRecord, setZavorthIdZavorthOriginResolver } from "./zavorth-origin.js";
 import {
   setZavorthIdTunnelPrincipalLookup,
   setZavorthIdTunnelPrincipalResolver,
@@ -40,14 +40,14 @@ export function createTunnelPrincipalPublisher(params: {
           }
         },
       );
-      setZavorthIdClawOriginResolver(() =>
-        params.enabled() ? clawOriginOfRecord(params.current()?.current()) : undefined,
+      setZavorthIdZavorthOriginResolver(() =>
+        params.enabled() ? zavorthOriginOfRecord(params.current()?.current()) : undefined,
       );
     },
     stop(): void {
       setZavorthIdTunnelPrincipalResolver(undefined);
       setZavorthIdTunnelPrincipalLookup(undefined);
-      setZavorthIdClawOriginResolver(undefined);
+      setZavorthIdZavorthOriginResolver(undefined);
     },
   };
 }

@@ -11,7 +11,7 @@ export const nativeSize = 2 * 1024 * 1024;
 export function createFixture(
   directory: string,
   managed: boolean,
-  source: "npm" | "clawhub" = "npm",
+  source: "npm" | "zavorthhub" = "npm",
 ) {
   const installRoot = managed
     ? path.join(directory, "project", "node_modules", "fixture-package")

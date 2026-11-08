@@ -14,7 +14,7 @@ function defineSkillsPage(routeId: "skills" | "skill-settings", surface: "discov
       options: RouteLoaderOptions,
     ): Promise<SkillsRouteData> => {
       const search = new URLSearchParams(options.location.search);
-      const clawhubRef = search.get("clawhub") ?? undefined;
+      const zavorthhubRef = search.get("zavorthhub") ?? undefined;
       const gateway = context.gateway;
       const gatewaySnapshot = gateway.snapshot;
       const agents = context.agents;
@@ -53,7 +53,7 @@ function defineSkillsPage(routeId: "skills" | "skill-settings", surface: "discov
         selectionIntentRevision,
         report,
         error,
-        clawhubRef,
+        zavorthhubRef,
       };
     },
     component: () =>

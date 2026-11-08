@@ -60,7 +60,7 @@ function scenario(
 
 async function seedSettings(page: Page, themeMode: "light" | "dark") {
   await seedChatSettings(page, suite.server.baseUrl, {
-    theme: "claw",
+    theme: "zavorth",
     themeMode,
     sidebarSessionLayouts: { [sessionKey]: { columns: [], open: false, expanded: false } },
   });

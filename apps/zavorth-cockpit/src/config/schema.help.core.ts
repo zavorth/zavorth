@@ -122,21 +122,21 @@ export const CORE_FIELD_HELP: Record<string, string> = {
   "gateway.zavorthId":
     "Experimental Zavorth ID remote access (Labs). When enabled, the Gateway supervises a tunnel child that accepts iroh connections from admitted devices and proxies them to this Gateway. Off by default; while off the Gateway starts no child process, opens no tunnel sockets, and contacts no Zavorth ID, Discovery or relay service.",
   "gateway.zavorthId.enabled":
-    "Turns on experimental Zavorth ID remote access (default: false). Changes apply without restarting the Gateway. Remote access also needs relayUrl; linking a claw additionally needs issuerUrl, discoveryUrl and loaderDomain.",
+    "Turns on experimental Zavorth ID remote access (default: false). Changes apply without restarting the Gateway. Remote access also needs relayUrl; linking a zavorth additionally needs issuerUrl, discoveryUrl and loaderDomain.",
   "gateway.zavorthId.issuerUrl":
-    "Zavorth ID issuer used to sign in for identity only while linking a claw. It is never trusted for membership, device approval or which server a client dials.",
+    "Zavorth ID issuer used to sign in for identity only while linking a zavorth. It is never trusted for membership, device approval or which server a client dials.",
   "gateway.zavorthId.clientId":
     "Public OAuth client (authorization code with PKCE) the Control UI uses for Sign in with Zavorth ID in its account menu. Its redirect URI is <Control UI origin>/zavorth-id/callback; sign-in works only from the Control UI on this machine.",
   "gateway.zavorthId.discoveryUrl":
-    "Discovery service that mirrors the claw descriptor and membership snapshot and relays mailbox messages. It is untrusted: every statement it returns is verified against the claw's pinned owner root.",
+    "Discovery service that mirrors the zavorth descriptor and membership snapshot and relays mailbox messages. It is untrusted: every statement it returns is verified against the zavorth's pinned owner root.",
   "gateway.zavorthId.relayUrl":
-    "The only iroh relay in the tunnel endpoint's relay map (no public n0 relays, DNS or pkarr). Browsers reach the claw only through this relay.",
+    "The only iroh relay in the tunnel endpoint's relay map (no public n0 relays, DNS or pkarr). Browsers reach the zavorth only through this relay.",
   "gateway.zavorthId.loaderDomain":
-    "Bare DNS domain of the Zavorth ID loader; a linked claw is reachable at https://<name>-<account tag>.<loaderDomain> and its server binding is signed for that hostname.",
+    "Bare DNS domain of the Zavorth ID loader; a linked zavorth is reachable at https://<name>-<account tag>.<loaderDomain> and its server binding is signed for that hostname.",
   "gateway.zavorthId.ownerDeviceInactivityDays":
-    "Days an owner device may go without reaching this claw before the claw removes it from its allowlist (default: 90). Devices it approved stay.",
+    "Days an owner device may go without reaching this zavorth before the zavorth removes it from its allowlist (default: 90). Devices it approved stay.",
   "gateway.zavorthId.memberDeviceInactivityDays":
-    "Days a member's browser may go without reaching this claw before the claw removes it (default: 30). The member stays listed.",
+    "Days a member's browser may go without reaching this zavorth before the zavorth removes it (default: 30). The member stays listed.",
   "gateway.cliAgents":
     "Control UI discovery for external CLI session engines exposed by the Gateway session catalog. Enabled by default; disable to prevent starting those engines from the new-session model picker.",
   "gateway.cliAgents.enabled":

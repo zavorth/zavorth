@@ -49,12 +49,12 @@ export function collectNavPageEntries(node: unknown): string[] {
   return entries;
 }
 
-// The docs publisher mirrors ClawHub; its navigation entries declare the public routes.
+// The docs publisher mirrors ZavorthHub; its navigation entries declare the public routes.
 export function collectMirroredDocsRoutes(navigation: unknown): Set<string> {
   const routes = new Set<string>();
   for (const page of collectNavPageEntries(navigation)) {
     const route = normalizeRoute(page);
-    if (route === "/clawhub" || route.startsWith("/clawhub/")) {
+    if (route === "/zavorthhub" || route.startsWith("/zavorthhub/")) {
       addRoute(routes, page);
     }
   }

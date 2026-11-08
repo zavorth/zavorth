@@ -152,7 +152,7 @@ export function ChannelsView(props: ChannelsProps) {
         >
           {connected().length === 0 && snapshot() ? (
             <div class="channels-empty">
-              {/* No configured transports is a true empty state, so Clawd rests here. */}
+              {/* No configured transports is a true empty state, so Zavorthd rests here. */}
               <zavorth-mascot mood="sleepy" prop:size={80} />
               <SettingsEmpty message={t("channels.hub.noneConnected")} />
             </div>

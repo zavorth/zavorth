@@ -1,8 +1,8 @@
 // Spec section 11 acceptance tests 1, 2, 6, 7 and 10 (client and transport side).
 import { describe, expect, it } from "vitest";
 import { submitRedemption } from "../authority/apply.js";
-import { linkClaw } from "../authority/state.js";
-import { descriptorEvidence, type ClawDescriptor } from "../discovery/descriptor.js";
+import { linkZavorth } from "../authority/state.js";
+import { descriptorEvidence, type ZavorthDescriptor } from "../discovery/descriptor.js";
 import {
   generateEphemeralKey,
   openHandoff,
@@ -17,24 +17,24 @@ import {
 import { buildInviteLink, generateInviteSecret } from "../invites.js";
 import { fingerprint } from "../keys.js";
 import { signStatement } from "../statements/envelope.js";
-import { verifyBindingForPin, type ClawPin } from "../statements/pin.js";
+import { verifyBindingForPin, type ZavorthPin } from "../statements/pin.js";
 import { acceptanceTitle } from "../testing/acceptance.js";
 import { buildWorld, WORLD_HOST, WORLD_NOW } from "../testing/world.js";
 import { inviteFixture } from "./invite-fixture.js";
 
 async function setup() {
   const world = await buildWorld();
-  const descriptor: ClawDescriptor = {
+  const descriptor: ZavorthDescriptor = {
     v: 1,
-    claw_id: world.state.claw_id,
+    zavorth_id: world.state.zavorth_id,
     transport: "iroh",
     relay_url: "https://relay.example.test/",
     root_pub: world.rootPub,
     binding: world.binding,
     published_at: WORLD_NOW,
   };
-  const pin: ClawPin = {
-    claw_id: world.state.claw_id,
+  const pin: ZavorthPin = {
+    zavorth_id: world.state.zavorth_id,
     root_fp: await fingerprint(world.rootPub),
     binding_seq: 1,
   };
@@ -65,7 +65,7 @@ describe(acceptanceTitle(1), () => {
     expect(result).toMatchObject({ ok: false, code: "wrong_signer" });
   });
 
-  it("refuses a substituted root key and a genuine binding for another host or claw", async () => {
+  it("refuses a substituted root key and a genuine binding for another host or zavorth", async () => {
     const { world, descriptor, pin } = await setup();
     const forged = await signStatement(
       "ServerBinding",
@@ -79,20 +79,20 @@ describe(acceptanceTitle(1), () => {
     await expect(
       verifyBindingForPin(descriptorEvidence(descriptor), pin, {
         ...context,
-        host: "other-claw.crabd.me",
+        host: "other-zavorth.crabd.me",
       }),
     ).resolves.toMatchObject({
       code: "host_mismatch",
     });
-    const otherClaw = await signStatement(
+    const otherZavorth = await signStatement(
       "ServerBinding",
-      { ...world.binding.body, claw_id: "e".repeat(32), binding_seq: 5 },
+      { ...world.binding.body, zavorth_id: "e".repeat(32), binding_seq: 5 },
       world.root,
     );
     await expect(
-      verifyBindingForPin(descriptorEvidence({ ...descriptor, binding: otherClaw }), pin, context),
+      verifyBindingForPin(descriptorEvidence({ ...descriptor, binding: otherZavorth }), pin, context),
     ).resolves.toMatchObject({
-      code: "wrong_claw",
+      code: "wrong_zavorth",
     });
   });
 });
@@ -100,7 +100,7 @@ describe(acceptanceTitle(1), () => {
 describe(acceptanceTitle(2), () => {
   const start: SasStart = {
     request_id: "5a".repeat(16),
-    claw_id: "c1a0".repeat(8),
+    zavorth_id: "c1a0".repeat(8),
     device_pub: `ed25519:${"11".repeat(32)}`,
     peer_key: `iroh:${"22".repeat(32)}`,
     label: "new phone",
@@ -170,11 +170,11 @@ describe(acceptanceTitle(7), () => {
     const { world } = await setup();
     for (const channel of ["tunnel", "mailbox"] as const) {
       expect(
-        linkClaw({ claw_id: world.state.claw_id, root_pub: world.mallory.pub }, channel),
+        linkZavorth({ zavorth_id: world.state.zavorth_id, root_pub: world.mallory.pub }, channel),
       ).toEqual({ ok: false, code: "not_local_operator" });
     }
     expect(
-      linkClaw({ claw_id: world.state.claw_id, root_pub: world.mallory.pub }, "local_operator"),
+      linkZavorth({ zavorth_id: world.state.zavorth_id, root_pub: world.mallory.pub }, "local_operator"),
     ).toMatchObject({ ok: true, state: { anchor: { root_pub: world.mallory.pub } } });
   });
 });

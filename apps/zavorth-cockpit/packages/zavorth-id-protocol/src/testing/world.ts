@@ -1,6 +1,6 @@
 import { submitStatement } from "../authority/apply.js";
-import { linkClaw, type AuthorityState, type Channel } from "../authority/state.js";
-// A small deterministic claw for authority and acceptance tests: kit-derived root, two owner
+import { linkZavorth, type AuthorityState, type Channel } from "../authority/state.js";
+// A small deterministic zavorth for authority and acceptance tests: kit-derived root, two owner
 // devices (device-2 approved by device-1), a Gateway key and a server key.
 import { utf8 } from "../bytes.js";
 import { ed25519SignerFromSeed, sha256, type StatementSigner } from "../crypto.js";
@@ -24,8 +24,8 @@ import {
 
 /** Fixed clock for world tests (unix seconds). */
 export const WORLD_NOW = 1793318400;
-/** The world's claw id and hostname. */
-export const WORLD_CLAW_ID = "c1a0c1a0c1a0c1a0c1a0c1a0c1a0c1a0";
+/** The world's zavorth id and hostname. */
+export const WORLD_ZAVORTH_ID = "c1a0c1a0c1a0c1a0c1a0c1a0c1a0c1a0";
 export const WORLD_HOST = "studio-k7x2q.crabd.me";
 /** Kit secret of the world's owner. */
 export const WORLD_KIT_SECRET = new Uint8Array(16).fill(7);
@@ -72,12 +72,12 @@ export async function signChange(
 ): Promise<SignedStatement<"MembershipChange">> {
   return signStatement(
     "MembershipChange",
-    { claw_id: state.claw_id, seq, target, issued_at: WORLD_NOW - 10 },
+    { zavorth_id: state.zavorth_id, seq, target, issued_at: WORLD_NOW - 10 },
     signer,
   );
 }
 
-/** Signs a Revocation of `target` at the claw's current seq (what a signer reading the snapshot sees). */
+/** Signs a Revocation of `target` at the zavorth's current seq (what a signer reading the snapshot sees). */
 export async function signRevocation(
   state: AuthorityState,
   signer: StatementSigner,
@@ -88,7 +88,7 @@ export async function signRevocation(
   return signStatement(
     "Revocation",
     {
-      claw_id: state.claw_id,
+      zavorth_id: state.zavorth_id,
       seq,
       target_fp: target,
       target_kind: kind,
@@ -113,7 +113,7 @@ export async function mustApply(
   return result.state;
 }
 
-/** The linked claw with owner devices device-1 (by R, locally) and device-2 (by device-1, over the tunnel). */
+/** The linked zavorth with owner devices device-1 (by R, locally) and device-2 (by device-1, over the tunnel). */
 export async function buildWorld() {
   const root = await deriveRootSigner(WORLD_KIT_SECRET);
   const rootPub = formatEd25519PublicKey(root.publicKey);
@@ -122,7 +122,7 @@ export async function buildWorld() {
       worldKey(name),
     ),
   );
-  const linked = linkClaw({ claw_id: WORLD_CLAW_ID, root_pub: rootPub }, "local_operator");
+  const linked = linkZavorth({ zavorth_id: WORLD_ZAVORTH_ID, root_pub: rootPub }, "local_operator");
   if (!linked.ok) {
     throw new Error("link failed");
   }
@@ -141,7 +141,7 @@ export async function buildWorld() {
   const binding = await signStatement(
     "ServerBinding",
     {
-      claw_id: WORLD_CLAW_ID,
+      zavorth_id: WORLD_ZAVORTH_ID,
       hostname: WORLD_HOST,
       k_srv: server!.peer,
       k_gw: gateway!.pub,

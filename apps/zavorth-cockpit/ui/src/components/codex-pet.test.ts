@@ -467,7 +467,7 @@ describe("codex pet element", () => {
       document.dispatchEvent(new MouseEvent("pointermove", { clientX }));
       await element.updateComplete;
       expect(
-        element.querySelector<HTMLElement>(".codex-pet")?.style.getPropertyValue("--lob-face"),
+        element.querySelector<HTMLElement>(".codex-pet")?.style.getPropertyValue("--zc-pet-face"),
       ).toBe(facing);
     }
   });
@@ -476,13 +476,13 @@ describe("codex pet element", () => {
     const first = createPet(42);
     first.gatewayVersion = "2026.7.1";
     await arrive(first);
-    expect(first.querySelector(".lob-bindle")).toBeNull();
+    expect(first.querySelector(".zc-pet-bindle")).toBeNull();
     expect(localStorage.getItem("zavorth.control.codexpet.gatewayVersion.v1")).toBe("2026.7.1");
     first.remove();
     const second = createPet(42);
     second.gatewayVersion = "2026.7.1";
     await arrive(second);
-    expect(second.querySelector(".lob-bindle")).toBeNull();
+    expect(second.querySelector(".zc-pet-bindle")).toBeNull();
   });
 
   it.each(["running", "suspended"] as const)(
@@ -542,29 +542,29 @@ describe("codex pet element", () => {
     // This codex day rolls a face-worn eyepatch, leaving room for the cap.
     vi.setSystemTime(new Date("2026-01-05T12:00:00"));
     const element = await visitingPet(42);
-    expect(element.querySelector(".lob-cap")).not.toBeNull();
+    expect(element.querySelector(".zc-pet-cap")).not.toBeNull();
     element.remove();
     vi.setSystemTime(summer);
     const plain = await visitingPet(42);
-    expect(plain.querySelector(".lob-cap")).toBeNull();
+    expect(plain.querySelector(".zc-pet-cap")).toBeNull();
   });
 
   it("ships a hidden peek eye only in sleeping renders", () => {
-    expect(paletteSvg("crimson", { sleeping: true }).querySelector(".lob-eye-peek")).not.toBeNull();
-    expect(paletteSvg("crimson").querySelector(".lob-eye-peek")).toBeNull();
+    expect(paletteSvg("crimson", { sleeping: true }).querySelector(".zc-pet-eye-peek")).not.toBeNull();
+    expect(paletteSvg("crimson").querySelector(".zc-pet-eye-peek")).toBeNull();
   });
 
   it.each(["crimson", "flatpack", "actual", "balloon", "portal"])(
     "closes %s's eyes for sleep and opens them for reading",
     (id) => {
       const sleeping = paletteSvg(id, { sleeping: true });
-      const closed = sleeping.querySelector<SVGElement>(".lob-eye-closed");
+      const closed = sleeping.querySelector<SVGElement>(".zc-pet-eye-closed");
       expect(closed?.style.opacity).toBe("1");
       expect(closed?.querySelectorAll(":scope > path")).toHaveLength(2);
       const container = paletteSvg(id, { reading: true });
-      expect(container.querySelector(".lob-reading-book")).not.toBeNull();
-      expect(container.querySelectorAll(".lob-eye-open circle")).toHaveLength(4);
-      expect(container.querySelector<SVGElement>(".lob-eye-closed")?.style.display).toBe("none");
+      expect(container.querySelector(".zc-pet-reading-book")).not.toBeNull();
+      expect(container.querySelectorAll(".zc-pet-eye-open circle")).toHaveLength(4);
+      expect(container.querySelector<SVGElement>(".zc-pet-eye-closed")?.style.display).toBe("none");
     },
   );
 
@@ -572,14 +572,14 @@ describe("codex pet element", () => {
     const flatpackContainer = paletteSvg("flatpack", {}, "crown");
     expect(flatpackContainer.querySelector('[fill="#f6c945"]')).toBeNull();
     const loadingContainer = paletteSvg("loading");
-    expect(loadingContainer.querySelector(".lob-skeleton")).not.toBeNull();
-    expect(loadingContainer.querySelectorAll(".lob-eye-open circle")).toHaveLength(2);
+    expect(loadingContainer.querySelector(".zc-pet-skeleton")).not.toBeNull();
+    expect(loadingContainer.querySelectorAll(".zc-pet-eye-open circle")).toHaveLength(2);
   });
 
   it("never stacks the sailor cap on the tinfoil hat", () => {
     const container = paletteSvg("tinfoil", { sailorCap: true });
-    expect(container.querySelector(".lob-tinfoil-hat")).not.toBeNull();
-    expect(container.querySelector(".lob-cap")).toBeNull();
+    expect(container.querySelector(".zc-pet-tinfoil-hat")).not.toBeNull();
+    expect(container.querySelector(".zc-pet-cap")).toBeNull();
   });
 
   it("stays static when reduced motion is preferred, including visibility resumes", async () => {
@@ -605,15 +605,15 @@ describe("codex plans", () => {
   });
 
   it("ignores stale removed palettes in dex counts and old-friend planning", () => {
-    const stale = { firstSeenAt: 1, name: "Clawdia", shinySeenAt: 2 };
-    rememberDex({ clawdia: stale });
+    const stale = { firstSeenAt: 1, name: "poddia", shinySeenAt: 2 };
+    rememberDex({ poddia: stale });
     const identity = identityOf(191);
     expect(identity.oldFriend).toBe(false);
-    expect(identity.look.palette.id).not.toBe("clawdia");
+    expect(identity.look.palette.id).not.toBe("poddia");
     expect(CODEX_PET_PALETTES.filter((palette) => getCodex().has(palette.id))).toHaveLength(
       0,
     );
-    expect(getCodexEntries().get("clawdia")).toEqual(stale);
+    expect(getCodexEntries().get("poddia")).toEqual(stale);
   });
 });
 
@@ -629,7 +629,7 @@ describe("rare codex loads", () => {
     });
     const element = await visitingPet(644);
     expect(spriteClasses(element)).toContain("codex-pet--elder");
-    expect(element.querySelector(".lob-barnacles")).not.toBeNull();
+    expect(element.querySelector(".zc-pet-barnacles")).not.toBeNull();
     expect(element.querySelector(".codex-pet")?.getAttribute("title")).toBe(
       "Methuselah · old as the tides",
     );

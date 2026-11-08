@@ -23,7 +23,7 @@ export const GATEWAY_ASSISTANT_ERROR_FALLBACK_TEXT =
 const CRON_JOB_NOT_FOUND = "CRON_JOB_NOT_FOUND";
 const MCP_APP_VIEW_EXPIRED = "MCP_APP_VIEW_EXPIRED";
 const GITHUB_PUBLICATION_SELECTION_REJECTED = "GITHUB_PUBLICATION_SELECTION_REJECTED";
-const CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED = "CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED";
+const ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED = "ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED";
 const TEMPLATE_REVIEW_REQUIRED = "TEMPLATE_REVIEW_REQUIRED";
 
 /** Stable discriminants for structured method-level failures. */
@@ -42,7 +42,7 @@ export const GatewayErrorDetailCodes = {
   SESSION_WORKSPACE_RECOVERY_REQUIRED: "SESSION_WORKSPACE_RECOVERY_REQUIRED",
   TASK_WORKTREE_SOURCE_REQUIRED: TASK_WORKTREE_SOURCE_REQUIRED_ERROR_CODE,
   TASK_HISTORY_PREVIEW_CAPACITY: "TASK_HISTORY_PREVIEW_CAPACITY",
-  CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED,
+  ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED,
   TEMPLATE_REVIEW_REQUIRED,
   PENDING_INPUT_NOT_RETIRED: "PENDING_INPUT_NOT_RETIRED",
   ZAVORTH_CONFIG_READONLY: "ZAVORTH_CONFIG_READONLY",
@@ -109,8 +109,8 @@ export type TaskWorktreeSourceRequiredErrorDetails = Static<
   typeof ErrorSchemas.TaskWorktreeSourceRequiredErrorDetailsSchema
 >;
 
-export type ClawHubRiskAcknowledgementRequiredErrorDetails = Static<
-  typeof ErrorSchemas.ClawHubRiskAcknowledgementRequiredErrorDetailsSchema
+export type ZavorthHubRiskAcknowledgementRequiredErrorDetails = Static<
+  typeof ErrorSchemas.ZavorthHubRiskAcknowledgementRequiredErrorDetailsSchema
 >;
 
 export type TemplateReviewRequiredErrorDetails = Static<
@@ -136,22 +136,22 @@ export type GatewayErrorDetails =
   | GitHubPublicationSelectionRejectedErrorDetails
   | SessionWorkspaceRecoveryRequiredErrorDetails
   | TaskWorktreeSourceRequiredErrorDetails
-  | ClawHubRiskAcknowledgementRequiredErrorDetails
+  | ZavorthHubRiskAcknowledgementRequiredErrorDetails
   | TemplateReviewRequiredErrorDetails
   | PendingInputNotRetiredErrorDetails
   | { code: typeof GatewayErrorDetailCodes.TASK_HISTORY_PREVIEW_CAPACITY }
   | { code: typeof GatewayErrorDetailCodes.ZAVORTH_CONFIG_READONLY };
 
-export function readClawHubRiskAcknowledgementRequiredError(
+export function readZavorthHubRiskAcknowledgementRequiredError(
   error: unknown,
-): ClawHubRiskAcknowledgementRequiredErrorDetails | null {
+): ZavorthHubRiskAcknowledgementRequiredErrorDetails | null {
   const record = asProtocolRecord(error);
   const details = asProtocolRecord(record?.details);
   const warning = typeof details?.warning === "string" ? details.warning.trim() : "";
   return record?.code === ErrorCodes.INVALID_REQUEST &&
-    details?.code === CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED &&
+    details?.code === ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED &&
     warning
-    ? { code: CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED, warning }
+    ? { code: ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED, warning }
     : null;
 }
 

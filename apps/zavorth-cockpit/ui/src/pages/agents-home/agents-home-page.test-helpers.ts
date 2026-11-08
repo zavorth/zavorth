@@ -49,7 +49,7 @@ type PageOptions = {
   workspaceFileNames?: string[];
   riskConsentRequired?: boolean;
   reviewRequiredOnce?: "plugin" | "skill";
-  clawHubTrustWarning?: string;
+  zavorthHubTrustWarning?: string;
   applyWait?: Promise<void>;
 };
 
@@ -206,14 +206,14 @@ export function createPage(options: PageOptions = {}) {
     }
     if (method === "templates.add.apply") {
       await options.applyWait;
-      const acknowledged = "acknowledgeClawHubRisk" in args && args.acknowledgeClawHubRisk === true;
+      const acknowledged = "acknowledgeZavorthHubRisk" in args && args.acknowledgeZavorthHubRisk === true;
       if (options.riskConsentRequired && !acknowledged) {
         throw new GatewayRequestError({
           code: "INVALID_REQUEST",
-          message: "Explicit acknowledgement is required for this ClawHub release.",
+          message: "Explicit acknowledgement is required for this ZavorthHub release.",
           details: {
-            code: "CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED",
-            warning: options.clawHubTrustWarning ?? "Review this ClawHub release before adding it.",
+            code: "ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED",
+            warning: options.zavorthHubTrustWarning ?? "Review this ZavorthHub release before adding it.",
           },
         });
       }

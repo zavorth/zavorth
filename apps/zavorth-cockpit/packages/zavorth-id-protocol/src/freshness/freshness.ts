@@ -33,7 +33,7 @@ export function isOlderSnapshot(a: SnapshotOrder, b: SnapshotOrder): boolean {
 
 /** What a client keeps per origin. */
 export type FreshnessState = {
-  claw_id: string;
+  zavorth_id: string;
   /** Newest verified snapshot seen: snapshots older than this are replays. */
   snapshot: { seq: number; issued_at: number; binding_seq: number } | null;
 };
@@ -86,13 +86,13 @@ export async function assessFreshness(
   ctx: FreshnessContext,
 ): Promise<FreshnessAssessment> {
   const { binding, now } = ctx;
-  const base = ctx.stored?.claw_id === binding.claw_id ? ctx.stored : null;
+  const base = ctx.stored?.zavorth_id === binding.zavorth_id ? ctx.stored : null;
   const served = evidence.snapshot !== null && evidence.snapshot !== undefined;
   const snapshot = served ? await verifiedSnapshot(evidence.snapshot, binding) : null;
   const storable =
     snapshot && snapshot.issued_at <= now + SNAPSHOT_CLOCK_SKEW_SECONDS ? snapshot : null;
   const state: FreshnessState = {
-    claw_id: binding.claw_id,
+    zavorth_id: binding.zavorth_id,
     // A snapshot from the future is never stored: it would make every honest snapshot look replayed.
     snapshot: newestSnapshot(base?.snapshot ?? null, storable),
   };
@@ -137,7 +137,7 @@ type SnapshotFacts = {
   protocols: ProtocolVersions;
 };
 
-// The snapshot's facts when it is well formed and signed by this binding's K_gw for this claw.
+// The snapshot's facts when it is well formed and signed by this binding's K_gw for this zavorth.
 async function verifiedSnapshot(
   raw: unknown,
   binding: ServerBindingBody,

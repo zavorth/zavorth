@@ -6,7 +6,7 @@ import type { ZavorthIdKit } from "./link.ts";
 /** What the kit page names besides the secret. */
 export type RecoveryKitDetails = {
   kit: ZavorthIdKit;
-  /** The claw's address, https://<hostname>. */
+  /** The zavorth's address, https://<hostname>. */
   hostname: string;
   /** The signed-in Zavorth ID account, when known. */
   owner: string | null;
@@ -22,9 +22,9 @@ function recoveryKitLines(details: RecoveryKitDetails): string[] {
     `Recovery kit ID: ${details.kit.rootFingerprint}`,
     ...(details.owner ? [`Owner: ${details.owner}`] : []),
     `Created: ${details.createdAt.toISOString().slice(0, 10)}`,
-    `First claw: https://${details.hostname}`,
+    `First zavorth: https://${details.hostname}`,
     "",
-    "Anyone with this kit can control the claws it protects. Never share it or read it to anyone.",
+    "Anyone with this kit can control the zavorths it protects. Never share it or read it to anyone.",
   ];
 }
 

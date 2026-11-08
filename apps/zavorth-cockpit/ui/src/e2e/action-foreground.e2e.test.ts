@@ -13,16 +13,16 @@ import { createControlUiE2eSuite } from "./control-ui-e2e-suite.test-support.ts"
 const suite = createControlUiE2eSuite({ name: "Filled action foregrounds" });
 const capture = process.env.ZAVORTH_CAPTURE_UI_PROOF === "1";
 const themes = [
-  { theme: "claw", mode: "dark" },
-  { theme: "claw", mode: "light" },
+  { theme: "zavorth", mode: "dark" },
+  { theme: "zavorth", mode: "light" },
   { theme: "absolutely", mode: "dark" },
   { theme: "absolutely", mode: "light" },
   { theme: "crt", mode: "dark" },
   { theme: "crt", mode: "light" },
   { theme: "beacon", mode: "dark" },
   { theme: "beacon", mode: "light" },
-  { theme: "claw", mode: "dark", accent: "#ffffff" },
-  { theme: "claw", mode: "light", accent: "#000000" },
+  { theme: "zavorth", mode: "dark", accent: "#ffffff" },
+  { theme: "zavorth", mode: "light", accent: "#000000" },
 ] satisfies Array<{ theme: string; mode: "light" | "dark"; accent?: string }>;
 
 function composite(front: RenderedColor, back: RenderedColor): RenderedColor {
@@ -162,7 +162,7 @@ suite.define(() => {
             { role: "assistant", content: "The draft is ready for review.", timestamp: 1 },
           ],
           methodResponses: {
-            "config.get": configResponse({ theme: "claw", themeMode: "dark" }, "claw-dark"),
+            "config.get": configResponse({ theme: "zavorth", themeMode: "dark" }, "zavorth-dark"),
           },
         });
         await page.goto(`${suite.server.baseUrl}chat`);
@@ -183,7 +183,7 @@ suite.define(() => {
             await evaluateControlUiContext(page, (app) => app.navigate("chat"));
             await waitForControlUiRoute(page, { routeId: "chat" });
           }
-          const resolved = theme === "claw" ? mode : `${theme}${mode === "light" ? "-light" : ""}`;
+          const resolved = theme === "zavorth" ? mode : `${theme}${mode === "light" ? "-light" : ""}`;
           await expect
             .poll(() =>
               page.evaluate(() => ({
@@ -193,7 +193,7 @@ suite.define(() => {
               })),
             )
             .toEqual({ theme: resolved, mode, accent: accent ?? "" });
-          if (theme !== "claw") {
+          if (theme !== "zavorth") {
             await expect
               .poll(() =>
                 page

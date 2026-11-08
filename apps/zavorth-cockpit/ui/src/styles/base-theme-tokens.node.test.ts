@@ -118,7 +118,7 @@ describe("Control UI theme --bg mirrors", () => {
       }
       const family = match[1] === "knot" ? "openknot" : (match[1] ?? "");
       const name =
-        family === "claw" ? (light ? "light" : "dark") : `${family}${light ? "-light" : ""}`;
+        family === "zavorth" ? (light ? "light" : "dark") : `${family}${light ? "-light" : ""}`;
       const bg = canonical.get(name);
       if (!bg) {
         return;

@@ -17,7 +17,7 @@ export type ZavorthIdStatusResult = {
   /** The same public summary for every client; owner data is in `zavorthId.people`. */
   link: {
     linked: boolean;
-    clawId?: string;
+    zavorthId?: string;
     hostname?: string;
     rootPub?: string;
   };
@@ -77,7 +77,7 @@ export type ZavorthIdOwnerDevice = {
   peerKeys: string[];
   /** Who approved it: "root" (the recovery kit) or the approving device's fingerprint. */
   approvedBy: string;
-  /** When the claw last admitted it (or added it), unix seconds. */
+  /** When the zavorth last admitted it (or added it), unix seconds. */
   lastSeen: number;
   /** Its OwnerDeviceCert: public and signed. */
   cert: SignedStatement<"OwnerDeviceCert">;

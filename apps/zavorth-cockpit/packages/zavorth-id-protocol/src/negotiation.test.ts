@@ -26,7 +26,7 @@ describe("advertised versions in the snapshot", () => {
     const world = await buildWorld();
     const kgw = await generateEd25519Signer();
     const binding: ServerBindingBody = {
-      claw_id: world.state.claw_id,
+      zavorth_id: world.state.zavorth_id,
       hostname: WORLD_HOST,
       k_srv: "iroh:".concat("ab".repeat(32)) as ServerBindingBody["k_srv"],
       k_gw: formatEd25519PublicKey(kgw.publicKey),

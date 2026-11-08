@@ -15,10 +15,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs, isDeepStrictEqual } from "node:util";
 import {
-  preparedClawHubArtifactName,
-  resolvePreparedClawHubMatrix,
-  restorePreparedClawHubPackage,
-} from "./clawhub-prepared-artifact.mjs";
+  preparedZavorthHubArtifactName,
+  resolvePreparedZavorthHubMatrix,
+  restorePreparedZavorthHubPackage,
+} from "./zavorthhub-prepared-artifact.mjs";
 import {
   downloadActionsArtifactArchive,
   inspectActionsArtifactZipWithPolicy,
@@ -57,7 +57,7 @@ const INPUTS = new Set([
   "publish_docker_only",
   "release_profile",
   "release_evidence_mode",
-  "wait_for_clawhub",
+  "wait_for_zavorthhub",
 ]);
 
 function requireValue(condition, message) {
@@ -166,7 +166,7 @@ export function validateReleaseButtonInputs(value) {
     publish_zavorth_npm: "true",
     publish_docker_only: "false",
     release_evidence_mode: "full-release-validation",
-    wait_for_clawhub: "true",
+    wait_for_zavorthhub: "true",
   };
 }
 
@@ -354,12 +354,12 @@ export function validateReadyRelease(value, expected) {
   requireValue(
     isDeepStrictEqual(inputs, value.inputs) &&
       isRecord(value.plugins) &&
-      Object.keys(value.plugins).toSorted().join(",") === "clawhub,npm",
+      Object.keys(value.plugins).toSorted().join(",") === "zavorthhub,npm",
     "Prepared release input or package handoff is invalid.",
   );
   for (const [target, path] of [
     ["npm", ".github/workflows/plugin-npm-release.yml"],
-    ["clawhub", ".github/workflows/plugin-clawhub-release.yml"],
+    ["zavorthhub", ".github/workflows/plugin-zavorthhub-release.yml"],
   ]) {
     const descriptor = value.plugins[target];
     requireValue(
@@ -426,8 +426,8 @@ async function loadPreparedPlugins({
   evidenceClient,
 }) {
   requireValue(
-    isRecord(plugins) && Object.keys(plugins).toSorted().join(",") === "clawhub,npm",
-    "Both npm and ClawHub preparation artifacts are required.",
+    isRecord(plugins) && Object.keys(plugins).toSorted().join(",") === "zavorthhub,npm",
+    "Both npm and ZavorthHub preparation artifacts are required.",
   );
   mkdirSync(outputDir, { recursive: true });
   const adoption = await authenticateReadyNpm({
@@ -451,23 +451,23 @@ async function loadPreparedPlugins({
       publisherPolicySha256,
       archivePath: join(outputDir, `npm-${plugins.npm.artifactId}.zip`),
     }),
-    resolvePreparedClawHubMatrix({
+    resolvePreparedZavorthHubMatrix({
       ...common,
-      descriptor: plugins.clawhub,
+      descriptor: plugins.zavorthhub,
       candidateSha: sourceSha,
       toolingSha,
-      archivePath: join(outputDir, `clawhub-${plugins.clawhub.artifactId}.zip`),
+      archivePath: join(outputDir, `zavorthhub-${plugins.zavorthhub.artifactId}.zip`),
     }),
   ]);
   const failure = results.find((result) => result.status === "rejected");
   if (failure) {
     throw failure.reason;
   }
-  const [npm, clawhub] = results.map((result) => result.value);
+  const [npm, zavorthhub] = results.map((result) => result.value);
   adoption.revalidateAuthority?.();
   return {
     npm,
-    clawhub: { packages: clawhub.map((entry) => entry.prepared) },
+    zavorthhub: { packages: zavorthhub.map((entry) => entry.prepared) },
     publisherPolicySha256,
     adoption,
   };
@@ -495,14 +495,14 @@ export async function prefetchPreparedPlugins(options) {
           fetchImpl,
         }),
     ),
-    ...manifests.clawhub.packages.map(
+    ...manifests.zavorthhub.packages.map(
       (entry) => () =>
-        restorePreparedClawHubPackage({
-          descriptor: plugins.clawhub,
+        restorePreparedZavorthHubPackage({
+          descriptor: plugins.zavorthhub,
           toolingSha,
           entry,
-          outputDir: join(admissionDir, `clawhub-${entry.packageDir.split("/").at(-1)}`),
-          archivePath: join(outputDir, `clawhub-${entry.artifactId}.zip`),
+          outputDir: join(admissionDir, `zavorthhub-${entry.packageDir.split("/").at(-1)}`),
+          archivePath: join(outputDir, `zavorthhub-${entry.artifactId}.zip`),
           token,
           fetchImpl,
         }),
@@ -522,7 +522,7 @@ export async function prefetchPreparedPlugins(options) {
     sourceSha,
     toolingSha,
     npm: manifests.npm.packages.length,
-    clawhub: manifests.clawhub.packages.length,
+    zavorthhub: manifests.zavorthhub.packages.length,
   });
   return { ...manifests, inputs };
 }
@@ -647,13 +647,13 @@ async function verifyPublicationOutcome(run, request, tooling, token, directory)
       outputDir: join(directory, "core-postpublish-verification"),
     });
   }
-  const { verifyClawHubPostpublish } = await import("./clawhub-postpublish.mjs");
-  await verifyClawHubPostpublish({
+  const { verifyZavorthHubPostpublish } = await import("./zavorthhub-postpublish.mjs");
+  await verifyZavorthHubPostpublish({
     event: { workflow_run: run },
     parentStatePolicy: "sealed-producer",
     verifierSha: tooling.sha,
     token,
-    outputDir: join(directory, "clawhub-public-verification"),
+    outputDir: join(directory, "zavorthhub-public-verification"),
   });
 }
 
@@ -732,39 +732,39 @@ async function main() {
       tooling,
       inputs,
       npmArtifact,
-      clawhubRunId: null,
+      zavorthhubRunId: null,
     };
     const requestPath = join(directory, "request.json");
     if (values.request !== undefined) {
       const recovered = readJson(values.request);
       requireValue(
         isRecord(recovered) &&
-          isDeepStrictEqual({ ...recovered, clawhubRunId: null }, request) &&
-          Number.isSafeInteger(recovered.clawhubRunId) &&
-          recovered.clawhubRunId > 0,
+          isDeepStrictEqual({ ...recovered, zavorthhubRunId: null }, request) &&
+          Number.isSafeInteger(recovered.zavorthhubRunId) &&
+          recovered.zavorthhubRunId > 0,
         "Preparation recovery differs from the frozen source, tooling, or publication inputs.",
       );
       producer(
-        api(`actions/runs/${recovered.clawhubRunId}`),
-        ".github/workflows/plugin-clawhub-release.yml",
+        api(`actions/runs/${recovered.zavorthhubRunId}`),
+        ".github/workflows/plugin-zavorthhub-release.yml",
         tooling,
       );
-      request.clawhubRunId = recovered.clawhubRunId;
+      request.zavorthhubRunId = recovered.zavorthhubRunId;
     }
     writeJson(requestPath, request);
     if (values.request === undefined) {
       // npm bytes are already qualified by FRV. Persist before the remaining
-      // mutation so an uncertain ClawHub dispatch is never repeated blindly.
-      request.clawhubRunId = dispatch(
-        "plugin-clawhub-release.yml",
+      // mutation so an uncertain ZavorthHub dispatch is never repeated blindly.
+      request.zavorthhubRunId = dispatch(
+        "plugin-zavorthhub-release.yml",
         { ref: sourceSha, publish_scope: "all-publishable", dry_run: "true" },
         tooling,
         adoption.revalidateAuthority,
       ).workflow_run_id;
       replaceJson(requestPath, request);
-      reportDispatch("plugin-clawhub-release.yml", request.clawhubRunId);
+      reportDispatch("plugin-zavorthhub-release.yml", request.zavorthhubRunId);
     }
-    output("clawhub_run_id", String(request.clawhubRunId));
+    output("zavorthhub_run_id", String(request.zavorthhubRunId));
     output("request", request);
     output("source_sha", sourceSha);
     return;
@@ -777,16 +777,16 @@ async function main() {
     );
     // Retrying a failed seal job may follow an explicit rerun of the original
     // producers. Resolve each current attempt once, never fall back to an older success.
-    const clawhubAttempt = api(`actions/runs/${request.clawhubRunId}`).run_attempt;
-    const clawhubRun = await waitForRun(
-      request.clawhubRunId,
-      clawhubAttempt,
-      ".github/workflows/plugin-clawhub-release.yml",
+    const zavorthhubAttempt = api(`actions/runs/${request.zavorthhubRunId}`).run_attempt;
+    const zavorthhubRun = await waitForRun(
+      request.zavorthhubRunId,
+      zavorthhubAttempt,
+      ".github/workflows/plugin-zavorthhub-release.yml",
       tooling,
     );
-    const clawhubProducer = producer(
-      clawhubRun,
-      ".github/workflows/plugin-clawhub-release.yml",
+    const zavorthhubProducer = producer(
+      zavorthhubRun,
+      ".github/workflows/plugin-zavorthhub-release.yml",
       tooling,
     );
     const adoption = await authenticateReadyNpm({
@@ -802,11 +802,11 @@ async function main() {
         sourceSha: request.sourceSha,
         workflowSha: adoption.workflowSha,
       }),
-      clawhub: artifactFor(
-        clawhubRun,
-        clawhubProducer.workflowPath,
+      zavorthhub: artifactFor(
+        zavorthhubRun,
+        zavorthhubProducer.workflowPath,
         tooling,
-        preparedClawHubArtifactName(request.sourceSha, clawhubProducer),
+        preparedZavorthHubArtifactName(request.sourceSha, zavorthhubProducer),
       ),
     };
     const ready = validateReadyRelease(

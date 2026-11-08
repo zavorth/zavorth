@@ -12,7 +12,7 @@ const exchanges = [
   {
     question: "Which repos did the session touch?",
     answer:
-      "Not just Zavorth: the session also accessed the Hermit repo. It did not have ClawHub's source checked out.",
+      "Not just Zavorth: the session also accessed the Hermit repo. It did not have ZavorthHub's source checked out.",
   },
   { question: "Did it run the tests?", answer: "Yes, the UI suite passed." },
 ];

@@ -1,5 +1,5 @@
 // Owner device key D for this browser origin: a non-extractable Ed25519 key
-// kept in IndexedDB (structured clone keeps it non-extractable), one per claw.
+// kept in IndexedDB (structured clone keeps it non-extractable), one per zavorth.
 import type { StatementSigner } from "../../../../packages/zavorth-id-protocol/src/index.ts";
 import { requestResult, transactionComplete } from "../chat/control-ui-database.runtime.ts";
 import { listen } from "../reactive/listener.ts";
@@ -60,9 +60,9 @@ async function generateOwnerDeviceKey(): Promise<{
   return { pair, signer: await toSigner(pair) };
 }
 
-/** This origin's owner device signer for a claw, or undefined when it holds none. */
-export async function loadOwnerDeviceSigner(clawId: string): Promise<StatementSigner | undefined> {
-  const pair = await run<StoredDeviceKey | undefined>("readonly", (store) => store.get(clawId));
+/** This origin's owner device signer for a zavorth, or undefined when it holds none. */
+export async function loadOwnerDeviceSigner(zavorthId: string): Promise<StatementSigner | undefined> {
+  const pair = await run<StoredDeviceKey | undefined>("readonly", (store) => store.get(zavorthId));
   return pair ? await toSigner(pair) : undefined;
 }
 
@@ -86,21 +86,21 @@ async function retainKey(key: string): Promise<StatementSigner> {
   }
 }
 
-/** A mailbox-only peer proof key. It is never enrolled in the claw or granted tunnel access. */
-export async function loadMailboxPeerSigner(clawId: string): Promise<StatementSigner> {
-  return await retainKey(`${clawId}:mailbox`);
+/** A mailbox-only peer proof key. It is never enrolled in the zavorth or granted tunnel access. */
+export async function loadMailboxPeerSigner(zavorthId: string): Promise<StatementSigner> {
+  return await retainKey(`${zavorthId}:mailbox`);
 }
 
 /**
- * This origin's owner device signer for a claw, stored before the link that enrolls it
- * is sent: if the Gateway's answer is lost, the key the claw admitted is still here. A
- * key this origin already holds for the claw is reused, never replaced.
+ * This origin's owner device signer for a zavorth, stored before the link that enrolls it
+ * is sent: if the Gateway's answer is lost, the key the zavorth admitted is still here. A
+ * key this origin already holds for the zavorth is reused, never replaced.
  */
-export async function ensureOwnerDeviceSigner(clawId: string): Promise<StatementSigner> {
-  return await retainKey(clawId);
+export async function ensureOwnerDeviceSigner(zavorthId: string): Promise<StatementSigner> {
+  return await retainKey(zavorthId);
 }
 
-/** Tells approval lifetimes that this browser now holds a linked claw's owner key. */
+/** Tells approval lifetimes that this browser now holds a linked zavorth's owner key. */
 export function announceOwnerDeviceKey(): void {
   keyListeners.forEach((listener) => listener());
 }

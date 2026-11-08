@@ -20,7 +20,7 @@ export const ACCESSORY_SPRITES: Record<Exclude<CodexPetAccessory, "none">, () =>
   pumpkin: CODEX_HAT_SPRITES.pumpkin,
   party: CODEX_HAT_SPRITES.party,
   barnacle: staticSprite(`
-<g class="lob-barnacles">
+<g class="zc-pet-barnacles">
   <path d="M32 22 L36.5 13 L41 22 Z" fill="#cfd8de"></path>
   <path d="M42 18 L45.5 11 L49 18 Z" fill="#b8c4cc"></path>
   <path d="M27 26 L30 20.5 L33 26 Z" fill="#b8c4cc"></path>
@@ -29,7 +29,7 @@ export const ACCESSORY_SPRITES: Record<Exclude<CodexPetAccessory, "none">, () =>
 </g>
 `),
   monocle: staticSprite(`
-<g class="lob-monocle" fill="none" stroke="#f4b840">
+<g class="zc-pet-monocle" fill="none" stroke="#f4b840">
   <circle cx="75" cy="32" r="8.5" stroke-width="2.5"></circle>
   <path d="M81 39 Q85 48 80 56" stroke-width="1.5"></path>
 </g>
@@ -37,7 +37,7 @@ export const ACCESSORY_SPRITES: Record<Exclude<CodexPetAccessory, "none">, () =>
 };
 
 export const FRECKLE_SPOTS = staticSprite(`
-<g class="lob-freckles" fill="#ffffff" opacity="0.3">
+<g class="zc-pet-freckles" fill="#ffffff" opacity="0.3">
   <circle cx="42" cy="45" r="1.6"></circle>
   <circle cx="50" cy="41" r="1.2"></circle>
   <circle cx="70" cy="45" r="1.6"></circle>
@@ -51,7 +51,7 @@ export function seleneMoon(phaseIndex: number): JSX.Element {
   const phase = ((Math.round(phaseIndex) % 8) + 8) % 8;
   if (phase === 0) {
     return (
-      <g class="lob-selene-moon">
+      <g class="zc-pet-selene-moon">
         <circle cx="60" cy="64" r="12" fill="#26304a" />
         <circle cx="60" cy="64" r="11" fill="none" stroke="#f4f7fc" stroke-width="1" />
       </g>
@@ -59,7 +59,7 @@ export function seleneMoon(phaseIndex: number): JSX.Element {
   }
   if (phase === 4) {
     return (
-      <g class="lob-selene-moon">
+      <g class="zc-pet-selene-moon">
         <circle cx="60" cy="64" r="12" fill="#26304a" />
         <circle cx="60" cy="64" r="11" fill="#f4f7fc" />
       </g>
@@ -67,7 +67,7 @@ export function seleneMoon(phaseIndex: number): JSX.Element {
   }
   const darkOffset = phase < 4 ? [-5, -9, -14][phase - 1] : [14, 9, 5][phase - 5];
   return (
-    <g class="lob-selene-moon">
+    <g class="zc-pet-selene-moon">
       <circle cx="60" cy="64" r="12" fill="#26304a" />
       <circle cx="60" cy="64" r="11" fill="#f4f7fc" />
       <circle cx={60 + (darkOffset ?? 0)} cy="64" r="11" fill="#26304a" />
@@ -77,7 +77,7 @@ export function seleneMoon(phaseIndex: number): JSX.Element {
 
 // Main cells keep the palette variable so offline and mood-style tinting still read.
 const PIXEL_PARTS = staticSprite(`
-<g class="lob-pixel-antennae" fill="#d84c3e">
+<g class="zc-pet-pixel-antennae" fill="#d84c3e">
   <rect x="30" y="0" width="6" height="6"></rect>
   <rect x="36" y="6" width="6" height="6"></rect>
   <rect x="42" y="12" width="6" height="6"></rect>
@@ -85,13 +85,13 @@ const PIXEL_PARTS = staticSprite(`
   <rect x="78" y="6" width="6" height="6"></rect>
   <rect x="72" y="12" width="6" height="6"></rect>
 </g>
-<g class="lob-pixel-claws">
+<g class="zc-pet-pixel-pods">
   <path d="M18 42 H6 V48 H0 V60 H6 V66 H18 V60 H24 V48 H18 Z M6 48 H12 V60 H6 Z" fill="#d84c3e"></path>
   <rect x="6" y="60" width="12" height="6" fill="#a83428"></rect>
   <path d="M102 42 H114 V48 H120 V60 H114 V66 H102 V60 H96 V48 H102 Z M108 48 H114 V60 H108 Z" fill="#d84c3e"></path>
   <rect x="102" y="60" width="12" height="6" fill="#a83428"></rect>
 </g>
-<g class="lob-pixel-body" fill="var(--lob-shell, #d84c3e)">
+<g class="zc-pet-pixel-body" fill="var(--zc-pet-chassis, #d84c3e)">
   <rect x="42" y="12" width="36" height="6"></rect>
   <rect x="36" y="18" width="48" height="6"></rect>
   <rect x="30" y="24" width="60" height="6"></rect>
@@ -116,15 +116,15 @@ const PIXEL_PARTS = staticSprite(`
 
 export function PIXEL_CODEX(props: CodexEyeProps): JSX.Element {
   return (
-    <g class="lob-pixel-frame" shape-rendering="crispEdges">
+    <g class="zc-pet-pixel-frame" shape-rendering="crispEdges">
       {PIXEL_PARTS()}
-      <g class="lob-eye-open" style={props.openEyeStyle}>
+      <g class="zc-pet-eye-open" style={props.openEyeStyle}>
         <rect x="42" y="30" width="6" height="6" fill="#0a1014" />
         <rect x="72" y="30" width="6" height="6" fill="#0a1014" />
         <rect x="42" y="30" width="2.5" height="2.5" fill="#fff" />
         <rect x="72" y="30" width="2.5" height="2.5" fill="#fff" />
       </g>
-      <g class="lob-eye-closed" style={props.closedEyeStyle} fill="#0a1014">
+      <g class="zc-pet-eye-closed" style={props.closedEyeStyle} fill="#0a1014">
         <rect x="42" y="33" width="6" height="3" />
         <rect x="72" y="33" width="6" height="3" />
       </g>
@@ -133,22 +133,22 @@ export function PIXEL_CODEX(props: CodexEyeProps): JSX.Element {
 }
 
 // Split two-tone: the right half of the body (down to the belly midline)
-// repainted in the second shell color; the right claw and antenna follow via
+// repainted in the second shell color; the right pod and antenna follow via
 // CSS. Mirrors the famous bilateral half-and-half codexs.
 export const SPLIT_HALF = staticSprite(`
-<path class="lob-split-half" d="M60 8 C88 8 104 32 104 52 C104 72 90 90 76 95 L76 104 L66 104 L66 96 C64 96.8 62 97.1 60 97.1 L60 8 Z" fill="var(--lob-shell2, #46536b)"></path>
+<path class="zc-pet-split-half" d="M60 8 C88 8 104 32 104 52 C104 72 90 90 76 95 L76 104 L66 104 L66 96 C64 96.8 62 97.1 60 97.1 L60 8 Z" fill="var(--zc-pet-chassis2, #46536b)"></path>
 `);
 
-// Retro homage parts (classic Zavorth logo): one oversized raised claw with
-// a pincer notch, tall V antennae, angry brows, and a smirk. The mega claw
-// lives inside the .lob-claw--r group so wave/snip acts swing it.
-export const RETRO_MEGA_CLAW = staticSprite(`
-<path d="M95 55 C112 53 119 39 116 25 C113 11 99 5 91 12 C88 15 87 19 88 23 C83 27 83 36 88 43 C91 49 93 52 95 55 Z" fill="var(--lob-claw)"></path>
-<path d="M92 14 C97 22 99 31 95 41" class="lob-retro-claw-line" stroke="#b8151b" stroke-width="3" stroke-linecap="round" fill="none"></path>
+// Retro homage parts (classic Zavorth logo): one oversized signal pod with
+// a pulse antenna, tall V antennae, angry brows, and a smirk. The signal pod
+// lives inside the .zc-pet-pod--r group so wave/snip acts swing it.
+export const RETRO_SIGNAL_POD = staticSprite(`
+<path d="M95 55 C112 53 119 39 116 25 C113 11 99 5 91 12 C88 15 87 19 88 23 C83 27 83 36 88 43 C91 49 93 52 95 55 Z" fill="var(--zc-pet-pod)"></path>
+<path d="M92 14 C97 22 99 31 95 41" class="zc-pet-retro-pod-line" stroke="#b8151b" stroke-width="3" stroke-linecap="round" fill="none"></path>
 `);
 
 export const RETRO_ANTENNAE = staticSprite(`
-<g class="lob-antennae" stroke="var(--lob-shell)" stroke-width="4" stroke-linecap="round" fill="none">
+<g class="zc-pet-antennae" stroke="var(--zc-pet-chassis)" stroke-width="4" stroke-linecap="round" fill="none">
   <path d="M50 16 Q45 4 37 1"></path>
   <path d="M70 16 Q75 4 83 1"></path>
 </g>
@@ -168,15 +168,15 @@ export const RETRO_FACE = () => browedFace("M49 45 Q59 51 69 45 L72 42");
 
 // Tail-fan lobes peek out diagonally behind the lower body (drawn before the
 // body path so they read as "behind"). Fill color lives in codex-pet.css.
-export const TAIL_FAN = staticSprite(`
-<g class="lob-tail">
+export const THRUSTER_FAN = staticSprite(`
+<g class="zc-pet-tail">
   <ellipse cx="16" cy="84" rx="11" ry="7" transform="rotate(-32 16 84)"></ellipse>
   <ellipse cx="104" cy="84" rx="11" ry="7" transform="rotate(32 104 84)"></ellipse>
 </g>
 `);
 
 export const BINDLE = staticSprite(`
-<g class="lob-bindle">
+<g class="zc-pet-bindle">
   <path d="M70 62 L99 30" stroke="#8a5a2b" stroke-width="3.5" stroke-linecap="round"></path>
   <circle cx="101" cy="27" r="9.5" fill="#e8b04b"></circle>
   <circle cx="98" cy="24" r="1.6" fill="#b6791f"></circle>
@@ -197,7 +197,7 @@ export const HEADWEAR: ReadonlySet<CodexPetAccessory> = new Set([
 ]);
 
 export const SAILOR_CAP = staticSprite(`
-<g class="lob-cap">
+<g class="zc-pet-cap">
   <path d="M46 10 Q60 -3 74 10 L74 13 Q60 7 46 13 Z" fill="#f5f7fa"></path>
   <path d="M45 12 Q60 6 75 12 L75 16 Q60 10.5 45 16 Z" fill="#dfe7ee"></path>
   <circle cx="60" cy="2.5" r="1.8" fill="#3b6ea5"></circle>
@@ -208,13 +208,13 @@ export const GRUMPY_FACE = () => browedFace("M50 48 Q60 42 70 48");
 
 export const ANTENNAE_SPRITES: Record<CodexPetAntennae, () => JSX.Element> = {
   perky: staticSprite(`
-<g class="lob-antennae" stroke="var(--lob-shell)" stroke-width="4" stroke-linecap="round" fill="none">
+<g class="zc-pet-antennae" stroke="var(--zc-pet-chassis)" stroke-width="4" stroke-linecap="round" fill="none">
   <path d="M46 14 Q38 4 31 7"></path>
   <path d="M74 14 Q82 4 89 7"></path>
 </g>
 `),
   droopy: staticSprite(`
-<g class="lob-antennae" stroke="var(--lob-shell)" stroke-width="4" stroke-linecap="round" fill="none">
+<g class="zc-pet-antennae" stroke="var(--zc-pet-chassis)" stroke-width="4" stroke-linecap="round" fill="none">
   <path d="M46 14 Q36 8 34 18"></path>
   <path d="M74 14 Q84 8 86 18"></path>
 </g>
@@ -275,7 +275,7 @@ const DUCK_SPRITE = staticSprite(`
 
 const JELLYFISH_SPRITE = staticSprite(`
 <svg class="codex-pet__svg" viewBox="0 0 120 105" preserveAspectRatio="none" aria-hidden="true">
-  <g class="lob-jelly-tentacles" stroke="#9f7dfa" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8">
+  <g class="zc-pet-jelly-tentacles" stroke="#9f7dfa" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8">
     <path d="M40 58 Q35 74 42 90"></path>
     <path d="M54 61 Q52 78 57 96"></path>
     <path d="M68 61 Q71 78 64 94"></path>

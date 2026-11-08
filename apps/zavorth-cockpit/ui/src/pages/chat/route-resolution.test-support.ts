@@ -30,7 +30,7 @@ export function canonicalSession(loaded: Awaited<ReturnType<typeof loadChatRoute
 }
 
 export const sessionRouteUuid = "12345678-90ab-cdef-1234-567890abcdef";
-export const sessionRouteKey = `agent:roboclaw:thread:${sessionRouteUuid}`;
+export const sessionRouteKey = `agent:robozavorth:thread:${sessionRouteUuid}`;
 
 export function createSessionRouteRow(
   overrides: Partial<GatewaySessionRow> = {},
@@ -48,7 +48,7 @@ export function createSessionRouteRow(
 export function createSessionRouteContext(
   resolution: SessionsResolveResult | Error = { ok: false },
   cachedSessions: GatewaySessionRow[] = [],
-  { agentId = "roboclaw", mainKey = "main" } = {},
+  { agentId = "robozavorth", mainKey = "main" } = {},
 ) {
   const router = createRouter({ routes: [] });
   const lifecycle = new AbortController();

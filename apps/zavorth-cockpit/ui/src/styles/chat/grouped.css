@@ -1065,15 +1065,15 @@ img.chat-avatar {
   background: var(--card);
 }
 
-/* Keep the working claw on the same left edge as the flat text column. */
+/* Keep the working zavorth on the same left edge as the flat text column. */
 .chat-group.assistant .chat-bubble.chat-reading-indicator {
   display: inline-flex;
   align-items: center;
   padding: 10px 0;
 }
 
-/* Working groups skip the avatar (the punching claw is the whole signal);
-   the inset keeps the claw on the text column so the reply materializes
+/* Working groups skip the avatar (the punching zavorth is the whole signal);
+   the inset keeps the zavorth on the text column so the reply materializes
    exactly where it punched. Direct threads have no avatar indent to match. */
 .chat-group--working .chat-group-messages {
   padding-inline-start: var(--chat-avatar-gutter);
@@ -2060,7 +2060,7 @@ button.chat-reply-attribution__target:disabled {
   .chat-thread
     .chat-group.assistant:not(.chat-group--forwarded)
     .chat-bubble:not(.chat-bubble--tool-shell)
-    :is(.chat-assistant-attachments, .chat-message-images, zavorth-chat-clawhub-card):not(
+    :is(.chat-assistant-attachments, .chat-message-images, zavorth-chat-zavorthhub-card):not(
       .chat-assistant-attachments *
     ) {
     max-width: 90%;

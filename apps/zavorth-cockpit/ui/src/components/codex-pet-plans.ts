@@ -273,7 +273,7 @@ export function resolveCodexLoadIdentity(
         scale: 3,
         accessory: "barnacle",
         personality: "sleepy",
-        clawSize: "mighty",
+        podsize: "mighty",
         crusherSide: null,
       },
     };
@@ -323,7 +323,7 @@ export const CODEX_BOTTLE_FORTUNES = [
   "no current lasts forever",
   "bury your treasure in version control",
   "the crab was a codex all along",
-  "small claws, firm grip",
+  "small pods, firm grip",
   "rest is also progress",
   "what washes away was never pinned",
 ] as const;

@@ -209,7 +209,7 @@ export function resolvePendingLegacyStateDirMigrationPaths(params: {
 
 export function resolveLegacyStateConfigPath(stateDir: string): string {
   const canonical = path.join(stateDir, "zavorth.json");
-  return fs.existsSync(canonical) ? canonical : path.join(stateDir, "clawdbot.json");
+  return fs.existsSync(canonical) ? canonical : path.join(stateDir, "zavorthdbot.json");
 }
 
 function renameLegacyPath(source: string, target: string, kind: "directory" | "file") {
@@ -331,12 +331,12 @@ function migrateLegacyStateDirRoot(params: StateDirMigrationParams): StateDirMig
 }
 
 export function renameLegacyConfigFile(stateDir: string): string[] {
-  const source = path.join(stateDir, "clawdbot.json");
+  const source = path.join(stateDir, "zavorthdbot.json");
   const target = path.join(stateDir, "zavorth.json");
   if (
     !lstatIfPresent(source) ||
     lstatIfPresent(target) ||
-    lstatIfPresent(path.join(path.dirname(stateDir), ".clawdbot"))
+    lstatIfPresent(path.join(path.dirname(stateDir), ".zavorthdbot"))
   ) {
     return [];
   }

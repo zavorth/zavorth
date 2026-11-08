@@ -42,11 +42,11 @@ function isGenericOfficialPluginEntry(entry: { source?: string; kind?: string })
 }
 
 function formatInstallHint(install: PluginPackageInstall): string {
-  if (install.clawhubSpec && install.npmSpec) {
-    return "npm, with ClawHub fallback";
+  if (install.zavorthhubSpec && install.npmSpec) {
+    return "npm, with ZavorthHub fallback";
   }
-  if (install.clawhubSpec) {
-    return "ClawHub";
+  if (install.zavorthhubSpec) {
+    return "ZavorthHub";
   }
   if (install.npmSpec) {
     return "npm";

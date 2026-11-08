@@ -382,7 +382,7 @@ it("resets the fontUi profile override when its picker sentinel is selected", as
 });
 
 it("uses the committed snapshot for both display and reset while the form draft differs", async () => {
-  const committedConfig = { ui: { prefs: { theme: "claw" } } };
+  const committedConfig = { ui: { prefs: { theme: "zavorth" } } };
   const draftConfig = { ui: { prefs: { theme: "knot" } } };
   const runtimeConfig = {
     state: {
@@ -416,7 +416,7 @@ it("uses the committed snapshot for both display and reset while the form draft 
   });
   expect(themeSection?.textContent).not.toContain("Stored in this browser only");
 
-  themeSection?.querySelector<HTMLButtonElement>(".settings-theme-card--claw")?.click();
+  themeSection?.querySelector<HTMLButtonElement>(".settings-theme-card--zavorth")?.click();
 
   expect(changedServerUiPrefs(beforeReset, loadSettings())).toEqual({ theme: null });
 });

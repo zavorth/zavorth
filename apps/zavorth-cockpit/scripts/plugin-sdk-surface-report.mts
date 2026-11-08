@@ -233,7 +233,7 @@ export function readPluginSdkSurfaceBudgets(env: NodeJS.ProcessEnv = process.env
       // +1: owner-approved service-bound remote Control UI ingress.
       // +2: shared database-engine host and worker adapters.
       // +1: maintainer-requested context-engine-transcript-runtime watermark subpath (2026-10-08).
-      // +1: approved shared OpenAI Decisions codec used by OpenAI and ClawRouter.
+      // +1: approved shared OpenAI Decisions codec used by OpenAI and ZavorthRouter.
       // +1: approved lightweight nullable request-header projection for provider transports.
       // +1: approved shared automation tool-default selection before policy and approval.
       // +2: reconcile the accepted public entrypoint inventory after the cron budget update.

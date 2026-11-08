@@ -12,10 +12,10 @@ import {
 } from "./full-release-publication-contract.mjs";
 import { compareAscii } from "./lib/canonical-json.mjs";
 import {
-  collectPluginClawHubReleasePlan,
-  observeClawHubPackage,
-  type ClawHubPackageObservation,
-} from "./lib/plugin-clawhub-release.ts";
+  collectPluginZavorthHubReleasePlan,
+  observeZavorthHubPackage,
+  type ZavorthHubPackageObservation,
+} from "./lib/plugin-zavorthhub-release.ts";
 import { collectPluginReleasePlan, observeNpmPackage } from "./lib/plugin-npm-release.ts";
 import { collectExtensionPackageJsonCandidates } from "./lib/plugin-publication-candidates.ts";
 import { collectPublishablePluginPackagesFromCandidates } from "./lib/plugin-publication-collector.ts";
@@ -23,13 +23,13 @@ import { collectPublishablePluginPackagesFromCandidates } from "./lib/plugin-pub
 const MAX_NPM_NAMES = 1024;
 const MAX_RESPONSE_BYTES = 128 * 1024 * 1024;
 // Keep registry pressure bounded while allowing the all-publishable roster to
-// absorb transient ClawHub retries without exhausting the admission window.
+// absorb transient ZavorthHub retries without exhausting the admission window.
 const MAX_COLLECTION_MS = 600_000;
 const OBSERVATION_CONCURRENCY = 8;
 const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u;
 
-type ClawHubRead = PublicationObservationCollection["clawhub"][number] & {
-  state: ClawHubPackageObservation;
+type ZavorthHubRead = PublicationObservationCollection["zavorthhub"][number] & {
+  state: ZavorthHubPackageObservation;
 };
 
 class PublicationObservationFailure extends Error {
@@ -100,9 +100,9 @@ async function collectObservations(params: {
   let bytesConsumed = 0;
   const bodyCleanups = new Set<Promise<void>>();
   const npm = new Map<string, PublicationObservationCollection["npm"][number]>();
-  const clawhub = new Map<string, ClawHubRead>();
+  const zavorthhub = new Map<string, ZavorthHubRead>();
   const requiredNpm = roster.filter((entry) => entry.targets.includes("npm"));
-  const requiredClawHub = roster.filter((entry) => entry.targets.includes("clawhub"));
+  const requiredZavorthHub = roster.filter((entry) => entry.targets.includes("zavorthhub"));
   const selected = new Set(roster.map((entry) => entry.name));
   const candidates = collectExtensionPackageJsonCandidates(params.snapshot);
   const npmPlugins = collectPublishablePluginPackagesFromCandidates(
@@ -114,8 +114,8 @@ async function collectObservations(params: {
   ).filter((entry) => selected.has(entry.packageName));
   const plugins = [
     ...npmPlugins,
-    ...(requiredClawHub.length
-      ? collectPublishablePluginPackagesFromCandidates(candidates, "clawhub")
+    ...(requiredZavorthHub.length
+      ? collectPublishablePluginPackagesFromCandidates(candidates, "zavorthhub")
       : []),
   ].filter((entry) => selected.has(entry.packageName));
   const npmNames = new Set([
@@ -131,8 +131,8 @@ async function collectObservations(params: {
     }
     permitted.add(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
   }
-  for (const entry of requiredClawHub) {
-    const base = `https://clawhub.ai/api/v1/packages/${encodeURIComponent(entry.name)}`;
+  for (const entry of requiredZavorthHub) {
+    const base = `https://zavorthhub.ai/api/v1/packages/${encodeURIComponent(entry.name)}`;
     permitted.add(base);
     permitted.add(`${base}/trusted-publisher`);
     permitted.add(`${base}/versions/${encodeURIComponent(entry.version)}`);
@@ -283,20 +283,20 @@ async function collectObservations(params: {
   };
   const requiredTasks: Array<() => Promise<void>> = [
     ...requiredNpm.map((entry) => () => readNpm(entry.name, entry.version)),
-    ...requiredClawHub.map((entry) => async () => {
+    ...requiredZavorthHub.map((entry) => async () => {
       const observedAt = new Date().toISOString();
-      let state: ClawHubPackageObservation;
+      let state: ZavorthHubPackageObservation;
       try {
-        state = await observeClawHubPackage(entry.name, entry.version, {
-          registryBaseUrl: "https://clawhub.ai",
+        state = await observeZavorthHubPackage(entry.name, entry.version, {
+          registryBaseUrl: "https://zavorthhub.ai",
           fetchImpl: fetchPublic,
           sleep,
         });
       } catch (error) {
-        throw new PublicationObservationFailure("ClawHub", entry.name, failureClass(error));
+        throw new PublicationObservationFailure("ZavorthHub", entry.name, failureClass(error));
       }
-      clawhub.set(entry.name, { name: entry.name, version: entry.version, observedAt, state });
-      const pending = publicationPendingAuthority(source, "clawhub", { ...entry, state });
+      zavorthhub.set(entry.name, { name: entry.name, version: entry.version, observedAt, state });
+      const pending = publicationPendingAuthority(source, "zavorthhub", { ...entry, state });
       if (pending) {
         pendingAuthority.push(pending);
       }
@@ -356,16 +356,16 @@ async function collectObservations(params: {
           },
         })
       : { all: [], candidates: [], skippedPublished: [], warnings: [] };
-    const clawhubPlan = requiredClawHub.length
-      ? await collectPluginClawHubReleasePlan({
+    const zavorthhubPlan = requiredZavorthHub.length
+      ? await collectPluginZavorthHubReleasePlan({
           rootDir: params.snapshot,
-          selection: requiredClawHub.map((entry) => entry.name),
+          selection: requiredZavorthHub.map((entry) => entry.name),
           selectionMode: "selected",
           resolveLatestVersion,
           resolvePackageState: async (name, version) => {
-            const row = clawhub.get(name);
+            const row = zavorthhub.get(name);
             if (!row || row.version !== version) {
-              throw new Error("Unplanned required ClawHub key.");
+              throw new Error("Unplanned required ZavorthHub key.");
             }
             return row.state;
           },
@@ -396,7 +396,7 @@ async function collectObservations(params: {
       collectionStartedAt: new Date(startedAt).toISOString(),
       collectionCompletedAt: new Date().toISOString(),
       npm: [...npm.values()].toSorted((a, b) => compareAscii(a.name, b.name)),
-      clawhub: [...clawhub.values()].toSorted((a, b) => compareAscii(a.name, b.name)),
+      zavorthhub: [...zavorthhub.values()].toSorted((a, b) => compareAscii(a.name, b.name)),
       pendingAuthority: pendingAuthority.toSorted((a, b) =>
         compareAscii(`${a.registry}/${a.name}`, `${b.registry}/${b.name}`),
       ),
@@ -407,8 +407,8 @@ async function collectObservations(params: {
           skippedPublished: names(npmPlan.skippedPublished),
           warnings: npmPlan.warnings,
         },
-        clawhub: {
-          all: clawhubPlan.all.map(
+        zavorthhub: {
+          all: zavorthhubPlan.all.map(
             ({ packageName: name, version, alreadyPublished, publication }) => ({
               name,
               version,
@@ -416,13 +416,13 @@ async function collectObservations(params: {
               publication,
             }),
           ),
-          candidates: names(clawhubPlan.candidates),
-          bootstrapCandidates: names(clawhubPlan.bootstrapCandidates),
-          missingTrustedPublisher: names(clawhubPlan.missingTrustedPublisher),
-          skippedPublished: names(clawhubPlan.skippedPublished),
-          pendingPublication: names(clawhubPlan.pendingPublication),
-          failedPublication: names(clawhubPlan.failedPublication),
-          warnings: clawhubPlan.warnings,
+          candidates: names(zavorthhubPlan.candidates),
+          bootstrapCandidates: names(zavorthhubPlan.bootstrapCandidates),
+          missingTrustedPublisher: names(zavorthhubPlan.missingTrustedPublisher),
+          skippedPublished: names(zavorthhubPlan.skippedPublished),
+          pendingPublication: names(zavorthhubPlan.pendingPublication),
+          failedPublication: names(zavorthhubPlan.failedPublication),
+          warnings: zavorthhubPlan.warnings,
         },
       },
     });

@@ -397,10 +397,10 @@ describe("session branch diff stats", () => {
       });
 
       await git("tag", "-d", "feature", "origin/main");
-      await git("remote", "set-url", "fork", "https://github.com/lonexreb/paloa-claw.git");
+      await git("remote", "set-url", "fork", "https://github.com/lonexreb/paloa-zavorth.git");
       expect((await forkContext())?.forkHeadCandidates?.[0]).toEqual({
         owner: "lonexreb",
-        repo: "paloa-claw",
+        repo: "paloa-zavorth",
       });
       expect((await load()).pullRequests).toEqual([]);
     });

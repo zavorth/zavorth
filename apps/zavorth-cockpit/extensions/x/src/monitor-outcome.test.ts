@@ -188,7 +188,7 @@ describe("X work-origin replies", () => {
       const posts = ["500", "600"].map((conversation_id, index) =>
         Object.assign(post(String(502 + index), "10"), {
           conversation_id,
-          entities: { mentions: [{ id: "100", username: "roboclawbot" }] },
+          entities: { mentions: [{ id: "100", username: "robozavorthbot" }] },
         }),
       );
       const test = await originFixture(posts);
@@ -219,7 +219,7 @@ describe("X work-origin replies", () => {
 
   it("keeps front-door sends unrestricted by child origins, rejecting only declared failures", async () => {
     const test = await originFixture([
-      { ...post("503", "10"), entities: { mentions: [{ id: "100", username: "roboclawbot" }] } },
+      { ...post("503", "10"), entities: { mentions: [{ id: "100", username: "robozavorthbot" }] } },
     ]);
     const reply = (text: string) => send("agent:maintainer:x:group:500", "x:503", text);
     await expect(reply("[[x_failure]] Could not finish.")).rejects.toThrow(

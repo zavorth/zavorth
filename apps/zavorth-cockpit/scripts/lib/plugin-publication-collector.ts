@@ -34,7 +34,7 @@ export type PluginPackageJson = {
       pluginSdkVersion?: string;
     };
     release?: {
-      publishToClawHub?: boolean;
+      publishToZavorthHub?: boolean;
       publishToNpm?: boolean;
       requireLatestDependencies?: unknown;
     };
@@ -79,7 +79,7 @@ type PublishablePluginPackageSource = Pick<
 >;
 
 const ZAVORTH_PLUGIN_NPM_REPOSITORY_URL = "https://github.com/zavorth/zavorth";
-const SAFE_CLAWHUB_EXTENSION_ID = /^[a-z0-9][a-z0-9._-]*$/;
+const SAFE_ZAVORTHHUB_EXTENSION_ID = /^[a-z0-9][a-z0-9._-]*$/;
 
 function collectRequiredLatestDependencies(packageJson: PluginPackageJson): {
   dependencies: RequiredLatestDependency[];
@@ -255,7 +255,7 @@ export function assertUniquePublishablePluginPackageSources(
 
 export function collectPublishablePluginPackagesFromCandidates(
   candidates: readonly PublishablePluginPackageCandidate[],
-  target: "npm" | "clawhub",
+  target: "npm" | "zavorthhub",
   filters: PublishablePluginPackageFilters = {},
 ): PublishablePluginPackage[] {
   if (filters.rootVersion?.includes("-alpha.")) {
@@ -274,7 +274,7 @@ export function collectPublishablePluginPackagesFromCandidates(
         .filter(
           (candidate) =>
             isPluginPublicationEnabled(candidate.packageJson, "npm") ||
-            isPluginPublicationEnabled(candidate.packageJson, "clawhub"),
+            isPluginPublicationEnabled(candidate.packageJson, "zavorthhub"),
         )
         .map((candidate) => ({
           extensionId: candidate.extensionId,
@@ -296,9 +296,9 @@ export function collectPublishablePluginPackagesFromCandidates(
     if (!isPluginPublicationEnabled(packageJson, target)) {
       continue;
     }
-    if (target === "clawhub" && !SAFE_CLAWHUB_EXTENSION_ID.test(extensionId)) {
+    if (target === "zavorthhub" && !SAFE_ZAVORTHHUB_EXTENSION_ID.test(extensionId)) {
       validationErrors.push(
-        `${extensionId}: extension directory name must match ^[a-z0-9][a-z0-9._-]*$ for ClawHub publish.`,
+        `${extensionId}: extension directory name must match ^[a-z0-9][a-z0-9._-]*$ for ZavorthHub publish.`,
       );
       continue;
     }
@@ -352,8 +352,8 @@ export function collectPublishablePluginPackagesFromCandidates(
 
   if (validationErrors.length > 0) {
     const label =
-      target === "clawhub"
-        ? "Publishable ClawHub plugin metadata validation failed"
+      target === "zavorthhub"
+        ? "Publishable ZavorthHub plugin metadata validation failed"
         : "Publishable plugin metadata validation failed";
     throw new Error(`${label}:\n${validationErrors.map((error) => `- ${error}`).join("\n")}`);
   }

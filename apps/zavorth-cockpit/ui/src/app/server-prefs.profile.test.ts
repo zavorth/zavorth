@@ -88,16 +88,16 @@ it("preserves imported definitions and only resets design overrides when activat
   expect(selected).toMatchObject({ ...clearedSelection, theme: "custom", textScale: 125 });
   const customized = patchSettings(design);
   expect(selectThemeSettings("custom", { customTheme })).toEqual(customized);
-  expect(selectThemeSettings("claw", { customTheme: undefined })).toMatchObject({
+  expect(selectThemeSettings("zavorth", { customTheme: undefined })).toMatchObject({
     ...clearedSelection,
     customTheme: undefined,
   });
   patchSettings({ ...design, customTheme });
-  expect(selectThemeSettings("claw", { customTheme: undefined })).toMatchObject(design);
+  expect(selectThemeSettings("zavorth", { customTheme: undefined })).toMatchObject(design);
 });
 
 it("retains the boot mirror while the profile is unresolved and unavailable", async () => {
-  const config = configWithPrefs({ theme: "claw", themeMode: "light", chatShowThinking: false });
+  const config = configWithPrefs({ theme: "zavorth", themeMode: "light", chatShowThinking: false });
   const mirror = { theme: "rose" as const, themeMode: "dark" as const, accent: "#123456" };
   patchSettings(mirror);
   const lastSeenKey = `zavorth.control.serverPrefs.v1:${scope}:profile:${profileId}`;
@@ -210,7 +210,7 @@ it("keeps pending local edits above incoming profile updates", async () => {
   const request = vi.fn(async (method: string) =>
     method === "users.prefs.get" ? response({ "ui.theme": profileTheme }) : await write,
   );
-  const config = configWithPrefs({ theme: "claw" });
+  const config = configWithPrefs({ theme: "zavorth" });
   const { writer, refresh } = readProfile(request, config);
   await refresh();
   patchSettings({ theme: "dash" });
@@ -227,9 +227,9 @@ it("keeps pending local edits above incoming profile updates", async () => {
   expect(profileState(config, "theme")).toMatchObject({ provenance: "profile", value: "dash" });
   Object.assign(writer.state, { configSnapshot: { config } });
   afterCommit.mockClear();
-  await resetProfile(writer, config, "theme", "claw", afterCommit);
+  await resetProfile(writer, config, "theme", "zavorth", afterCommit);
   expect(request).toHaveBeenLastCalledWith("themes.set", { id: null, appearance: clearedDesign });
-  expect(profileState(config, "theme")).toMatchObject({ provenance: "synced", value: "claw" });
+  expect(profileState(config, "theme")).toMatchObject({ provenance: "synced", value: "zavorth" });
 });
 
 it("restores profile appearance across identity switches and a reload during a pending switch", async () => {
@@ -282,7 +282,7 @@ it.each([false, true])("retains device-local appearance when rejected=%s", async
     }
     throw new GatewayRequestError({ code: "INVALID_REQUEST", message: "Missing theme" });
   });
-  const config = configWithPrefs({ theme: "claw" });
+  const config = configWithPrefs({ theme: "zavorth" });
   const { writer, refresh } = readProfile(request, config);
   await refresh();
   if (rejected) {

@@ -42,7 +42,7 @@ function parsePluginNpmDistTagOverride(value: string | undefined): "extended-sta
 }
 
 const PLUGIN_NPM_VIEW_TIMEOUT_MS = 60_000;
-// Match ClawHub's bounded registry fanout without serial npm process startup for every package.
+// Match ZavorthHub's bounded registry fanout without serial npm process startup for every package.
 const PLUGIN_NPM_RELEASE_PLAN_CONCURRENCY = 8;
 
 function readPluginPackageJson(path: string): unknown {

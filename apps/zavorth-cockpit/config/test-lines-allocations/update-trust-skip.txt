@@ -1,2 +1,2 @@
-# Preserve installed ClawHub trust-skip boundaries while consolidating their decision owner.
+# Preserve installed hub trust-skip boundaries while consolidating their decision owner.
 63

@@ -58,10 +58,10 @@ function resolveInstallInfoFromInstallRecord(
   }
   const npmSpec = (record.resolvedSpec ?? record.spec)?.trim();
   const localPath = (record.installPath ?? record.sourcePath)?.trim();
-  if (record.source === "clawhub" && record.spec?.trim()) {
+  if (record.source === "zavorthhub" && record.spec?.trim()) {
     return {
-      clawhubSpec: record.spec.trim(),
-      defaultChoice: "clawhub",
+      zavorthhubSpec: record.spec.trim(),
+      defaultChoice: "zavorthhub",
     };
   }
   if (record.source === "npm" && npmSpec) {
@@ -86,30 +86,30 @@ function resolveInstallInfoFromPackageSource(params: {
 }): PluginPackageInstall | null {
   const source = isRecord(params.source) ? params.source : undefined;
   const npm = isRecord(source?.npm) ? source.npm : undefined;
-  const clawhub = isRecord(source?.clawhub) ? source.clawhub : undefined;
+  const zavorthhub = isRecord(source?.zavorthhub) ? source.zavorthhub : undefined;
   const local = isRecord(source?.local) ? source.local : undefined;
   const npmSpec =
     params.origin === "bundled" || params.origin === "config"
       ? normalizeOptionalString(npm?.spec)
       : undefined;
-  const clawhubSpec =
+  const zavorthhubSpec =
     params.origin === "bundled" || params.origin === "config"
-      ? normalizeOptionalString(clawhub?.spec)
+      ? normalizeOptionalString(zavorthhub?.spec)
       : undefined;
   const localPath = normalizeOptionalString(local?.path);
-  if (!clawhubSpec && !npmSpec && !localPath) {
+  if (!zavorthhubSpec && !npmSpec && !localPath) {
     return null;
   }
   const defaultChoice = normalizePluginInstallDefaultChoice(source?.defaultChoice);
   const expectedIntegrity = normalizeOptionalString(npm?.expectedIntegrity);
   return {
-    ...(clawhubSpec ? { clawhubSpec } : {}),
+    ...(zavorthhubSpec ? { zavorthhubSpec } : {}),
     ...(npmSpec ? { npmSpec } : {}),
     ...(localPath ? { localPath } : {}),
     ...(defaultChoice
       ? { defaultChoice }
-      : clawhubSpec
-        ? { defaultChoice: "clawhub" as const }
+      : zavorthhubSpec
+        ? { defaultChoice: "zavorthhub" as const }
         : npmSpec
           ? { defaultChoice: "npm" as const }
           : {}),

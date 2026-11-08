@@ -9,7 +9,7 @@ import {
 import { deferSqlitePostCommitPublication } from "../infra/sqlite-post-commit.js";
 import { extractSqliteTableSchema, quoteSqliteIdentifier } from "../infra/sqlite-schema-sql.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
-import { CLAW_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS } from "./zavorth-state-db-additive-columns.js";
+import { ZAVORTH_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS } from "./zavorth-state-db-additive-columns.js";
 import { repairLegacySubagentRetainedResults } from "./zavorth-state-db-legacy-backfills.js";
 import { tableExists, tableHasColumn } from "./zavorth-state-db-schema-helpers.js";
 import { ZAVORTH_STATE_SCHEMA_SQL } from "./zavorth-state-schema.js";
@@ -112,7 +112,7 @@ function rebuildJsonCanonicalTable(db: DatabaseSync, tableName: string): void {
       column.hidden === 0 && typeof column.name === "string" ? [column.name] : [],
     );
   const projection = columns.map((columnName) => {
-    const additive = CLAW_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS.some(
+    const additive = ZAVORTH_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS.some(
       (column) => column.tableName === tableName && column.columnName === columnName,
     );
     // Released tables lack later additive facts; retain unknown provenance as NULL.

@@ -435,7 +435,7 @@ suite.define(() => {
   });
 
   it("keeps a message-only turn visible with its caption behind disclosure", async () => {
-    const message = "Hello ZavorthMascot, first claw-to-claw hello.";
+    const message = "Hello ZavorthMascot, first zavorth-to-zavorth hello.";
     const { context, page } = await openChat([
       { role: "user", content: "Send the Reef greeting.", timestamp: 1 },
       calls(

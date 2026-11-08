@@ -548,7 +548,7 @@ function* buildMessageToolSchemaSteps(
       : undefined,
   });
   return buildMessageToolSchemaFromActions(actions.length > 0 ? actions : ["send"], {
-    includeClawHub:
+    includeZavorthHub:
       normalizeMessageChannel(params.currentChannelProvider) === INTERNAL_MESSAGE_CHANNEL,
     includePresentation,
     includeDeliveryPin,

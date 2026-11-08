@@ -580,7 +580,7 @@ export function registerHooksCli(program: Command): void {
     .argument("<path-or-spec>", "Path to a hook pack or npm package spec")
     .option("-l, --link", "Link a local path instead of copying", false)
     .option("--pin", "Record npm installs as exact resolved <name>@<version>", false)
-    .option("--force", "Confirm non-ClawHub sources and overwrite an existing hook pack", false)
+    .option("--force", "Confirm non-ZavorthHub sources and overwrite an existing hook pack", false)
     .option(
       "--acknowledge-install-policy-warning",
       "Acknowledge security.installPolicy warnings without prompting; blocks and failures remain terminal",

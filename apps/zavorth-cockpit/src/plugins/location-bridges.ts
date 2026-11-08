@@ -39,8 +39,8 @@ function buildBridgeFromPersistedBundledRecord(
   const expectedIntegrity = officialNpmSpec
     ? officialInstall?.expectedIntegrity?.trim()
     : undefined;
-  const clawhubSpec = officialInstall?.clawhubSpec?.trim();
-  if (!npmSpec && !clawhubSpec) {
+  const zavorthhubSpec = officialInstall?.zavorthhubSpec?.trim();
+  if (!npmSpec && !zavorthhubSpec) {
     return null;
   }
   const officialChannelId = officialEntry
@@ -59,7 +59,7 @@ function buildBridgeFromPersistedBundledRecord(
     pluginId: externalPluginId || record.pluginId,
     ...(npmSpec ? { npmSpec } : {}),
     ...(expectedIntegrity ? { expectedIntegrity } : {}),
-    ...(clawhubSpec ? { clawhubSpec } : {}),
+    ...(zavorthhubSpec ? { zavorthhubSpec } : {}),
     ...(record.enabledByDefault ? { enabledByDefault: true } : {}),
     ...(channelIds.length ? { channelIds } : {}),
   };

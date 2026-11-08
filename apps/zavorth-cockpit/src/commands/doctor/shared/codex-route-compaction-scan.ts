@@ -18,7 +18,7 @@ import type {
 } from "./codex-route-types.js";
 
 export const UNSUPPORTED_CODEX_COMPACTION_KEYS = ["provider"] as const;
-export const LOSSLESS_CONTEXT_ENGINE_ID = "lossless-claw";
+export const LOSSLESS_CONTEXT_ENGINE_ID = "lossless-zavorth";
 
 type AgentCompactionScanParams = {
   cfg: ZavorthConfig;

@@ -248,7 +248,7 @@ describe("Skills mutation presentation", () => {
     },
   );
 
-  it.each(["key", "dependency", "clawhub"])(
+  it.each(["key", "dependency", "zavorthhub"])(
     "keeps the %s install/save controls locked through accepted inventory reconciliation",
     async (kind) => {
       const mutation = deferred<unknown>();
@@ -277,11 +277,11 @@ describe("Skills mutation presentation", () => {
       });
       const { page, publishRouteData } = mountSkills(
         request,
-        kind === "clawhub" ? "discovery" : "settings",
+        kind === "zavorthhub" ? "discovery" : "settings",
       );
       publishRouteData({ report });
       let control: HTMLButtonElement;
-      if (kind === "clawhub") {
+      if (kind === "zavorthhub") {
         await waitForFast(() =>
           expect(
             page.querySelector<HTMLButtonElement>(".plugin-catalog-card__install")?.disabled,
@@ -313,7 +313,7 @@ describe("Skills mutation presentation", () => {
       }
       control.click();
       await waitForFast(() => expect(control.disabled).toBe(true));
-      if (kind !== "clawhub") {
+      if (kind !== "zavorthhub") {
         expect(page.querySelector<HTMLInputElement>('input[role="switch"]')?.disabled).toBe(true);
       }
       mutation.resolve({});
@@ -321,7 +321,7 @@ describe("Skills mutation presentation", () => {
         expect(request.mock.calls.filter(([method]) => method === "skills.status")).toHaveLength(1),
       );
       expect(control.disabled).toBe(true);
-      if (kind !== "clawhub") {
+      if (kind !== "zavorthhub") {
         expect(page.querySelector<HTMLInputElement>('input[role="switch"]')?.disabled).toBe(true);
       }
       refreshed.resolve(report);

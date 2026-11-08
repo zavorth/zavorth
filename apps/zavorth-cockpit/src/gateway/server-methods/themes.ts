@@ -140,7 +140,7 @@ function selection(
 ): ThemeSelection {
   const id = isThemeId(entries["ui.theme"]) ? entries["ui.theme"] : undefined;
   const mode = normalizeThemeMode(entries["ui.themeMode"]);
-  const requestedId = id ?? config.ui?.prefs?.theme ?? "claw";
+  const requestedId = id ?? config.ui?.prefs?.theme ?? "zavorth";
   const selected = catalog.find((theme) => theme.id === requestedId);
   const effectiveTheme = selected ?? BUILTIN_THEMES[0];
   const selectedMode = mode ?? normalizeThemeMode(config.ui?.prefs?.themeMode) ?? "system";
@@ -151,7 +151,7 @@ function selection(
         ? undefined
         : selectedMode;
   return {
-    id: selected ? requestedId : "claw",
+    id: selected ? requestedId : "zavorth",
     mode: selectedMode,
     ...(effectiveMode ? { effectiveMode } : {}),
     scope: profileId ? "profile" : "gateway",
@@ -270,7 +270,7 @@ export const themeHandlers: GatewayRequestHandlers = {
       if (id != null && !target) {
         throw new Error(`Theme ${id} is unavailable. List themes to choose an installed theme.`);
       }
-      const resetId = options.context.getRuntimeConfig().ui?.prefs?.theme ?? "claw";
+      const resetId = options.context.getRuntimeConfig().ui?.prefs?.theme ?? "zavorth";
       const selected =
         target ?? catalog.find((theme) => theme.id === (id === null ? resetId : result.current.id));
       const nextMode = selected

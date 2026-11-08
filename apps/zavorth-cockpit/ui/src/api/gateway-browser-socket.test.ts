@@ -174,16 +174,16 @@ describe("createBrowserGatewaySocket with an embedder transport", () => {
     });
     sockets.length = 0;
     vi.stubGlobal("WebSocket", MockWebSocket);
-    const carried = new MockWebSocket("wss://claw.example/");
+    const carried = new MockWebSocket("wss://zavorth.example/");
     sockets.length = 0;
     const createWebSocket = vi.fn((url: string) =>
-      url.startsWith("wss://claw.example") ? (carried as unknown as WebSocket) : undefined,
+      url.startsWith("wss://zavorth.example") ? (carried as unknown as WebSocket) : undefined,
     );
     vi.stubGlobal("__zavorthTransport", { createWebSocket });
     const handlers = { open: vi.fn(), message: vi.fn(), close: vi.fn(), error: vi.fn() };
 
-    createBrowserGatewaySocket("wss://claw.example/", handlers);
-    expect(createWebSocket).toHaveBeenCalledWith("wss://claw.example/");
+    createBrowserGatewaySocket("wss://zavorth.example/", handlers);
+    expect(createWebSocket).toHaveBeenCalledWith("wss://zavorth.example/");
     expect(sockets).toHaveLength(0);
 
     createBrowserGatewaySocket("wss://other.example/", handlers);

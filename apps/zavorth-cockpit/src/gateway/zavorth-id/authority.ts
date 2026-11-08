@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { truncateUtf16Safe } from "@zavorth/normalization-core/utf16-slice";
 // The Gateway's Zavorth ID membership authority (spec sections 4 and 7). It
-// owns the claw record: it loads it once, applies writes with the protocol's
+// owns the zavorth record: it loads it once, applies writes with the protocol's
 // reference rules, writes through to SQLite and reports the side effects the
 // Gateway must perform. Discovery is never consulted for any decision here.
 import {
@@ -11,7 +11,7 @@ import {
   isAdmitted,
   isIrohEndpointKey,
   isOwnerDeviceActive,
-  linkClaw,
+  linkZavorth,
   nextInactivityDrop,
   nextOwnerExpiry,
   recordSeen,
@@ -34,18 +34,18 @@ import {
 } from "../../../packages/zavorth-id-protocol/src/index.js";
 import { notifyListeners, registerListener } from "../../shared/listeners.js";
 import { verifyBinding } from "./binding-check.js";
-import { needsAllowlistUpgrade, upgradeToAllowlist } from "./claw-migration.js";
+import { needsAllowlistUpgrade, upgradeToAllowlist } from "./zavorth-migration.js";
 import {
-  assertSameClawIdentity,
-  assertStoredClawText,
-  clawStoreRows,
-  readStoredClaw,
-  writeStoredClaw,
+  assertSameZavorthIdentity,
+  assertStoredZavorthText,
+  zavorthStoreRows,
+  readStoredZavorth,
+  writeStoredZavorth,
   storedOwnerProfile,
   type InviteReport,
   type ZavorthIdAccount,
-  type StoredClaw,
-} from "./claw-store.js";
+  type StoredZavorth,
+} from "./zavorth-store.js";
 import { nextPeopleExpiry } from "./invite-expiry.js";
 import { withSweptInvites, resolveReport, resolvedInvite } from "./invite-sweep.js";
 import { listInviteViews } from "./invites-view.js";
@@ -56,9 +56,9 @@ import {
 } from "./member-profiles.js";
 import type { ZavorthIdTunnelPrincipal } from "./tunnel-principal.js";
 
-/** What the local link ceremony signs for: the claw's identity and keys. */
+/** What the local link ceremony signs for: the zavorth's identity and keys. */
 export type LinkPreparation = {
-  claw_id: string;
+  zavorth_id: string;
   hostname: string;
   k_srv: IrohEndpointKey;
   k_gw: Ed25519PublicKey;
@@ -99,10 +99,10 @@ export type RedemptionSender = {
   location_hint?: string | null;
 };
 
-function emptyRecord(clawId: string): StoredClaw {
+function emptyRecord(zavorthId: string): StoredZavorth {
   return {
     v: 1,
-    claw_id: clawId,
+    zavorth_id: zavorthId,
     hostname: null,
     authority: null,
     binding: null,
@@ -125,20 +125,20 @@ export type OwnerDeviceView = {
 /** A tunnel-issued device token and the device key it is bound to. */
 export type DeviceTokenRef = { deviceId: string; role: string; peerKey: string };
 
-/** Creates the authority owner over the persisted claw record. */
+/** Creates the authority owner over the persisted zavorth record. */
 export function createZavorthIdAuthority(
   store: {
-    read: () => Promise<StoredClaw | undefined>;
-    write: (record: StoredClaw) => Promise<void>;
+    read: () => Promise<StoredZavorth | undefined>;
+    write: (record: StoredZavorth) => Promise<void>;
     profiles?: ZavorthIdMemberProfiles;
   } = {
-    read: readStoredClaw,
-    write: writeStoredClaw,
+    read: readStoredZavorth,
+    write: writeStoredZavorth,
   },
 ) {
   const profiles = store.profiles ?? canonicalMemberProfiles;
-  let record: StoredClaw | undefined;
-  let loading: Promise<StoredClaw | undefined> | undefined;
+  let record: StoredZavorth | undefined;
+  let loading: Promise<StoredZavorth | undefined> | undefined;
   let writeFailure: Error | undefined;
   const peopleListeners = new Set<() => void>();
   // Writes run one at a time so each sees the state the previous one committed.
@@ -175,7 +175,7 @@ export function createZavorthIdAuthority(
 
   // Loads the record once. Every caller shares the first read, so a second, later
   // read can never replace a change committed after the first one.
-  const load = async (): Promise<StoredClaw | undefined> => {
+  const load = async (): Promise<StoredZavorth | undefined> => {
     assertReadable();
     loading ??= readInitial().then(
       () => record,
@@ -196,7 +196,7 @@ export function createZavorthIdAuthority(
     return next;
   };
 
-  const commit = async (candidate: StoredClaw) => {
+  const commit = async (candidate: StoredZavorth) => {
     const next = await retainMemberProfiles(record, candidate, profiles);
     const previous = record;
     try {
@@ -210,15 +210,15 @@ export function createZavorthIdAuthority(
       );
       record = undefined;
       notifyListeners(peopleListeners, undefined);
-      let stored: StoredClaw | undefined;
+      let stored: StoredZavorth | undefined;
       try {
         stored = await store.read();
       } catch {
         throw writeFailure;
       }
-      if (!stored || !isDeepStrictEqual(clawStoreRows(stored), clawStoreRows(next))) {
+      if (!stored || !isDeepStrictEqual(zavorthStoreRows(stored), zavorthStoreRows(next))) {
         if (
-          isDeepStrictEqual(stored && clawStoreRows(stored), previous && clawStoreRows(previous))
+          isDeepStrictEqual(stored && zavorthStoreRows(stored), previous && zavorthStoreRows(previous))
         ) {
           record = previous;
           writeFailure = undefined;
@@ -254,7 +254,7 @@ export function createZavorthIdAuthority(
       ([, device]) =>
         isOwnerDeviceActive(device, now) && device.cert.body.peer_keys.includes(peerKey),
     );
-    const source = { clawId: state.claw_id, rootPub: state.anchor.root_pub };
+    const source = { zavorthId: state.zavorth_id, rootPub: state.anchor.root_pub };
     if (owner) {
       return {
         kind: "owner",
@@ -324,12 +324,12 @@ export function createZavorthIdAuthority(
     memberProfiles: profiles.read,
 
     /** The current record, if loaded. */
-    current(): StoredClaw | undefined {
+    current(): StoredZavorth | undefined {
       return record;
     },
 
     /**
-     * Ensures a claw id exists, records the hostname Discovery assigned for the owner's chosen
+     * Ensures a zavorth id exists, records the hostname Discovery assigned for the owner's chosen
      * name and returns the values the link ceremony signs.
      */
     prepareLink(params: {
@@ -340,7 +340,7 @@ export function createZavorthIdAuthority(
       return serialize(async () => {
         const current = await load();
         if (current?.authority) {
-          return { ok: false, code: "already_linked", detail: "this claw is already linked" };
+          return { ok: false, code: "already_linked", detail: "this zavorth is already linked" };
         }
         const next = current ?? emptyRecord(bytesToHex(randomBytes(16)));
         const hostname = params.hostname;
@@ -348,7 +348,7 @@ export function createZavorthIdAuthority(
           await commit({ ...next, hostname });
         }
         return {
-          claw_id: next.claw_id,
+          zavorth_id: next.zavorth_id,
           hostname,
           k_srv: params.kSrv,
           k_gw: params.kGw,
@@ -376,9 +376,9 @@ export function createZavorthIdAuthority(
           return { ok: false, code: "not_prepared", detail: "prepare the link first" };
         }
         if (current.authority) {
-          return { ok: false, code: "already_linked", detail: "this claw is already linked" };
+          return { ok: false, code: "already_linked", detail: "this zavorth is already linked" };
         }
-        const linked = linkClaw({ claw_id: current.claw_id, root_pub: input.root_pub }, channel);
+        const linked = linkZavorth({ zavorth_id: current.zavorth_id, root_pub: input.root_pub }, channel);
         if (!linked.ok) {
           return { ok: false, code: linked.code, detail: "linking needs direct loopback" };
         }
@@ -411,7 +411,7 @@ export function createZavorthIdAuthority(
       return serialize(async () => {
         const stored = await load();
         if (!stored?.authority) {
-          return { ok: false, code: "not_linked", detail: "this claw is not linked" };
+          return { ok: false, code: "not_linked", detail: "this zavorth is not linked" };
         }
         const now = nowSeconds();
         // Expired redemptions are consumed first, so a late approval cannot admit anyone.
@@ -461,7 +461,7 @@ export function createZavorthIdAuthority(
       return serialize(async () => {
         const stored = await load();
         if (!stored?.authority) {
-          return { ok: false, code: "not_linked", detail: "this claw is not linked" };
+          return { ok: false, code: "not_linked", detail: "this zavorth is not linked" };
         }
         const now = nowSeconds();
         const { record: current, events } = withSweptInvites(
@@ -491,7 +491,7 @@ export function createZavorthIdAuthority(
       return serialize(async () => {
         const stored = await load();
         if (!stored?.authority) {
-          return { ok: false, code: "not_linked", detail: "this claw is not linked" };
+          return { ok: false, code: "not_linked", detail: "this zavorth is not linked" };
         }
         const now = nowSeconds();
         const { record: current, events } = withSweptInvites(
@@ -622,7 +622,7 @@ export function createZavorthIdAuthority(
     },
 
     /**
-     * What an owner device reaching the claw over the tunnel may read: the seq to
+     * What an owner device reaching the zavorth over the tunnel may read: the seq to
      * sign the next change at, the binding, every active owner device with who
      * approved it, members and invites. Undefined unless `peerKey` belongs to an
      * active owner device.
@@ -642,7 +642,7 @@ export function createZavorthIdAuthority(
         return undefined;
       }
       return {
-        claw_id: state.claw_id,
+        zavorth_id: state.zavorth_id,
         seq: state.seq,
         root_pub: state.anchor.root_pub,
         binding: current.binding,
@@ -756,16 +756,16 @@ export function createZavorthIdAuthority(
     },
 
     /** Records mirror progress; recovery may require the same committed binding through settlement. */
-    recordDiscovery(update: Partial<StoredClaw["discovery"]>, expected?: StoredClaw) {
+    recordDiscovery(update: Partial<StoredZavorth["discovery"]>, expected?: StoredZavorth) {
       return serialize(async () => {
         for (const field of ["owner_account_id", "mailbox_cursor"] as const) {
           if (Object.hasOwn(update, field)) {
-            assertStoredClawText(update[field], field);
+            assertStoredZavorthText(update[field], field);
           }
         }
         const current = await load();
         if (expected) {
-          assertSameClawIdentity(current, expected);
+          assertSameZavorthIdentity(current, expected);
         }
         if (current) {
           const next = { ...current, discovery: { ...current.discovery, ...update } };

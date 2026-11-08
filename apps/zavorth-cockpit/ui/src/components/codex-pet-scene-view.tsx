@@ -46,9 +46,9 @@ function codexPetSpriteStyle(
 ) {
   return [
     codexLookStyle(look),
-    `--lob-scale:${scale}`,
-    `--lob-x:${spotPct}%`,
-    `--lob-face:${facing}`,
+    `--zc-pet-scale:${scale}`,
+    `--zc-pet-x:${spotPct}%`,
+    `--zc-pet-face:${facing}`,
   ].join(";");
 }
 
@@ -85,16 +85,16 @@ function Sprite(props: CodexPetSceneProps & { twin: boolean }) {
       args.act ? `codex-pet--act-${args.act}` : "",
     ];
     // The twin tags along on the parent's trailing side and copies every act
-    // a beat later (--lob-act-delay feeds each act's animation-delay).
+    // a beat later (--zc-pet-act-delay feeds each act's animation-delay).
     const point = codexLanePoint(lane, args.spotPct);
     if (twin) {
       point.x = Math.max(lane.start, Math.min(lane.end, point.x - args.facing * 28));
     }
     const scale = twin ? args.look.scale * 0.55 : args.look.scale;
-    const style = `${codexPetSpriteStyle(args.look, scale, args.spotPct, args.facing)};--lob-x:${point.x}px;--lob-y:${point.y}px${twin ? ";--lob-act-delay:0.18s" : ""}`;
+    const style = `${codexPetSpriteStyle(args.look, scale, args.spotPct, args.facing)};--zc-pet-x:${point.x}px;--zc-pet-y:${point.y}px${twin ? ";--zc-pet-act-delay:0.18s" : ""}`;
     const travel = args.travel;
     const travelStyle = travel
-      ? `--lob-from-x:${travel.from.x - travel.to.x}px;--lob-from-y:${travel.from.y - travel.to.y}px;--lob-travel-ms:${codexTravelDuration(travel)}ms${twin ? ";animation-delay:0.18s" : ""}`
+      ? `--zc-pet-from-x:${travel.from.x - travel.to.x}px;--zc-pet-from-y:${travel.from.y - travel.to.y}px;--zc-pet-travel-ms:${codexTravelDuration(travel)}ms${twin ? ";animation-delay:0.18s" : ""}`
       : "";
     // Milestone honorifics come from the load-start familiarity snapshot, so
     // a title never pops mid-visit; it is simply there next time.
@@ -251,7 +251,7 @@ function Scene(args: CodexPetSceneProps) {
     const fromX = args.passer?.direction === 1 ? passingGap[0] : passingGap[1];
     const toX = args.passer?.direction === 1 ? passingGap[1] : passingGap[0];
     const passerStyle = args.passer
-      ? `${passerBaseStyle(args.passer.kind, args.passer.direction, passerLook, Boolean(passerArtwork))};--lob-cross:${args.passer.crossMs}ms;--lob-cross-from:${fromX}px;--lob-cross-to:${toX}px;--lob-y:${passerLane?.y ?? 0}px`
+      ? `${passerBaseStyle(args.passer.kind, args.passer.direction, passerLook, Boolean(passerArtwork))};--zc-pet-cross:${args.passer.crossMs}ms;--zc-pet-cross-from:${fromX}px;--zc-pet-cross-to:${toX}px;--zc-pet-y:${passerLane?.y ?? 0}px`
       : "";
     const passerSprite =
       args.passer && Object.hasOwn(PASSER_SPRITES_BY_KIND, args.passer.kind)
@@ -286,7 +286,7 @@ function Scene(args: CodexPetSceneProps) {
       <Show when={view().showShell}>
         <div
           class="codex-pet codex-pet--shell"
-          style={`${view().shellStyle};--lob-x:${view().shellPoint.x}px;--lob-y:${view().shellPoint.y}px`}
+          style={`${view().shellStyle};--zc-pet-x:${view().shellPoint.x}px;--zc-pet-y:${view().shellPoint.y}px`}
           aria-hidden="true"
         >
           <div class="codex-pet__body">
@@ -298,7 +298,7 @@ function Scene(args: CodexPetSceneProps) {
         {(bottle) => (
           <div
             class={["codex-bottle", { "codex-bottle--open": bottle().opened }]}
-            style={`--lob-x:${view().bottlePoint.x}px`}
+            style={`--zc-pet-x:${view().bottlePoint.x}px`}
             title={bottle().opened ? bottle().fortune : "a message in a bottle"}
             aria-hidden="true"
             onPointerDown={() => args.onBottleOpen()}
@@ -348,7 +348,7 @@ function passerBaseStyle(
   pluginArtwork: boolean,
 ): string {
   if (pluginArtwork) {
-    return `--lob-scale:1.8;--lob-w:1;--lob-h:1;--lob-face:${direction}`;
+    return `--zc-pet-scale:1.8;--zc-pet-w:1;--zc-pet-h:1;--zc-pet-face:${direction}`;
   }
   if (kind === "stranger") {
     return codexPetSpriteStyle(passerLook, Math.min(passerLook.scale, 2), 0, direction);
@@ -357,13 +357,13 @@ function passerBaseStyle(
     return themeCritterBaseStyle(kind, direction);
   }
   const fixed: Partial<Record<string, string>> = {
-    crab: "--lob-scale:2;--lob-w:1;--lob-h:0.82;--lob-face:1",
-    snail: `--lob-scale:1.7;--lob-w:1;--lob-h:0.9;--lob-face:${direction}`,
-    duck: `--lob-scale:1.9;--lob-w:1;--lob-h:1;--lob-face:${direction}`,
-    jellyfish: "--lob-scale:1.7;--lob-w:0.9;--lob-h:1.1;--lob-face:1",
+    crab: "--zc-pet-scale:2;--zc-pet-w:1;--zc-pet-h:0.82;--zc-pet-face:1",
+    snail: `--zc-pet-scale:1.7;--zc-pet-w:1;--zc-pet-h:0.9;--zc-pet-face:${direction}`,
+    duck: `--zc-pet-scale:1.9;--zc-pet-w:1;--zc-pet-h:1;--zc-pet-face:${direction}`,
+    jellyfish: "--zc-pet-scale:1.7;--zc-pet-w:0.9;--zc-pet-h:1.1;--zc-pet-face:1",
   };
   return (
     (Object.hasOwn(fixed, kind) ? fixed[kind] : undefined) ??
-    `--lob-scale:1.8;--lob-w:1;--lob-h:1;--lob-face:${direction}`
+    `--zc-pet-scale:1.8;--zc-pet-w:1;--zc-pet-h:1;--zc-pet-face:${direction}`
   );
 }

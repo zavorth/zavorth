@@ -32,18 +32,18 @@ export const GatewayZavorthIdConfigSchema = z.strictObject({
   issuerUrl: ServiceUrlSchema.optional(),
   /** Public OAuth client (PKCE) the Control UI signs in with from its account menu. */
   clientId: z.string().trim().min(1).max(128).optional(),
-  /** Discovery mirror and per-claw mailbox. */
+  /** Discovery mirror and per-zavorth mailbox. */
   discoveryUrl: ServiceUrlSchema.optional(),
   /** The only iroh relay in the tunnel endpoint's relay map. */
   relayUrl: ServiceUrlSchema.optional(),
-  /** Loader domain; a linked claw is served at https://<name>-<account tag>.<loaderDomain>. */
+  /** Loader domain; a linked zavorth is served at https://<name>-<account tag>.<loaderDomain>. */
   loaderDomain: z
     .string()
     .trim()
     .refine(isValidPortalIngressDomain, "must be a bare DNS domain")
     .optional(),
-  /** Days an owner device may go unused before its claw drops it. Default: 90. */
+  /** Days an owner device may go unused before its zavorth drops it. Default: 90. */
   ownerDeviceInactivityDays: z.number().int().min(1).max(3650).optional(),
-  /** Days a member's browser may go unused before its claw drops it. Default: 30. */
+  /** Days a member's browser may go unused before its zavorth drops it. Default: 30. */
   memberDeviceInactivityDays: z.number().int().min(1).max(3650).optional(),
 });

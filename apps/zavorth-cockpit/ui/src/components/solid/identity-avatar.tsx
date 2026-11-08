@@ -45,7 +45,7 @@ export function AgentIdentityAvatar(props: {
   function SystemAgentAvatar(childProps: { branding: ThemeBranding }) {
     return (
       <Show
-        when={childProps.branding.brandIcon !== "claw"}
+        when={childProps.branding.brandIcon !== "zavorth"}
         fallback={
           <img
             ref={(element) => props.elementRef?.(element)}

@@ -195,7 +195,7 @@ describe("resolveMemoryHostAgentWorkspaceDir", () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "memory-host-state-"));
     const cfg: ZavorthConfig = { agents: { entries: { main: {}, support: {} } } };
     const env = { HOME: home };
-    const legacy = path.join(home, ".clawdbot");
+    const legacy = path.join(home, ".zavorthdbot");
     const current = path.join(home, ".zavorth");
     try {
       await fs.mkdir(legacy);

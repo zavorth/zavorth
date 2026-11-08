@@ -1228,14 +1228,14 @@ install_zavorth_from_git() {
 }
 
 is_gateway_daemon_loaded() {
-  local claw="$1"
-  if [[ -z "$claw" || ! -x "$claw" ]]; then
+  local zavorth="$1"
+  if [[ -z "$zavorth" || ! -x "$zavorth" ]]; then
     return 1
   fi
 
   local status_json=""
   # Unlike daemon status, gateway status reports service.loaded during pending migrations.
-  status_json="$("$claw" gateway status --json 2>/dev/null || true)"
+  status_json="$("$zavorth" gateway status --json 2>/dev/null || true)"
   if [[ -z "$status_json" ]]; then
     return 1
   fi
@@ -1266,12 +1266,12 @@ try {
 }
 
 refresh_gateway_service_if_loaded() {
-  local claw="${PREFIX}/bin/zavorth" refresh_output
-  if [[ ! -x "$claw" ]]; then
+  local zavorth="${PREFIX}/bin/zavorth" refresh_output
+  if [[ ! -x "$zavorth" ]]; then
     return 0
   fi
 
-  if ! is_gateway_daemon_loaded "$claw"; then
+  if ! is_gateway_daemon_loaded "$zavorth"; then
     emit_json step name gateway-service status skip reason not-loaded
     return 0
   fi
@@ -1279,7 +1279,7 @@ refresh_gateway_service_if_loaded() {
   emit_json step name gateway-service status start
   log "Refreshing loaded gateway service..."
 
-  if ! refresh_output="$({ set +x; "$claw" gateway install --force; } 2>&1 | sed -n -e 's/^Replacing unsupported Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/^Replacing missing Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/.*SERVICE_DEFINITION_SEALED:.*/ask the privileged deployment owner to manually repair it/p' -e 's/.*SERVICE_DEFINITION_UNKNOWN:.*/inspect service-definition access and manually repair it/p')"; then
+  if ! refresh_output="$({ set +x; "$zavorth" gateway install --force; } 2>&1 | sed -n -e 's/^Replacing unsupported Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/^Replacing missing Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/.*SERVICE_DEFINITION_SEALED:.*/ask the privileged deployment owner to manually repair it/p' -e 's/.*SERVICE_DEFINITION_UNKNOWN:.*/inspect service-definition access and manually repair it/p')"; then
     refresh_output="$(printf '%s\n' "$refresh_output" | sed '/^node-runtime-replaced$/d')"
     if [[ -n "$refresh_output" ]]; then
       emit_json step name gateway-service status warn reason definition-mutation-denied
@@ -1297,7 +1297,7 @@ refresh_gateway_service_if_loaded() {
 
   # `gateway install --force` activates the replacement service. A second
   # restart can kill startup migrations and strand their lock until expiry.
-  "$claw" gateway status --probe --json >/dev/null 2>&1 || true
+  "$zavorth" gateway status --probe --json >/dev/null 2>&1 || true
   emit_json step name gateway-service status ok
 }
 

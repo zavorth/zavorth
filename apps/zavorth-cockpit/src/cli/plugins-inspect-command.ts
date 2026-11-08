@@ -375,24 +375,24 @@ export async function runPluginsInspectCommand(
           ["Source path", install.sourcePath ? displayPath(install.sourcePath) : undefined],
           ["Install path", install.installPath ? displayPath(install.installPath) : undefined],
           ["Recorded version", install.version],
-          ["ClawHub package", install.clawhubPackage],
-          ["ClawHub channel", install.clawhubChannel],
+          ["ZavorthHub package", install.zavorthhubPackage],
+          ["ZavorthHub channel", install.zavorthhubChannel],
           ["Artifact kind", install.artifactKind],
           ["Artifact format", install.artifactFormat],
           ["Npm integrity", install.npmIntegrity],
           ["Npm shasum", install.npmShasum],
           ["Npm tarball", install.npmTarballName],
-          ["ClawPack sha256", install.clawpackSha256],
+          ["ZavorthPack sha256", install.zavorthpackSha256],
           [
-            "ClawPack spec",
-            install.clawpackSpecVersion === undefined
+            "ZavorthPack spec",
+            install.zavorthpackSpecVersion === undefined
               ? undefined
-              : String(install.clawpackSpecVersion),
+              : String(install.zavorthpackSpecVersion),
           ],
-          ["ClawPack manifest sha256", install.clawpackManifestSha256],
+          ["ZavorthPack manifest sha256", install.zavorthpackManifestSha256],
           [
-            "ClawPack size",
-            install.clawpackSize === undefined ? undefined : `${install.clawpackSize} bytes`,
+            "ZavorthPack size",
+            install.zavorthpackSize === undefined ? undefined : `${install.zavorthpackSize} bytes`,
           ],
           ["Installed at", install.installedAt],
         ]) {

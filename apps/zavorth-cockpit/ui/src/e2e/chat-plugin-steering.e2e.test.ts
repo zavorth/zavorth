@@ -73,7 +73,7 @@ suite.define(() => {
           "chat.history": projectedHistory(),
           "users.prefs.get": {
             status: "ok",
-            entries: { "ui.theme": "claw", "ui.themeMode": colorScheme, "ui.locale": "en" },
+            entries: { "ui.theme": "zavorth", "ui.themeMode": colorScheme, "ui.locale": "en" },
           },
         },
       });

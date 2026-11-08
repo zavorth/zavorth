@@ -1,10 +1,10 @@
 import {
-  searchClawHubPackages,
-  type ClawHubPackageFamily,
-  type ClawHubPackageSearchResult,
-} from "../infra/clawhub-packages.js";
+  searchZavorthHubPackages,
+  type ZavorthHubPackageFamily,
+  type ZavorthHubPackageSearchResult,
+} from "../infra/zavorthhub-packages.js";
 
-const INSTALLABLE_PLUGIN_FAMILIES: readonly ClawHubPackageFamily[] = [
+const INSTALLABLE_PLUGIN_FAMILIES: readonly ZavorthHubPackageFamily[] = [
   "code-plugin",
   "bundle-plugin",
 ];
@@ -15,14 +15,14 @@ export async function searchInstallablePluginPackages(params: {
   query: string;
   limit?: number;
   signal?: AbortSignal;
-}): Promise<ClawHubPackageSearchResult[]> {
+}): Promise<ZavorthHubPackageSearchResult[]> {
   const limit =
     !Number.isFinite(params.limit) || !params.limit || params.limit <= 0
       ? DEFAULT_PLUGIN_SEARCH_LIMIT
       : Math.min(Math.max(Math.trunc(params.limit), 1), MAX_PLUGIN_SEARCH_LIMIT);
   const groups = await Promise.all(
     INSTALLABLE_PLUGIN_FAMILIES.map((family) =>
-      searchClawHubPackages({
+      searchZavorthHubPackages({
         query: params.query,
         family,
         limit,
@@ -30,13 +30,13 @@ export async function searchInstallablePluginPackages(params: {
       }),
     ),
   );
-  const byName = new Map<string, ClawHubPackageSearchResult>();
+  const byName = new Map<string, ZavorthHubPackageSearchResult>();
   for (const entry of groups.flat()) {
     const existing = byName.get(entry.package.name);
     if (!existing || entry.score > existing.score) {
       byName.set(entry.package.name, entry);
     }
   }
-  // Stable sorting preserves family query order when ClawHub scores tie.
+  // Stable sorting preserves family query order when ZavorthHub scores tie.
   return [...byName.values()].toSorted((left, right) => right.score - left.score).slice(0, limit);
 }

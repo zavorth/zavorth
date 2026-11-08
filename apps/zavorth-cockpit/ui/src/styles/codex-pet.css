@@ -10,7 +10,7 @@ zavorth-codex-pet {
 }
 
 zavorth-codex-pet .codex-pet {
-  top: var(--lob-y, 0px);
+  top: var(--zc-pet-y, 0px);
   bottom: auto;
   transform: translate(-50%, -100%);
   transition: none;
@@ -24,22 +24,22 @@ zavorth-codex-pet .codex-pet {
 }
 
 .codex-pet__motion--walk {
-  animation: codex-pet-travel-walk var(--lob-travel-ms) ease-in-out both;
+  animation: codex-pet-travel-walk var(--zc-pet-travel-ms) ease-in-out both;
 }
 
 .codex-pet__motion--hop {
-  animation: codex-pet-travel-hop var(--lob-travel-ms) linear both;
+  animation: codex-pet-travel-hop var(--zc-pet-travel-ms) linear both;
 }
 
 .codex-pet__motion--hop .codex-pet .codex-pet__body {
   transform-origin: 50% 100%;
-  animation: codex-pet-landing var(--lob-travel-ms) ease-in-out both;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation: codex-pet-landing var(--zc-pet-travel-ms) ease-in-out both;
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 @keyframes codex-pet-travel-walk {
   from {
-    transform: translate(var(--lob-from-x), var(--lob-from-y));
+    transform: translate(var(--zc-pet-from-x), var(--zc-pet-from-y));
   }
   to {
     transform: translate(0, 0);
@@ -51,13 +51,13 @@ zavorth-codex-pet .codex-pet {
 @keyframes codex-pet-travel-hop {
   0%,
   14% {
-    transform: translate(var(--lob-from-x), var(--lob-from-y));
+    transform: translate(var(--zc-pet-from-x), var(--zc-pet-from-y));
   }
   38% {
-    transform: translate(calc(var(--lob-from-x) * 0.7), calc(var(--lob-from-y) * 0.85 - 22px));
+    transform: translate(calc(var(--zc-pet-from-x) * 0.7), calc(var(--zc-pet-from-y) * 0.85 - 22px));
   }
   65% {
-    transform: translate(calc(var(--lob-from-x) * 0.3), calc(var(--lob-from-y) * 0.35 - 18px));
+    transform: translate(calc(var(--zc-pet-from-x) * 0.3), calc(var(--zc-pet-from-y) * 0.35 - 18px));
   }
   86%,
   100% {
@@ -100,11 +100,11 @@ zavorth-codex-pet .codex-pet--away {
 .codex-pet {
   position: absolute;
   bottom: 0;
-  left: var(--lob-x, 80%);
+  left: var(--zc-pet-x, 80%);
   /* Codexs keep the artwork's proportions; other species supply their
-     own fixed sprite dimensions through --lob-w and --lob-h. */
-  width: calc(16px * var(--lob-scale, 2) * var(--lob-w, 1));
-  height: calc(14px * var(--lob-scale, 2) * var(--lob-h, 1));
+     own fixed sprite dimensions through --zc-pet-w and --zc-pet-h. */
+  width: calc(16px * var(--zc-pet-scale, 2) * var(--zc-pet-w, 1));
+  height: calc(14px * var(--zc-pet-scale, 2) * var(--zc-pet-h, 1));
   transform: translateX(-50%);
   pointer-events: auto;
   user-select: none;
@@ -113,7 +113,7 @@ zavorth-codex-pet .codex-pet--away {
   transition: left 1.15s ease-in-out;
   /* Seeded glint tint is mapped before the palette rules so palette and
      offline class rules still out-cascade it on both look surfaces. */
-  --lob-glint: var(--lob-glint-seed, #00e5cc);
+  --zc-pet-glint: var(--zc-pet-glint-seed, #00e5cc);
 }
 
 zavorth-codex-pet .codex-bottle {
@@ -168,7 +168,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 }
 
 .codex-pet--palette-ghost {
-  --lob-glint: #a8dcff;
+  --zc-pet-glint: #a8dcff;
 }
 
 .codex-pet--palette-ghost .codex-pet__svg {
@@ -178,97 +178,97 @@ zavorth-codex-pet[data-dex-complete]::after {
 /* Lumen: photophore running lights. They pulse and glow in the dark theme;
    daylight (light theme) washes them down to faint speckles. */
 .codex-pet--palette-lumen {
-  --lob-glint: #7ef5dd;
+  --zc-pet-glint: #7ef5dd;
 }
 
 .codex-pet--palette-magma {
-  --lob-glint: #ff8a5c;
+  --zc-pet-glint: #ff8a5c;
 }
 
 .codex-pet--palette-oilslick {
-  --lob-glint: #c084fc;
+  --zc-pet-glint: #c084fc;
 }
 
 .codex-pet--palette-aurora {
-  --lob-glint: #3ec9a0;
+  --zc-pet-glint: #3ec9a0;
 }
 
 .codex-pet--palette-nebula {
-  --lob-glint: #ff9de2;
+  --zc-pet-glint: #ff9de2;
 }
 
 .codex-pet--palette-glass {
-  --lob-glint: #bfeaff;
+  --zc-pet-glint: #bfeaff;
 }
 
 .codex-pet--palette-geode {
-  --lob-glint: #c9a6ff;
-  --lob-shell2: #241b38;
+  --zc-pet-glint: #c9a6ff;
+  --zc-pet-chassis2: #241b38;
 }
 
 .codex-pet--palette-phosphor {
-  --lob-glint: #3fff7d;
+  --zc-pet-glint: #3fff7d;
 }
 
 .codex-pet--palette-heisenbug,
-.codex-pet--palette-clawiestardust {
-  --lob-glint: #8be9fd;
+.codex-pet--palette-podiestardust {
+  --zc-pet-glint: #8be9fd;
 }
 
 .codex-pet--palette-blueprint {
-  --lob-glint: #cfe3ff;
+  --zc-pet-glint: #cfe3ff;
 }
 
-.codex-pet--palette-clawnstantine {
-  --lob-glint: #ffe09a;
+.codex-pet--palette-podnstantine {
+  --zc-pet-glint: #ffe09a;
 }
 
 .codex-pet--palette-taylorpinch {
-  --lob-glint: #d5c4f2;
+  --zc-pet-glint: #d5c4f2;
 }
 
-.codex-pet--palette-clawtoodeetoo {
-  --lob-glint: #8cd8ff;
+.codex-pet--palette-podtoodeetoo {
+  --zc-pet-glint: #8cd8ff;
 }
 
 .codex-pet--palette-leonardodepinchy {
-  --lob-glint: #e5bd68;
+  --zc-pet-glint: #e5bd68;
 }
 
 .codex-pet--palette-shellvis {
-  --lob-glint: #f4ce7e;
+  --zc-pet-glint: #f4ce7e;
 }
 
 .codex-pet--palette-alexandergrahamshell {
-  --lob-glint: #dec58e;
+  --zc-pet-glint: #dec58e;
 }
 
-.codex-pet--palette-clawtron {
-  --lob-glint: #ffb020;
+.codex-pet--palette-podtron {
+  --zc-pet-glint: #ffb020;
 }
 
 .codex-pet--palette-selene {
-  --lob-glint: #8fa8ff;
+  --zc-pet-glint: #8fa8ff;
 }
 
 .codex-pet--palette-eclipse {
-  --lob-glint: #ffd166;
+  --zc-pet-glint: #ffd166;
 }
 
 .codex-pet--palette-sourdough {
-  --lob-glint: #e6bc82;
+  --zc-pet-glint: #e6bc82;
 }
 
 .codex-pet--palette-zombie {
-  --lob-glint: #b8d49a;
+  --zc-pet-glint: #b8d49a;
 }
 
 .codex-pet--palette-plush {
-  --lob-glint: #ffb59e;
+  --zc-pet-glint: #ffb59e;
 }
 
 .codex-pet--palette-disco {
-  --lob-glint: #cbd5e6;
+  --zc-pet-glint: #cbd5e6;
 }
 
 .codex-pet--palette-eclipse .codex-pet__svg {
@@ -281,7 +281,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   filter: blur(1.1px) sepia(0.35) contrast(0.92);
 }
 
-.lob-cryptid-frame {
+.zc-pet-cryptid-frame {
   animation: codex-pet-cryptid-sway 7s ease-in-out infinite alternate;
   transform-origin: 60px 54px;
 }
@@ -298,14 +298,14 @@ zavorth-codex-pet[data-dex-complete]::after {
 /* Figlet's glyph art is terminal-light by default; light cards need real
    ink or the text washes out (mood-style var passthrough carries it). */
 .codex-pet--palette-ascii {
-  --lob-ascii-ink: #d8dee6;
+  --zc-pet-ascii-ink: #d8dee6;
 }
 
 :root[data-theme-mode="light"] .codex-pet--palette-ascii {
-  --lob-ascii-ink: #46525e;
+  --zc-pet-ascii-ink: #46525e;
 }
 
-.lob-balloon-frame {
+.zc-pet-balloon-frame {
   animation: codex-pet-balloon-float 4.5s ease-in-out infinite alternate;
   transform-origin: 60px 54px;
 }
@@ -319,16 +319,16 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.lob-portal-ring {
+.zc-pet-portal-ring {
   animation: codex-pet-portal-pulse 4s ease-in-out infinite alternate;
 }
 
-.lob-portal-ring--blue {
+.zc-pet-portal-ring--blue {
   color: #4a9df8;
   filter: drop-shadow(0 0 4px #4a9df8);
 }
 
-.lob-portal-ring--orange {
+.zc-pet-portal-ring--orange {
   color: #ff9a2e;
   filter: drop-shadow(0 0 4px #ff9a2e);
 }
@@ -342,7 +342,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.lob-skeleton__block {
+.zc-pet-skeleton__block {
   animation: codex-pet-skeleton-shimmer 1.8s ease-in-out infinite alternate;
   animation-delay: calc(var(--i, 0) * 0.12s);
 }
@@ -356,13 +356,13 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.codex-pet--palette-blueprint .lob-antennae path {
+.codex-pet--palette-blueprint .zc-pet-antennae path {
   stroke: #cfe3ff;
   stroke-dasharray: 4 3;
 }
 
 /* Magma seams glow like cooling cracks. Offline pets lose both heat and pulse. */
-.lob-magma {
+.zc-pet-magma {
   filter: drop-shadow(0 0 3px rgba(255, 106, 61, 0.9));
   animation: codex-pet-magma 3.8s ease-in-out infinite;
 }
@@ -377,7 +377,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.lob-oilsheen {
+.zc-pet-oilsheen {
   animation: codex-pet-oilslick 7s linear infinite;
 }
 
@@ -388,15 +388,15 @@ zavorth-codex-pet[data-dex-complete]::after {
 }
 
 /* Aurora bands wander independently; only dark themes add the polar glow. */
-.lob-aurora__band1 {
+.zc-pet-aurora__band1 {
   animation: codex-pet-aurora-east 6.4s ease-in-out infinite alternate;
 }
 
-.lob-aurora__band2 {
+.zc-pet-aurora__band2 {
   animation: codex-pet-aurora-west 7.6s ease-in-out infinite alternate;
 }
 
-:root:not([data-theme-mode="light"]) .lob-aurora {
+:root:not([data-theme-mode="light"]) .zc-pet-aurora {
   filter: drop-shadow(0 0 3px rgba(78, 207, 166, 0.55));
 }
 
@@ -412,9 +412,9 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.codex-pet--palette-nebula .lob-twinkle,
-.codex-pet--palette-geode .lob-twinkle,
-.codex-pet--palette-glass .lob-glass-glints {
+.codex-pet--palette-nebula .zc-pet-twinkle,
+.codex-pet--palette-geode .zc-pet-twinkle,
+.codex-pet--palette-glass .zc-pet-glass-glints {
   transform-box: fill-box;
   transform-origin: center;
   animation: codex-pet-twinkle 2s ease-in-out infinite;
@@ -430,7 +430,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   animation:
     codex-pet-breathe 3.4s ease-in-out infinite,
     codex-pet-phosphor 3.2s linear infinite;
-  animation-delay: var(--lob-breathe-delay, 0s), 0s;
+  animation-delay: var(--zc-pet-breathe-delay, 0s), 0s;
 }
 
 @keyframes codex-pet-phosphor {
@@ -448,7 +448,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 
 /* The glitch rides an inner group so its translate never fights the svg's
    breathe/facing transform. Most of each cycle is intentionally quiet. */
-.lob-heisenbug-frame {
+.zc-pet-heisenbug-frame {
   animation: codex-pet-heisenbug 2.8s steps(1, end) infinite;
 }
 
@@ -469,7 +469,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.lob-led {
+.zc-pet-led {
   animation: codex-pet-led 1.6s steps(1, end) infinite;
 }
 
@@ -487,7 +487,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 
 /* Pixel idle motion stays inside the replacement geometry, preserving the
    outer svg's facing and breathe transforms. */
-.lob-pixel-frame {
+.zc-pet-pixel-frame {
   animation: codex-pet-pixel-bob 0.9s steps(2, end) infinite;
 }
 
@@ -497,18 +497,18 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.lob-lumen {
+.zc-pet-lumen {
   filter: drop-shadow(0 0 3px rgba(126, 245, 221, 0.9));
   animation: codex-pet-lumen 3.2s ease-in-out infinite;
 }
 
-.lob-bee-wings ellipse {
+.zc-pet-bee-wings ellipse {
   transform-box: fill-box;
   transform-origin: center;
   animation: codex-pet-bee-wing-left 0.25s ease-in-out infinite alternate;
 }
 
-.lob-bee-wings ellipse:nth-child(2) {
+.zc-pet-bee-wings ellipse:nth-child(2) {
   animation-name: codex-pet-bee-wing-right;
 }
 
@@ -530,21 +530,21 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.lob-disco {
+.zc-pet-disco {
   animation: codex-pet-oilslick 6s linear infinite;
 }
 
-.lob-disco rect:nth-child(3n + 1) {
+.zc-pet-disco rect:nth-child(3n + 1) {
   transform-box: fill-box;
   transform-origin: center;
   animation: codex-pet-twinkle 2.4s ease-in-out infinite;
 }
 
-.lob-disco rect:nth-child(3n + 4) {
+.zc-pet-disco rect:nth-child(3n + 4) {
   animation-delay: 0.8s;
 }
 
-:root[data-theme-mode="light"] .lob-lumen {
+:root[data-theme-mode="light"] .zc-pet-lumen {
   filter: none;
   opacity: 0.3;
   animation: none;
@@ -563,14 +563,14 @@ zavorth-codex-pet[data-dex-complete]::after {
 /* Cotton candy: pastel two-tone with a slow iridescent drift. The breathe
    animation must ride along - a lone animation list would replace it. */
 .codex-pet--palette-cottoncandy {
-  --lob-glint: #ff9fd6;
+  --zc-pet-glint: #ff9fd6;
 }
 
 .codex-pet--palette-cottoncandy .codex-pet__svg {
   animation:
     codex-pet-breathe 3.4s ease-in-out infinite,
     codex-pet-iridesce 8s linear infinite;
-  animation-delay: var(--lob-breathe-delay, 0s), 0s;
+  animation-delay: var(--zc-pet-breathe-delay, 0s), 0s;
 }
 
 @keyframes codex-pet-iridesce {
@@ -603,7 +603,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 
 .codex-pet__sparkle {
   color: #ffe27a;
-  font-size: calc(4px * var(--lob-scale, 2));
+  font-size: calc(4px * var(--zc-pet-scale, 2));
 }
 
 .codex-pet--shiny .codex-pet__sparkle {
@@ -635,10 +635,10 @@ zavorth-codex-pet[data-dex-complete]::after {
   animation:
     codex-pet-breathe 3.4s ease-in-out infinite,
     codex-pet-goldenretro-shimmer 4s ease-in-out infinite;
-  animation-delay: var(--lob-breathe-delay, 0s), 0s;
+  animation-delay: var(--zc-pet-breathe-delay, 0s), 0s;
 }
 
-.codex-pet--palette-goldenretro .lob-retro-claw-line {
+.codex-pet--palette-goldenretro .zc-pet-retro-pod-line {
   stroke: #b8860b;
 }
 
@@ -656,65 +656,65 @@ zavorth-codex-pet[data-dex-complete]::after {
 }
 
 /* Split two-tone: the right body half (drawn in codex-pet-look.ts) plus the
-   right claw and antenna wear the second shell color. */
+   right pod and antenna wear the second shell color. */
 .codex-pet--palette-split {
-  --lob-shell2: #46536b;
+  --zc-pet-chassis2: #46536b;
 }
 
-.codex-pet--palette-split .lob-claw--r path {
-  fill: var(--lob-shell2);
+.codex-pet--palette-split .zc-pet-pod--r path {
+  fill: var(--zc-pet-chassis2);
 }
 
-.codex-pet--palette-split .lob-antennae path:last-of-type {
-  stroke: var(--lob-shell2);
+.codex-pet--palette-split .zc-pet-antennae path:last-of-type {
+  stroke: var(--zc-pet-chassis2);
 }
 
-.codex-pet--palette-notexture .lob-claw--l path {
+.codex-pet--palette-notexture .zc-pet-pod--l path {
   fill: #ff00dc;
 }
 
-.codex-pet--palette-notexture .lob-claw--r path {
+.codex-pet--palette-notexture .zc-pet-pod--r path {
   fill: #111111;
 }
 
-.codex-pet--palette-notexture .lob-antennae path:first-of-type {
+.codex-pet--palette-notexture .zc-pet-antennae path:first-of-type {
   stroke: #ff00dc;
 }
 
-.codex-pet--palette-notexture .lob-antennae path:last-of-type {
+.codex-pet--palette-notexture .zc-pet-antennae path:last-of-type {
   stroke: #111111;
 }
 
-.codex-pet--palette-chimera .lob-claw--l path {
-  fill: var(--lob-chimera-l);
+.codex-pet--palette-chimera .zc-pet-pod--l path {
+  fill: var(--zc-pet-chimera-l);
 }
 
-.codex-pet--palette-chimera .lob-claw--r path {
-  fill: var(--lob-chimera-r);
+.codex-pet--palette-chimera .zc-pet-pod--r path {
+  fill: var(--zc-pet-chimera-r);
 }
 
-.codex-pet--palette-chimera .lob-antennae path {
-  stroke: var(--lob-antennae-color);
+.codex-pet--palette-chimera .zc-pet-antennae path {
+  stroke: var(--zc-pet-antennae-color);
 }
 
 /* Disconnected pets lose their eye glow; declared after the palette glints so
    offline wins the cascade at equal specificity. */
 .codex-pet--offline {
-  --lob-glint: #8a949d;
+  --zc-pet-glint: #8a949d;
 }
 
-.codex-pet--offline .lob-eye-open circle:nth-of-type(3),
-.codex-pet--offline .lob-eye-open circle:nth-of-type(4) {
+.codex-pet--offline .zc-pet-eye-open circle:nth-of-type(3),
+.codex-pet--offline .zc-pet-eye-open circle:nth-of-type(4) {
   filter: none;
 }
 
-.codex-pet--offline .lob-lumen {
+.codex-pet--offline .zc-pet-lumen {
   filter: none;
   animation: none;
   opacity: 0.4;
 }
 
-.codex-pet--offline .lob-magma {
+.codex-pet--offline .zc-pet-magma {
   filter: none;
   animation: none;
   opacity: 0.35;
@@ -722,14 +722,14 @@ zavorth-codex-pet[data-dex-complete]::after {
 
 .codex-pet--offline.codex-pet--palette-phosphor .codex-pet__svg {
   animation: codex-pet-breathe 3.4s ease-in-out infinite;
-  animation-delay: var(--lob-breathe-delay, 0s);
+  animation-delay: var(--zc-pet-breathe-delay, 0s);
 }
 
-.codex-pet--offline .lob-scanlines {
+.codex-pet--offline .zc-pet-scanlines {
   opacity: 0.05;
 }
 
-.codex-pet--offline .lob-led {
+.codex-pet--offline .zc-pet-led {
   animation: none;
   opacity: 0.2;
 }
@@ -748,62 +748,62 @@ zavorth-codex-pet[data-dex-complete]::after {
   display: block;
   width: 100%;
   height: 100%;
-  /* Mighty claws scale past the 120x105 viewBox edges; let the svg paint
+  /* Mighty pods scale past the 120x105 viewBox edges; let the svg paint
      outside its viewport — the host strip still clips at the ledge. */
   overflow: visible;
-  transform: scaleX(var(--lob-face, 1));
+  transform: scaleX(var(--zc-pet-face, 1));
   transform-origin: 50% 100%;
 }
 
 :where(.codex-pet) .codex-pet__svg {
   animation: codex-pet-breathe 3.4s ease-in-out infinite;
-  animation-delay: var(--lob-breathe-delay, 0s);
+  animation-delay: var(--zc-pet-breathe-delay, 0s);
 }
 
-.lob-claw,
-.lob-claw > path {
+.zc-pet-pod,
+.zc-pet-pod > path {
   transform-box: view-box;
 }
 
-.lob-claw--l,
-.lob-claw--l > path {
+.zc-pet-pod--l,
+.zc-pet-pod--l > path {
   transform-origin: 25px 52px;
 }
 
-.lob-claw--r,
-.lob-claw--r > path {
+.zc-pet-pod--r,
+.zc-pet-pod--r > path {
   transform-origin: 95px 52px;
 }
 
-/* Claw size scales the paths inside the group: act animations own the group
+/* pod size scales the paths inside the group: act animations own the group
    transform, so scaling here composes instead of being overridden mid-wave.
-   Per-side vars let crusher/pincer asymmetry size each claw on its own. */
-.lob-claw--l > path {
-  transform: scale(var(--lob-claw-l, 1));
+   Per-side vars let crusher/pincer asymmetry size each pod on its own. */
+.zc-pet-pod--l > path {
+  transform: scale(var(--zc-pet-pod-l, 1));
 }
 
-.lob-claw--r > path {
-  transform: scale(var(--lob-claw-r, 1));
+.zc-pet-pod--r > path {
+  transform: scale(var(--zc-pet-pod-r, 1));
 }
 
-.lob-tail {
-  fill: color-mix(in srgb, var(--lob-shell, #ff4f40) 78%, #10181f);
+.zc-pet-thruster {
+  fill: color-mix(in srgb, var(--zc-pet-chassis, #ff4f40) 78%, #10181f);
 }
 
-.codex-pet .lob-eye-closed {
+.codex-pet .zc-pet-eye-closed {
   opacity: 0;
 }
 
 /* Exclude the nap act: a running blink animation would out-cascade the nap
    opacity rules below and keep the eyes open mid-nap. */
-.codex-pet:not(.codex-pet--act-nap, .codex-pet--act-pet) .lob-eye-open {
+.codex-pet:not(.codex-pet--act-nap, .codex-pet--act-pet) .zc-pet-eye-open {
   animation: codex-pet-blink-open 5.2s linear infinite;
-  animation-delay: var(--lob-blink-delay, 0s);
+  animation-delay: var(--zc-pet-blink-delay, 0s);
 }
 
-.codex-pet:not(.codex-pet--act-nap, .codex-pet--act-pet) .lob-eye-closed {
+.codex-pet:not(.codex-pet--act-nap, .codex-pet--act-pet) .zc-pet-eye-closed {
   animation: codex-pet-blink-closed 5.2s linear infinite;
-  animation-delay: var(--lob-blink-delay, 0s);
+  animation-delay: var(--zc-pet-blink-delay, 0s);
 }
 
 /* Walk pops up from behind the footer ledge; rare arrivals descend under a
@@ -822,8 +822,8 @@ zavorth-codex-pet[data-dex-complete]::after {
   position: absolute;
   left: 24%;
   bottom: 92%;
-  width: calc(6.5px * var(--lob-scale, 2));
-  height: calc(10px * var(--lob-scale, 2));
+  width: calc(6.5px * var(--zc-pet-scale, 2));
+  height: calc(10px * var(--zc-pet-scale, 2));
   pointer-events: none;
   animation: codex-pet-balloon 1.25s ease-out forwards;
 }
@@ -835,7 +835,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 .codex-pet__entry-bubble {
   position: absolute;
   inset: -12% -8%;
-  border: 1.5px solid var(--lob-glint, #00e5cc);
+  border: 1.5px solid var(--zc-pet-glint, #00e5cc);
   border-radius: 50%;
   opacity: 0;
   pointer-events: none;
@@ -896,64 +896,64 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-.codex-pet--act-wave .lob-claw--r {
+.codex-pet--act-wave .zc-pet-pod--r {
   animation: codex-pet-wave 1.4s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
-.codex-pet--act-snip .lob-claw {
+.codex-pet--act-snip .zc-pet-pod {
   animation: codex-pet-snip 0.5s ease-in-out 2;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 .codex-pet--act-hop .codex-pet__body {
   animation: codex-pet-hop 0.75s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 .codex-pet--act-spin .codex-pet__body {
   animation: codex-pet-spin 0.95s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 .codex-pet--act-peek .codex-pet__body {
   animation: codex-pet-peek 1.7s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 .codex-pet--act-scuttle .codex-pet__body {
   animation: codex-pet-waddle 0.3s ease-in-out infinite;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 .codex-pet--act-startle .codex-pet__body {
   animation: codex-pet-startle 0.75s ease-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
-.codex-pet--act-startle .lob-claw {
+.codex-pet--act-startle .zc-pet-pod {
   animation: codex-pet-snip 0.38s ease-in-out 2;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
-/* Cheer: a finished run earns a double hop with a mid-air twirl, claws up. */
+/* Cheer: a finished run earns a double hop with a mid-air twirl, pods up. */
 .codex-pet--act-cheer .codex-pet__body {
   animation: codex-pet-cheer 1.3s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
-.codex-pet--act-cheer .lob-claw {
-  animation: codex-pet-cheer-claws 1.3s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+.codex-pet--act-cheer .zc-pet-pod {
+  animation: codex-pet-cheer-pods 1.3s ease-in-out;
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
-.codex-pet--act-pet .lob-eye-open,
-.codex-pet--act-nap .lob-eye-open {
+.codex-pet--act-pet .zc-pet-eye-open,
+.codex-pet--act-nap .zc-pet-eye-open {
   opacity: 0;
 }
 
-.codex-pet--act-pet .lob-eye-closed,
-.codex-pet--act-nap .lob-eye-closed {
+.codex-pet--act-pet .zc-pet-eye-closed,
+.codex-pet--act-nap .zc-pet-eye-closed {
   opacity: 1;
 }
 
@@ -961,7 +961,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   left: 46%;
   bottom: 78%;
   color: #ff5c8a;
-  font-size: calc(5px * var(--lob-scale, 2));
+  font-size: calc(5px * var(--zc-pet-scale, 2));
 }
 
 .codex-pet--act-pet .codex-pet__heart {
@@ -971,15 +971,15 @@ zavorth-codex-pet[data-dex-complete]::after {
 /* Sweep: after the droop, a quick tidy-up of the ledge with a broom. */
 .codex-pet--act-sweep .codex-pet__body {
   animation: codex-pet-sweep-body 1.8s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 .codex-pet__broom {
   position: absolute;
   left: 74%;
   bottom: 4%;
-  width: calc(4.4px * var(--lob-scale, 2));
-  height: calc(7.4px * var(--lob-scale, 2));
+  width: calc(4.4px * var(--zc-pet-scale, 2));
+  height: calc(7.4px * var(--zc-pet-scale, 2));
   opacity: 0;
   pointer-events: none;
   transform-origin: 50% 92%;
@@ -987,16 +987,16 @@ zavorth-codex-pet[data-dex-complete]::after {
 
 .codex-pet--act-sweep .codex-pet__broom {
   animation: codex-pet-broom 1.8s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 /* Droop: a failed run earns sagging antennae and a slow, sad head shake. */
 .codex-pet--act-droop .codex-pet__body {
   animation: codex-pet-droop 1.6s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
-.codex-pet--act-droop .lob-antennae {
+.codex-pet--act-droop .zc-pet-antennae {
   animation: codex-pet-droop-antennae 1.6s ease-in-out;
   transform-box: view-box;
   transform-origin: 60px 14px;
@@ -1010,7 +1010,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 
 .codex-pet--act-molt .codex-pet__body {
   animation: codex-pet-molt 2.6s ease-in-out;
-  animation-delay: var(--lob-act-delay, 0s);
+  animation-delay: var(--zc-pet-act-delay, 0s);
 }
 
 .codex-pet--shell {
@@ -1021,20 +1021,20 @@ zavorth-codex-pet[data-dex-complete]::after {
 }
 
 .codex-pet--shell .codex-pet__svg,
-.codex-pet--shell .lob-eye-closed {
+.codex-pet--shell .zc-pet-eye-closed {
   animation: none;
 }
 
-.codex-pet--shell .lob-eye-closed {
+.codex-pet--shell .zc-pet-eye-closed {
   opacity: 1;
 }
 
 .codex-pet__z {
   left: 58%;
   bottom: 72%;
-  color: var(--lob-claw, #ff775f);
+  color: var(--zc-pet-pod, #ff775f);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: calc(4.5px * var(--lob-scale, 2));
+  font-size: calc(4.5px * var(--zc-pet-scale, 2));
   font-weight: 700;
 }
 
@@ -1059,9 +1059,9 @@ zavorth-codex-pet[data-dex-complete]::after {
   position: absolute;
   left: 30%;
   bottom: 55%;
-  width: calc(2px * var(--lob-scale, 2));
-  height: calc(2px * var(--lob-scale, 2));
-  border: 1px solid var(--lob-claw, #ff775f);
+  width: calc(2px * var(--zc-pet-scale, 2));
+  height: calc(2px * var(--zc-pet-scale, 2));
+  border: 1px solid var(--zc-pet-pod, #ff775f);
   border-radius: 50%;
   opacity: 0;
   pointer-events: none;
@@ -1075,10 +1075,10 @@ zavorth-codex-pet[data-dex-complete]::after {
 @keyframes codex-pet-breathe {
   0%,
   100% {
-    transform: scaleX(var(--lob-face, 1)) scaleY(1);
+    transform: scaleX(var(--zc-pet-face, 1)) scaleY(1);
   }
   50% {
-    transform: scaleX(var(--lob-face, 1)) scaleY(0.96);
+    transform: scaleX(var(--zc-pet-face, 1)) scaleY(0.96);
   }
 }
 
@@ -1341,7 +1341,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
 }
 
-@keyframes codex-pet-cheer-claws {
+@keyframes codex-pet-cheer-pods {
   0%,
   100% {
     transform: translateY(0) rotate(0deg);
@@ -1390,22 +1390,22 @@ zavorth-codex-pet[data-dex-complete]::after {
     transition: none !important;
   }
 
-  .lob-magma,
-  .lob-oilsheen,
-  .lob-aurora__band1,
-  .lob-aurora__band2,
-  .lob-twinkle,
-  .lob-glass-glints,
-  .lob-heisenbug-frame,
-  .lob-cryptid-frame,
-  .lob-balloon-frame,
-  .lob-portal-ring,
-  .lob-skeleton__block,
-  .lob-led,
-  .lob-pixel-frame,
-  .lob-bee-wings ellipse,
-  .lob-disco,
-  .lob-disco rect,
+  .zc-pet-magma,
+  .zc-pet-oilsheen,
+  .zc-pet-aurora__band1,
+  .zc-pet-aurora__band2,
+  .zc-pet-twinkle,
+  .zc-pet-glass-glints,
+  .zc-pet-heisenbug-frame,
+  .zc-pet-cryptid-frame,
+  .zc-pet-balloon-frame,
+  .zc-pet-portal-ring,
+  .zc-pet-skeleton__block,
+  .zc-pet-led,
+  .zc-pet-pixel-frame,
+  .zc-pet-bee-wings ellipse,
+  .zc-pet-disco,
+  .zc-pet-disco rect,
   .codex-pet--palette-goldenretro .codex-pet__svg,
   .codex-pet--palette-phosphor .codex-pet__svg {
     animation: none !important;
@@ -1416,7 +1416,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 .codex-pet--passer {
   pointer-events: none;
   cursor: default;
-  animation: codex-pet-cross var(--lob-cross, 11s) linear forwards;
+  animation: codex-pet-cross var(--zc-pet-cross, 11s) linear forwards;
 }
 
 .codex-pet--passer .codex-pet__body {
@@ -1463,7 +1463,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 
 @keyframes codex-pet-cross {
   0% {
-    left: var(--lob-cross-from);
+    left: var(--zc-pet-cross-from);
     opacity: 0;
   }
   8%,
@@ -1471,7 +1471,7 @@ zavorth-codex-pet[data-dex-complete]::after {
     opacity: 1;
   }
   100% {
-    left: var(--lob-cross-to);
+    left: var(--zc-pet-cross-to);
     opacity: 0;
   }
 }
@@ -1489,7 +1489,7 @@ zavorth-codex-pet[data-dex-complete]::after {
   }
   26%,
   70% {
-    top: var(--lob-y);
+    top: var(--zc-pet-y);
   }
 }
 
@@ -1529,7 +1529,7 @@ zavorth-codex-pet[data-dex-complete]::after {
 .codex-bottle {
   position: absolute;
   bottom: 0;
-  left: var(--lob-x, 50%);
+  left: var(--zc-pet-x, 50%);
   width: 22px;
   height: 20px;
   transform: translateX(-50%);

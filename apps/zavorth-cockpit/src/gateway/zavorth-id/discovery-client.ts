@@ -4,13 +4,13 @@ import {
   DISCOVERY_ENDPOINTS,
   DISCOVERY_SIGNATURE_HEADER,
   signDiscoveryRequest,
-  type CheckClawNameResponse,
-  type ClawDescriptor,
+  type CheckZavorthNameResponse,
+  type ZavorthDescriptor,
   type DiscoveryEndpoint,
   type KeyFingerprint,
   type MailboxPayload,
   type ReceiveMailResponse,
-  type RegisterClawResponse,
+  type RegisterZavorthResponse,
   type GetRegistrationResponse,
   type SendMailResponse,
   type SignedStatement,
@@ -95,45 +95,45 @@ export function createDiscoveryClient(params: {
   };
 
   return {
-    /** The hostname the code's account gets for a claw name, and whether it is free (code not spent). */
-    checkClawName: (code: string, name: string) =>
-      call<CheckClawNameResponse>("checkClawName", {}, { code, name }),
-    /** Registers the claw with a one-time enrollment code from the signed-in owner. */
-    registerClaw: (code: string, descriptor: ClawDescriptor) =>
-      call<RegisterClawResponse>("registerClaw", {}, { code, descriptor }),
+    /** The hostname the code's account gets for a zavorth name, and whether it is free (code not spent). */
+    checkZavorthName: (code: string, name: string) =>
+      call<CheckZavorthNameResponse>("checkZavorthName", {}, { code, name }),
+    /** Registers the zavorth with a one-time enrollment code from the signed-in owner. */
+    registerZavorth: (code: string, descriptor: ZavorthDescriptor) =>
+      call<RegisterZavorthResponse>("registerZavorth", {}, { code, descriptor }),
     /** Reads only this Gateway's registration, authenticated by the currently registered K_gw. */
-    getRegistration: (clawId: string) =>
-      call<GetRegistrationResponse>("getRegistration", { claw_id: clawId }),
-    publishDescriptor: (descriptor: ClawDescriptor) =>
-      call<void>("publishDescriptor", { claw_id: descriptor.claw_id }, { descriptor }),
-    publishSnapshot: (clawId: string, snapshot: SignedStatement<"MembershipSnapshot">) =>
-      call<void>("publishSnapshot", { claw_id: clawId }, { snapshot }),
+    getRegistration: (zavorthId: string) =>
+      call<GetRegistrationResponse>("getRegistration", { zavorth_id: zavorthId }),
+    publishDescriptor: (descriptor: ZavorthDescriptor) =>
+      call<void>("publishDescriptor", { zavorth_id: descriptor.zavorth_id }, { descriptor }),
+    publishSnapshot: (zavorthId: string, snapshot: SignedStatement<"MembershipSnapshot">) =>
+      call<void>("publishSnapshot", { zavorth_id: zavorthId }, { snapshot }),
     /** Long-polls the Gateway mailbox after `cursor`. */
     receiveMail: (
-      clawId: string,
+      zavorthId: string,
       cursor: string | null,
       waitSeconds: number,
       signal?: AbortSignal,
     ) =>
       call<ReceiveMailResponse>(
         "receiveMail",
-        { claw_id: clawId },
+        { zavorth_id: zavorthId },
         undefined,
         `?${new URLSearchParams({ ...(cursor ? { after: cursor } : {}), wait: String(waitSeconds) })}`,
         signal,
         waitSeconds * 1000 + REQUEST_DEADLINE_MS,
       ),
-    ackMail: (clawId: string, cursor: string) =>
-      call<void>("ackMail", { claw_id: clawId }, { cursor }),
+    ackMail: (zavorthId: string, cursor: string) =>
+      call<void>("ackMail", { zavorth_id: zavorthId }, { cursor }),
     /** Mails a notice to every owner device (K_gw-signed, no bearer; notices are never authority). */
-    sendOwnerNotice: (clawId: string, payload: Extract<MailboxPayload, { kind: "notice" }>) =>
-      call<SendMailResponse>("sendMail", { claw_id: clawId }, { to: "owners", payload }),
-    /** Mails a notice to one device of this claw, by its key fingerprint. */
+    sendOwnerNotice: (zavorthId: string, payload: Extract<MailboxPayload, { kind: "notice" }>) =>
+      call<SendMailResponse>("sendMail", { zavorth_id: zavorthId }, { to: "owners", payload }),
+    /** Mails a notice to one device of this zavorth, by its key fingerprint. */
     sendDeviceNotice: (
-      clawId: string,
+      zavorthId: string,
       deviceFp: KeyFingerprint,
       payload: Extract<MailboxPayload, { kind: "notice" }>,
-    ) => call<SendMailResponse>("sendMail", { claw_id: clawId }, { to: deviceFp, payload }),
+    ) => call<SendMailResponse>("sendMail", { zavorth_id: zavorthId }, { to: deviceFp, payload }),
   };
 }
 

@@ -296,7 +296,7 @@
       "activation": ["tools.codeMode.executor.quickjs"],
       "risk": ["wasm", "sandboxed-js"]
     },
-    "clawpdf": {
+    "zavorthpdf": {
       "owner": "plugin:document-extract",
       "class": "plugin-runtime",
       "activation": ["input_file.application_pdf", "plugins.entries.document-extract.enabled"],

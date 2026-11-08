@@ -4,9 +4,9 @@ import { pathToFileURL } from "node:url";
 import { normalizeOptionalString } from "@zavorth/normalization-core/string-coerce";
 import type { PluginsInstallParams } from "../../packages/gateway-protocol/src/schema/plugins.js";
 import { resolveArchiveKind } from "../infra/archive.js";
-import { isDefaultClawHubBaseUrl } from "../infra/clawhub-client.js";
-import { normalizeClawHubSha256Integrity } from "../infra/clawhub-integrity.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { isDefaultZavorthHubBaseUrl } from "../infra/zavorthhub-client.js";
+import { normalizeZavorthHubSha256Integrity } from "../infra/zavorthhub-integrity.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { looksLikeLocalInstallSpec } from "../infra/install-spec.js";
 import { resolveUserPath } from "../utils.js";
 import { findBundledPluginSource, type BundledPluginSource } from "./bundled-sources.js";
@@ -14,7 +14,7 @@ import { isBundledPluginInsideDevSourceRoot } from "./dev-source-root.js";
 import { parseGitPluginSpec } from "./git-install.js";
 import {
   resolveZavorthTrustedNpmPackageInstall,
-  type NonClawHubInstallSourceClass,
+  type NonZavorthHubInstallSourceClass,
 } from "./install-provenance.js";
 import {
   isBareNpmPackageName,
@@ -71,13 +71,13 @@ type PluginInstallSourcePlan =
       request: PluginsInstallParams;
       warning?: string;
       localPath?: string;
-      acknowledgement?: { sourceClass: NonClawHubInstallSourceClass; spec: string };
+      acknowledgement?: { sourceClass: NonZavorthHubInstallSourceClass; spec: string };
     };
 
 function sourcePlan(
   request: PluginsInstallParams,
   raw: string,
-  sourceClass?: NonClawHubInstallSourceClass,
+  sourceClass?: NonZavorthHubInstallSourceClass,
   metadata: { warning?: string; localPath?: string } = {},
 ): PluginInstallSourcePlan {
   return {
@@ -147,22 +147,22 @@ export function resolvePluginInstallSourcePlan(params: {
         )
       : { ok: false, error: `unsupported git: plugin spec: ${params.raw}` };
   }
-  function planClawHub(parsed: ReturnType<typeof parseClawHubPluginSpec>): PluginInstallSourcePlan {
+  function planZavorthHub(parsed: ReturnType<typeof parseZavorthHubPluginSpec>): PluginInstallSourcePlan {
     return parsed
       ? sourcePlan(
           {
-            source: "clawhub",
+            source: "zavorthhub",
             packageName: parsed.name,
             version: parsed.version,
             mode: params.mode,
           },
           params.raw,
         )
-      : { ok: false, error: `Unsupported ClawHub plugin spec: ${params.raw}` };
+      : { ok: false, error: `Unsupported ZavorthHub plugin spec: ${params.raw}` };
   }
-  const clawhubPrefix = params.raw.trim().toLowerCase().startsWith("clawhub:");
-  if (clawhubPrefix) {
-    return planClawHub(parseClawHubPluginSpec(params.raw));
+  const zavorthhubPrefix = params.raw.trim().toLowerCase().startsWith("zavorthhub:");
+  if (zavorthhubPrefix) {
+    return planZavorthHub(parseZavorthHubPluginSpec(params.raw));
   }
   const explicitNpm = parseNpmPrefixSpec(params.raw);
   if (explicitNpm !== null && !explicitNpm) {
@@ -212,10 +212,10 @@ export function resolvePluginInstallSourcePlan(params: {
   }
   if (explicitNpm === null) {
     // Keep the selected registry explicit downstream, including persisted update provenance.
-    const defaultClawHub = params.raw.includes(":")
+    const defaultZavorthHub = params.raw.includes(":")
       ? null
-      : parseClawHubPluginSpec(`clawhub:${params.raw}`);
-    return planClawHub(defaultClawHub);
+      : parseZavorthHubPluginSpec(`zavorthhub:${params.raw}`);
+    return planZavorthHub(defaultZavorthHub);
   }
   const trusted = resolveZavorthTrustedNpmPackageInstall(explicitNpm);
   return sourcePlan(
@@ -275,14 +275,14 @@ function resolveDeclaredOfficialPluginId(
   );
 }
 
-function resolveOfficialEntryByClawHubPackage(
+function resolveOfficialEntryByZavorthHubPackage(
   entries: readonly OfficialExternalPluginCatalogEntry[],
   packageName: string,
 ): OfficialExternalPluginCatalogEntry | undefined {
   return entries.find((entry) =>
     resolveOfficialExternalPluginInstallSources(entry).some(
       (source) =>
-        source.source === "clawhub" && parseClawHubPluginSpec(source.spec)?.name === packageName,
+        source.source === "zavorthhub" && parseZavorthHubPluginSpec(source.spec)?.name === packageName,
     ),
   );
 }
@@ -291,7 +291,7 @@ function resolveOfficialEntryByClawHubPackage(
 export function resolveManagedPluginInstallRequest(
   request: PluginsInstallParams,
   officialEntries: readonly OfficialExternalPluginCatalogEntry[],
-  clawhubUrl: string,
+  zavorthhubUrl: string,
 ): ManagedPluginSourceInstallRequest {
   const mode = request.mode ?? "install";
   switch (request.source) {
@@ -330,7 +330,7 @@ export function resolveManagedPluginInstallRequest(
       }
       return {
         source: "official",
-        clawhubUrl,
+        zavorthhubUrl,
         spec: primary.spec,
         installSources,
         expectedPluginId: resolveDeclaredOfficialPluginId(entry),
@@ -338,12 +338,12 @@ export function resolveManagedPluginInstallRequest(
         ...(request.pin ? { pin: true } : {}),
       };
     }
-    case "clawhub": {
+    case "zavorthhub": {
       const packageName = request.packageName.trim();
       // Public catalog identity and artifact pins do not describe another registry's package.
-      const useOfficialCatalog = isDefaultClawHubBaseUrl(clawhubUrl);
+      const useOfficialCatalog = isDefaultZavorthHubBaseUrl(zavorthhubUrl);
       const official = useOfficialCatalog
-        ? resolveOfficialEntryByClawHubPackage(
+        ? resolveOfficialEntryByZavorthHubPackage(
             [...listOfficialExternalPluginCatalogEntries(), ...officialEntries],
             packageName,
           )
@@ -352,23 +352,23 @@ export function resolveManagedPluginInstallRequest(
       // fallback is just the package name and would reject legitimate installs.
       const expectedPluginId = official ? resolveDeclaredOfficialPluginId(official) : undefined;
       const hostedOfficial = useOfficialCatalog
-        ? resolveOfficialEntryByClawHubPackage(officialEntries, packageName)
+        ? resolveOfficialEntryByZavorthHubPackage(officialEntries, packageName)
         : undefined;
       const hostedSource = hostedOfficial
         ? resolveOfficialExternalPluginInstallSources(hostedOfficial).find(
-            (source) => source.source === "clawhub",
+            (source) => source.source === "zavorthhub",
           )
         : undefined;
-      const hostedClawHub = parseClawHubPluginSpec(hostedSource?.spec ?? "");
+      const hostedZavorthHub = parseZavorthHubPluginSpec(hostedSource?.spec ?? "");
       const requestMatchesHostedCandidate =
-        !request.version || request.version === hostedClawHub?.version;
-      const version = request.version ?? hostedClawHub?.version;
+        !request.version || request.version === hostedZavorthHub?.version;
+      const version = request.version ?? hostedZavorthHub?.version;
       const expectedIntegrity = requestMatchesHostedCandidate
         ? hostedSource?.expectedIntegrity
         : undefined;
-      const parsed = parseClawHubPluginSpec(`clawhub:${packageName}`);
+      const parsed = parseZavorthHubPluginSpec(`zavorthhub:${packageName}`);
       if (!parsed || parsed.version) {
-        throw new ManagedPluginLifecycleError(`invalid ClawHub package name: ${packageName}`);
+        throw new ManagedPluginLifecycleError(`invalid ZavorthHub package name: ${packageName}`);
       }
 
       if (
@@ -383,18 +383,18 @@ export function resolveManagedPluginInstallRequest(
       if (
         expectedIntegrity &&
         request.expectedIntegrity &&
-        expectedIntegrity !== normalizeClawHubSha256Integrity(request.expectedIntegrity)
+        expectedIntegrity !== normalizeZavorthHubSha256Integrity(request.expectedIntegrity)
       ) {
         throw new ManagedPluginLifecycleError(
           "Requested artifact integrity differs from the official catalog.",
         );
       }
       return {
-        source: "clawhub",
-        clawhubUrl,
-        spec: `clawhub:${packageName}${version ? `@${version}` : ""}`,
+        source: "zavorthhub",
+        zavorthhubUrl,
+        spec: `zavorthhub:${packageName}${version ? `@${version}` : ""}`,
         ...(!request.version && !request.expectedIntegrity
-          ? { recordSpec: `clawhub:${packageName}` }
+          ? { recordSpec: `zavorthhub:${packageName}` }
           : {}),
         mode,
         ...(official ? { trustedSourceLinkedOfficialInstall: true } : {}),

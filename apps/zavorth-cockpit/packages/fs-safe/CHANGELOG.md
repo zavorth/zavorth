@@ -1662,7 +1662,7 @@ previously let a replaced path pass as the original.
 ### Security and Correctness
 
 - Restore best-effort Node write fallbacks when the Python helper is disabled or unavailable, preserving the `mode: "off"` contract while documenting the weaker POSIX same-UID race resistance compared with fd-relative helper commits.
-- Harden DeepSec-reported archive staging and input pinning, secret and queue hardlink rejection, absolute output file validation, sidecar lock read failures, ClawSweeper dispatch trust checks, and scoped path defaults.
+- Harden DeepSec-reported archive staging and input pinning, secret and queue hardlink rejection, absolute output file validation, sidecar lock read failures, ZavorthSweeper dispatch trust checks, and scoped path defaults.
 
 ## 0.2.6 - 2026-05-17
 
@@ -1684,7 +1684,7 @@ previously let a replaced path pass as the original.
 
 ### Tests
 
-- Added Clawpatch regression coverage for secure reads, path fallback validation, sync stores, archive destination races, Windows ACL classification, JSON writes/stores, durable queue modes, root create no-clobber behavior, and pinned helper worker replacement.
+- Added Zavorthpatch regression coverage for secure reads, path fallback validation, sync stores, archive destination races, Windows ACL classification, JSON writes/stores, durable queue modes, root create no-clobber behavior, and pinned helper worker replacement.
 
 ## 0.2.4 - 2026-05-14
 
@@ -1751,7 +1751,7 @@ previously let a replaced path pass as the original.
 ### Docs and Tooling
 
 - Added docs for external output writers, durable JSON queue helpers, sidecar lock defaults, boundary guardrails, and absolute-directory creation.
-- Enable ClawSweeper dispatch for pull-request review automation.
+- Enable ZavorthSweeper dispatch for pull-request review automation.
 
 ## 0.1.2 - 2026-05-06
 

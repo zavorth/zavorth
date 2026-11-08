@@ -226,7 +226,7 @@ export const TemplatesAddApplyParamsSchema = closedObject({
   source: TemplateCatalogCoordinateSchema,
   agentId: Type.Optional(NonEmptyString),
   planIntegrity: Type.Optional(NonEmptyString),
-  acknowledgeClawHubRisk: Type.Optional(Type.Boolean()),
+  acknowledgeZavorthHubRisk: Type.Optional(Type.Boolean()),
   acknowledgeCapabilities: Type.Optional(Type.Array(TemplatePluginAcknowledgementSchema)),
   acknowledgeSkillWarnings: Type.Optional(Type.Array(TemplateSkillAcknowledgementSchema)),
 });
@@ -240,7 +240,7 @@ export const TemplatesUpdateApplyParamsSchema = closedObject({
   agentId: NonEmptyString,
   source: TemplateCatalogCoordinateSchema,
   planIntegrity: NonEmptyString,
-  acknowledgeClawHubRisk: Type.Optional(Type.Boolean()),
+  acknowledgeZavorthHubRisk: Type.Optional(Type.Boolean()),
   acknowledgeCapabilities: Type.Optional(Type.Array(TemplatePluginAcknowledgementSchema)),
   acknowledgeSkillWarnings: Type.Optional(Type.Array(TemplateSkillAcknowledgementSchema)),
 });
@@ -350,7 +350,7 @@ const TemplateOwnershipEffectSchema = closedObject({
 });
 
 const TemplateSkillArtifactSchema = closedObject({
-  source: Type.Literal("clawhub"),
+  source: Type.Literal("zavorthhub"),
   ref: NonEmptyString,
   version: NonEmptyString,
   integrity: TemplateArtifactIntegrity,

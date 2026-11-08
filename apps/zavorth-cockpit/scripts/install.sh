@@ -1125,7 +1125,7 @@ install_zavorth_npm() {
 }
 
 TAGLINES=()
-TAGLINES+=("Your terminal just grew claws—type something and let the bot pinch the busywork.")
+TAGLINES+=("Your terminal just grew zavorths—type something and let the bot pinch the busywork.")
 TAGLINES+=("Welcome to the command line: where dreams compile and confidence segfaults.")
 TAGLINES+=("I run on caffeine, JSON5, and the audacity of \"it worked on my machine.\"")
 TAGLINES+=("Gateway online—please keep hands, feet, and appendages inside the shell at all times.")
@@ -1140,7 +1140,7 @@ TAGLINES+=("I can grep it, git blame it, and gently roast it—pick your coping 
 TAGLINES+=("Hot reload for config, cold sweat for deploys.")
 TAGLINES+=("I'm the assistant your terminal demanded, not the one your sleep schedule requested.")
 TAGLINES+=("I keep secrets like a vault... unless you print them in debug logs again.")
-TAGLINES+=("Automation with claws: minimal fuss, maximal pinch.")
+TAGLINES+=("Automation with zavorths: minimal fuss, maximal pinch.")
 TAGLINES+=("If you're lost, run doctor; if you're brave, run prod; if you're wise, run tests.")
 TAGLINES+=("Your task has been queued; your dignity has been deprecated.")
 TAGLINES+=("I'm not magic—I'm just extremely persistent with retries and coping strategies.")
@@ -1154,7 +1154,7 @@ TAGLINES+=("I'm like tmux: confusing at first, then suddenly you can't live with
 TAGLINES+=("I can run local, remote, or purely on vibes—results may vary with DNS.")
 TAGLINES+=("If you can describe it, I can probably automate it—or at least make it funnier.")
 TAGLINES+=("Your config is valid, your assumptions are not.")
-TAGLINES+=("Claws out, commit in—let's ship something mildly responsible.")
+TAGLINES+=("Zavorths out, commit in—let's ship something mildly responsible.")
 TAGLINES+=("I'll butter your workflow like a codex roll: messy, delicious, effective.")
 TAGLINES+=("Shell yeah—I'm here to pinch the toil and leave you the glory.")
 TAGLINES+=("If it's repetitive, I'll automate it; if it's hard, I'll bring jokes and a rollback plan.")
@@ -1184,7 +1184,7 @@ TAGLINES+=("Ah, the fruit tree company! 🍎")
 
 HOLIDAY_NEW_YEAR="New Year's Day: New year, new config—same old EADDRINUSE, but this time we resolve it like grown-ups."
 HOLIDAY_LUNAR_NEW_YEAR="Lunar New Year: May your builds be lucky, your branches prosperous, and your merge conflicts chased away with fireworks."
-HOLIDAY_CHRISTMAS="Christmas: Ho ho ho—Santa's little claw-sistant is here to ship joy, roll back chaos, and stash the keys safely."
+HOLIDAY_CHRISTMAS="Christmas: Ho ho ho—Santa's little zavorth-sistant is here to ship joy, roll back chaos, and stash the keys safely."
 HOLIDAY_EID="Eid al-Fitr: Celebration mode: queues cleared, tasks completed, and good vibes committed to main with clean history."
 HOLIDAY_DIWALI="Diwali: Let the logs sparkle and the bugs flee—today we light up the terminal and ship with pride."
 HOLIDAY_EASTER="Easter: I found your missing environment variable—consider it a tiny CLI egg hunt with fewer jellybeans."
@@ -2762,22 +2762,22 @@ warn_shell_path_missing_dir() {
 }
 
 zavorth_command_for_user() {
-    local claw="${1:-}"
-    if [[ -z "$claw" ]]; then
+    local zavorth="${1:-}"
+    if [[ -z "$zavorth" ]]; then
         echo "zavorth"
         return 0
     fi
 
-    local original_claw=""
-    original_claw="$(PATH="$ORIGINAL_PATH" type -P zavorth 2>/dev/null || true)"
-    if [[ "$original_claw" == "$claw" ]]; then
+    local original_zavorth=""
+    original_zavorth="$(PATH="$ORIGINAL_PATH" type -P zavorth 2>/dev/null || true)"
+    if [[ "$original_zavorth" == "$zavorth" ]]; then
         echo "zavorth"
         return 0
     fi
 
-    local quoted_claw=""
-    printf -v quoted_claw '%q' "$claw"
-    echo "$quoted_claw"
+    local quoted_zavorth=""
+    printf -v quoted_zavorth '%q' "$zavorth"
+    echo "$quoted_zavorth"
 }
 
 ensure_npm_global_bin_on_path() {
@@ -3123,17 +3123,17 @@ install_zavorth() {
 # Run doctor for migrations (safe, non-interactive)
 run_doctor() {
     ui_info "Running doctor to migrate settings"
-    local claw="${ZAVORTH_BIN:-}"
-    if [[ -z "$claw" ]]; then
-        claw="$(resolve_zavorth_bin || true)"
+    local zavorth="${ZAVORTH_BIN:-}"
+    if [[ -z "$zavorth" ]]; then
+        zavorth="$(resolve_zavorth_bin || true)"
     fi
-    if [[ -z "$claw" ]]; then
+    if [[ -z "$zavorth" ]]; then
         ui_info "Skipping doctor (zavorth not on PATH yet)"
         warn_zavorth_not_found
         return 0
     fi
     local doctor_exit=0
-    run_quiet_step "Running doctor" "$claw" doctor --fix --non-interactive || doctor_exit=$?
+    run_quiet_step "Running doctor" "$zavorth" doctor --fix --non-interactive || doctor_exit=$?
     if (( doctor_exit == 130 )); then
         abort_install_int
     fi
@@ -3144,17 +3144,17 @@ run_doctor() {
 }
 
 maybe_open_dashboard() {
-    local claw="${ZAVORTH_BIN:-}"
-    if [[ -z "$claw" ]]; then
-        claw="$(resolve_zavorth_bin || true)"
+    local zavorth="${ZAVORTH_BIN:-}"
+    if [[ -z "$zavorth" ]]; then
+        zavorth="$(resolve_zavorth_bin || true)"
     fi
-    if [[ -z "$claw" ]]; then
+    if [[ -z "$zavorth" ]]; then
         return 0
     fi
-    if ! "$claw" dashboard --help >/dev/null 2>&1; then
+    if ! "$zavorth" dashboard --help >/dev/null 2>&1; then
         return 0
     fi
-    run_with_safe_stdin "$claw" dashboard || true
+    run_with_safe_stdin "$zavorth" dashboard || true
 }
 
 has_zavorth_config() {
@@ -3170,16 +3170,16 @@ has_zavorth_config() {
     if [[ -n "${ZAVORTH_STATE_DIR:-}" ]]; then
         local state_dir
         state_dir="$(resolve_zavorth_user_path "$ZAVORTH_STATE_DIR")"
-        if [[ -f "$state_dir/zavorth.json" || -f "$state_dir/clawdbot.json" ]]; then
+        if [[ -f "$state_dir/zavorth.json" || -f "$state_dir/zavorthdbot.json" ]]; then
             return 0
         fi
         return 1
     fi
 
     if [[ -f "$effective_home/.zavorth/zavorth.json" ||
-        -f "$effective_home/.zavorth/clawdbot.json" ||
-        -f "$effective_home/.clawdbot/zavorth.json" ||
-        -f "$effective_home/.clawdbot/clawdbot.json" ]]; then
+        -f "$effective_home/.zavorth/zavorthdbot.json" ||
+        -f "$effective_home/.zavorthdbot/zavorth.json" ||
+        -f "$effective_home/.zavorthdbot/zavorthdbot.json" ]]; then
         return 0
     fi
     return 1
@@ -3221,12 +3221,12 @@ fi
 resolve_zavorth_version() {
     local version=""
     local raw_version_output=""
-    local claw="${ZAVORTH_BIN:-}"
-    if [[ -z "$claw" ]] && command -v zavorth &> /dev/null; then
-        claw="$(command -v zavorth)"
+    local zavorth="${ZAVORTH_BIN:-}"
+    if [[ -z "$zavorth" ]] && command -v zavorth &> /dev/null; then
+        zavorth="$(command -v zavorth)"
     fi
-    if [[ -n "$claw" ]]; then
-        raw_version_output=$("$claw" --version 2>/dev/null || true)
+    if [[ -n "$zavorth" ]]; then
+        raw_version_output=$("$zavorth" --version 2>/dev/null || true)
         raw_version_output="${raw_version_output%%$'\n'*}"
         raw_version_output="${raw_version_output//$'\r'/}"
         version="$(extract_zavorth_semver "$raw_version_output")"
@@ -3245,13 +3245,13 @@ resolve_zavorth_version() {
 }
 
 is_gateway_daemon_loaded() {
-    local claw="$1"
-    if [[ -z "$claw" ]]; then
+    local zavorth="$1"
+    if [[ -z "$zavorth" ]]; then
         return 1
     fi
 
     local status_json=""
-    status_json="$(bounded_probe_output "zavorth daemon status --json" "$claw" daemon status --json || true)"
+    status_json="$(bounded_probe_output "zavorth daemon status --json" "$zavorth" daemon status --json || true)"
     if [[ -z "$status_json" ]]; then
         return 1
     fi
@@ -3274,20 +3274,20 @@ try {
 }
 
 refresh_gateway_service_if_loaded() {
-    local claw="${ZAVORTH_BIN:-}" refresh_output
-    if [[ -z "$claw" ]]; then
-        claw="$(resolve_zavorth_bin || true)"
+    local zavorth="${ZAVORTH_BIN:-}" refresh_output
+    if [[ -z "$zavorth" ]]; then
+        zavorth="$(resolve_zavorth_bin || true)"
     fi
-    if [[ -z "$claw" ]]; then
+    if [[ -z "$zavorth" ]]; then
         return 0
     fi
 
-    if ! is_gateway_daemon_loaded "$claw"; then
+    if ! is_gateway_daemon_loaded "$zavorth"; then
         return 0
     fi
 
     ui_info "Refreshing loaded gateway service"
-    if ! refresh_output="$({ set +x; "$claw" gateway install --force; } 2>&1 | sed -n -e 's/^Replacing unsupported Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/^Replacing missing Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/.*SERVICE_DEFINITION_SEALED:.*/ask the privileged deployment owner to manually repair it/p' -e 's/.*SERVICE_DEFINITION_UNKNOWN:.*/inspect service-definition access and manually repair it/p')"; then
+    if ! refresh_output="$({ set +x; "$zavorth" gateway install --force; } 2>&1 | sed -n -e 's/^Replacing unsupported Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/^Replacing missing Gateway service Node .*; refreshing the install\.$/node-runtime-replaced/p' -e 's/.*SERVICE_DEFINITION_SEALED:.*/ask the privileged deployment owner to manually repair it/p' -e 's/.*SERVICE_DEFINITION_UNKNOWN:.*/inspect service-definition access and manually repair it/p')"; then
         refresh_output="$(printf '%s\n' "$refresh_output" | sed '/^node-runtime-replaced$/d')"
         if [[ -n "$refresh_output" ]]; then
             ui_warn "Code installed; gateway service definition left unchanged; ${refresh_output}"
@@ -3307,7 +3307,7 @@ refresh_gateway_service_if_loaded() {
     # `gateway install --force` activates the replacement service. Keep the
     # explicit lifecycle restart in the finalization phase so doctor/plugin
     # changes can still be applied without restarting twice here.
-    run_quiet_step "Probing gateway service" "$claw" gateway status --deep || true
+    run_quiet_step "Probing gateway service" "$zavorth" gateway status --deep || true
 }
 
 verify_installation() {
@@ -3317,26 +3317,26 @@ verify_installation() {
     local verify_gateway="${1:-true}"
 
     ui_stage "Verifying installation"
-    local claw="${ZAVORTH_BIN:-}"
-    if [[ -z "$claw" ]]; then
-        claw="$(resolve_zavorth_bin || true)"
+    local zavorth="${ZAVORTH_BIN:-}"
+    if [[ -z "$zavorth" ]]; then
+        zavorth="$(resolve_zavorth_bin || true)"
     fi
-    if [[ -z "$claw" ]]; then
+    if [[ -z "$zavorth" ]]; then
         ui_error "Install verify failed: zavorth not on PATH yet"
         warn_zavorth_not_found
         return 1
     fi
 
-    run_quiet_step "Checking Zavorth version" "$claw" --version || return 1
+    run_quiet_step "Checking Zavorth version" "$zavorth" --version || return 1
 
     if [[ "$verify_gateway" != "true" ]]; then
         ui_info "Setup not complete; skipping gateway service check"
-    elif is_gateway_daemon_loaded "$claw"; then
-        run_quiet_step "Checking gateway service" "$claw" gateway status --deep || {
-            local user_claw
-            user_claw="$(zavorth_command_for_user "$claw")"
+    elif is_gateway_daemon_loaded "$zavorth"; then
+        run_quiet_step "Checking gateway service" "$zavorth" gateway status --deep || {
+            local user_zavorth
+            user_zavorth="$(zavorth_command_for_user "$zavorth")"
             ui_error "Install verify failed: gateway service unhealthy"
-            ui_info "Run: ${user_claw} gateway status --deep"
+            ui_info "Run: ${user_zavorth} gateway status --deep"
             return 1
         }
     else
@@ -3634,7 +3634,7 @@ install_with_bun() {
         return 1
     fi
     BUN_PLATFORM="${OS/macos/darwin}-$arch"
-    local registry pin version target installed_pin package_root old_claw
+    local registry pin version target installed_pin package_root old_zavorth
     local custom_spec=false
     registry="${ZAVORTH_INSTALL_NPM_REGISTRY:-https://registry.npmjs.org}"
     mktempfile pin
@@ -3708,7 +3708,7 @@ install_with_bun() {
     export TMPDIR
     [[ -n "$BUN_PATH" ]] || stage_bun "$target"
     ensure_bun_sqlite
-    old_claw="$(command -v zavorth || true)"
+    old_zavorth="$(command -v zavorth || true)"
     bun_package_path
     run_quiet_step "Installing Zavorth with Bun" env PATH="$BUN_PACKAGE_PATH" \
         ZAVORTH_PACKAGE_BUN_LAUNCHER="$BUN_PATH" "$BUN_PATH" add -g --trust \
@@ -3765,8 +3765,8 @@ install_with_bun() {
         echo "  Bash/zsh: export PATH=\"${escaped_bin}:\$PATH\""
         echo "  Fish: fish_add_path --move --prepend -- \"${escaped_bin}\""
     fi
-    if [[ -n "$old_claw" && "$old_claw" != "$ZAVORTH_BIN" ]]; then
-        ui_info "Bun bin directory now takes precedence over ${old_claw} in this session."
+    if [[ -n "$old_zavorth" && "$old_zavorth" != "$ZAVORTH_BIN" ]]; then
+        ui_info "Bun bin directory now takes precedence over ${old_zavorth} in this session."
     fi
     local gateway_loaded=false
     if is_gateway_daemon_loaded "$ZAVORTH_BIN"; then gateway_loaded=true; fi
@@ -3944,11 +3944,11 @@ main() {
 
     if [[ "$config_present" == "true" && "$is_upgrade" == "true" ]]; then
         if has_controlling_tty || [[ "$NO_ONBOARD" == "1" || "$NO_PROMPT" == "1" ]]; then
-            local claw="${ZAVORTH_BIN:-}"
-            if [[ -z "$claw" ]]; then
-                claw="$(resolve_installed_zavorth_bin || true)"
+            local zavorth="${ZAVORTH_BIN:-}"
+            if [[ -z "$zavorth" ]]; then
+                zavorth="$(resolve_installed_zavorth_bin || true)"
             fi
-            if [[ -z "$claw" ]]; then
+            if [[ -z "$zavorth" ]]; then
                 ui_info "Skipping doctor (zavorth not on PATH yet)"
                 warn_zavorth_not_found
                 return 0
@@ -3960,9 +3960,9 @@ main() {
             ui_info "Running zavorth doctor"
             local doctor_exit=0
             if [[ "$NO_ONBOARD" == "1" || "$NO_PROMPT" == "1" ]]; then
-                ZAVORTH_UPDATE_IN_PROGRESS=1 "$claw" doctor "${doctor_args[@]}" </dev/null || doctor_exit=$?
+                ZAVORTH_UPDATE_IN_PROGRESS=1 "$zavorth" doctor "${doctor_args[@]}" </dev/null || doctor_exit=$?
             else
-                ZAVORTH_UPDATE_IN_PROGRESS=1 "$claw" doctor "${doctor_args[@]}" </dev/tty || doctor_exit=$?
+                ZAVORTH_UPDATE_IN_PROGRESS=1 "$zavorth" doctor "${doctor_args[@]}" </dev/tty || doctor_exit=$?
             fi
             if (( doctor_exit == 130 )); then
                 abort_install_int
@@ -3973,13 +3973,13 @@ main() {
             fi
             should_open_dashboard=true
             ui_info "Updating plugins"
-            ZAVORTH_UPDATE_IN_PROGRESS=1 run_with_safe_stdin "$claw" plugins update --all || true
+            ZAVORTH_UPDATE_IN_PROGRESS=1 run_with_safe_stdin "$zavorth" plugins update --all || true
         else
             run_doctor || return $?
             should_open_dashboard=true
-            local user_claw
-            user_claw="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
-            ui_info "No TTY; run ${user_claw} plugins update --all manually"
+            local user_zavorth
+            user_zavorth="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
+            ui_info "No TTY; run ${user_zavorth} plugins update --all manually"
         fi
     elif [[ "$config_present" == "true" ]]; then
         ui_info "Config already present; running doctor"
@@ -3989,27 +3989,27 @@ main() {
     fi
 
     if [[ "$config_present" == "true" ]]; then
-        local claw="${ZAVORTH_BIN:-}"
-        if [[ -z "$claw" ]]; then
-            claw="$(resolve_installed_zavorth_bin || true)"
+        local zavorth="${ZAVORTH_BIN:-}"
+        if [[ -z "$zavorth" ]]; then
+            zavorth="$(resolve_installed_zavorth_bin || true)"
         fi
-        if [[ -n "$claw" ]] && is_gateway_daemon_loaded "$claw"; then
-            local user_claw
-            user_claw="$(zavorth_command_for_user "$claw")"
+        if [[ -n "$zavorth" ]] && is_gateway_daemon_loaded "$zavorth"; then
+            local user_zavorth
+            user_zavorth="$(zavorth_command_for_user "$zavorth")"
             ui_info "Gateway daemon detected; restarting"
-            if ZAVORTH_UPDATE_IN_PROGRESS=1 "$claw" daemon restart < /dev/null >/dev/null 2>&1; then
+            if ZAVORTH_UPDATE_IN_PROGRESS=1 "$zavorth" daemon restart < /dev/null >/dev/null 2>&1; then
                 ui_success "Gateway restarted"
             else
-                ui_warn "Gateway restart failed; try: ${user_claw} daemon restart"
+                ui_warn "Gateway restart failed; try: ${user_zavorth} daemon restart"
             fi
         fi
     fi
 
     if [[ "$defer_success" == "true" ]] && ! verify_installation "$config_present"; then
         if [[ "$config_present" != "true" && "$NO_ONBOARD" != "1" ]] && ! is_promptable; then
-            local user_claw
-            user_claw="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
-            ui_info "No TTY; run ${user_claw} onboard to finish setup"
+            local user_zavorth
+            user_zavorth="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
+            ui_info "No TTY; run ${user_zavorth} onboard to finish setup"
         fi
         return 1
     fi
@@ -4033,7 +4033,7 @@ main() {
             "Settled in. Time to automate your life whether you're ready or not."
             "Cozy. I've already read your calendar. We need to talk."
             "Finally unpacked. Now point me at your problems."
-            "cracks claws Alright, what are we building?"
+            "cracks zavorths Alright, what are we building?"
             "The codex has landed. Your terminal will never be the same."
             "All done! I promise to only judge your code a little bit."
         )
@@ -4044,39 +4044,39 @@ main() {
     fi
 
     if [[ "$INSTALL_METHOD" == "git" && -n "$final_git_dir" ]]; then
-        local user_claw
-        user_claw="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
+        local user_zavorth
+        user_zavorth="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
         ui_section "Source install details"
         ui_kv "Checkout" "$final_git_dir"
         ui_kv "Wrapper" "$HOME/.local/bin/zavorth"
-        ui_kv "Update command" "${user_claw} update"
+        ui_kv "Update command" "${user_zavorth} update"
         ui_kv "Switch to npm" "curl -fsSL --proto '=https' --tlsv1.2 https://zavorth.ai/install.sh | bash -s -- --install-method npm"
     fi
 
     if [[ "$config_present" != "true" ]]; then
         if [[ "$NO_ONBOARD" == "1" ]]; then
-            local user_claw
-            user_claw="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
-            ui_info "Skipping onboard (requested); run ${user_claw} onboard later"
+            local user_zavorth
+            user_zavorth="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
+            ui_info "Skipping onboard (requested); run ${user_zavorth} onboard later"
         else
             ui_info "Starting setup"
             echo ""
             if is_promptable; then
-                local claw="${ZAVORTH_BIN:-}"
-                if [[ -z "$claw" ]]; then
-                    claw="$(resolve_installed_zavorth_bin || true)"
+                local zavorth="${ZAVORTH_BIN:-}"
+                if [[ -z "$zavorth" ]]; then
+                    zavorth="$(resolve_installed_zavorth_bin || true)"
                 fi
-                if [[ -z "$claw" ]]; then
+                if [[ -z "$zavorth" ]]; then
                     ui_info "Skipping onboarding (zavorth not on PATH yet)"
                     warn_zavorth_not_found
                     return 0
                 fi
                 exec </dev/tty
-                exec "$claw" onboard
+                exec "$zavorth" onboard
             fi
-            local user_claw
-            user_claw="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
-            ui_info "No TTY; run ${user_claw} onboard to finish setup"
+            local user_zavorth
+            user_zavorth="$(zavorth_command_for_user "${ZAVORTH_BIN:-}")"
+            ui_info "No TTY; run ${user_zavorth} onboard to finish setup"
         fi
     fi
 

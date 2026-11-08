@@ -121,7 +121,7 @@ suite.define(() => {
   );
 
   it.each([
-    { theme: "claw", accent: "#ffffff" },
+    { theme: "zavorth", accent: "#ffffff" },
     { theme: "absolutely", accent: "#12395c" },
   ])(
     "keeps links readable without muting a legible accent in $theme chat bubbles",

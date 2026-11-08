@@ -1,10 +1,10 @@
 // Member display belongs to the Gateway's canonical profile owner, not expiring invitations.
-import type { StoredClaw } from "./claw-store.js";
+import type { StoredZavorth } from "./zavorth-store.js";
 
 /** Display-only facts; none of these fields grant access or create an email alias. */
 type MemberProfileDisplay = { id: string; displayName: string | null; email: string | null };
 
-/** The existing profile owner, injectable alongside the claw store in isolated authority tests. */
+/** The existing profile owner, injectable alongside the zavorth store in isolated authority tests. */
 export type ZavorthIdMemberProfiles = {
   save: (input: {
     accountId: string;
@@ -29,13 +29,13 @@ export const canonicalMemberProfiles: ZavorthIdMemberProfiles = {
 
 /** Retains approved profiles before deleting reports; approval times follow membership lifetime. */
 export async function retainMemberProfiles(
-  previous: StoredClaw | undefined,
-  next: StoredClaw,
+  previous: StoredZavorth | undefined,
+  next: StoredZavorth,
   profiles: ZavorthIdMemberProfiles,
-): Promise<StoredClaw> {
+): Promise<StoredZavorth> {
   const members = next.authority?.members ?? {};
   const accountIds = Object.keys(members);
-  const approval = (record: StoredClaw | undefined, id: string) =>
+  const approval = (record: StoredZavorth | undefined, id: string) =>
     record?.member_approved_at && Object.hasOwn(record.member_approved_at, id)
       ? record.member_approved_at[id]
       : undefined;
@@ -71,7 +71,7 @@ export async function retainMemberProfiles(
       .map(([, entry]) => entry)
       .toSorted((a, b) => (b.resolved_at ?? 0) - (a.resolved_at ?? 0))[0];
     if (known === undefined || report?.email || report?.display_name) {
-      // Profile creation never grants membership; only the subsequent claw commit may do that.
+      // Profile creation never grants membership; only the subsequent zavorth commit may do that.
       // A failed profile write preserves the previous record, including its source report.
       await profiles.save({
         accountId,

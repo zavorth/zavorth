@@ -36,7 +36,7 @@ describe("remote account sign-out", () => {
   });
   it("waits for the loader acknowledgement and keeps its signed-out page from auto-signing-in", async () => {
     const logout =
-      "https://id.example.test/logout?return_to=https%3A%2F%2Fclaw.example.test%2F_loader%2F";
+      "https://id.example.test/logout?return_to=https%3A%2F%2Fzavorth.example.test%2F_loader%2F";
     const { assign, close } = loader(true, logout);
     await signOutOfRemoteZavorthId();
     expect(close).toHaveBeenCalledTimes(2);
@@ -53,7 +53,7 @@ describe("remote account sign-out", () => {
   });
   it("still ends the issuer session after an unconfirmed Gateway revocation", async () => {
     const logout =
-      "https://id.example.test/logout?return_to=https%3A%2F%2Fclaw.example.test%2F_loader%2F";
+      "https://id.example.test/logout?return_to=https%3A%2F%2Fzavorth.example.test%2F_loader%2F";
     const { assign } = loader(false, logout);
     await signOutOfRemoteZavorthId();
     expect(assign).toHaveBeenCalledWith(logout);

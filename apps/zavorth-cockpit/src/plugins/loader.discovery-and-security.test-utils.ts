@@ -1104,7 +1104,7 @@ describe("loadZavorthPlugins", () => {
         "plugins.allow lets it load, but does not make it trusted",
       );
       expect(untrackedWarning).toContain(
-        "reinstall it from its official npm package or its official ClawHub listing",
+        "reinstall it from its official npm package or its official ZavorthHub listing",
       );
 
       const diagnostic = registry.diagnostics.find(
@@ -1118,7 +1118,7 @@ describe("loadZavorthPlugins", () => {
         "plugins.allow lets it load, but does not make it trusted",
       );
       expect(diagnostic?.message).toContain(
-        "reinstall it from its official npm package or its official ClawHub listing",
+        "reinstall it from its official npm package or its official ZavorthHub listing",
       );
     });
   });

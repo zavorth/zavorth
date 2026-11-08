@@ -354,7 +354,7 @@ export function prepareGroupedMessage(
     visibleAttachments.length !== 0 ||
     assistantViewBlocks.length !== 0 ||
     inlineViewBlocks.length !== 0;
-  const clawHubCards = normalizedMessage.content.filter((item) => item.type === "clawhub");
+  const zavorthHubCards = normalizedMessage.content.filter((item) => item.type === "zavorthhub");
   const extractedThinking =
     opts.showReasoning && role === "assistant" ? extractThinkingCached(message) : null;
   const reasoningMarkdown = extractedThinking ? `_Reasoning:_\n\n${extractedThinking}` : null;
@@ -415,7 +415,7 @@ export function prepareGroupedMessage(
     !reasoningMarkdown &&
     !hasToolCards &&
     !hasMediaContent &&
-    clawHubCards.length === 0 &&
+    zavorthHubCards.length === 0 &&
     !normalizedMessage.replyTarget;
 
   const toolMessageDisclosureId = `toolmsg:${messageKey}`;
@@ -482,7 +482,7 @@ export function prepareGroupedMessage(
     omittedMedia,
     assistantViewBlocks,
     inlineViewBlocks,
-    clawHubCards,
+    zavorthHubCards,
     reasoningMarkdown,
     markdown,
     markdownRenderOptions,

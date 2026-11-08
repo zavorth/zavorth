@@ -15,7 +15,7 @@ import {
 } from "../keys.js";
 import { deriveRootSeed, encodeKit } from "../kit.js";
 import { signingInput, signStatement } from "../statements/envelope.js";
-import type { BindingEvidence, ClawPin } from "../statements/pin.js";
+import type { BindingEvidence, ZavorthPin } from "../statements/pin.js";
 import {
   ROOT_EPOCH,
   type OwnerCapability,
@@ -29,8 +29,8 @@ import type { TrustAnchor, VerifyErrorCode } from "../statements/verify.js";
 export const VECTOR_NOW = 1793318400;
 /** Issue time used inside vector statements. */
 export const VECTOR_ISSUED_AT = VECTOR_NOW - 3600;
-/** Claw id used by the vectors. */
-export const VECTOR_CLAW_ID = "0123456789abcdef0123456789abcdef";
+/** Zavorth id used by the vectors. */
+export const VECTOR_ZAVORTH_ID = "0123456789abcdef0123456789abcdef";
 /** Hostname used by the vectors. */
 export const VECTOR_HOST = "studio-k7x2q.crabd.me";
 
@@ -45,7 +45,7 @@ export type StatementVector = {
   signing_input_hex: string;
 };
 
-/** A current owner device of the vector claw: verifiers check device signatures against these. */
+/** A current owner device of the vector zavorth: verifiers check device signatures against these. */
 export type OwnerVector = { device_pub: Ed25519PublicKey; caps: OwnerCapability[] };
 
 /** One statement that must fail verification with `expected_error`. */
@@ -62,9 +62,9 @@ export type InvalidStatementVector = {
 export type PinVector = {
   name: string;
   host: string;
-  pin: ClawPin;
+  pin: ZavorthPin;
   evidence: BindingEvidence;
-  expected: { ok: true; pin: ClawPin } | { ok: false; error: VerifyErrorCode };
+  expected: { ok: true; pin: ZavorthPin } | { ok: false; error: VerifyErrorCode };
 };
 
 /** The complete vector file. */
@@ -86,7 +86,7 @@ export type StatementVectors = {
   >;
   jcs: { input: JsonValue; canonical: string }[];
   anchor: TrustAnchor;
-  /** The claw's current owner devices (its allowlist); every other device key is not an owner. */
+  /** The zavorth's current owner devices (its allowlist); every other device key is not an owner. */
   owners: OwnerVector[];
   valid: StatementVector[];
   invalid: InvalidStatementVector[];
@@ -182,7 +182,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
     root_epoch: ROOT_EPOCH,
   });
 
-  // The claw's owner allowlist: device-1 (approved by R), device-2 (approved by device-1) and
+  // The zavorth's owner allowlist: device-1 (approved by R), device-2 (approved by device-1) and
   // device-3, which may approve devices and bind but not invite. device-4 was removed.
   const cert1 = await signStatement("OwnerDeviceCert", certBody("device-1"), root);
   const cert2 = await signStatement("OwnerDeviceCert", certBody("device-2"), signers["device-1"]);
@@ -194,7 +194,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
   ];
 
   const bindingBody = (seq: number, server: KeyName = "server", host = VECTOR_HOST) => ({
-    claw_id: VECTOR_CLAW_ID,
+    zavorth_id: VECTOR_ZAVORTH_ID,
     hostname: host,
     k_srv: iroh(server),
     k_gw: pub("gateway"),
@@ -208,7 +208,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
   const invite = await signStatement(
     "InviteCap",
     {
-      claw_id: VECTOR_CLAW_ID,
+      zavorth_id: VECTOR_ZAVORTH_ID,
       invite_id: "00112233445566778899aabbccddeeff",
       role: "operator",
       audience: { kind: "email", value: "bob@example.com" },
@@ -223,7 +223,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
   const change = await signStatement(
     "MembershipChange",
     {
-      claw_id: VECTOR_CLAW_ID,
+      zavorth_id: VECTOR_ZAVORTH_ID,
       seq: 2,
       target: {
         op: "add",
@@ -239,7 +239,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
   const revocation = await signStatement(
     "Revocation",
     {
-      claw_id: VECTOR_CLAW_ID,
+      zavorth_id: VECTOR_ZAVORTH_ID,
       seq: 2,
       target_fp: keys["device-3"]!.fp,
       target_kind: "owner_device",
@@ -252,7 +252,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
   const snapshot = await signStatement(
     "MembershipSnapshot",
     {
-      claw_id: VECTOR_CLAW_ID,
+      zavorth_id: VECTOR_ZAVORTH_ID,
       seq: 2,
       binding_seq: 1,
       owner_devices: [
@@ -269,7 +269,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
   const redemption = await signStatement(
     "InviteRedemption",
     {
-      claw_id: VECTOR_CLAW_ID,
+      zavorth_id: VECTOR_ZAVORTH_ID,
       invite_id: "00112233445566778899aabbccddeeff",
       account_id: "acct_bob",
       device_pub: pub("invitee"),
@@ -291,7 +291,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
     bindingBody(9, "server-2"),
     signers["device-1"],
   );
-  // A binding from another root fails the pin at any seq, unless the claw's K_gw vouched for
+  // A binding from another root fails the pin at any seq, unless the zavorth's K_gw vouched for
   // the new root with a RootReset (owner reset: K_srv and K_gw stay, binding_seq 2 -> 3).
   const newRootBinding = await signStatement(
     "ServerBinding",
@@ -299,16 +299,16 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
     signers["root-2"],
   );
   const resetBody = {
-    claw_id: VECTOR_CLAW_ID,
+    zavorth_id: VECTOR_ZAVORTH_ID,
     new_root_pub: pub("root-2"),
     binding_seq: 3,
     issued_at: VECTOR_ISSUED_AT,
   };
   const rootReset = await signStatement("RootReset", resetBody, signers.gateway);
   const forgedReset = await signStatement("RootReset", resetBody, signers.mallory);
-  const otherClawReset = await signStatement(
+  const otherZavorthReset = await signStatement(
     "RootReset",
-    { ...resetBody, claw_id: "f".repeat(32) },
+    { ...resetBody, zavorth_id: "f".repeat(32) },
     signers.gateway,
   );
   const tampered = { ...binding1, body: { ...binding1.body, k_srv: iroh("mallory") } };
@@ -343,10 +343,10 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
   );
 
   const anchor: TrustAnchor = { root_pub: rootPub };
-  const freshPin: ClawPin = { claw_id: null, root_fp: rootFp, binding_seq: 0 };
-  const seenPin: ClawPin = { claw_id: VECTOR_CLAW_ID, root_fp: rootFp, binding_seq: 2 };
+  const freshPin: ZavorthPin = { zavorth_id: null, root_fp: rootFp, binding_seq: 0 };
+  const seenPin: ZavorthPin = { zavorth_id: VECTOR_ZAVORTH_ID, root_fp: rootFp, binding_seq: 2 };
   // What a client stores after verifying binding 2: the pin also keeps that binding's K_gw.
-  const keyedPin: ClawPin = { ...seenPin, k_gw: pub("gateway") };
+  const keyedPin: ZavorthPin = { ...seenPin, k_gw: pub("gateway") };
   const evidence = (binding: SignedStatement<"ServerBinding">, rootKey = rootPub) => ({
     root_pub: rootKey,
     binding,
@@ -455,10 +455,10 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
         expected_error: "wrong_signer",
       },
       {
-        name: "root reset for another claw",
+        name: "root reset for another zavorth",
         verifier: "reset",
-        statement: otherClawReset,
-        expected_error: "wrong_claw",
+        statement: otherZavorthReset,
+        expected_error: "wrong_zavorth",
       },
     ],
     pins: [
@@ -469,7 +469,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
         evidence: evidence(binding1),
         expected: {
           ok: true,
-          pin: { claw_id: VECTOR_CLAW_ID, root_fp: rootFp, binding_seq: 1, k_gw: pub("gateway") },
+          pin: { zavorth_id: VECTOR_ZAVORTH_ID, root_fp: rootFp, binding_seq: 1, k_gw: pub("gateway") },
         },
       },
       {
@@ -502,7 +502,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
       },
       {
         name: "binding for another host",
-        host: "other-claw.crabd.me",
+        host: "other-zavorth.crabd.me",
         pin: seenPin,
         evidence: evidence(binding2),
         expected: { ok: false, error: "host_mismatch" },
@@ -515,7 +515,7 @@ export async function buildStatementVectors(): Promise<StatementVectors> {
         expected: { ok: false, error: "root_mismatch" },
       },
       {
-        name: "owner reset vouched for by the pinned claw's K_gw",
+        name: "owner reset vouched for by the pinned zavorth's K_gw",
         host: VECTOR_HOST,
         pin: keyedPin,
         evidence: {

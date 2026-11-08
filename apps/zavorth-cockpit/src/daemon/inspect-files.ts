@@ -12,7 +12,7 @@ export type ExtraGatewayService = {
   detail: string;
   sourcePath?: string;
   scope: "user" | "system";
-  marker?: "zavorth" | "clawdbot";
+  marker?: "zavorth" | "zavorthdbot";
   legacy?: boolean;
   /** Exact Startup definition; a task label cannot identify this native owner. */
   windowsStartupEntry?: string;
@@ -29,8 +29,8 @@ export function isPotentialGatewayServiceName(
     name === selected ||
     (platform === "darwin"
       ? (name.startsWith("ai.zavorth.") && !isNodeLaunchAgentLabel(name)) ||
-        /clawdbot.*gateway/.test(name)
-      : /^(?:zavorth|clawdbot)(?:$|@|-gateway(?:$|[-.@]))/.test(name))
+        /zavorthdbot.*gateway/.test(name)
+      : /^(?:zavorth|zavorthdbot)(?:$|@|-gateway(?:$|[-.@]))/.test(name))
   );
 }
 
@@ -81,7 +81,7 @@ export async function collectServiceFiles(params: {
 
 export function isLegacyLabel(label: string): boolean {
   const lower = normalizeLowercaseStringOrEmpty(label);
-  return lower.includes("clawdbot");
+  return lower.includes("zavorthdbot");
 }
 
 export async function scanSystemdDir(params: {

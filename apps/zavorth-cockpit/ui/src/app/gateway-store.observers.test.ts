@@ -401,13 +401,13 @@ describe("createApplicationGateway connection ownership", () => {
       ...HELLO,
       snapshot: {
         sessionDefaults: {
-          defaultAgentId: "roboclaw",
+          defaultAgentId: "robozavorth",
           mainKey: "main",
-          mainSessionKey: "agent:roboclaw:main",
+          mainSessionKey: "agent:robozavorth:main",
         },
       },
     });
-    expect(gateway.snapshot.assistantAgentId).toBe("roboclaw");
+    expect(gateway.snapshot.assistantAgentId).toBe("robozavorth");
     gateway.stop();
     expect(gateway.snapshot.assistantAgentId).toBeNull();
   });

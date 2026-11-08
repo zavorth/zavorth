@@ -6,7 +6,7 @@ zavorth_npm_expected_workflow_ref="${GITHUB_REF}"
 zavorth_npm_expected_workflow_sha="${PARENT_WORKFLOW_SHA}"
 zavorth_npm_run_attempt=""
 
-if [[ "${RELEASE_TAG:-}" == *-alpha.* || "${RELEASE_NPM_DIST_TAG:-}" == alpha || "${GITHUB_REF}" == *tideclaw/alpha/* ]]; then
+if [[ "${RELEASE_TAG:-}" == *-alpha.* || "${RELEASE_NPM_DIST_TAG:-}" == alpha || "${GITHUB_REF}" == *tidezavorth/alpha/* ]]; then
   echo "Alpha releases are retired; use a beta prerelease." >&2
   return 1 2>/dev/null || exit 1
 fi
@@ -36,8 +36,8 @@ gh_read() {
 
 record_postpublish_diagnostics() {
   CHILD_PLUGIN_NPM_RUN_ID="${plugin_npm_run_id:-${CHILD_PLUGIN_NPM_RUN_ID:-}}" \
-    CHILD_PLUGIN_CLAWHUB_RUN_ID="${plugin_clawhub_run_id:-${CHILD_PLUGIN_CLAWHUB_RUN_ID:-}}" \
-    CHILD_PLUGIN_CLAWHUB_BOOTSTRAP_RUN_ID="${plugin_clawhub_bootstrap_run_id:-${CHILD_PLUGIN_CLAWHUB_BOOTSTRAP_RUN_ID:-}}" \
+    CHILD_PLUGIN_ZAVORTHHUB_RUN_ID="${plugin_zavorthhub_run_id:-${CHILD_PLUGIN_ZAVORTHHUB_RUN_ID:-}}" \
+    CHILD_PLUGIN_ZAVORTHHUB_BOOTSTRAP_RUN_ID="${plugin_zavorthhub_bootstrap_run_id:-${CHILD_PLUGIN_ZAVORTHHUB_BOOTSTRAP_RUN_ID:-}}" \
     CHILD_ZAVORTH_NPM_RUN_ID="${zavorth_npm_run_id:-${CHILD_ZAVORTH_NPM_RUN_ID:-}}" \
     node --import "${GITHUB_WORKSPACE}/.release-harness/scripts/tsx.mjs" \
       "${GITHUB_WORKSPACE}/.release-harness/scripts/lib/release-beta-verifier.ts" "$1" \
@@ -75,7 +75,7 @@ resolve_child_workflow_ref() {
     return 0
   fi
 
-  if [[ "${workflow_full_ref}" == *tideclaw/alpha/* ]]; then
+  if [[ "${workflow_full_ref}" == *tidezavorth/alpha/* ]]; then
     echo "Alpha releases are retired; use protected release-publish tooling for a beta prerelease." >&2
     return 1
   fi
@@ -112,17 +112,17 @@ verify_child_run_sha() {
   fi
 }
 
-cleanup_clawhub_children() {
+cleanup_zavorthhub_children() {
   local run_id run_json failed=0
-  for run_id in "${RELEASE_CLAWHUB_RUN_ID:-${CHILD_PLUGIN_CLAWHUB_RUN_ID:-}}" "${RELEASE_CLAWHUB_BOOTSTRAP_RUN_ID:-${CHILD_PLUGIN_CLAWHUB_BOOTSTRAP_RUN_ID:-}}"; do
+  for run_id in "${RELEASE_ZAVORTHHUB_RUN_ID:-${CHILD_PLUGIN_ZAVORTHHUB_RUN_ID:-}}" "${RELEASE_ZAVORTHHUB_BOOTSTRAP_RUN_ID:-${CHILD_PLUGIN_ZAVORTHHUB_BOOTSTRAP_RUN_ID:-}}"; do
     [[ -n "$run_id" ]] || continue
     run_json="$(gh_read api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}")" || { failed=1; continue; }
     [[ "$(jq -r '.status' <<< "$run_json")" != completed ]] || continue
     # A cancel request does not end a job waiting on an environment gate
-    # (Plugin ClawHub New's clawhub-plugin-bootstrap); reject it first.
+    # (Plugin ZavorthHub New's zavorthhub-plugin-bootstrap); reject it first.
     reject_pending_deployments "$run_id"
     if ! gh run cancel --repo "$GITHUB_REPOSITORY" "$run_id"; then
-      echo "::warning::Could not cancel ClawHub child ${run_id}; inspect https://github.com/${GITHUB_REPOSITORY}/actions/runs/${run_id}." >&2
+      echo "::warning::Could not cancel ZavorthHub child ${run_id}; inspect https://github.com/${GITHUB_REPOSITORY}/actions/runs/${run_id}." >&2
       failed=1
     fi
   done
@@ -259,8 +259,8 @@ sweep_superseded_children() {
   done
 }
 
-require_clawhub_dispatch_available() {
-  local workflow_ref="$1" workflow="${2:-plugin-clawhub-release.yml}"
+require_zavorthhub_dispatch_available() {
+  local workflow_ref="$1" workflow="${2:-plugin-zavorthhub-release.yml}"
   local run run_id title branch
   sweep_superseded_children "$workflow" || return 1
   while IFS= read -r run; do
@@ -269,11 +269,11 @@ require_clawhub_dispatch_available() {
     title="$(jq -r '.displayTitle // ""' <<< "$run")"
     branch="$(jq -r '.headBranch // ""' <<< "$run")"
     if [[ "$title" != "${workflow} [${RELEASE_TAG:-}] publish parent="* ]] &&
-      [[ "$title" == "${workflow} ["*"] publish parent="* || "$title" == "${workflow} ["*"] validation parent="* || "$branch" != "$workflow_ref" || "$workflow" == plugin-clawhub-new.yml ]]; then
+      [[ "$title" == "${workflow} ["*"] publish parent="* || "$title" == "${workflow} ["*"] validation parent="* || "$branch" != "$workflow_ref" || "$workflow" == plugin-zavorthhub-new.yml ]]; then
       # Only the normal publisher retains the unidentified same-ref slot guard.
       continue
     fi
-    echo "ClawHub dispatch blocked by $(jq -r '.status' <<< "$run") run: $(jq -r '.url' <<< "$run")" >&2
+    echo "ZavorthHub dispatch blocked by $(jq -r '.status' <<< "$run") run: $(jq -r '.url' <<< "$run")" >&2
     echo "Either wait for that run, or reject its pending deployment and cancel it." >&2
     print_child_cancel_hint "$run_id"
     return 1
@@ -355,8 +355,8 @@ dispatch_workflow_at_ref() {
   # only after the whole batch leave partially dispatched children unowned.
   if [[ -n "${GITHUB_ENV:-}" ]]; then
     case "$workflow" in
-      plugin-clawhub-release.yml) echo "RELEASE_CLAWHUB_RUN_ID=${run_id}" >> "$GITHUB_ENV" ;;
-      plugin-clawhub-new.yml) echo "RELEASE_CLAWHUB_BOOTSTRAP_RUN_ID=${run_id}" >> "$GITHUB_ENV" ;;
+      plugin-zavorthhub-release.yml) echo "RELEASE_ZAVORTHHUB_RUN_ID=${run_id}" >> "$GITHUB_ENV" ;;
+      plugin-zavorthhub-new.yml) echo "RELEASE_ZAVORTHHUB_BOOTSTRAP_RUN_ID=${run_id}" >> "$GITHUB_ENV" ;;
     esac
   fi
 
@@ -373,14 +373,14 @@ dispatch_workflow() {
 
 verify_bootstrap_workflow_sha() {
   local approved_ref approved_sha
-  approved_ref="$(jq -er '.bootstrap.ref | select(type == "string" and length > 0)' "${CLAWHUB_PLAN_PATH}")"
-  approved_sha="$(jq -er '.bootstrapWorkflowSha | select(test("^[a-f0-9]{40}$"))' "${CLAWHUB_PLAN_PATH}")"
+  approved_ref="$(jq -er '.bootstrap.ref | select(type == "string" and length > 0)' "${ZAVORTHHUB_PLAN_PATH}")"
+  approved_sha="$(jq -er '.bootstrapWorkflowSha | select(test("^[a-f0-9]{40}$"))' "${ZAVORTHHUB_PLAN_PATH}")"
   [[ "${approved_ref}" == "${CHILD_WORKFLOW_REF}" ]] || {
-    echo "Approved ClawHub bootstrap workflow ref ${approved_ref} does not match protected child workflow ref ${CHILD_WORKFLOW_REF}." >&2
+    echo "Approved ZavorthHub bootstrap workflow ref ${approved_ref} does not match protected child workflow ref ${CHILD_WORKFLOW_REF}." >&2
     exit 1
   }
   [[ "${approved_sha}" == "${PARENT_WORKFLOW_SHA}" ]] || {
-    echo "Approved ClawHub bootstrap workflow SHA ${approved_sha} does not match parent workflow SHA ${PARENT_WORKFLOW_SHA}." >&2
+    echo "Approved ZavorthHub bootstrap workflow SHA ${approved_sha} does not match parent workflow SHA ${PARENT_WORKFLOW_SHA}." >&2
     exit 1
   }
   printf '%s\n' "${approved_sha}"
@@ -701,23 +701,23 @@ resolve_zavorth_npm_publish_state() {
   echo "zavorth@${release_version} is already published on npm with this tag's preflight tarball; resuming from ${resume_url}."
 }
 
-resolve_clawhub_release_plan() {
-  clawhub_plan_path="${CLAWHUB_PLAN_PATH}"
-  test -s "${clawhub_plan_path}"
+resolve_zavorthhub_release_plan() {
+  zavorthhub_plan_path="${ZAVORTHHUB_PLAN_PATH}"
+  test -s "${zavorthhub_plan_path}"
 
-  echo "Resolved Zavorth release ClawHub dispatch plan:"
-  cat "${clawhub_plan_path}"
+  echo "Resolved Zavorth release ZavorthHub dispatch plan:"
+  cat "${zavorthhub_plan_path}"
 
-  clawhub_workflow_ref="$(jq -r '.clawHubWorkflowRef' "${clawhub_plan_path}")"
-  normal_plugins="$(jq -r '.summary.normalPlugins' "${clawhub_plan_path}")"
-  bootstrap_plugins="$(jq -r '.summary.bootstrapPlugins' "${clawhub_plan_path}")"
-  missing_trusted_plugins="$(jq -r '.summary.missingTrustedPlugins' "${clawhub_plan_path}")"
-  normal_plugin_count="$(jq -r '.summary.normalCount' "${clawhub_plan_path}")"
-  bootstrap_plugin_count="$(jq -r '.summary.bootstrapCount' "${clawhub_plan_path}")"
-  missing_trusted_plugin_count="$(jq -r '.summary.missingTrustedPublisherCount' "${clawhub_plan_path}")"
+  zavorthhub_workflow_ref="$(jq -r '.zavorthHubWorkflowRef' "${zavorthhub_plan_path}")"
+  normal_plugins="$(jq -r '.summary.normalPlugins' "${zavorthhub_plan_path}")"
+  bootstrap_plugins="$(jq -r '.summary.bootstrapPlugins' "${zavorthhub_plan_path}")"
+  missing_trusted_plugins="$(jq -r '.summary.missingTrustedPlugins' "${zavorthhub_plan_path}")"
+  normal_plugin_count="$(jq -r '.summary.normalCount' "${zavorthhub_plan_path}")"
+  bootstrap_plugin_count="$(jq -r '.summary.bootstrapCount' "${zavorthhub_plan_path}")"
+  missing_trusted_plugin_count="$(jq -r '.summary.missingTrustedPublisherCount' "${zavorthhub_plan_path}")"
 
   {
-    echo "### ClawHub release plan"
+    echo "### ZavorthHub release plan"
     echo
     echo "- Normal OIDC candidates: \`${normal_plugin_count}\`"
     echo "- Bootstrap/repair candidates: \`${bootstrap_plugin_count}\`"
@@ -734,29 +734,29 @@ resolve_clawhub_release_plan() {
   } >> "$GITHUB_STEP_SUMMARY"
 }
 
-append_clawhub_dispatch_args() {
+append_zavorthhub_dispatch_args() {
   local target="$1"
   while IFS=$'\t' read -r key value; do
-    clawhub_dispatch_args+=(-f "${key}=${value}")
-  done < <(jq -r --arg target "${target}" '.[$target].inputs | to_entries[] | [.key, .value] | @tsv' "${clawhub_plan_path}")
+    zavorthhub_dispatch_args+=(-f "${key}=${value}")
+  done < <(jq -r --arg target "${target}" '.[$target].inputs | to_entries[] | [.key, .value] | @tsv' "${zavorthhub_plan_path}")
 }
 
-write_clawhub_runtime_state() {
+write_zavorthhub_runtime_state() {
   local output_path="$1"
-  local force_skip_clawhub=false
+  local force_skip_zavorthhub=false
   # Verification and release notes project the same joined child outcomes.
-  if [[ "${RELEASE_NPM_DIST_TAG}" == "extended-stable" || "${clawhub_failed}" != "0" ]]; then
-    force_skip_clawhub=true
+  if [[ "${RELEASE_NPM_DIST_TAG}" == "extended-stable" || "${zavorthhub_failed}" != "0" ]]; then
+    force_skip_zavorthhub=true
   fi
   node --import "${GITHUB_WORKSPACE}/.release-harness/scripts/tsx.mjs" \
-    "${GITHUB_WORKSPACE}/.release-harness/scripts/zavorth-release-clawhub-runtime-state.ts" \
+    "${GITHUB_WORKSPACE}/.release-harness/scripts/zavorth-release-zavorthhub-runtime-state.ts" \
     --repository "${GITHUB_REPOSITORY}" \
-    --wait-for-clawhub "${WAIT_FOR_CLAWHUB}" \
-    --force-skip-clawhub "${force_skip_clawhub}" \
-    --normal-run-id "${plugin_clawhub_run_id:-}" \
-    --normal-publication-staged "${clawhub_authorized}" \
-    --bootstrap-run-id "${plugin_clawhub_bootstrap_run_id:-}" \
-    --bootstrap-completed "${plugin_clawhub_bootstrap_completed:-false}" > "${output_path}"
+    --wait-for-zavorthhub "${WAIT_FOR_ZAVORTHHUB}" \
+    --force-skip-zavorthhub "${force_skip_zavorthhub}" \
+    --normal-run-id "${plugin_zavorthhub_run_id:-}" \
+    --normal-publication-staged "${zavorthhub_authorized}" \
+    --bootstrap-run-id "${plugin_zavorthhub_bootstrap_run_id:-}" \
+    --bootstrap-completed "${plugin_zavorthhub_bootstrap_completed:-false}" > "${output_path}"
 }
 
 render_github_release_notes() {
@@ -1271,7 +1271,7 @@ sync_npm_beta_floor() {
 }
 
 verify_published_release() {
-  local release_version evidence_path canonical_evidence_path clawhub_runtime_state_path bootstrap_run_arg_present
+  local release_version evidence_path canonical_evidence_path zavorthhub_runtime_state_path bootstrap_run_arg_present
   local expected_attempt expected_id run_attempt run_id run_label run_url target_sha
   local validation_file workflow_ref verifier
   local -a verify_args
@@ -1292,7 +1292,7 @@ verify_published_release() {
     --repo "${GITHUB_REPOSITORY}"
     --release-sha "${TARGET_SHA}"
     --workflow-ref "${CHILD_WORKFLOW_REF}"
-    --clawhub-workflow-ref "${clawhub_workflow_ref}"
+    --zavorthhub-workflow-ref "${zavorthhub_workflow_ref}"
     --plugin-npm-run "${plugin_npm_run_id}"
     --evidence-out "${evidence_path}"
     --skip-github-release
@@ -1302,21 +1302,21 @@ verify_published_release() {
   if [[ -n "${zavorth_npm_run_id// }" ]]; then
     verify_args+=(--zavorth-npm-run "${zavorth_npm_run_id}")
   fi
-  clawhub_runtime_state_path="${RUNNER_TEMP}/zavorth-release-clawhub-runtime-state-verify.json"
-  write_clawhub_runtime_state "${clawhub_runtime_state_path}"
+  zavorthhub_runtime_state_path="${RUNNER_TEMP}/zavorth-release-zavorthhub-runtime-state-verify.json"
+  write_zavorthhub_runtime_state "${zavorthhub_runtime_state_path}"
   while IFS= read -r arg; do
     verify_args+=("${arg}")
-  done < <(jq -r '.verifierArgs[]' "${clawhub_runtime_state_path}")
+  done < <(jq -r '.verifierArgs[]' "${zavorthhub_runtime_state_path}")
   bootstrap_run_arg_present="$(
     jq -r \
-      '.verifierArgs | index("--plugin-clawhub-bootstrap-run") != null' \
-      "${clawhub_runtime_state_path}"
+      '.verifierArgs | index("--plugin-zavorthhub-bootstrap-run") != null' \
+      "${zavorthhub_runtime_state_path}"
   )"
   if [[ -n "${PLUGINS// }" ]]; then
     verify_args+=(--plugins "${PLUGINS}")
   fi
   if [[ -n "${bootstrap_plugins// }" && "${bootstrap_run_arg_present}" == "true" ]]; then
-    verify_args+=(--clawhub-bootstrap-plugins "${bootstrap_plugins}")
+    verify_args+=(--zavorthhub-bootstrap-plugins "${bootstrap_plugins}")
   fi
   if [[ -n "${NPM_TELEGRAM_RUN_ID// }" ]]; then
     verify_args+=(--npm-telegram-run "${NPM_TELEGRAM_RUN_ID}")
@@ -1396,7 +1396,7 @@ verify_published_release() {
 }
 
 append_release_proof_to_github_release() {
-  local release_version proof_file notes_file metadata_file evidence_path tarball integrity telegram_line clawhub_line clawhub_bootstrap_line clawhub_runtime_state_path android_line
+  local release_version proof_file notes_file metadata_file evidence_path tarball integrity telegram_line zavorthhub_line zavorthhub_bootstrap_line zavorthhub_runtime_state_path android_line
   local current_body
   current_body="$(gh_read release view "${RELEASE_TAG}" --repo "$GITHUB_REPOSITORY" --json body --jq '.body')" || return 1
   assert_initial_release_body "${current_body}" || return 1
@@ -1414,10 +1414,10 @@ append_release_proof_to_github_release() {
   else
     telegram_line="- npm Telegram beta E2E: not supplied"
   fi
-  clawhub_runtime_state_path="${RUNNER_TEMP}/zavorth-release-clawhub-runtime-state-proof.json"
-  write_clawhub_runtime_state "${clawhub_runtime_state_path}"
-  clawhub_line="$(jq -r '.proofLines.normal' "${clawhub_runtime_state_path}")"
-  clawhub_bootstrap_line="$(jq -r '.proofLines.bootstrap' "${clawhub_runtime_state_path}")"
+  zavorthhub_runtime_state_path="${RUNNER_TEMP}/zavorth-release-zavorthhub-runtime-state-proof.json"
+  write_zavorthhub_runtime_state "${zavorthhub_runtime_state_path}"
+  zavorthhub_line="$(jq -r '.proofLines.normal' "${zavorthhub_runtime_state_path}")"
+  zavorthhub_bootstrap_line="$(jq -r '.proofLines.bootstrap' "${zavorthhub_runtime_state_path}")"
   android_line="${android_release_note}"
   proof_label="full release validation"
   proof_run_id="${FULL_RELEASE_VALIDATION_RUN_ID}"
@@ -1440,8 +1440,8 @@ append_release_proof_to_github_release() {
     PLUGIN_NPM_RUN_ID="${plugin_npm_run_id}" \
     ZAVORTH_NPM_RUN_ID="${zavorth_npm_run_id}" \
     ZAVORTH_NPM_RUN_ATTEMPT="${zavorth_npm_run_attempt}" \
-    CLAWHUB_LINE="${clawhub_line}" \
-    CLAWHUB_BOOTSTRAP_LINE="${clawhub_bootstrap_line}" \
+    ZAVORTHHUB_LINE="${zavorthhub_line}" \
+    ZAVORTHHUB_BOOTSTRAP_LINE="${zavorthhub_bootstrap_line}" \
     TELEGRAM_LINE="${telegram_line}" \
     ANDROID_LINE="${android_line}" \
     node --input-type=module <<'NODE'
@@ -1464,8 +1464,8 @@ const section = [
   `- npm preflight: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.PREFLIGHT_ARTIFACT_RUN_ID}`,
   `- ${process.env.RELEASE_VALIDATION_LABEL}: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.RELEASE_VALIDATION_RUN_ID}`,
   `- plugin npm publish: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.PLUGIN_NPM_RUN_ID}`,
-  process.env.CLAWHUB_LINE,
-  process.env.CLAWHUB_BOOTSTRAP_LINE,
+  process.env.ZAVORTHHUB_LINE,
+  process.env.ZAVORTHHUB_BOOTSTRAP_LINE,
   // Resumed publishes cite the original npm publisher.
   ...(process.env.ZAVORTH_NPM_RUN_ID
     ? [

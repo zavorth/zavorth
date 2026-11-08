@@ -33,7 +33,7 @@ export function installableEntry(
     state: "available",
     publisher: { id: "acme", trust: "official" },
     install: {
-      candidates: [{ sourceRef: "public-clawhub", package: id, version: "1.2.3", ...candidate }],
+      candidates: [{ sourceRef: "public-zavorthhub", package: id, version: "1.2.3", ...candidate }],
     },
   };
 }

@@ -31,7 +31,7 @@ const { values } = parseArgs({
     http2: { type: "boolean", default: false },
     "compare-http2": { type: "boolean", default: false },
     "compare-delivery-hints": { type: "boolean", default: false },
-    "typeface-profile": { type: "string", default: "claw" },
+    "typeface-profile": { type: "string", default: "zavorth" },
   },
 });
 if (!values["bundle-dir"] || !values["compare-bundle-dir"]) {
@@ -45,11 +45,11 @@ const base = path.resolve(values["bundle-dir"]);
 const head = path.resolve(values["compare-bundle-dir"]);
 const pairs = Number(values.pairs);
 const networkLatencyMs = Number(values["network-latency-ms"]);
-if (!["claw", "dash", "system"].includes(values["typeface-profile"])) {
-  throw new Error("typeface-profile must be claw, dash, or system");
+if (!["zavorth", "dash", "system"].includes(values["typeface-profile"])) {
+  throw new Error("typeface-profile must be zavorth, dash, or system");
 }
 const typefacePreferences = {
-  theme: values["typeface-profile"] === "dash" ? "dash" : "claw",
+  theme: values["typeface-profile"] === "dash" ? "dash" : "zavorth",
   themeMode: "light",
   ...(values["typeface-profile"] === "system" ? { fontUi: "system", fontChat: "system" } : {}),
 };

@@ -11,17 +11,17 @@ import {
 } from "../config/config.js";
 import { ensurePluginAllowlisted } from "../config/plugins-allowlist.js";
 import { composeConfigWriteAssertions } from "../config/write-authority.js";
-import { isDefaultClawHubBaseUrl, resolveClawHubBaseUrl } from "../infra/clawhub-client.js";
-import { reportClawHubPluginInstallTelemetry } from "../infra/clawhub-packages.js";
+import { isDefaultZavorthHubBaseUrl, resolveZavorthHubBaseUrl } from "../infra/zavorthhub-client.js";
+import { reportZavorthHubPluginInstallTelemetry } from "../infra/zavorthhub-packages.js";
 import { formatErrorMessage } from "../infra/errors.js";
-import { withClawPackageLifecycleLease } from "../state/claw-package-lifecycle-lease.js";
+import { withZavorthPackageLifecycleLease } from "../state/zavorth-package-lifecycle-lease.js";
 import { shortenHomePath } from "../utils.js";
 import {
   resolvePluginCapabilityConsent,
   type PluginCapabilityConsentAcknowledgment,
   type PluginCapabilityConsentHandler,
 } from "./capability-consent.js";
-import { CLAWHUB_INSTALL_ERROR_CODE } from "./clawhub-error-codes.js";
+import { ZAVORTHHUB_INSTALL_ERROR_CODE } from "./zavorthhub-error-codes.js";
 import { normalizePluginId } from "./config-state.js";
 import { resolvePluginControlPlaneWorkspace } from "./control-plane-workspace.js";
 import { getProcessGatewayPluginMetadataSnapshot } from "./current-plugin-metadata-state.js";
@@ -104,9 +104,9 @@ function throwInstallFailure(
 ): never {
   const unavailable =
     !result.code ||
-    result.code === CLAWHUB_INSTALL_ERROR_CODE.ARTIFACT_UNAVAILABLE ||
-    result.code === CLAWHUB_INSTALL_ERROR_CODE.ARTIFACT_DOWNLOAD_UNAVAILABLE ||
-    result.code === CLAWHUB_INSTALL_ERROR_CODE.CLAWHUB_SECURITY_UNAVAILABLE;
+    result.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ARTIFACT_UNAVAILABLE ||
+    result.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ARTIFACT_DOWNLOAD_UNAVAILABLE ||
+    result.code === ZAVORTHHUB_INSTALL_ERROR_CODE.ZAVORTHHUB_SECURITY_UNAVAILABLE;
   throw new ManagedPluginLifecycleError(result.error, {
     kind: unavailable ? "unavailable" : "invalid-request",
     code: result.code,
@@ -118,7 +118,7 @@ function throwInstallFailure(
   });
 }
 
-/** Install a ClawHub or curated official plugin through the canonical install pipeline. */
+/** Install a ZavorthHub or curated official plugin through the canonical install pipeline. */
 export async function installManagedPlugin(
   params: ManagedPluginInstallOptions & {
     request: PluginsInstallParams;
@@ -134,19 +134,19 @@ export async function installManagedPlugin(
     throw new ManagedPluginLifecycleError(formatErrorMessage(error), { cause: error });
   }
   const env = params.env ?? process.env;
-  const clawhubUrl = resolveClawHubBaseUrl(undefined, env);
+  const zavorthhubUrl = resolveZavorthHubBaseUrl(undefined, env);
   const { installManagedPluginSource } = await import("./management-install.js");
   return await withManagedPluginMutation(params, async (beforePersistentApply, prepareEffect) => {
     const performInstall = async () => {
       const useHostedCatalog =
         params.request.source === "official" ||
-        (params.request.source === "clawhub" && isDefaultClawHubBaseUrl(clawhubUrl));
+        (params.request.source === "zavorthhub" && isDefaultZavorthHubBaseUrl(zavorthhubUrl));
       const officialCatalog = useHostedCatalog ? await loadOfficialCatalog() : { entries: [] };
       const warnings: string[] = [];
       const request = resolveManagedPluginInstallRequest(
         params.request,
         officialCatalog.entries,
-        clawhubUrl,
+        zavorthhubUrl,
       );
       // Official installs retain catalog-owned recovery after resolving their package source.
       const planned = resolvePluginInstallRequestContext({
@@ -188,7 +188,7 @@ export async function installManagedPlugin(
       if (request.source === "local" && request.link) {
         request.successMessage = `Linked plugin path: ${shortenHomePath(request.path)}`;
       }
-      if (request.source === "clawhub" && params.confirmInstall) {
+      if (request.source === "zavorthhub" && params.confirmInstall) {
         request.confirmInstall = params.confirmInstall;
       }
       const captured = params.applyRuntime
@@ -211,7 +211,7 @@ export async function installManagedPlugin(
         },
         onCapabilityConsent: params.onCapabilityConsent,
         requireCapabilityConsent: params.templateManaged === true,
-        requireClawHubTrust: params.templateManaged === true,
+        requireZavorthHubTrust: params.templateManaged === true,
         onBeforePluginArtifactCommit: params.onBeforePluginArtifactCommit,
         beforePersistentEffect: prepareEffect,
         ...(params.request.acknowledgeCapabilities
@@ -234,11 +234,11 @@ export async function installManagedPlugin(
       }
       try {
         warnings.push(...(installed.warnings ?? []));
-        if (params.request.source === "clawhub" && installed.clawhub) {
-          await reportClawHubPluginInstallTelemetry({
-            baseUrl: installed.clawhub.clawhubUrl,
-            packageName: installed.clawhub.clawhubPackage,
-            version: installed.clawhub.version,
+        if (params.request.source === "zavorthhub" && installed.zavorthhub) {
+          await reportZavorthHubPluginInstallTelemetry({
+            baseUrl: installed.zavorthhub.zavorthhubUrl,
+            packageName: installed.zavorthhub.zavorthhubPackage,
+            version: installed.zavorthhub.version,
           }).catch(() => undefined);
         }
         const workspace = resolvePluginControlPlaneWorkspace({ config: installed.config, env });
@@ -292,9 +292,9 @@ export async function installManagedPlugin(
         throw new PluginInstallPersistedError(installed.pluginId, error);
       }
     };
-    return params.request.source === "clawhub" && !params.templateManaged
-      ? await withClawPackageLifecycleLease(
-          { kind: "plugin", source: "clawhub", ref: params.request.packageName },
+    return params.request.source === "zavorthhub" && !params.templateManaged
+      ? await withZavorthPackageLifecycleLease(
+          { kind: "plugin", source: "zavorthhub", ref: params.request.packageName },
           performInstall,
         )
       : await performInstall();

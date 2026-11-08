@@ -180,7 +180,7 @@ describe("membership snapshot at the caps", () => {
   ): Promise<SignedStatement<"MembershipSnapshot">> {
     const iroh = () => `iroh:${bytesToHex(randomBytes(32))}` as const;
     const body: MembershipSnapshotBody = {
-      claw_id: binding.body.claw_id,
+      zavorth_id: binding.body.zavorth_id,
       seq: 1,
       binding_seq: binding.body.binding_seq,
       owner_devices: Array.from({ length: MAX_OWNER_DEVICES }, () => ({

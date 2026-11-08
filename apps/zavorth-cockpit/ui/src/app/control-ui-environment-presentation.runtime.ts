@@ -120,7 +120,7 @@ function resolveFaviconPalette() {
     ? style.getPropertyValue(`--control-ui-environment-${environment.color}`).trim()
     : "";
   const artwork =
-    currentThemeBranding().brandIcon !== "claw"
+    currentThemeBranding().brandIcon !== "zavorth"
       ? neutralMarkSvg({
           fill: style.getPropertyValue("--primary").trim(),
           glyph: style.getPropertyValue("--primary-foreground").trim(),

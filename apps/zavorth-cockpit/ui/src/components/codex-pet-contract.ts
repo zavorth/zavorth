@@ -55,7 +55,7 @@ export type CodexPetEntrance = "walk" | "balloon" | "bubble";
 export type CodexPetPalette = {
   id: CodexPetPaletteId;
   shell: string;
-  claw: string;
+  pod: string;
 };
 
 export type CodexPetAccessory =
@@ -71,7 +71,7 @@ export type CodexPetAccessory =
 
 export type CodexPetAntennae = "perky" | "droopy";
 
-export type CodexPetClawSize = "dainty" | "regular" | "mighty";
+export type CodexPetpodsize = "dainty" | "regular" | "mighty";
 
 export type CodexPetLook = {
   palette: CodexPetPalette;
@@ -82,13 +82,13 @@ export type CodexPetLook = {
   facing: 1 | -1;
   personality: CodexPetPersonalityId;
   blinkDelayS: number;
-  clawSize: CodexPetClawSize;
+  podsize: CodexPetpodsize;
   tailFan: boolean;
   // Pokemon-style shiny roll (~1 in 512): sparkles plus a saturated sheen,
   // logged separately in the EpistemicCodex.
   shiny: boolean;
-  // Real codexs carry a crusher and a pincer; when set, that side's claw
-  // grows mighty while the other stays dainty (overrides clawSize).
+  // Real codexs carry a crusher and a pincer; when set, that side's pod
+  // grows mighty while the other stays dainty (overrides podsize).
   crusherSide: "left" | "right" | null;
   freckles: boolean;
   // Seeded eye-glint tint for common palettes; rare palettes keep their
@@ -98,8 +98,8 @@ export type CodexPetLook = {
   // null so palette swaps cannot accidentally leak mismatched part colors.
   chimeraParts: {
     body: string;
-    clawLeft: string;
-    clawRight: string;
+    podLeft: string;
+    podRight: string;
     antennae: string;
   } | null;
 };

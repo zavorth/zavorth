@@ -260,20 +260,20 @@ it("lets a queued foreground refresh supersede bootstrap during profile hydratio
 });
 
 it("uses the selected agent before a session key is available", async () => {
-  const result = sessionsResult([row("agent:roboclaw:dashboard:one")], 1);
+  const result = sessionsResult([row("agent:robozavorth:dashboard:one")], 1);
   const request = requestFor(
     () => ({ subscribed: true }),
     () => result,
   );
-  const h = connection(request as unknown as GatewayBrowserClient["request"], "roboclaw", {
+  const h = connection(request as unknown as GatewayBrowserClient["request"], "robozavorth", {
     sessionKey: "",
-    assistantAgentId: "roboclaw",
+    assistantAgentId: "robozavorth",
   });
   const { sessions, client } = h;
   h.update({ client, phase: "connected" });
 
-  await waitForFast(() => expectList(request, { agentId: "roboclaw", includeDerivedTitles: true }));
-  await waitForFast(() => expect(sessions.state.agentId).toBe("roboclaw"));
+  await waitForFast(() => expectList(request, { agentId: "robozavorth", includeDerivedTitles: true }));
+  await waitForFast(() => expect(sessions.state.agentId).toBe("robozavorth"));
   expect(sessions.state.result).toStrictEqual(result);
 });
 

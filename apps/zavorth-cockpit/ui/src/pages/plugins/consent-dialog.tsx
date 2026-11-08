@@ -342,7 +342,7 @@ function renderPluginGrants(grants: PluginOperatorGrants, origin?: string): JSX.
 const SOURCE_KIND_LABELS = {
   bundled: "pluginsPage.included",
   "official-catalog": "pluginsPage.official",
-  clawhub: "pluginConsent.sourceClawHub",
+  zavorthhub: "pluginConsent.sourceZavorthHub",
   npm: "pluginConsent.sourceNpm",
   git: "pluginConsent.sourceGit",
   path: "pluginConsent.sourcePath",
@@ -441,7 +441,7 @@ export function renderPluginConsentDialog(props: PluginConsentDialogProps): JSX.
   const name = () => plugin()?.name ?? fallback().name;
   const version = () => plugin()?.version ?? fallback().version;
   const origin = () => pluginOriginLabel(plugin()?.origin, fallback().official);
-  // Origin, source and package once, under the name: "Global · ClawHub · calendar-plus".
+  // Origin, source and package once, under the name: "Global · ZavorthHub · calendar-plus".
   const meta = () => {
     const source = inspection()?.source;
     const parts = [

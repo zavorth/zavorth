@@ -1,14 +1,14 @@
 // Discovery API v1: endpoints, request/response bodies and error codes (v1-draft).
 import type { Ed25519PublicKey, IrohEndpointKey, KeyFingerprint } from "../keys.js";
 import type { MemberRole, SignedStatement, UnixSeconds } from "../statements/types.js";
-import type { ClawDescriptor } from "./descriptor.js";
+import type { ZavorthDescriptor } from "./descriptor.js";
 import type { MailboxMessage, MailboxPayload, MailboxRecipient } from "./mailbox.js";
 
 /**
  * How a caller authenticates.
  * - `user`: Zavorth ID session (`Authorization: Bearer <id token>`).
  * - `device`: `user` plus an `Zavorth-Signature` by a device key D bound to that account.
- * - `gateway`: `Zavorth-Signature` by the claw's registered K_gw (no bearer secret).
+ * - `gateway`: `Zavorth-Signature` by the zavorth's registered K_gw (no bearer secret).
  * - `relay`: the relay's static bearer token (iroh-relay `access.http`), relay address allowlisted.
  */
 export type DiscoveryAuth = "user" | "device" | "gateway" | "relay";
@@ -16,22 +16,22 @@ export type DiscoveryAuth = "user" | "device" | "gateway" | "relay";
 /** Every Discovery v1 endpoint. Paths use `{name}` placeholders. */
 export const DISCOVERY_ENDPOINTS = {
   createEnrollmentCode: { method: "POST", path: "/v1/enrollment-codes", auth: "user" },
-  checkClawName: { method: "POST", path: "/v1/claw-names", auth: "gateway" },
-  registerClaw: { method: "POST", path: "/v1/claws", auth: "gateway" },
-  getRegistration: { method: "GET", path: "/v1/claws/{claw_id}/registration", auth: "gateway" },
-  listClaws: { method: "GET", path: "/v1/claws", auth: "user" },
-  publishDescriptor: { method: "PUT", path: "/v1/claws/{claw_id}/descriptor", auth: "gateway" },
-  getDescriptor: { method: "GET", path: "/v1/claws/{claw_id}/descriptor", auth: "user" },
-  publishSnapshot: { method: "PUT", path: "/v1/claws/{claw_id}/snapshot", auth: "gateway" },
-  getSnapshot: { method: "GET", path: "/v1/claws/{claw_id}/snapshot", auth: "user" },
+  checkZavorthName: { method: "POST", path: "/v1/zavorth-names", auth: "gateway" },
+  registerZavorth: { method: "POST", path: "/v1/zavorths", auth: "gateway" },
+  getRegistration: { method: "GET", path: "/v1/zavorths/{zavorth_id}/registration", auth: "gateway" },
+  listZavorths: { method: "GET", path: "/v1/zavorths", auth: "user" },
+  publishDescriptor: { method: "PUT", path: "/v1/zavorths/{zavorth_id}/descriptor", auth: "gateway" },
+  getDescriptor: { method: "GET", path: "/v1/zavorths/{zavorth_id}/descriptor", auth: "user" },
+  publishSnapshot: { method: "PUT", path: "/v1/zavorths/{zavorth_id}/snapshot", auth: "gateway" },
+  getSnapshot: { method: "GET", path: "/v1/zavorths/{zavorth_id}/snapshot", auth: "user" },
   bindDevice: { method: "POST", path: "/v1/devices", auth: "device" },
   listDevices: { method: "GET", path: "/v1/devices", auth: "user" },
   unbindDevice: { method: "DELETE", path: "/v1/devices/{device_fp}", auth: "user" },
-  sendMail: { method: "POST", path: "/v1/claws/{claw_id}/mailbox", auth: "user" },
-  receiveMail: { method: "GET", path: "/v1/claws/{claw_id}/mailbox", auth: "gateway" },
-  receiveDeviceMail: { method: "GET", path: "/v1/claws/{claw_id}/mailbox/device", auth: "device" },
-  ackMail: { method: "POST", path: "/v1/claws/{claw_id}/mailbox/ack", auth: "gateway" },
-  ackDeviceMail: { method: "POST", path: "/v1/claws/{claw_id}/mailbox/device/ack", auth: "device" },
+  sendMail: { method: "POST", path: "/v1/zavorths/{zavorth_id}/mailbox", auth: "user" },
+  receiveMail: { method: "GET", path: "/v1/zavorths/{zavorth_id}/mailbox", auth: "gateway" },
+  receiveDeviceMail: { method: "GET", path: "/v1/zavorths/{zavorth_id}/mailbox/device", auth: "device" },
+  ackMail: { method: "POST", path: "/v1/zavorths/{zavorth_id}/mailbox/ack", auth: "gateway" },
+  ackDeviceMail: { method: "POST", path: "/v1/zavorths/{zavorth_id}/mailbox/device/ack", auth: "device" },
   irohAdmit: { method: "POST", path: "/iroh/admit", auth: "relay" },
 } as const satisfies Record<string, { method: string; path: string; auth: DiscoveryAuth }>;
 
@@ -63,57 +63,57 @@ export type DiscoveryErrorBody = {
   error: { code: DiscoveryErrorCode; message: string; retry_after?: number };
 };
 
-/** POST /v1/enrollment-codes: a one-time code that links a claw to the signed-in account. */
+/** POST /v1/enrollment-codes: a one-time code that links a zavorth to the signed-in account. */
 export type CreateEnrollmentCodeResponse = { code: string; expires_at: UnixSeconds };
 
 /**
- * POST /v1/claw-names (signed by the Gateway's K_gw; the code is not spent). The hostname the
- * code's account gets for a claw name: `<name>-<account tag>.<claw origin domain>`.
+ * POST /v1/zavorth-names (signed by the Gateway's K_gw; the code is not spent). The hostname the
+ * code's account gets for a zavorth name: `<name>-<account tag>.<zavorth origin domain>`.
  */
-export type CheckClawNameRequest = { code: string; name: string };
-/** Response to {@link CheckClawNameRequest}. `available` is false once a claw ever used the hostname. */
-export type CheckClawNameResponse = {
+export type CheckZavorthNameRequest = { code: string; name: string };
+/** Response to {@link CheckZavorthNameRequest}. `available` is false once a zavorth ever used the hostname. */
+export type CheckZavorthNameResponse = {
   name: string;
   account_tag: string;
   hostname: string;
   available: boolean;
 };
 
-/** POST /v1/claws (signed by the K_gw named in the descriptor's binding). */
-export type RegisterClawRequest = { code: string; descriptor: ClawDescriptor };
-/** Response to {@link RegisterClawRequest}. */
-export type RegisterClawResponse = { claw_id: string; owner_account_id: string };
+/** POST /v1/zavorths (signed by the K_gw named in the descriptor's binding). */
+export type RegisterZavorthRequest = { code: string; descriptor: ZavorthDescriptor };
+/** Response to {@link RegisterZavorthRequest}. */
+export type RegisterZavorthResponse = { zavorth_id: string; owner_account_id: string };
 
 /** Own registration receipt; only the currently registered K_gw may read it. */
-export type GetRegistrationResponse = RegisterClawResponse & { descriptor: ClawDescriptor };
+export type GetRegistrationResponse = RegisterZavorthResponse & { descriptor: ZavorthDescriptor };
 
-/** One entry of GET /v1/claws. Everything except `claw_id` is reported by Discovery and display-only. */
-export type ClawListEntry = {
-  claw_id: string;
+/** One entry of GET /v1/zavorths. Everything except `zavorth_id` is reported by Discovery and display-only. */
+export type ZavorthListEntry = {
+  zavorth_id: string;
   hostname: string;
-  /** The name the owner gave the claw (the hostname's `<name>` part); null for other hostnames. */
+  /** The name the owner gave the zavorth (the hostname's `<name>` part); null for other hostnames. */
   name: string | null;
   relationship: "owner" | "member" | "invited";
   role: MemberRole | null;
-  /** True when the claw's K_srv is attached to the relay. */
+  /** True when the zavorth's K_srv is attached to the relay. */
   online: boolean;
   descriptor_published_at: UnixSeconds;
 };
-/** Response of GET /v1/claws. */
-export type ListClawsResponse = { claws: ClawListEntry[] };
+/** Response of GET /v1/zavorths. */
+export type ListZavorthsResponse = { zavorths: ZavorthListEntry[] };
 
-/** PUT /v1/claws/{claw_id}/descriptor. Refused with `stale_binding` if binding_seq goes backwards. */
-export type PublishDescriptorRequest = { descriptor: ClawDescriptor };
-/** Response of GET /v1/claws/{claw_id}/descriptor. */
-export type GetDescriptorResponse = { descriptor: ClawDescriptor };
+/** PUT /v1/zavorths/{zavorth_id}/descriptor. Refused with `stale_binding` if binding_seq goes backwards. */
+export type PublishDescriptorRequest = { descriptor: ZavorthDescriptor };
+/** Response of GET /v1/zavorths/{zavorth_id}/descriptor. */
+export type GetDescriptorResponse = { descriptor: ZavorthDescriptor };
 
 /**
- * PUT /v1/claws/{claw_id}/snapshot. Discovery checks the K_gw signature and that the snapshot is
+ * PUT /v1/zavorths/{zavorth_id}/snapshot. Discovery checks the K_gw signature and that the snapshot is
  * newer than the stored one by (seq, issued_at): the Gateway re-signs the same seq at least every
  * SNAPSHOT_REPUBLISH_SECONDS, so clients can tell the snapshot is fresh. Older -> `stale_snapshot`.
  */
 export type PublishSnapshotRequest = { snapshot: SignedStatement<"MembershipSnapshot"> };
-/** Response of GET /v1/claws/{claw_id}/snapshot. Readers verify against the verified binding's K_gw. */
+/** Response of GET /v1/zavorths/{zavorth_id}/snapshot. Readers verify against the verified binding's K_gw. */
 export type GetSnapshotResponse = { snapshot: SignedStatement<"MembershipSnapshot"> };
 
 /** POST /v1/devices: binds D (request signer) and W (proof) to the signed-in account. */
@@ -136,7 +136,7 @@ export type DeviceEntry = {
 /** Response of GET /v1/devices. */
 export type ListDevicesResponse = { devices: DeviceEntry[] };
 
-/** POST /v1/claws/{claw_id}/mailbox. Device-signed when the payload names a sending device. */
+/** POST /v1/zavorths/{zavorth_id}/mailbox. Device-signed when the payload names a sending device. */
 export type SendMailRequest = { to: MailboxRecipient; payload: MailboxPayload };
 /** Response to {@link SendMailRequest}. */
 export type SendMailResponse = { message_id: string; expires_at: UnixSeconds };
@@ -153,8 +153,8 @@ export type AckMailRequest = { cursor: string };
 /**
  * POST /iroh/admit (iroh-relay `access.http`). Request header `X-Iroh-Endpoint-Id: <64 hex>`,
  * `Authorization: Bearer <relay token>`. Response body is exactly `true` or `false`.
- * Admits: K_srv of each claw's latest descriptor, and the owner and member peer keys listed in
- * each claw's latest snapshot (current state only; a removed key is absent). Malformed ids -> `false`. Missing or
+ * Admits: K_srv of each zavorth's latest descriptor, and the owner and member peer keys listed in
+ * each zavorth's latest snapshot (current state only; a removed key is absent). Malformed ids -> `false`. Missing or
  * wrong bearer -> 401 (the relay fails closed).
  */
 export type IrohAdmitResponse = "true" | "false";

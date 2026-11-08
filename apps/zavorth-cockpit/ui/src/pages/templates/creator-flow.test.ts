@@ -65,7 +65,7 @@ it("invokes the bundled skill in the existing main session, then reviews and pub
               included: !choices?.excluded.includes("file:workspace/checklist.md"),
             },
           ],
-          files: [{ path: "CLAW.md", content: "Portable instructions" }],
+          files: [{ path: "ZAVORTH.md", content: "Portable instructions" }],
           scope,
         };
       }
@@ -73,7 +73,7 @@ it("invokes the bundled skill in the existing main session, then reviews and pub
         return {
           name: "@maker/release-brief",
           version: "0.1.0",
-          url: "https://clawhub.ai/packages/%40maker%2Frelease-brief",
+          url: "https://zavorthhub.ai/packages/%40maker%2Frelease-brief",
           publicationStatus: "pending",
         };
       default:
@@ -110,7 +110,7 @@ it("invokes the bundled skill in the existing main session, then reviews and pub
   expect(flow.reviewCurrent).toBe(true);
   await flow.publish();
   expect(flow).toMatchObject({ modalOpen: false, publication: { publicationStatus: "pending" } });
-  expectToast("Submitted to ClawHub. Publication pending security review.", "View on ClawHub");
+  expectToast("Submitted to ZavorthHub. Publication pending security review.", "View on ZavorthHub");
   expect(request.mock.lastCall).toEqual([
     "templates.drafts.publish",
     expect.objectContaining({ reviewToken: "c".repeat(64), choices }),

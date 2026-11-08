@@ -41,7 +41,7 @@ it("keeps Appearance usable without loading the schema editor and loads it on se
   });
   const view = mountConfigPage(context, { pageId: "appearance" });
   await waitForSolid(() => {
-    expect(view.page.querySelector('[data-theme-id="claw"]')).not.toBeNull();
+    expect(view.page.querySelector('[data-theme-id="zavorth"]')).not.toBeNull();
     expect(formModule.requested).not.toHaveBeenCalled();
   });
 
@@ -53,7 +53,7 @@ it("keeps Appearance usable without loading the schema editor and loads it on se
 
   view.update({ pageId: "appearance" });
   await waitForSolid(() =>
-    expect(view.page.querySelector('[data-theme-id="claw"]')).not.toBeNull(),
+    expect(view.page.querySelector('[data-theme-id="zavorth"]')).not.toBeNull(),
   );
 
   formModule.ready.resolve();
@@ -75,7 +75,7 @@ it("leaves a failed Settings module when navigating to another page", async () =
 
   view.update({ pageId: "appearance" });
   await waitForSolid(() => {
-    expect(view.page.querySelector('[data-theme-id="claw"]')).not.toBeNull();
+    expect(view.page.querySelector('[data-theme-id="zavorth"]')).not.toBeNull();
     expect(view.page.querySelector(".config-content-callout")).toBeNull();
   });
 });

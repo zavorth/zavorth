@@ -1,6 +1,6 @@
 import { LruCache } from "../infra/lru-cache.js";
 
-// Exact icon URLs learned from authenticated ClawHub catalog responses.
+// Exact icon URLs learned from authenticated ZavorthHub catalog responses.
 const MAX_CATALOG_ICON_URLS = 1_024;
 
 const catalogIconUrls = new LruCache<string>(MAX_CATALOG_ICON_URLS);
@@ -15,7 +15,7 @@ export function normalizeCatalogIconUrl(value: string): string | undefined {
     : undefined;
 }
 
-export function registerClawHubCatalogIconUrls(values: Iterable<string | undefined>): void {
+export function registerZavorthHubCatalogIconUrls(values: Iterable<string | undefined>): void {
   for (const value of values) {
     if (!value) {
       continue;
@@ -28,7 +28,7 @@ export function registerClawHubCatalogIconUrls(values: Iterable<string | undefin
   }
 }
 
-export function resolveClawHubCatalogIconUrl(value: string): string | undefined {
+export function resolveZavorthHubCatalogIconUrl(value: string): string | undefined {
   const normalized = normalizeCatalogIconUrl(value);
   return normalized ? catalogIconUrls.peek(normalized) : undefined;
 }

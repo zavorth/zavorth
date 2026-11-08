@@ -657,7 +657,7 @@ export function buildChatItems(
   }
   insertChatItemsByTimestamp(items, projections);
 
-  // The active claw is telemetry, not a placeholder: it stays through visible
+  // The active zavorth is telemetry, not a placeholder: it stays through visible
   // assistant text and tool cards until the run settles. The initial-load
   // skeleton still owns an otherwise empty thread, but not an active stream.
   const initialHistoryLoad = props.stream === null && props.loading === true && items.length === 0;
@@ -721,7 +721,7 @@ export function buildChatItems(
     appendActiveRunItem(items, activeTurnBounds, indicator);
   } else if (props.subagentWait && !initialHistoryLoad) {
     // The handoff ended the parent's run, not its work. Carrying that run's
-    // identity keeps the claw in the same frame instead of opening another row.
+    // identity keeps the zavorth in the same frame instead of opening another row.
     appendActiveRunItem(items, activeTurnBounds, {
       kind: "reading-indicator",
       key: `waiting-subagents:${props.sessionKey}`,

@@ -5,13 +5,13 @@ import { ThemeBrandIcon } from "../../../components/theme-brand-icon.tsx";
 import { formatCompactTokenCount } from "../../../lib/format.ts";
 import { t } from "../../../lib/reactive/i18n.ts";
 
-export function WorkingBrandGlyph(props: { branding: ThemeBranding; claw: "claw" | "codex" }) {
+export function WorkingBrandGlyph(props: { branding: ThemeBranding; zavorth: "zavorth" | "codex" }) {
   return (
     <Show
-      when={props.branding.brandIcon === "claw" || props.branding.brandIcon === "mark"}
+      when={props.branding.brandIcon === "zavorth" || props.branding.brandIcon === "mark"}
       fallback={<ThemeBrandIcon branding={props.branding} />}
     >
-      <Icon name={props.branding.brandIcon === "claw" ? props.claw : "mark"} />
+      <Icon name={props.branding.brandIcon === "zavorth" ? props.zavorth : "mark"} />
     </Show>
   );
 }

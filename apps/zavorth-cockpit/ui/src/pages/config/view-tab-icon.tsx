@@ -33,7 +33,7 @@ function FallbackArtwork(props: { fallbackUrl: string }) {
   const branding = themeBrandingProjection;
   return (
     <Show
-      when={branding.read().brandIcon === "claw" || branding.read().brandIcon === "mark"}
+      when={branding.read().brandIcon === "zavorth" || branding.read().brandIcon === "mark"}
       fallback={
         <span style={{ display: "contents" }}>
           <ThemeBrandIcon branding={branding.read()} aria-hidden="true" />

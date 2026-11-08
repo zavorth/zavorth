@@ -162,7 +162,7 @@ async function createSharedAppPage(): Promise<Page> {
     });
     await installMockGateway(page, {
       agentModel: "openai/gpt-5.5",
-      assistantName: "Claw",
+      assistantName: "Zavorth",
       historyMessages: [
         {
           // Keep context geometry independent of the lazily loaded media fixtures.

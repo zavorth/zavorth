@@ -6,9 +6,9 @@ import {
 } from "../infra/sqlite-schema-contract.js";
 import {
   ORDERED_STARTUP_ADDITIVE_STATE_COLUMNS,
-  CLAW_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS,
-  CLAW_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS,
-  CLAW_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS,
+  ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS,
+  ZAVORTH_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS,
+  ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS,
 } from "./zavorth-state-db-additive-columns.js";
 import {
   DOCTOR_OWNED_STATE_TABLES,
@@ -26,11 +26,11 @@ export const STATE_V6_ADDITIVE_TABLES = [
 export const STATE_V5_ADDITIVE_TABLES = [
   "agent_database_leases",
   "agent_deletion_journal",
-  "claw_cron_refs",
-  "claw_installs",
-  "claw_mcp_server_refs",
-  "claw_package_refs",
-  "claw_workspace_files",
+  "zavorth_cron_refs",
+  "zavorth_installs",
+  "zavorth_mcp_server_refs",
+  "zavorth_package_refs",
+  "zavorth_workspace_files",
   "config_machine_state",
   "cron_job_scratch",
   "meeting_transcript_sessions",
@@ -44,30 +44,30 @@ export const STATE_V5_ADDITIVE_TABLES = [
 ] as const;
 // Same-version databases may lack additive columns that only a writable open
 // can ensure, while read-only planning must keep accepting the older shape.
-const CLAW_LAZY_ADDITIVE_STATE_COLUMNS = CLAW_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(
+const ZAVORTH_LAZY_ADDITIVE_STATE_COLUMNS = ZAVORTH_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(
   ({ columnName, tableName }) => `${tableName}.${columnName}`,
 );
 
-const CLAW_FIRST_USE_ADDITIVE_STATE_COLUMNS = CLAW_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(
+const ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMNS = ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(
   ({ columnName, tableName }) => `${tableName}.${columnName}`,
 );
-const CLAW_FIRST_USE_ADDITIVE_STATE_COLUMN_SET = new Set<string>(
-  CLAW_FIRST_USE_ADDITIVE_STATE_COLUMNS,
+const ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMN_SET = new Set<string>(
+  ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMNS,
 );
-const CLAW_STARTUP_ADDITIVE_STATE_COLUMN_SET = new Set<string>([
-  ...CLAW_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(
+const ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_SET = new Set<string>([
+  ...ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(
     ({ columnName, tableName }) => `${tableName}.${columnName}`,
   ),
   ...Object.values(ORDERED_STARTUP_ADDITIVE_STATE_COLUMNS)
     .flat()
     .map(([tableName, definition]) => `${tableName}.${definition.split(" ", 1)[0]}`),
 ]);
-const CLAW_STARTUP_ADDITIVE_STATE_TABLES = [
+const ZAVORTH_STARTUP_ADDITIVE_STATE_TABLES = [
   "worker_session_tool_operations",
   "worker_turn_tool_authorities",
 ] as const;
-const CLAW_STARTUP_ADDITIVE_STATE_TABLE_SET = new Set<string>(CLAW_STARTUP_ADDITIVE_STATE_TABLES);
-const CLAW_READONLY_OPTIONAL_STATE_INDEXES = [
+const ZAVORTH_STARTUP_ADDITIVE_STATE_TABLE_SET = new Set<string>(ZAVORTH_STARTUP_ADDITIVE_STATE_TABLES);
+const ZAVORTH_READONLY_OPTIONAL_STATE_INDEXES = [
   "idx_meeting_transcript_utterances_id",
   "idx_operator_approvals_source_run_resolved",
   "idx_worker_session_placements_environment",
@@ -90,7 +90,7 @@ const STATE_PERSISTENT_SCHEMA_COMPATIBILITY: SqliteSchemaCompatibility = {
   excludedTables: RETAINED_STATE_TABLES,
   allowCompatibleAdditiveColumns: true,
   allowedMissingTables: DOCTOR_OWNED_STATE_TABLES,
-  allowedMissingColumns: CLAW_FIRST_USE_ADDITIVE_STATE_COLUMNS,
+  allowedMissingColumns: ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMNS,
   allowedColumnDefinitions: {
     "diagnostic_events.sequence": ["sequence INTEGER NOT NULL DEFAULT 0"],
     "template_package_refs.package_integrity": [
@@ -122,7 +122,7 @@ export const STATE_RUNTIME_SCHEMA_COMPATIBILITY: SqliteSchemaCompatibility = {
 
 /** Both cold admission and bounded upgrade selection require these present-table columns. */
 export function findMissingLazyStateStartupColumn(readTable: SqliteTableContractReader) {
-  for (const { tableName, columnName } of CLAW_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS) {
+  for (const { tableName, columnName } of ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS) {
     if (!STATE_RUNTIME_SCHEMA_COMPATIBILITY.excludedTables?.includes(tableName)) {
       continue;
     }
@@ -138,20 +138,20 @@ export const ZAVORTH_STATE_MAINTENANCE_SCHEMA_COMPATIBILITY: SqliteSchemaCompati
   ...STATE_PERSISTENT_SCHEMA_COMPATIBILITY,
   allowedMissingTables: [
     ...LAZY_ADDITIVE_STATE_TABLES,
-    ...CLAW_STARTUP_ADDITIVE_STATE_TABLES,
+    ...ZAVORTH_STARTUP_ADDITIVE_STATE_TABLES,
     ...DOCTOR_OWNED_STATE_TABLES,
   ],
-  allowedMissingIndexes: CLAW_READONLY_OPTIONAL_STATE_INDEXES,
-  allowedMissingColumns: CLAW_LAZY_ADDITIVE_STATE_COLUMNS,
+  allowedMissingIndexes: ZAVORTH_READONLY_OPTIONAL_STATE_INDEXES,
+  allowedMissingColumns: ZAVORTH_LAZY_ADDITIVE_STATE_COLUMNS,
 };
 
 /** Identify schema differences that the writable shared-state cold open repairs. */
 export function isZavorthStateStartupRepairableSchemaIssue(issue: SqliteSchemaIssue): boolean {
   if (issue.code === "missing-table") {
-    return CLAW_STARTUP_ADDITIVE_STATE_TABLE_SET.has(issue.objectName);
+    return ZAVORTH_STARTUP_ADDITIVE_STATE_TABLE_SET.has(issue.objectName);
   }
   if (issue.code === "missing-column") {
-    return CLAW_STARTUP_ADDITIVE_STATE_COLUMN_SET.has(issue.objectName);
+    return ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_SET.has(issue.objectName);
   }
   return (
     issue.code === "missing-or-drifted-index" &&
@@ -163,6 +163,6 @@ export function isZavorthStateStartupRepairableSchemaIssue(issue: SqliteSchemaIs
 export function isZavorthStateFirstUseSchemaIssue(issue: SqliteSchemaIssue): boolean {
   return (
     issue.code === "missing-column" &&
-    CLAW_FIRST_USE_ADDITIVE_STATE_COLUMN_SET.has(issue.objectName)
+    ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMN_SET.has(issue.objectName)
   );
 }

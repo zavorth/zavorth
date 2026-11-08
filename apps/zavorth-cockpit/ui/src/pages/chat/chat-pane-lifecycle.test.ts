@@ -337,7 +337,7 @@ it.each([
       },
     ]);
     expect(context.chatSubmissions.readInitial(key, client)?.pending).toBe(!receipt);
-    // The create ACK already started this run; the working claw must not wait for roster events.
+    // The create ACK already started this run; the working zavorth must not wait for roster events.
     expect(attachedState?.chatRunId).toBe("initial-run");
   },
 );

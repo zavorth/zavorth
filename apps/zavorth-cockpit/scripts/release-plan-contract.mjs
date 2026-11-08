@@ -16,7 +16,7 @@ const DIGEST_PATTERN = /^sha256:[a-f0-9]{64}$/u;
 const ASCII_PATTERN = /^[\x20-\x7e]+$/u;
 const REPOSITORY = "zavorth/zavorth";
 const WORKFLOW_PATH = ".github/workflows/full-release-validation.yml";
-const PACKAGE_TARGETS = new Set(["clawhub", "npm"]);
+const PACKAGE_TARGETS = new Set(["zavorthhub", "npm"]);
 function fail(message) {
   throw new Error(message);
 }

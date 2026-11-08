@@ -1,5 +1,5 @@
 import {
-  readClawHubRiskAcknowledgementRequiredError,
+  readZavorthHubRiskAcknowledgementRequiredError,
   readTemplateReviewRequiredError,
 } from "@zavorth/gateway-protocol";
 import { action, createMemo, createOptimistic, createSignal, onSettled, Show } from "solid-js";
@@ -151,7 +151,7 @@ class TemplatesCatalogModel {
       this.installedPluginPackages = new Set(
         result.plugins
           .flatMap((plugin) =>
-            plugin.installed ? [plugin.clawhubPackage, plugin.packageName] : [],
+            plugin.installed ? [plugin.zavorthhubPackage, plugin.packageName] : [],
           )
           .filter((name): name is string => Boolean(name)),
       );
@@ -276,11 +276,11 @@ class TemplatesCatalogModel {
       let result;
       try {
         result = await applyTemplateAdd(scope.client, source, {
-          acknowledgeClawHubRisk: this.riskAcknowledged,
+          acknowledgeZavorthHubRisk: this.riskAcknowledged,
           ...(reviewPlan ? { reviewPlan } : {}),
         });
       } catch (error) {
-        const risk = readClawHubRiskAcknowledgementRequiredError(error);
+        const risk = readZavorthHubRiskAcknowledgementRequiredError(error);
         if (risk) {
           if (this.gateway.isCurrent(scope) && revision === this.detailRevision) {
             this.consentWarning = risk.warning;

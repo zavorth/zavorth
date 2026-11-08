@@ -13,9 +13,9 @@ import { transformConfigFileWithRetry } from "../config/mutate.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import { composeConfigWriteAssertions } from "../config/write-authority.js";
 import { withConfigWriteLock } from "../config/write-lock.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { pathMayExistSync } from "../infra/path-existence.js";
-import { withClawPackageLifecycleLease } from "../state/claw-package-lifecycle-lease.js";
+import { withZavorthPackageLifecycleLease } from "../state/zavorth-package-lifecycle-lease.js";
 import { shortenHomePath } from "../utils.js";
 import {
   selectInstallMutationWriteOptions,
@@ -532,14 +532,14 @@ export async function uninstallPluginWithPolicy(
       };
       const record = prepared.installRecords[prepared.pluginId];
       const packageName =
-        record?.source === "clawhub"
-          ? (record.clawhubPackage ?? parseClawHubPluginSpec(record.spec ?? "")?.name)
+        record?.source === "zavorthhub"
+          ? (record.zavorthhubPackage ?? parseZavorthHubPluginSpec(record.spec ?? "")?.name)
           : undefined;
       if (params.templateManaged || !packageName || (!cli && !params.applyRuntime)) {
         return await uninstall();
       }
-      return await withClawPackageLifecycleLease(
-        { kind: "plugin", source: "clawhub", ref: packageName },
+      return await withZavorthPackageLifecycleLease(
+        { kind: "plugin", source: "zavorthhub", ref: packageName },
         uninstall,
         cli ? undefined : { env },
       );

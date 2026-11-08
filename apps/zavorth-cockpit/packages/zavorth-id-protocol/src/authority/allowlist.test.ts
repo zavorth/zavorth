@@ -1,5 +1,5 @@
 // The allowlist model: approval by a current owner device, removal with every device it
-// approved, inactivity drops without a cascade, per-claw caps, and history-free snapshots.
+// approved, inactivity drops without a cascade, per-zavorth caps, and history-free snapshots.
 import { describe, expect, it } from "vitest";
 import { fingerprint, type IrohEndpointKey } from "../keys.js";
 import { signStatement } from "../statements/envelope.js";
@@ -38,7 +38,7 @@ async function apply(state: AuthorityState, statement: unknown, context: WriteCo
   return result;
 }
 
-// `approver` approves `device` as an owner device at the claw (signs cert and change).
+// `approver` approves `device` as an owner device at the zavorth (signs cert and change).
 async function approve(state: AuthorityState, approver: Key, device: Key) {
   const cert = await signStatement("OwnerDeviceCert", certBody(device), approver.signer);
   return submitStatement(
@@ -48,7 +48,7 @@ async function approve(state: AuthorityState, approver: Key, device: Key) {
   );
 }
 
-// An owner-device Revocation of `target` at the claw's current seq, signed by `signer`.
+// An owner-device Revocation of `target` at the zavorth's current seq, signed by `signer`.
 async function revocation(state: AuthorityState, target: Key, signer: Key) {
   return signRevocation(state, signer.signer, await fingerprint(target.pub));
 }
@@ -126,7 +126,7 @@ describe("revocation", () => {
     expect(result.state).not.toHaveProperty("revoked");
   });
 
-  it("is a no-op for a device the claw no longer lists, also through the mailbox", async () => {
+  it("is a no-op for a device the zavorth no longer lists, also through the mailbox", async () => {
     const world = await buildWorld();
     const once = await apply(
       world.state,

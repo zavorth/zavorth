@@ -16,7 +16,7 @@ import {
   normalizeHostHeader,
   resolveHostName,
 } from "./net.js";
-import { isZavorthIdClawOrigin } from "./zavorth-id/claw-origin.js";
+import { isZavorthIdZavorthOrigin } from "./zavorth-id/zavorth-origin.js";
 import type {
   GatewayWsBrowserOrigin,
   RemoteControlUiIngressContext,
@@ -24,15 +24,15 @@ import type {
 
 /**
  * WebSocket origin policy. A connection relayed by the Zavorth ID tunnel may also use the linked
- * claw's own origin (https://<claw hostname>), where the loader serves the Control UI; every other
+ * zavorth's own origin (https://<zavorth hostname>), where the loader serves the Control UI; every other
  * origin goes through the ordinary allowlist, same-host and local rules.
  */
 export function checkGatewayWsBrowserOrigin(
   origin: GatewayWsBrowserOrigin,
   cfg: ZavorthConfig,
 ): OriginCheckResult {
-  if (origin.zavorthIdTunnel === true && isZavorthIdClawOrigin(origin.origin)) {
-    return { ok: true, matchedBy: "zavorth-id-claw" };
+  if (origin.zavorthIdTunnel === true && isZavorthIdZavorthOrigin(origin.origin)) {
+    return { ok: true, matchedBy: "zavorth-id-zavorth" };
   }
   return checkBrowserOrigin({
     ...origin,
@@ -50,7 +50,7 @@ type OriginCheckResult =
         | "host-header-fallback"
         | "private-same-origin"
         | "local-loopback"
-        | "zavorth-id-claw";
+        | "zavorth-id-zavorth";
     }
   | { ok: false; reason: string };
 

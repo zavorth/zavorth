@@ -5,7 +5,7 @@
   "description": "An original sage-green gardener with a cream apron, seedling pocket, and a sprout above the shell.",
   "palette": {
     "shell": "#87b891",
-    "claw": "#5b9471",
+    "zavorth": "#5b9471",
     "glint": "#fff0b3"
   },
   "bounds": [-6, -8, 132, 120],

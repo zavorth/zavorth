@@ -15,7 +15,7 @@ import type { PluginManifestRecord } from "./manifest-registry.js";
 import type { PluginBundleFormat } from "./manifest-types.js";
 import { resolvePackageExtensionEntries, type PackageManifest } from "./manifest.js";
 import {
-  resolveTrustedSourceLinkedOfficialClawHubInstall,
+  resolveTrustedSourceLinkedOfficialZavorthHubInstall,
   resolveTrustedSourceLinkedOfficialNpmInstall,
 } from "./official-external-install-records.js";
 import { validatePackageExtensionEntriesForInstall } from "./package-entry-resolution.js";
@@ -32,7 +32,7 @@ export type PluginPayloadSmokeResult = {
   failures: PluginPayloadSmokeFailure[];
 };
 
-const TRACKED_SOURCES: ReadonlySet<string> = new Set(["npm", "clawhub", "git", "marketplace"]);
+const TRACKED_SOURCES: ReadonlySet<string> = new Set(["npm", "zavorthhub", "git", "marketplace"]);
 
 export type MissingPluginInstallPayload = {
   pluginId: string;
@@ -74,10 +74,10 @@ export async function collectMissingPluginInstallPayloads(params: {
       pluginId,
       record,
     })?.npmSpec;
-    const officialClawHubSpec = resolveTrustedSourceLinkedOfficialClawHubInstall({
+    const officialZavorthHubSpec = resolveTrustedSourceLinkedOfficialZavorthHubInstall({
       pluginId,
       record,
-    })?.clawhubSpec;
+    })?.zavorthhubSpec;
     if (normalizedPluginConfig && params.config) {
       const enableState = resolveEffectiveEnableState({
         id: pluginId,
@@ -85,7 +85,7 @@ export async function collectMissingPluginInstallPayloads(params: {
         config: normalizedPluginConfig,
         rootConfig: params.config,
       });
-      if (!enableState.enabled && !officialNpmSpec && !officialClawHubSpec) {
+      if (!enableState.enabled && !officialNpmSpec && !officialZavorthHubSpec) {
         continue;
       }
     }
@@ -205,7 +205,7 @@ export async function runPluginPayloadSmokeCheckForManifestRecords(params: {
       {
         source: plugin.format === "bundle" ? "marketplace" : "npm",
         installPath: plugin.rootDir,
-        ...(plugin.format === "bundle" ? { clawhubFamily: "bundle-plugin" as const } : {}),
+        ...(plugin.format === "bundle" ? { zavorthhubFamily: "bundle-plugin" as const } : {}),
       } satisfies PluginInstallRecord,
     ]),
   );
@@ -367,7 +367,7 @@ async function validatePackagePayload(params: {
 function isBundleInstallRecord(record: PluginInstallRecord): boolean {
   return (
     // SAFETY: Persisted bundle records may carry legacy format metadata outside the current type.
-    (record as { format?: unknown }).format === "bundle" || record.clawhubFamily === "bundle-plugin"
+    (record as { format?: unknown }).format === "bundle" || record.zavorthhubFamily === "bundle-plugin"
   );
 }
 

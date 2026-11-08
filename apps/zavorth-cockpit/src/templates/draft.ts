@@ -111,7 +111,7 @@ function parseProposal(content: string): TemplateDraftDocument {
   if (!validateTemplateDraftDocument(value) || !isExactSemVer(value.version)) {
     throw new TemplateProjectError(
       "invalid_draft",
-      "The draft must contain a name, semantic version, scope, CLAW.md manifest, and text files.",
+      "The draft must contain a name, semantic version, scope, ZAVORTH.md manifest, and text files.",
     );
   }
   if (Object.values(value.scope).some((item) => !item.trim())) {
@@ -124,7 +124,7 @@ function parseProposal(content: string): TemplateDraftDocument {
 }
 
 function manifestFromDraft(markdown: string) {
-  const parsed = parseTemplateMarkdown(Buffer.from(markdown), "CLAW.md");
+  const parsed = parseTemplateMarkdown(Buffer.from(markdown), "ZAVORTH.md");
   const manifest = parsed.ok ? parseTemplateManifest(parsed.value) : null;
   if (!parsed.ok || !manifest?.ok) {
     throw new TemplateProjectError(
@@ -173,7 +173,7 @@ export async function prepareTemplateDraft(params: {
   if (!/^[a-z0-9][a-z0-9._-]*$/.test(params.publisher)) {
     throw new TemplateProjectError(
       "invalid_publisher",
-      "ClawHub did not return a valid personal publisher handle.",
+      "ZavorthHub did not return a valid personal publisher handle.",
     );
   }
   const draft = await readTemplateDraft(params.workspaceDir, params.draftId);
@@ -284,9 +284,9 @@ export async function prepareTemplateDraft(params: {
   const files = [
     {
       path: "package.json",
-      content: `${JSON.stringify({ name, version: proposal.version, zavorth: { template: "CLAW.md" } }, null, 2)}\n`,
+      content: `${JSON.stringify({ name, version: proposal.version, zavorth: { template: "ZAVORTH.md" } }, null, 2)}\n`,
     },
-    { path: "CLAW.md", content: manifest },
+    { path: "ZAVORTH.md", content: manifest },
     ...proposal.files,
   ];
   const names = new Set<string>();

@@ -4,9 +4,9 @@ import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import type { SkillStatusEntry, SkillStatusReport } from "../../api/types.ts";
 import type { ApplicationContext, ApplicationGatewaySnapshot } from "../../app/context.ts";
 import type {
-  ClawHubSkillDetail,
-  ClawHubSkillSecurityVerdict,
-  loadClawHubDetail,
+  ZavorthHubSkillDetail,
+  ZavorthHubSkillSecurityVerdict,
+  loadZavorthHubDetail,
   SkillsState,
 } from "../../lib/skills/index.ts";
 
@@ -18,18 +18,18 @@ export type SkillsRouteData = {
   selectionIntentRevision: number;
   report: SkillStatusReport | null;
   error: string | null;
-  clawhubRef?: string;
+  zavorthhubRef?: string;
 };
 
 export type SkillsPageProps = { routeData?: SkillsRouteData; surface?: "discovery" | "settings" };
 
-export type ClawHubDetailReceipt = {
+export type ZavorthHubDetailReceipt = {
   client: GatewayBrowserClient | null;
   epoch: number;
   agentId: string | null;
   agentRevision: number;
   ref: string;
-  completion: ReturnType<typeof loadClawHubDetail>;
+  completion: ReturnType<typeof loadZavorthHubDetail>;
 };
 
 export type SkillsStatusFilter = "all" | "ready" | "needs-setup" | "disabled";
@@ -40,7 +40,7 @@ export type SkillsPresentation = {
   skillsStatusFilter: SkillsStatusFilter;
   skillsDetailKey: string | null;
   skillsDetailTab: SkillDetailTab;
-  clawhubSearchQuery: string;
+  zavorthhubSearchQuery: string;
 };
 
 export type SkillsProps = {
@@ -49,10 +49,10 @@ export type SkillsProps = {
   saving: boolean;
   toggleSavingSkillKey?: string;
   toggleDisabled?: boolean;
-  readClawHubDetail: () => ClawHubSkillDetail | null;
-  readClawHubVerdicts: () => Record<string, ClawHubSkillSecurityVerdict>;
-  readClawHubSearch: () => boolean;
-  clawhubSearchEpoch: number;
+  readZavorthHubDetail: () => ZavorthHubSkillDetail | null;
+  readZavorthHubVerdicts: () => Record<string, ZavorthHubSkillSecurityVerdict>;
+  readZavorthHubSearch: () => boolean;
+  zavorthhubSearchEpoch: number;
   surface?: "discovery" | "settings";
   libraryEntries?: SkillLibraryEntry[];
   onLibraryOpen?: (skillId: string) => void;
@@ -73,8 +73,8 @@ export type SkillsProps = {
   onDetailOpen: (skillKey: string) => void;
   onDetailClose: () => void;
   onDetailTabChange: (tab: SkillDetailTab) => void;
-  onClawHubQueryChange: (query: string) => void;
-  onClawHubDetailOpen: (ref: string) => void;
-  onClawHubDetailClose: () => void;
-  onClawHubInstall: (ref: string, version?: string) => void;
+  onZavorthHubQueryChange: (query: string) => void;
+  onZavorthHubDetailOpen: (ref: string) => void;
+  onZavorthHubDetailClose: () => void;
+  onZavorthHubInstall: (ref: string, version?: string) => void;
 };

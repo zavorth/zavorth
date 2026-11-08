@@ -26,41 +26,41 @@ import {
   PIXEL_CODEX,
   RETRO_ANTENNAE,
   RETRO_FACE,
-  RETRO_MEGA_CLAW,
+  RETRO_SIGNAL_POD,
   SAILOR_CAP,
   seleneMoon,
   SPLIT_HALF,
-  TAIL_FAN,
+  THRUSTER_FAN,
 } from "./codex-pet-sprites.tsx";
 
 const GLITCH_GHOSTS = staticSprite(`
-<g class="lob-glitch-ghosts">
+<g class="zc-pet-glitch-ghosts">
   <path d="M60 8 C32 8 16 32 16 52 C16 72 30 90 44 95 L44 104 L54 104 L54 96 C58 97.5 62 97.5 66 96 L66 104 L76 104 L76 95 C90 90 104 72 104 52 C104 32 88 8 60 8 Z" transform="translate(-3 0)" fill="#ff3355" opacity="0.4"></path>
   <path d="M60 8 C32 8 16 32 16 52 C16 72 30 90 44 95 L44 104 L54 104 L54 96 C58 97.5 62 97.5 66 96 L66 104 L76 104 L76 95 C90 90 104 72 104 52 C104 32 88 8 60 8 Z" transform="translate(3 1)" fill="#22d3ee" opacity="0.4"></path>
 </g>
 `);
 
-// Direct claw paths inherit the existing size transform as well as wave/snip.
+// Direct pod paths inherit the existing size transform as well as wave/snip.
 const MICROPHONE = staticSprite(`
-<path class="lob-microphone" d="M106 32 L112 34 L106 56 Q105 58 103 57 Q101 56 102 54 Z" fill="#343747"></path>
-<path class="lob-microphone" d="M103 27 A7 7 0 1 1 117 27 A7 7 0 1 1 103 27 Z" fill="#666a80"></path>
-<path class="lob-microphone" d="M106 23 L114 25 M105 27 L113 29" fill="none" stroke="#e7e7f0" stroke-width="1.5" stroke-linecap="round"></path>
+<path class="zc-pet-microphone" d="M106 32 L112 34 L106 56 Q105 58 103 57 Q101 56 102 54 Z" fill="#343747"></path>
+<path class="zc-pet-microphone" d="M103 27 A7 7 0 1 1 117 27 A7 7 0 1 1 103 27 Z" fill="#666a80"></path>
+<path class="zc-pet-microphone" d="M106 23 L114 25 M105 27 L113 29" fill="none" stroke="#e7e7f0" stroke-width="1.5" stroke-linecap="round"></path>
 `);
 
-const PALETTE_RIGHT_CLAW_PROPS: Partial<Record<CodexPetPaletteId, () => JSX.Element>> = {
+const PALETTE_RIGHT_pod_PROPS: Partial<Record<CodexPetPaletteId, () => JSX.Element>> = {
   taylorpinch: MICROPHONE,
   shellvis: MICROPHONE,
   leonardodepinchy: staticSprite(`
-<path class="lob-leonardodepinchy__brush" d="M107 32 L112 33 L106 57 Q104 59 102 56 Z" fill="#855233"></path>
-<path class="lob-leonardodepinchy__brush" d="M106 27 L114 29 L112 36 L104 34 Z" fill="#b4b7b5"></path>
-<path class="lob-leonardodepinchy__brush" d="M106 27 C105 21 110 18 111 11 C119 21 118 26 114 29 Z" fill="#e6c88e"></path>
-<path class="lob-leonardodepinchy__brush" d="M111 11 Q114 16 115 18 Q111 21 108 22 Q110 16 111 11 Z" fill="#4a89b8"></path>
+<path class="zc-pet-leonardodepinchy__brush" d="M107 32 L112 33 L106 57 Q104 59 102 56 Z" fill="#855233"></path>
+<path class="zc-pet-leonardodepinchy__brush" d="M106 27 L114 29 L112 36 L104 34 Z" fill="#b4b7b5"></path>
+<path class="zc-pet-leonardodepinchy__brush" d="M106 27 C105 21 110 18 111 11 C119 21 118 26 114 29 Z" fill="#e6c88e"></path>
+<path class="zc-pet-leonardodepinchy__brush" d="M111 11 Q114 16 115 18 Q111 21 108 22 Q110 16 111 11 Z" fill="#4a89b8"></path>
 `),
   alexandergrahamshell: staticSprite(`
-<path class="lob-telephone-receiver" d="M105 33 L112 34 L108 56 Q105 59 102 55 Z" fill="#4b3c30"></path>
-<path class="lob-telephone-receiver" d="M102 29 C104 21 113 21 117 29 L117 34 Q109 39 101 34 Z" fill="#35312f"></path>
-<path class="lob-telephone-receiver" d="M103 30 Q110 34 116 30" fill="none" stroke="#bc955c" stroke-width="2" stroke-linecap="round"></path>
-<path class="lob-telephone-receiver" d="M105 56 Q101 63 108 65 Q115 67 110 71 Q106 74 112 77" fill="none" stroke="#574631" stroke-width="1.8" stroke-linecap="round"></path>
+<path class="zc-pet-telephone-receiver" d="M105 33 L112 34 L108 56 Q105 59 102 55 Z" fill="#4b3c30"></path>
+<path class="zc-pet-telephone-receiver" d="M102 29 C104 21 113 21 117 29 L117 34 Q109 39 101 34 Z" fill="#35312f"></path>
+<path class="zc-pet-telephone-receiver" d="M103 30 Q110 34 116 30" fill="none" stroke="#bc955c" stroke-width="2" stroke-linecap="round"></path>
+<path class="zc-pet-telephone-receiver" d="M105 56 Q101 63 108 65 Q115 67 110 71 Q106 74 112 77" fill="none" stroke="#574631" stroke-width="1.8" stroke-linecap="round"></path>
 `),
 };
 
@@ -69,7 +69,7 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
   // Lumen photophores: dotted running lights along the shell. The glow (and
   // its dark-theme-only intensity) lives in codex-pet.css.
   lumen: staticSprite(`
-<g class="lob-lumen" fill="#7ef5dd">
+<g class="zc-pet-lumen" fill="#7ef5dd">
   <circle cx="36" cy="54" r="2.4"></circle>
   <circle cx="50" cy="66" r="2"></circle>
   <circle cx="66" cy="70" r="2.2"></circle>
@@ -79,73 +79,73 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
 </g>
 `),
   magma: staticSprite(`
-<g class="lob-magma" fill="none" stroke="#ff6a3d" stroke-width="2" stroke-linecap="round">
+<g class="zc-pet-magma" fill="none" stroke="#ff6a3d" stroke-width="2" stroke-linecap="round">
   <path d="M40 44 L48 54 L42 66 L50 78"></path>
   <path d="M74 40 L68 52 L78 64"></path>
   <path d="M56 82 L62 90"></path>
 </g>
 `),
   oilslick: staticSprite(`
-<g class="lob-oilsheen">
+<g class="zc-pet-oilsheen">
   <ellipse cx="46" cy="60" rx="22" ry="11" fill="#7f77dd" opacity="0.3" transform="rotate(-14 46 60)"></ellipse>
   <ellipse cx="76" cy="74" rx="17" ry="8" fill="#1d9e75" opacity="0.28" transform="rotate(10 76 74)"></ellipse>
 </g>
 `),
   aurora: staticSprite(`
-<g class="lob-aurora" fill="none" stroke-linecap="round">
-  <path class="lob-aurora__band1" d="M24 62 Q48 48 70 58 T102 54" stroke="#4ecfa6" stroke-width="6" opacity="0.5"></path>
-  <path class="lob-aurora__band2" d="M28 76 Q54 62 78 72 T100 68" stroke="#a184ec" stroke-width="5" opacity="0.45"></path>
+<g class="zc-pet-aurora" fill="none" stroke-linecap="round">
+  <path class="zc-pet-aurora__band1" d="M24 62 Q48 48 70 58 T102 54" stroke="#4ecfa6" stroke-width="6" opacity="0.5"></path>
+  <path class="zc-pet-aurora__band2" d="M28 76 Q54 62 78 72 T100 68" stroke="#a184ec" stroke-width="5" opacity="0.45"></path>
 </g>
 `),
   nebula: staticSprite(`
-<g class="lob-nebula-stars">
+<g class="zc-pet-nebula-stars">
   <circle cx="38" cy="52" r="1" fill="#fff"></circle>
   <circle cx="52" cy="70" r="1.2" fill="#fff"></circle>
   <circle cx="84" cy="48" r="1.4" fill="#fff"></circle>
   <circle cx="66" cy="86" r="1" fill="#fff"></circle>
   <circle cx="72" cy="60" r="1.6" fill="#8be9fd"></circle>
   <circle cx="46" cy="40" r="1.4" fill="#ff9de2"></circle>
-  <path class="lob-twinkle" d="M60 52 L61.5 55.5 L65 57 L61.5 58.5 L60 62 L58.5 58.5 L55 57 L58.5 55.5 Z" fill="#fff"></path>
+  <path class="zc-pet-twinkle" d="M60 52 L61.5 55.5 L65 57 L61.5 58.5 L60 62 L58.5 58.5 L55 57 L58.5 55.5 Z" fill="#fff"></path>
 </g>
 `),
   glass: staticSprite(`
-<g class="lob-glass-glints" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.7">
+<g class="zc-pet-glass-glints" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.7">
   <path d="M34 22 L28 32"></path>
   <path d="M40 16 L37 22"></path>
 </g>
 `),
   geode: staticSprite(`
-<g class="lob-geode-facets">
+<g class="zc-pet-geode-facets">
   <polygon points="70,34 80,30 78,44" fill="#9b6ff0"></polygon>
   <polygon points="82,46 94,42 88,58" fill="#b48ef0"></polygon>
   <polygon points="72,58 84,62 74,74" fill="#7a4fd0"></polygon>
   <polygon points="86,68 96,64 90,80" fill="#9b6ff0"></polygon>
-  <circle class="lob-twinkle" cx="90" cy="50" r="1.8" fill="#fff"></circle>
+  <circle class="zc-pet-twinkle" cx="90" cy="50" r="1.8" fill="#fff"></circle>
 </g>
 `),
   phosphor: staticSprite(`
-<g class="lob-scanlines" stroke="#3fff7d" stroke-width="1" opacity="0.16">
+<g class="zc-pet-scanlines" stroke="#3fff7d" stroke-width="1" opacity="0.16">
   <path d="M40 20 H80 M30 27 H90 M26 34 H94 M21 41 H99 M18 48 H102 M17 55 H103 M17 62 H103 M18 69 H102 M22 76 H98 M31 83 H89 M45 90 H75"></path>
 </g>
 `),
   blueprint: staticSprite(`
-<g class="lob-blueprint" fill="none" stroke="#cfe3ff">
-  <path class="lob-bp-outline" d="M60 8 C32 8 16 32 16 52 C16 72 30 90 44 95 L44 104 L54 104 L54 96 C58 97.5 62 97.5 66 96 L66 104 L76 104 L76 95 C90 90 104 72 104 52 C104 32 88 8 60 8 Z" stroke-width="1.5" stroke-dasharray="5 3"></path>
+<g class="zc-pet-blueprint" fill="none" stroke="#cfe3ff">
+  <path class="zc-pet-bp-outline" d="M60 8 C32 8 16 32 16 52 C16 72 30 90 44 95 L44 104 L54 104 L54 96 C58 97.5 62 97.5 66 96 L66 104 L76 104 L76 95 C90 90 104 72 104 52 C104 32 88 8 60 8 Z" stroke-width="1.5" stroke-dasharray="5 3"></path>
   <path d="M54 58 H66 M60 52 V64" stroke-width="1" opacity="0.7"></path>
   <path d="M16 100 H104" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"></path>
 </g>
 `),
   // Laurel and imperial sash belong to the shell, not the random wardrobe.
   // The sash's lower edge follows the shell contour; its highlight stays inset.
-  clawnstantine: staticSprite(`
-<g class="lob-clawnstantine">
+  podnstantine: staticSprite(`
+<g class="zc-pet-podnstantine">
   <path d="M18 48 Q60 62 102 48 L104 52 C104 72 90 90 76 95 Q60 98 44 95 C30 90 16 72 16 52 Z" fill="#4e296e"></path>
   <path d="M28 61 Q30 72 39 78 M70 88 Q82 82 91 65" fill="none" stroke="#a576c4" stroke-width="1.6" stroke-linecap="round"></path>
   <path d="M81.5 45.5 C70 64 50 78 29.9 85.444 C32.971 88.632 36.349 91.249 39.814 93.121 C62 85 81 68 90.5 50.5 Z" fill="#e5bc62"></path>
   <path d="M84 51 C73 68 57 80 39 87" fill="none" stroke="#fff0bc" stroke-width="1.6" stroke-linecap="round"></path>
   <circle cx="85" cy="49" r="6" fill="#e5bc62"></circle>
   <circle cx="85" cy="49" r="3" fill="#58c8b5"></circle>
-  <g class="lob-clawnstantine__laurel" fill="#e5bc62" stroke="#bd8a38" stroke-width="0.6">
+  <g class="zc-pet-podnstantine__laurel" fill="#e5bc62" stroke="#bd8a38" stroke-width="0.6">
     <path d="M31 27 Q31 15 50 11 M89 27 Q89 15 70 11" fill="none" stroke="#e5bc62" stroke-width="2"></path>
     <path d="M33 25 Q23 21 28 15 Q35 17 33 25 Z M37 19 Q28 13 34 9 Q41 12 37 19 Z M43 14 Q38 7 44 6 Q49 9 43 14 Z"></path>
     <path d="M87 25 Q97 21 92 15 Q85 17 87 25 Z M83 19 Q92 13 86 9 Q79 12 83 19 Z M77 14 Q82 7 76 6 Q71 9 77 14 Z"></path>
@@ -153,14 +153,14 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
 </g>
 `),
   // Face paint rides the shell; the shared renderer draws the eyes above it.
-  clawiestardust: staticSprite(`
-<g class="lob-clawiestardust">
+  podiestardust: staticSprite(`
+<g class="zc-pet-podiestardust">
   <path d="M72 14 L57 49 L70 43 L51 89 L85 38 L72 44 L83 18 Z" fill="#4dc8eb" transform="translate(2.5 0)"></path>
   <path d="M72 14 L57 49 L70 43 L51 89 L85 38 L72 44 L83 18 Z" fill="#e6393d"></path>
 </g>
 `),
   taylorpinch: staticSprite(`
-<g class="lob-taylorpinch">
+<g class="zc-pet-taylorpinch">
   <path d="M51 44 Q56 40 60 43 Q64 40 69 44 Q60 54 51 44 Z" fill="#c92e48"></path>
   <path d="M16 52 Q37 50 60 62 Q83 50 104 52 C104 72 90 90 76 95 Q60 98 44 95 C30 90 16 72 16 52 Z" fill="#9c82cf"></path>
   <path d="M22 57 Q40 56 60 68 Q80 56 98 57" fill="none" stroke="#d5c4f2" stroke-width="2" stroke-linecap="round"></path>
@@ -173,8 +173,8 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
   </g>
 </g>
 `),
-  clawtoodeetoo: staticSprite(`
-<g class="lob-clawtoodeetoo">
+  podtoodeetoo: staticSprite(`
+<g class="zc-pet-podtoodeetoo">
   <path d="M27 26 C35 14 45 8 60 8 C75 8 85 14 93 26 Q60 19 27 26 Z" fill="#b8c3cf"></path>
   <g fill="#2d5cbd">
     <path d="M37 17 L46 12 L46 22 L34 24 Z M54 9 H66 L67 21 H53 Z M74 12 L84 17 L86 24 L74 22 Z"></path>
@@ -191,7 +191,7 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
 </g>
 `),
   leonardodepinchy: staticSprite(`
-<g class="lob-leonardodepinchy">
+<g class="zc-pet-leonardodepinchy">
   <path d="M18 48 Q60 61 102 48 L104 52 C104 72 90 90 76 95 Q60 98 44 95 C30 90 16 72 16 52 Z" fill="#5f6950"></path>
   <path d="M60 63 V93 M27 64 Q31 77 40 84 M93 64 Q89 77 80 84" fill="none" stroke="#87906e" stroke-width="1.6" stroke-linecap="round"></path>
   <path d="M40 42 Q60 52 80 42 Q78 58 60 66 Q42 58 40 42 Z" fill="#eee3ce"></path>
@@ -204,7 +204,7 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
 </g>
 `),
   shellvis: staticSprite(`
-<g class="lob-shellvis">
+<g class="zc-pet-shellvis">
   <path d="M18 48 L43 47 L60 62 L77 47 L102 48 L104 52 C104 72 90 90 76 95 Q60 98 44 95 C30 90 16 72 16 52 Z" fill="#fff7e9"></path>
   <path d="M43 49 L48 66 L60 61 L72 66 L77 49 M26 80 Q60 87 94 80" fill="none" stroke="#d7ab4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
   <path d="M53 46 L60 50 L67 46 L64 54 L72 74 L65 71 L59 56 L51 68 L48 63 L56 53 Z" fill="#c84248"></path>
@@ -215,7 +215,7 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
 </g>
 `),
   alexandergrahamshell: staticSprite(`
-<g class="lob-alexandergrahamshell">
+<g class="zc-pet-alexandergrahamshell">
   <path d="M18 48 Q60 58 102 48 L104 52 C104 72 90 90 76 95 Q60 98 44 95 C30 90 16 72 16 52 Z" fill="#3d4b53"></path>
   <path d="M37 47 L49 73 L60 63 L71 73 L83 47" fill="#f1ebdf"></path>
   <path d="M35 61 L45 86 M85 61 L75 86" fill="none" stroke="#65747a" stroke-width="1.6" stroke-linecap="round"></path>
@@ -226,8 +226,8 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
   <circle cx="60" cy="91" r="1.8" fill="#bc955c"></circle>
 </g>
 `),
-  clawtron: staticSprite(`
-<g class="lob-mecha">
+  podtron: staticSprite(`
+<g class="zc-pet-mecha">
   <g fill="none" stroke="#5f6a75" stroke-width="1.5">
     <path d="M28 56 Q60 66 92 56"></path>
     <path d="M34 74 Q60 82 86 74"></path>
@@ -237,7 +237,7 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
     <circle cx="60" cy="64" r="1.4"></circle>
     <circle cx="84" cy="61" r="1.4"></circle>
   </g>
-  <circle class="lob-led" cx="89" cy="7" r="3" fill="#ff4444"></circle>
+  <circle class="zc-pet-led" cx="89" cy="7" r="3" fill="#ff4444"></circle>
 </g>
 `),
   banana: staticSprite(`
@@ -251,7 +251,7 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
 </g>
 `),
   bee: staticSprite(`
-<g class="lob-bee-wings" fill="#ffffff" opacity="0.45">
+<g class="zc-pet-bee-wings" fill="#ffffff" opacity="0.45">
   <ellipse cx="38" cy="14" rx="8" ry="4.5" transform="rotate(-24 38 14)"></ellipse>
   <ellipse cx="82" cy="14" rx="8" ry="4.5" transform="rotate(24 82 14)"></ellipse>
 </g>
@@ -297,14 +297,14 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
   <path d="M30 32 Q60 4 90 32"></path>
   <path d="M60 50 Q58 72 60 96"></path>
 </g>
-<g class="lob-plush-button">
+<g class="zc-pet-plush-button">
   <circle cx="78" cy="44" r="3.5" fill="#7a4a3a"></circle>
   <circle cx="76.8" cy="44" r="0.7" fill="#e8967a"></circle>
   <circle cx="79.2" cy="44" r="0.7" fill="#e8967a"></circle>
 </g>
 `),
   disco: staticSprite(`
-<g class="lob-disco" fill="#ffffff">
+<g class="zc-pet-disco" fill="#ffffff">
   <rect x="42" y="18" width="4" height="4" opacity="0.3"></rect>
   <rect x="52" y="16" width="4" height="4" opacity="0.5"></rect>
   <rect x="63" y="17" width="4" height="4" opacity="0.25"></rect>
@@ -345,9 +345,9 @@ const PALETTE_PATTERNS: Partial<Record<CodexPetPaletteId, (() => JSX.Element) | 
 const RETRO_GEOMETRY_PALETTES: ReadonlySet<CodexPetPaletteId> = new Set(["retro", "goldenretro"]);
 
 const PALETTE_FRAME_CLASSES: Partial<Record<CodexPetPaletteId, string>> = {
-  heisenbug: "lob-heisenbug-frame",
-  cryptid: "lob-cryptid-frame",
-  balloon: "lob-balloon-frame",
+  heisenbug: "zc-pet-heisenbug-frame",
+  cryptid: "zc-pet-cryptid-frame",
+  balloon: "zc-pet-balloon-frame",
 };
 
 const PALETTE_GEOMETRY: Partial<Record<CodexPetPaletteId, typeof PIXEL_CODEX>> = {
@@ -361,8 +361,8 @@ const PALETTE_GEOMETRY: Partial<Record<CodexPetPaletteId, typeof PIXEL_CODEX>> =
 };
 
 const ReadingBook = staticSprite(`
-<g class="lob-reading-book" transform="translate(0 2)">
-  <path d="M25 62 Q43 56 59 66 L59 92 Q43 82 25 86 Z M61 66 Q77 56 95 62 L95 86 Q77 82 61 92 Z" fill="var(--lob-claw)" stroke="color-mix(in srgb, var(--lob-claw) 72%, #0a1014)" stroke-width="2.5" stroke-linejoin="round"></path>
+<g class="zc-pet-reading-book" transform="translate(0 2)">
+  <path d="M25 62 Q43 56 59 66 L59 92 Q43 82 25 86 Z M61 66 Q77 56 95 62 L95 86 Q77 82 61 92 Z" fill="var(--zc-pet-pod)" stroke="color-mix(in srgb, var(--zc-pet-pod) 72%, #0a1014)" stroke-width="2.5" stroke-linejoin="round"></path>
   <path d="M29 62 Q44 58 59 68 L59 88 Q44 79 29 82 Z" fill="#fffaf0"></path>
   <path d="M61 68 Q76 58 91 62 L91 82 Q76 79 61 88 Z" fill="#fffaf0"></path>
   <path d="M60 67 L60 89" stroke="#d7cfc0" stroke-width="1.5"></path>
@@ -373,7 +373,7 @@ const ReadingBook = staticSprite(`
     <path d="M68 76 L85 72"></path>
     <path d="M70 80 L83 77"></path>
   </g>
-  <path class="lob-reading-book__page-glow" d="M31 62 Q45 59 57 68 L57 72 Q44 65 31 67 Z" fill="#ffffff" opacity="0"></path>
+  <path class="zc-pet-reading-book__page-glow" d="M31 62 Q45 59 57 68 L57 72 Q44 65 31 67 Z" fill="#ffffff" opacity="0"></path>
 </g>
 `);
 
@@ -393,8 +393,8 @@ export function CodexSvg(props: CodexSvgProps) {
   const paletteGeometry = () => PALETTE_GEOMETRY[props.look.palette.id];
   const PaletteGeometry = dynamic(() => PALETTE_GEOMETRY[props.look.palette.id]);
   const hasRetroGeometry = () => RETRO_GEOMETRY_PALETTES.has(props.look.palette.id);
-  const clawProp = () =>
-    props.shell ? undefined : PALETTE_RIGHT_CLAW_PROPS[props.look.palette.id];
+  const podProp = () =>
+    props.shell ? undefined : PALETTE_RIGHT_pod_PROPS[props.look.palette.id];
   const eyesClosed = () => props.shell || (props.sleeping && !props.reading);
   const openEyeStyle = () => (eyesClosed() ? "display:none" : "");
   const closedEyeStyle = () =>
@@ -413,27 +413,27 @@ export function CodexSvg(props: CodexSvgProps) {
         ) : (
           <>
             {hasRetroGeometry() ? RETRO_ANTENNAE() : ANTENNAE_SPRITES[props.look.antennae]()}
-            {props.look.tailFan ? TAIL_FAN() : null}
-            <g class="lob-claw lob-claw--l">
+            {props.look.tailFan ? THRUSTER_FAN() : null}
+            <g class="zc-pet-pod zc-pet-pod--l">
               <path
                 d="M20 42 C5 37 0 47 5 57 C10 67 20 62 25 52 C28 45 25 42 20 42 Z"
-                fill="var(--lob-claw)"
+                fill="var(--zc-pet-pod)"
               />
             </g>
             {hasRetroGeometry() ? null : (
-              <g class="lob-claw lob-claw--r">
-                {clawProp()?.() ?? null}
+              <g class="zc-pet-pod zc-pet-pod--r">
+                {podProp()?.() ?? null}
                 <path
                   d="M100 42 C115 37 120 47 115 57 C110 67 100 62 95 52 C92 45 95 42 100 42 Z"
-                  fill="var(--lob-claw)"
+                  fill="var(--zc-pet-pod)"
                 />
               </g>
             )}
             {props.look.palette.id === "heisenbug" ? GLITCH_GHOSTS() : null}
             <path
-              class="lob-standard-dome"
+              class="zc-pet-standard-dome"
               d="M60 8 C32 8 16 32 16 52 C16 72 30 90 44 95 L44 104 L54 104 L54 96 C58 97.5 62 97.5 66 96 L66 104 L76 104 L76 95 C90 90 104 72 104 52 C104 32 88 8 60 8 Z"
-              fill="var(--lob-shell)"
+              fill="var(--zc-pet-chassis)"
             />
             {props.look.palette.id === "split" || props.look.palette.id === "geode"
               ? SPLIT_HALF()
@@ -449,16 +449,16 @@ export function CodexSvg(props: CodexSvgProps) {
             {props.look.palette.id === "invisible" ? null : (
               <ellipse cx="48" cy="28" rx="20" ry="11" fill="#ffffff" opacity="0.1" />
             )}
-            <g class="lob-eye-open" style={openEyeStyle()}>
+            <g class="zc-pet-eye-open" style={openEyeStyle()}>
               <circle cx="45" cy="32" r="5.5" fill="#0a1014" />
               <circle cx="75" cy="32" r="5.5" fill="#0a1014" />
-              <circle cx="46.5" cy="30.5" r="2.2" fill="var(--lob-glint, #00e5cc)" />
-              <circle cx="76.5" cy="30.5" r="2.2" fill="var(--lob-glint, #00e5cc)" />
+              <circle cx="46.5" cy="30.5" r="2.2" fill="var(--zc-pet-glint, #00e5cc)" />
+              <circle cx="76.5" cy="30.5" r="2.2" fill="var(--zc-pet-glint, #00e5cc)" />
             </g>
             {props.sleeping && !props.reading ? (
-              <g class="lob-eye-peek">
+              <g class="zc-pet-eye-peek">
                 <circle cx="45" cy="32" r="4" fill="#0a1014" />
-                <circle cx="46" cy="30.8" r="1.6" fill="var(--lob-glint, #00e5cc)" />
+                <circle cx="46" cy="30.8" r="1.6" fill="var(--zc-pet-glint, #00e5cc)" />
               </g>
             ) : null}
             <CodexClosedEyes stroke-width="3" style={closedEyeStyle()}>
@@ -470,7 +470,7 @@ export function CodexSvg(props: CodexSvgProps) {
         {hasRetroGeometry() ? (
           <>
             {RETRO_FACE()}
-            <g class="lob-claw lob-claw--r">{RETRO_MEGA_CLAW()}</g>
+            <g class="zc-pet-pod zc-pet-pod--r">{RETRO_SIGNAL_POD()}</g>
           </>
         ) : null}
         {props.grumpy &&
@@ -482,8 +482,8 @@ export function CodexSvg(props: CodexSvgProps) {
           ? null
           : ACCESSORY_SPRITES[props.look.accessory]()}
         {
-          // Oversized claws and signature props already occupy the carrying shoulder.
-          props.bindle && !hasRetroGeometry() && !isFlatpack() && !clawProp() ? BINDLE() : null
+          // Oversized pods and signature props already occupy the carrying shoulder.
+          props.bindle && !hasRetroGeometry() && !isFlatpack() && !podProp() ? BINDLE() : null
         }
         {
           // The foil hat is palette identity; Mulder declines the navy-issued

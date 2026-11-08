@@ -187,7 +187,7 @@ suite.define(() => {
           expect(await currentRow.locator(".activity-feed__session-time").textContent()).toContain(
             "1m",
           );
-          await expectText(currentRow.locator(".agent-row-chip")).toContain("Roboclaw");
+          await expectText(currentRow.locator(".agent-row-chip")).toContain("Robozavorth");
           expect(await currentRow.locator(".activity-feed__session-meta").textContent()).toContain(
             "Alex Morgan",
           );

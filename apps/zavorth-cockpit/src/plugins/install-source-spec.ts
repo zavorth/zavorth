@@ -60,7 +60,7 @@ export function resolveBundledInstallPlanBeforeNpm(params: {
   rawSpec: string;
   findBundledSource: BundledLookup;
 }): { bundledSource: BundledPluginSource; warning: string } | null {
-  // Only bare plugin IDs select bundled copies; package specs default to ClawHub.
+  // Only bare plugin IDs select bundled copies; package specs default to ZavorthHub.
   const rawSpec = params.rawSpec.trim();
   if (!isBareNpmPackageName(rawSpec)) {
     return null;
@@ -69,7 +69,7 @@ export function resolveBundledInstallPlanBeforeNpm(params: {
   return bundledSource
     ? {
         bundledSource,
-        warning: `Using bundled plugin "${bundledSource.pluginId}" from ${shortenHomePath(bundledSource.localPath)} for bare install spec "${rawSpec}". To select a registry explicitly, use clawhub:${rawSpec} or npm:${rawSpec}.`,
+        warning: `Using bundled plugin "${bundledSource.pluginId}" from ${shortenHomePath(bundledSource.localPath)} for bare install spec "${rawSpec}". To select a registry explicitly, use zavorthhub:${rawSpec} or npm:${rawSpec}.`,
       }
     : null;
 }

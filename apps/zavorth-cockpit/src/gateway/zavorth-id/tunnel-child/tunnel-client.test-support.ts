@@ -30,7 +30,7 @@ type ClientConnection = {
   closed(): Promise<{ code?: number; reason: string; kind: string }>;
 };
 
-/** A test device: its own endpoint key W and a direct connection to the claw. */
+/** A test device: its own endpoint key W and a direct connection to the zavorth. */
 export async function createTunnelTestClient(binding: IrohBinding) {
   const endpoint = (await binding.bind({
     secretKey: randomBytes(32),

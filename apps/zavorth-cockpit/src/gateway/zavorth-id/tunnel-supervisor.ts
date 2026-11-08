@@ -66,7 +66,7 @@ export type TunnelSupervisorStatus =
       endpointKey: string;
       relayUrl: string;
       relayOnline: boolean;
-      /** The relay's reason when it refused this claw's endpoint; null otherwise. */
+      /** The relay's reason when it refused this zavorth's endpoint; null otherwise. */
       relayDenied: string | null;
       connections: number;
       restarts: number;

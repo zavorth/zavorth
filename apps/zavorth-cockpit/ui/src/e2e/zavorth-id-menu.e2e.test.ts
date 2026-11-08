@@ -49,11 +49,11 @@ suite.define(() => {
                       accountEmail: "owner@example.test",
                       accountName: "Demo owner",
                     },
-                    link: { linked: true, hostname: "a-long-demo-claw-e61zr.crabd.xyz" },
+                    link: { linked: true, hostname: "a-long-demo-zavorth-e61zr.crabd.xyz" },
                     services: {
                       issuerUrl: "https://issuer.example.test",
                       clientId: "control-ui",
-                      loaderDomain: "claws.example.test",
+                      loaderDomain: "zavorths.example.test",
                     },
                   },
                 },
@@ -152,7 +152,7 @@ suite.define(() => {
                 expect
                   .soft(
                     await menu
-                      .getByText("Reach this claw from other devices and invite people", {
+                      .getByText("Reach this zavorth from other devices and invite people", {
                         exact: true,
                       })
                       .count(),

@@ -4,6 +4,6 @@ export function isPluginPublicationEnabled(packageJson, target) {
     packageJson.zavorth?.build?.bundledDist !== true &&
     (target === "npm"
       ? packageJson.zavorth?.release?.publishToNpm === true
-      : packageJson.zavorth?.release?.publishToClawHub === true)
+      : packageJson.zavorth?.release?.publishToZavorthHub === true)
   );
 }

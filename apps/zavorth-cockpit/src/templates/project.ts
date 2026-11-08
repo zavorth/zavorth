@@ -6,7 +6,7 @@ import { asOptionalRecord } from "@zavorth/normalization-core/record-coerce";
 import { root as fsSafeRoot } from "../infra/fs-safe.js";
 import { templateContainedRelativePath } from "./path-containment.js";
 import { readTemplateManifestFile } from "./reader.js";
-import { isCanonicalClawHubPackageName, portableTemplatePathKey } from "./schema-portability.js";
+import { isCanonicalZavorthHubPackageName, portableTemplatePathKey } from "./schema-portability.js";
 import { MAX_MANAGED_FILE_BYTES } from "./source-limits.js";
 import type { TemplateDiagnostic, TemplateReadResult } from "./types.js";
 
@@ -21,7 +21,7 @@ type TemplateProjectPackageJson = {
   version: string;
   type?: string;
   license?: string;
-  zavorth: { template: "CLAW.md" };
+  zavorth: { template: "ZAVORTH.md" };
 };
 
 type TemplateProjectValidationResult =
@@ -86,7 +86,7 @@ async function isFile(path: string): Promise<boolean> {
 }
 
 async function isConfinedManifestFile(root: string): Promise<boolean> {
-  const manifestPath = resolve(root, "CLAW.md");
+  const manifestPath = resolve(root, "ZAVORTH.md");
   const entry = await lstat(manifestPath).catch(() => undefined);
   if (entry?.isFile()) {
     return true;
@@ -135,7 +135,7 @@ async function discoverTemplateProjectRoot(projectPath: string): Promise<string>
   if (roots.length === 0) {
     throw new TemplateProjectError(
       "project_not_found",
-      `No Template project containing package.json and CLAW.md was found from ${JSON.stringify(input)}.`,
+      `No Template project containing package.json and ZAVORTH.md was found from ${JSON.stringify(input)}.`,
     );
   }
   if (roots.length > 1) {
@@ -179,17 +179,17 @@ export async function createTemplateProject(
     );
   }
   const name = options.name ?? agentId;
-  if (!isCanonicalClawHubPackageName(name)) {
+  if (!isCanonicalZavorthHubPackageName(name)) {
     throw new TemplateProjectError(
       "invalid_package_name",
-      `Package name ${JSON.stringify(name)} must be a valid ClawHub package name.`,
+      `Package name ${JSON.stringify(name)} must be a valid ZavorthHub package name.`,
     );
   }
 
   const packageJson: TemplateProjectPackageJson = {
     name,
     version: "0.1.0",
-    zavorth: { template: "CLAW.md" },
+    zavorth: { template: "ZAVORTH.md" },
   };
   const templateMarkdown = [
     "---",
@@ -203,7 +203,7 @@ export async function createTemplateProject(
   ].join("\n");
 
   const packageJsonPath = resolve(root, "package.json");
-  const templateMarkdownPath = resolve(root, "CLAW.md");
+  const templateMarkdownPath = resolve(root, "ZAVORTH.md");
   const createdPaths: string[] = [];
   await mkdir(root, { recursive: true });
   try {
@@ -221,7 +221,7 @@ export async function createTemplateProject(
     }
     throw error;
   }
-  return { root, packageJson, filesWritten: ["package.json", "CLAW.md"] };
+  return { root, packageJson, filesWritten: ["package.json", "ZAVORTH.md"] };
 }
 
 export async function validateTemplateProject(
@@ -267,12 +267,12 @@ export async function validateTemplateProject(
   const zavorth = asOptionalRecord(record?.zavorth);
   const scripts = record?.scripts;
   const diagnostics: TemplateDiagnostic[] = [];
-  if (zavorth?.template !== "CLAW.md") {
+  if (zavorth?.template !== "ZAVORTH.md") {
     diagnostics.push(
       diagnostic(
         "project_manifest_must_be_template_markdown",
         "package.json.zavorth.template",
-        'A Template project must set zavorth.template to "CLAW.md".',
+        'A Template project must set zavorth.template to "ZAVORTH.md".',
       ),
     );
   }
@@ -377,7 +377,7 @@ export async function validateTemplateProject(
   }
   const selectedPathList = [
     "package.json",
-    "CLAW.md",
+    "ZAVORTH.md",
     ...(license ? ["LICENSE"] : []),
     ...(template.packageBootstrap ? ["BOOTSTRAP.md"] : []),
     ...(template.snapshot.zavorthProfile ? [template.snapshot.zavorthProfile.sourcePath] : []),
@@ -401,8 +401,8 @@ export async function validateTemplateProject(
   try {
     const excluded: string[] = [];
     const [canonical, folded] = await Promise.all([
-      lstat(resolve(root, "CLAW.md")).catch(() => undefined),
-      lstat(resolve(root, "claw.md")).catch(() => undefined),
+      lstat(resolve(root, "ZAVORTH.md")).catch(() => undefined),
+      lstat(resolve(root, "zavorth.md")).catch(() => undefined),
     ]);
     const caseInsensitive = Boolean(
       canonical && folded && canonical.dev === folded.dev && canonical.ino === folded.ino,
@@ -452,7 +452,7 @@ export async function validateTemplateProject(
       version: template.source.version,
       ...(typeof record?.type === "string" ? { type: record.type } : {}),
       ...(typeof record?.license === "string" ? { license: record.license } : {}),
-      zavorth: { template: "CLAW.md" },
+      zavorth: { template: "ZAVORTH.md" },
     },
     template,
     license,

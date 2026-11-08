@@ -32,7 +32,7 @@ const CODE_KEYS: Record<string, string> = {
   target_mismatch: "errorVerification",
   wrong_domain: "errorAddressMismatch",
   registration_mismatch: "errorRegistrationMismatch",
-  wrong_claw: "errorVerification",
+  wrong_zavorth: "errorVerification",
   root_mismatch: "errorVerification",
   wrong_signer: "errorVerification",
   host_mismatch: "errorVerification",
@@ -102,7 +102,7 @@ export function zavorthIdUiError(
   const localMessage =
     error instanceof Error ? error.message : typeof error === "string" ? error : "";
   const localKeys: Record<string, string> = {
-    "This browser is not an owner device for this claw.": "errorNotOwner",
+    "This browser is not an owner device for this zavorth.": "errorNotOwner",
     "This browser does not hold an active owner device key.": "errorNotOwner",
     "This browser is no longer an active owner device.": "errorNotOwner",
     "Sign in with Zavorth ID to approve another device.": "errorApprovalSignIn",

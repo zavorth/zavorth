@@ -11,7 +11,7 @@ import { readResponseWithLimit } from "../../infra/http-response-body.js";
 /** Forwards authenticated D-signed bytes unchanged to configured Discovery, with no redirect. */
 export async function relayDeviceMail(params: {
   baseUrl: string;
-  clawId: string;
+  zavorthId: string;
   request: DeviceMailRequest;
   activeCertificates: SignedStatement<"OwnerDeviceCert">[];
   /** Rechecked immediately before the request leaves: the caller and its certificate are still active. */
@@ -31,7 +31,7 @@ export async function relayDeviceMail(params: {
   ) {
     throw new Error("an active owner device and bounded signed request are required");
   }
-  const route = deviceMailRoute(r.operation, params.clawId, r.after);
+  const route = deviceMailRoute(r.operation, params.zavorthId, r.after);
   if (route.method === "GET" && r.body !== "") {
     throw new Error("a mailbox read has no body");
   }

@@ -285,7 +285,7 @@ const repositoryScriptEntries = [
   "scripts/e2e/lib/bun-only-runtime/harness.mjs!",
   "scripts/e2e/lib/bun-only-runtime/spawn-trace-preload.mjs!",
   "scripts/e2e/lib/bundled-plugin-install-uninstall/runtime-smoke.mjs!",
-  "scripts/e2e/lib/clawhub-fixture-server.cjs!",
+  "scripts/e2e/lib/hub-fixture-server.cjs!",
   "scripts/e2e/lib/codex-media-path/client.mjs!",
   "scripts/e2e/lib/codex-media-path/fake-codex-app-server.mjs!",
   "scripts/e2e/lib/codex-media-path/write-config.mjs!",
@@ -430,8 +430,8 @@ const repositoryScriptEntries = [
   "scripts/zavorth-immutable-launcher.mjs!",
   // Existing explicit Linux proof driver imports the inactive capsule adapter.
   // Reachability for auditing is not registration or permission to execute it.
-  "scripts/zavorth-release-clawhub-plan.ts!",
-  "scripts/zavorth-release-clawhub-runtime-state.ts!",
+  "scripts/zavorth-release-hub-plan.ts!",
+  "scripts/zavorth-release-hub-runtime-state.ts!",
   // Protected preparation/button workflows invoke this coordinator by path.
   "scripts/zavorth-release-ready.mjs!",
   // Oxlint loads this JS plugin by path from config/oxlint/boundary-guards.json.
@@ -502,7 +502,7 @@ const repositoryScriptEntries = [
   // Native shell UI tests connect to this manually launched loopback Gateway fixture.
   "scripts/test-ios-shell-gateway.mjs!",
   "scripts/test-ios-sidebar-attention-gateway.mjs!",
-  "scripts/update-clawtributors.ts!",
+  "scripts/update-contributors.ts!",
   // The candidate binder invokes this trusted producer-identity verifier by path.
   "scripts/verify-full-release-producer-job.mjs!",
   // Staging and signed-app packaging execute this verifier with each bundled Bun.
@@ -815,7 +815,7 @@ const bundledPluginEntries = [
 const bundledPluginIgnoredRuntimeDependencies = [
   "@agentclientprotocol/claude-agent-acp",
   "@azure/identity",
-  "@clawdbot/codex",
+  "@zavorthdbot/codex",
   "@discord/embedded-app-sdk",
   "@discordjs/opus",
   "@homebridge/ciao",
@@ -829,7 +829,7 @@ const bundledPluginIgnoredRuntimeDependencies = [
   "json5",
   "linkedom",
   "zavorth",
-  "clawpdf",
+  "zavorthpdf",
 ] as const;
 
 const rootBundledPluginRuntimeDependencies = [
@@ -848,7 +848,7 @@ const rootBundledPluginRuntimeDependencies = [
   "linkedom",
   "minimatch",
   "node-edge-tts",
-  "clawpdf",
+  "zavorthpdf",
 ] as const;
 
 // Root installation and build workflows deliberately mirror these dependencies from their
@@ -1158,7 +1158,7 @@ const config = {
     "ui/src/pages/chat/components/chat-camera-capture.tsx": ["types"],
     "ui/src/pages/chat/components/chat-ci-automation-control.tsx": ["types"],
     "ui/src/pages/chat/components/chat-ci-details.tsx": ["types"],
-    "ui/src/pages/chat/components/chat-clawhub-card.tsx": ["exports"],
+    "ui/src/pages/chat/components/chat-hub-card.tsx": ["exports"],
     "ui/src/pages/chat/components/chat-details.tsx": ["types"],
     "ui/src/pages/chat/components/chat-question-card{,-view}.{ts,tsx}": ["types"],
     "ui/src/pages/chat/components/chat-skill-learned-notice.tsx": ["exports"],
@@ -1437,7 +1437,7 @@ const config = {
     [`${BUNDLED_PLUGIN_ROOT_DIR}/canvas`]: bundledPluginWorkspace(),
     [`${BUNDLED_PLUGIN_ROOT_DIR}/cloudflare-ai-gateway`]: bundledPluginWorkspace(),
     [`${BUNDLED_PLUGIN_ROOT_DIR}/chutes`]: bundledPluginWorkspace(),
-    [`${BUNDLED_PLUGIN_ROOT_DIR}/clawrouter`]: bundledPluginWorkspace(),
+    [`${BUNDLED_PLUGIN_ROOT_DIR}/meshrouter`]: bundledPluginWorkspace(),
     [`${BUNDLED_PLUGIN_ROOT_DIR}/code-mode-quickjs`]: bundledPluginWorkspace([
       // The source header documents this opt-in engine attribution probe by path.
       "bench/engine-attribution.ts!",

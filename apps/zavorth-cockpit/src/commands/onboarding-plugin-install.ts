@@ -6,7 +6,7 @@ import { stripAnsi } from "../../packages/terminal-core/src/ansi.js";
 import { sanitizeTerminalText } from "../../packages/terminal-core/src/safe-text.js";
 import { assertConfigWriteAllowedInCurrentMode } from "../config/config-write-guard.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { withTimeout } from "../infra/fs-safe.js";
 import { parseRegistryNpmSpec } from "../infra/npm-registry-spec.js";
 import { isPathInside } from "../infra/path-guards.js";
@@ -20,8 +20,8 @@ import {
   prepareManagedPluginArtifactConsentHandler,
   type PluginCapabilityConsentHandler,
 } from "../plugins/capability-consent.js";
-import { isUnavailableClawHubTarget } from "../plugins/clawhub-error-codes.js";
-import { buildClawHubPluginInstallRecordFields } from "../plugins/clawhub-install-records.js";
+import { isUnavailableZavorthHubTarget } from "../plugins/zavorthhub-error-codes.js";
+import { buildZavorthHubPluginInstallRecordFields } from "../plugins/zavorthhub-install-records.js";
 import { enableExplicitlySelectedPluginInConfig } from "../plugins/enable.js";
 import {
   installWithSourceFallback,
@@ -29,7 +29,7 @@ import {
   resolvePluginInstallSources,
   isUnavailablePluginSource,
   installWithChannelFallback,
-  resolveClawHubInstallSpecsForUpdateChannel,
+  resolveZavorthHubInstallSpecsForUpdateChannel,
   resolveNpmInstallSpecsForUpdateChannel,
 } from "../plugins/install-channel-specs.js";
 import {
@@ -68,14 +68,14 @@ import type {
 
 export type { OnboardingPluginInstallEntry } from "./onboarding-plugin-install.types.js";
 
-type InstallChoice = "clawhub" | "npm" | "local" | "skip";
-type InstallPluginFromClawHubResult = Awaited<
-  ReturnType<(typeof import("../plugins/clawhub.js"))["installPluginFromClawHub"]>
+type InstallChoice = "zavorthhub" | "npm" | "local" | "skip";
+type InstallPluginFromZavorthHubResult = Awaited<
+  ReturnType<(typeof import("../plugins/zavorthhub.js"))["installPluginFromZavorthHub"]>
 >;
 type ArtifactConsent = Awaited<ReturnType<typeof prepareManagedPluginArtifactConsentHandler>>;
 type NpmInstallResult = InstallPluginResult & { npmTarballName?: string };
-type RemoteInstallResult = NpmInstallResult | InstallPluginFromClawHubResult;
-type RemoteInstallSource = PluginInstallOverride | { kind: "clawhub"; spec: string };
+type RemoteInstallResult = NpmInstallResult | InstallPluginFromZavorthHubResult;
+type RemoteInstallSource = PluginInstallOverride | { kind: "zavorthhub"; spec: string };
 type InstallOutcome<T> =
   | { status: "timed_out" }
   | { status: "completed"; result: T; capabilityConsent: ArtifactConsent };
@@ -407,7 +407,7 @@ async function installPluginWithProgress(
   const consent = capturePluginCapabilityConsentHandlerErrors(params.onCapabilityConsent);
   const capabilityConsent = await prepareManagedPluginArtifactConsentHandler({
     config: params.cfg,
-    source: source.kind === "clawhub" ? "clawhub" : "npm",
+    source: source.kind === "zavorthhub" ? "zavorthhub" : "npm",
     spec: source.kind === "npm-pack" ? `npm-pack:${source.archivePath}` : source.spec,
     expectedIntegrity: params.entry.install.expectedIntegrity,
     onCapabilityConsent: consent.onCapabilityConsent,
@@ -433,7 +433,7 @@ async function installPluginWithProgress(
       info: updateProgress,
       warn: (message: string) => {
         updateProgress(message);
-        if (source.kind === "clawhub") {
+        if (source.kind === "zavorthhub") {
           const plain = stripAnsi(message);
           if (plain.startsWith("Warning\n")) {
             return;
@@ -450,16 +450,16 @@ async function installPluginWithProgress(
 
   try {
     let result: RemoteInstallResult;
-    if (source.kind === "clawhub") {
-      const { installPluginFromClawHub } = await import("../plugins/clawhub.js");
-      result = await installPluginFromClawHub({
+    if (source.kind === "zavorthhub") {
+      const { installPluginFromZavorthHub } = await import("../plugins/zavorthhub.js");
+      result = await installPluginFromZavorthHub({
         ...installOptions(),
         spec: source.spec,
         mode: "install",
       });
       const failureWarning = !result.ok && "warning" in result ? result.warning : undefined;
       if (failureWarning && !renderedTrustWarning) {
-        progress.stop("Review ClawHub warning");
+        progress.stop("Review ZavorthHub warning");
         renderTrustWarning(failureWarning);
       }
     } else {
@@ -486,7 +486,7 @@ async function installPluginWithProgress(
     consent.rethrowCallbackError();
     return { status: "completed", result, capabilityConsent };
   } catch (error) {
-    const timedOut = source.kind !== "clawhub" && isTimeoutError(error);
+    const timedOut = source.kind !== "zavorthhub" && isTimeoutError(error);
     progress.stop(
       t(timedOut ? "wizard.plugins.installTimedOutShort" : "wizard.plugins.installFailedShort", {
         plugin: safeLabel,
@@ -496,10 +496,10 @@ async function installPluginWithProgress(
     if (timedOut) {
       return { status: "timed_out" };
     }
-    // Archives propagate unexpected errors; ClawHub also owns wizard navigation.
+    // Archives propagate unexpected errors; ZavorthHub also owns wizard navigation.
     if (
       (source.kind === "npm-pack" && !(error instanceof ManagedPluginLifecycleError)) ||
-      (source.kind === "clawhub" &&
+      (source.kind === "zavorthhub" &&
         (error instanceof WizardCancelledError || error instanceof WizardNavigationError))
     ) {
       throw error;
@@ -599,30 +599,30 @@ export async function ensureOnboardingPluginInstalled(
   const allowLocal = resolveLocalPluginRoots(workspaceDir).some(hasTrustedGitWorkspace);
   const bundledLocalPath = resolveBundledLocalPath({ entry, workspaceDir });
   const localPath = bundledLocalPath ?? resolveLocalPath({ entry, workspaceDir, allowLocal });
-  const rawClawHubSpec = entry.install.clawhubSpec?.trim();
-  const clawhubSpec =
-    rawClawHubSpec && parseClawHubPluginSpec(rawClawHubSpec) ? rawClawHubSpec : null;
+  const rawZavorthHubSpec = entry.install.zavorthhubSpec?.trim();
+  const zavorthhubSpec =
+    rawZavorthHubSpec && parseZavorthHubPluginSpec(rawZavorthHubSpec) ? rawZavorthHubSpec : null;
   const rawNpmSpec = entry.install.npmSpec?.trim();
   const npmSpec = rawNpmSpec && parseRegistryNpmSpec(rawNpmSpec) ? rawNpmSpec : null;
   const updateChannel = resolveRegistryUpdateChannel({
     configChannel: normalizeUpdateChannel(next.update?.channel),
     currentVersion: VERSION,
   });
-  const clawhubSpecs = clawhubSpec
-    ? resolveClawHubInstallSpecsForUpdateChannel({
-        spec: clawhubSpec,
+  const zavorthhubSpecs = zavorthhubSpec
+    ? resolveZavorthHubInstallSpecsForUpdateChannel({
+        spec: zavorthhubSpec,
         updateChannel,
         officialPackageName: entry.trustedSourceLinkedOfficialInstall
-          ? parseClawHubPluginSpec(clawhubSpec)?.name
+          ? parseZavorthHubPluginSpec(zavorthhubSpec)?.name
           : undefined,
         coreVersion: VERSION,
         versionBoundToCore: entry.versionBoundToZavorth,
       })
     : null;
   let npmSpecs: Awaited<ReturnType<typeof resolveNpmInstallSpecsForUpdateChannel>> | undefined;
-  const clawhubInstallSpec = clawhubSpecs?.installSpec ?? clawhubSpec;
+  const zavorthhubInstallSpec = zavorthhubSpecs?.installSpec ?? zavorthhubSpec;
   const defaultChoice = ((): InstallChoice => {
-    const hasRemoteSpec = Boolean(clawhubSpec) || Boolean(npmSpec);
+    const hasRemoteSpec = Boolean(zavorthhubSpec) || Boolean(npmSpec);
     const remoteDefault = (): InstallChoice =>
       resolvePluginInstallSources(entry.install)[0]?.source ?? "skip";
     if (!hasRemoteSpec) {
@@ -654,11 +654,11 @@ export async function ensureOnboardingPluginInstalled(
           const label = entry.label;
           const autoConfirmSingleSource = params.autoConfirmSingleSource;
           // Bundled plugins are version-locked; remote specs are fallback metadata only.
-          const promptClawHubSpec = bundledLocalPath ? null : clawhubInstallSpec;
+          const promptZavorthHubSpec = bundledLocalPath ? null : zavorthhubInstallSpec;
           const promptNpmSpec = bundledLocalPath ? null : npmSpec;
           const safeLabel = sanitizeTerminalText(label);
-          const safeClawHubSpec = promptClawHubSpec
-            ? sanitizeTerminalText(promptClawHubSpec)
+          const safeZavorthHubSpec = promptZavorthHubSpec
+            ? sanitizeTerminalText(promptZavorthHubSpec)
             : null;
           const safeNpmSpec = promptNpmSpec ? sanitizeTerminalText(promptNpmSpec) : null;
           const safeLocalPath = localPath ? sanitizeTerminalText(localPath) : null;
@@ -669,10 +669,10 @@ export async function ensureOnboardingPluginInstalled(
               label: t("wizard.plugins.downloadFromNpm", { spec: safeNpmSpec }),
             });
           }
-          if (safeClawHubSpec) {
+          if (safeZavorthHubSpec) {
             options.push({
-              value: "clawhub",
-              label: t("wizard.plugins.downloadFromClawHub", { spec: safeClawHubSpec }),
+              value: "zavorthhub",
+              label: t("wizard.plugins.downloadFromZavorthHub", { spec: safeZavorthHubSpec }),
             });
           }
           if (localPath) {
@@ -686,7 +686,7 @@ export async function ensureOnboardingPluginInstalled(
             return options[0]!.value;
           }
           options.push({ value: "skip", label: t("common.skipForNow") });
-          const initialValue = ([defaultChoice, "clawhub", "npm", "local", "skip"] as const).find(
+          const initialValue = ([defaultChoice, "zavorthhub", "npm", "local", "skip"] as const).find(
             (candidateChoice) => options.some((option) => option.value === candidateChoice),
           );
           return await prompter.select<InstallChoice>({
@@ -766,7 +766,7 @@ export async function ensureOnboardingPluginInstalled(
       entry.install,
       params.promptInstall === false
         ? undefined
-        : choice === "npm" || choice === "clawhub"
+        : choice === "npm" || choice === "zavorthhub"
           ? choice
           : undefined,
     );
@@ -809,7 +809,7 @@ export async function ensureOnboardingPluginInstalled(
       sources,
       install: async (
         source,
-      ): Promise<InstallOutcome<InstallPluginResult | InstallPluginFromClawHubResult>> => {
+      ): Promise<InstallOutcome<InstallPluginResult | InstallPluginFromZavorthHubResult>> => {
         const attemptEntry = {
           ...entry,
           install: { ...entry.install, expectedIntegrity: source.expectedIntegrity },
@@ -825,13 +825,13 @@ export async function ensureOnboardingPluginInstalled(
           return await install(npmSpecs?.installSpec ?? source.spec);
         }
         return await installWithChannelFallback({
-          installSpec: clawhubSpecs?.installSpec ?? source.spec,
-          ...(source.expectedIntegrity ? {} : { fallbackSpec: clawhubSpecs?.fallbackSpec }),
+          installSpec: zavorthhubSpecs?.installSpec ?? source.spec,
+          ...(source.expectedIntegrity ? {} : { fallbackSpec: zavorthhubSpecs?.fallbackSpec }),
           install,
           isRetryable: (attempt) =>
             attempt.status === "completed" &&
             !attempt.result.ok &&
-            isUnavailableClawHubTarget(attempt.result),
+            isUnavailableZavorthHubTarget(attempt.result),
           onFallback,
         });
       },
@@ -844,12 +844,12 @@ export async function ensureOnboardingPluginInstalled(
     const { result, capabilityConsent } = installOutcome;
     if (result.ok) {
       const spec =
-        (installedSource.source === "npm" ? npmSpecs : clawhubSpecs)?.recordSpec ??
+        (installedSource.source === "npm" ? npmSpecs : zavorthhubSpecs)?.recordSpec ??
         installedSource.spec;
       const install =
-        "clawhub" in result
+        "zavorthhub" in result
           ? {
-              ...buildClawHubPluginInstallRecordFields(result.clawhub),
+              ...buildZavorthHubPluginInstallRecordFields(result.zavorthhub),
               spec,
               installPath: result.targetDir,
             }

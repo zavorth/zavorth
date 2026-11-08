@@ -1,7 +1,7 @@
-// Publishes the claw record's device-token bindings to the Gateway's token checks:
+// Publishes the zavorth record's device-token bindings to the Gateway's token checks:
 // while remote access runs, and once at Gateway start whatever the Labs switch says,
 // so a restart with the switch off keeps tunnel-issued tokens bound to their
-// device key. Only the local claw record is read here.
+// device key. Only the local zavorth record is read here.
 import type { ZavorthIdAuthority } from "./authority.js";
 import {
   setDeviceTokenBindingOwner,
@@ -15,7 +15,7 @@ export function createTokenBindingPublisher(params: {
   /** A read that finishes after the Gateway stopped publishes nothing. */
   closed: () => boolean;
 }) {
-  // Publishes the binding owner over the claw record's bindings.
+  // Publishes the binding owner over the zavorth record's bindings.
   const publish = (owner: ZavorthIdAuthority) => {
     if (params.closed()) {
       return;

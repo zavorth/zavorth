@@ -15,7 +15,7 @@ import { parseSkillFrontmatter } from "../loading/frontmatter.js";
 import type { CommittedSkillChange } from "./workspace-types.js";
 
 const SKILL_FILE_CANDIDATES = ["SKILL.md", "skill.md", "skills.md", "SKILL.MD"] as const;
-const EXCLUDED_ROOT_DIRS = new Set([".clawhub", ".clawdhub", ".zavorth"]);
+const EXCLUDED_ROOT_DIRS = new Set([".zavorthhub", ".zavorthdhub", ".zavorth"]);
 
 type CommittedSkillChangeSource = PluginHookSkillChangedEvent["source"];
 
@@ -131,8 +131,8 @@ export function hasCommittedSkillChangeHooks(): boolean {
 export function resolveCommittedSkillChangeSource(
   originType: string | undefined,
 ): CommittedSkillChangeSource {
-  if (originType === "clawhub") {
-    return "clawhub";
+  if (originType === "zavorthhub") {
+    return "zavorthhub";
   }
   if (originType === "upload") {
     return "upload";

@@ -5,7 +5,7 @@ import {
 } from "../state/zavorth-state-lease.js";
 import { captureZavorthStateWorkerContext } from "../state/zavorth-state-worker-context.js";
 
-const MCP_LIFECYCLE_LEASE_SCOPE = "core:claw-mcp-lifecycle";
+const MCP_LIFECYCLE_LEASE_SCOPE = "core:zavorth-mcp-lifecycle";
 const MCP_LIFECYCLE_LEASE_MS = 5 * 60_000;
 const MCP_LIFECYCLE_WAIT_MS = 10 * 60_000;
 

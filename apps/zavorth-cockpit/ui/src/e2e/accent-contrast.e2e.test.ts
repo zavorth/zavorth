@@ -19,7 +19,7 @@ function luminance(color: RenderedColor) {
 
 suite.define(() => {
   it("keeps the new-session action readable through hover and press", async () => {
-    const { page } = await openThemedChat("claw", "light");
+    const { page } = await openThemedChat("zavorth", "light");
     await page.goto(suite.server.baseUrl + "chat");
     const action = page.locator(".sidebar-rail__create .sidebar-new-session");
     await expect.poll(() => action.isVisible()).toBe(true);

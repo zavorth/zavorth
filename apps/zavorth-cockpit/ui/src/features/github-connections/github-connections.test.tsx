@@ -68,7 +68,7 @@ function mount(
         mainKey: "main",
         scope: "per-sender" as const,
         agents: [
-          { id: "main", name: "Clawd" },
+          { id: "main", name: "Zavorthd" },
           { id: "research", name: "Research" },
         ],
       },

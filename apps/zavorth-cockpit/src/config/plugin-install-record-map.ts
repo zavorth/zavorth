@@ -17,17 +17,17 @@ const NORMALIZED_STRING_FIELDS = [
   "shasum",
   "resolvedAt",
   "installedAt",
-  "clawhubUrl",
-  "clawhubPackage",
-  "clawhubTrustScanStatus",
-  "clawhubTrustModerationState",
-  "clawhubTrustCheckedAt",
-  "clawhubTrustAcknowledgedAt",
+  "zavorthhubUrl",
+  "zavorthhubPackage",
+  "zavorthhubTrustScanStatus",
+  "zavorthhubTrustModerationState",
+  "zavorthhubTrustCheckedAt",
+  "zavorthhubTrustAcknowledgedAt",
   "npmIntegrity",
   "npmShasum",
   "npmTarballName",
-  "clawpackSha256",
-  "clawpackManifestSha256",
+  "zavorthpackSha256",
+  "zavorthpackManifestSha256",
   "gitUrl",
   "gitRef",
   "gitCommit",
@@ -96,12 +96,12 @@ function parsePluginInstallRecord(value: unknown): PluginInstallRecord | null {
       delete record[field];
     }
   }
-  if (record.clawhubTrustReasons) {
-    const reasons = record.clawhubTrustReasons.map((entry) => entry.trim()).filter(Boolean);
+  if (record.zavorthhubTrustReasons) {
+    const reasons = record.zavorthhubTrustReasons.map((entry) => entry.trim()).filter(Boolean);
     if (reasons.length > 0) {
-      record.clawhubTrustReasons = reasons;
+      record.zavorthhubTrustReasons = reasons;
     } else {
-      delete record.clawhubTrustReasons;
+      delete record.zavorthhubTrustReasons;
     }
   }
   return record;

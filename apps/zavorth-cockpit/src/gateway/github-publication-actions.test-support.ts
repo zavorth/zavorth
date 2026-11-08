@@ -115,7 +115,7 @@ export async function createPublicationActionFixture(backend: "local" | "reposit
           JSON.stringify({
             id: 123,
             html_url: `${publication.url}#issuecomment-123`,
-            body: "@clawsweeper re-review",
+            body: "@zavorthsweeper re-review",
             user: { id: 42 },
           }),
         );

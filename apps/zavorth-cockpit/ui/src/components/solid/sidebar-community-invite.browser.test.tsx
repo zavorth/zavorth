@@ -53,9 +53,9 @@ it("offers safe community links and dismisses permanently with the keyboard", as
 });
 
 it("uses the sidebar surface and matching artwork in light and dark themes", () => {
-  for (const theme of ["claw", "absolutely", "tide"]) {
+  for (const theme of ["zavorth", "absolutely", "tide"]) {
     for (const mode of ["light", "dark"] as const) {
-      root.dataset.theme = theme === "claw" ? mode : theme + (mode === "light" ? "-light" : "");
+      root.dataset.theme = theme === "zavorth" ? mode : theme + (mode === "light" ? "-light" : "");
       root.dataset.themeMode = mode;
       const view = render(() => (
         <div class="sidebar">

@@ -60,9 +60,9 @@ function lazyColumnDefinitions(firstUseOnly?: boolean) {
     .map(([tableName, columnName, dataType]) => ({ columnName, dataType, tableName }));
 }
 
-export const CLAW_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS = lazyColumnDefinitions();
-export const CLAW_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS = lazyColumnDefinitions(false);
-export const CLAW_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS = lazyColumnDefinitions(true);
+export const ZAVORTH_LAZY_ADDITIVE_STATE_COLUMN_DEFINITIONS = lazyColumnDefinitions();
+export const ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS = lazyColumnDefinitions(false);
+export const ZAVORTH_FIRST_USE_ADDITIVE_STATE_COLUMN_DEFINITIONS = lazyColumnDefinitions(true);
 
 // Historical repairs retain these groups at their original backfill boundaries.
 export const ORDERED_STARTUP_ADDITIVE_STATE_COLUMNS = {

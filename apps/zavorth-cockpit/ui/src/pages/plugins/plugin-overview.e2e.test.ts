@@ -269,7 +269,7 @@ describeControlUiE2e("Plugin overview", () => {
         },
       },
       detail: {
-        origin: "clawhub",
+        origin: "zavorthhub",
         packageName: "@zavorth/linear",
         author: { handle: "zavorth", displayName: "Zavorth", official: true },
         topics: [],
@@ -349,7 +349,7 @@ describeControlUiE2e("Plugin overview", () => {
         },
       },
       detail: {
-        origin: "clawhub",
+        origin: "zavorthhub",
         packageName: "@acme/calendar",
         author: { handle: "acme", displayName: "Acme", official: true },
         topics: [],
@@ -363,7 +363,7 @@ describeControlUiE2e("Plugin overview", () => {
         security: {
           status: "clean",
           verdict: "review",
-          auditUrl: "https://clawhub.ai/acme/plugins/calendar/security-audit?version=1.0",
+          auditUrl: "https://zavorthhub.ai/acme/plugins/calendar/security-audit?version=1.0",
         },
       },
     };
@@ -418,7 +418,7 @@ describeControlUiE2e("Plugin overview", () => {
     const content = (selector: string) => page.locator(selector).textContent();
     expect(new URL(page.url()).pathname).toBe("/plugins/ch_Y2FsZW5kYXI");
     expect(await page.locator(".plugin-catalog-detail [role=tablist]").count()).toBe(0);
-    expect(await role(page, "link", "@acme").getAttribute("href")).toBe("https://clawhub.ai/acme");
+    expect(await role(page, "link", "@acme").getAttribute("href")).toBe("https://zavorthhub.ai/acme");
     expect(await page.locator(".plugin-catalog-detail__security .is-filled").count()).toBe(2);
     expect(await content(".plugin-metadata__repository")).toContain("Acme/calendar");
     expect(await content(".plugin-catalog-detail__readme")).toContain("README_TAIL");

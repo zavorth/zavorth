@@ -45,7 +45,7 @@ function applyThemePresentation(settings: UiPreferences, catalogTheme?: CatalogT
   }
   const root = document.documentElement;
   const dynamic = settings.theme.includes("/");
-  const effectiveTheme = dynamic && !catalogTheme ? "claw" : settings.theme;
+  const effectiveTheme = dynamic && !catalogTheme ? "zavorth" : settings.theme;
   const mode = catalogTheme?.mode ?? settings.themeMode;
   const resolvedTheme = resolveTheme(effectiveTheme, mode);
   const resolvedMode = resolvedTheme.endsWith("light") ? "light" : "dark";
@@ -141,7 +141,7 @@ export function createApplicationTheme(
       }
       if (
         typeof document !== "undefined" &&
-        (previousBranding.brandIcon !== "claw" || branding.brandIcon !== "claw")
+        (previousBranding.brandIcon !== "zavorth" || branding.brandIcon !== "zavorth")
       ) {
         void import("./control-ui-environment-presentation.runtime.ts").then(
           ({ invalidateControlUiFaviconPalette, syncControlUiFavicon }) => {

@@ -63,7 +63,7 @@ suite.define(() => {
       row("agent:main:research", "Research notes", 3, undefined, "docs-site"),
       row("agent:main:incident", "Incident follow-up", 4, sam),
       row("agent:main:onboarding", "Onboarding copy", 5, undefined, "docs-site"),
-      row("agent:main:ranking", "Search ranking", 6, maya, "clawhub"),
+      row("agent:main:ranking", "Search ranking", 6, maya, "zavorthhub"),
       row("agent:main:planning", "Weekly planning", 7),
       row("agent:main:benchmarks", "Benchmarks", 8, maya),
       row("agent:main:interviews", "Interview notes", 9),
@@ -85,7 +85,7 @@ suite.define(() => {
             "projects.list": {
               projects: [
                 { id: "zavorth", displayName: "zavorth" },
-                { id: "clawhub", displayName: "clawhub" },
+                { id: "zavorthhub", displayName: "zavorthhub" },
                 { id: "docs-site", displayName: "docs-site" },
               ],
             },
@@ -97,7 +97,7 @@ suite.define(() => {
                 },
                 { match: { ownerId: self }, ...listed(mine) },
                 {
-                  match: { projectId: "clawhub" },
+                  match: { projectId: "zavorthhub" },
                   ...listed([rows[6]!]),
                 },
                 listed(rows),
@@ -179,7 +179,7 @@ suite.define(() => {
         await capture("3-step1.png", created);
         await scopes.getByRole("radio", { name: "A project" }).check();
         await created.locator("#personal-section-project").click();
-        await page.getByRole("option", { name: "clawhub", exact: true }).click();
+        await page.getByRole("option", { name: "zavorthhub", exact: true }).click();
         await capture("4-step1-project.png", created);
         await scopes.getByRole("radio", { name: "All sessions" }).check();
         const next = created.getByRole("button", { name: "Choose sessions", exact: true });

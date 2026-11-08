@@ -4,7 +4,7 @@ import { stripAnsi } from "../../../../packages/terminal-core/src/ansi.js";
 import { sanitizeTerminalText } from "../../../../packages/terminal-core/src/safe-text.js";
 import type { ZavorthConfig } from "../../../config/types.zavorth.js";
 import type { PluginInstallRecord } from "../../../config/types.plugins.js";
-import { parseClawHubPluginSpec } from "../../../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../../../infra/zavorthhub-spec.js";
 import { parseRegistryNpmSpec } from "../../../infra/npm-registry-spec.js";
 import {
   comparePackageUpdateVersions,
@@ -16,15 +16,15 @@ import {
   prepareManagedPluginArtifactConsentHandler,
   type PluginCapabilityConsentHandler,
 } from "../../../plugins/capability-consent.js";
-import { isUnavailableClawHubTarget } from "../../../plugins/clawhub-error-codes.js";
-import { buildClawHubPluginInstallRecordFields } from "../../../plugins/clawhub-install-records.js";
-import { installPluginFromClawHub } from "../../../plugins/clawhub.js";
+import { isUnavailableZavorthHubTarget } from "../../../plugins/zavorthhub-error-codes.js";
+import { buildZavorthHubPluginInstallRecordFields } from "../../../plugins/zavorthhub-install-records.js";
+import { installPluginFromZavorthHub } from "../../../plugins/zavorthhub.js";
 import {
   installWithSourceFallback,
   NpmChannelResolutionError,
   resolvePluginInstallSources,
   installWithChannelFallback,
-  resolveClawHubInstallSpecsForUpdateChannel,
+  resolveZavorthHubInstallSpecsForUpdateChannel,
   resolveNpmInstallSpecsForUpdateChannel,
 } from "../../../plugins/install-channel-specs.js";
 import {
@@ -52,9 +52,9 @@ import {
   type InstallCandidateRepairReason,
 } from "./missing-configured-plugin-install.targets.js";
 
-export function isClawHubReviewNotice(message: string): boolean {
+export function isZavorthHubReviewNotice(message: string): boolean {
   const audit = stripAnsi(message);
-  return audit.includes("ClawHub Security Audit") && audit.includes("Outcome: Review");
+  return audit.includes("ZavorthHub Security Audit") && audit.includes("Outcome: Review");
 }
 
 export async function installCandidate(params: {
@@ -114,7 +114,7 @@ async function installCandidatePackage(
 ): ReturnType<typeof installCandidate> {
   const record = params.records[params.candidate.pluginId];
   const recordedSource =
-    record?.source === "npm" || record?.source === "clawhub" ? record.source : undefined;
+    record?.source === "npm" || record?.source === "zavorthhub" ? record.source : undefined;
   const staleRuntimeRepair = params.repairReason === "stale-version-bound-runtime";
   const candidate = resolveRecordedInstallCandidate({
     candidate: params.candidate,
@@ -133,12 +133,12 @@ async function installCandidatePackage(
     staleRuntimeRepair &&
     parseRegistryNpmSpec(params.records[candidate.pluginId]?.spec ?? "")?.selectorKind ===
       "exact-version";
-  const clawhubSpecs = candidate.clawhubSpec
-    ? resolveClawHubInstallSpecsForUpdateChannel({
-        spec: candidate.clawhubSpec,
+  const zavorthhubSpecs = candidate.zavorthhubSpec
+    ? resolveZavorthHubInstallSpecsForUpdateChannel({
+        spec: candidate.zavorthhubSpec,
         updateChannel: params.updateChannel,
         officialPackageName: candidate.trustedSourceLinkedOfficialInstall
-          ? parseClawHubPluginSpec(candidate.clawhubSpec)?.name
+          ? parseZavorthHubPluginSpec(candidate.zavorthhubSpec)?.name
           : undefined,
         coreVersion: resolveCompatibilityHostVersion(params.env),
         versionBoundToCore: candidate.versionBoundToZavorth,
@@ -156,9 +156,9 @@ async function installCandidatePackage(
         versionBoundToCore: candidate.versionBoundToZavorth,
       })
     : null;
-  const clawhubInstallSpec = clawhubSpecs?.installSpec ?? candidate.clawhubSpec;
+  const zavorthhubInstallSpec = zavorthhubSpecs?.installSpec ?? candidate.zavorthhubSpec;
   const npmInstallSpec = npmSpecs?.installSpec ?? candidate.npmSpec;
-  const prepareConsent = (source: "npm" | "clawhub", spec: string, expectedIntegrity?: string) =>
+  const prepareConsent = (source: "npm" | "zavorthhub", spec: string, expectedIntegrity?: string) =>
     prepareManagedPluginArtifactConsentHandler({
       config: params.config,
       env: params.env,
@@ -170,8 +170,8 @@ async function installCandidatePackage(
       beforePersistentEffect: params.beforePersistentEffect,
     });
   const npmDir = resolveDefaultPluginNpmDir(params.env);
-  const existingClawHubPackagePath = clawhubInstallSpec
-    ? resolveExistingCandidateClawHubPackagePath({
+  const existingZavorthHubPackagePath = zavorthhubInstallSpec
+    ? resolveExistingCandidateZavorthHubPackagePath({
         candidate,
         extensionsDir,
       })
@@ -239,12 +239,12 @@ async function installCandidatePackage(
           expectedIntegrity: source.expectedIntegrity,
           onBeforePluginArtifactCommit: capabilityConsent.onBeforePluginArtifactCommit,
         });
-        if (source.source === "clawhub") {
-          const result = await installPluginFromClawHub({
+        if (source.source === "zavorthhub") {
+          const result = await installPluginFromZavorthHub({
             ...options,
             env: params.env,
-            ...(recordedSource === "clawhub" ? { baseUrl: record?.clawhubUrl } : {}),
-            mode: params.mode === "update" || existingClawHubPackagePath ? "update" : "install",
+            ...(recordedSource === "zavorthhub" ? { baseUrl: record?.zavorthhubUrl } : {}),
+            mode: params.mode === "update" || existingZavorthHubPackagePath ? "update" : "install",
             logger: {
               terminalLinks: false,
               warn: (message) => warnings.push(stripAnsi(message)),
@@ -272,10 +272,10 @@ async function installCandidatePackage(
         return await install(npmSpecs?.installSpec ?? source.spec);
       }
       return await installWithChannelFallback({
-        installSpec: clawhubSpecs?.installSpec ?? source.spec,
-        ...(source.expectedIntegrity ? {} : { fallbackSpec: clawhubSpecs?.fallbackSpec }),
+        installSpec: zavorthhubSpecs?.installSpec ?? source.spec,
+        ...(source.expectedIntegrity ? {} : { fallbackSpec: zavorthhubSpecs?.fallbackSpec }),
         install,
-        isRetryable: (attempt) => !attempt.result.ok && isUnavailableClawHubTarget(attempt.result),
+        isRetryable: (attempt) => !attempt.result.ok && isUnavailableZavorthHubTarget(attempt.result),
         onFallback: (message) => void channelNotices.push(message),
       });
     },
@@ -298,12 +298,12 @@ async function installCandidatePackage(
   const pluginId = installResult.pluginId;
   const recordSpec =
     (record?.source === installedSource.source ? record.spec : undefined) ??
-    (installedSource.source === "npm" ? npmSpecs : clawhubSpecs)?.recordSpec ??
+    (installedSource.source === "npm" ? npmSpecs : zavorthhubSpecs)?.recordSpec ??
     installedSource.spec;
   const installedRecord: PluginInstallRecord =
-    "clawhub" in installResult
+    "zavorthhub" in installResult
       ? {
-          ...buildClawHubPluginInstallRecordFields(installResult.clawhub),
+          ...buildZavorthHubPluginInstallRecordFields(installResult.zavorthhub),
           spec: recordSpec,
           installPath: installResult.targetDir,
         }
@@ -319,7 +319,7 @@ async function installCandidatePackage(
           ...buildNpmResolutionInstallFields(installResult.npmResolution),
         };
   const installSpec =
-    (installedSource.source === "npm" ? npmSpecs : clawhubSpecs)?.installSpec ??
+    (installedSource.source === "npm" ? npmSpecs : zavorthhubSpecs)?.installSpec ??
     installedSource.spec;
   return {
     records: {
@@ -363,7 +363,7 @@ function resolveExistingCandidateNpmPackagePath(params: {
   return existsSync(legacyPackagePath) ? legacyPackagePath : null;
 }
 
-function resolveExistingCandidateClawHubPackagePath(params: {
+function resolveExistingCandidateZavorthHubPackagePath(params: {
   candidate: DownloadableInstallCandidate;
   extensionsDir: string;
 }): string | null {

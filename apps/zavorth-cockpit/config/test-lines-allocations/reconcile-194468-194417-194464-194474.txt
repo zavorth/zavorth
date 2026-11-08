@@ -4,7 +4,7 @@
 # #194417 39fc48d7c16ef29c435a77de7497856273939f89: +25 lines.
 # Checks default native-catalog prewarm uses the selected runtime and model.
 # #194464 41ad585aef56074200ba445669ba16d1da63ef4d: +44 lines.
-# Checks ClawRouter display labels and browser selection without changing routing.
+# Checks meshrouter display labels and browser selection without changing routing.
 # #194474 12026082dc867275fddde9ed27e1d6a22b9848ee: +12 lines.
 # Checks rendered desktop title padding and adjacent session-menu placement.
 # These distinct contracts extend existing fixtures and suites.

@@ -162,7 +162,7 @@ function humanizeId(value: string) {
     ["aws", "AWS"],
     ["azure", "Azure"],
     ["byteplus", "BytePlus"],
-    ["clawrouter", "ClawRouter"],
+    ["zavorthrouter", "ZavorthRouter"],
     ["codex", "Codex"],
     ["cli", "CLI"],
     ["comfy", "ComfyUI"],
@@ -368,29 +368,29 @@ function resolveInstallRoute(packageJson: PluginPackageJson, status: PluginStatu
       return "included in Zavorth";
     }
     const release = packageJson.zavorth?.release;
-    if (release?.publishToClawHub === true || release?.publishToNpm === true) {
+    if (release?.publishToZavorthHub === true || release?.publishToNpm === true) {
       return `included in Zavorth, and also from ${resolveInstallRoute(packageJson, "external")}`;
     }
     return "included in Zavorth";
   }
   const install = packageJson.zavorth?.install;
   const release = packageJson.zavorth?.release;
-  const clawhubSpec =
-    typeof install?.clawhubSpec === "string"
-      ? `: \`${install.clawhubSpec.replace(/^clawhub:/, "")}\``
+  const zavorthhubSpec =
+    typeof install?.zavorthhubSpec === "string"
+      ? `: \`${install.zavorthhubSpec.replace(/^zavorthhub:/, "")}\``
       : "";
   const npmSpec =
     typeof install?.npmSpec === "string" && install.npmSpec !== packageJson.name
       ? `: \`npm:${install.npmSpec}\``
       : "";
-  if (release?.publishToClawHub === true && release?.publishToNpm === true) {
-    if (install?.defaultChoice === "clawhub") {
-      return clawhubSpec ? `ClawHub${clawhubSpec} or npm${npmSpec}` : `ClawHub + npm${npmSpec}`;
+  if (release?.publishToZavorthHub === true && release?.publishToNpm === true) {
+    if (install?.defaultChoice === "zavorthhub") {
+      return zavorthhubSpec ? `ZavorthHub${zavorthhubSpec} or npm${npmSpec}` : `ZavorthHub + npm${npmSpec}`;
     }
-    return clawhubSpec ? `npm${npmSpec} or ClawHub${clawhubSpec}` : `npm${npmSpec} or ClawHub`;
+    return zavorthhubSpec ? `npm${npmSpec} or ZavorthHub${zavorthhubSpec}` : `npm${npmSpec} or ZavorthHub`;
   }
-  if (release?.publishToClawHub === true) {
-    return `ClawHub${clawhubSpec || npmSpec}`;
+  if (release?.publishToZavorthHub === true) {
+    return `ZavorthHub${zavorthhubSpec || npmSpec}`;
   }
   if (release?.publishToNpm === true || typeof install?.npmSpec === "string") {
     return `npm${npmSpec}`;
@@ -641,7 +641,7 @@ and release automation.
 ## Definitions
 
 - **Core npm package:** built into the \`zavorth\` npm package and available without a separate plugin install.
-- **Official external package:** Zavorth-maintained plugin omitted from the core npm package, kept in this official inventory, and installed on demand through ClawHub and/or npm.
+- **Official external package:** Zavorth-maintained plugin omitted from the core npm package, kept in this official inventory, and installed on demand through ZavorthHub and/or npm.
 - **Source checkout only:** repo-local plugin omitted from published npm artifacts and not advertised as an installable package.
 
 Source checkouts are different from npm installs: after \`pnpm install\`, bundled
@@ -662,9 +662,9 @@ zavorth plugins install @zavorth/discord
 zavorth plugins inspect discord --runtime --json
 \`\`\`
 
-Package specs, including \`@zavorth/*\`, install from ClawHub by default. Only
+Package specs, including \`@zavorth/*\`, install from ZavorthHub by default. Only
 bare plugin ids without a version or tag retain bundled and official catalog
-shortcuts. Use \`clawhub:@zavorth/discord\`
+shortcuts. Use \`zavorthhub:@zavorth/discord\`
 or \`npm:@zavorth/discord\` when you need an explicit source. After install,
 follow the plugin's setup doc, such as [Discord](/channels/discord), to add
 credentials and channel config. See

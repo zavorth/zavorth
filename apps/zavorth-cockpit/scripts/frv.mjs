@@ -2859,7 +2859,7 @@ async function inspectPublicationStatus(options) {
     parseLinuxDispatch,
     observeLinuxAdmission,
     observeWindowsMarker,
-    parseClawHubDispatch,
+    parseZavorthHubDispatch,
   } = policy;
   function requireArtifactUploadJob(jobs, jobName, stepName) {
     const matches = jobs.filter((job) => job.name === jobName);
@@ -3006,40 +3006,40 @@ async function inspectPublicationStatus(options) {
       }
     }
     authenticatingRelationship = false;
-    const clawHub = await reader.readArtifact(
+    const zavorthHub = await reader.readArtifact(
       publisher,
       `zavorth-release-children-${publisher.id}-${publisher.run_attempt}`,
       "dispatch.json",
       PUBLICATION_LIMITS.diagnosticBytes,
     );
-    if (clawHub.state === "available") {
-      const dispatch = parseClawHubDispatch(clawHub.value, publisher, plan.targetSha);
-      const supplied = diagnostic?.children.pluginClawHub.suppliedRunId;
-      requirePublication(!supplied || supplied === dispatch.normalClawHubRunId);
+    if (zavorthHub.state === "available") {
+      const dispatch = parseZavorthHubDispatch(zavorthHub.value, publisher, plan.targetSha);
+      const supplied = diagnostic?.children.pluginZavorthHub.suppliedRunId;
+      requirePublication(!supplied || supplied === dispatch.normalZavorthHubRunId);
       publication.dispatches.push({
-        scope: "normal-clawhub",
-        state: dispatch.normalClawHubRunId ? "acknowledged" : "not-dispatched",
+        scope: "normal-zavorthhub",
+        state: dispatch.normalZavorthHubRunId ? "acknowledged" : "not-dispatched",
         runId: String(publisher.id),
         runAttempt: publisher.run_attempt,
-        artifactId: clawHub.artifactId,
+        artifactId: zavorthHub.artifactId,
       });
-      if (dispatch.normalClawHubRunId) {
-        const run = await reader.getRun(dispatch.normalClawHubRunId);
-        await reader.authenticate(run, PUBLICATION_CHILDREN.pluginClawHub.workflow);
-        const recordedRef = diagnostic?.selection.clawHubWorkflowRef?.replace(
+      if (dispatch.normalZavorthHubRunId) {
+        const run = await reader.getRun(dispatch.normalZavorthHubRunId);
+        await reader.authenticate(run, PUBLICATION_CHILDREN.pluginZavorthHub.workflow);
+        const recordedRef = diagnostic?.selection.zavorthHubWorkflowRef?.replace(
           /^refs\/(?:heads|tags)\//u,
           "",
         );
         requirePublication(
           run.head_sha === publisher.head_sha &&
             (!recordedRef || run.head_branch === recordedRef) &&
-            run.run_attempt >= Number(dispatch.normalClawHubRunAttempt),
+            run.run_attempt >= Number(dispatch.normalZavorthHubRunAttempt),
         );
         observePublicationChild(
           publication,
-          "clawHub",
+          "zavorthHub",
           run,
-          Number(dispatch.normalClawHubRunAttempt),
+          Number(dispatch.normalZavorthHubRunAttempt),
           "dispatch-record",
         );
       }

@@ -543,7 +543,7 @@ export function createConfigPage(
           apply: () =>
             preferences.apply(
               { customTheme: undefined },
-              settings().theme === "custom" ? "claw" : settings().theme,
+              settings().theme === "custom" ? "zavorth" : settings().theme,
             ),
           message: t("configPage.themeRemoved"),
         });

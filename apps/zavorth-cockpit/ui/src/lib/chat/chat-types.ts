@@ -10,7 +10,7 @@ import type {
 } from "../../../../packages/gateway-protocol/src/schema/logs-chat.js";
 import type { extractCanvasFromText } from "../../../../src/chat/canvas-render.js";
 import type { MessageClientSource } from "../../../../src/chat/message-client-source.js";
-import type { ClawHubRecommendation } from "../../../../src/shared/clawhub-recommendations.js";
+import type { ZavorthHubRecommendation } from "../../../../src/shared/zavorthhub-recommendations.js";
 import type { RunFailureNotice } from "../../../../src/shared/run-failure-notice.js";
 import type { SkillWorkshopChangeNotice } from "../../../../src/shared/skill-workshop-change-notice.js";
 import type { CyberAccessProgram } from "../../api/types.ts";
@@ -406,7 +406,7 @@ export type MessageImageSource = {
 
 export type MessageContentItem =
   | import("../../../../src/shared/plugin-inline-view.js").PluginInlineViewBlock
-  | ClawHubRecommendation
+  | ZavorthHubRecommendation
   | {
       type: "image";
       sources: MessageImageSource[];

@@ -213,11 +213,11 @@ function projectSource(
     "npm",
     extended ? { npmDistTag: "extended-stable", rootVersion: plan.version } : {},
   );
-  const clawhub = extended
+  const zavorthhub = extended
     ? []
-    : collectPublishablePluginPackagesFromCandidates(candidates, "clawhub");
+    : collectPublishablePluginPackagesFromCandidates(candidates, "zavorthhub");
   const all = [
-    ...new Map([...npm, ...clawhub].map((plugin) => [plugin.packageName, plugin])).values(),
+    ...new Map([...npm, ...zavorthhub].map((plugin) => [plugin.packageName, plugin])).values(),
   ];
   const selected = resolveSelectedPublishablePluginPackages({ plugins: all, selection: names });
   assertPluginReleaseVersionFloors(selected, "FRV source admission");

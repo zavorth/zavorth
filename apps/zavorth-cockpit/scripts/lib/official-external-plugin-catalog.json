@@ -16,7 +16,7 @@
           "label": "ACPX Runtime"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/acpx",
+          "zavorthhubSpec": "zavorthhub:@zavorth/acpx",
           "npmSpec": "@zavorth/acpx",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.25"
@@ -53,7 +53,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/brave-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/brave-plugin",
           "npmSpec": "@zavorth/brave-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.10",
@@ -80,7 +80,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/cloudflare",
+          "zavorthhubSpec": "zavorthhub:@zavorth/cloudflare",
           "npmSpec": "@zavorth/cloudflare",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.7"
@@ -103,7 +103,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/codex",
+          "zavorthhubSpec": "zavorthhub:@zavorth/codex",
           "npmSpec": "@zavorth/codex",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.1-beta.1"
@@ -135,7 +135,7 @@
           "label": "GitHub Copilot agent runtime"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/copilot",
+          "zavorthhubSpec": "zavorthhub:@zavorth/copilot",
           "npmSpec": "@zavorth/copilot",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.28"
@@ -153,7 +153,7 @@
           "label": "Muse Code"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/muse",
+          "zavorthhubSpec": "zavorthhub:@zavorth/muse",
           "npmSpec": "@zavorth/muse",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.10.3"
@@ -171,9 +171,9 @@
           "label": "CUA Computer"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/cua-computer",
+          "zavorthhubSpec": "zavorthhub:@zavorth/cua-computer",
           "npmSpec": "@zavorth/cua-computer",
-          "defaultChoice": "clawhub",
+          "defaultChoice": "zavorthhub",
           "minHostVersion": ">=2026.9.6"
         }
       }
@@ -189,7 +189,7 @@
           "label": "Diagnostics OpenTelemetry"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/diagnostics-otel",
+          "zavorthhubSpec": "zavorthhub:@zavorth/diagnostics-otel",
           "npmSpec": "@zavorth/diagnostics-otel",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.25"
@@ -207,7 +207,7 @@
           "label": "Diagnostics Prometheus"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/diagnostics-prometheus",
+          "zavorthhubSpec": "zavorthhub:@zavorth/diagnostics-prometheus",
           "npmSpec": "@zavorth/diagnostics-prometheus",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.25"
@@ -229,7 +229,7 @@
           "order": 40
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/diffs",
+          "zavorthhubSpec": "zavorthhub:@zavorth/diffs",
           "npmSpec": "@zavorth/diffs",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.30"
@@ -248,7 +248,7 @@
         },
         "install": {
           "npmSpec": "@zavorth/diffs-language-pack",
-          "clawhubSpec": "clawhub:@zavorth/diffs-language-pack",
+          "zavorthhubSpec": "zavorthhub:@zavorth/diffs-language-pack",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.27"
         }
@@ -287,7 +287,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/duckduckgo-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/duckduckgo-plugin",
           "npmSpec": "@zavorth/duckduckgo-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -329,7 +329,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/exa-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/exa-plugin",
           "npmSpec": "@zavorth/exa-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -352,7 +352,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/facetime",
+          "zavorthhubSpec": "zavorthhub:@zavorth/facetime",
           "npmSpec": "@zavorth/facetime",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.4",
@@ -417,7 +417,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/firecrawl-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/firecrawl-plugin",
           "npmSpec": "@zavorth/firecrawl-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -438,7 +438,7 @@
           "label": "Fish Audio Speech"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/fish-audio-speech",
+          "zavorthhubSpec": "zavorthhub:@zavorth/fish-audio-speech",
           "npmSpec": "@zavorth/fish-audio-speech",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.7.2"
@@ -456,7 +456,7 @@
           "label": "Google Meet"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/google-meet",
+          "zavorthhubSpec": "zavorthhub:@zavorth/google-meet",
           "npmSpec": "@zavorth/google-meet",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.20"
@@ -479,7 +479,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/gradium-speech",
+          "zavorthhubSpec": "zavorthhub:@zavorth/gradium-speech",
           "npmSpec": "@zavorth/gradium-speech",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -502,7 +502,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/inworld-speech",
+          "zavorthhubSpec": "zavorthhub:@zavorth/inworld-speech",
           "npmSpec": "@zavorth/inworld-speech",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -520,7 +520,7 @@
           "label": "Levanto Sage"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/levanto",
+          "zavorthhubSpec": "zavorthhub:@zavorth/levanto",
           "npmSpec": "@zavorth/levanto",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.6"
@@ -542,7 +542,7 @@
           "order": 50
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/codex",
+          "zavorthhubSpec": "zavorthhub:@zavorth/codex",
           "npmSpec": "@zavorth/codex",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.25"
@@ -564,7 +564,7 @@
           "order": 70
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/memory-lancedb",
+          "zavorthhubSpec": "zavorthhub:@zavorth/memory-lancedb",
           "npmSpec": "@zavorth/memory-lancedb",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.31"
@@ -587,7 +587,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/llama-cpp-provider",
+          "zavorthhubSpec": "zavorthhub:@zavorth/llama-cpp-provider",
           "npmSpec": "@zavorth/llama-cpp-provider",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.2"
@@ -605,7 +605,7 @@
           "label": "MXC Sandbox Execution"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/mxc-sandbox",
+          "zavorthhubSpec": "zavorthhub:@zavorth/mxc-sandbox",
           "npmSpec": "@zavorth/mxc-sandbox",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.11"
@@ -623,7 +623,7 @@
           "label": "ONNX"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/onnx",
+          "zavorthhubSpec": "zavorthhub:@zavorth/onnx",
           "npmSpec": "@zavorth/onnx",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.6"
@@ -641,7 +641,7 @@
           "label": "OpenShell Sandbox"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/openshell-sandbox",
+          "zavorthhubSpec": "zavorthhub:@zavorth/openshell-sandbox",
           "npmSpec": "@zavorth/openshell-sandbox",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.12-beta.1"
@@ -698,7 +698,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/parallel-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/parallel-plugin",
           "npmSpec": "@zavorth/parallel-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -741,7 +741,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/perplexity-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/perplexity-plugin",
           "npmSpec": "@zavorth/perplexity-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.8"
@@ -784,7 +784,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/searxng-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/searxng-plugin",
           "npmSpec": "@zavorth/searxng-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9",
@@ -811,7 +811,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/slack-huddles",
+          "zavorthhubSpec": "zavorthhub:@zavorth/slack-huddles",
           "npmSpec": "@zavorth/slack-huddles",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.8"
@@ -829,7 +829,7 @@
           "label": "SubQ"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/subq",
+          "zavorthhubSpec": "zavorthhub:@zavorth/subq",
           "npmSpec": "@zavorth/subq",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.10.3"
@@ -875,7 +875,7 @@
           }
         ],
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/tavily-plugin",
+          "zavorthhubSpec": "zavorthhub:@zavorth/tavily-plugin",
           "npmSpec": "@zavorth/tavily-plugin",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.6.9",
@@ -894,7 +894,7 @@
           "label": "Team Reports"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/team-reports",
+          "zavorthhubSpec": "zavorthhub:@zavorth/team-reports",
           "npmSpec": "@zavorth/team-reports",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.2"
@@ -920,7 +920,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/teams-meetings",
+          "zavorthhubSpec": "zavorthhub:@zavorth/teams-meetings",
           "npmSpec": "@zavorth/teams-meetings",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.8"
@@ -942,7 +942,7 @@
           "order": 60
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/tokenjuice",
+          "zavorthhubSpec": "zavorthhub:@zavorth/tokenjuice",
           "npmSpec": "@zavorth/tokenjuice",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.5.28"
@@ -960,7 +960,7 @@
           "label": "TypeSafe AI"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/typesafe",
+          "zavorthhubSpec": "zavorthhub:@zavorth/typesafe",
           "npmSpec": "@zavorth/typesafe",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.6"
@@ -978,7 +978,7 @@
           "label": "Voice Call"
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/voice-call",
+          "zavorthhubSpec": "zavorthhub:@zavorth/voice-call",
           "npmSpec": "@zavorth/voice-call",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.4.10"
@@ -1004,7 +1004,7 @@
           ]
         },
         "install": {
-          "clawhubSpec": "clawhub:@zavorth/zoom-meetings",
+          "zavorthhubSpec": "zavorthhub:@zavorth/zoom-meetings",
           "npmSpec": "@zavorth/zoom-meetings",
           "defaultChoice": "npm",
           "minHostVersion": ">=2026.9.8"

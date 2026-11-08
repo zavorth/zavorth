@@ -40,8 +40,8 @@ it("rejects malformed browser mirrors and never reads the icon from gateway conf
   const key = settingsKeyForGateway(scope);
   localStorage.setItem(key, JSON.stringify({ gatewayUrl: scope, tabIcon: { mode: "agent" } }));
   expect(loadSettings().tabIcon).toBeUndefined();
-  expect(extractServerUiPrefs(configWithPrefs({ tabIcon, theme: "claw" }))).toEqual({
-    theme: "claw",
+  expect(extractServerUiPrefs(configWithPrefs({ tabIcon, theme: "zavorth" }))).toEqual({
+    theme: "zavorth",
   });
 });
 

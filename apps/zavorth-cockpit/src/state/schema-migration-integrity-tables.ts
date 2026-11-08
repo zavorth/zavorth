@@ -1,6 +1,6 @@
 import { STARTUP_ADDITIVE_AGENT_COLUMN_DEFINITIONS } from "./zavorth-agent-db-additive-columns.js";
 import {
-  CLAW_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS,
+  ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS,
   ORDERED_STARTUP_ADDITIVE_STATE_COLUMNS,
 } from "./zavorth-state-db-additive-columns.js";
 import { SCHEMA_MIGRATION_BACKUP_TABLES } from "./schema-migration-backup-tables.js";
@@ -35,7 +35,7 @@ export const SCHEMA_MIGRATION_HISTORICAL_REPAIR_TABLES: Readonly<
     ...indexStatistics,
   ],
   state: [
-    ...CLAW_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(({ tableName }) => tableName),
+    ...ZAVORTH_STARTUP_ADDITIVE_STATE_COLUMN_DEFINITIONS.map(({ tableName }) => tableName),
     ...Object.values(ORDERED_STARTUP_ADDITIVE_STATE_COLUMNS).flatMap((columns) =>
       columns.map(([tableName]) => tableName),
     ),
@@ -131,7 +131,7 @@ const migrationTables: Readonly<
       "config_machine_state",
       "skill_curator_state",
       "update_check_state",
-      "clawhub_promotions_feed_state",
+      "zavorthhub_promotions_feed_state",
       "model_catalog_remote",
       "voicewake_triggers",
       "voicewake_routing_routes",

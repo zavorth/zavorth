@@ -369,7 +369,7 @@ function collectPackageInventory(
   addPackage({ name: "zavorth", version }, ["npm"], "package.json");
   const pluginCandidates = collectExtensionPackageJsonCandidates(snapshotRoot);
   for (const [target, plugins] of [
-    ["clawhub", collectPublishablePluginPackagesFromCandidates(pluginCandidates, "clawhub")],
+    ["zavorthhub", collectPublishablePluginPackagesFromCandidates(pluginCandidates, "zavorthhub")],
     ["npm", collectPublishablePluginPackagesFromCandidates(pluginCandidates, "npm")],
   ] as const) {
     for (const plugin of plugins) {

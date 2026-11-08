@@ -309,7 +309,7 @@ export function collectBundledPluginBuildEntries(params = {}) {
     const externalSourceEntry =
       params.includeExternalSourceEntries === true &&
       (packageJson?.zavorth?.release?.publishToNpm === true ||
-        packageJson?.zavorth?.release?.publishToClawHub === true);
+        packageJson?.zavorth?.release?.publishToZavorthHub === true);
     if (
       !shouldBuildBundledDistEntry(packageJson) &&
       !dockerSelectedBuildIds?.has(dirName) &&

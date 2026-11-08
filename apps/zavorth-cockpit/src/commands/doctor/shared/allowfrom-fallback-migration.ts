@@ -82,7 +82,7 @@ function generatedSchemaAllowsGroupAllowFrom(channelName: string, path: SchemaPa
   const schema = GENERATED_BUNDLED_CHANNEL_CONFIG_METADATA.find(
     (entry) => entry.channelId === channelName || entry.channelId === normalizedChannelId,
   )?.schema;
-  // Extension-installed channels (e.g. ClawHub agentmail) have no generated-metadata entry;
+  // Extension-installed channels (e.g. ZavorthHub agentmail) have no generated-metadata entry;
   // without schema info we can't prove the write is safe, so fail closed rather than open.
   return schema !== undefined && schemaAllowsConfigPath(schema, path);
 }

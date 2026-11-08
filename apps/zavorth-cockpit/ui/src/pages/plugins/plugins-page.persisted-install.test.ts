@@ -49,7 +49,7 @@ const available = createPlugin({
   installed: false,
   enabled: false,
   state: "not-installed",
-  install: { source: "clawhub", packageName: "community-calendar" },
+  install: { source: "zavorthhub", packageName: "community-calendar" },
 });
 const installed = { ...available, installed: true, enabled: true, state: "error" as const };
 const runtimeFailure = {

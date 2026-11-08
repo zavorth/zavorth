@@ -30,7 +30,7 @@ beforeEach(() => {
         profileId: "synthetic-operator",
         config: { ui: { prefs: { themeMode: "dark", locale: "de" } } },
         entries: {
-          "ui.theme": "claw",
+          "ui.theme": "zavorth",
           "ui.themeMode": "light",
           "ui.railShortcuts": ["route:sessions"],
           "ui.personalSessionGroups": [
@@ -58,7 +58,7 @@ it("uses the viewer's document preferences before hello without loading editable
   runtime = bootstrapApplication();
   expect(runtime.context.gateway.snapshot.phase).not.toBe("connected");
   expect(runtime.context.theme.settings).toMatchObject({
-    theme: "claw",
+    theme: "zavorth",
     themeMode: "light",
     locale: "de",
     sidebarEntries: ["route:sessions"],

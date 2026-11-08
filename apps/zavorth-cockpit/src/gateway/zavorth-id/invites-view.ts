@@ -8,7 +8,7 @@ import {
   type InviteRecord,
   type MemberRole,
 } from "../../../packages/zavorth-id-protocol/src/index.js";
-import type { InviteReport, StoredClaw } from "./claw-store.js";
+import type { InviteReport, StoredZavorth } from "./zavorth-store.js";
 import { isPendingExpired } from "./invite-expiry.js";
 
 /** One invite as listed to owners. */
@@ -84,8 +84,8 @@ function describeInvite(
   };
 }
 
-/** Lists every invite of a linked claw, newest first, with its status as of `now`. */
-export function listInviteViews(record: StoredClaw | undefined, now: number): InviteView[] {
+/** Lists every invite of a linked zavorth, newest first, with its status as of `now`. */
+export function listInviteViews(record: StoredZavorth | undefined, now: number): InviteView[] {
   const state = record?.authority;
   if (!state) {
     return [];

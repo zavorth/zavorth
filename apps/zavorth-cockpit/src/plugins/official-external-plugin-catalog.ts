@@ -5,7 +5,7 @@ import {
   normalizeOptionalString,
 } from "@zavorth/normalization-core/string-coerce";
 import { normalizeUniqueTrimmedStringList } from "@zavorth/normalization-core/string-normalization";
-import { normalizeClawHubSha256Integrity } from "../infra/clawhub-integrity.js";
+import { normalizeZavorthHubSha256Integrity } from "../infra/zavorthhub-integrity.js";
 import { resolvePluginInstallSources, type PluginInstallSource } from "./install-channel-specs.js";
 import { BUNDLED_OFFICIAL_EXTERNAL_PLUGIN_CATALOG_ENTRIES } from "./official-external-plugin-bundled-catalogs.js";
 import {
@@ -134,7 +134,7 @@ function resolveFeedEntryInstallSources(params: {
   catalogConfig?: OfficialExternalPluginCatalogProfileConfig;
 }): PluginInstallSource[] {
   const candidates = getFeedEntryInstallCandidates(params.entry);
-  return (["npm", "clawhub"] as const).flatMap((source) => {
+  return (["npm", "zavorthhub"] as const).flatMap((source) => {
     const candidate = candidates.find(
       (entry) =>
         getFeedEntryCandidateSourceType(entry, params.catalogConfig) === source &&
@@ -147,11 +147,11 @@ function resolveFeedEntryInstallSources(params: {
     const expectedIntegrity =
       source === "npm"
         ? normalizeNpmExpectedIntegrity(candidate.integrity)
-        : normalizeClawHubSha256ExpectedIntegrity(candidate.integrity);
+        : normalizeZavorthHubSha256ExpectedIntegrity(candidate.integrity);
     return [
       {
         source,
-        spec: source === "clawhub" ? `clawhub:${spec}` : spec,
+        spec: source === "zavorthhub" ? `zavorthhub:${spec}` : spec,
         ...(expectedIntegrity ? { expectedIntegrity } : {}),
       },
     ];
@@ -165,7 +165,7 @@ function resolveFeedEntryInstallCandidate(params: {
   const source = resolveFeedEntryInstallSources(params)[0];
   return source
     ? {
-        ...(source.source === "npm" ? { npmSpec: source.spec } : { clawhubSpec: source.spec }),
+        ...(source.source === "npm" ? { npmSpec: source.spec } : { zavorthhubSpec: source.spec }),
         defaultChoice: source.source,
         ...(source.expectedIntegrity ? { expectedIntegrity: source.expectedIntegrity } : {}),
       }
@@ -188,9 +188,9 @@ export function resolveOfficialExternalPluginInstallSources(
   return candidates.length > 0 ? candidates : resolvePluginInstallSources(install);
 }
 
-function normalizeClawHubSha256ExpectedIntegrity(value: unknown): string | undefined {
+function normalizeZavorthHubSha256ExpectedIntegrity(value: unknown): string | undefined {
   const integrity = normalizeOptionalString(value);
-  return integrity ? (normalizeClawHubSha256Integrity(integrity) ?? undefined) : undefined;
+  return integrity ? (normalizeZavorthHubSha256Integrity(integrity) ?? undefined) : undefined;
 }
 
 function normalizeNpmExpectedIntegrity(value: unknown): string | undefined {
@@ -269,7 +269,7 @@ export function resolveOfficialExternalPluginInstall(
   }
   const manifest = getOfficialExternalPluginCatalogManifest(entry);
   const install = manifest?.install;
-  const clawhubSpec = normalizeOptionalString(install?.clawhubSpec);
+  const zavorthhubSpec = normalizeOptionalString(install?.zavorthhubSpec);
   const manifestNpmSpec = normalizeOptionalString(install?.npmSpec);
   const localPath = normalizeOptionalString(install?.localPath);
   const candidateInstall = resolveFeedEntryInstallCandidate({
@@ -286,15 +286,15 @@ export function resolveOfficialExternalPluginInstall(
   const hasFeedInstallCandidates = getFeedEntryInstallCandidateRecords(entry).length > 0;
   const npmSpec =
     manifestNpmSpec ??
-    (hasFeedInstallCandidates || clawhubSpec ? undefined : normalizeOptionalString(entry.name));
+    (hasFeedInstallCandidates || zavorthhubSpec ? undefined : normalizeOptionalString(entry.name));
   const defaultChoice =
     normalizePluginInstallDefaultChoice(install?.defaultChoice) ??
-    (npmSpec ? "npm" : clawhubSpec ? "clawhub" : localPath ? "local" : undefined);
-  if (!clawhubSpec && !npmSpec && !localPath) {
+    (npmSpec ? "npm" : zavorthhubSpec ? "zavorthhub" : localPath ? "local" : undefined);
+  if (!zavorthhubSpec && !npmSpec && !localPath) {
     return null;
   }
   return {
-    ...(clawhubSpec ? { clawhubSpec } : {}),
+    ...(zavorthhubSpec ? { zavorthhubSpec } : {}),
     ...(npmSpec ? { npmSpec } : {}),
     ...(localPath ? { localPath } : {}),
     ...(defaultChoice ? { defaultChoice } : {}),

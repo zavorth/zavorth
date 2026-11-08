@@ -187,9 +187,9 @@ export async function expectPendingNewSessionPresentation(page: Page) {
     const text = bubble.classList.contains("chat-bubble--with-images")
       ? bubble.querySelector<HTMLElement>(".chat-text")!
       : bubble;
-    const claw = thread.querySelector<SVGElement>(".chat-reading-indicator svg")!;
+    const zavorth = thread.querySelector<SVGElement>(".chat-reading-indicator svg")!;
     const textStyle = getComputedStyle(text);
-    const clawStyle = getComputedStyle(claw);
+    const zavorthStyle = getComputedStyle(zavorth);
     return {
       direction: getComputedStyle(user).flexDirection,
       width: thread.getBoundingClientRect().width,
@@ -197,21 +197,21 @@ export async function expectPendingNewSessionPresentation(page: Page) {
       padding: [textStyle.paddingTop, textStyle.paddingRight],
       images: bubble.classList.contains("chat-bubble--with-images"),
       background: textStyle.backgroundColor,
-      clawSize: [clawStyle.width, clawStyle.height],
-      animation: clawStyle.animationName,
+      zavorthSize: [zavorthStyle.width, zavorthStyle.height],
+      animation: zavorthStyle.animationName,
       reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
     };
   });
   expect(presentation).toMatchObject({
     direction: "row-reverse",
-    clawSize: ["18px", "18px"],
+    zavorthSize: ["18px", "18px"],
     padding: presentation.images ? ["10px", "14px"] : ["16px", "16px"],
   });
   expect(presentation.width).toBeLessThanOrEqual(768);
   expect(presentation.rightGap).toBeLessThanOrEqual(1);
   expect(presentation.background).not.toBe("rgba(0, 0, 0, 0)");
   expect(presentation.animation).toEqual(
-    presentation.reducedMotion ? "none" : expect.stringContaining("chatWorkingClawFlex"),
+    presentation.reducedMotion ? "none" : expect.stringContaining("chatWorkingZavorthFlex"),
   );
   return presentation;
 }

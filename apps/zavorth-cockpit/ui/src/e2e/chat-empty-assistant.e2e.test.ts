@@ -16,7 +16,7 @@ suite.define(() => {
     await suite.withPage({ viewport: { width: 1280, height: 900 } }, async ({ page }) => {
       const gateway = await installMockGateway(page, {
         sessionKey: "agent:main:slack:group:empty-reply",
-        assistantName: "Roboclaw",
+        assistantName: "Robozavorth",
         sessions: [
           {
             key: "agent:main:slack:group:empty-reply",

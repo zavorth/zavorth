@@ -1,6 +1,6 @@
 import { err as resultError, ok, type Result } from "@zavorth/normalization-core/result";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import type { PluginRecord } from "./registry.js";
 
 /** Resolve user input to the plugin id that should be removed from config/install records. */
@@ -48,14 +48,14 @@ export function resolvePluginUninstallId<
     }
   }
 
-  const requestedClawHub = parseClawHubPluginSpec(rawId);
-  if (requestedClawHub) {
+  const requestedZavorthHub = parseZavorthHubPluginSpec(rawId);
+  if (requestedZavorthHub) {
     for (const [pluginId, install] of Object.entries(installs)) {
-      const installedClawHubName =
-        install.clawhubPackage ??
-        parseClawHubPluginSpec(install.spec ?? "")?.name ??
-        parseClawHubPluginSpec(install.resolvedSpec ?? "")?.name;
-      if (installedClawHubName === requestedClawHub.name) {
+      const installedZavorthHubName =
+        install.zavorthhubPackage ??
+        parseZavorthHubPluginSpec(install.spec ?? "")?.name ??
+        parseZavorthHubPluginSpec(install.resolvedSpec ?? "")?.name;
+      if (installedZavorthHubName === requestedZavorthHub.name) {
         matchingPluginIds.add(pluginId);
       }
     }

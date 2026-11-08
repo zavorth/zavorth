@@ -399,7 +399,7 @@ describe("grouped chat rendering", () => {
         child.textContent?.trim(),
       ),
     ).toEqual(["1 output token"]);
-    expectAbsent(".chat-turn-recap__claw");
+    expectAbsent(".chat-turn-recap__zavorth");
     expectPresent(".chat-group-footer");
   });
 

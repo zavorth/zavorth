@@ -9,7 +9,7 @@ import { decodeUtf8Input } from "../infra/utf8-input.js";
 import { digestTemplateBytes } from "./digest.js";
 import { readTemplateZavorthProfile } from "./zavorth-profile.js";
 import {
-  isCanonicalClawHubPackageName,
+  isCanonicalZavorthHubPackageName,
   isExactSemVer,
   isSafeTemplateRelativePath,
 } from "./schema-portability.js";
@@ -42,7 +42,7 @@ type ResolvedTemplateSource = Omit<
   packageJsonRaw?: Buffer;
 };
 
-const TEMPLATE_MARKDOWN_FILENAME = "CLAW.md";
+const TEMPLATE_MARKDOWN_FILENAME = "ZAVORTH.md";
 const MAX_TEMPLATE_PACKAGE_JSON_BYTES = 256 * 1024;
 
 async function readBoundedFile(path: string, maxBytes: number): Promise<Buffer> {
@@ -91,13 +91,13 @@ function parsePackageJson(value: unknown): PackageJson | undefined {
   if (!isRecord(zavorth)) {
     return undefined;
   }
-  if (Object.hasOwn(zavorth, "claw")) {
+  if (Object.hasOwn(zavorth, "zavorth")) {
     return undefined;
   }
   const template = zavorth.template;
   if (
     typeof record.name !== "string" ||
-    !isCanonicalClawHubPackageName(record.name) ||
+    !isCanonicalZavorthHubPackageName(record.name) ||
     typeof record.version !== "string" ||
     !isExactSemVer(record.version) ||
     typeof template !== "string" ||
@@ -202,7 +202,7 @@ async function resolvePackageSource(
   if (!packageJson) {
     return fileFailure(
       "invalid_package_metadata",
-      "package.json must declare a valid name, version, and zavorth.template naming a safe package-relative CLAW.md without the obsolete zavorth.claw field.",
+      "package.json must declare a valid name, version, and zavorth.template naming a safe package-relative ZAVORTH.md without the obsolete zavorth.zavorth field.",
     );
   }
   const declaredManifestPath = resolve(packageRootReal, packageJson.zavorth.template);
@@ -253,7 +253,7 @@ async function resolveSource(
   if (basename(inputPath) !== TEMPLATE_MARKDOWN_FILENAME) {
     return fileFailure(
       "unsupported_manifest_format",
-      "Template manifests must be named CLAW.md and contain YAML frontmatter; JSON manifests are not supported.",
+      "Template manifests must be named ZAVORTH.md and contain YAML frontmatter; JSON manifests are not supported.",
     );
   }
   const manifestPath = await realpath(inputPath);
@@ -305,7 +305,7 @@ export async function readTemplateManifestFile(
   if (hasMarkdownBody && templateManifestWorkspaceConflictsWithPath(parsed.manifest, "SOUL.md")) {
     return fileFailure(
       "template_body_soul_conflict",
-      "CLAW.md body content and an explicit SOUL.md workspace declaration cannot both be present.",
+      "ZAVORTH.md body content and an explicit SOUL.md workspace declaration cannot both be present.",
       "$.workspace",
     );
   }

@@ -71,7 +71,7 @@ type CatalogResultsState = PluginCatalogResultsProps & {
 
 const SECTION_SIZE = 8;
 // Estimate the current registry footprint without duplicating its taxonomy.
-// The actual labels, ordering, and count still come only from ClawHub.
+// The actual labels, ordering, and count still come only from ZavorthHub.
 const CATEGORY_SKELETON_COUNT = 22;
 const PROMOTED_SECTIONS = [
   ["featured", "pluginsPage.featuredTitle", "star"],

@@ -50,7 +50,7 @@ const MAX_PLUGIN_MANIFEST_BYTES = 2 * 1024 * 1024;
 const MAX_TAR_ENTRIES = 20_000;
 const MAX_TAR_PATH_BYTES = 4 * 1024 * 1024;
 const MAX_TAR_TOTAL_FILE_BYTES = 512 * 1024 * 1024;
-export const CLAWHUB_PUBLICATION_TAR_LIMITS = Object.freeze({
+export const ZAVORTHHUB_PUBLICATION_TAR_LIMITS = Object.freeze({
   maxArchiveBytes: 120 * 1024 * 1024,
   maxEntries: 10_000,
   maxEntryBytes: 50 * 1024 * 1024,
@@ -78,12 +78,12 @@ const NPM_ROUTE_POLICIES = new Map([
 ]);
 const ROUTES = new Set([
   ...NPM_ROUTE_POLICIES.keys(),
-  "clawhub-token-release",
-  "clawhub-token-bootstrap",
-  "clawhub-readback",
+  "zavorthhub-token-release",
+  "zavorthhub-token-bootstrap",
+  "zavorthhub-readback",
 ]);
 const NPM_TAGS = new Set(["latest", "beta", "extended-stable"]);
-const CLAWHUB_TAGS = new Set(["latest", "beta"]);
+const ZAVORTHHUB_TAGS = new Set(["latest", "beta"]);
 const META_PACKAGE = "@zavorth/meta-provider";
 const META_PACKAGE_DIR = "extensions/meta";
 
@@ -255,7 +255,7 @@ function decodeConsumerTarPathField(bytes, label) {
   const raw = decodeTarString(bytes, label);
   const consumerValue = raw.trim();
   if (raw !== consumerValue) {
-    throw new Error(`${label} changes under the pinned ClawHub path normalization.`);
+    throw new Error(`${label} changes under the pinned ZavorthHub path normalization.`);
   }
   return consumerValue;
 }
@@ -271,7 +271,7 @@ function normalizeConsumerTarPath(value, options = {}) {
     segments.some((segment) => segment === "." || segment === "..")
   ) {
     throw new Error(
-      `Tar entry path changes under the pinned ClawHub normalization: ${JSON.stringify(value)}.`,
+      `Tar entry path changes under the pinned ZavorthHub normalization: ${JSON.stringify(value)}.`,
     );
   }
   return assertSafeArchivePath(consumerPath, "tar entry path");
@@ -607,7 +607,7 @@ export function inspectPackageTarballBytes(inputBytes, options = {}) {
 export function validatePluginPackageManifest(params, packageManifest) {
   if (
     params.route !== "npm-readback" &&
-    params.route !== "clawhub-readback" &&
+    params.route !== "zavorthhub-readback" &&
     (params.version?.includes("-alpha.") || packageManifest.version?.includes("-alpha."))
   ) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
@@ -630,17 +630,17 @@ export function validatePluginPackageManifest(params, packageManifest) {
     (params.packageName !== META_PACKAGE ||
       params.packageDir !== META_PACKAGE_DIR ||
       release?.publishToNpm !== true ||
-      release?.publishToClawHub !== true)
+      release?.publishToZavorthHub !== true)
   ) {
     throw new Error(
-      `${META_PACKAGE}: Meta publication requires ${META_PACKAGE_DIR} with npm and ClawHub enabled.`,
+      `${META_PACKAGE}: Meta publication requires ${META_PACKAGE_DIR} with npm and ZavorthHub enabled.`,
     );
   }
   if (params.route.startsWith("npm-") && release?.publishToNpm !== true) {
     throw new Error(`${params.packageName}: packed plugin is not marked publishToNpm.`);
   }
-  if (params.route.startsWith("clawhub-") && release?.publishToClawHub !== true) {
-    throw new Error(`${params.packageName}: packed plugin is not marked publishToClawHub.`);
+  if (params.route.startsWith("zavorthhub-") && release?.publishToZavorthHub !== true) {
+    throw new Error(`${params.packageName}: packed plugin is not marked publishToZavorthHub.`);
   }
   if (packageManifest.publishConfig !== undefined) {
     throw new Error(
@@ -688,12 +688,12 @@ function normalizePublicationParams(params) {
     throw new Error(`${route} must not carry npm publisher-policy controls.`);
   }
   const publishTag = assertString(params.publishTag, "publish tag");
-  const historicalReadback = route === "npm-readback" || route === "clawhub-readback";
+  const historicalReadback = route === "npm-readback" || route === "zavorthhub-readback";
   const alphaVersion = version.includes("-alpha.");
   if (!historicalReadback && (alphaVersion || publishTag === "alpha")) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }
-  const allowedTags = route.startsWith("npm-") ? NPM_TAGS : CLAWHUB_TAGS;
+  const allowedTags = route.startsWith("npm-") ? NPM_TAGS : ZAVORTHHUB_TAGS;
   if (!allowedTags.has(publishTag) && !(historicalReadback && publishTag === "alpha")) {
     throw new Error(`Unsupported ${route} publish tag: ${publishTag}`);
   }
@@ -713,7 +713,7 @@ function normalizePublicationParams(params) {
     const expectedTag = version.includes("-beta.") ? "beta" : "latest";
     if (publishTag !== expectedTag) {
       throw new Error(
-        `${packageName}@${version}: ClawHub publish tag ${publishTag} must be ${expectedTag}.`,
+        `${packageName}@${version}: ZavorthHub publish tag ${publishTag} must be ${expectedTag}.`,
       );
     }
   }
@@ -721,20 +721,20 @@ function normalizePublicationParams(params) {
   let bootstrapMode = null;
   let requiresManualOverride = false;
   const manualOverrideReason = normalizeManualOverrideReason(params.manualOverrideReason);
-  if (route === "clawhub-token-bootstrap") {
+  if (route === "zavorthhub-token-bootstrap") {
     bootstrapMode = assertString(params.bootstrapMode, "bootstrap mode");
     if (bootstrapMode !== "publish" && bootstrapMode !== "configure-only") {
-      throw new Error(`Unsupported ClawHub bootstrap mode: ${bootstrapMode}`);
+      throw new Error(`Unsupported ZavorthHub bootstrap mode: ${bootstrapMode}`);
     }
     requiresManualOverride = params.requiresManualOverride === true;
-  } else if (route === "clawhub-token-release") {
+  } else if (route === "zavorthhub-token-release") {
     requiresManualOverride = params.requiresManualOverride === true;
   } else if (
     params.bootstrapMode !== undefined ||
     params.requiresManualOverride === true ||
     manualOverrideReason !== null
   ) {
-    throw new Error(`${route} must not carry ClawHub bootstrap controls.`);
+    throw new Error(`${route} must not carry ZavorthHub bootstrap controls.`);
   }
   if (requiresManualOverride !== (manualOverrideReason !== null)) {
     throw new Error(
@@ -819,7 +819,7 @@ function buildManifest(params, tarballName, tarballBytes, inspection) {
 }
 
 function tarInspectionOptionsForRoute(route) {
-  return route.startsWith("clawhub-") ? CLAWHUB_PUBLICATION_TAR_LIMITS : undefined;
+  return route.startsWith("zavorthhub-") ? ZAVORTHHUB_PUBLICATION_TAR_LIMITS : undefined;
 }
 
 function normalizeExpectedInventory(value) {

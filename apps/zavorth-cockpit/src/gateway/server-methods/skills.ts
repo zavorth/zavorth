@@ -14,20 +14,20 @@ import {
 } from "../../../packages/gateway-protocol/src/index.js";
 import { listAgentIds, resolveAgentWorkspaceDir } from "../../agents/agent-scope-config.js";
 import { redactConfigObject } from "../../config/redact-snapshot.js";
-import { fetchClawHubSkillDetail } from "../../infra/clawhub-skills.js";
+import { fetchZavorthHubSkillDetail } from "../../infra/zavorthhub-skills.js";
 import { formatErrorMessage } from "../../infra/errors.js";
-import { registerClawHubCatalogIconUrls } from "../../plugins/catalog-icon-registry.js";
+import { registerZavorthHubCatalogIconUrls } from "../../plugins/catalog-icon-registry.js";
 import { updateSkillConfigEntry } from "../../skills/config/mutations.js";
-import { parseRequestedClawHubSkillRef } from "../../skills/lifecycle/clawhub-store.js";
+import { parseRequestedZavorthHubSkillRef } from "../../skills/lifecycle/zavorthhub-store.js";
 import {
-  searchSkillsFromClawHub,
-  updateSkillsFromClawHub,
-} from "../../skills/lifecycle/clawhub.js";
+  searchSkillsFromZavorthHub,
+  updateSkillsFromZavorthHub,
+} from "../../skills/lifecycle/zavorthhub.js";
 import { prepareWorkspaceSkillEntries } from "../../skills/loading/workspace-skill-loader.js";
 import {
-  collectClawHubVerdictTargets,
+  collectZavorthHubVerdictTargets,
   fetchZavorthSkillSecurityVerdicts,
-} from "../../skills/security/clawhub-verdicts.js";
+} from "../../skills/security/zavorthhub-verdicts.js";
 import { respondError } from "./response.js";
 import { skillsFilesHandlers } from "./skills-files.js";
 import { skillsWorkshopHandlers } from "./skills-workshop.js";
@@ -58,7 +58,7 @@ export const skillsHandlers: GatewayRequestHandlers = {
       }
       try {
         const { report } = await buildRemoteAwareWorkspaceSkillStatus(resolved);
-        const targets = collectClawHubVerdictTargets(report);
+        const targets = collectZavorthHubVerdictTargets(report);
         const items = targets.length === 0 ? [] : await fetchZavorthSkillSecurityVerdicts(targets);
         respond(true, { schema: "zavorth.skills.security-verdicts.v1", items }, undefined);
       } catch (error) {
@@ -138,11 +138,11 @@ export const skillsHandlers: GatewayRequestHandlers = {
     "skills.search",
     validateSkillsSearchParams,
     async ({ params, respond }) => {
-      const results = await searchSkillsFromClawHub({
+      const results = await searchSkillsFromZavorthHub({
         query: params.query,
         limit: params.limit,
       });
-      registerClawHubCatalogIconUrls(results.map((result) => result.icon ?? undefined));
+      registerZavorthHubCatalogIconUrls(results.map((result) => result.icon ?? undefined));
       respond(true, { results }, undefined);
     },
     (error) => errorShape(ErrorCodes.UNAVAILABLE, formatErrorMessage(error)),
@@ -153,25 +153,25 @@ export const skillsHandlers: GatewayRequestHandlers = {
     async ({ params, respond }) => {
       // Same reference grammar as skills.install, so a client cannot review one publisher's
       // card and then install another's.
-      const requested = parseRequestedClawHubSkillRef(params.slug);
+      const requested = parseRequestedZavorthHubSkillRef(params.slug);
       if (requested.requestedReference) {
-        // ClawHub has no source-qualified read endpoint, so reading this by bare slug would
+        // ZavorthHub has no source-qualified read endpoint, so reading this by bare slug would
         // show a same-slug registry skill while install resolves the external artifact.
         // Refusing keeps review and install on one identity until that contract exists.
         respondError(
           respond,
           ErrorCodes.INVALID_REQUEST,
-          `ClawHub cannot return details for ${requested.requestedReference}; external skill sources are install-only. Install it directly, or run "zavorth skills install ${requested.requestedReference}".`,
+          `ZavorthHub cannot return details for ${requested.requestedReference}; external skill sources are install-only. Install it directly, or run "zavorth skills install ${requested.requestedReference}".`,
         );
         return;
       }
-      const detail = await fetchClawHubSkillDetail({
+      const detail = await fetchZavorthHubSkillDetail({
         slug: requested.slug,
         includeInspection: true,
         ...(params.version ? { version: params.version } : {}),
         ...(requested.ownerHandle ? { ownerHandle: requested.ownerHandle } : {}),
       });
-      registerClawHubCatalogIconUrls([
+      registerZavorthHubCatalogIconUrls([
         detail.skill?.icon ?? undefined,
         detail.owner?.image ?? undefined,
       ]);
@@ -191,8 +191,8 @@ export const skillsHandlers: GatewayRequestHandlers = {
           respond,
           ErrorCodes.INVALID_REQUEST,
           p.slug
-            ? 'clawhub skills.update accepts either "slug" or "all", not both'
-            : 'clawhub skills.update requires "slug" or "all"',
+            ? 'zavorthhub skills.update accepts either "slug" or "all", not both'
+            : 'zavorthhub skills.update requires "slug" or "all"',
         );
         return;
       }
@@ -201,7 +201,7 @@ export const skillsHandlers: GatewayRequestHandlers = {
         respond(false, undefined, resolved.error);
         return;
       }
-      const results = await updateSkillsFromClawHub({
+      const results = await updateSkillsFromZavorthHub({
         workspaceDir: resolved.workspaceDir,
         slug: p.slug,
         ...(p.force ? { force: true } : {}),
@@ -216,7 +216,7 @@ export const skillsHandlers: GatewayRequestHandlers = {
           ok: errors.length === 0,
           skillKey: p.slug ?? "*",
           config: {
-            source: "clawhub",
+            source: "zavorthhub",
             results,
           },
         },

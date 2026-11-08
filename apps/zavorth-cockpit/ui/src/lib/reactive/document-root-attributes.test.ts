@@ -55,7 +55,7 @@ it("shares root observation while preserving filters, queued work and independen
   cleanup.push(observeDocumentRootAttributes(secondDocument, ["data-theme-mode"], separate));
   expect(observers).toHaveLength(2);
   root.dataset.themeMode = "dark";
-  root.dataset.themeMascot = "claw";
+  root.dataset.themeMascot = "zavorth";
   root.dataset.unrelated = "ignored";
   firstDocument.body.dataset.themeMode = "light";
   await Promise.resolve();

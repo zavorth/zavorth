@@ -197,7 +197,7 @@ export const TOOL_DISPLAY_CONFIG: ToolDisplayConfig = {
     dismiss_task: displayTool("trash", "Dismiss Task", ["task_id", "reason"]),
     skill_workshop: displayTool("wrench", "Skill Workshop", ["action", "name", "proposal_id"]),
     skill_library: displayTool("wrench", "Skill Library", ["action", "name", "skill_id"]),
-    zavorth: displayTool("claw", "Zavorth", ["action", "path", "model"]),
+    zavorth: displayTool("zavorth", "Zavorth", ["action", "path", "model"]),
     gateway: displayTool("plug", "Gateway", ["action", "path"]),
     plugins: displayTool("puzzle", "Plugins", ["action", "pluginId", "packageName", "query"]),
     exec: displayTool("squareTerminal", "Exec", ["command"]),

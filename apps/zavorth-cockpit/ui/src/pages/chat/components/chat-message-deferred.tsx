@@ -13,8 +13,8 @@ const Attachment = lazy(() => import("./chat-message-attachments-solid.tsx"), {
   export: "MessageAttachment",
 });
 const Preview = lazy(() => import("./widget-card-view.tsx"), { export: "ToolPreview" });
-const Recommendation = lazy(() => import("./chat-clawhub-card.tsx"), {
-  export: "ChatClawHubCard",
+const Recommendation = lazy(() => import("./chat-zavorthhub-card.tsx"), {
+  export: "ChatZavorthHubCard",
 });
 
 // Pending New Session images use this adapter; transcript images render with the row.
@@ -87,8 +87,8 @@ export function ToolPreview(
   );
 }
 
-export function ChatClawHubCard(
-  props: Parameters<typeof import("./chat-clawhub-card.tsx").ChatClawHubCard>[0],
+export function ChatZavorthHubCard(
+  props: Parameters<typeof import("./chat-zavorthhub-card.tsx").ChatZavorthHubCard>[0],
 ) {
   return (
     <ChatLazyBoundary>

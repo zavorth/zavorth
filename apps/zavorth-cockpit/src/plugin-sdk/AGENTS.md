@@ -45,7 +45,7 @@ Public contract between plugins/core; changes can affect bundled + third-party p
 
 ## Expanding The Boundary
 
-- Before deprecation, removal, or an incompatible behavior/security change, use [plugin-sdk-impact](../../.agents/skills/plugin-sdk-impact/SKILL.md) to query public ClawHub consumers and interpret coverage alongside local callers.
+- Before deprecation, removal, or an incompatible behavior/security change, use [plugin-sdk-impact](../../.agents/skills/plugin-sdk-impact/SKILL.md) to query public ZavorthHub consumers and interpret coverage alongside local callers.
 - Compatibility (SDK surface too large): internal and bundled callers get no compat barrels, aliases, or fallback exports; replace old entrypoints freely and migrate all bundled/internal plugins in the same change. Third-party-visible exports: deprecate unused ones, but breaking removals/renames need a shipped replacement, an announced stable-release deprecation window, and explicit maintainer approval; never drive-by cleanup. Leave removal dates unset until the owner approves them.
 - Adding/changing public subpath: update docs in `docs/plugins/*`, `scripts/lib/plugin-sdk-entrypoints.json`, `scripts/lib/plugin-sdk-entries.mts`; run `pnpm plugin-sdk:sync-exports` (`package.json` exports), then `pnpm plugin-sdk:check-exports` and `pnpm plugin-sdk:api:diff`.
 - Deprecated synchronous SQLite SDK members have an approved final compatibility day of 2026-12-31; remove them in the first January 2027 stable release, without an SDK major. Keep replacements, actionable warnings, and the member migration guide aligned with that window; this preparation does not authorize early removal.

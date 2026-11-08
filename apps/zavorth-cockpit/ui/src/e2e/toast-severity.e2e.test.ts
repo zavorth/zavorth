@@ -18,11 +18,11 @@ const capture = process.env.ZAVORTH_CAPTURE_UI_PROOF === "1";
 const stage = process.env.ZAVORTH_TOAST_PROOF_STAGE ?? "after";
 const appearances = capture
   ? ([
-      { theme: "claw", mode: "light" },
-      { theme: "claw", mode: "dark" },
+      { theme: "zavorth", mode: "light" },
+      { theme: "zavorth", mode: "dark" },
       { theme: "crt", mode: "dark" },
     ] as const)
-  : ([{ theme: "claw", mode: "dark" }] as const);
+  : ([{ theme: "zavorth", mode: "dark" }] as const);
 const widths = capture ? [1440, 390] : [1440];
 
 suite.define(() => {

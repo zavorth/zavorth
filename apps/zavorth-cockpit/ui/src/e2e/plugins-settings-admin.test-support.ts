@@ -94,7 +94,7 @@ export const inspection = {
       },
     },
     detail: {
-      origin: "clawhub",
+      origin: "zavorthhub",
       packageName: "@zavorth/workboard",
       author: { handle: "zavorth", displayName: "Zavorth" },
       topics: ["planning"],
@@ -110,7 +110,7 @@ export const inspection = {
       security: {
         status: "clean",
         verdict: "clean",
-        auditUrl: "https://clawhub.ai/zavorth/plugins/workboard/security-audit",
+        auditUrl: "https://zavorthhub.ai/zavorth/plugins/workboard/security-audit",
       },
     },
   },

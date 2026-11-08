@@ -51,7 +51,7 @@ type ModelAllowlistWildcardOffer = {
   after: string[];
 };
 
-/** The narrowest segment wildcard covering an exact ref, e.g. clawrouter/anthropic/*. */
+/** The narrowest segment wildcard covering an exact ref, e.g. zavorthrouter/anthropic/*. */
 function familyWildcard(ref: string): string | null {
   if (parseModelPolicyWildcardRef(ref)) {
     return null;

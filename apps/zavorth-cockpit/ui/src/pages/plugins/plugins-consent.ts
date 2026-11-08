@@ -349,7 +349,7 @@ export function createPluginsConsent(host: {
           plugin.installed &&
           (request.source === "official" || request.source === "bundled"
             ? plugin.id === request.pluginId
-            : request.source === "clawhub"
+            : request.source === "zavorthhub"
               ? plugin.packageName === request.packageName
               : "expectedPluginId" in request && plugin.id === request.expectedPluginId),
       );

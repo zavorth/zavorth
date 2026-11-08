@@ -131,7 +131,7 @@ describe.skipIf(!browserAvailable)("Templates discovery and Add", () => {
               id: "workflow-tools",
               name: "Workflow Tools",
               packageName: "@zavorth/workflow-tools",
-              clawhubPackage: "@zavorth/workflow-tools",
+              zavorthhubPackage: "@zavorth/workflow-tools",
               installed: true,
               enabled: true,
               state: "enabled",
@@ -207,7 +207,7 @@ describe.skipIf(!browserAvailable)("Templates discovery and Add", () => {
     const publisher = detail.locator(".plugin-catalog-detail__publisher");
     expect(await publisher.locator("strong").textContent()).toBe(official ? "Zavorth" : handle);
     expect(await publisher.getByRole("link", { name: `@${handle}` }).getAttribute("href")).toBe(
-      `https://clawhub.ai/${handle}`,
+      `https://zavorthhub.ai/${handle}`,
     );
     expect(await publisher.getByRole("img", { name: "Official" }).count()).toBe(Number(official));
   }

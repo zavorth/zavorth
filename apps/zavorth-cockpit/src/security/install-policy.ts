@@ -58,7 +58,7 @@ export type InstallPolicySource = {
   kind:
     | "archive"
     | "bundled"
-    | "clawhub"
+    | "zavorthhub"
     | "file"
     | "git"
     | "local-path"

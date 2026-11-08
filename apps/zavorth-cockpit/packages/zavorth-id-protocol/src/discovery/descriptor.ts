@@ -1,8 +1,8 @@
-// ClawDescriptor: what the Gateway publishes and Discovery serves. Untrusted for clients.
+// ZavorthDescriptor: what the Gateway publishes and Discovery serves. Untrusted for clients.
 
 import { canonicalize } from "../jcs.js";
 import type { Ed25519PublicKey } from "../keys.js";
-import { isClawId, isEd25519PublicKey } from "../keys.js";
+import { isZavorthId, isEd25519PublicKey } from "../keys.js";
 import type { BindingEvidence } from "../statements/pin.js";
 import {
   verifyRootReset,
@@ -24,14 +24,14 @@ import { checkVersion, SUPPORTED_DESCRIPTOR_VERSIONS, type DescriptorVersion } f
  * `verifyBindingForPin(descriptorEvidence(descriptor), pin, ...)` before dialing;
  * nothing in it is trusted because Discovery served it.
  */
-export type ClawDescriptor = {
+export type ZavorthDescriptor = {
   /** Descriptor version. v1 is the stable bootstrap every client reads (docs/versioning.md). */
   v: DescriptorVersion;
-  claw_id: string;
+  zavorth_id: string;
   transport: "iroh";
   /** Untrusted routing hint: the relay K_srv is homed on. */
   relay_url: string;
-  /** The claw's owner root public key (clients check it against their pinned fingerprint). */
+  /** The zavorth's owner root public key (clients check it against their pinned fingerprint). */
   root_pub: Ed25519PublicKey;
   /** Current ServerBinding, signed by R. */
   binding: SignedStatement<"ServerBinding">;
@@ -44,11 +44,11 @@ export type ClawDescriptor = {
 };
 
 /**
- * Result of {@link parseClawDescriptor}. `unsupported_version` is a well-formed descriptor (or
+ * Result of {@link parseZavorthDescriptor}. `unsupported_version` is a well-formed descriptor (or
  * binding envelope) version this build does not implement: the client needs an update.
  */
 export type DescriptorParse =
-  | { ok: true; descriptor: ClawDescriptor }
+  | { ok: true; descriptor: ZavorthDescriptor }
   | { ok: false; code: "malformed" | "unsupported_version"; detail: string };
 
 function malformed(detail: string): DescriptorParse {
@@ -57,7 +57,7 @@ function malformed(detail: string): DescriptorParse {
 
 const DESCRIPTOR_FIELDS = new Set([
   "v",
-  "claw_id",
+  "zavorth_id",
   "transport",
   "relay_url",
   "root_pub",
@@ -84,7 +84,7 @@ function isRelayUrl(value: unknown): boolean {
 }
 
 /** Validates the shape of an untrusted descriptor (statements included). Does not verify signatures. */
-export function parseClawDescriptor(value: unknown): DescriptorParse {
+export function parseZavorthDescriptor(value: unknown): DescriptorParse {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return malformed("descriptor must be an object");
   }
@@ -110,11 +110,11 @@ export function parseClawDescriptor(value: unknown): DescriptorParse {
     return malformed("expected transport iroh");
   }
   if (
-    !isClawId(record.claw_id) ||
+    !isZavorthId(record.zavorth_id) ||
     !isEd25519PublicKey(record.root_pub) ||
     !isRelayUrl(record.relay_url)
   ) {
-    return malformed("invalid claw_id, root_pub or relay_url");
+    return malformed("invalid zavorth_id, root_pub or relay_url");
   }
   if (
     typeof record.published_at !== "number" ||
@@ -127,8 +127,8 @@ export function parseClawDescriptor(value: unknown): DescriptorParse {
   if (!binding.ok) {
     return { ok: false, code: binding.code, detail: `binding: ${binding.detail}` };
   }
-  if (binding.statement.body.claw_id !== record.claw_id) {
-    return malformed("binding is for another claw");
+  if (binding.statement.body.zavorth_id !== record.zavorth_id) {
+    return malformed("binding is for another zavorth");
   }
   if (record.reset !== undefined) {
     const reset = parseResetEvidence(record.reset);
@@ -136,8 +136,8 @@ export function parseClawDescriptor(value: unknown): DescriptorParse {
       return reset;
     }
   }
-  // SAFETY: every ClawDescriptor field was validated above and unknown fields were rejected.
-  return { ok: true, descriptor: value as ClawDescriptor };
+  // SAFETY: every ZavorthDescriptor field was validated above and unknown fields were rejected.
+  return { ok: true, descriptor: value as ZavorthDescriptor };
 }
 
 // Shape of the reset evidence; null when valid. Whether it is consistent is for verifyRootReset,
@@ -167,7 +167,7 @@ function parseResetEvidence(value: unknown): DescriptorParse | null {
 }
 
 /** The untrusted binding material a client feeds into `verifyBindingForPin`. */
-export function descriptorEvidence(descriptor: ClawDescriptor): BindingEvidence {
+export function descriptorEvidence(descriptor: ZavorthDescriptor): BindingEvidence {
   return {
     root_pub: descriptor.root_pub,
     binding: descriptor.binding,
@@ -182,7 +182,7 @@ export function descriptorEvidence(descriptor: ClawDescriptor): BindingEvidence 
  * clients verify again against their pin.
  */
 export async function checkDescriptorConsistency(
-  descriptor: ClawDescriptor,
+  descriptor: ZavorthDescriptor,
   options: VerifyOptions,
 ): Promise<VerifyResult<"ServerBinding">> {
   const verified = await verifyOwnerStatement(
@@ -212,11 +212,11 @@ export async function checkDescriptorConsistency(
  * accepted only as an owner reset from the stored descriptor: the reset evidence names the stored
  * root and binding (else `reset_mismatch`; none at all is `root_mismatch`), and
  * `verifyRootReset` passes with the stored binding as the current one, so the RootReset is signed
- * by the K_gw Discovery already holds for this claw.
+ * by the K_gw Discovery already holds for this zavorth.
  */
 export async function checkDescriptorRootReset(
-  stored: ClawDescriptor,
-  next: ClawDescriptor,
+  stored: ZavorthDescriptor,
+  next: ZavorthDescriptor,
   options: Pick<VerifyOptions, "now">,
 ): Promise<RootResetCheck> {
   const reset = next.reset;

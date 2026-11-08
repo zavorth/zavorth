@@ -154,7 +154,7 @@ export function createDiscoveryDetail(plugin = createPlugin()): PluginDiscoveryD
       },
     },
     detail: {
-      origin: "clawhub",
+      origin: "zavorthhub",
       packageName: plugin.packageName ?? plugin.id,
       topics: [],
       configuration: [],

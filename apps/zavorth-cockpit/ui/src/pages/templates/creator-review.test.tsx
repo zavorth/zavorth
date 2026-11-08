@@ -23,7 +23,7 @@ const reviewed: TemplatesDraftsReviewResult = {
   version: "0.1.0",
   description: "Summarizes releases",
   items: [],
-  files: [{ path: "CLAW.md", content: "Portable instructions" }],
+  files: [{ path: "ZAVORTH.md", content: "Portable instructions" }],
   scope: { input: "Repository", job: "Summarize", output: "Brief", authority: "Read only" },
 };
 
@@ -53,7 +53,7 @@ async function mountReview(initialContext: ApplicationContext) {
     return <TemplateCreatorReview context={context()} />;
   });
   const name = () => page.getByLabelText<HTMLInputElement>("Name");
-  const publish = () => page.getByRole<HTMLButtonElement>("button", { name: "Publish to ClawHub" });
+  const publish = () => page.getByRole<HTMLButtonElement>("button", { name: "Publish to ZavorthHub" });
   const status = () => page.getByRole("status").textContent;
   await vi.advanceTimersByTimeAsync(0);
   await waitForSolid(() => expect(name().value).toBe("Release Brief"));

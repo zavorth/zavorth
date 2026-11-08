@@ -64,7 +64,7 @@ public enum DeviceSettingKey: String, CaseIterable, Sendable {
             if self == .computerControlProvider, !["peekaboo", "cua"].contains(value) { return nil }
             if self == .locationMode, DeviceSettingsLocationMode(rawValue: value) == nil { return nil }
             if self == .iconStyle,
-               !["paper", "heritage", "clawmark", "origami", "pincer", "openC"].contains(value) { return nil }
+               !["paper", "heritage", "zavorthmark", "origami", "pincer", "openC"].contains(value) { return nil }
             if self == .appearance, DeviceSettingsAppearance(rawValue: value) == nil { return nil }
             return .string(value)
         default:

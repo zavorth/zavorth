@@ -1627,7 +1627,7 @@ var External = [
     /(^kind$|^id$|^state$|^reason$|^relationship$|^origin$|^independentOwner$)/u,
     /(^templates$|^healthy$|^attention$|^managed$|^referenced$)/u,
     /(^source$|^agentId$)/u,
-    /(^source$|^agentId$|^planIntegrity$|^acknowledgeClawHubRisk$|^acknowledgeCapabilities$|^acknowledgeSkillWarnings$)/u,
+    /(^source$|^agentId$|^planIntegrity$|^acknowledgeZavorthHubRisk$|^acknowledgeCapabilities$|^acknowledgeSkillWarnings$)/u,
     /(^actionId$|^pluginId$|^reviewToken$|^capabilityGrants$|^capabilityGrantsByPluginId$|^acknowledgeRiskWarning$)/u,
     /(^hooks$|^llm$|^subagent$)/u,
     /(^allowPromptInjection$|^allowConversationAccess$)/u,
@@ -1637,7 +1637,7 @@ var External = [
     /^.*$/u,
     /(^actionId$|^ref$|^reviewToken$|^acknowledgeRiskWarning$)/u,
     /(^agentId$|^source$)/u,
-    /(^agentId$|^source$|^planIntegrity$|^acknowledgeClawHubRisk$|^acknowledgeCapabilities$|^acknowledgeSkillWarnings$)/u,
+    /(^agentId$|^source$|^planIntegrity$|^acknowledgeZavorthHubRisk$|^acknowledgeCapabilities$|^acknowledgeSkillWarnings$)/u,
     /(^agentId$|^planIntegrity$)/u,
     /(^schemaVersion$|^operation$|^planIntegrity$|^target$|^actions$|^capabilities$|^pluginReviews$|^skillReviews$|^blockers$|^trustWarning$|^manifestDisclosure$|^riskAcknowledgementRequired$|^configuredAccess$|^scheduledJobs$|^readiness$)/u,
     /(^agentId$|^workspace$|^name$|^currentVersion$|^targetVersion$)/u,
@@ -3042,7 +3042,7 @@ var External = [
     check_258(value.kind) &&
     check_39(value.slug) &&
     (value.version === void 0 || !("version" in value) || check_259(value.version)),
-  check_258 = (value) => typeof value == "string" && value === "clawhub",
+  check_258 = (value) => typeof value == "string" && value === "zavorthhub",
   check_259 = (value) =>
     typeof value == "string" &&
     (value.length >= 2 || (value.length >= 1 && CodePointCount(value) >= 1)) &&
@@ -14171,7 +14171,7 @@ var External = [
     (value.light === void 0 || !("light" in value) || check_2146(value.light)) &&
     (value.dark === void 0 || !("dark" in value) || check_2146(value.dark)),
   check_2135 = (value) => check_2136(value) || check_430(value),
-  check_2136 = (value) => typeof value == "string" && value === "claw",
+  check_2136 = (value) => typeof value == "string" && value === "zavorth",
   check_2137 = (value) =>
     typeof value == "string" &&
     (value.length >= 2 || (value.length >= 1 && CodePointCount(value) >= 1)) &&
@@ -20094,9 +20094,9 @@ var External = [
     (value.planIntegrity === void 0 ||
       !("planIntegrity" in value) ||
       check_63(value.planIntegrity)) &&
-    (value.acknowledgeClawHubRisk === void 0 ||
-      !("acknowledgeClawHubRisk" in value) ||
-      check_181(value.acknowledgeClawHubRisk)) &&
+    (value.acknowledgeZavorthHubRisk === void 0 ||
+      !("acknowledgeZavorthHubRisk" in value) ||
+      check_181(value.acknowledgeZavorthHubRisk)) &&
     (value.acknowledgeCapabilities === void 0 ||
       !("acknowledgeCapabilities" in value) ||
       check_3027(value.acknowledgeCapabilities)) &&
@@ -20243,9 +20243,9 @@ var External = [
     check_6(value.agentId) &&
     check_2971(value.source) &&
     check_6(value.planIntegrity) &&
-    (value.acknowledgeClawHubRisk === void 0 ||
-      !("acknowledgeClawHubRisk" in value) ||
-      check_181(value.acknowledgeClawHubRisk)) &&
+    (value.acknowledgeZavorthHubRisk === void 0 ||
+      !("acknowledgeZavorthHubRisk" in value) ||
+      check_181(value.acknowledgeZavorthHubRisk)) &&
     (value.acknowledgeCapabilities === void 0 ||
       !("acknowledgeCapabilities" in value) ||
       check_3027(value.acknowledgeCapabilities)) &&

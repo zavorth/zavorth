@@ -1,4 +1,4 @@
-// Owner reset (OCF-319): a root change the claw's Gateway key vouches for.
+// Owner reset (OCF-319): a root change the zavorth's Gateway key vouches for.
 import type { Ed25519PublicKey } from "../keys.js";
 import type { RootResetBody, SignedStatement } from "./types.js";
 import {
@@ -32,11 +32,11 @@ export type RootResetCheck = { ok: true; reset: RootResetBody } | VerifyFailure;
 /**
  * Verifies that `next` legitimately replaces `current` by an owner reset. `current` must already
  * be trusted by the caller (Discovery's stored descriptor, or a binding the client verified
- * against its pin). Checks, in order: the RootReset is signed by current's K_gw for the same claw
- * (`wrong_signer`, `bad_signature`, `wrong_claw`); its binding_seq is higher than current's
+ * against its pin). Checks, in order: the RootReset is signed by current's K_gw for the same zavorth
+ * (`wrong_signer`, `bad_signature`, `wrong_zavorth`); its binding_seq is higher than current's
  * (`rollback`); it names next's root (`root_mismatch`), which is a new root (`reset_mismatch`);
- * next's binding is signed by that root (`wrong_signer`, `bad_signature`) and keeps the claw,
- * hostname, K_srv and K_gw at the reset's binding_seq (`wrong_claw`, `host_mismatch`,
+ * next's binding is signed by that root (`wrong_signer`, `bad_signature`) and keeps the zavorth,
+ * hostname, K_srv and K_gw at the reset's binding_seq (`wrong_zavorth`, `host_mismatch`,
  * `reset_mismatch`).
  */
 export async function verifyRootReset(
@@ -69,8 +69,8 @@ export async function verifyRootReset(
     return verified;
   }
   const after = next.binding.body;
-  if (after.claw_id !== before.claw_id) {
-    return failure("wrong_claw", "the new binding is for another claw");
+  if (after.zavorth_id !== before.zavorth_id) {
+    return failure("wrong_zavorth", "the new binding is for another zavorth");
   }
   if (after.hostname !== before.hostname) {
     return failure("host_mismatch", "a reset keeps the hostname");

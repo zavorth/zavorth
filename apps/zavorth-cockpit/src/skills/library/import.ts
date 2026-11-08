@@ -12,7 +12,7 @@ import {
 import { withExtractedArchiveRoot } from "../../infra/install-flow.js";
 import { resolvePreferredZavorthTmpDir } from "../../infra/tmp-zavorth-dir.js";
 import type { ZavorthStateDatabaseOptions } from "../../state/zavorth-state-db.js";
-import { installSkillFromClawHub } from "../lifecycle/clawhub.js";
+import { installSkillFromZavorthHub } from "../lifecycle/zavorthhub.js";
 import { SkillLibraryError } from "../skill-library-error.js";
 import {
   decodeSkillLibraryFile,
@@ -42,7 +42,7 @@ async function publishDirectory(
       expectedRevision: null,
       content: decodeSkillLibraryFile(markdown).toString("utf8"),
       files: files.filter(
-        (file) => file !== markdown && !/^\.(?:clawhub|clawdhub)\//u.test(file.path),
+        (file) => file !== markdown && !/^\.(?:zavorthhub|zavorthdhub)\//u.test(file.path),
       ),
     },
     options,
@@ -61,7 +61,7 @@ export async function importSkillLibrary(
   return withTempWorkspace(
     { rootDir: resolvePreferredZavorthTmpDir(), prefix: "zavorth-library-source-" },
     async ({ dir }) => {
-      const installed = await installSkillFromClawHub({
+      const installed = await installSkillFromZavorthHub({
         workspaceDir: dir,
         slug: params.source.slug,
         version: params.source.version,

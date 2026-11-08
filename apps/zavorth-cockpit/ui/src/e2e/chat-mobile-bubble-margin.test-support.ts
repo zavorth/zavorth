@@ -29,7 +29,7 @@ const preview = (kind: string, ext: string, mimeType: string) =>
 const video = preview("video", "mp4", "video/mp4");
 const audio = preview("audio", "mp3", "audio/mpeg");
 const plugin = {
-  type: "clawhub",
+  type: "zavorthhub",
   kind: "plugin",
   id: "ch_sample",
   name: "Sample checklist plugin",
@@ -128,7 +128,7 @@ export const marginCases = [
     file,
     { type: "text", text: "The sample checklist is ready." },
   ]),
-  caseFor("clawhub", "assistant", [plugin], ".chat-clawhub-card"),
+  caseFor("zavorthhub", "assistant", [plugin], ".chat-zavorthhub-card"),
   {
     ...caseFor(
       "assistant-plain",

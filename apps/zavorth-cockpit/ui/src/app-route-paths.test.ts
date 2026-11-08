@@ -388,7 +388,7 @@ describe("Route path contracts", () => {
     expect(routeIdFromPath(reservedIdPath)).toBe("plugin-settings");
   });
 
-  it.each(["@zavorth/workflow-operator", "@community/travel-planner", "personal-claw"])(
+  it.each(["@zavorth/workflow-operator", "@community/travel-planner", "personal-zavorth"])(
     "round trips the public package identity %s",
     (packageName) => {
       const pathname = pathForTemplateCatalogEntry(packageName, "/ui");
@@ -409,7 +409,7 @@ describe("Route path contracts", () => {
     );
   });
 
-  it.each(["@maker/../private", "@Maker/claw", "../private", "@maker/claw/extra"])(
+  it.each(["@maker/../private", "@Maker/zavorth", "../private", "@maker/zavorth/extra"])(
     "rejects invalid package identity %s",
     (packageName) => {
       expect(() => pathForTemplateCatalogEntry(packageName)).toThrow(

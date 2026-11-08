@@ -46,7 +46,7 @@ const { values } = parseArgs({
 if (!values["base-bundle"] || !values["head-bundle"]) {
   throw new Error("Provide --base-bundle and --head-bundle");
 }
-if (!path.resolve(values.output).startsWith("/Volumes/Clawstudio-Storage/")) {
+if (!path.resolve(values.output).startsWith("/Volumes/Zavorthstudio-Storage/")) {
   throw new Error("Output must be on the external SSD");
 }
 const output = createControlUiE2eArtifactDir("three-arm", values.output);

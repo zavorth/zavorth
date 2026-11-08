@@ -2,25 +2,25 @@ import { normalizeOptionalString } from "@zavorth/normalization-core/string-coer
 import type { Command } from "commander";
 import { sanitizeForLog } from "../../packages/terminal-core/src/ansi.js";
 import {
-  CLAWHUB_SKILLS_SH_REF_PREFIX,
-  CLAWHUB_SKILLS_SH_TRUST_LABEL,
-  CLAWHUB_SKILLS_SH_TRUST_STATE,
-} from "../infra/clawhub-skills.js";
+  ZAVORTHHUB_SKILLS_SH_REF_PREFIX,
+  ZAVORTHHUB_SKILLS_SH_TRUST_LABEL,
+  ZAVORTHHUB_SKILLS_SH_TRUST_STATE,
+} from "../infra/zavorthhub-skills.js";
 import { defaultRuntime } from "../runtime.js";
 import { getAsyncWorkSignal } from "../shared/async-work-scope.js";
-import { searchSkillsFromClawHub } from "../skills/lifecycle/clawhub.js";
+import { searchSkillsFromZavorthHub } from "../skills/lifecycle/zavorthhub.js";
 import { runCommandWithRuntime } from "./cli-utils.js";
 import { parseStrictPositiveIntOption } from "./program/helpers.js";
 import { formatVersionLabel } from "./version-format.js";
 
-function formatClawHubSearchText(value: string): string {
+function formatZavorthHubSearchText(value: string): string {
   return sanitizeForLog(value.replace(/\s+/gu, " ")).trim();
 }
 
 export function registerSkillsSearchCli(skills: Command): void {
   skills
     .command("search")
-    .description("Search ClawHub skills")
+    .description("Search ZavorthHub skills")
     .argument("[query...]", "Optional search query")
     .option("--limit <n>", "Max results", (value) => parseStrictPositiveIntOption(value, "--limit"))
     .option("--json", "Output as JSON", false)
@@ -30,9 +30,9 @@ export function registerSkillsSearchCli(skills: Command): void {
         if (signal?.aborted) {
           return;
         }
-        let results: Awaited<ReturnType<typeof searchSkillsFromClawHub>>;
+        let results: Awaited<ReturnType<typeof searchSkillsFromZavorthHub>>;
         try {
-          results = await searchSkillsFromClawHub({
+          results = await searchSkillsFromZavorthHub({
             query: normalizeOptionalString(queryParts.join(" ")),
             limit: opts.limit,
             signal,
@@ -51,21 +51,21 @@ export function registerSkillsSearchCli(skills: Command): void {
           return;
         }
         if (results.length === 0) {
-          defaultRuntime.log("No ClawHub skills found.");
+          defaultRuntime.log("No ZavorthHub skills found.");
           return;
         }
         for (const entry of results) {
           const installRef = normalizeOptionalString(entry.installRef);
-          const skillRef = formatClawHubSearchText(installRef ?? entry.slug);
+          const skillRef = formatZavorthHubSearchText(installRef ?? entry.slug);
           const isExternalSource =
-            installRef?.startsWith(CLAWHUB_SKILLS_SH_REF_PREFIX) === true &&
-            entry.trustState === CLAWHUB_SKILLS_SH_TRUST_STATE;
+            installRef?.startsWith(ZAVORTHHUB_SKILLS_SH_REF_PREFIX) === true &&
+            entry.trustState === ZAVORTHHUB_SKILLS_SH_TRUST_STATE;
           const version = entry.version
-            ? ` ${formatVersionLabel(formatClawHubSearchText(entry.version))}`
+            ? ` ${formatVersionLabel(formatZavorthHubSearchText(entry.version))}`
             : "";
-          const summary = entry.summary ? `  ${formatClawHubSearchText(entry.summary)}` : "";
-          const displayName = formatClawHubSearchText(entry.displayName);
-          const trust = isExternalSource ? `  ${CLAWHUB_SKILLS_SH_TRUST_LABEL}` : "";
+          const summary = entry.summary ? `  ${formatZavorthHubSearchText(entry.summary)}` : "";
+          const displayName = formatZavorthHubSearchText(entry.displayName);
+          const trust = isExternalSource ? `  ${ZAVORTHHUB_SKILLS_SH_TRUST_LABEL}` : "";
           defaultRuntime.log(`${skillRef}${version}  ${displayName}${summary}${trust}`);
         }
       });

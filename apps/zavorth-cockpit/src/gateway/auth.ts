@@ -37,7 +37,7 @@ import { checkBrowserOrigin, type BrowserOriginPolicy } from "./origin-check.js"
 import { withSerializedRateLimitAttempt } from "./rate-limit-attempt-serialization.js";
 export { resolveGatewayAuth, type ResolvedGatewayAuth } from "./auth-resolve.js";
 const LEGACY_ZAVORTH_ENV_NOTE =
-  " Legacy CLAWDBOT_* and MOLTBOT_* environment variables are ignored; use ZAVORTH_* names.";
+  " Legacy ZAVORTHDBOT_* and MOLTBOT_* environment variables are ignored; use ZAVORTH_* names.";
 
 export type GatewayAuthResult = {
   ok: boolean;

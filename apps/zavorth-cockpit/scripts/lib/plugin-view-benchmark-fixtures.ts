@@ -3,7 +3,7 @@ import { createControlUiMockSessionRow } from "../../ui/src/test-helpers/control
 
 export const remainingPluginIds = [
   "x",
-  "clawrouter",
+  "zavorthrouter",
   "whatsapp",
   "knowledge",
   "mcp-relay",
@@ -11,7 +11,7 @@ export const remainingPluginIds = [
 
 export const remainingPluginPages = {
   x: { id: "replies", label: "X replies" },
-  clawrouter: { id: "pool", label: "ClawRouter" },
+  zavorthrouter: { id: "pool", label: "ZavorthRouter" },
   knowledge: { id: "overview", label: "Knowledge" },
   "mcp-relay": { id: "connected-apps", label: "Connected apps" },
 } as const;
@@ -65,7 +65,7 @@ export function createXFixture(count: number, now: number) {
   return { plugin: "x" as const, count, snapshots, now };
 }
 
-export function createClawRouterFixture(now: number) {
+export function createZavorthRouterFixture(now: number) {
   const observedAt = new Date(now - 60_000).toISOString();
   const models = Array.from(
     { length: 20 },
@@ -81,7 +81,7 @@ export function createClawRouterFixture(now: number) {
     costMicros: 20_000 + index,
   });
   const pool = {
-    version: "clawrouter.pool.v1",
+    version: "zavorthrouter.pool.v1",
     observedAt,
     policyId: "fixture-pool",
     routing: {
@@ -147,7 +147,7 @@ export function createClawRouterFixture(now: number) {
       })),
     },
   };
-  return { plugin: "clawrouter" as const, pool, now };
+  return { plugin: "zavorthrouter" as const, pool, now };
 }
 
 export function createMcpRelayFixture(count: number, now: number) {
@@ -331,7 +331,7 @@ export function createKnowledgeFixture(count: number, now: number) {
 
 export type RemainingFixture = ReturnType<
   | typeof createXFixture
-  | typeof createClawRouterFixture
+  | typeof createZavorthRouterFixture
   | typeof createMcpRelayFixture
   | typeof createWhatsAppFixture
   | typeof createKnowledgeFixture
@@ -394,8 +394,8 @@ export function installRemainingPluginMock(fixture: RemainingFixture) {
     gateway.setRequestHandler("mcp-relay.authorize.describe", ({ respond }) =>
       respond(fixture.consent),
     );
-  } else if (fixture.plugin === "clawrouter") {
-    gateway.setRequestHandler("clawrouter.pool.get", ({ respond }) =>
+  } else if (fixture.plugin === "zavorthrouter") {
+    gateway.setRequestHandler("zavorthrouter.pool.get", ({ respond }) =>
       respond({ status: "ok", pool: fixture.pool }),
     );
   } else if (fixture.plugin === "knowledge") {

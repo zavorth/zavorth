@@ -66,8 +66,8 @@
   "inventory": {
     "npmCount": 93,
     "npmNamesSha256": "778eb6aeb324c02942e17755557ff9d5055376fb4d39096a60022f0ae75d67f3",
-    "clawHubCount": 89,
-    "clawHubNamesSha256": "1b161a4fde3c003e23db306d4a86908086caac1cd33e75feeaf27474366c1c2b",
+    "zavorthHubCount": 89,
+    "zavorthHubNamesSha256": "1b161a4fde3c003e23db306d4a86908086caac1cd33e75feeaf27474366c1c2b",
     "trustedPublisherCount": 75,
     "trustedPublisherNamesSha256": "4266416f20fe5c8b7a4ce732121a2206fc8cfa6af25deae0aec70d552ceb5df8",
     "bootstrapCount": 14,

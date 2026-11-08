@@ -1,13 +1,13 @@
-// Publishes the claw descriptor and K_gw-signed membership snapshots to the
+// Publishes the zavorth descriptor and K_gw-signed membership snapshots to the
 // Discovery mirror. Discovery stores them; clients verify them against their
 // own pins, so a failed or withheld publication never changes who has access.
 import {
   signStatement,
   snapshotBody,
-  type ClawDescriptor,
+  type ZavorthDescriptor,
   type StatementSigner,
 } from "../../../packages/zavorth-id-protocol/src/index.js";
-import type { StoredClaw } from "./claw-store.js";
+import type { StoredZavorth } from "./zavorth-store.js";
 import type { DiscoveryClient } from "./discovery-client.js";
 
 /** Outcome of one publication attempt, shown in status. */
@@ -31,7 +31,7 @@ export type PublishOutcome =
       /** When the Gateway retries on its own (epoch ms), if a retry is scheduled. */
       retryAt?: number;
       /**
-       * Set when this attempt registered the claw before failing: the one-time enrollment
+       * Set when this attempt registered the zavorth before failing: the one-time enrollment
        * code is spent, so the caller must record the account to publish again without it.
        */
       ownerAccountId?: string;
@@ -69,18 +69,18 @@ function failure(error: unknown): Extract<PublishOutcome, { state: "failed" }> {
   };
 }
 
-/** Builds the descriptor for a linked claw. */
+/** Builds the descriptor for a linked zavorth. */
 function buildDescriptor(
-  record: StoredClaw,
+  record: StoredZavorth,
   relayUrl: string,
   now: number,
-): ClawDescriptor | undefined {
+): ZavorthDescriptor | undefined {
   if (!record.authority || !record.binding) {
     return undefined;
   }
   return {
     v: 1,
-    claw_id: record.claw_id,
+    zavorth_id: record.zavorth_id,
     transport: "iroh",
     relay_url: relayUrl,
     root_pub: record.authority.anchor.root_pub,
@@ -90,7 +90,7 @@ function buildDescriptor(
 }
 
 /**
- * Registers the claw on first publication (with the owner's one-time enrollment
+ * Registers the zavorth on first publication (with the owner's one-time enrollment
  * code), otherwise republishes the descriptor, then publishes a fresh snapshot.
  * A failed descriptor republish does not hold back the snapshot when Discovery
  * already has this binding: the snapshot only depends on the published binding,
@@ -98,8 +98,8 @@ function buildDescriptor(
  * descriptor failure, so the caller retries both. Every call signs a new snapshot
  * (same seq, new issued_at: freshness/v1).
  */
-export async function publishClaw(params: {
-  record: StoredClaw;
+export async function publishZavorth(params: {
+  record: StoredZavorth;
   relayUrl: string;
   client: DiscoveryClient;
   signer: StatementSigner;
@@ -112,7 +112,7 @@ export async function publishClaw(params: {
     return {
       state: "failed",
       code: "not_linked",
-      message: "this claw is not linked",
+      message: "this zavorth is not linked",
       retryable: false,
     };
   }
@@ -125,7 +125,7 @@ export async function publishClaw(params: {
       if (!params.enrollmentCode) {
         return { state: "needs_enrollment_code" };
       }
-      ownerAccountId = (await params.client.registerClaw(params.enrollmentCode, descriptor))
+      ownerAccountId = (await params.client.registerZavorth(params.enrollmentCode, descriptor))
         .owner_account_id;
     } else {
       await params.client.publishDescriptor(descriptor);
@@ -143,7 +143,7 @@ export async function publishClaw(params: {
       snapshotBody(state, bindingSeq, now),
       params.signer,
     );
-    await params.client.publishSnapshot(descriptor.claw_id, snapshot);
+    await params.client.publishSnapshot(descriptor.zavorth_id, snapshot);
   } catch (error) {
     const failed = descriptorFailure ?? failure(error);
     return !registeredBefore && ownerAccountId ? { ...failed, ownerAccountId } : failed;

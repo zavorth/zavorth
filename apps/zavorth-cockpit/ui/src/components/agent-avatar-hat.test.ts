@@ -10,7 +10,7 @@ import { AgentIdentityAvatar } from "./solid/identity-avatar.tsx";
 const pageLoadRandom = vi.hoisted(() => vi.spyOn(Math, "random").mockReturnValue(0));
 beforeAll(() => pageLoadRandom.mockRestore());
 const resetBranding = () =>
-  setCurrentThemeBranding(resolveThemeBranding({ mascot: "claw", critters: [] }));
+  setCurrentThemeBranding(resolveThemeBranding({ mascot: "zavorth", critters: [] }));
 afterEach(() => {
   resetBranding();
   document.body.replaceChildren();

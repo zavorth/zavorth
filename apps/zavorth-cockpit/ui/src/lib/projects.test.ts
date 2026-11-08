@@ -8,10 +8,10 @@ import { projectsForGateway } from "./projects.ts";
 
 const project: ProjectRecord = {
   id: "registered",
-  displayName: "ClawSweeper",
+  displayName: "ZavorthSweeper",
   repoRoot: "/workspace/project",
   source: "registered",
-  originUrl: "https://github.com/zavorth/clawsweeper.git",
+  originUrl: "https://github.com/zavorth/zavorthsweeper.git",
 };
 
 function harness() {
@@ -126,7 +126,7 @@ describe("registered project catalog", () => {
     expect(listener).toHaveBeenCalledTimes(3);
     expect(h.store.snapshot).toMatchObject({ result: null, ready: false });
     expect(h.store.snapshot.error).toEqual(new Error("catalog unavailable"));
-    const replacement = { ...project, originUrl: "https://github.com/replacement/clawsweeper.git" };
+    const replacement = { ...project, originUrl: "https://github.com/replacement/zavorthsweeper.git" };
     await h.replace([replacement]);
     expect(h.store.snapshot.result?.projects).toEqual([replacement]);
     expect(h.store.snapshot.error).toBeNull();

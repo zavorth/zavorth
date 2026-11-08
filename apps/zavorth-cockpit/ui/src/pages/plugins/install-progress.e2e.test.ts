@@ -42,7 +42,7 @@ describeControlUiE2e("plugin install button progress", () => {
       "plugins.list",
       inventory([...initialInventory.plugins, installed], 1),
     );
-    // Catalog pages come from ClawHub and can settle seconds after the local install.
+    // Catalog pages come from ZavorthHub and can settle seconds after the local install.
     // Hold every follow-up read so only the final install result can settle the card.
     await gateway.deferNext("plugins.catalog.browse");
     await gateway.deferNext("config.get");

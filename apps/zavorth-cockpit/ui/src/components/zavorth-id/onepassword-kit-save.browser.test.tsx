@@ -12,7 +12,7 @@ it("offers the official login save only when enabled, without confirming or subm
   const ceremony = createZavorthIdCeremony();
   const kit = await ceremony.createKit();
   ceremony.discard();
-  const details = { kit, hostname: "demo-e61zr.claws.test", owner: null, createdAt: new Date() };
+  const details = { kit, hostname: "demo-e61zr.zavorths.test", owner: null, createdAt: new Date() };
   const continued = vi.fn();
   const saved = vi.fn();
   const validationError = vi.spyOn(console, "error");
@@ -57,7 +57,7 @@ it("offers the official login save only when enabled, without confirming or subm
   ]);
   expect(payload.fields[0].value).toBe("owner@example.test");
   expect(payload.fields[1].value === kit.text).toBe(true);
-  expect(payload.notes).toContain("https://demo-e61zr.claws.test");
+  expect(payload.notes).toContain("https://demo-e61zr.zavorths.test");
   expect(payload.notes).toContain(kit.rootFingerprint);
   expect(payload.notes).toContain("Set up this browser");
   expect(validationError).not.toHaveBeenCalled();

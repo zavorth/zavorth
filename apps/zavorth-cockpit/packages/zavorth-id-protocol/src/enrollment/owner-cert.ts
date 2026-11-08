@@ -1,6 +1,6 @@
 // Owner device certificate bodies as an approver issues them (owner-key spec section 3).
 // A certificate has no expiry unless the person approving the device enters one; a
-// device stops being an owner when it is removed from the claw's allowlist.
+// device stops being an owner when it is removed from the zavorth's allowlist.
 import type { Ed25519PublicKey, IrohEndpointKey } from "../keys.js";
 import {
   OWNER_CAPABILITIES,

@@ -18,7 +18,7 @@ export type TemplateSkillInstallConsent = {
 export type InstallTemplatePackagesOptions = TemplatePluginRuntimeOptions &
   TemplateAddStateOptions & {
     config?: ZavorthConfig;
-    clawHubBaseUrl?: string;
+    zavorthHubBaseUrl?: string;
     pluginConsent?: TemplatePluginInstallConsent;
     skillConsent?: TemplateSkillInstallConsent;
     nowMs?: number;

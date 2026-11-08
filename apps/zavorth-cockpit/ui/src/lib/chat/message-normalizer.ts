@@ -21,7 +21,7 @@ import {
 } from "../../../../src/chat/tool-content.js";
 import { projectChatWorkContextForDisplay } from "../../../../src/chat/work-context.js";
 import { splitMediaFromOutput } from "../../../../src/media/parse.js";
-import { readClawHubRecommendation } from "../../../../src/shared/clawhub-recommendations.js";
+import { readZavorthHubRecommendation } from "../../../../src/shared/zavorthhub-recommendations.js";
 import { readPluginInlineViewBlock } from "../../../../src/shared/plugin-inline-view.js";
 import { getMediaFileExtension, labelForMediaPath } from "../media-file-extension.ts";
 import type { NormalizedMessage, MessageContentItem, MessageImageSource } from "./chat-types.ts";
@@ -522,8 +522,8 @@ export function normalizeMessage(message: unknown): NormalizedMessage {
         const inline = isAssistantMessage ? readPluginInlineViewBlock(item) : undefined;
         return inline ? [inline] : [];
       }
-      if (type === "clawhub") {
-        const recommendation = isAssistantMessage ? readClawHubRecommendation(item) : null;
+      if (type === "zavorthhub") {
+        const recommendation = isAssistantMessage ? readZavorthHubRecommendation(item) : null;
         return recommendation ? [recommendation] : [];
       }
       const text = readStringField(item, "text");

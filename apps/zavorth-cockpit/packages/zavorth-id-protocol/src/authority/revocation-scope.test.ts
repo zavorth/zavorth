@@ -130,7 +130,7 @@ describe("revocation scope", () => {
     expect(isAdmitted(result, world.device2.peer, WORLD_NOW)).toBe(false);
   });
 
-  it("refuses a revocation for another claw or ahead of the claw's seq", async () => {
+  it("refuses a revocation for another zavorth or ahead of the zavorth's seq", async () => {
     const world = await buildWorld();
     const fp2 = await fingerprint(world.device2.pub);
     const signer = world.device1.signer;
@@ -141,14 +141,14 @@ describe("revocation scope", () => {
       "owner_device",
       world.state.seq + 1,
     );
-    const other = await signRevocation({ ...world.state, claw_id: "f".repeat(32) }, signer, fp2);
+    const other = await signRevocation({ ...world.state, zavorth_id: "f".repeat(32) }, signer, fp2);
     await expect(submitStatement(world.state, ahead, mailbox)).resolves.toMatchObject({
       ok: false,
       code: "seq_conflict",
     });
     await expect(submitStatement(world.state, other, mailbox)).resolves.toMatchObject({
       ok: false,
-      code: "wrong_claw",
+      code: "wrong_zavorth",
     });
   });
 });

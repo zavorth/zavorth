@@ -1,5 +1,5 @@
-// Shared fixtures for Gateway Zavorth ID tests: an in-memory claw record and a
-// linked claw with root R pinned and owner device D1 (tunnel key W1) admitted.
+// Shared fixtures for Gateway Zavorth ID tests: an in-memory zavorth record and a
+// linked zavorth with root R pinned and owner device D1 (tunnel key W1) admitted.
 import { expect, vi } from "vitest";
 import {
   computeRedemptionProof,
@@ -23,16 +23,16 @@ import {
 import type { GatewayZavorthIdConfig } from "../../config/types.gateway.js";
 import { serializePluginStoreJson } from "../../plugin-state/plugin-store-validation.js";
 import { createZavorthIdAuthority } from "./authority.js";
-import type { StoredClaw } from "./claw-store.js";
+import type { StoredZavorth } from "./zavorth-store.js";
 import type { ZavorthIdMemberProfiles } from "./member-profiles.js";
 import { createZavorthIdService, type ZavorthIdEffects } from "./service.js";
 
 export const TEST_K_SRV = formatIrohEndpointKey(randomBytes(32)) as IrohEndpointKey;
 export const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-/** A claw record store kept in memory. */
+/** A zavorth record store kept in memory. */
 export function memoryStore() {
-  let record: StoredClaw | undefined;
+  let record: StoredZavorth | undefined;
   const profiles = new Map<string, Awaited<ReturnType<ZavorthIdMemberProfiles["read"]>>[string]>();
   return {
     profiles: {
@@ -53,7 +53,7 @@ export function memoryStore() {
         ),
     },
     read: async () => record,
-    write: async (next: StoredClaw) => {
+    write: async (next: StoredZavorth) => {
       // Match the durable store's strict JSON contract, including absent optional fields.
       serializePluginStoreJson({
         value: next,
@@ -68,11 +68,11 @@ export function memoryStore() {
   };
 }
 
-/** A linked claw and helpers that sign as owner device D1. */
-export async function linkedClaw(
+/** A linked zavorth and helpers that sign as owner device D1. */
+export async function linkedZavorth(
   store: {
-    read: () => Promise<StoredClaw | undefined>;
-    write: (record: StoredClaw) => Promise<void>;
+    read: () => Promise<StoredZavorth | undefined>;
+    write: (record: StoredZavorth) => Promise<void>;
     profiles?: ZavorthIdMemberProfiles;
   } = memoryStore(),
 ) {
@@ -81,7 +81,7 @@ export async function linkedClaw(
   const prep = await authority.prepareLink({
     kSrv: TEST_K_SRV,
     kGw,
-    hostname: "studio-k7x2q.claws.example.test",
+    hostname: "studio-k7x2q.zavorths.example.test",
   });
   if ("ok" in prep) {
     throw new Error(prep.detail);
@@ -106,7 +106,7 @@ export async function linkedClaw(
   const change = await signStatement(
     "MembershipChange",
     {
-      claw_id: prep.claw_id,
+      zavorth_id: prep.zavorth_id,
       seq: 1,
       target: { op: "add_owner_device", cert },
       issued_at: nowSeconds(),
@@ -125,17 +125,17 @@ export async function linkedClaw(
   const sign = async (target: MembershipTarget, signer: StatementSigner = device) =>
     signStatement(
       "MembershipChange",
-      { claw_id: prep.claw_id, seq: (await seq()) + 1, target, issued_at: nowSeconds() },
+      { zavorth_id: prep.zavorth_id, seq: (await seq()) + 1, target, issued_at: nowSeconds() },
       signer,
     );
-  return { authority, store, cert, device, root, w1, prep, sign, clawId: prep.claw_id };
+  return { authority, store, cert, device, root, w1, prep, sign, zavorthId: prep.zavorth_id };
 }
 
-export type LinkedClaw = Awaited<ReturnType<typeof linkedClaw>>;
+export type LinkedZavorth = Awaited<ReturnType<typeof linkedZavorth>>;
 
-/** An Zavorth ID service over a linked claw with recorded side effects. */
+/** An Zavorth ID service over a linked zavorth with recorded side effects. */
 export function serviceFor(
-  authority: LinkedClaw["authority"],
+  authority: LinkedZavorth["authority"],
   config: GatewayZavorthIdConfig = { enabled: true },
 ) {
   const effects: ZavorthIdEffects = {
@@ -172,7 +172,7 @@ export function serviceFor(
 
 /** An InviteCap signed by D1 for `email`, with its proof key and link secret. */
 export async function ownerInvite(
-  claw: LinkedClaw,
+  zavorth: LinkedZavorth,
   params: { email: string; role?: "operator" | "viewer"; expiresIn?: number },
 ) {
   const { invite_id, secret } = generateInviteSecret();
@@ -180,7 +180,7 @@ export async function ownerInvite(
   const cap = await signStatement(
     "InviteCap",
     {
-      claw_id: claw.clawId,
+      zavorth_id: zavorth.zavorthId,
       invite_id,
       role: params.role ?? "operator",
       audience: { kind: "email", value: params.email },
@@ -190,14 +190,14 @@ export async function ownerInvite(
       single_use: true,
       secret_hash: await inviteSecretHash(proofKey),
     },
-    claw.device,
+    zavorth.device,
   );
   return { inviteId: invite_id, secret, proofKey, cap };
 }
 
 /** The invitee's mailbox message redeeming an invite (as Discovery delivers it). */
 export async function redemptionMail(params: {
-  clawId: string;
+  zavorthId: string;
   inviteId: string;
   proofKey: Uint8Array;
   accountId: string;
@@ -206,7 +206,7 @@ export async function redemptionMail(params: {
   const signer = await generateEd25519Signer();
   const peerKey = formatIrohEndpointKey(randomBytes(32)) as IrohEndpointKey;
   const parts = {
-    claw_id: params.clawId,
+    zavorth_id: params.zavorthId,
     invite_id: params.inviteId,
     account_id: params.accountId,
     device_pub: formatEd25519PublicKey(signer.publicKey),
@@ -225,7 +225,7 @@ export async function redemptionMail(params: {
     peerKey,
     message: {
       message_id: `m-${params.inviteId.slice(0, 6)}`,
-      claw_id: params.clawId,
+      zavorth_id: params.zavorthId,
       to: "gateway",
       from: {
         account_id: params.accountId,

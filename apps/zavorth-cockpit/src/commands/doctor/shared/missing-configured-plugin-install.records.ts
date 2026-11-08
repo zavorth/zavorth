@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { PluginInstallRecord } from "../../../config/types.plugins.js";
-import { parseClawHubPluginSpec } from "../../../infra/clawhub-spec.js";
+import { parseZavorthHubPluginSpec } from "../../../infra/zavorthhub-spec.js";
 import { parseRegistryNpmSpec } from "../../../infra/npm-registry-spec.js";
 import { formatSourceBundledPluginNotice } from "../../../plugins/dev-source-root.js";
 import {
@@ -42,10 +42,10 @@ function collectInstalledRecordPackageNames(record: PluginInstallRecord): Set<st
           record.spec ? parseRegistryNpmSpec(record.spec)?.name : undefined,
           record.resolvedSpec ? parseRegistryNpmSpec(record.resolvedSpec)?.name : undefined,
         ]
-      : record.source === "clawhub"
+      : record.source === "zavorthhub"
         ? [
-            record.clawhubPackage,
-            record.spec ? parseClawHubPluginSpec(record.spec)?.name : undefined,
+            record.zavorthhubPackage,
+            record.spec ? parseZavorthHubPluginSpec(record.spec)?.name : undefined,
           ]
         : [];
   return new Set(names.filter((name): name is string => Boolean(name)));
@@ -53,19 +53,19 @@ function collectInstalledRecordPackageNames(record: PluginInstallRecord): Set<st
 
 export function isTrustedOfficialInstallRecordForCandidate(params: {
   record: PluginInstallRecord | undefined;
-  candidate: { npmSpec?: string; clawhubSpec?: string };
+  candidate: { npmSpec?: string; zavorthhubSpec?: string };
 }): boolean {
   const { record, candidate } = params;
-  if (!record || (record.source !== "npm" && record.source !== "clawhub")) {
+  if (!record || (record.source !== "npm" && record.source !== "zavorthhub")) {
     return false;
   }
-  if (record.source === "clawhub" && record.clawhubChannel !== "official") {
+  if (record.source === "zavorthhub" && record.zavorthhubChannel !== "official") {
     return false;
   }
   const candidatePackageNames = new Set(
     [
       candidate.npmSpec ? parseRegistryNpmSpec(candidate.npmSpec)?.name : undefined,
-      candidate.clawhubSpec ? parseClawHubPluginSpec(candidate.clawhubSpec)?.name : undefined,
+      candidate.zavorthhubSpec ? parseZavorthHubPluginSpec(candidate.zavorthhubSpec)?.name : undefined,
     ].filter((name): name is string => Boolean(name)),
   );
   return (

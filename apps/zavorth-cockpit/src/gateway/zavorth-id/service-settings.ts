@@ -14,7 +14,7 @@ export function resolveSettings(
   return {
     stateDir,
     relayUrl: config.relayUrl,
-    // Browsers reach a linked claw over the HTTPS loader origin.
+    // Browsers reach a linked zavorth over the HTTPS loader origin.
     forwardedProto: config.loaderDomain ? "https" : "http",
   };
 }

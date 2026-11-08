@@ -6,7 +6,7 @@ import {
 } from "../../packages/gateway-protocol/src/schema/plugins.js";
 import { TemplatePluginGrantsByIdSchema } from "../../packages/gateway-protocol/src/schema/templates.js";
 import type { PluginAcceptedDeclaredSurface } from "../config/types.plugins.js";
-import { normalizeClawHubSha256Integrity } from "../infra/clawhub-integrity.js";
+import { normalizeZavorthHubSha256Integrity } from "../infra/zavorthhub-integrity.js";
 import { computeDeclaredSurfaceHash } from "../plugins/capability-summary.js";
 import type { TemplateAddPlan } from "./types.js";
 
@@ -35,7 +35,7 @@ export function projectTemplatePluginCapabilityReviews(
     const details = action.details;
     const integrity =
       typeof details.integrity === "string"
-        ? normalizeClawHubSha256Integrity(details.integrity)
+        ? normalizeZavorthHubSha256Integrity(details.integrity)
         : null;
     if (
       typeof details.installId !== "string" ||

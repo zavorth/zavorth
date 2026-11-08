@@ -298,8 +298,8 @@ export function parseArgs(argv: string[]) {
   if (
     options.tag.includes("-alpha.") ||
     options.npmDistTag === "alpha" ||
-    options.workflowRef.includes("tideclaw/alpha/") ||
-    options.publishWorkflowRef.includes("tideclaw/alpha/")
+    options.workflowRef.includes("tidezavorth/alpha/") ||
+    options.publishWorkflowRef.includes("tidezavorth/alpha/")
   ) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }
@@ -1677,7 +1677,7 @@ export function buildPrepareCommand(
   if (
     options.tag.includes("-alpha.") ||
     options.npmDistTag === "alpha" ||
-    workflowRef.includes("tideclaw/alpha/")
+    workflowRef.includes("tidezavorth/alpha/")
   ) {
     throw new Error("Alpha releases are retired; use a beta prerelease instead.");
   }
@@ -1696,7 +1696,7 @@ export function buildPrepareCommand(
     ["plugin_publish_scope", options.pluginPublishScope],
     ["publish_zavorth_npm", "true"],
     ["release_profile", "from-validation"],
-    ["wait_for_clawhub", "false"],
+    ["wait_for_zavorthhub", "false"],
   ];
   if (options.npmTelegramRunId) {
     fields.push(["npm_telegram_run_id", options.npmTelegramRunId]);
@@ -2480,9 +2480,9 @@ async function main() {
   const pluginNpmPlan = publicationAdmission
     ? publicationAdmission.observations.plans.npm
     : await collectPluginPlanWithRetry("scripts/plugin-npm-release-plan.ts", options);
-  const pluginClawHubPlan = publicationAdmission
-    ? publicationAdmission.observations.plans.clawhub
-    : await collectPluginPlanWithRetry("scripts/plugin-clawhub-release-plan.ts", options);
+  const pluginZavorthHubPlan = publicationAdmission
+    ? publicationAdmission.observations.plans.zavorthhub
+    : await collectPluginPlanWithRetry("scripts/plugin-zavorthhub-release-plan.ts", options);
   validateFullManifest(fullManifest, {
     targetSha,
     releaseProfile: options.releaseProfile,
@@ -2643,7 +2643,7 @@ async function main() {
     parallelsRegistryPackageArtifacts: revalidatedRegistryArtifacts,
     npmTelegram,
     pluginNpmPlan,
-    pluginClawHubPlan,
+    pluginZavorthHubPlan,
     publishPreflight,
     publishCommand,
     prepareCommand,
@@ -2691,7 +2691,7 @@ async function main() {
         ? "- FRV registry observations are authenticated retained admission evidence, not publication authority. Pending owner actions and final publisher checks remain required."
         : "- Historical FRV source admission and local registry plans are not registry eligibility or publication authority.",
       ...formatPluginPlanSummary("plugin npm plan", pluginNpmPlan),
-      ...formatPluginPlanSummary("ClawHub plan", pluginClawHubPlan),
+      ...formatPluginPlanSummary("ZavorthHub plan", pluginZavorthHubPlan),
       `- Parallels: ${parallels.status}${parallels.reason ? ` (${parallels.reason})` : ""}`,
       `- NPM Telegram E2E: ${npmTelegram.status}${
         npmTelegram.runId ? ` ${npmTelegram.runId} ${npmTelegram.url}` : ""

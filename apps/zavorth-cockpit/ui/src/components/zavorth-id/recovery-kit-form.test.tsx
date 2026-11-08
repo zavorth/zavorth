@@ -17,7 +17,7 @@ async function mountKit(accountEmail: string | null = "owner@example.test") {
   ceremony.discard();
   const details = {
     kit,
-    hostname: "demo-e61zr.claws.test",
+    hostname: "demo-e61zr.zavorths.test",
     owner: "Example owner",
     createdAt: new Date(),
   };

@@ -31,7 +31,7 @@ export async function handleZavorthIdDeviceMail(
   }
   const request = opts.params;
   const link = await service.linkStatus();
-  if (!owner() || !link.linked || !link.clawId) {
+  if (!owner() || !link.linked || !link.zavorthId) {
     deny();
     return;
   }
@@ -57,14 +57,14 @@ export async function handleZavorthIdDeviceMail(
     const live = await service.linkStatus();
     return Boolean(
       owner() &&
-      live.clawId === link.clawId &&
+      live.zavorthId === link.zavorthId &&
       live.ownerDevices?.some((device) => isDeepStrictEqual(device.cert, request.certificate)),
     );
   };
   try {
     const result = await relayDeviceMail({
       baseUrl,
-      clawId: link.clawId,
+      zavorthId: link.zavorthId,
       // SAFETY: relayDeviceMail validates the operation and every field before relaying.
       request: opts.params as DeviceMailRequest,
       activeCertificates: (link.ownerDevices ?? []).map((device) => device.cert),

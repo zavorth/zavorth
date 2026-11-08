@@ -30,7 +30,7 @@ import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { withPromiseModalHost } from "../promise-modal-host.ts";
 import { Icon } from "../solid/icon.tsx";
 import { SettingsRow } from "../solid/settings-ui.tsx";
-import { clawNameFromHostname } from "./claw-name.ts";
+import { zavorthNameFromHostname } from "./zavorth-name.ts";
 import { ZavorthIdErrorMessage } from "./error-message.tsx";
 import { RecoveryKitForm } from "./recovery-kit-form.tsx";
 import { RecoveryKitPanel } from "./recovery-kit-panel.tsx";
@@ -63,7 +63,7 @@ function stepMessage(state: LinkStepState): string | undefined {
   return "message" in state ? state.message : undefined;
 }
 
-// Whether the claw's outbound relay connection is up (zavorthId.status tunnel).
+// Whether the zavorth's outbound relay connection is up (zavorthId.status tunnel).
 async function readRelayOnline(client: GatewayBrowserClient): Promise<boolean> {
   const result = await client.request<ZavorthIdStatusResult>("zavorthId.status", {});
   const tunnel = result.status.tunnel;
@@ -105,19 +105,19 @@ function stepChip(state: LinkStepState["state"]): string {
       : "chip";
 }
 
-/** The address Discovery offers for a claw name (zavorthId.authority check_name). */
+/** The address Discovery offers for a zavorth name (zavorthId.authority check_name). */
 type NameCheck = { name: string; accountTag: string; hostname: string; available: boolean };
 
 // The name offered until the owner types one.
-const DEFAULT_CLAW_NAME = "claw";
+const DEFAULT_ZAVORTH_NAME = "zavorth";
 
 /**
  * "Make reachable" (spec section 4; onboarding mockup steps 5-8): the owner
- * names the claw (Discovery assigns "<name>-<account tag>.<loader domain>" for
+ * names the zavorth (Discovery assigns "<name>-<account tag>.<loader domain>" for
  * the link code's account); reads what the owner key is; gets the recovery kit
  * and Continue unlocks only after a save action or the confirmation; then four
  * linking steps run in view: signing with the owner key, pinning it on the
- * claw, registration (possession proof and address reservation) and the relay
+ * zavorth, registration (possession proof and address reservation) and the relay
  * connection. Only signed statements reach the Gateway. Resolves true once linked.
  * When the Control UI is signed in to Zavorth ID, the link code comes from the
  * account; otherwise (or if that fails) the owner pastes one.
@@ -136,7 +136,7 @@ export function showMakeReachableDialog(params: {
       const [saved, setSaved] = createSignal(false);
       const [preparing, setPreparing] = createSignal(false);
       const [enrollmentCode, setEnrollmentCode] = createSignal("");
-      const [name, setName] = createSignal(DEFAULT_CLAW_NAME);
+      const [name, setName] = createSignal(DEFAULT_ZAVORTH_NAME);
       const [check, setCheck] = createSignal<NameCheck | null>(null);
       const [nameError, setNameError] = createSignal<ZavorthIdUiError | null>(null);
       const [codeFromAccount, setCodeFromAccount] = createSignal(false);
@@ -246,7 +246,7 @@ export function showMakeReachableDialog(params: {
             {
               sign: async () => {
                 // Stored before commit, so a lost answer cannot lose the admitted key.
-                const device = await ensureOwnerDeviceSigner(preparation.claw_id);
+                const device = await ensureOwnerDeviceSigner(preparation.zavorth_id);
                 signed = await ceremony.sign(preparation, device, t("zavorthId.thisBrowser"));
                 // The owner key is no longer needed once the statements are signed.
                 ceremony.discard();
@@ -348,13 +348,13 @@ export function showMakeReachableDialog(params: {
                   </a>
                 </Show>
                 <SettingsRow
-                  title={t("zavorthId.clawName")}
-                  description={t("zavorthId.clawNameHint")}
+                  title={t("zavorthId.zavorthName")}
+                  description={t("zavorthId.zavorthNameHint")}
                   control={
                     <input
                       class="settings-input"
                       type="text"
-                      aria-label={t("zavorthId.clawName")}
+                      aria-label={t("zavorthId.zavorthName")}
                       autocomplete="off"
                       spellcheck="false"
                       maxlength={57}
@@ -462,7 +462,7 @@ export function showMakeReachableDialog(params: {
                   <div class="secret-reveal__body" role="status">
                     <p class="zavorth-id-linking__title">
                       {t("zavorthId.linkingTitle", {
-                        name: clawNameFromHostname(linking().hostname),
+                        name: zavorthNameFromHostname(linking().hostname),
                       })}
                     </p>
                     <div class="list zavorth-id-steps" role="list">
@@ -479,7 +479,7 @@ export function showMakeReachableDialog(params: {
                               </span>
                               <div>
                                 {t(`zavorthId.step_${id}`, {
-                                  name: clawNameFromHostname(linking().hostname),
+                                  name: zavorthNameFromHostname(linking().hostname),
                                   host: linking().hostname,
                                 })}
                                 <Show when={stepMessage(current())}>

@@ -33,7 +33,7 @@ function drawGroup(group: MessageGroupData, options: ReplyProps["options"], afte
 }
 
 beforeEach(async () => {
-  const typefaces = resolveTypefaces("claw");
+  const typefaces = resolveTypefaces("zavorth");
   syncTypefaceStylesheets(typefaces);
   await expect
     .poll(() =>

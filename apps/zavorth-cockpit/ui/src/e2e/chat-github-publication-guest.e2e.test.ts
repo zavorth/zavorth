@@ -29,7 +29,7 @@ const contextOptions = {
   viewport: { width: 1180, height: 800 },
 } satisfies Parameters<typeof suite.newBrowserContext>[0];
 const sessionKey = "agent:main:guest-publication";
-const publisher = { source: "system-configured", accountId: 1, login: "roboclaw-bot" } as const;
+const publisher = { source: "system-configured", accountId: 1, login: "robozavorth-bot" } as const;
 const options = {
   personal: null,
   shared: publisher,

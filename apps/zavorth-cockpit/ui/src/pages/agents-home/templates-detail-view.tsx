@@ -18,17 +18,17 @@ import { TemplateWorkspaceFiles } from "./templates-workspace-files.tsx";
 
 registerEnglishCatalog(registerPluginConsentEnglish);
 
-type ClawHubAudit = {
+type ZavorthHubAudit = {
   release: string;
   outcome: string;
   overview: string;
   details: string;
 };
 
-function parseClawHubAudit(warning: string): ClawHubAudit | null {
+function parseZavorthHubAudit(warning: string): ZavorthHubAudit | null {
   const lines = warning.trim().split(/\r?\n/u);
   if (
-    !/^╭─ ClawHub Security Audit ─+╮$/u.test(lines[0] ?? "") ||
+    !/^╭─ ZavorthHub Security Audit ─+╮$/u.test(lines[0] ?? "") ||
     !/^╰─+╯$/u.test(lines.at(-1) ?? "")
   ) {
     return null;
@@ -60,7 +60,7 @@ function httpUrl(value: string): string | null {
 }
 
 function renderTemplateTrustWarning(warning: string) {
-  const audit = parseClawHubAudit(warning);
+  const audit = parseZavorthHubAudit(warning);
   const detailsUrl = audit ? httpUrl(audit.details) : null;
   const title =
     audit?.outcome.toLowerCase() === "review"

@@ -319,7 +319,7 @@ export const SETTINGS_SEARCH_TARGETS = {
     searchKeys: [
       "configView.appearance.customAccent",
       "configView.appearance.accents.default",
-      "configView.appearance.accents.claw",
+      "configView.appearance.accents.zavorth",
       "configView.appearance.accents.coral",
       "configView.appearance.accents.amber",
       "configView.appearance.accents.mint",

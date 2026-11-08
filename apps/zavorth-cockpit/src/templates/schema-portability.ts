@@ -16,7 +16,7 @@ export function isExactSemVer(value: string): boolean {
   return EXACT_VERSION_PATTERN.test(value);
 }
 
-export function isCanonicalClawHubPackageName(value: string): boolean {
+export function isCanonicalZavorthHubPackageName(value: string): boolean {
   return PACKAGE_NAME_PATTERN.test(value);
 }
 

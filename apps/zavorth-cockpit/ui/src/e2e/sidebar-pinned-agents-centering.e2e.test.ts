@@ -15,7 +15,7 @@ suite.define(() => {
       async ({ page }) => {
         const agents = Array.from({ length: count }, (_, index) => ({
           id: index === 0 ? "main" : `agent-${index}`,
-          name: ["Roboclaw", "ClawHub Research and Intelligence"][index] ?? `Agent ${index + 1}`,
+          name: ["Robozavorth", "ZavorthHub Research and Intelligence"][index] ?? `Agent ${index + 1}`,
           identity: { emoji: index === 0 ? "🤖" : "🔬" },
         }));
         const agentsList: AgentsListResult = {

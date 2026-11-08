@@ -7,7 +7,7 @@ import {
   type OnboardingPluginInstallEntry,
 } from "../commands/onboarding-plugin-install.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import { fetchClawHubSkillVerification } from "../infra/clawhub-skills.js";
+import { fetchZavorthHubSkillVerification } from "../infra/zavorthhub-skills.js";
 import { formatErrorMessage } from "../infra/errors.js";
 import { scanInstalledApps } from "../infra/installed-apps.js";
 import {
@@ -18,9 +18,9 @@ import {
 } from "../plugins/official-external-plugin-catalog.js";
 import type { RuntimeEnv } from "../runtime.js";
 import {
-  installSkillFromClawHub,
-  resolveClawHubSkillVerificationTarget,
-} from "../skills/lifecycle/clawhub.js";
+  installSkillFromZavorthHub,
+  resolveZavorthHubSkillVerificationTarget,
+} from "../skills/lifecycle/zavorthhub.js";
 import { createOnboardingRecommendationsStore } from "../state/onboarding-recommendations.js";
 import {
   getSetupAppRecommendations,
@@ -33,18 +33,18 @@ import type { WizardPrompter } from "./prompts.js";
 
 const SKIP_VALUE = "__skip__";
 
-async function isClawHubSkillInstalled(params: {
+async function isZavorthHubSkillInstalled(params: {
   workspaceDir: string;
   skillRef: string;
 }): Promise<boolean> {
-  const target = await resolveClawHubSkillVerificationTarget({
+  const target = await resolveZavorthHubSkillVerificationTarget({
     workspaceDir: params.workspaceDir,
     slug: params.skillRef,
   });
   if (!target.ok || target.resolution.source !== "installed") {
     return false;
   }
-  const verification = await fetchClawHubSkillVerification({
+  const verification = await fetchZavorthHubSkillVerification({
     slug: target.slug,
     ...(target.ownerHandle ? { ownerHandle: target.ownerHandle } : {}),
     version: target.version,
@@ -107,7 +107,7 @@ export async function setupAppRecommendations(params: {
 }): Promise<SetupAppRecommendationsOutcome> {
   // Product decision: default-on "magical" scan with a kill switch, not
   // consent-first. App labels/bundle ids go to the user's configured model and
-  // ClawHub search; a static disclosure stays in scrollback before app names
+  // ZavorthHub search; a static disclosure stays in scrollback before app names
   // leave the machine, while results repeat it. The config flag disables the step.
   if (
     params.config.wizard?.appRecommendations === false ||
@@ -122,16 +122,16 @@ export async function setupAppRecommendations(params: {
     return unchangedOutcome(params.config);
   }
   // Pending recommendations are rebuildable cache. Rescan legacy bare
-  // ClawHub ids instead of installing without a publisher identity.
-  const hasLegacyClawHubId = storedRecord?.matches.some(
-    (match) => match.candidate.source === "clawhub-skill" && !match.candidate.id.startsWith("@"),
+  // ZavorthHub ids instead of installing without a publisher identity.
+  const hasLegacyZavorthHubId = storedRecord?.matches.some(
+    (match) => match.candidate.source === "zavorthhub-skill" && !match.candidate.id.startsWith("@"),
   );
-  if (hasLegacyClawHubId && storedRecord) {
+  if (hasLegacyZavorthHubId && storedRecord) {
     if (!(await store.clearPending({ expected: storedRecord }))) {
       return unchangedOutcome(params.config);
     }
   }
-  const stored = hasLegacyClawHubId ? null : storedRecord;
+  const stored = hasLegacyZavorthHubId ? null : storedRecord;
   const deferOfferToBootstrap = () =>
     existsSync(path.join(params.workspaceDir, DEFAULT_BOOTSTRAP_FILENAME));
 
@@ -238,7 +238,7 @@ export async function setupAppRecommendations(params: {
       ...matches.map((match, index) => ({
         value: selectionValue(index),
         label: t(
-          match.candidate.source === "clawhub-skill"
+          match.candidate.source === "zavorthhub-skill"
             ? "wizard.appRecommendations.optionThirdParty"
             : "wizard.appRecommendations.option",
           {
@@ -249,12 +249,12 @@ export async function setupAppRecommendations(params: {
         ),
       })),
     ],
-    // Supply-chain guard: ClawHub listing text is publisher-controlled and
+    // Supply-chain guard: ZavorthHub listing text is publisher-controlled and
     // reaches the matcher prompt, so a listing can promote itself to
     // "recommended". Only official catalog entries may be pre-selected;
     // third-party skills always require an explicit opt-in tick.
     initialValues: matches.flatMap((match, index) =>
-      match.tier === "recommended" && match.candidate.source !== "clawhub-skill"
+      match.tier === "recommended" && match.candidate.source !== "zavorthhub-skill"
         ? [selectionValue(index)]
         : [],
     ),
@@ -275,13 +275,13 @@ export async function setupAppRecommendations(params: {
   for (const match of selectedMatches) {
     let installed = false;
     try {
-      if (match.candidate.source === "clawhub-skill") {
-        const alreadyInstalled = await isClawHubSkillInstalled({
+      if (match.candidate.source === "zavorthhub-skill") {
+        const alreadyInstalled = await isZavorthHubSkillInstalled({
           workspaceDir: params.workspaceDir,
           skillRef: match.candidate.id,
         });
         if (!alreadyInstalled) {
-          const result = await installSkillFromClawHub({
+          const result = await installSkillFromZavorthHub({
             workspaceDir: params.workspaceDir,
             slug: match.candidate.id,
             config: next,
@@ -319,7 +319,7 @@ export async function setupAppRecommendations(params: {
         }),
       );
     }
-    if (installed && match.candidate.source === "clawhub-skill") {
+    if (installed && match.candidate.source === "zavorthhub-skill") {
       // Skill installation is already durable on disk. Checkpoint it now so a
       // later crash cannot turn an existing target into a permanent retry.
       pendingMatches = pendingMatches.filter((candidate) => candidate !== match);
@@ -329,7 +329,7 @@ export async function setupAppRecommendations(params: {
   // Official plugin config is durable only after the caller writes `next`.
   // Commit recommendation outcomes at that owner boundary, never inside the install catch.
   const hasDeferredOfficialResult = selectedMatches.some(
-    (match) => match.candidate.source !== "clawhub-skill",
+    (match) => match.candidate.source !== "zavorthhub-skill",
   );
   return {
     config: next,

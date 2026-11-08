@@ -1,6 +1,6 @@
 // Reconciles a lost registration receipt, never membership or owner-key authority.
 import { isDeepStrictEqual } from "node:util";
-import { parseClawDescriptor } from "../../../packages/zavorth-id-protocol/src/index.js";
+import { parseZavorthDescriptor } from "../../../packages/zavorth-id-protocol/src/index.js";
 import type { ZavorthIdAuthority } from "./authority.js";
 import { DiscoveryRequestError, type DiscoveryClient } from "./discovery-client.js";
 import { isRetryableDiscoveryError, type PublishOutcome } from "./publisher.js";
@@ -17,23 +17,23 @@ export async function reconcileRegistration(
     return undefined;
   }
   try {
-    const receipt = await client.getRegistration(record.claw_id);
-    const parsed = parseClawDescriptor(receipt?.descriptor);
+    const receipt = await client.getRegistration(record.zavorth_id);
+    const parsed = parseZavorthDescriptor(receipt?.descriptor);
     // Discovery supplies the account label, but cannot replace any local signed identity fact.
     if (
       !receipt ||
-      receipt.claw_id !== record.claw_id ||
+      receipt.zavorth_id !== record.zavorth_id ||
       typeof receipt.owner_account_id !== "string" ||
       !receipt.owner_account_id.trim() ||
       !parsed.ok ||
-      parsed.descriptor.claw_id !== record.claw_id ||
+      parsed.descriptor.zavorth_id !== record.zavorth_id ||
       parsed.descriptor.root_pub !== record.authority.anchor.root_pub ||
       !isDeepStrictEqual(parsed.descriptor.binding, record.binding)
     ) {
       return {
         state: "failed",
         code: "registration_mismatch",
-        message: "Discovery registration does not match this claw's committed root and binding.",
+        message: "Discovery registration does not match this zavorth's committed root and binding.",
         retryable: false,
       };
     }

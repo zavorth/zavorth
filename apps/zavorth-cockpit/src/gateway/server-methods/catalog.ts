@@ -6,9 +6,9 @@ import {
 } from "../../../packages/gateway-protocol/src/index.js";
 import { formatErrorMessage } from "../../infra/errors.js";
 import {
-  browseClawHubCatalog,
+  browseZavorthHubCatalog,
   CatalogDiscoveryRequestError,
-  searchClawHubCatalogKeywords,
+  searchZavorthHubCatalogKeywords,
 } from "../../plugins/catalog-discovery-runtime.js";
 import { resolveSkillsAgentWorkspace } from "./skills-workspace-handler.js";
 import type { GatewayRequestHandlers } from "./types.js";
@@ -27,7 +27,7 @@ function defineCatalogHandler<P extends { agentId?: string }>(
   method: string,
   validate: Validator<P>,
   run: (
-    params: Omit<Parameters<typeof browseClawHubCatalog>[0], "request"> & { request: P },
+    params: Omit<Parameters<typeof browseZavorthHubCatalog>[0], "request"> & { request: P },
   ) => Promise<unknown>,
   needsWorkspace: (params: P) => boolean,
   invalidRequest?: (params: P) => string | undefined,
@@ -62,7 +62,7 @@ export const catalogHandlers: GatewayRequestHandlers = {
   "catalog.browse": defineCatalogHandler(
     "catalog.browse",
     validateCatalogBrowseParams,
-    browseClawHubCatalog,
+    browseZavorthHubCatalog,
     (params) => params.kind === "skill",
     (params) =>
       params.query?.trim() && (params.cursor || params.feed === "trending")
@@ -72,7 +72,7 @@ export const catalogHandlers: GatewayRequestHandlers = {
   "catalog.searchKeywords": defineCatalogHandler(
     "catalog.searchKeywords",
     validateCatalogSearchKeywordsParams,
-    searchClawHubCatalogKeywords,
+    searchZavorthHubCatalogKeywords,
     (params) => !params.kinds || params.kinds.includes("skill"),
   ),
 };

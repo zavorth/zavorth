@@ -4,7 +4,7 @@ import { registerZavorthIdDialogsEnglish } from "../../i18n/locales/en-zavorth-i
 import type { RecoveryKitDetails } from "../../lib/zavorth-id/kit-export.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { listen } from "../../lib/reactive/listener.ts";
-import { clawNameFromHostname } from "./claw-name.ts";
+import { zavorthNameFromHostname } from "./zavorth-name.ts";
 import { OnePasswordKitSave } from "./onepassword-kit-save.tsx";
 
 registerEnglishCatalog(registerZavorthIdDialogsEnglish);
@@ -65,7 +65,7 @@ export function RecoveryKitForm(props: {
             value={
               props.accountEmail ||
               t("zavorthId.kitAccountFallback", {
-                name: clawNameFromHostname(props.details.hostname),
+                name: zavorthNameFromHostname(props.details.hostname),
               })
             }
           />

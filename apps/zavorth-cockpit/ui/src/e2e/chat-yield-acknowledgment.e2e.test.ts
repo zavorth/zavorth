@@ -166,7 +166,7 @@ async function openScenario(page: Page, scenario: Scenario) {
   const { parent, children, history } = scenarioData(scenario, now);
   const gateway = await installMockGateway(page, {
     sessionKey: parent.key,
-    assistantName: "Roboclaw",
+    assistantName: "Robozavorth",
     sessions: [parent, ...children],
     historyMessages: history,
   });

@@ -18,7 +18,7 @@ const SURPRISE_CLASSES = [
   "chat-reading-indicator--fakeout",
 ] as const;
 
-export function selectWorkingClawSurprise(
+export function selectWorkingZavorthSurprise(
   key: string,
   options: { eligible?: boolean } = {},
 ): string {

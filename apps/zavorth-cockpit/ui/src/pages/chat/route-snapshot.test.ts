@@ -55,7 +55,7 @@ it("keeps cached roster admission ahead of a prewarmed full-UUID snapshot", asyn
   });
   const result = await loadChatRoute(
     context,
-    { pathname: `/chat/roboclaw/${sessionRouteUuid.replaceAll("-", "")}`, search: "", hash: "" },
+    { pathname: `/chat/robozavorth/${sessionRouteUuid.replaceAll("-", "")}`, search: "", hash: "" },
     "chat",
     new AbortController().signal,
   );
@@ -79,7 +79,7 @@ it.each([sessionRouteUuid, sessionRouteUuid.replaceAll("-", "")])(
     const result = await Promise.race([
       loadChatRoute(
         context,
-        { pathname: `/chat/roboclaw/${id}`, search: "", hash: "" },
+        { pathname: `/chat/robozavorth/${id}`, search: "", hash: "" },
         "chat",
         new AbortController().signal,
       ),
@@ -111,7 +111,7 @@ it.each([
     'scope:["ws://other.example","account-a"]\u0000',
     sessionRouteUuid,
   ],
-  ["other agent", sessionRouteKey.replace("roboclaw", "other"), prefix, sessionRouteUuid],
+  ["other agent", sessionRouteKey.replace("robozavorth", "other"), prefix, sessionRouteUuid],
   ["different UUID", sessionRouteKey.replace("12345678", "87654321"), prefix, sessionRouteUuid],
   ["short prefix", sessionRouteKey, prefix, "12345678"],
   ["slug only", sessionRouteKey, prefix, "remembered-transcript"],
@@ -120,7 +120,7 @@ it.each([
   request.mockResolvedValue({ ok: false });
   const result = await loadChatRoute(
     context,
-    { pathname: `/chat/roboclaw/${id}`, search: "", hash: "" },
+    { pathname: `/chat/robozavorth/${id}`, search: "", hash: "" },
     "chat",
     new AbortController().signal,
   );
@@ -133,13 +133,13 @@ it.each([
   {
     response: {
       ok: true,
-      key: "agent:roboclaw:chat:87654321-90ab-cdef-1234-567890abcdef",
-      agentId: "roboclaw",
+      key: "agent:robozavorth:chat:87654321-90ab-cdef-1234-567890abcdef",
+      agentId: "robozavorth",
     },
     expected: {
       kind: "session",
-      sessionKey: "agent:roboclaw:chat:87654321-90ab-cdef-1234-567890abcdef",
-      agentId: "roboclaw",
+      sessionKey: "agent:robozavorth:chat:87654321-90ab-cdef-1234-567890abcdef",
+      agentId: "robozavorth",
     },
   },
   {
@@ -152,7 +152,7 @@ it.each([
   },
 ])("replaces cached admission with $response", async ({ response, expected }) => {
   const { context, request } = await setup();
-  const location = { pathname: `/chat/roboclaw/${sessionRouteUuid}`, search: "", hash: "" };
+  const location = { pathname: `/chat/robozavorth/${sessionRouteUuid}`, search: "", hash: "" };
   const initial = await loadChatRoute(context, location, "chat", new AbortController().signal);
   expect(initial).toMatchObject({ kind: "session", sessionKey: sessionRouteKey });
   request.mockResolvedValue(response);
@@ -174,7 +174,7 @@ it.each(["reconnect", "account change"])(
     Object.defineProperty(context.gateway, "connectionRevision", { get: () => revision });
     const loading = loadChatRoute(
       context,
-      { pathname: `/chat/roboclaw/${sessionRouteUuid}`, search: "", hash: "" },
+      { pathname: `/chat/robozavorth/${sessionRouteUuid}`, search: "", hash: "" },
       "chat",
       new AbortController().signal,
     );
@@ -202,7 +202,7 @@ it.each([false, true])(
     context.router = router;
     onTestFinished(() => router.stop());
     vi.spyOn(router.getRoute("chat")!, "component").mockResolvedValue({ renderSolid: () => null });
-    const location = { pathname: `/chat/roboclaw/${sessionRouteUuid}`, search: "", hash: "" };
+    const location = { pathname: `/chat/robozavorth/${sessionRouteUuid}`, search: "", hash: "" };
     const startup = startApplicationRouter(
       router,
       {

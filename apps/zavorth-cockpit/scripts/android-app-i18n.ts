@@ -417,7 +417,7 @@ async function readToolDisplaySources(): Promise<Set<string>> {
 
 const DIRECT_UI_LITERAL_PATTERNS = [
   /\bText\s*\(\s*(?:text\s*=\s*)?"((?:\\.|[^"\\])+)"/gu,
-  /\b(?:ClawPrimaryButton|ClawSecondaryButton|ClawDangerButton|ClawLinkButton)\s*\([^)]*?\btext\s*=\s*"((?:\\.|[^"\\])+)"/gsu,
+  /\b(?:ZavorthPrimaryButton|ZavorthSecondaryButton|ZavorthDangerButton|ZavorthLinkButton)\s*\([^)]*?\btext\s*=\s*"((?:\\.|[^"\\])+)"/gsu,
   /\b(?:title|subtitle|body|text|label|statusText|confirmLabel|dismissLabel|contentDescription|placeholder|onClickLabel)\s*=\s*"((?:\\.|[^"\\])+)"/gu,
   /\b(?:title|subtitle|body|text|label|statusText|confirmLabel|dismissLabel|contentDescription|placeholder|onClickLabel)\s*=\s*[^,\n]*\?:\s*"((?:\\.|[^"\\])+)"/gu,
   /\b(?:_[A-Za-z0-9_]*(?:ErrorText|StatusText)|errorText|statusText)(?:\.value)?\s*=\s*"((?:\\.|[^"\\])+)"/gu,
@@ -428,7 +428,7 @@ const DIRECT_UI_LITERAL_PATTERNS = [
 ] as const;
 const DIRECT_UI_RAW_LITERAL_PATTERNS = [
   /\bText\s*\(\s*(?:text\s*=\s*)?"""([\s\S]*?)"""/gu,
-  /\b(?:ClawPrimaryButton|ClawSecondaryButton|ClawDangerButton|ClawLinkButton)\s*\([^)]*?\btext\s*=\s*"""([\s\S]*?)"""/gsu,
+  /\b(?:ZavorthPrimaryButton|ZavorthSecondaryButton|ZavorthDangerButton|ZavorthLinkButton)\s*\([^)]*?\btext\s*=\s*"""([\s\S]*?)"""/gsu,
   /\b(?:title|subtitle|body|text|label|statusText|confirmLabel|dismissLabel|contentDescription|placeholder|onClickLabel)\s*=\s*"""([\s\S]*?)"""/gu,
   /\b(?:title|subtitle|body|text|label|statusText|confirmLabel|dismissLabel|contentDescription|placeholder|onClickLabel)\s*=\s*[^,\n]*\?:\s*"""([\s\S]*?)"""/gu,
   /\b(?:_[A-Za-z0-9_]*(?:ErrorText|StatusText)|errorText|statusText)(?:\.value)?\s*=\s*"""([\s\S]*?)"""/gu,
@@ -536,7 +536,7 @@ function shouldScanUiLiterals(repoPath: string): boolean {
   ) {
     return false;
   }
-  if (repoPath.endsWith("/ui/design/ClawComponents.kt")) {
+  if (repoPath.endsWith("/ui/design/ZavorthComponents.kt")) {
     return false;
   }
   if (repoPath.endsWith("/ui/design/ZavorthMascot.kt")) {

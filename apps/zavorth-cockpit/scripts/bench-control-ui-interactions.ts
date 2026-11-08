@@ -671,7 +671,7 @@ try {
                 "link-providers": { A: 100, B: 30 },
                 "link-metadata": { A: 100, B: 30 },
                 "ci-pairs": { A: 100, B: 30 },
-                "clawhub-cards": { A: 100, B: 30 },
+                "zavorthhub-cards": { A: 100, B: 30 },
               },
               publications: 20,
               nativeResourceWork: {
@@ -679,7 +679,7 @@ try {
                 "link-providers": "20 native child-list mutation batches in A",
                 "link-metadata": "20 replay request events; two actual panel producers",
                 "ci-pairs": "20 native A Gateway snapshots",
-                "clawhub-cards": "20 native A Gateway snapshots",
+                "zavorthhub-cards": "20 native A Gateway snapshots",
                 idle: "No deliberate publication; three native-clock seconds",
               },
               note: "Extra benchmark-only entry changes the build graph; compare identical entry builds and measure shipping bytes separately.",
@@ -1310,14 +1310,14 @@ try {
                 "link-providers",
                 "link-metadata",
                 "ci-pairs",
-                "clawhub-cards",
+                "zavorthhub-cards",
               ].includes(scenario.projectionFamily);
               const method =
                 scenario.projectionFamily === "board-pins"
                   ? "board.get"
                   : scenario.projectionFamily === "ci-pairs"
                     ? "controlUi.sessionPullRequests.checks"
-                    : scenario.projectionFamily === "clawhub-cards"
+                    : scenario.projectionFamily === "zavorthhub-cards"
                       ? "plugins.catalog.get"
                       : resourceFamily
                         ? "forge.detail"

@@ -14,7 +14,7 @@ const BACK_VALUE = "__back";
 const MORE_VALUE = "__more";
 const KEEP_CURRENT_AUTH_CHOICE = "__keep-current";
 const PROVIDER_SEARCH_MESSAGE =
-  "Model/auth provider\nProvider not listed? Find community provider plugins at https://clawhub.ai/plugins";
+  "Model/auth provider\nProvider not listed? Find community provider plugins at https://zavorthhub.ai/plugins";
 
 type KeepCurrentAuthChoice = typeof KEEP_CURRENT_AUTH_CHOICE;
 type PromptAuthChoiceResult = AuthChoice | KeepCurrentAuthChoice;

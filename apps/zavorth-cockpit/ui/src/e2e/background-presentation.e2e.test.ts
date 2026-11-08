@@ -65,7 +65,7 @@ suite.define(() => {
               "config.get": configResponse({ themeMode: mode }, "presentation"),
               "users.prefs.get": {
                 status: "ok",
-                entries: { "ui.theme": "claw", "ui.themeMode": mode, "ui.background": preference },
+                entries: { "ui.theme": "zavorth", "ui.themeMode": mode, "ui.background": preference },
               },
               "users.prefs.set": { status: "ok" },
               "users.background.get": { status: "ok", asset, preference },
@@ -77,7 +77,7 @@ suite.define(() => {
           const sync = async () => {
             await gateway.setMethodResponse("users.prefs.get", {
               status: "ok",
-              entries: { "ui.theme": "claw", "ui.themeMode": mode, "ui.background": preference },
+              entries: { "ui.theme": "zavorth", "ui.themeMode": mode, "ui.background": preference },
             });
             await gateway.setMethodResponse("users.background.get", {
               status: "ok",

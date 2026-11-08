@@ -415,8 +415,8 @@ function resolvePolicySource(params: {
 }): InstallPolicySource {
   if (params.requestKind === "skill-install") {
     switch (params.origin?.type) {
-      case "clawhub":
-        return { kind: "clawhub", authority: "zavorth", mutable: false, network: true };
+      case "zavorthhub":
+        return { kind: "zavorthhub", authority: "zavorth", mutable: false, network: true };
       case "git":
         return {
           kind: "git",
@@ -465,7 +465,7 @@ function shouldBypassZavorthInstallFriction(params: {
     return false;
   }
   if (source.authority === "official") {
-    return source.kind === "clawhub" || source.kind === "git" || source.kind === "npm";
+    return source.kind === "zavorthhub" || source.kind === "git" || source.kind === "npm";
   }
   return (
     source.authority === "zavorth" && (source.kind === "bundled" || source.kind === "managed")

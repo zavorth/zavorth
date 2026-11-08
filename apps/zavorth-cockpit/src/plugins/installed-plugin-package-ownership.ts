@@ -114,7 +114,7 @@ export function createInstalledPluginOwnershipResolver(
     const packageName =
       record?.resolvedName ??
       (spec ? parseRegistryNpmSpec(spec)?.name : undefined) ??
-      record?.clawhubPackage;
+      record?.zavorthhubPackage;
     return target.packageName && packageName === target.packageName ? parentId : undefined;
   }
   const updateTargets = new Map(targets);

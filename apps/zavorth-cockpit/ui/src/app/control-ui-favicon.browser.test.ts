@@ -34,7 +34,7 @@ let svgIcon: HTMLLinkElement;
 let pngIcon: HTMLLinkElement;
 let originals: [[string, string], [string, string]];
 
-function mascot(value: "claw" | "none") {
+function mascot(value: "zavorth" | "none") {
   setCurrentThemeBranding(resolveThemeBranding({ mascot: value, critters: [] }));
   root.dataset.themeMascot = value;
 }
@@ -60,7 +60,7 @@ beforeEach(() => {
   previousBranding = currentThemeBranding();
   root.dataset.theme = "dark";
   root.dataset.themeMode = "dark";
-  mascot("claw");
+  mascot("zavorth");
   for (const [name, value] of [
     ["--warn", "rgb(210, 150, 60)"],
     ["--accent", "rgb(80, 120, 160)"],
@@ -91,7 +91,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  mascot("claw");
+  mascot("zavorth");
   applyControlUiFaviconImage(null);
   applyControlUiFaviconStatus("idle");
   applyControlUiPresentation({ environment: null });
@@ -363,7 +363,7 @@ it("reuses palette reads through session publications while retaining retries an
       root.style.setProperty("--primary", "rgb(160, 40, 60)");
     });
     expectSvg("rect", "fill", "rgb(160, 40, 60)");
-    await changePresentation(() => mascot("claw"));
+    await changePresentation(() => mascot("zavorth"));
     expect(environmentPath()).not.toBeNull();
     // Reset the injected primary color through its owner, independently of environment updates.
     applyControlUiAccent();
@@ -376,7 +376,7 @@ it("reuses palette reads through session publications while retaining retries an
     expectSvg("rect", "fill", "rgb(190, 30, 50)");
     expect(svgDocument().querySelector("circle")).toBeNull();
     expect(pngIcon.href).toBe(svgIcon.href);
-    await changePresentation(() => mascot("claw"));
+    await changePresentation(() => mascot("zavorth"));
     expectOriginals();
   } finally {
     disconnect?.();

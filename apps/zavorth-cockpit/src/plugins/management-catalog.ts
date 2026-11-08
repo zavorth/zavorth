@@ -5,20 +5,20 @@ import type { PluginCatalogEntry } from "../../packages/gateway-protocol/src/sch
 import { MANIFEST_KEY } from "../compat/legacy-names.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type { PluginInstallRecord } from "../config/types.plugins.js";
-import { resolveClawHubBaseUrl } from "../infra/clawhub-client.js";
+import { resolveZavorthHubBaseUrl } from "../infra/zavorthhub-client.js";
 import {
-  fetchClawHubPluginDetail,
-  fetchClawHubPluginVersionCategories,
-} from "../infra/clawhub-plugin-catalog.js";
-import { parseClawHubPluginSpec } from "../infra/clawhub-spec.js";
+  fetchZavorthHubPluginDetail,
+  fetchZavorthHubPluginVersionCategories,
+} from "../infra/zavorthhub-plugin-catalog.js";
+import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { parseRegistryNpmSpec } from "../infra/npm-registry-spec.js";
 import { getProcessGatewayPluginMetadataSnapshot } from "./current-plugin-metadata-state.js";
 import { createInstalledPluginOwnershipResolver } from "./installed-plugin-package-ownership.js";
 import type { PluginManifestRecord } from "./manifest-registry.js";
 import type { PluginDiagnostic } from "./manifest-types.js";
 import {
-  resolveTrustedOfficialClawHubPackageName,
-  resolveTrustedSourceLinkedOfficialClawHubInstall,
+  resolveTrustedOfficialZavorthHubPackageName,
+  resolveTrustedSourceLinkedOfficialZavorthHubInstall,
   resolveTrustedSourceLinkedOfficialNpmInstall,
 } from "./official-external-install-records.js";
 import {
@@ -43,29 +43,29 @@ import type { PluginMetadataSnapshot } from "./plugin-metadata-snapshot.js";
 export type ManagedPluginCatalogEntry = PluginCatalogEntry;
 
 export type ManagedPluginIconSource = { kind: "file"; path: string; rootPath: string };
-export type ManagedPluginClawHubIconSource = {
-  kind: "clawhub";
+export type ManagedPluginZavorthHubIconSource = {
+  kind: "zavorthhub";
   baseUrl: string;
   packageName: string;
 };
 
-export function resolveInstalledPluginClawHubIconSource(params: {
+export function resolveInstalledPluginZavorthHubIconSource(params: {
   installRecord?: PluginInstallRecord;
-  clawhubPackage?: string;
-}): ManagedPluginClawHubIconSource | undefined {
+  zavorthhubPackage?: string;
+}): ManagedPluginZavorthHubIconSource | undefined {
   const record = params.installRecord;
   const recordedPackage =
-    record?.source === "clawhub" && normalizeOptionalString(record.clawhubPackage);
-  const recordedUrl = record?.source === "clawhub" && normalizeOptionalString(record.clawhubUrl);
+    record?.source === "zavorthhub" && normalizeOptionalString(record.zavorthhubPackage);
+  const recordedUrl = record?.source === "zavorthhub" && normalizeOptionalString(record.zavorthhubUrl);
   if (recordedPackage && recordedUrl) {
     return {
-      kind: "clawhub",
-      baseUrl: resolveClawHubBaseUrl(recordedUrl),
+      kind: "zavorthhub",
+      baseUrl: resolveZavorthHubBaseUrl(recordedUrl),
       packageName: recordedPackage,
     };
   }
-  return params.clawhubPackage
-    ? { kind: "clawhub", baseUrl: "https://clawhub.ai", packageName: params.clawhubPackage }
+  return params.zavorthhubPackage
+    ? { kind: "zavorthhub", baseUrl: "https://zavorthhub.ai", packageName: params.zavorthhubPackage }
     : undefined;
 }
 
@@ -86,11 +86,11 @@ export async function resolvePluginIconSources(params: {
   metadata: PluginMetadataSnapshot;
   pluginId: string;
   env: NodeJS.ProcessEnv;
-}): Promise<Array<ManagedPluginIconSource | ManagedPluginClawHubIconSource>> {
+}): Promise<Array<ManagedPluginIconSource | ManagedPluginZavorthHubIconSource>> {
   const { metadata, env } = params;
   const pluginId = metadata.normalizePluginId(params.pluginId);
   const file = resolvePluginIconSource({ metadata, pluginId });
-  const sources: Array<ManagedPluginIconSource | ManagedPluginClawHubIconSource> = file
+  const sources: Array<ManagedPluginIconSource | ManagedPluginZavorthHubIconSource> = file
     ? [file]
     : [];
   const record = metadata.index.plugins.find(
@@ -105,14 +105,14 @@ export async function resolvePluginIconSources(params: {
   const installOwner = ownership.ok ? ownership.value.installOwner : undefined;
   const installRecord = installOwner ? metadata.index.installRecords[installOwner] : undefined;
   const officialCatalog = await loadOfficialCatalog();
-  const { clawhubPackage } = resolveInstalledHostedOfficialEntry({
+  const { zavorthhubPackage } = resolveInstalledHostedOfficialEntry({
     record,
     installOwner,
     installRecord,
     officialEntries: prepareCatalogEntries(officialCatalog.entries),
     bundledOfficialEntries: prepareCatalogEntries(listOfficialExternalPluginCatalogEntries()),
   });
-  const remote = resolveInstalledPluginClawHubIconSource({ installRecord, clawhubPackage });
+  const remote = resolveInstalledPluginZavorthHubIconSource({ installRecord, zavorthhubPackage });
   if (remote) {
     sources.push(remote);
   }
@@ -213,13 +213,13 @@ function mergeCatalogMetadata(
 export function prepareCatalogEntry(entry: OfficialExternalPluginCatalogEntry) {
   const install = resolveOfficialExternalPluginInstall(entry);
   const sources = resolveOfficialExternalPluginInstallSources(entry, { resolvedInstall: install });
-  const clawhubSpec = sources.find((source) => source.source === "clawhub")?.spec;
+  const zavorthhubSpec = sources.find((source) => source.source === "zavorthhub")?.spec;
   const npmSpec = sources.find((source) => source.source === "npm")?.spec;
   return {
     entry,
     install,
     selectedSource: sources[0],
-    clawhub: clawhubSpec ? parseClawHubPluginSpec(clawhubSpec) : undefined,
+    zavorthhub: zavorthhubSpec ? parseZavorthHubPluginSpec(zavorthhubSpec) : undefined,
     npmPackage: npmSpec ? parseRegistryNpmSpec(npmSpec)?.name : undefined,
   };
 }
@@ -244,10 +244,10 @@ function overlayBundledOfficialPluginCatalogMetadata(
   const bundledFacts =
     entries.length > 0 ? listOfficialExternalPluginCatalogEntries().map(prepareCatalogEntry) : [];
   return entries.map((entry) => {
-    const { clawhub, npmPackage } = prepareCatalogEntry(entry);
+    const { zavorthhub, npmPackage } = prepareCatalogEntry(entry);
     const matches = bundledFacts.filter(
       (bundled) =>
-        (clawhub && bundled.clawhub?.name === clawhub.name) ||
+        (zavorthhub && bundled.zavorthhub?.name === zavorthhub.name) ||
         (npmPackage && bundled.npmPackage === npmPackage),
     );
     const bundled = matches.length === 1 ? matches[0]?.entry : undefined;
@@ -318,14 +318,14 @@ export function pluginVersionKey(name: string, version: string): string {
 
 /** Publisher identity is registry-owned, never inferred from package names or manifests. */
 export async function loadInstalledPluginPublisherHandle(
-  source: ManagedPluginClawHubIconSource,
+  source: ManagedPluginZavorthHubIconSource,
   cachedOnly = false,
 ): Promise<string | undefined> {
   const cache = (getManagedPluginCache().pluginPublisherHandles ??= new Map());
   const key = JSON.stringify([source.baseUrl, source.packageName]);
   let fact = cache.get(key);
   if (!fact) {
-    const pending = fetchClawHubPluginDetail({
+    const pending = fetchZavorthHubPluginDetail({
       baseUrl: source.baseUrl,
       packageName: source.packageName,
       skipAuth: true,
@@ -361,7 +361,7 @@ export async function loadInstalledPluginCategories(params: {
   const key = JSON.stringify([params.baseUrl, packages]);
   let fact = cache.get(key);
   if (!fact) {
-    const pending = fetchClawHubPluginVersionCategories({
+    const pending = fetchZavorthHubPluginVersionCategories({
       baseUrl: params.baseUrl,
       skipAuth: true,
       packages,
@@ -493,7 +493,7 @@ export function compareCatalogEntries(
 function resolveInstalledOfficialCatalogEntry(params: {
   entries: ReturnType<typeof prepareCatalogEntries>;
   packageName?: string;
-  source: "clawhub" | "npm";
+  source: "zavorthhub" | "npm";
 }): PreparedCatalogEntry | undefined {
   if (!params.packageName) {
     return undefined;
@@ -501,8 +501,8 @@ function resolveInstalledOfficialCatalogEntry(params: {
   const matches = params
     .entries()
     .filter(
-      ({ clawhub, npmPackage }) =>
-        (params.source === "clawhub" ? clawhub?.name : npmPackage) === params.packageName,
+      ({ zavorthhub, npmPackage }) =>
+        (params.source === "zavorthhub" ? zavorthhub?.name : npmPackage) === params.packageName,
     );
   return matches.length === 1 ? matches[0] : undefined;
 }
@@ -544,14 +544,14 @@ export function resolveInstalledHostedOfficialEntry(params: {
   bundledOfficialEntries: ReturnType<typeof prepareCatalogEntries>;
 }): {
   entry?: OfficialExternalPluginCatalogEntry;
-  clawhubPackage?: string;
+  zavorthhubPackage?: string;
 } {
   const identityPluginId = params.installOwner ?? params.record.pluginId;
-  const trustedOfficialClawHubSpec = params.installRecord
-    ? resolveTrustedSourceLinkedOfficialClawHubInstall({
+  const trustedOfficialZavorthHubSpec = params.installRecord
+    ? resolveTrustedSourceLinkedOfficialZavorthHubInstall({
         pluginId: identityPluginId,
         record: params.installRecord,
-      })?.clawhubSpec
+      })?.zavorthhubSpec
     : undefined;
   const trustedOfficialNpmSpec = params.installRecord
     ? resolveTrustedSourceLinkedOfficialNpmInstall({
@@ -559,11 +559,11 @@ export function resolveInstalledHostedOfficialEntry(params: {
         record: params.installRecord,
       })?.npmSpec
     : undefined;
-  const sourceLinkedOfficialClawHubPackage = trustedOfficialClawHubSpec
-    ? parseClawHubPluginSpec(trustedOfficialClawHubSpec)?.name
+  const sourceLinkedOfficialZavorthHubPackage = trustedOfficialZavorthHubSpec
+    ? parseZavorthHubPluginSpec(trustedOfficialZavorthHubSpec)?.name
     : undefined;
-  const currentOfficialClawHubPackage = params.installRecord
-    ? resolveTrustedOfficialClawHubPackageName(params.installRecord)
+  const currentOfficialZavorthHubPackage = params.installRecord
+    ? resolveTrustedOfficialZavorthHubPackageName(params.installRecord)
     : undefined;
   const trustedOfficialNpmPackage = trustedOfficialNpmSpec
     ? parseRegistryNpmSpec(trustedOfficialNpmSpec)?.name
@@ -576,14 +576,14 @@ export function resolveInstalledHostedOfficialEntry(params: {
           source: "npm",
         })
       : undefined;
-  const installedOfficialIdentity = sourceLinkedOfficialClawHubPackage
-    ? { source: "clawhub" as const, packageName: sourceLinkedOfficialClawHubPackage }
+  const installedOfficialIdentity = sourceLinkedOfficialZavorthHubPackage
+    ? { source: "zavorthhub" as const, packageName: sourceLinkedOfficialZavorthHubPackage }
     : trustedOfficialNpmPackage
       ? { source: "npm" as const, packageName: trustedOfficialNpmPackage }
-      : currentOfficialClawHubPackage &&
+      : currentOfficialZavorthHubPackage &&
           (!params.record.packageName ||
-            params.record.packageName === currentOfficialClawHubPackage)
-        ? { source: "clawhub" as const, packageName: currentOfficialClawHubPackage }
+            params.record.packageName === currentOfficialZavorthHubPackage)
+        ? { source: "zavorthhub" as const, packageName: currentOfficialZavorthHubPackage }
         : bundledPublishedEntry && params.record.packageName
           ? { source: "npm" as const, packageName: params.record.packageName }
           : undefined;
@@ -599,19 +599,19 @@ export function resolveInstalledHostedOfficialEntry(params: {
       packageName: hasInstalledOfficialProvenance
         ? installedOfficialIdentity?.packageName
         : undefined,
-      source: installedOfficialIdentity?.source ?? "clawhub",
+      source: installedOfficialIdentity?.source ?? "zavorthhub",
     });
   const hostedPackageName =
     installedOfficialIdentity?.source === "npm"
-      ? bundledOfficialEntry?.clawhub?.name
+      ? bundledOfficialEntry?.zavorthhub?.name
       : installedOfficialIdentity?.packageName;
   return {
     entry: resolveInstalledOfficialCatalogEntry({
       entries: params.officialEntries,
       packageName: hasInstalledOfficialProvenance ? hostedPackageName : undefined,
-      source: "clawhub",
+      source: "zavorthhub",
     })?.entry,
-    clawhubPackage: hasInstalledOfficialProvenance ? hostedPackageName : undefined,
+    zavorthhubPackage: hasInstalledOfficialProvenance ? hostedPackageName : undefined,
   };
 }
 

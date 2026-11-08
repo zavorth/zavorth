@@ -27,7 +27,7 @@ export const personalLibrary = {
 export const remoteSkill = {
   score: 1,
   slug: "calendar",
-  registry: "https://clawhub.ai",
+  registry: "https://zavorthhub.ai",
   installRef: "@alice/calendar",
   displayName: "Calendar",
 };

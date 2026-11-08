@@ -24,7 +24,7 @@ import { resolveGeneratedEnvWrapperLayout } from "./launchd-plist.js";
 import { resolveRuntimeScriptPosition } from "./runtime-binary.js";
 import { parseSystemdExecStart, splitSystemdLogicalLines } from "./systemd-unit.js";
 
-export const EXTRA_MARKERS = ["zavorth", "clawdbot"] as const;
+export const EXTRA_MARKERS = ["zavorth", "zavorthdbot"] as const;
 
 export type Marker = (typeof EXTRA_MARKERS)[number];
 
@@ -170,8 +170,8 @@ export function detectWindowsServiceExecutionMarker(args: string[], cwd?: string
     return "zavorth";
   }
   const command = normalizeLowercaseStringOrEmpty(args.join("\n"));
-  if (command.includes("clawdbot")) {
-    return "clawdbot";
+  if (command.includes("zavorthdbot")) {
+    return "zavorthdbot";
   }
   return command.includes("zavorth") &&
     args.some((arg) => /^(?:gateway|node)$/.test(normalizeLowercaseStringOrEmpty(arg)))

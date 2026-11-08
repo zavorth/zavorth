@@ -13,11 +13,11 @@ it.each([null, "false", "true", "TRUE", "1"])(
   "uses only an explicit public opt-in: %s",
   (value) => {
     const fetch = vi.spyOn(globalThis, "fetch");
-    document.documentElement.setAttribute(base, "/claw");
+    document.documentElement.setAttribute(base, "/zavorth");
     if (value !== null) {
       document.documentElement.setAttribute(enabled, value);
     }
-    expect(zavorthIdDocumentConfig()).toEqual(value === "true" ? { basePath: "/claw" } : null);
+    expect(zavorthIdDocumentConfig()).toEqual(value === "true" ? { basePath: "/zavorth" } : null);
     expect(fetch).not.toHaveBeenCalled();
   },
 );

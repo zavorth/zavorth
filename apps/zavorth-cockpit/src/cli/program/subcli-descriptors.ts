@@ -182,8 +182,8 @@ const registrations = {
     register: async (program) => (await import("../webhooks-cli.js")).registerWebhooksCli(program),
   },
   qr: { register: async (program) => (await import("../qr-cli.js")).registerQrCli(program) },
-  clawbot: {
-    register: async (program) => (await import("../clawbot-cli.js")).registerClawbotCli(program),
+  zavorthbot: {
+    register: async (program) => (await import("../zavorthbot-cli.js")).registerZavorthbotCli(program),
   },
   pairing: {
     register: async (program, argv) => {

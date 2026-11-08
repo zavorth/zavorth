@@ -130,7 +130,7 @@ it.each(["unavailable", "missing"] as const)("rejects %s group defaults", async 
 });
 
 it("waits for the replacement client's roster before preserving a valid route agent", async () => {
-  const { agentsState, client, context, request } = createContext(roster("main"), "roboclaw", true);
+  const { agentsState, client, context, request } = createContext(roster("main"), "robozavorth", true);
 
   const pending = await load(context, "?agent=research&catalog=claude");
 
@@ -138,7 +138,7 @@ it("waits for the replacement client's roster before preserving a valid route ag
   expect(request).not.toHaveBeenCalled();
 
   agentsState.client = client;
-  agentsState.agentsList = roster("roboclaw", ["roboclaw", "research"]);
+  agentsState.agentsList = roster("robozavorth", ["robozavorth", "research"]);
   const data = await load(context, "?agent=research&catalog=claude");
 
   expect(data.agentId).toBe("research");

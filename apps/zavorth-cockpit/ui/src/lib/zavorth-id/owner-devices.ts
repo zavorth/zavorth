@@ -1,6 +1,6 @@
 // Owner devices for the account menu's "Your devices" (OCF-280): which listed
 // device is this browser, who approved each device, which devices a device
-// approved, and the signed Revocation that removes one. The claw keeps an
+// approved, and the signed Revocation that removes one. The zavorth keeps an
 // allowlist: revoking a device deletes it together with every device it
 // approved, directly or through devices it approved (from `approvedBy`).
 import {
@@ -14,10 +14,10 @@ import {
 import { loadOwnerDeviceSigner } from "./device-key.ts";
 import type { ZavorthIdOwnerDevice, ZavorthIdPeopleLink } from "./types.ts";
 
-/** Raised when this browser holds no active owner device key for the claw. */
+/** Raised when this browser holds no active owner device key for the zavorth. */
 class NotAnOwnerDeviceError extends Error {
   constructor() {
-    super("This browser is not an owner device for this claw.");
+    super("This browser is not an owner device for this zavorth.");
   }
 }
 
@@ -25,14 +25,14 @@ class NotAnOwnerDeviceError extends Error {
 export async function thisOwnerDevice(
   link: ZavorthIdPeopleLink,
 ): Promise<ZavorthIdOwnerDevice | undefined> {
-  const signer = link.clawId ? await loadOwnerDeviceSigner(link.clawId) : undefined;
+  const signer = link.zavorthId ? await loadOwnerDeviceSigner(link.zavorthId) : undefined;
   const devicePub = signer ? formatEd25519PublicKey(signer.publicKey) : undefined;
   return link.ownerDevices?.find((device) => device.devicePub === devicePub);
 }
 
 /**
  * The other listed devices that lose access with `device`: those it approved,
- * directly or through devices it approved, as the claw computes it on removal.
+ * directly or through devices it approved, as the zavorth computes it on removal.
  */
 export function devicesApprovedBy(
   devices: readonly ZavorthIdOwnerDevice[],
@@ -56,7 +56,7 @@ export function devicesApprovedBy(
 
 /**
  * Who approved `device`: the recovery kit, a listed device (by label), or a
- * device the claw no longer lists.
+ * device the zavorth no longer lists.
  */
 export function approverOf(
   devices: readonly ZavorthIdOwnerDevice[],
@@ -70,7 +70,7 @@ export function approverOf(
 }
 
 /**
- * Signs a Revocation of `target` as this browser's owner device, at the claw seq
+ * Signs a Revocation of `target` as this browser's owner device, at the zavorth seq
  * this browser last read, so it covers only the listing shown here. The Gateway
  * checks this device is still listed, removes the target with the devices it
  * approved and cuts their connections; a target approved again since is refused
@@ -80,16 +80,16 @@ export async function signOwnerDeviceRevocation(
   link: ZavorthIdPeopleLink,
   target: ZavorthIdOwnerDevice,
 ): Promise<SignedStatement<"Revocation">> {
-  const signer = link.clawId ? await loadOwnerDeviceSigner(link.clawId) : undefined;
+  const signer = link.zavorthId ? await loadOwnerDeviceSigner(link.zavorthId) : undefined;
   const ownPub = signer ? formatEd25519PublicKey(signer.publicKey) : undefined;
   const own = link.ownerDevices?.find((device) => device.devicePub === ownPub);
-  if (!signer || !own || !link.clawId || link.seq === undefined) {
+  if (!signer || !own || !link.zavorthId || link.seq === undefined) {
     throw new NotAnOwnerDeviceError();
   }
   return signStatement(
     "Revocation",
     {
-      claw_id: link.clawId,
+      zavorth_id: link.zavorthId,
       seq: link.seq,
       // SAFETY: target comes from the Gateway's owner device list, which reports formatted keys.
       target_fp: await fingerprint(target.devicePub as Ed25519PublicKey),

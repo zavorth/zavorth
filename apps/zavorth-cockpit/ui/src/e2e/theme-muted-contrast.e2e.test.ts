@@ -11,7 +11,7 @@ import { configSnapshot, settingsPageOptions } from "./config-composer-fixtures.
 import { createControlUiE2eSuite } from "./control-ui-e2e-suite.test-support.ts";
 
 const themeCases = [
-  ["claw", "dark", "light"],
+  ["zavorth", "dark", "light"],
   ["knot", "openknot", "openknot-light"],
   ["dash", "dash", "dash-light"],
   ["absolutely", "absolutely", "absolutely-light"],
@@ -47,7 +47,7 @@ function themeConfigResponse(
   const config = {
     ui: {
       prefs: {
-        ...(family === "claw" ? {} : { theme: family }),
+        ...(family === "zavorth" ? {} : { theme: family }),
         themeMode: mode,
         ...(accent === undefined ? {} : { accent }),
       },
@@ -121,17 +121,17 @@ suite.define(() => {
           const gatewayUrl = controlUiBundledGatewayUrl(suite.server.baseUrl);
           await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
             key: "zavorth.control.settings.v1:" + gatewayUrl,
-            value: JSON.stringify({ gatewayUrl, theme: "claw", themeMode: mode }),
+            value: JSON.stringify({ gatewayUrl, theme: "zavorth", themeMode: mode }),
           });
           const gateway = await installMockGateway(page, {
-            methodResponses: { "config.get": themeConfigResponse("claw", mode) },
+            methodResponses: { "config.get": themeConfigResponse("zavorth", mode) },
           });
           await page.goto(suite.server.baseUrl + "settings/appearance");
           await waitForControlUiSettingsTakeover(page);
           const cases = appearances
             .filter((appearance) => appearance.mode === mode)
             .flatMap(({ family, resolved }) =>
-              (family === "claw" ? [undefined, "#000000", "#ffffff"] : [undefined]).map(
+              (family === "zavorth" ? [undefined, "#000000", "#ffffff"] : [undefined]).map(
                 (accent) => ({ family, resolved, accent }),
               ),
             );

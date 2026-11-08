@@ -47,11 +47,11 @@ it("defers the upgrade bindle until the resident arrives", async () => {
   element.gatewayVersion = "2026.7.1";
   await element.updateComplete;
   expect(localStorage.getItem(versionKey)).toBe("2026.6.1");
-  expect(element.querySelector(".lob-bindle")).toBeNull();
+  expect(element.querySelector(".zc-pet-bindle")).toBeNull();
   element.residentEnabled = true;
   await arrive(element);
 
-  expect(element.querySelector(".lob-bindle")).not.toBeNull();
+  expect(element.querySelector(".zc-pet-bindle")).not.toBeNull();
   expect(element.querySelector(".codex-pet")?.getAttribute("title")).toContain("just moved in");
   expect(localStorage.getItem(versionKey)).toBe("2026.7.1");
 });
@@ -169,7 +169,7 @@ it.each([
     await vi.dynamicImportSettled();
     const passer = element.querySelector<HTMLElement>(`.codex-pet--${kind}`)!;
     expect(passer.title).toBe(title);
-    expect(passer.style.getPropertyValue("--lob-cross")).toBe(`${crossMs}ms`);
+    expect(passer.style.getPropertyValue("--zc-pet-cross")).toBe(`${crossMs}ms`);
     expect(passer.querySelector(".codex-pet__body img")?.getAttribute("src")).toBe(
       `blob:/${kind}?v=1`,
     );
@@ -182,7 +182,7 @@ it.each([
       await vi.dynamicImportSettled();
       expect(passer.title).toBe("ferris");
       expect(passer.querySelector("img")?.getAttribute("src")).toBe("blob:/ferris?v=2");
-      expect(passer.style.getPropertyValue("--lob-cross")).toBe("5000ms");
+      expect(passer.style.getPropertyValue("--zc-pet-cross")).toBe("5000ms");
       await updatePet(element, { critters: [] });
       expect(element.querySelector(passerSelector)).toBeNull();
     }

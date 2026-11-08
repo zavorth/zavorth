@@ -7,8 +7,8 @@ function expectPoseInBounds(pose: MascotPose): void {
   for (const [value, min, max] of [
     [pose.floatOffset, -12, 2],
     [pose.antennaDegrees, -14, 14],
-    [pose.leftClawDegrees, -45, 45],
-    [pose.rightClawDegrees, -45, 45],
+    [pose.leftPodDegrees, -45, 45],
+    [pose.rightPodDegrees, -45, 45],
     [pose.glowScale, 0.5, 1.6],
     [pose.gaze.x, -1.2, 1.2],
     [pose.gaze.y, -1.2, 1.2],
@@ -50,8 +50,8 @@ describe("MascotAnimator", () => {
 
     for (let frame = 3; frame <= 4 * 30; frame += 1) {
       const pose = animator.poseAt(frame / 30);
-      // A stale wave exceeds thinking's base loop and claw snap (-8°).
-      expect(pose.rightClawDegrees).toBeGreaterThan(-15);
+      // A stale wave exceeds thinking's base loop and pod snap (-8°).
+      expect(pose.rightPodDegrees).toBeGreaterThan(-15);
     }
   });
 
@@ -70,10 +70,10 @@ describe("MascotAnimator", () => {
   });
   it("preserves the identifying expression for each motionless mood", () => {
     expect(staticMascotPose("thinking").gaze.y).toBeLessThan(0);
-    expect(staticMascotPose("working")).toMatchObject({ hardHat: 1, rightClawDegrees: -28 });
+    expect(staticMascotPose("working")).toMatchObject({ hardHat: 1, rightPodDegrees: -28 });
     expect(staticMascotPose("happy").mouthCurve).toBeGreaterThan(0.5);
-    expect(staticMascotPose("celebrating").leftClawDegrees).toBeGreaterThan(25);
-    expect(staticMascotPose("celebrating").rightClawDegrees).toBeLessThan(-25);
+    expect(staticMascotPose("celebrating").leftPodDegrees).toBeGreaterThan(25);
+    expect(staticMascotPose("celebrating").rightPodDegrees).toBeLessThan(-25);
     expect(staticMascotPose("sad")).toMatchObject({ antennaDroop: 0.75, mouthCurve: -0.55 });
     expect(staticMascotPose("sleepy").leftEyeOpenness).toBe(0.25);
     expect(staticMascotPose("attentive")).toEqual(staticMascotPose("idle"));

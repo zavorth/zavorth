@@ -17,9 +17,9 @@ type NoticeLogger = { info: (message: string) => void; warn: (message: string) =
  */
 export async function sendOwnerNotices(params: {
   events: readonly AuthorityEvent[];
-  /** The registered claw and a K_gw-signing client, or undefined before registration. */
+  /** The registered zavorth and a K_gw-signing client, or undefined before registration. */
   target: () => Promise<
-    { clawId: string; client: Pick<DiscoveryClient, "sendOwnerNotice"> } | undefined
+    { zavorthId: string; client: Pick<DiscoveryClient, "sendOwnerNotice"> } | undefined
   >;
   log: NoticeLogger;
 }): Promise<void> {
@@ -38,7 +38,7 @@ export async function sendOwnerNotices(params: {
       continue;
     }
     try {
-      await target.client.sendOwnerNotice(target.clawId, {
+      await target.client.sendOwnerNotice(target.zavorthId, {
         kind: "notice",
         event: notice.event,
         ref: notice.ref,

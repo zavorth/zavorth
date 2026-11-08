@@ -60,7 +60,7 @@ async function mediaFixture(scenario = "image") {
   const urls = await (variants[scenario]?.() ?? Promise.resolve<[string, ...string[]]>([file]));
   const mention = {
     ...post("501", "10"),
-    entities: { mentions: [{ id: "100", username: "roboclawbot" }] },
+    entities: { mentions: [{ id: "100", username: "robozavorthbot" }] },
   };
   fixture({ posts: [mention] });
   const requests: { path: string; body: unknown }[] = [];

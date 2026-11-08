@@ -1,5 +1,5 @@
 import type { RequirementConfigCheck, Requirements } from "../../shared/requirements.js";
-import type { ClawHubSkillStatusLink, LocalSkillCardStatus } from "../lifecycle/workspace-types.js";
+import type { ZavorthHubSkillStatusLink, LocalSkillCardStatus } from "../lifecycle/workspace-types.js";
 import type { SkillInstallSpec } from "../types.js";
 
 export type SkillInstallOption = {
@@ -39,7 +39,7 @@ export type SkillStatusEntry = {
   missing: Requirements;
   configChecks: RequirementConfigCheck[];
   install: SkillInstallOption[];
-  clawhub?: ClawHubSkillStatusLink;
+  zavorthhub?: ZavorthHubSkillStatusLink;
   skillCard?: LocalSkillCardStatus;
 };
 
@@ -58,7 +58,7 @@ export type WorkspaceSkillStatusFacts = {
   files: Array<{
     name: string;
     filePath: string;
-    clawhub?: ClawHubSkillStatusLink;
+    zavorthhub?: ZavorthHubSkillStatusLink;
     skillCard?: LocalSkillCardStatus & { content?: string };
   }>;
 };

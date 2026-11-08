@@ -3,7 +3,7 @@ import path from "node:path";
 import { root } from "@zavorth/fs-safe/root";
 import { sha256File, sha256Hex } from "../../infra/crypto-digest.js";
 
-const EXCLUDED_METADATA_DIRS = new Set([".clawhub", ".clawdhub"]);
+const EXCLUDED_METADATA_DIRS = new Set([".zavorthhub", ".zavorthdhub"]);
 
 type SkillTreeEntry = {
   path: string;
@@ -12,7 +12,7 @@ type SkillTreeEntry = {
 };
 
 /** Digests every installed skill file except Zavorth's own provenance metadata. */
-export async function digestClawHubSkillTree(skillDir: string): Promise<string> {
+export async function digestZavorthHubSkillTree(skillDir: string): Promise<string> {
   const scoped = await root(skillDir);
   const collected: SkillTreeEntry[] = [];
   for await (const entry of scoped.walk("", {
@@ -44,16 +44,16 @@ export async function digestClawHubSkillTree(skillDir: string): Promise<string> 
   return `sha256:${sha256Hex(JSON.stringify(collected))}`;
 }
 
-/** File fingerprints captured before a ClawHub update or removal. */
-export type ClawHubSkillFileState = {
+/** File fingerprints captured before a ZavorthHub update or removal. */
+export type ZavorthHubSkillFileState = {
   slug: string;
   skillFilePath: string;
   skillFileSha256: string;
   fileTreeSha256: string;
 };
 
-export async function checkClawHubSkillPlanAtPath(
-  plan: ClawHubSkillFileState,
+export async function checkZavorthHubSkillPlanAtPath(
+  plan: ZavorthHubSkillFileState,
   skillDir: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
@@ -64,7 +64,7 @@ export async function checkClawHubSkillPlanAtPath(
     const content = await fs.readFile(path.join(skillDir, plan.skillFilePath));
     if (
       sha256Hex(content) !== plan.skillFileSha256 ||
-      (await digestClawHubSkillTree(skillDir)) !== plan.fileTreeSha256
+      (await digestZavorthHubSkillTree(skillDir)) !== plan.fileTreeSha256
     ) {
       return { ok: false, error: `Skill ${JSON.stringify(plan.slug)} changed during update.` };
     }

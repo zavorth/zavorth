@@ -39,7 +39,7 @@ function config(overrides: Partial<XAccountConfig> = {}): ZavorthConfig {
     channels: {
       x: {
         userId: "9",
-        username: "roboclawbot",
+        username: "robozavorthbot",
         clientId: "client",
         clientSecret: "secret-initial",
         refreshToken: "seed-initial",

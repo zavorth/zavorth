@@ -2,11 +2,11 @@ import type { ParsedRegistryNpmSpec } from "../infra/npm-registry-spec.js";
 import type { PluginPackageInstall } from "./package-manifest.types.js";
 
 export type PluginInstallSourceWarning =
-  | "invalid-clawhub-spec"
+  | "invalid-zavorthhub-spec"
   | "invalid-npm-spec"
   | "invalid-default-choice"
   | "default-choice-missing-source"
-  | "clawhub-spec-floating"
+  | "zavorthhub-spec-floating"
   | "npm-integrity-without-source"
   | "npm-spec-floating"
   | "npm-spec-missing-integrity"
@@ -27,7 +27,7 @@ export type PluginInstallNpmSourceInfo = {
     | "floating-without-integrity";
 };
 
-export type PluginInstallClawHubSourceInfo = {
+export type PluginInstallZavorthHubSourceInfo = {
   spec: string;
   packageName: string;
   version?: string;
@@ -36,7 +36,7 @@ export type PluginInstallClawHubSourceInfo = {
 
 export type PluginInstallSourceInfo = {
   defaultChoice?: PluginPackageInstall["defaultChoice"];
-  clawhub?: PluginInstallClawHubSourceInfo;
+  zavorthhub?: PluginInstallZavorthHubSourceInfo;
   npm?: PluginInstallNpmSourceInfo;
   local?: { path: string };
   warnings: readonly PluginInstallSourceWarning[];

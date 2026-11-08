@@ -22,7 +22,7 @@ function renderDiscovery(
 
 const remoteSkill = (owner = "alice", slug = "repo", displayName = "Repo") => ({
   score: 1,
-  registry: "https://clawhub.ai",
+  registry: "https://zavorthhub.ai",
   slug,
   installRef: `@${owner}/${slug}`,
   displayName,
@@ -56,26 +56,26 @@ describe("unified skill discovery", () => {
     expect(onLibraryOpen).toHaveBeenCalledWith(libraries[1]!.skillId);
   });
 
-  it("does not mistake an invalid namesake for a ClawHub install", () => {
+  it("does not mistake an invalid namesake for a ZavorthHub install", () => {
     const container = renderDiscovery({
       skill: {
         name: "Repo",
-        clawhub: { status: "invalid", valid: false, reason: "Origin does not match" },
+        zavorthhub: { status: "invalid", valid: false, reason: "Origin does not match" },
       },
-      clawhubResults: [remoteSkill()],
+      zavorthhubResults: [remoteSkill()],
     });
     expect(container.querySelectorAll(".plugin-catalog-card")).toHaveLength(2);
     expect(container.querySelectorAll(".plugin-catalog-card__install")).toHaveLength(1);
   });
   it("combines installed and remote skills in one search with exclusive status/install actions", () => {
-    const onClawHubQueryChange = vi.fn();
-    const onClawHubInstall = vi.fn();
+    const onZavorthHubQueryChange = vi.fn();
+    const onZavorthHubInstall = vi.fn();
     const onDetailOpen = vi.fn();
     const container = renderDiscovery({
-      clawhubQuery: "repo",
-      clawhubResults: [remoteSkill("alice", "repo-helper", "Repo Helper")],
-      onClawHubQueryChange,
-      onClawHubInstall,
+      zavorthhubQuery: "repo",
+      zavorthhubResults: [remoteSkill("alice", "repo-helper", "Repo Helper")],
+      onZavorthHubQueryChange,
+      onZavorthHubInstall,
       onDetailOpen,
     });
     const inputs = container.querySelectorAll<HTMLInputElement>('input[type="search"]');
@@ -93,21 +93,21 @@ describe("unified skill discovery", () => {
     expect(onDetailOpen).toHaveBeenCalledWith("repo-skill");
     const remote = container.querySelector('[data-skill-id="remote:@alice/repo-helper"]')!;
     remote.querySelector<HTMLButtonElement>(".plugin-catalog-card__install")!.click();
-    expect(onClawHubInstall).toHaveBeenCalledWith("@alice/repo-helper");
+    expect(onZavorthHubInstall).toHaveBeenCalledWith("@alice/repo-helper");
     inputs[0]!.value = "calendar";
     inputs[0]!.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(onClawHubQueryChange).toHaveBeenCalledWith("calendar");
+    expect(onZavorthHubQueryChange).toHaveBeenCalledWith("calendar");
   });
 
   it("deduplicates verified registry identity without hiding namesakes or another publisher", () => {
     const container = renderDiscovery({
-      clawhubQuery: "repo",
+      zavorthhubQuery: "repo",
       skill: {
         name: "Local name",
-        clawhub: {
+        zavorthhub: {
           status: "linked",
           valid: true,
-          registry: "https://clawhub.ai",
+          registry: "https://zavorthhub.ai",
           slug: "repo",
           ownerHandle: "alice",
           installedVersion: "1.0.0",
@@ -116,7 +116,7 @@ describe("unified skill discovery", () => {
           lockPath: "/tmp/lock",
         },
       },
-      clawhubResults: ["alice", "bob"].map((owner) => remoteSkill(owner)),
+      zavorthhubResults: ["alice", "bob"].map((owner) => remoteSkill(owner)),
     });
     expect(container.querySelectorAll(".plugin-catalog-card")).toHaveLength(2);
     expect(container.querySelector('[data-skill-id="local:repo-skill"]')).not.toBeNull();
@@ -126,8 +126,8 @@ describe("unified skill discovery", () => {
 
   it("keeps local results usable during remote failure and explains missing setup in the dot", () => {
     const container = renderDiscovery({
-      clawhubQuery: "repo",
-      clawhubSearchError: "Registry unavailable",
+      zavorthhubQuery: "repo",
+      zavorthhubSearchError: "Registry unavailable",
       skill: {
         eligible: false,
         missing: { bins: ["repo-cli"], anyBins: [], env: [], config: [], os: [] },

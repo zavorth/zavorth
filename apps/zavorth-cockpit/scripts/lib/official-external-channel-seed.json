@@ -30,9 +30,9 @@
           }
         },
         "install": {
-          "clawhubSpec": "clawhub:@agentmail/agentmail@0.2.1",
+          "zavorthhubSpec": "zavorthhub:@agentmail/agentmail@0.2.1",
           "expectedIntegrity": "sha256:155221cec38673a39bc27629f9f6ec87567ce4e37b7fa619ec4b1f7ca3d28730",
-          "defaultChoice": "clawhub",
+          "defaultChoice": "zavorthhub",
           "minHostVersion": ">=2026.8.1-beta.2",
           "allowInvalidConfigRecovery": true
         }
@@ -173,7 +173,7 @@
                   "defaultChoice": "npm"
                 },
                 "release": {
-                  "publishToClawHub": false,
+                  "publishToZavorthHub": false,
                   "publishToNpm": true
                 }
               }
@@ -326,29 +326,29 @@
       }
     },
     {
-      "name": "@zalo-platforms/zavorth-zaloclawbot",
-      "description": "Zavorth Zalo ClawBot channel plugin by the Zalo Platforms team.",
+      "name": "@zalo-platforms/zavorth-zalozavorthbot",
+      "description": "Zavorth Zalo ZavorthBot channel plugin by the Zalo Platforms team.",
       "source": "external",
       "kind": "channel",
       "zavorth": {
         "plugin": {
-          "id": "zavorth-zaloclawbot",
-          "label": "Zalo ClawBot"
+          "id": "zavorth-zalozavorthbot",
+          "label": "Zalo ZavorthBot"
         },
         "channel": {
-          "id": "zavorth-zaloclawbot",
-          "label": "Zalo ClawBot",
-          "selectionLabel": "Zalo ClawBot (QR)",
-          "detailLabel": "Zalo ClawBot",
-          "docsPath": "/channels/zaloclawbot",
-          "docsLabel": "zaloclawbot",
+          "id": "zavorth-zalozavorthbot",
+          "label": "Zalo ZavorthBot",
+          "selectionLabel": "Zalo ZavorthBot (QR)",
+          "detailLabel": "Zalo ZavorthBot",
+          "docsPath": "/channels/zalozavorthbot",
+          "docsLabel": "zalozavorthbot",
           "blurb": "Personal Zalo assistant bot via QR-code login — owner-bound, no setup.",
-          "aliases": ["zaloclawbot", "zalo-clawbot"],
+          "aliases": ["zalozavorthbot", "zalo-zavorthbot"],
           "order": 82
         },
         "channelConfigs": {
-          "zavorth-zaloclawbot": {
-            "label": "Zalo ClawBot",
+          "zavorth-zalozavorthbot": {
+            "label": "Zalo ZavorthBot",
             "description": "Personal Zalo assistant — QR-onboarded, owner-bound.",
             "schema": {
               "type": "object",
@@ -357,7 +357,7 @@
           }
         },
         "install": {
-          "npmSpec": "@zalo-platforms/zavorth-zaloclawbot@0.1.4",
+          "npmSpec": "@zalo-platforms/zavorth-zalozavorthbot@0.1.4",
           "defaultChoice": "npm",
           "expectedIntegrity": "sha512-5IxZriHJYACLLGqkCPPsTP9tas62kXEOFqTFAFMdunAM3SPhIJwVFRp0WvoP/m7L2PX85weD0g8LOtxM93VDYg==",
           "minHostVersion": ">=2026.4.10"

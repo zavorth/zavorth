@@ -57,7 +57,7 @@ export function activityPolishFixture(now = Date.now()) {
   }));
   const list = { ...chatSessionListResponse(sessions), ts: now };
   const scenario: ControlUiMockGatewayScenario = {
-    assistantName: "Roboclaw",
+    assistantName: "Robozavorth",
     sessionKey: activityPolishKeys.current,
     featureMethods: [
       ...defaultControlUiFeatureMethods,

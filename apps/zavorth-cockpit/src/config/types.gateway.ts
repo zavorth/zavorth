@@ -55,7 +55,7 @@ export type GatewayAuthMode = NonNullable<GatewayAuthConfig["mode"]>;
 
 /**
  * Configuration for trusted reverse proxy authentication.
- * Used when Clawdbot runs behind an identity-aware proxy (Pomerium, Caddy + OAuth, etc.)
+ * Used when Zavorthdbot runs behind an identity-aware proxy (Pomerium, Caddy + OAuth, etc.)
  * that handles authentication and passes user identity via headers.
  */
 export type GatewayTrustedProxyConfig = NonNullable<GatewayAuthConfig["trustedProxy"]>;

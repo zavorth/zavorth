@@ -20,7 +20,7 @@ import { renderSidebarMenuAction } from "../app-sidebar-dropdown.tsx";
 import { showConfirmDialog } from "../confirm-dialog.ts";
 import { Icon, type IconName } from "../solid/icon.tsx";
 import type { MenuEntry } from "../solid/menu.tsx";
-import { clawNameFromHostname } from "./claw-name.ts";
+import { zavorthNameFromHostname } from "./zavorth-name.ts";
 
 registerEnglishCatalog(registerZavorthIdEnglish);
 const VALUE_PREFIX = "zavorth-id:";
@@ -40,11 +40,11 @@ export function zavorthIdMenuIdentity(status: ZavorthIdStatusResult) {
       );
       return {
         name: identity.email || t("zavorthId.accountFallback"),
-        detail: t("zavorthId.memberRoleOnClaw", {
+        detail: t("zavorthId.memberRoleOnZavorth", {
           role,
-          claw: status.link.hostname
-            ? clawNameFromHostname(status.link.hostname)
-            : t("zavorthId.thisClaw"),
+          zavorth: status.link.hostname
+            ? zavorthNameFromHostname(status.link.hostname)
+            : t("zavorthId.thisZavorth"),
         }),
       };
     }
@@ -232,7 +232,7 @@ function startMakeReachable(client: GatewayBrowserClient, loaderDomain: string) 
   );
 }
 
-// After sign-in on an unlinked claw: offer Make reachable (dismissing is "Not now").
+// After sign-in on an unlinked zavorth: offer Make reachable (dismissing is "Not now").
 function offerMakeReachable(
   client: GatewayBrowserClient,
   status: ZavorthIdStatusResult | null,

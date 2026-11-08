@@ -106,8 +106,8 @@ describe("renderPluginCatalogResults", () => {
     const props = baseProps({ result: null, featured: [], trending: [] });
     const { container, ui } = await mount(props);
     ui.node("zavorth-panel-empty-state").not.toBeNull();
-    update(container, { ...props, remoteError: "ClawHub unavailable" });
-    ui.content(".callout.warn").toContain("ClawHub unavailable");
+    update(container, { ...props, remoteError: "ZavorthHub unavailable" });
+    ui.content(".callout.warn").toContain("ZavorthHub unavailable");
     ui.node("zavorth-panel-empty-state").toBeNull();
     container.querySelector<HTMLButtonElement>(".callout.warn button")!.click();
     expect(props.onRetry).toHaveBeenCalledOnce();

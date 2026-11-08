@@ -4,7 +4,7 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { ask } from "./ask-dialog.js";
 import type { Page } from "./page-context.js";
 
-const record = { id: "rec-1", title: "Birdclaw", kind: "page", revision: 4, hash: "a".repeat(64) };
+const record = { id: "rec-1", title: "Birdzavorth", kind: "page", revision: 4, hash: "a".repeat(64) };
 
 beforeAll(() => {
   // jsdom implements <dialog> without the modal API.
@@ -44,20 +44,20 @@ function mount(created: unknown, options: { correct?: boolean } = {}) {
 it("shows only the editable request and Cancel/Ask actions", () => {
   const { prompt, buttons } = mount({ ok: true, key: "k" });
   expect(prompt.readOnly).toBe(false);
-  expect(prompt.value).toBe('What do you know about "Birdclaw", and where did it come from?');
+  expect(prompt.value).toBe('What do you know about "Birdzavorth", and where did it come from?');
   expect(prompt.value).not.toMatch(/ID:|Revision:|Hash:/);
   expect(buttons.map((b) => b.textContent)).toEqual(["Cancel", "Ask"]);
 });
 
 it("starts a new chat with the edited request and the record reference, then opens it", async () => {
   const { root, prompt, askButton, request, open } = mount({ ok: true, key: "agent:main:new" });
-  prompt.value = "Where did Birdclaw come from?";
+  prompt.value = "Where did Birdzavorth come from?";
   prompt.dispatchEvent(new Event("input"));
   askButton.click();
   await vi.waitFor(() => expect(open).toHaveBeenCalled());
   expect(request).toHaveBeenCalledWith("sessions.create", {
     agentId: "main",
-    message: `Where did Birdclaw come from?\n\nRecord: Birdclaw\nID: rec-1\nRevision: 4\nHash: ${"a".repeat(64)}`,
+    message: `Where did Birdzavorth come from?\n\nRecord: Birdzavorth\nID: rec-1\nRevision: 4\nHash: ${"a".repeat(64)}`,
   });
   expect(open).toHaveBeenCalledWith({ sessionKey: "agent:main:new", agentId: "main" });
   expect(root.querySelector("dialog")).toBeNull();

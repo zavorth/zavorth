@@ -78,7 +78,7 @@ function builtinCatalog(themes: readonly ThemeDescriptor[] = [descriptor]): Them
   return {
     themes: [...BUILTIN_THEMES, ...themes],
     theme: expectDefined(BUILTIN_THEMES[0], "default built-in theme"),
-    current: { id: "claw", mode: "system", scope: "profile", overrides: {} },
+    current: { id: "zavorth", mode: "system", scope: "profile", overrides: {} },
   };
 }
 
@@ -103,8 +103,8 @@ afterEach(() => {
 });
 
 it.each([
-  ["knot", "dark", "claw", "claw", "claw", true],
-  ["knot", "light", "claw", "claw", "claw", true],
+  ["knot", "dark", "zavorth", "zavorth", "zavorth", true],
+  ["knot", "light", "zavorth", "zavorth", "zavorth", true],
   ["crt", "dark", "none", "mark", "dots", false],
   ["crt", "light", "none", "mark", "dots", false],
   ["phosphor", "dark", "none", "mark", "dots", false],
@@ -216,7 +216,7 @@ it("applies routed profile updates and plugin hot reloads, restoring an unavaila
       "--bg: #111122;",
     );
     expect(applicationTheme.catalog?.themes).toContainEqual(descriptor);
-    expect(applicationTheme.branding.mascot).toBe("claw");
+    expect(applicationTheme.branding.mascot).toBe("zavorth");
 
     response = catalog({
       ...definition,
@@ -298,14 +298,14 @@ it("applies routed profile updates and plugin hot reloads, restoring an unavaila
     response = {
       themes: [...BUILTIN_THEMES],
       theme: expectDefined(BUILTIN_THEMES[0], "default built-in theme"),
-      current: { ...response.current, id: "claw", requestedId: descriptor.id },
+      current: { ...response.current, id: "zavorth", requestedId: descriptor.id },
     };
     current().testOptions.onEvent?.(createGatewayEvent("plugins.changed", { generation: 2 }));
-    await vi.waitFor(() => expect(document.documentElement.dataset.themeId).toBe("claw"));
+    await vi.waitFor(() => expect(document.documentElement.dataset.themeId).toBe("zavorth"));
     expect(applicationTheme.settings.theme).toBe(descriptor.id);
     expect(applicationTheme.catalog?.unavailableId).toBe(descriptor.id);
-    expect(applicationTheme.branding.mascot).toBe("claw");
-    expect(document.documentElement.dataset.themeMascot).toBe("claw");
+    expect(applicationTheme.branding.mascot).toBe("zavorth");
+    expect(document.documentElement.dataset.themeMascot).toBe("zavorth");
     expect(document.documentElement.dataset.themeAvatarHat).toBeUndefined();
     await vi.dynamicImportSettled();
     expect(favicon.getAttribute("href")).toBe("/favicon.svg");
@@ -346,7 +346,7 @@ it("retries a failed selected palette only after an explicit catalog retry", asy
     await vi.waitFor(() =>
       expect(applicationTheme.catalog?.error).toBe("Theme palette temporarily unavailable"),
     );
-    expect(document.documentElement.dataset.themeId).toBe("claw");
+    expect(document.documentElement.dataset.themeId).toBe("zavorth");
     patchSettings({ textScale: 110 });
     expect(applicationTheme.resolvedMode).toBe("light");
     expect(paletteReads).toBe(1);
@@ -435,7 +435,7 @@ it("does not report a previous palette failure after a local theme switch", asyn
 });
 
 it("keeps a local palette selected during catalog refresh and reloads later versions", async () => {
-  patchSettings({ theme: "claw" });
+  patchSettings({ theme: "zavorth" });
   const response = builtinCatalog();
   const refreshing = createDeferred<ThemesListResult>();
   const { gateway, current } = createGatewayStoreTestStore();
@@ -610,7 +610,7 @@ it.each([
         );
         expect(applicationTheme.catalog?.error).toBeNull();
       } else {
-        expect(document.documentElement.dataset.themeId).toBe("claw");
+        expect(document.documentElement.dataset.themeId).toBe("zavorth");
         expect(applicationTheme.catalog?.themes.some((theme) => theme.id === descriptor.id)).toBe(
           false,
         );
@@ -625,7 +625,7 @@ it.each([
 it.each(["Appearance discovery", "profile selection"] as const)(
   "leaves built-in presentation quiet until %s needs the catalog",
   async (trigger) => {
-    patchSettings({ theme: "claw" });
+    patchSettings({ theme: "zavorth" });
     const { gateway, current } = createGatewayStoreTestStore();
     const applicationTheme = createApplicationTheme(loadSettings(), gateway);
     const published = vi.fn();
@@ -637,7 +637,7 @@ it.each(["Appearance discovery", "profile selection"] as const)(
       await vi.dynamicImportSettled();
       expect(current().request).not.toHaveBeenCalled();
       expect(published).not.toHaveBeenCalled();
-      expect(document.documentElement.dataset.themeId).toBe("claw");
+      expect(document.documentElement.dataset.themeId).toBe("zavorth");
 
       if (trigger === "Appearance discovery") {
         expect(applicationTheme.catalog).toBeUndefined();

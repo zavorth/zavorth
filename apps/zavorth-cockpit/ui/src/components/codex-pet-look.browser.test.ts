@@ -18,23 +18,23 @@ function sampleOutline(path: SVGPathElement, steps: number): DOMPoint[] {
   );
 }
 
-it("wraps Clawnstantine's sash to the shell edge with the highlight inset", () => {
+it("wraps podnstantine's sash to the shell edge with the highlight inset", () => {
   const palette = expectDefined(
-    CODEX_PET_PALETTES.find((entry) => entry.id === "clawnstantine"),
-    "Clawnstantine palette",
+    CODEX_PET_PALETTES.find((entry) => entry.id === "podnstantine"),
+    "podnstantine palette",
   );
   document.body.append(container);
   container.replaceChildren(renderCodexSvg(canonicalCodexLook(palette), { standalone: true }));
   const dome = expectDefined(
-    container.querySelector<SVGPathElement>(".lob-standard-dome"),
+    container.querySelector<SVGPathElement>(".zc-pet-standard-dome"),
     "shell path",
   );
   const sash = expectDefined(
-    container.querySelector<SVGPathElement>('.lob-clawnstantine > path[fill="#e5bc62"]'),
+    container.querySelector<SVGPathElement>('.zc-pet-podnstantine > path[fill="#e5bc62"]'),
     "sash path",
   );
   const highlight = expectDefined(
-    container.querySelector<SVGPathElement>('.lob-clawnstantine > path[stroke="#fff0bc"]'),
+    container.querySelector<SVGPathElement>('.zc-pet-podnstantine > path[stroke="#fff0bc"]'),
     "highlight path",
   );
   const shellOutline = sampleOutline(dome, 512);
@@ -64,30 +64,30 @@ it("wraps Clawnstantine's sash to the shell edge with the highlight inset", () =
 });
 
 it.each([
-  ["taylorpinch", ".lob-microphone"],
-  ["shellvis", ".lob-microphone"],
-  ["leonardodepinchy", ".lob-leonardodepinchy__brush"],
-  ["alexandergrahamshell", ".lob-telephone-receiver"],
-] as const)("keeps %s’s prop attached through claw sizes and wave poses", (id, propSelector) => {
+  ["taylorpinch", ".zc-pet-microphone"],
+  ["shellvis", ".zc-pet-microphone"],
+  ["leonardodepinchy", ".zc-pet-leonardodepinchy__brush"],
+  ["alexandergrahamshell", ".zc-pet-telephone-receiver"],
+] as const)("keeps %s’s prop attached through pod sizes and wave poses", (id, propSelector) => {
   const palette = expectDefined(
     CODEX_PET_PALETTES.find((entry) => entry.id === id),
     "prop palette",
   );
   document.body.append(container);
   container.className = `codex-pet codex-pet--palette-${id} codex-pet--act-wave`;
-  for (const clawSize of ["dainty", "regular", "mighty"] as const) {
-    const look = { ...canonicalCodexLook(palette), clawSize };
+  for (const podsize of ["dainty", "regular", "mighty"] as const) {
+    const look = { ...canonicalCodexLook(palette), podsize };
     container.style.cssText = codexLookStyle(look);
     container.replaceChildren(renderCodexSvg(look));
-    const claw = expectDefined(container.querySelector<SVGGElement>(".lob-claw--r"), "right claw");
+    const pod = expectDefined(container.querySelector<SVGGElement>(".zc-pet-pod--r"), "right pod");
     const hand = expectDefined(
-      claw.querySelector<SVGPathElement>(`path:not(${propSelector})`),
+      pod.querySelector<SVGPathElement>(`path:not(${propSelector})`),
       "hand",
     );
     const prop = container.querySelectorAll<SVGPathElement>(propSelector);
     expect(prop.length).toBeGreaterThan(0);
     const wave = expectDefined(
-      claw
+      pod
         .getAnimations()
         .find((animation) => (animation as CSSAnimation).animationName === "codex-pet-wave"),
       "wave animation",
@@ -100,7 +100,7 @@ it.each([
       const transform = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f];
       poses.add(transform.join(","));
       for (const part of prop) {
-        expect(part.parentElement).toBe(claw);
+        expect(part.parentElement).toBe(pod);
         const attached = expectDefined(part.getCTM(), "prop transform");
         expect([attached.a, attached.b, attached.c, attached.d, attached.e, attached.f]).toEqual(
           transform,
@@ -111,18 +111,18 @@ it.each([
   }
   container.replaceChildren(renderCodexSvg(canonicalCodexLook(palette), { bindle: true }));
   expect(container.querySelector(propSelector)).not.toBeNull();
-  expect(container.querySelector(".lob-bindle")).toBeNull();
+  expect(container.querySelector(".zc-pet-bindle")).toBeNull();
   container.replaceChildren(renderCodexSvg(canonicalCodexLook(palette), { shell: true }));
   expect(container.querySelector(propSelector)).toBeNull();
 });
 
-it("keeps the moving-in bag for unoccupied claws", () => {
+it("keeps the moving-in bag for unoccupied pods", () => {
   for (const id of ["crimson", "blue"]) {
     const palette = expectDefined(
       CODEX_PET_PALETTES.find((entry) => entry.id === id),
       "unoccupied palette",
     );
     container.replaceChildren(renderCodexSvg(canonicalCodexLook(palette), { bindle: true }));
-    expect(container.querySelector(".lob-bindle")).not.toBeNull();
+    expect(container.querySelector(".zc-pet-bindle")).not.toBeNull();
   }
 });

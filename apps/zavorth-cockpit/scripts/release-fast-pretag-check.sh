@@ -11,7 +11,7 @@ pnpm check:temp-path-guardrails
 pnpm plugins:sync:check
 pnpm release:generated:check
 pnpm release:plugins:npm:check -- --selection-mode all-publishable
-pnpm release:plugins:clawhub:check -- --selection-mode all-publishable
+pnpm release:plugins:zavorthhub:check -- --selection-mode all-publishable
 node --import tsx scripts/plugin-release-pretag-pack-check.ts
 pnpm build
 ZAVORTH_CONTROL_UI_RELEASE_BUILD=1 pnpm ui:build

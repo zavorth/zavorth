@@ -1,17 +1,17 @@
 import {
-  CLAWHUB_SKILLS_SH_TRUST_LABEL,
-  type ClawHubSkillVerificationResponse,
-} from "../infra/clawhub-skills.js";
+  ZAVORTHHUB_SKILLS_SH_TRUST_LABEL,
+  type ZavorthHubSkillVerificationResponse,
+} from "../infra/zavorthhub-skills.js";
 import {
-  readVerifiedClawHubSkillSourceUrl,
-  type resolveClawHubSkillVerificationTarget,
-} from "../skills/lifecycle/clawhub.js";
+  readVerifiedZavorthHubSkillSourceUrl,
+  type resolveZavorthHubSkillVerificationTarget,
+} from "../skills/lifecycle/zavorthhub.js";
 
 export function buildSkillVerificationOutput(
-  result: ClawHubSkillVerificationResponse,
-  target: Extract<Awaited<ReturnType<typeof resolveClawHubSkillVerificationTarget>>, { ok: true }>,
+  result: ZavorthHubSkillVerificationResponse,
+  target: Extract<Awaited<ReturnType<typeof resolveZavorthHubSkillVerificationTarget>>, { ok: true }>,
 ): Record<string, unknown> {
-  const verifiedSourceUrl = readVerifiedClawHubSkillSourceUrl(result.provenance);
+  const verifiedSourceUrl = readVerifiedZavorthHubSkillSourceUrl(result.provenance);
   return {
     ...result,
     zavorth: {
@@ -26,7 +26,7 @@ export function buildSkillVerificationOutput(
         ? {
             trust: {
               state: target.trustState,
-              label: CLAWHUB_SKILLS_SH_TRUST_LABEL,
+              label: ZAVORTHHUB_SKILLS_SH_TRUST_LABEL,
             },
           }
         : {}),

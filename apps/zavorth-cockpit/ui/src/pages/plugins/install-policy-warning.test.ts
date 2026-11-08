@@ -12,7 +12,7 @@ describe("readPluginInstallPolicyWarning", () => {
         targetName: " zavorth-kitchen-sink-fixture ",
         targetType: "plugin",
         requestMode: "install",
-        reason: " ClawScan found issues to review. ",
+        reason: " ZavorthScan found issues to review. ",
         findings: [
           {
             ruleId: "semgrep-finding",
@@ -31,7 +31,7 @@ describe("readPluginInstallPolicyWarning", () => {
       targetName: "zavorth-kitchen-sink-fixture",
       targetType: "plugin",
       requestMode: "install",
-      reason: "ClawScan found issues to review.",
+      reason: "ZavorthScan found issues to review.",
       findings: [
         {
           ruleId: "semgrep-finding",

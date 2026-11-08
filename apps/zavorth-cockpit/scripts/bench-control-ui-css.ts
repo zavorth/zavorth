@@ -244,7 +244,7 @@ try {
             localStorage.setItem(
               storageKey,
               JSON.stringify({
-                theme: "claw",
+                theme: "zavorth",
                 themeMode: theme,
                 sidebarAgentsMode: "chip",
                 railShortcuts: pins,

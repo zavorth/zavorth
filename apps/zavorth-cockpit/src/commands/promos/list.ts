@@ -1,21 +1,21 @@
 import { sanitizeTerminalText } from "../../../packages/terminal-core/src/safe-text.js";
 import { formatCliCommand } from "../../cli/command-format.js";
-import { ClawHubRequestError } from "../../infra/clawhub-client.js";
-import { fetchClawHubPromotions, type ClawHubPromotion } from "../../infra/clawhub-promotions.js";
+import { ZavorthHubRequestError } from "../../infra/zavorthhub-client.js";
+import { fetchZavorthHubPromotions, type ZavorthHubPromotion } from "../../infra/zavorthhub-promotions.js";
 import { type RuntimeEnv, writeRuntimeJson } from "../../runtime.js";
 
 export async function promosListCommand(opts: { json?: boolean }, runtime: RuntimeEnv) {
-  let promotions: ClawHubPromotion[];
+  let promotions: ZavorthHubPromotion[];
   try {
-    promotions = await fetchClawHubPromotions();
+    promotions = await fetchZavorthHubPromotions();
   } catch (error) {
-    if (!(error instanceof ClawHubRequestError) || error.status !== 404) {
+    if (!(error instanceof ZavorthHubRequestError) || error.status !== 404) {
       throw error;
     }
     if (opts.json) {
       writeRuntimeJson(runtime, { promotions: [] });
     } else {
-      runtime.log("Promotions are not available from ClawHub yet.");
+      runtime.log("Promotions are not available from ZavorthHub yet.");
     }
     return;
   }

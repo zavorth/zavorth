@@ -106,7 +106,7 @@ export function normalizeTextScale(value: unknown): TextScaleStop {
 }
 
 export const UI_APPEARANCE_DEFAULTS = {
-  theme: "claw",
+  theme: "zavorth",
   themeMode: "system",
   textScale: 100,
   sidebarLiveActivity: true,

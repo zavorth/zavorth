@@ -42,10 +42,10 @@ export const ThemePaletteSchema = closedObject({
 export const ThemeDefinitionSchema = closedObject({
   name: Type.String({ minLength: 1, maxLength: THEME_NAME_MAX_LENGTH }),
   description: Type.String({ minLength: 1, maxLength: THEME_DESCRIPTION_MAX_LENGTH }),
-  mascot: Type.Optional(stringLiteralUnion(["claw", "none"])),
+  mascot: Type.Optional(stringLiteralUnion(["zavorth", "none"])),
   brandName: Type.Optional(Type.String({ minLength: 1, maxLength: THEME_BRAND_NAME_MAX_LENGTH })),
   brandIcon: Type.Optional(ThemeArtworkId),
-  workingIndicator: Type.Optional(stringLiteralUnion(["claw", "dots", "brand", "none"])),
+  workingIndicator: Type.Optional(stringLiteralUnion(["zavorth", "dots", "brand", "none"])),
   codex: Type.Optional(Type.Boolean()),
   communityLinks: Type.Optional(Type.Boolean()),
   workingPhrases: Type.Optional(

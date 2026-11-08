@@ -112,7 +112,7 @@ function securityVerdicts() {
     schema: "zavorth.skills.security-verdicts.v1",
     items: [
       {
-        registry: "https://clawhub.ai",
+        registry: "https://zavorthhub.ai",
         ok: true,
         decision: "pass",
         requestedSlug: "agentreceipt",
@@ -260,15 +260,15 @@ function linkedSkillReport() {
   return skillReport("Repo Skill", {
     skillKey: "repo-skill",
     skillCard: { present: true, path: "/tmp/skill-card.md", sizeBytes: 20 },
-    clawhub: {
+    zavorthhub: {
       status: "linked",
       valid: true,
-      registry: "https://clawhub.ai",
+      registry: "https://zavorthhub.ai",
       slug: "agentreceipt",
       installedVersion: "1.2.3",
       installedAt: 123,
-      originPath: "/tmp/.clawhub/origin.json",
-      lockPath: "/tmp/workspace/.clawhub/lock.json",
+      originPath: "/tmp/.zavorthhub/origin.json",
+      lockPath: "/tmp/workspace/.zavorthhub/lock.json",
     },
   });
 }

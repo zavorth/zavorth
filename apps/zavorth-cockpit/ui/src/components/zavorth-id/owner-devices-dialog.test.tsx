@@ -59,9 +59,9 @@ describe("approved by", () => {
     vi.unstubAllGlobals();
   });
   it("shows who approved each device and names the removed one in its preview", async () => {
-    // This browser holds a real owner key for the claw, so it may remove the others.
+    // This browser holds a real owner key for the zavorth, so it may remove the others.
     vi.stubGlobal("indexedDB", new IDBFactory());
-    const own = formatEd25519PublicKey((await ensureOwnerDeviceSigner("claw-1")).publicKey);
+    const own = formatEd25519PublicKey((await ensureOwnerDeviceSigner("zavorth-1")).publicKey);
     const device = (name: string, approvedBy: string, devicePub = `ed25519:${name}`) => ({
       devicePub,
       deviceFp: `fp:${name}`,
@@ -79,7 +79,7 @@ describe("approved by", () => {
     ];
     const request = vi.fn(async (method: string) =>
       method === "zavorthId.people"
-        ? { link: { linked: true, clawId: "claw-1", ownerDevices } }
+        ? { link: { linked: true, zavorthId: "zavorth-1", ownerDevices } }
         : { channel: "tunnel" },
     );
     const done = showOwnerDevicesDialog({

@@ -573,7 +573,7 @@ function LibraryImport(props: { library: SkillLibraryModel }) {
       </Show>
       <p class="muted">
         {current().importSource
-          ? t("skillLibrary.importClawHub", { source: current().importSource!.slug })
+          ? t("skillLibrary.importZavorthHub", { source: current().importSource!.slug })
           : t("skillLibrary.importHelp")}
       </p>
       <label class="field">

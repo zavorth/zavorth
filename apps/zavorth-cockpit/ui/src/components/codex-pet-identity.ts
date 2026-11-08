@@ -3,7 +3,7 @@ import { fnv1aUtf16 } from "../../../src/shared/fnv1a.js";
 import type {
   CodexPetAccessory,
   CodexPetAntennae,
-  CodexPetClawSize,
+  CodexPetpodsize,
   CodexPetLook,
   CodexPetPalette,
   CodexPetPersonalityId,
@@ -15,8 +15,8 @@ const CHIMERA_DONOR_IDS = ["crimson", "blue", "gold", "banana", "watermelon"] as
 
 const CANONICAL_CHIMERA_PARTS: NonNullable<CodexPetLook["chimeraParts"]> = {
   body: "#ff4f40",
-  clawLeft: "#4a7dfc",
-  clawRight: "#f4b840",
+  podLeft: "#4a7dfc",
+  podRight: "#f4b840",
   antennae: "#3f9d63",
 };
 
@@ -32,7 +32,7 @@ export function canonicalCodexLook(palette: CodexPetPalette): CodexPetLook {
     facing: 1,
     personality: "friendly",
     blinkDelayS: (paletteHash % 36) / 10,
-    clawSize: "regular",
+    podsize: "regular",
     tailFan: false,
     shiny: false,
     crusherSide: null,
@@ -89,13 +89,13 @@ const SCALES: Array<[number, number]> = [
   [2.5, 20],
 ];
 
-const CLAW_SIZES: Array<[CodexPetClawSize, number]> = [
+const pod_SIZES: Array<[CodexPetpodsize, number]> = [
   ["regular", 55],
   ["dainty", 25],
   ["mighty", 20],
 ];
 
-const CODEX_PET_CLAW_MULS: Record<CodexPetClawSize, number> = {
+const CODEX_PET_pod_MULS: Record<CodexPetpodsize, number> = {
   dainty: 0.85,
   regular: 1,
   mighty: 1.18,
@@ -136,7 +136,7 @@ export function randomBetween(rng: () => number, min: number, max: number): numb
 }
 
 // Seeded glint tints for common palettes (rare palettes pin their own via
-// CSS). Applied through --lob-glint-seed so offline grey still wins.
+// CSS). Applied through --zc-pet-glint-seed so offline grey still wins.
 const GLINT_TINTS = ["#ffd166", "#ff8ac2", "#b79bff"] as const;
 
 export function createCodexPetLook(seed: number, now: Date = new Date()): CodexPetLook {
@@ -152,9 +152,9 @@ export function createCodexPetLook(seed: number, now: Date = new Date()): CodexP
   const personality = pickWeighted(rng, PERSONALITY_IDS);
   const blinkDelayS = Math.round(randomBetween(rng, 0, 4) * 10) / 10;
   // Retain the former body-build draw so removing stretched silhouettes does
-  // not reroll the remaining seeded traits, including shiny and claw choices.
+  // not reroll the remaining seeded traits, including shiny and pod choices.
   rng();
-  const clawSize = pickWeighted(rng, CLAW_SIZES);
+  const podsize = pickWeighted(rng, pod_SIZES);
   const tailFan = rng() < 0.3;
   const shiny = rng() < 1 / 512;
   // Chance-and-pick pairs always burn both rolls so later traits stay
@@ -180,8 +180,8 @@ export function createCodexPetLook(seed: number, now: Date = new Date()): CodexP
   };
   const rolledChimeraParts = {
     body: pick().shell,
-    clawLeft: pick().shell,
-    clawRight: pick().shell,
+    podLeft: pick().shell,
+    podRight: pick().shell,
     antennae: pick().shell,
   };
   const chimeraParts = palette.id === "chimera" ? rolledChimeraParts : null;
@@ -194,7 +194,7 @@ export function createCodexPetLook(seed: number, now: Date = new Date()): CodexP
     facing,
     personality,
     blinkDelayS,
-    clawSize,
+    podsize,
     tailFan,
     shiny,
     crusherSide,
@@ -203,8 +203,8 @@ export function createCodexPetLook(seed: number, now: Date = new Date()): CodexP
     chimeraParts,
   };
   // The LED rides the perky antenna tip. Keep the original antenna roll above
-  // so adding Clawtron does not shift any later seeded trait.
-  let preparedLook = palette.id === "clawtron" ? { ...look, antennae: "perky" as const } : look;
+  // so adding podtron does not shift any later seeded trait.
+  let preparedLook = palette.id === "podtron" ? { ...look, antennae: "perky" as const } : look;
   // The undead do not do perky. Preserve the antenna roll above so later
   // seeded traits stay aligned, then enforce the identity at the end.
   if (palette.id === "zombie") {
@@ -227,36 +227,36 @@ const SPOT_ZONES = { left: [12, 38], right: [60, 84] } as const;
 
 // Shared inline vars for every surface that renders a look (ledge sprite,
 // twin, stranger passer). The seeded glint rides
-// --lob-glint-seed instead of --lob-glint so the class-driven palette and
+// --zc-pet-glint-seed instead of --zc-pet-glint so the class-driven palette and
 // offline overrides in codex-pet.css still out-cascade it.
 export function codexLookStyle(look: CodexPetLook): string {
   const crusher = look.crusherSide;
   const paletteHash = fnv1aUtf16(look.palette.id);
   const breatheDelayS = ((paletteHash >>> 8) % 34) / 10;
   const chimeraParts = look.chimeraParts;
-  const bodyDonorClaw = chimeraParts
-    ? CODEX_PET_PALETTES.find((palette) => palette.shell === chimeraParts.body)?.claw
+  const bodyDonorpod = chimeraParts
+    ? CODEX_PET_PALETTES.find((palette) => palette.shell === chimeraParts.body)?.pod
     : undefined;
-  const clawMul = (side: "left" | "right") =>
+  const podMul = (side: "left" | "right") =>
     crusher === null
-      ? CODEX_PET_CLAW_MULS[look.clawSize]
+      ? CODEX_PET_pod_MULS[look.podsize]
       : crusher === side
-        ? CODEX_PET_CLAW_MULS.mighty
-        : CODEX_PET_CLAW_MULS.dainty;
+        ? CODEX_PET_pod_MULS.mighty
+        : CODEX_PET_pod_MULS.dainty;
   return [
-    `--lob-shell:${look.chimeraParts?.body ?? look.palette.shell}`,
-    `--lob-claw:${bodyDonorClaw ?? look.palette.claw}`,
-    `--lob-blink-delay:${look.blinkDelayS}s`,
-    `--lob-breathe-delay:-${breatheDelayS}s`,
-    `--lob-claw-l:${clawMul("left")}`,
-    `--lob-claw-r:${clawMul("right")}`,
+    `--zc-pet-chassis:${look.chimeraParts?.body ?? look.palette.shell}`,
+    `--zc-pet-pod:${bodyDonorpod ?? look.palette.pod}`,
+    `--zc-pet-blink-delay:${look.blinkDelayS}s`,
+    `--zc-pet-breathe-delay:-${breatheDelayS}s`,
+    `--zc-pet-pod-l:${podMul("left")}`,
+    `--zc-pet-pod-r:${podMul("right")}`,
     ...(look.chimeraParts
       ? [
-          `--lob-chimera-l:${look.chimeraParts.clawLeft}`,
-          `--lob-chimera-r:${look.chimeraParts.clawRight}`,
-          `--lob-antennae-color:${look.chimeraParts.antennae}`,
+          `--zc-pet-chimera-l:${look.chimeraParts.podLeft}`,
+          `--zc-pet-chimera-r:${look.chimeraParts.podRight}`,
+          `--zc-pet-antennae-color:${look.chimeraParts.antennae}`,
         ]
       : []),
-    ...(look.glint ? [`--lob-glint-seed:${look.glint}`] : []),
+    ...(look.glint ? [`--zc-pet-glint-seed:${look.glint}`] : []),
   ].join(";");
 }

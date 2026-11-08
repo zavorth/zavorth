@@ -10,7 +10,7 @@ export async function installEngineConfigurationObserver(
   await page.addInitScript(
     ({ locale, theme, themeMode, app: isApp }) => {
       const resolved =
-        theme === "claw"
+        theme === "zavorth"
           ? themeMode
           : `${theme === "knot" ? "openknot" : theme}${themeMode === "light" ? "-light" : ""}`;
       const state = { appliedMs: 0, fontsReadyMs: 0 };
@@ -95,7 +95,7 @@ export async function readEngineConfigurationObservation(
     };
   });
   const expectedTheme =
-    configuration.theme === "claw"
+    configuration.theme === "zavorth"
       ? configuration.themeMode
       : `${configuration.theme === "knot" ? "openknot" : configuration.theme}${configuration.themeMode === "light" ? "-light" : ""}`;
   if (

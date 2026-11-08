@@ -119,7 +119,7 @@ it.each([
   "keeps images aligned at %ipx in %s with state %s",
   async (width, theme, state, withAvatar) => {
     await page.viewport(width, 800);
-    document.documentElement.dataset.theme = "claw";
+    document.documentElement.dataset.theme = "zavorth";
     document.documentElement.dataset.themeMode = theme;
     const queue = [0, 1, 2, 12].map((count): ChatQueueItem => ({
       id: "count-" + count,

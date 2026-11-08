@@ -75,7 +75,7 @@ export function formatGatewayAuthFailureMessage(params: {
     case "rate_limited":
       return "unauthorized: too many failed authentication attempts (retry later)";
     case "zavorth_id_not_admitted":
-      return "unauthorized: this device no longer has access to this claw (ask the owner to invite you again)";
+      return "unauthorized: this device no longer has access to this zavorth (ask the owner to invite you again)";
     case PROXY_ATTRIBUTION_REQUIRED_REASON:
       return "unauthorized: proxy client attribution is required (configure gateway.trustedProxies narrowly and make the proxy overwrite or safely rebuild forwarded client headers)";
     case "device_token_mismatch":

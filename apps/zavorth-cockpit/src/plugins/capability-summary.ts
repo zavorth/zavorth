@@ -105,7 +105,7 @@ export function computeDeclaredSurfaceHash(declared: PluginAcceptedDeclaredSurfa
 }
 
 export function resolvePluginInstallRecordIntegrity(
-  record: Pick<PluginInstallRecord, "integrity" | "npmIntegrity" | "clawpackSha256" | "gitCommit">,
+  record: Pick<PluginInstallRecord, "integrity" | "npmIntegrity" | "zavorthpackSha256" | "gitCommit">,
 ):
   | { integrity: string; integrityKind: NonNullable<PluginInspectSource["integrityKind"]> }
   | undefined {
@@ -113,8 +113,8 @@ export function resolvePluginInstallRecordIntegrity(
   if (npmIntegrity) {
     return { integrity: npmIntegrity, integrityKind: "ssri" };
   }
-  if (record.clawpackSha256) {
-    return { integrity: record.clawpackSha256, integrityKind: "sha256" };
+  if (record.zavorthpackSha256) {
+    return { integrity: record.zavorthpackSha256, integrityKind: "sha256" };
   }
   return record.gitCommit
     ? { integrity: record.gitCommit, integrityKind: "git-commit" }
@@ -247,18 +247,18 @@ export type PluginCapabilityConsentReview = Omit<
 export function resolvePluginInstallRecordTrust(
   record: InstalledPluginInstallRecordInfo | undefined,
 ): PluginInstallTrust | undefined {
-  if (!record?.clawhubTrustDisposition) {
+  if (!record?.zavorthhubTrustDisposition) {
     return undefined;
   }
   return {
-    disposition: record.clawhubTrustDisposition,
-    ...(record.clawhubTrustReasons ? { reasons: [...record.clawhubTrustReasons] } : {}),
-    ...(record.clawhubTrustCheckedAt ? { checkedAt: record.clawhubTrustCheckedAt } : {}),
-    ...(record.clawhubTrustAcknowledgedAt
-      ? { acknowledgedAt: record.clawhubTrustAcknowledgedAt }
+    disposition: record.zavorthhubTrustDisposition,
+    ...(record.zavorthhubTrustReasons ? { reasons: [...record.zavorthhubTrustReasons] } : {}),
+    ...(record.zavorthhubTrustCheckedAt ? { checkedAt: record.zavorthhubTrustCheckedAt } : {}),
+    ...(record.zavorthhubTrustAcknowledgedAt
+      ? { acknowledgedAt: record.zavorthhubTrustAcknowledgedAt }
       : {}),
-    ...(record.clawhubTrustPending !== undefined ? { pending: record.clawhubTrustPending } : {}),
-    ...(record.clawhubTrustStale !== undefined ? { stale: record.clawhubTrustStale } : {}),
+    ...(record.zavorthhubTrustPending !== undefined ? { pending: record.zavorthhubTrustPending } : {}),
+    ...(record.zavorthhubTrustStale !== undefined ? { stale: record.zavorthhubTrustStale } : {}),
   };
 }
 
@@ -282,7 +282,7 @@ export function buildPluginCapabilityConsentReview(params: {
   });
   const declared = params.declared ?? summary.declared;
   const spec = record.resolvedSpec ?? record.spec;
-  const packageName = record.clawhubPackage ?? record.resolvedName;
+  const packageName = record.zavorthhubPackage ?? record.resolvedName;
   const previousDeclared = params.previousDeclared ?? record.acceptedSurface;
   const widened =
     params.widened ??

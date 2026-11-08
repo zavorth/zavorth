@@ -153,7 +153,7 @@ describe("session route reconnect recovery", () => {
       completed(result);
       return result;
     });
-    const location = { pathname: "/chat/roboclaw/cached-12345678", search: "", hash: "" };
+    const location = { pathname: "/chat/robozavorth/cached-12345678", search: "", hash: "" };
     const startup = startApplicationRouter(
       router,
       { location: () => location, push: () => {}, replace: () => {}, listen: () => () => {} },

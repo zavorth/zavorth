@@ -39,7 +39,7 @@ describe("HEAD frames", () => {
     const http = {
       kind: "http",
       method: "POST",
-      path: "/claw/api",
+      path: "/zavorth/api",
       headers: [["content-type", "application/json"]],
     } as const;
     expect(
@@ -62,7 +62,7 @@ describe("HEAD frames", () => {
 
   it("rejects relative paths, bad methods and non-JSON", () => {
     expect(() =>
-      parseRequestHead(utf8('{"kind":"http","method":"GET","path":"claw","headers":[]}')),
+      parseRequestHead(utf8('{"kind":"http","method":"GET","path":"zavorth","headers":[]}')),
     ).toThrow(TunnelProtocolError);
     expect(() =>
       parseRequestHead(utf8('{"kind":"http","method":"G T","path":"/","headers":[]}')),

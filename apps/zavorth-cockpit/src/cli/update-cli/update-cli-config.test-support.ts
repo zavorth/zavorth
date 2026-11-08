@@ -64,7 +64,7 @@ export const pluginSyncResult = (
   config,
   summary: {
     switchedToBundled: [],
-    switchedToClawHub: [],
+    switchedToZavorthHub: [],
     switchedToNpm: [],
     warnings: [],
     errors: [],

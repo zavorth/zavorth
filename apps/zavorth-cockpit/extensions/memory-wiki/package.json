@@ -27,9 +27,9 @@
       "./index.ts"
     ],
     "install": {
-      "clawhubSpec": "clawhub:@zavorth/memory-wiki",
+      "zavorthhubSpec": "zavorthhub:@zavorth/memory-wiki",
       "npmSpec": "@zavorth/memory-wiki",
-      "defaultChoice": "clawhub",
+      "defaultChoice": "zavorthhub",
       "minHostVersion": ">=2026.9.4"
     },
     "compat": {
@@ -43,7 +43,7 @@
       ]
     },
     "release": {
-      "publishToClawHub": true,
+      "publishToZavorthHub": true,
       "publishToNpm": true
     }
   },

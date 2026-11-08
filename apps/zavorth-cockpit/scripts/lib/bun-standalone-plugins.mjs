@@ -25,7 +25,7 @@ export function classifyStandalonePlugins(sourceRoot) {
     listOfficialExternalPluginCatalogEntries().flatMap((entry) => {
       const install = resolveOfficialExternalPluginInstall(entry);
       const id = resolveOfficialExternalPluginId(entry);
-      return id && (install?.npmSpec || install?.clawhubSpec) ? [id] : [];
+      return id && (install?.npmSpec || install?.zavorthhubSpec) ? [id] : [];
     }),
   );
   const plugins = new Map();
@@ -75,7 +75,7 @@ export function planStandalonePlugins(sourceRoot, pluginIds) {
     const plugin = plugins.get(id);
     if (!plugin.hasInstallRoute && !plugin.devOnly) {
       throw new Error(
-        `Cannot omit bundled plugin ${id}: no official-external npm/ClawHub install path. Include it in --plugins.`,
+        `Cannot omit bundled plugin ${id}: no official-external npm/ZavorthHub install path. Include it in --plugins.`,
       );
     }
   }

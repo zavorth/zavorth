@@ -88,10 +88,10 @@ describe("resolveSessionDisplayName", () => {
     ).toBe("Release room");
     expect(
       resolveSessionDisplayName("agent:main:dashboard:uuid", {
-        worktree: { branch: "zavorth/wt-3f2a", repoRoot: "/repo/clawdbot" },
+        worktree: { branch: "zavorth/wt-3f2a", repoRoot: "/repo/zavorthdbot" },
         derivedTitle: "Quarterly launch plan",
       }),
-    ).toBe("clawdbot ⎇ wt-3f2a");
+    ).toBe("zavorthdbot ⎇ wt-3f2a");
   });
 
   it("names named subsessions after their slug, never the raw agent key", () => {
@@ -150,15 +150,15 @@ describe("resolveSessionWorkSubtitle", () => {
     ).toBe("zavorth ⎇ zavorth/cloud-task");
     expect(
       resolveSessionWorkSubtitle({
-        worktree: { branch: "zavorth/session-ui", repoRoot: "/repo/clawdbot" },
+        worktree: { branch: "zavorth/session-ui", repoRoot: "/repo/zavorthdbot" },
       }),
-    ).toBe("clawdbot ⎇ session-ui");
+    ).toBe("zavorthdbot ⎇ session-ui");
     expect(
       resolveSessionWorkSubtitle({
-        worktree: { branch: "feature/x", repoRoot: "/repo/clawdbot" },
+        worktree: { branch: "feature/x", repoRoot: "/repo/zavorthdbot" },
         execNode: "macbook",
       }),
-    ).toBe("clawdbot ⎇ feature/x · macbook");
+    ).toBe("zavorthdbot ⎇ feature/x · macbook");
     expect(resolveSessionWorkSubtitle({ execNode: "macbook" })).toBe("macbook");
     expect(resolveSessionWorkSubtitle({})).toBeUndefined();
   });

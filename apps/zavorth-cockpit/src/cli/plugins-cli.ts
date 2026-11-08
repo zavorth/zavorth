@@ -61,7 +61,7 @@ export function registerPluginsCli(program: Command) {
 
   plugins
     .command("search")
-    .description("Search ClawHub plugin packages")
+    .description("Search ZavorthHub plugin packages")
     .argument("[query...]", "Search query")
     .option("--limit <n>", "Max results", (value) => parseStrictPositiveIntOption(value, "--limit"))
     .option("--json", "Print JSON", false)
@@ -141,16 +141,16 @@ export function registerPluginsCli(program: Command) {
   plugins
     .command("install")
     .description(
-      "Install a plugin or hook pack (ClawHub by default; npm:, git:, path, archive, or marketplace)",
+      "Install a plugin or hook pack (ZavorthHub by default; npm:, git:, path, archive, or marketplace)",
     )
     .argument(
       "<path-or-spec-or-plugin>",
-      "ClawHub package (optional @version/tag), npm:package, path/archive, or marketplace plugin name",
+      "ZavorthHub package (optional @version/tag), npm:package, path/archive, or marketplace plugin name",
     )
     .option("-l, --link", "Link a local path instead of copying", false)
     .option(
       "--force",
-      "Confirm non-ClawHub sources and overwrite an existing plugin or hook pack",
+      "Confirm non-ZavorthHub sources and overwrite an existing plugin or hook pack",
       false,
     )
     .option("--pin", "Record npm installs as exact resolved <name>@<version>", false)

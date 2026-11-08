@@ -14,11 +14,11 @@ import {
 import { resolveAgentWorkspaceDir } from "../../agents/agent-scope.js";
 import { getAgentWorkspaceAccess } from "../../agents/workspace-access.js";
 import {
-  fetchClawHubJson,
-  resolveClawHubAuthToken,
-  resolveClawHubBaseUrl,
-  type ClawHubFetchOptions,
-} from "../../infra/clawhub-client.js";
+  fetchZavorthHubJson,
+  resolveZavorthHubAuthToken,
+  resolveZavorthHubBaseUrl,
+  type ZavorthHubFetchOptions,
+} from "../../infra/zavorthhub-client.js";
 import { templateDraftPrompt } from "../../templates/draft-prompt.js";
 import {
   prepareTemplateDraft,
@@ -46,25 +46,25 @@ import { updateWorkspaceFile } from "./workspace-fs.js";
 
 type DraftTarget = { workspaceDir: string; draftId: string; choices?: TemplateDraftReviewChoices };
 
-async function personalPublisher(options: ClawHubFetchOptions) {
-  const token = options.token ?? (await resolveClawHubAuthToken());
+async function personalPublisher(options: ZavorthHubFetchOptions) {
+  const token = options.token ?? (await resolveZavorthHubAuthToken());
   if (!token) {
     throw new TemplateProjectError(
-      "clawhub_login_required",
-      "Sign in with `clawhub login` on this Gateway before publishing under your personal ClawHub identity.",
+      "zavorthhub_login_required",
+      "Sign in with `zavorthhub login` on this Gateway before publishing under your personal ZavorthHub identity.",
     );
   }
   // Capture the same credential and registry for identity, review, and publication.
-  const connection = { ...options, token, baseUrl: resolveClawHubBaseUrl(options.baseUrl) };
-  const result = await fetchClawHubJson<{ user?: { handle?: string | null } }>({
+  const connection = { ...options, token, baseUrl: resolveZavorthHubBaseUrl(options.baseUrl) };
+  const result = await fetchZavorthHubJson<{ user?: { handle?: string | null } }>({
     ...connection,
     path: "/api/v1/whoami",
   });
   const publisher = result.user?.handle;
   if (!publisher || !/^[a-z0-9][a-z0-9._-]*$/.test(publisher)) {
     throw new TemplateProjectError(
-      "clawhub_identity_required",
-      "Your ClawHub account needs a personal publisher handle.",
+      "zavorthhub_identity_required",
+      "Your ZavorthHub account needs a personal publisher handle.",
     );
   }
   return { publisher, connection };
@@ -90,7 +90,7 @@ function reviewToken(
 
 async function reviewTemplateDraft(
   target: DraftTarget,
-  options: ClawHubFetchOptions = {},
+  options: ZavorthHubFetchOptions = {},
 ): Promise<TemplatesDraftsReviewResult> {
   const { publisher, connection } = await personalPublisher(options);
   await using snapshot = await prepareTemplateDraft({ ...target, publisher });
@@ -111,7 +111,7 @@ async function reviewTemplateDraft(
 async function publishTemplateDraft(
   target: DraftTarget & { reviewToken: string },
   assertCurrent: () => void,
-  options: ClawHubFetchOptions = {},
+  options: ZavorthHubFetchOptions = {},
 ): Promise<TemplatesDraftsPublishResult> {
   assertCurrent();
   const { publisher, connection } = await personalPublisher(options);
@@ -138,7 +138,7 @@ async function publishTemplateDraft(
     }),
   );
   form.set(
-    "clawpack",
+    "zavorthpack",
     new Blob([new Uint8Array(bytes)], { type: "application/gzip" }),
     "template.tgz",
   );
@@ -151,7 +151,7 @@ async function publishTemplateDraft(
     artifactSha256?: string;
   };
   try {
-    result = await fetchClawHubJson({
+    result = await fetchZavorthHubJson({
       ...connection,
       path: "/api/v1/packages",
       method: "POST",
@@ -160,13 +160,13 @@ async function publishTemplateDraft(
   } catch {
     throw new TemplateProjectError(
       "publication_unconfirmed",
-      `Publication of ${snapshot.name}@${snapshot.version} was not confirmed. Check that version on ClawHub before trying again.`,
+      `Publication of ${snapshot.name}@${snapshot.version} was not confirmed. Check that version on ZavorthHub before trying again.`,
     );
   }
   if (result.ok !== true || (result.artifactSha256 && result.artifactSha256 !== digest)) {
     throw new TemplateProjectError(
       "publication_unconfirmed",
-      `ClawHub did not confirm the reviewed artifact for ${snapshot.name}@${snapshot.version}. Check that version before trying again.`,
+      `ZavorthHub did not confirm the reviewed artifact for ${snapshot.name}@${snapshot.version}. Check that version before trying again.`,
     );
   }
   const slug = snapshot.name.split("/").at(-1) ?? snapshot.name;

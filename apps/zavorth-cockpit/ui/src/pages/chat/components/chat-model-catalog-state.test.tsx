@@ -14,11 +14,11 @@ import {
 
 it.each([
   ["loading", true, undefined, "refresh", "Refreshing models…"],
-  ["ready", true, ["openai", "clawrouter"], "refresh", "Refreshing models for OpenAI, ClawRouter…"],
-  ["loading", false, ["clawrouter"], "loading", "Loading models…"],
-  ["ready", false, ["clawrouter"], "loading", "Loading models…"],
-  ["error", true, ["clawrouter"], "settled", "Couldn’t refresh some models."],
-  ["offline", true, ["clawrouter"], "settled", "Disconnected"],
+  ["ready", true, ["openai", "zavorthrouter"], "refresh", "Refreshing models for OpenAI, ZavorthRouter…"],
+  ["loading", false, ["zavorthrouter"], "loading", "Loading models…"],
+  ["ready", false, ["zavorthrouter"], "loading", "Loading models…"],
+  ["error", true, ["zavorthrouter"], "settled", "Couldn’t refresh some models."],
+  ["offline", true, ["zavorthrouter"], "settled", "Disconnected"],
   ["ready", false, undefined, "setup", "No models available"],
 ] as const)(
   "presents %s with options=%s and pending=%j",

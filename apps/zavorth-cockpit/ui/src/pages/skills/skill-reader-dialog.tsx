@@ -66,20 +66,20 @@ export function SkillReaderDialog(props: {
   );
 }
 
-export function ClawHubDetailDialog(props: { view: SkillsProps; installLocked: boolean }) {
-  const reference = createMemo(() => props.view.state.clawhubDetailRef);
-  const detail = createMemo(() => props.view.readClawHubDetail());
+export function ZavorthHubDetailDialog(props: { view: SkillsProps; installLocked: boolean }) {
+  const reference = createMemo(() => props.view.state.zavorthhubDetailRef);
+  const detail = createMemo(() => props.view.readZavorthHubDetail());
   const skillIconUrl = () => {
     const icon = detail()?.skill?.icon;
-    return icon ? props.view.state.clawhubIconUrls?.[icon] : undefined;
+    return icon ? props.view.state.zavorthhubIconUrls?.[icon] : undefined;
   };
   const profileImageUrl = () => {
     const image = detail()?.owner?.image;
-    return skillIconUrl() || !image ? undefined : props.view.state.clawhubIconUrls?.[image];
+    return skillIconUrl() || !image ? undefined : props.view.state.zavorthhubIconUrls?.[image];
   };
   const detailImageUrl = () => skillIconUrl() ?? profileImageUrl();
   const installResult = createMemo(() => {
-    const result = props.view.state.clawhubInstallMessage;
+    const result = props.view.state.zavorthhubInstallMessage;
     return props.view.showInventory !== false && result?.ref === reference() ? result : null;
   });
   const installed = () => installResult()?.kind === "success";
@@ -88,21 +88,21 @@ export function ClawHubDetailDialog(props: { view: SkillsProps; installLocked: b
     <SkillReaderDialog
       label={
         // The shell remains openable while its async content is pending.
-        props.view.state.clawhubDetail?.skill?.displayName ??
+        props.view.state.zavorthhubDetail?.skill?.displayName ??
         reference() ??
         t("skillsPage.notFound")
       }
-      onClose={() => props.view.onClawHubDetailClose()}
+      onClose={() => props.view.onZavorthHubDetailClose()}
       title={
-        <span class="clawhub-skill-detail__identity">
+        <span class="zavorthhub-skill-detail__identity">
           <Errored fallback={pendingTitle}>
             <Loading on={reference()} fallback={pendingTitle()}>
               <Show when={detailImageUrl()}>
                 {(url) => (
                   <img
                     class={[
-                      "clawhub-skill-icon clawhub-skill-icon--detail",
-                      { "clawhub-skill-icon--profile": Boolean(profileImageUrl()) },
+                      "zavorthhub-skill-icon zavorthhub-skill-icon--detail",
+                      { "zavorthhub-skill-icon--profile": Boolean(profileImageUrl()) },
                     ]}
                     src={url()}
                     alt=""
@@ -139,14 +139,14 @@ export function ClawHubDetailDialog(props: { view: SkillsProps; installLocked: b
                       onClick={() => {
                         const ref = reference();
                         if (ref) {
-                          props.view.onClawHubInstall(ref);
+                          props.view.onZavorthHubInstall(ref);
                         }
                       }}
                     >
                       <Show when={installed()}>
                         <Icon name="check" />
                       </Show>
-                      {props.view.state.skillOperation?.kind === "clawhub" &&
+                      {props.view.state.skillOperation?.kind === "zavorthhub" &&
                       props.view.state.skillOperation.ref === (reference() ?? "")
                         ? t("skillsPage.installing")
                         : installed()
@@ -163,7 +163,7 @@ export function ClawHubDetailDialog(props: { view: SkillsProps; installLocked: b
         </Errored>
       }
     >
-      <div class="zc-dialog__body skill-reader-dialog__body clawhub-skill-detail__body">
+      <div class="zc-dialog__body skill-reader-dialog__body zavorthhub-skill-detail__body">
         <Errored
           fallback={(error) => (
             <InlineAlert tone="danger" class="skill-reader-dialog__error" role="alert">
@@ -195,7 +195,7 @@ export function ClawHubDetailDialog(props: { view: SkillsProps; installLocked: b
                   <div>{skill().summary ?? ""}</div>{" "}
                   <Show when={detail()?.owner?.displayName || detail()?.latestVersion}>
                     <div
-                      class="clawhub-skill-detail__meta muted"
+                      class="zavorthhub-skill-detail__meta muted"
                       style={{ "letter-spacing": "normal" }}
                     >
                       <Show when={detail()?.owner?.displayName}>
@@ -211,7 +211,7 @@ export function ClawHubDetailDialog(props: { view: SkillsProps; installLocked: b
                   <Show when={detail()?.latestVersion?.changelog}>
                     {(changelog) => (
                       <MarkdownContent
-                        class="clawhub-skill-detail__changelog sidebar-markdown"
+                        class="zavorthhub-skill-detail__changelog sidebar-markdown"
                         content={changelog()}
                         changelog
                       />
@@ -219,7 +219,7 @@ export function ClawHubDetailDialog(props: { view: SkillsProps; installLocked: b
                   </Show>{" "}
                   <Show when={detail()?.metadata?.os}>
                     {(os) => (
-                      <div class="clawhub-skill-detail__meta muted">
+                      <div class="zavorthhub-skill-detail__meta muted">
                         {t("skillsPage.platforms", { platforms: os().join(", ") })}
                       </div>
                     )}

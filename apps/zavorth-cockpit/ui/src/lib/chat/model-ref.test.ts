@@ -17,14 +17,14 @@ const ambiguous = createAmbiguousModelCatalog("gpt-5-mini", "openai", "openroute
 
 describe("chat-model-ref helpers", () => {
   it.each([
-    ["clawrouter", "Example Model via ClawRouter", "Example Model", "Example Model"],
-    ["clawrouter", "Example Model", "Example Model via ClawRouter", "Example Model"],
-    ["clawrouter", "Example Model", "Example Model", "Example Model"],
+    ["zavorthrouter", "Example Model via ZavorthRouter", "Example Model", "Example Model"],
+    ["zavorthrouter", "Example Model", "Example Model via ZavorthRouter", "Example Model"],
+    ["zavorthrouter", "Example Model", "Example Model", "Example Model"],
     [
       "example",
-      "Example Model via ClawRouter",
-      "Example Model via ClawRouter",
-      "Example Model via ClawRouter",
+      "Example Model via ZavorthRouter",
+      "Example Model via ZavorthRouter",
+      "Example Model via ZavorthRouter",
     ],
   ])("formats %s catalog name %s with alias %s", (provider, name, alias, label) => {
     const entry = { id: "vendor/example", provider, name, alias };

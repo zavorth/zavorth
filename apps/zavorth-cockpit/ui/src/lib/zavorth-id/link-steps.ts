@@ -1,8 +1,8 @@
 // The four linking steps Make reachable shows (OCF-286), each tied to what
-// actually happens: the owner key signs the claw's binding in this browser;
+// actually happens: the owner key signs the zavorth's binding in this browser;
 // the Gateway pins the owner key and admits this browser over loopback;
-// the claw registers with Discovery, proving it holds its Gateway key, which
-// reserves the address; and the claw's outbound relay connection is up.
+// the zavorth registers with Discovery, proving it holds its Gateway key, which
+// reserves the address; and the zavorth's outbound relay connection is up.
 import type { ZavorthIdPublication } from "./types.ts";
 
 /** The steps, in the order the dialog shows them. */
@@ -23,7 +23,7 @@ export type LinkStepActions = {
   sign: () => Promise<void>;
   /** Commits the signed statements; resolves with the Discovery publication outcome. */
   commit: () => Promise<ZavorthIdPublication | null>;
-  /** Whether the claw's relay connection is up right now. */
+  /** Whether the zavorth's relay connection is up right now. */
   relayOnline: () => Promise<boolean>;
 };
 
@@ -35,8 +35,8 @@ export type LinkStepMessages = {
 
 /**
  * Runs the steps in order and reports each state change. A failure in signing
- * or pinning stops the sequence and rejects; an unpublished claw or a relay
- * that isn't up yet is a warning, because the claw is linked and the Gateway
+ * or pinning stops the sequence and rejects; an unpublished zavorth or a relay
+ * that isn't up yet is a warning, because the zavorth is linked and the Gateway
  * keeps trying on its own. Resolves with the publication outcome.
  */
 export async function runLinkSteps(

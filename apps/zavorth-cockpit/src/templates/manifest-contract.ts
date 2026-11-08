@@ -2,7 +2,7 @@ import type { ToolProfileId } from "../agents/tool-policy-shared.js";
 
 export const TEMPLATE_SCHEMA_VERSION = 1 as const;
 export const TEMPLATE_PACKAGE_KINDS = ["skill", "plugin"] as const;
-export const TEMPLATE_PACKAGE_SOURCE = "clawhub" as const;
+export const TEMPLATE_PACKAGE_SOURCE = "zavorthhub" as const;
 export const TEMPLATE_EXTENSION_FORMATS = ["zavorth", "claude", "codex", "cursor"] as const;
 
 export type TemplatePackageKind = (typeof TEMPLATE_PACKAGE_KINDS)[number];

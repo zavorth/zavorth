@@ -111,7 +111,7 @@ export function readReleasePublicationPackages(input: {
   if (input.pluginPublishScope === "selected" && selection.length === 0) {
     throw new Error("plugin_publish_scope=selected requires a nonempty plugins selection.");
   }
-  const select = (target: "npm" | "clawhub") => {
+  const select = (target: "npm" | "zavorthhub") => {
     const plugins = collectPublishablePluginPackagesFromCandidates(candidates, target, {
       ...(input.pluginPublishScope === "selected" ? { packageNames: selection } : {}),
       ...(target === "npm" && input.npmDistTag === "extended-stable"
@@ -122,7 +122,7 @@ export function readReleasePublicationPackages(input: {
       ? resolveSelectedPublishablePluginPackages({ plugins, selection })
       : plugins;
   };
-  return { version, corePackages, npmPlugins: select("npm"), clawhubPlugins: select("clawhub") };
+  return { version, corePackages, npmPlugins: select("npm"), zavorthhubPlugins: select("zavorthhub") };
 }
 
 export async function observeReleaseNpmState(input: {
@@ -375,8 +375,8 @@ export function observeReleaseGitHubState(input: {
   for (const workflow of [
     "zavorth-release-publish.yml",
     "plugin-npm-release.yml",
-    "plugin-clawhub-release.yml",
-    "plugin-clawhub-new.yml",
+    "plugin-zavorthhub-release.yml",
+    "plugin-zavorthhub-new.yml",
   ]) {
     const runs = new Map<number, Run>();
     const unresolved: string[] = [];

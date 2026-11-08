@@ -13,7 +13,7 @@ import { assertPluginInventoryCoverage } from "./plugin-inventory-doc.mts";
 export type PluginManifest = Partial<RuntimePluginManifest>;
 export type PluginPackageJson = Partial<RuntimePackageManifest> & {
   zavorth?: RuntimePackageManifest["zavorth"] & {
-    release?: Partial<Record<"publishToClawHub" | "publishToNpm", boolean>>;
+    release?: Partial<Record<"publishToZavorthHub" | "publishToNpm", boolean>>;
   };
 };
 export type PluginStatus = "core" | "external" | "source";
@@ -65,12 +65,12 @@ export function resolvePluginStatus(
 ): PluginStatus {
   const release = packageJson.zavorth?.release;
   const hasInstallSpec =
-    typeof packageJson.zavorth?.install?.clawhubSpec === "string" ||
+    typeof packageJson.zavorth?.install?.zavorthhubSpec === "string" ||
     typeof packageJson.zavorth?.install?.npmSpec === "string";
   if (!excludedDirs.has(dirName)) {
     return "core";
   }
-  if (release?.publishToClawHub === true || release?.publishToNpm === true || hasInstallSpec) {
+  if (release?.publishToZavorthHub === true || release?.publishToNpm === true || hasInstallSpec) {
     return "external";
   }
   return "source";

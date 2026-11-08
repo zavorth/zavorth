@@ -9,7 +9,7 @@ const packageRoot = process.argv[2]
   : path.resolve(
       path.dirname(
         createRequire(new URL("../extensions/codex/package.json", import.meta.url)).resolve(
-          "@clawdbot/codex/core",
+          "@zavorthdbot/codex/core",
         ),
       ),
       "../../..",

@@ -125,7 +125,7 @@ const STRUCTURED_APP_PASSWORD_FIELD_RE =
 const APP_SPECIFIC_PASSWORD_RE = /\b([a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4})\b/g;
 const BENIGN_APP_PASSWORD_WORDS = new Set([
   "case",
-  "claw",
+  "zavorth",
   "demo",
   "file",
   "main",

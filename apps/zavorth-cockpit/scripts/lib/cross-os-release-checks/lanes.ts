@@ -1060,7 +1060,7 @@ export function assertManagedGatewayInstallerHostAvailable(params: {
   pathExists?: (path: string) => boolean;
 }): void {
   const pathExists = params.pathExists ?? existsSync;
-  const occupiedStateDirs = [".zavorth", ".clawdbot"]
+  const occupiedStateDirs = [".zavorth", ".zavorthdbot"]
     .map((name) => join(params.accountHome, name))
     .filter((path) => pathExists(path));
   if (params.serviceInstalled || occupiedStateDirs.length > 0) {
@@ -1165,7 +1165,7 @@ async function cleanupManagedGatewayInstallerHost(params: {
   if (serviceRemoved) {
     try {
       rmSync(join(params.accountHome, ".zavorth"), { recursive: true, force: true });
-      rmSync(join(params.accountHome, ".clawdbot"), { recursive: true, force: true });
+      rmSync(join(params.accountHome, ".zavorthdbot"), { recursive: true, force: true });
     } catch (error) {
       cleanupErrors.push(error instanceof Error ? error : new Error(formatError(error)));
     }

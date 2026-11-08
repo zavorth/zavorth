@@ -2,7 +2,7 @@ import { createSignal, onSettled } from "solid-js";
 import type { RecoveryKitDetails } from "../../lib/zavorth-id/kit-export.ts";
 import { mountOnePasswordKit } from "../../lib/zavorth-id/onepassword-save.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { clawNameFromHostname } from "./claw-name.ts";
+import { zavorthNameFromHostname } from "./zavorth-name.ts";
 
 /** The official branded save action, visible only when the 1Password extension enables it. */
 export function OnePasswordKitSave(props: {
@@ -13,7 +13,7 @@ export function OnePasswordKitSave(props: {
   let host!: HTMLDivElement;
   // A kit is immutable during this step; mount once, scrub and dispose on departure.
   onSettled(() => {
-    const name = clawNameFromHostname(props.details.hostname);
+    const name = zavorthNameFromHostname(props.details.hostname);
     const url = `https://${props.details.hostname}`;
     return mountOnePasswordKit(
       host,

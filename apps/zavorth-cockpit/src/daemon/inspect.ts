@@ -180,7 +180,7 @@ async function scanLaunchdDir(params: {
     const marker =
       label === params.managedLabel || serviceMarker
         ? "zavorth"
-        : (executionMarker ?? (legacyLabel ? "clawdbot" : null));
+        : (executionMarker ?? (legacyLabel ? "zavorthdbot" : null));
     if (!marker) {
       continue;
     }
@@ -316,7 +316,7 @@ async function scanWindowsStartupEntries(
     const name = entry.slice(0, -4);
     const pathname = path.join(directory, entry);
     const pathIdentity = path.win32.normalize(pathname).toLowerCase();
-    let gateway = /(?:zavorth|clawdbot).*gateway/i.test(name);
+    let gateway = /(?:zavorth|zavorthdbot).*gateway/i.test(name);
     let marker: Marker | undefined;
     try {
       const command = await readStartupEntryCommand(pathname, {
@@ -336,7 +336,7 @@ async function scanWindowsStartupEntries(
       marker = serviceMarker ? "zavorth" : (commandMarker ?? undefined);
       const profile = resolveWindowsServiceCommandProfile(command);
       const label = command.environment?.ZAVORTH_WINDOWS_TASK_NAME?.trim() || name;
-      if (!marker || (!gateway && marker !== "clawdbot")) {
+      if (!marker || (!gateway && marker !== "zavorthdbot")) {
         continue;
       }
       services.push({
@@ -461,7 +461,7 @@ async function scanGatewayServices(
             label,
             detail: `unit backup: ${backupPath}`,
             scope: "user",
-            marker: "clawdbot",
+            marker: "zavorthdbot",
             legacy: true,
             extra: true,
             managedGateway: false,
@@ -511,9 +511,9 @@ async function scanGatewayServices(
                 sourcePath: unit.fragmentPath,
                 scope,
                 marker: marker ?? "zavorth",
-                legacy: marker === "clawdbot",
+                legacy: marker === "zavorthdbot",
                 extra: true,
-                managedGateway: marker !== "clawdbot",
+                managedGateway: marker !== "zavorthdbot",
               });
             }
           } catch (error) {

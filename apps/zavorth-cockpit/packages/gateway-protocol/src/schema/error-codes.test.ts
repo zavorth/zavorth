@@ -4,7 +4,7 @@ import { readSessionWorkspaceRecoveryRequiredError } from "../error-details.js";
 import {
   ErrorCodes,
   CronJobNotFoundErrorDetailsSchema,
-  ClawHubRiskAcknowledgementRequiredErrorDetailsSchema,
+  ZavorthHubRiskAcknowledgementRequiredErrorDetailsSchema,
   TemplateReviewRequiredErrorDetailsSchema,
   GatewayErrorDetailCodes,
   GatewayErrorDetailsSchema,
@@ -19,7 +19,7 @@ import {
   readMissingScopeError,
   readMissingScopeErrorDetails,
   readCronJobNotFoundError,
-  readClawHubRiskAcknowledgementRequiredError,
+  readZavorthHubRiskAcknowledgementRequiredError,
   readTemplateReviewRequiredError,
   readGitHubPublicationSelectionRejectedError,
   UnknownAgentIdErrorDetailsSchema,
@@ -27,26 +27,26 @@ import {
 import { ErrorShapeSchema } from "./frames.js";
 
 describe("gateway error details", () => {
-  it("reads only structured ClawHub release consent warnings", () => {
+  it("reads only structured ZavorthHub release consent warnings", () => {
     const details = {
-      code: GatewayErrorDetailCodes.CLAWHUB_RISK_ACKNOWLEDGEMENT_REQUIRED,
+      code: GatewayErrorDetailCodes.ZAVORTHHUB_RISK_ACKNOWLEDGEMENT_REQUIRED,
       warning: "Security analysis is pending for this release.",
     };
     const error = { code: ErrorCodes.INVALID_REQUEST, message: "Consent required", details };
 
-    expect(Value.Check(ClawHubRiskAcknowledgementRequiredErrorDetailsSchema, details)).toBe(true);
+    expect(Value.Check(ZavorthHubRiskAcknowledgementRequiredErrorDetailsSchema, details)).toBe(true);
     expect(Value.Check(GatewayErrorDetailsSchema, details)).toBe(true);
-    expect(readClawHubRiskAcknowledgementRequiredError(error)).toEqual(details);
+    expect(readZavorthHubRiskAcknowledgementRequiredError(error)).toEqual(details);
     expect(
-      readClawHubRiskAcknowledgementRequiredError({ ...error, code: ErrorCodes.UNAVAILABLE }),
+      readZavorthHubRiskAcknowledgementRequiredError({ ...error, code: ErrorCodes.UNAVAILABLE }),
     ).toBeNull();
     expect(
-      readClawHubRiskAcknowledgementRequiredError({
+      readZavorthHubRiskAcknowledgementRequiredError({
         ...error,
         details: { ...details, warning: "" },
       }),
     ).toBeNull();
-    expect(readClawHubRiskAcknowledgementRequiredError(new Error("Consent required"))).toBeNull();
+    expect(readZavorthHubRiskAcknowledgementRequiredError(new Error("Consent required"))).toBeNull();
   });
 
   it("distinguishes plugin and skill review requests from ordinary errors", () => {

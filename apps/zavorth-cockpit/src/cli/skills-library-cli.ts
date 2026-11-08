@@ -30,7 +30,7 @@ type LibraryOptions = GatewayRpcOpts & {
   slug?: string;
   expectedRevision?: string;
   revision?: string;
-  clawhub?: boolean;
+  zavorthhub?: boolean;
   version?: string;
   scope?: "mine" | "team" | "all";
   deleteFile?: string[];
@@ -231,26 +231,26 @@ export function registerSkillsLibraryCli(skills: Command): void {
       ),
     );
 
-  leaf("import", "Privately import a local bundle, ZIP, or ClawHub skill")
-    .argument("<source>", "Local path or ClawHub reference with --clawhub")
+  leaf("import", "Privately import a local bundle, ZIP, or ZavorthHub skill")
+    .argument("<source>", "Local path or ZavorthHub reference with --zavorthhub")
     .requiredOption("--slug <slug>", "Destination name in your personal library")
-    .option("--clawhub", "Read source from ClawHub; never publishes your files", false)
-    .option("--version <version>", "ClawHub version")
+    .option("--zavorthhub", "Read source from ZavorthHub; never publishes your files", false)
+    .option("--version <version>", "ZavorthHub version")
     .action((source: string, opts: LibraryOptions & { slug: string }, command: Command) =>
       execute(
         command,
         async (rpc) => {
-          if (opts.version && !opts.clawhub) {
-            throw new Error("--version requires --clawhub.");
+          if (opts.version && !opts.zavorthhub) {
+            throw new Error("--version requires --zavorthhub.");
           }
-          if (opts.clawhub) {
+          if (opts.zavorthhub) {
             return callGatewayFromCliWithTransport<SkillsLibraryReceipt>(
               "skills.library.import",
               rpc,
               {
                 slug: opts.slug,
                 source: {
-                  kind: "clawhub",
+                  kind: "zavorthhub",
                   slug: source,
                   ...(opts.version ? { version: opts.version } : {}),
                 },

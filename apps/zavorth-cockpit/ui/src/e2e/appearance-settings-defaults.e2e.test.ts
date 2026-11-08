@@ -103,7 +103,7 @@ async function expectDefaults(page: Page) {
   await expect
     .poll(() => pickerValue(settingsRow(page, "Language").locator("zavorth-select-picker")))
     .toBe("system");
-  await expectPressed(themeCard(page, "claw"));
+  await expectPressed(themeCard(page, "zavorth"));
   await expect
     .poll(() =>
       settingsRow(page, "Color mode").getByRole("radiogroup").locator("input:checked").inputValue(),
@@ -195,7 +195,7 @@ suite.define(() => {
           () => selectPickerValue(languageSelect, "system"),
           { theme: "knot", themeMode: "dark" },
         ],
-        ["theme", () => themeCard(page, "claw").click(), { themeMode: "dark", accent: "theme" }],
+        ["theme", () => themeCard(page, "zavorth").click(), { themeMode: "dark", accent: "theme" }],
         [
           "themeMode",
           () => colorModeRow.getByRole("radio", { name: "System", exact: true }).click(),
@@ -285,7 +285,7 @@ suite.define(() => {
       }
 
       await resetSyncedPreference({
-        click: () => themeCard(page, "claw").click(),
+        click: () => themeCard(page, "zavorth").click(),
         expectedKey: "theme",
         expectedPrefs: { theme: null, accent: "theme" },
         gateway,
@@ -333,18 +333,18 @@ suite.define(() => {
       await openAppearance(page, gateway);
       const themeSection = page.locator("#settings-appearance-theme");
       const themeDescription = themeSection.locator(":scope > .settings-section__scope");
-      await themeSection.locator(".settings-theme-card--claw").click();
-      await expectPressed(themeCard(page, "claw"));
+      await themeSection.locator(".settings-theme-card--zavorth").click();
+      await expectPressed(themeCard(page, "zavorth"));
       await expectText(themeDescription, "Stored in this browser only");
-      await expect.poll(() => readPersistedSettings(page)).toMatchObject({ theme: "claw" });
+      await expect.poll(() => readPersistedSettings(page)).toMatchObject({ theme: "zavorth" });
       await page.waitForTimeout(100);
       expect(await gateway.getRequests("config.patch")).toHaveLength(0);
 
       await page.reload();
       await waitForControlUiSettingsTakeover(page);
-      await expectPressed(themeCard(page, "claw"));
+      await expectPressed(themeCard(page, "zavorth"));
       await expectText(themeDescription, "Stored in this browser only");
-      await expect.poll(() => readPersistedSettings(page)).toMatchObject({ theme: "claw" });
+      await expect.poll(() => readPersistedSettings(page)).toMatchObject({ theme: "zavorth" });
       expect(await gateway.getRequests("config.patch")).toHaveLength(0);
 
       await themeSection.locator(".settings-theme-card--knot").click();
@@ -459,7 +459,7 @@ suite.define(() => {
     await suite.withPage(contextOptions, async ({ page }) => {
       const gateway = await appearanceGateway(
         page,
-        { theme: "claw" },
+        { theme: "zavorth" },
         "custom-theme-server-race-1",
       );
       const releaseImport = await delayedThemeRoute(page);
@@ -517,7 +517,7 @@ suite.define(() => {
         const gateway = await installMockGateway(page, {
           methodResponses: {
             // Locale unset: the reported bare empty box came from this state.
-            "config.get": configResponse({ theme: "claw" }, "locale-omitted-1"),
+            "config.get": configResponse({ theme: "zavorth" }, "locale-omitted-1"),
             "config.schema": computeBaseConfigSchemaResponse({
               generatedAt: "2026-10-15T00:00:00.000Z",
             }),

@@ -498,12 +498,12 @@ suite.define(() => {
         .getByRole("link", { name: "Settings", exact: true })
         .waitFor();
       await page.getByText("Plan and track agent-owned work.", { exact: true }).waitFor();
-      expect(await page.getByRole("link", { name: "View on ClawHub", exact: true }).count()).toBe(
+      expect(await page.getByRole("link", { name: "View on ZavorthHub", exact: true }).count()).toBe(
         0,
       );
       const securityAudit = page.getByRole("link", { name: /Security audit/iu });
       expect(await securityAudit.getAttribute("href")).toBe(
-        "https://clawhub.ai/zavorth/plugins/workboard/security-audit",
+        "https://zavorthhub.ai/zavorth/plugins/workboard/security-audit",
       );
       expect(await securityAudit.getAttribute("class")).toContain(
         "plugin-catalog-detail__security--pass",

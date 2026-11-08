@@ -24,7 +24,7 @@ root, work = map(Path, sys.argv[1:])
 for name, (source, dark_fill, dark_foreground) in {
     "paper": ("Icon.icon", {"linear-gradient": ["srgb:0.19200,0.19200,0.19200,1.00000", "srgb:0.07800,0.07800,0.07800,1.00000"]}, None),
     "heritage": ("AppIconDesigns/Heritage.icon", {"solid": "srgb:0.13333,0.13333,0.13333,1.00000"}, None),
-    "clawmark": ("AppIconDesigns/Clawmark.icon", {"solid": "srgb:0.10196,0.10980,0.12157,1.00000"}, None),
+    "zavorthmark": ("AppIconDesigns/Zavorthmark.icon", {"solid": "srgb:0.10196,0.10980,0.12157,1.00000"}, None),
     "origami": ("AppIconDesigns/Origami.icon", {"solid": "srgb:0.07451,0.12549,0.20000,1.00000"}, None),
     "pincer": ("AppIconDesigns/Pincer.icon", {"solid": "srgb:0.16863,0.18039,0.18824,1.00000"}, "#f8f5ec"),
     "openC": ("AppIconDesigns/OpenC.icon", {"solid": "srgb:0.16863,0.18039,0.18824,1.00000"}, "#f8f5ec"),
@@ -45,7 +45,7 @@ for name, (source, dark_fill, dark_foreground) in {
                 tree.write(artwork, encoding="unicode")
 PY
 
-for style in paper-light paper-dark heritage-light heritage-dark clawmark-light clawmark-dark origami-light origami-dark pincer-light pincer-dark openC-light openC-dark; do
+for style in paper-light paper-dark heritage-light heritage-dark zavorthmark-light zavorthmark-dark origami-light origami-dark pincer-light pincer-dark openC-light openC-dark; do
   mkdir "$WORK_DIR/$style/compiled"
   xcrun actool "$WORK_DIR/$style/Icon.icon" \
     --compile "$WORK_DIR/$style/compiled" \

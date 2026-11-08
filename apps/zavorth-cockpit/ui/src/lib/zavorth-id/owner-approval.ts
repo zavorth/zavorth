@@ -102,7 +102,7 @@ export function createOwnerApproval(client: GatewayBrowserClient, onRequest: () 
       !isRandomId(payload.request_id) ||
       message.received_at < now() - 300 ||
       message.received_at > now() + 30 ||
-      d.claw_id !== mail!.clawId ||
+      d.zavorth_id !== mail!.zavorthId ||
       !isEd25519PublicKey(d.device_pub) ||
       !isIrohEndpointKey(d.peer_key) ||
       typeof d.label !== "string" ||
@@ -120,7 +120,7 @@ export function createOwnerApproval(client: GatewayBrowserClient, onRequest: () 
     const attempt: Attempt = {
       start: {
         request_id: payload.request_id,
-        claw_id: mail!.clawId,
+        zavorth_id: mail!.zavorthId,
         device_pub: d.device_pub,
         peer_key: d.peer_key,
         label: d.label,
@@ -159,7 +159,7 @@ export function createOwnerApproval(client: GatewayBrowserClient, onRequest: () 
   // Reveal must match N's commitment before computing the matching number.
   const receive = async (message: MailboxMessage) => {
     const p = message.payload;
-    if (p.kind !== "enrollment" || message.claw_id !== mail!.clawId) {
+    if (p.kind !== "enrollment" || message.zavorth_id !== mail!.zavorthId) {
       return;
     }
     if (p.step === "start") {
@@ -228,12 +228,12 @@ export function createOwnerApproval(client: GatewayBrowserClient, onRequest: () 
   const run = async () => {
     const { link } = await readOwnerApprovalContext(client);
     abort.signal.throwIfAborted();
-    if (!navigator.locks || !link.clawId) {
+    if (!navigator.locks || !link.zavorthId) {
       throw new Error("This browser needs Web Locks to coordinate owner approval across tabs.");
     }
     // Same-origin tabs share D: exactly one may answer with its ephemeral key.
     await navigator.locks.request(
-      `zavorth-id-approval:${link.clawId}`,
+      `zavorth-id-approval:${link.zavorthId}`,
       { ifAvailable: true },
       async (lock) => {
         if (!lock) {
@@ -329,7 +329,7 @@ export function createOwnerApproval(client: GatewayBrowserClient, onRequest: () 
         if (
           !own ||
           !own.cert.body.caps.includes("approve_device") ||
-          ctx.link.clawId !== mail!.clawId ||
+          ctx.link.zavorthId !== mail!.zavorthId ||
           !ctx.binding
         ) {
           throw new Error("This browser is no longer an active owner device.");
@@ -351,7 +351,7 @@ export function createOwnerApproval(client: GatewayBrowserClient, onRequest: () 
         const statement = await signStatement(
           "MembershipChange",
           {
-            claw_id: mail!.clawId,
+            zavorth_id: mail!.zavorthId,
             seq: ctx.link.seq! + 1,
             target: { op: "add_owner_device", cert },
             issued_at: now(),

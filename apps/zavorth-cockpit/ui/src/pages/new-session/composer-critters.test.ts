@@ -82,7 +82,7 @@ describe("new-session composer critter visits", () => {
       critters: ["penguin", "fedora"],
     });
     expect(context.theme.settings.codexPetVisits).toBe(true);
-    context.theme.branding.mascot = "claw";
+    context.theme.branding.mascot = "zavorth";
     rerender();
     expect(pet).toMatchObject({ residentEnabled: true, visitsEnabled: true });
     context.theme.settings.codexPetVisits = false;

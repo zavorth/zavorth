@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 import type { ZavorthConfig } from "../../../config/types.js";
 import { resolveRegistryUpdateChannel } from "../../../infra/update-channels.js";
-import { resolveClawHubInstallSpecsForUpdateChannel } from "../../../plugins/install-channel-specs.js";
+import { resolveZavorthHubInstallSpecsForUpdateChannel } from "../../../plugins/install-channel-specs.js";
 import { createPluginMetadataSnapshotFixture } from "../../../plugins/plugin-metadata.test-support.js";
 import { resolveZavorthStateSqlitePath } from "../../../state/zavorth-state-db.paths.js";
 import { mockCall } from "../../../test-utils/mock-call-assertions.js";
@@ -24,8 +24,8 @@ export function expectedNpmInstallSpec(spec: string): string {
     : spec;
 }
 
-export function expectedClawHubInstallSpec(spec: string): string {
-  return resolveClawHubInstallSpecsForUpdateChannel({
+export function expectedZavorthHubInstallSpec(spec: string): string {
+  return resolveZavorthHubInstallSpecsForUpdateChannel({
     spec,
     updateChannel: resolveRegistryUpdateChannel({ currentVersion: VERSION }),
   }).installSpec;
@@ -108,7 +108,7 @@ const installPathMocks = vi.hoisted(() => ({
 const mocks = vi.hoisted(() => ({
   ...catalogMocks,
   ...installPathMocks,
-  installPluginFromClawHub: vi.fn(),
+  installPluginFromZavorthHub: vi.fn(),
   installPluginFromNpmSpec: vi.fn(),
   listChannelPluginCatalogEntries: vi.fn(),
   loadPluginManifestRegistryCore: vi.fn(),
@@ -276,9 +276,9 @@ vi.mock("../../../infra/install-source-utils.js", async (importOriginal) => ({
   resolveNpmSpecMetadata: mocks.resolveNpmSpecMetadata,
 }));
 
-vi.mock("../../../plugins/clawhub.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../plugins/clawhub.js")>()),
-  installPluginFromClawHub: mocks.installPluginFromClawHub,
+vi.mock("../../../plugins/zavorthhub.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../plugins/zavorthhub.js")>()),
+  installPluginFromZavorthHub: mocks.installPluginFromZavorthHub,
 }));
 
 vi.mock("../../../plugins/plugin-metadata-snapshot.js", async (importOriginal) => ({
@@ -362,19 +362,19 @@ export function setupPluginInstallSuite() {
           entry.zavorth?.providers?.flatMap(({ id, aliases = [] }) => [id, ...aliases]),
         ),
     );
-    mocks.installPluginFromClawHub.mockResolvedValue({
+    mocks.installPluginFromZavorthHub.mockResolvedValue({
       ok: true,
       pluginId: "matrix",
       targetDir: "/tmp/zavorth-plugins/matrix",
       version: "1.2.3",
-      clawhub: {
-        source: "clawhub",
-        clawhubUrl: "https://clawhub.ai",
-        clawhubPackage: "@zavorth/plugin-matrix",
-        clawhubFamily: "code-plugin",
-        clawhubChannel: "official",
+      zavorthhub: {
+        source: "zavorthhub",
+        zavorthhubUrl: "https://zavorthhub.ai",
+        zavorthhubPackage: "@zavorth/plugin-matrix",
+        zavorthhubFamily: "code-plugin",
+        zavorthhubChannel: "official",
         version: "1.2.3",
-        integrity: "sha256-clawhub",
+        integrity: "sha256-zavorthhub",
         resolvedAt: "2026-05-01T00:00:00.000Z",
       },
     });

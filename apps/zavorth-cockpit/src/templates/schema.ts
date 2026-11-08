@@ -21,7 +21,7 @@ import {
 } from "./manifest-contract.js";
 import {
   conflictsWithTemplatePath,
-  isCanonicalClawHubPackageName,
+  isCanonicalZavorthHubPackageName,
   isTemplatePackageManagerArtifactPinned,
   isExactSemVer,
   isPortableTemplateAvatar,
@@ -83,9 +83,9 @@ const exactVersion = nonEmptyString.refine(
   isExactSemVer,
   "Package version must be an exact semantic version.",
 );
-const clawHubPackageName = nonEmptyString.refine(
-  isCanonicalClawHubPackageName,
-  "ClawHub package references must use their lowercase name.",
+const zavorthHubPackageName = nonEmptyString.refine(
+  isCanonicalZavorthHubPackageName,
+  "ZavorthHub package references must use their lowercase name.",
 );
 const portableEnvKey = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -124,7 +124,7 @@ const zavorthExtensionSchema = z
     kind: z.literal("plugin"),
     format: z.enum(TEMPLATE_EXTENSION_FORMATS),
     source: z.literal(TEMPLATE_PACKAGE_SOURCE),
-    ref: clawHubPackageName,
+    ref: zavorthHubPackageName,
     version: exactVersion,
   })
   .strict();
@@ -366,7 +366,7 @@ const packageSchema = z
   .object({
     kind: z.enum(TEMPLATE_PACKAGE_KINDS),
     source: z.literal(TEMPLATE_PACKAGE_SOURCE),
-    ref: clawHubPackageName,
+    ref: zavorthHubPackageName,
     version: exactVersion,
   })
   .strict();

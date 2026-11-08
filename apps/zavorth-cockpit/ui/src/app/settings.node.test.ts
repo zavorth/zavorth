@@ -371,7 +371,7 @@ describe("gateway settings and layout persistence", () => {
       const sidebarPinnedRoutes = ["workboard", "usage", "tasks", "usage", "worktrees", 7];
       writeStored({
         gatewayUrl,
-        theme: "claw",
+        theme: "zavorth",
         themeMode: "dark",
         navWidth: 300,
         sessionsByGateway,
@@ -589,7 +589,7 @@ describe("gateway settings and layout persistence", () => {
     },
   );
 
-  it("falls back to claw when persisted custom theme palettes are invalid", () => {
+  it("falls back to zavorth when persisted custom theme palettes are invalid", () => {
     writeStored({
       theme: "custom",
       themeMode: "dark",
@@ -599,7 +599,7 @@ describe("gateway settings and layout persistence", () => {
         dark: {},
       },
     });
-    expect(loadSettings()).toMatchObject({ theme: "claw", themeMode: "dark" });
+    expect(loadSettings()).toMatchObject({ theme: "zavorth", themeMode: "dark" });
   });
 
   it("round-trips explicit camera intent and rejects invalid stored values", () => {

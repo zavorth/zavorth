@@ -12,7 +12,7 @@ import { captureOpenAIResponses } from "./openai-responses-live-capture.test-sup
 // prove the real API still honors previous_response_id, or that the new
 // capacity/byte-bookkeeping wired around a commit doesn't silently break the
 // wire request, for a genuine native connection with no compat opt-in
-// (ClawSweeper P1 on #134550: "no redacted after-fix real transport trace
+// (ZavorthSweeper P1 on #134550: "no redacted after-fix real transport trace
 // shows the 90-minute reuse behavior").
 //
 const LIVE = process.env.ZAVORTH_LIVE_TEST === "1";
@@ -24,7 +24,7 @@ const LIVE_TIMEOUT_MS = 120_000;
 // the *former* 5-minute idle TTL this PR replaces -- a live run that only
 // sends turn 2 immediately (like the first test above) can't tell "the cache
 // survived because the new 90-minute TTL actually matters" apart from "the
-// cache would have survived under the old 5-minute TTL too" (ClawSweeper P2
+// cache would have survived under the old 5-minute TTL too" (ZavorthSweeper P2
 // on #134550: "does not show the proposed post-five-minute... improvement").
 // Real setTimeout, not fake timers: this exercises the real in-memory idle
 // eviction timer against real elapsed time, which fake timers can't stand in

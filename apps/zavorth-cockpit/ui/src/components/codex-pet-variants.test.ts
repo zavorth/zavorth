@@ -30,8 +30,8 @@ describe("codex pet variants", () => {
     );
     expect(canonicalCodexLook(palette).chimeraParts).toEqual({
       body: "#ff4f40",
-      clawLeft: "#4a7dfc",
-      clawRight: "#f4b840",
+      podLeft: "#4a7dfc",
+      podRight: "#f4b840",
       antennae: "#3f9d63",
     });
   });

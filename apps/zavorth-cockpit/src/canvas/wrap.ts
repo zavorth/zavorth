@@ -11,7 +11,7 @@ export const WIDGET_SIZE_CONFIRMATION_HTML =
   'addEventListener("message",event=>{if(event.source!==parent||event.data?.type!=="zavorth:widget-chat-host"||event.data.measure!==true)return;' +
   `const b=document.body;if(b){const height=${WIDGET_BODY_HEIGHT};if(height)post({type:"zavorth:widget-size",height},"*");}});})();</script>`;
 
-// Baked palettes mirror the host claw theme (ui/src/styles/base.css) so
+// Baked palettes mirror the host zavorth theme (ui/src/styles/base.css) so
 // fallback renders match Control UI renders, where the theme bridge pushes the
 // same host values. Contrast tradeoffs in these pairings are owned by the host
 // theme; do not diverge here.

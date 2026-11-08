@@ -15,7 +15,7 @@ import type { ChatSubagentWait, HandoffSessionLinks } from "../chat-subagent-wai
 import { ChatSubagentWaitLine } from "./chat-handoff-sessions.tsx";
 import { ChatRetryStatus } from "./chat-retry-status.tsx";
 import { outputTokensLabel, WorkingBrandGlyph } from "./chat-working-indicator-branding.tsx";
-import { selectWorkingClawSurprise } from "./chat-working-indicator-surprise.ts";
+import { selectWorkingZavorthSurprise } from "./chat-working-indicator-surprise.ts";
 
 registerEnglishCatalog(registerChatSessionEnglish);
 
@@ -39,16 +39,16 @@ type ChatWorkingIndicatorOptions = {
 
 type WorkingProps = { part: ReadingIndicator; options: ChatWorkingIndicatorOptions };
 
-// The New Session preview hands its claw to Chat, and keyed rerenders replace
-// it in place. A claw that mounts right after another retired continues that
+// The New Session preview hands its zavorth to Chat, and keyed rerenders replace
+// it in place. A zavorth that mounts right after another retired continues that
 // work instead of popping in again.
-const CONTINUED_CLAW_WINDOW_MS = 400;
-let clawRetiredAt = Number.NEGATIVE_INFINITY;
+const CONTINUED_ZAVORTH_WINDOW_MS = 400;
+let zavorthRetiredAt = Number.NEGATIVE_INFINITY;
 
 function WorkingStatus(props: WorkingProps & { branding: ThemeBranding }) {
-  const continued = performance.now() - clawRetiredAt < CONTINUED_CLAW_WINDOW_MS;
+  const continued = performance.now() - zavorthRetiredAt < CONTINUED_ZAVORTH_WINDOW_MS;
   onSettled(() => () => {
-    clawRetiredAt = performance.now();
+    zavorthRetiredAt = performance.now();
   });
   const waitingApproval = () => props.options.waitingApproval === true;
   const waitingSubagents = () => (props.options.waitingSubagents?.sessions.length ?? 0) > 0;
@@ -59,7 +59,7 @@ function WorkingStatus(props: WorkingProps & { branding: ThemeBranding }) {
     (props.options.mascot !== undefined
       ? props.options.mascot === "none"
         ? "dots"
-        : "claw"
+        : "zavorth"
       : props.branding.workingIndicator);
   const runningSubagents = () => props.options.runningSubagents ?? 0;
   const runningLabel = () =>
@@ -97,8 +97,8 @@ function WorkingStatus(props: WorkingProps & { branding: ThemeBranding }) {
               "chat-reading-indicator--neutral": indicator() === "dots",
               "chat-reading-indicator--brand": indicator() === "brand",
             },
-            indicator() === "claw"
-              ? selectWorkingClawSurprise(props.part.key, { eligible: working() })
+            indicator() === "zavorth"
+              ? selectWorkingZavorthSurprise(props.part.key, { eligible: working() })
               : "",
           ]}
           aria-hidden="true"
@@ -106,8 +106,8 @@ function WorkingStatus(props: WorkingProps & { branding: ThemeBranding }) {
           <Show
             when={indicator() === "dots"}
             fallback={
-              <Show when={indicator() === "brand"} fallback={<Icon name="claw" />}>
-                <WorkingBrandGlyph branding={props.branding} claw="codex" />
+              <Show when={indicator() === "brand"} fallback={<Icon name="zavorth" />}>
+                <WorkingBrandGlyph branding={props.branding} zavorth="codex" />
               </Show>
             }
           >

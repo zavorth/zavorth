@@ -203,14 +203,14 @@ describe("GuestWelcome", () => {
   it("shows failures and transport errors, and tries again on request", async () => {
     const { connect, owner, openSession } = harness({
       responses: [
-        { status: "failed", retryable: true, message: "Roboclaw is busy." },
+        { status: "failed", retryable: true, message: "Robozavorth is busy." },
         new Error("socket closed"),
         { ...READY, created: true },
       ],
     });
     const client = connect();
     await vi.runAllTimersAsync();
-    expect(owner.presentation).toEqual({ kind: "failed", message: "Roboclaw is busy." });
+    expect(owner.presentation).toEqual({ kind: "failed", message: "Robozavorth is busy." });
     owner.retry();
     await vi.runAllTimersAsync();
     expect(owner.presentation).toEqual({ kind: "failed", message: null });

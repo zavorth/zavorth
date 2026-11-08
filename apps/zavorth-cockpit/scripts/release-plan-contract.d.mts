@@ -27,7 +27,7 @@ export type ReleasePlan = {
     allowed_groups: string[];
   };
   inventory: {
-    packages: Array<{ name: string; version: string; targets: Array<"clawhub" | "npm"> }>;
+    packages: Array<{ name: string; version: string; targets: Array<"zavorthhub" | "npm"> }>;
     platforms: Array<{ id: string; source: string }>;
   };
 };

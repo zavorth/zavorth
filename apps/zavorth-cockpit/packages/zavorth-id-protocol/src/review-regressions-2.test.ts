@@ -1,4 +1,4 @@
-// Regressions for the second ClawSweeper review of the protocol package (zavorth/zavorth#191469):
+// Regressions for the second ZavorthSweeper review of the protocol package (zavorth/zavorth#191469):
 // schema lookups use own properties only, and re-adding an owner device with new peer keys tears
 // down the old ones.
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import { buildWorld, certBody, signChange, worldKey, WORLD_NOW } from "./testing
 
 const tunnel = { channel: "tunnel" as const, now: WORLD_NOW };
 
-describe("ClawSweeper review regressions, round 2", () => {
+describe("ZavorthSweeper review regressions, round 2", () => {
   it("returns malformed for a MembershipChange whose op names an Object.prototype member", async () => {
     const world = await buildWorld();
     const change = await signChange(world.state, world.device1.signer, {

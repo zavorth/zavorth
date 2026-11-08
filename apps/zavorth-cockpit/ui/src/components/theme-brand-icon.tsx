@@ -25,11 +25,11 @@ export function ThemeBrandIcon(
   );
 }
 
-export function ThemeBrandingIcon(props: { branding?: ThemeBranding; claw?: SolidJSX.Element }) {
+export function ThemeBrandingIcon(props: { branding?: ThemeBranding; zavorth?: SolidJSX.Element }) {
   const publishedBranding = themeBrandingProjection;
   const branding = () => props.branding ?? publishedBranding.read();
   return (
-    <Show when={branding().brandIcon !== "claw"} fallback={props.claw ?? <Icon name="codex" />}>
+    <Show when={branding().brandIcon !== "zavorth"} fallback={props.zavorth ?? <Icon name="codex" />}>
       <Show when={branding().brandIcon !== "mark"} fallback={<Icon name="mark" />}>
         <ThemeBrandIcon branding={branding()} />
       </Show>

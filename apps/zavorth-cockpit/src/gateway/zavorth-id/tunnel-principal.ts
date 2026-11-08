@@ -28,7 +28,7 @@ export type ZavorthIdTunnelPrincipal = (
 ) & {
   /** The resident membership owner supplies the original listing, not transport callers. */
   authority?: {
-    clawId: string;
+    zavorthId: string;
     rootPub: string;
     listedSeq: number;
     ownerDevice?: string;
@@ -38,14 +38,14 @@ export type ZavorthIdTunnelPrincipal = (
 const sourceFields = {
   peerKey: z.string().regex(/^iroh:[a-f0-9]{64}$/),
   authority: z.strictObject({
-    clawId: z.string().min(1).max(256),
+    zavorthId: z.string().min(1).max(256),
     rootPub: z.string().min(1).max(256),
     listedSeq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     ownerDevice: z.string().min(1).max(256).optional(),
   }),
 };
 
-/** Durable sources require the claw/root/listing identity; a bare peer is not recovery evidence. */
+/** Durable sources require the zavorth/root/listing identity; a bare peer is not recovery evidence. */
 export const zavorthIdRecoveryPrincipalSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("owner"), ...sourceFields }),
   z.strictObject({
@@ -126,7 +126,7 @@ export function isZavorthIdTunnelPrincipalCurrent(principal: ZavorthIdTunnelPrin
   if (
     original &&
     (!live ||
-      live.clawId !== original.clawId ||
+      live.zavorthId !== original.zavorthId ||
       live.rootPub !== original.rootPub ||
       live.listedSeq !== original.listedSeq ||
       live.ownerDevice !== original.ownerDevice)
@@ -143,7 +143,7 @@ export function isZavorthIdTunnelPrincipalCurrent(principal: ZavorthIdTunnelPrin
 
 /**
  * True when two retained principals name the same admitted device listing: the
- * same peer, kind, account and role under the same claw, root and listing.
+ * same peer, kind, account and role under the same zavorth, root and listing.
  * Two absent principals match; a device and a non-device requester do not.
  */
 export function isSameZavorthIdTunnelPrincipal(
@@ -160,7 +160,7 @@ export function isSameZavorthIdTunnelPrincipal(
     return false;
   }
   if (
-    a.clawId !== b.clawId ||
+    a.zavorthId !== b.zavorthId ||
     a.rootPub !== b.rootPub ||
     a.listedSeq !== b.listedSeq ||
     a.ownerDevice !== b.ownerDevice
@@ -178,7 +178,7 @@ export function zavorthIdTunnelUser(principal: ZavorthIdTunnelPrincipal): string
   return principal.kind === "member" ? `zavorth-id:${principal.accountId}` : undefined;
 }
 
-// Operators chat and use the claw normally; config, admin and pairing stay with owners.
+// Operators chat and use the zavorth normally; config, admin and pairing stay with owners.
 const OPERATOR_POLICY: GatewayOperatorRoleDefinition = Object.freeze({
   sessions: Object.freeze({ others: "write" as const }),
   agents: "*" as const,

@@ -92,17 +92,17 @@ function readExcludedPackagedExtensionDirs(repoRoot: string) {
 
 function toCatalogInstall(value: unknown, packageName: string): CatalogInstall {
   const install = isRecord(value) ? value : {};
-  const clawhubSpec = trimString(install.clawhubSpec);
+  const zavorthhubSpec = trimString(install.zavorthhubSpec);
   const npmSpec = trimString(install.npmSpec) || packageName;
   const rawDefaultChoice = trimString(install.defaultChoice);
   const defaultChoice =
-    rawDefaultChoice === "clawhub" || rawDefaultChoice === "npm" || rawDefaultChoice === "local"
+    rawDefaultChoice === "zavorthhub" || rawDefaultChoice === "npm" || rawDefaultChoice === "local"
       ? rawDefaultChoice
       : undefined;
   const minHostVersion = trimString(install.minHostVersion);
   const expectedIntegrity = trimString(install.expectedIntegrity);
   return {
-    ...(clawhubSpec ? { clawhubSpec } : {}),
+    ...(zavorthhubSpec ? { zavorthhubSpec } : {}),
     ...(npmSpec ? { npmSpec } : {}),
     ...(defaultChoice ? { defaultChoice } : {}),
     ...(minHostVersion ? { minHostVersion } : {}),
@@ -244,7 +244,7 @@ export function buildOfficialChannelCatalog(params: CatalogParams = {}): {
     ? officialExternalChannelSeed.entries
     : []) {
     const defaultChoice = entry.zavorth.install.defaultChoice;
-    if (defaultChoice !== "clawhub" && defaultChoice !== "npm" && defaultChoice !== "local") {
+    if (defaultChoice !== "zavorthhub" && defaultChoice !== "npm" && defaultChoice !== "local") {
       throw new Error(`invalid install choice for official channel seed package "${entry.name}"`);
     }
     const channelConfigs = toCatalogChannelConfigs(entry.zavorth.channelConfigs);
@@ -395,8 +395,8 @@ function isInstallableChannelManifest(manifest: Record<string, unknown>) {
   const install = isRecord(manifest.install) ? manifest.install : null;
   return (
     release?.publishToNpm === true ||
-    release?.publishToClawHub === true ||
-    Boolean(trimString(install?.npmSpec) || trimString(install?.clawhubSpec))
+    release?.publishToZavorthHub === true ||
+    Boolean(trimString(install?.npmSpec) || trimString(install?.zavorthhubSpec))
   );
 }
 

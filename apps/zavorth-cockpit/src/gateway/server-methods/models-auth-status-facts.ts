@@ -34,7 +34,7 @@ import { resolveModelProviderCapabilities } from "./model-provider-capabilities.
 import { resolveConfigBoundProfileIds } from "./models-auth-status-config.js";
 import type { ModelAuthStatusProvider } from "./models-auth-status.types.js";
 
-const apiKeyUsageStatusProviders = new Set<UsageProviderId>(["clawrouter", "deepseek"]);
+const apiKeyUsageStatusProviders = new Set<UsageProviderId>(["zavorthrouter", "deepseek"]);
 
 type ModelAuthStatusFacts = ReturnType<typeof buildModelAuthStatusFacts>;
 const authStatusFacts = new WeakMap<

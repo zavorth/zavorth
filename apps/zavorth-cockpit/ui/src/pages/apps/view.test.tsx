@@ -20,7 +20,7 @@ const EXPECTED_EXTERNAL_HREFS = [
   "https://chromewebstore.google.com/detail/zavorth/kcdjddhmeafeomebliikmbpblkmkfoig",
   "https://docs.zavorth.ai/tools/chrome-extension",
   ...[
-    "clawhub.ai",
+    "zavorthhub.ai",
     "community.zavorth.ai/",
     "zavorth.ai/discord?from=zavorth-app-community",
     "docs.zavorth.ai",

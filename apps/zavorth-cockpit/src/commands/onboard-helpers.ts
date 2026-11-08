@@ -10,7 +10,7 @@ import { terminalText } from "../../packages/terminal-core/src/safe-text.js";
 import { resolveAgentEffectiveModelPrimary, resolveDefaultAgentId } from "../agents/agent-scope.js";
 import type { WorkspaceStateGuard } from "../agents/workspace-state-store.worker-contract.js";
 import { DEFAULT_AGENT_WORKSPACE_DIR, ensureAgentWorkspace } from "../agents/workspace.js";
-import { printClawBanner } from "../cli/claw-banner.js";
+import { printZavorthBanner } from "../cli/zavorth-banner.js";
 import { readSourceConfigBestEffort } from "../config/config.js";
 import { resolveAgentModelPrimaryValue } from "../config/model-input.js";
 import { resolveConfigPath, resolveStateDir } from "../config/paths.js";
@@ -143,7 +143,7 @@ export function validateGatewayPasswordInput(value: unknown): string | undefined
 }
 
 export async function printWizardHeader(runtime: RuntimeEnv): Promise<void> {
-  await printClawBanner(runtime);
+  await printZavorthBanner(runtime);
 }
 
 /** Records wizard provenance metadata on config writes. */

@@ -8,7 +8,7 @@ export const NOW = Date.parse("2026-08-19T12:00:00.000Z");
 export const OLD_PROFILE = `ghp_${"1".repeat(32)}`;
 export const NEW_PROFILE = `ghp_${"2".repeat(32)}`;
 export const OTHER_PROFILE = `ghp_${"3".repeat(32)}`;
-export const ACCOUNT: GitHubToolAccount = { accountId: 42, login: "roboclaw", avatarUrl: null };
+export const ACCOUNT: GitHubToolAccount = { accountId: 42, login: "robozavorth", avatarUrl: null };
 
 export const TOKENS = {
   accessToken: "access-token-secret",

@@ -37,23 +37,23 @@ export const MEMBER_ROLES = ["operator", "viewer"] as const;
 /** One of {@link MEMBER_ROLES}. */
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 
-/** Most owner devices one claw keeps. Adding past it is refused with `limit_reached`. */
+/** Most owner devices one zavorth keeps. Adding past it is refused with `limit_reached`. */
 export const MAX_OWNER_DEVICES = 20;
 /** Most iroh peer keys one owner device certificate may carry. */
 export const MAX_OWNER_DEVICE_PEER_KEYS = 10;
 /**
- * Most members one claw keeps. It equals the statement list limit, so a snapshot listing every
+ * Most members one zavorth keeps. It equals the statement list limit, so a snapshot listing every
  * member still validates.
  */
 export const MAX_MEMBERS = 256;
-/** Most iroh peer keys (browsers) one member may have at a claw. */
+/** Most iroh peer keys (browsers) one member may have at a zavorth. */
 export const MAX_MEMBER_PEER_KEYS = 10;
-/** Most invites one claw keeps, in any state. Registering past it is refused with `limit_reached`. */
+/** Most invites one zavorth keeps, in any state. Registering past it is refused with `limit_reached`. */
 export const MAX_INVITES = 100;
 
 /**
  * Certifies an owner device key D (and optionally its iroh peer keys W). It is signed by R or by
- * an owner device the claw currently lists, and admits D only at a claw that adds it.
+ * an owner device the zavorth currently lists, and admits D only at a zavorth that adds it.
  */
 export type OwnerDeviceCertBody = {
   device_pub: Ed25519PublicKey;
@@ -68,13 +68,13 @@ export type OwnerDeviceCertBody = {
   root_epoch: number;
 };
 
-/** Binds a claw's hostname to its tunnel server key K_srv and Gateway signing key K_gw. */
+/** Binds a zavorth's hostname to its tunnel server key K_srv and Gateway signing key K_gw. */
 export type ServerBindingBody = {
-  claw_id: string;
+  zavorth_id: string;
   hostname: string;
   k_srv: IrohEndpointKey;
   k_gw: Ed25519PublicKey;
-  /** Monotonic per claw; clients refuse a lower value than they have seen. */
+  /** Monotonic per zavorth; clients refuse a lower value than they have seen. */
   binding_seq: number;
   /** Always {@link ROOT_EPOCH}; anything else is malformed. */
   root_epoch: number;
@@ -88,7 +88,7 @@ export type InviteAudience =
 
 /** An invitation capability, registered directly at the Gateway. */
 export type InviteCapBody = {
-  claw_id: string;
+  zavorth_id: string;
   invite_id: string;
   role: MemberRole;
   audience: InviteAudience;
@@ -128,9 +128,9 @@ export type MembershipTarget =
   /** Owner declines a pending redemption; the invite is consumed and nothing is admitted. */
   | { op: "deny_invite"; invite_id: string };
 
-/** A change to a claw's membership, written by an owner device (or R) directly at the Gateway. */
+/** A change to a zavorth's membership, written by an owner device (or R) directly at the Gateway. */
 export type MembershipChangeBody = {
-  claw_id: string;
+  zavorth_id: string;
   /** Must be the Gateway's current membership seq + 1 (compare-and-set; stops replays). */
   seq: number;
   target: MembershipTarget;
@@ -143,13 +143,13 @@ export const REVOCATION_KINDS = ["owner_device", "peer_key"] as const;
 export type RevocationKind = (typeof REVOCATION_KINDS)[number];
 
 /**
- * Removes a key by fingerprint from one claw. It covers only what its signer saw: a key listed
+ * Removes a key by fingerprint from one zavorth. It covers only what its signer saw: a key listed
  * at or before `seq`. A key listed again after that seq is a new approval it does not cover, so
  * the same bytes submitted later change nothing. Nothing remembers the revocation afterwards.
  */
 export type RevocationBody = {
-  claw_id: string;
-  /** The claw's membership seq the signer last saw (the snapshot's seq). */
+  zavorth_id: string;
+  /** The zavorth's membership seq the signer last saw (the snapshot's seq). */
   seq: number;
   target_fp: KeyFingerprint;
   target_kind: RevocationKind;
@@ -173,20 +173,20 @@ export type SnapshotMember = { account_id: string; role: MemberRole; peer_keys: 
 export type ProtocolVersions = {
   /** Signed statement envelope versions. */
   statement: number[];
-  /** ClawDescriptor versions. */
+  /** ZavorthDescriptor versions. */
   descriptor: number[];
 };
 
 /**
- * Gateway-signed (K_gw) mirror of the claw's current allowlist for Discovery listing and relay
+ * Gateway-signed (K_gw) mirror of the zavorth's current allowlist for Discovery listing and relay
  * admission. Not an authority, and it carries no history: a removed key is simply absent.
  */
 export type MembershipSnapshotBody = {
-  claw_id: string;
+  zavorth_id: string;
   seq: number;
   binding_seq: number;
   /**
-   * The current owner devices with their granted capabilities. Readers outside the claw take
+   * The current owner devices with their granted capabilities. Readers outside the zavorth take
    * an owner device's capabilities from here, never from a certificate a browser presents.
    */
   owner_devices: SnapshotOwnerDevice[];
@@ -204,7 +204,7 @@ export type MembershipSnapshotBody = {
 
 /** An invitee's request to redeem an invite; signed by the invitee's new device key D_I. */
 export type InviteRedemptionBody = {
-  claw_id: string;
+  zavorth_id: string;
   invite_id: string;
   account_id: string;
   device_pub: Ed25519PublicKey;
@@ -215,13 +215,13 @@ export type InviteRedemptionBody = {
 };
 
 /**
- * Owner reset (OCF-319): the Gateway, with the K_gw of the claw's current binding, vouches that
- * the claw's root is now `new_root_pub` from `binding_seq` on. Reset only happens on the claw's
+ * Owner reset (OCF-319): the Gateway, with the K_gw of the zavorth's current binding, vouches that
+ * the zavorth's root is now `new_root_pub` from `binding_seq` on. Reset only happens on the zavorth's
  * machine. It keeps K_srv and K_gw, so the new binding (signed by the new root at this
  * binding_seq) names the same keys as the binding it replaces.
  */
 export type RootResetBody = {
-  claw_id: string;
+  zavorth_id: string;
   new_root_pub: Ed25519PublicKey;
   /** The new binding's binding_seq: higher than the binding the reset replaces. */
   binding_seq: number;
@@ -245,7 +245,7 @@ export type StatementBodies = {
  *
  * `signer` carries the full public key (not only its fingerprint) so a verifier that
  * pinned only fp(R) can check R's signatures. A statement signed by an owner device is
- * checked against the claw's current owner devices, which only the Gateway knows.
+ * checked against the zavorth's current owner devices, which only the Gateway knows.
  */
 export type SignedStatement<T extends StatementType = StatementType> = {
   /** Envelope version; selects the schema and the signing domain. */

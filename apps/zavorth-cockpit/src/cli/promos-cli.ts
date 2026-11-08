@@ -6,7 +6,7 @@ import { formatDocsHelp } from "./help-format.js";
 export function registerPromosCli(program: Command) {
   const promos = program
     .command("promos")
-    .description("Discover and claim promotional model offers from ClawHub")
+    .description("Discover and claim promotional model offers from ZavorthHub")
     .addHelpText("after", () => formatDocsHelp("/cli/promos"));
 
   promos

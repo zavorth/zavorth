@@ -10,14 +10,14 @@ import { listen } from "../lib/reactive/listener.ts";
 import { inferControlUiPublicAssetPath } from "./public-assets.ts";
 export type ThemeName = ThemeId | "custom";
 export type { ThemeMode };
-type ThemeFamily = Exclude<BuiltinThemeId, "claw" | "knot"> | "openknot" | "custom";
+type ThemeFamily = Exclude<BuiltinThemeId, "zavorth" | "knot"> | "openknot" | "custom";
 export type ResolvedTheme = "dark" | "light" | ThemeFamily | `${ThemeFamily}-light`;
 
 export function parseThemeSelection(
   themeRaw: unknown,
   modeRaw: unknown,
 ): { theme: ThemeName; mode: ThemeMode } {
-  const normalizedTheme = themeRaw === "custom" || isThemeId(themeRaw) ? themeRaw : "claw";
+  const normalizedTheme = themeRaw === "custom" || isThemeId(themeRaw) ? themeRaw : "zavorth";
   const normalizedMode = normalizeThemeMode(modeRaw) ?? "system";
 
   return { theme: normalizedTheme, mode: normalizedMode };
@@ -30,7 +30,7 @@ export function resolveTheme(theme: ThemeName, mode: ThemeMode): ResolvedTheme {
       ? "light"
       : "dark";
   }
-  if (theme === "claw") {
+  if (theme === "zavorth") {
     return resolvedMode;
   }
   const family = !isBuiltinThemeId(theme) ? "custom" : theme === "knot" ? "openknot" : theme;
@@ -39,7 +39,7 @@ export function resolveTheme(theme: ThemeName, mode: ThemeMode): ResolvedTheme {
 
 /** Publish theme colors only after their stylesheet is available. */
 export function syncThemePaletteStylesheet(theme: ThemeName, ready: () => void): void {
-  if (typeof document === "undefined" || theme === "claw" || !isBuiltinThemeId(theme)) {
+  if (typeof document === "undefined" || theme === "zavorth" || !isBuiltinThemeId(theme)) {
     ready();
     return;
   }

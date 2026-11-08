@@ -8,7 +8,7 @@ child, Service Worker client) live with their owners.
 ## Roles
 
 - **Client**: the browser Service Worker (Rust/WASM iroh, relay-only) or a native app.
-- **Server**: the claw's **tunnel child**, a Gateway-supervised child process that owns the
+- **Server**: the zavorth's **tunnel child**, a Gateway-supervised child process that owns the
   iroh endpoint key K_srv and proxies to the Gateway over a trusted local hop.
 - The client dials **only** `binding.k_srv` from a ServerBinding it verified against its pin
   (statements.md, "Pins and rollback"). The relay URL in the descriptor is an untrusted
@@ -36,7 +36,7 @@ child, Service Worker client) live with their owners.
 | 0    | `shutdown`     | server  | normal close / server shutting down; reconnect allowed   |
 | 1    | `not_a_member` | server  | peer key not admitted (reason `not a member`)            |
 | 2    | `revoked`      | server  | key or member removed while connected (reason `revoked`) |
-| 10   | `claw_lost`    | client  | the liveness watchdog gave up on a silent connection     |
+| 10   | `zavorth_lost`    | client  | the liveness watchdog gave up on a silent connection     |
 
 Clients match **codes, never reason text**.
 
@@ -132,8 +132,8 @@ tunnel, spec section 4).
 
 - ALPN `zavorth/tunnel/1`.
 - The descriptor no longer carries `endpointId`: the client dials the K_srv of the verified
-  ServerBinding (discovery.md, ClawDescriptor).
+  ServerBinding (discovery.md, ZavorthDescriptor).
 - Admission reads the Gateway's membership, not a Discovery-signed policy.
 - The ingress passes the peer key instead of injecting `X-Forwarded-User` / scopes /
   `X-Tcid-*`; `X-Tcid-*` is now only stripped.
-- Close code 10 (`claw_lost`, client watchdog) is documented.
+- Close code 10 (`zavorth_lost`, client watchdog) is documented.

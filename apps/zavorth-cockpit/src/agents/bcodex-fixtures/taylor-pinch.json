@@ -2,10 +2,10 @@
   "version": 1,
   "id": "taylor-pinch",
   "name": "Taylor Pinch",
-  "description": "Blonde-gold shell, red smile and claws, sparkling lavender costume, and claw-held microphone.",
+  "description": "Blonde-gold shell, red smile and zavorths, sparkling lavender costume, and zavorth-held microphone.",
   "palette": {
     "shell": "#efcc78",
-    "claw": "#d5485c",
+    "zavorth": "#d5485c",
     "glint": "#d5c4f2"
   },
   "layers": {

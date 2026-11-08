@@ -10,26 +10,26 @@ import {
   validatePluginsListParams,
   validatePluginsSearchParams,
 } from "../../../packages/gateway-protocol/src/index.js";
-import { resolveClawHubBaseUrl } from "../../infra/clawhub-client.js";
+import { resolveZavorthHubBaseUrl } from "../../infra/zavorthhub-client.js";
 import {
-  fetchClawHubPluginCatalog,
-  fetchClawHubPluginCategories,
-  fetchClawHubPluginDetail,
-  fetchClawHubPluginOverview,
-  type ClawHubPluginCatalogEntry,
-  type ClawHubPluginCategory,
-} from "../../infra/clawhub-plugin-catalog.js";
-import { fetchClawHubPluginSkill } from "../../infra/clawhub-plugin-skills.js";
+  fetchZavorthHubPluginCatalog,
+  fetchZavorthHubPluginCategories,
+  fetchZavorthHubPluginDetail,
+  fetchZavorthHubPluginOverview,
+  type ZavorthHubPluginCatalogEntry,
+  type ZavorthHubPluginCategory,
+} from "../../infra/zavorthhub-plugin-catalog.js";
+import { fetchZavorthHubPluginSkill } from "../../infra/zavorthhub-plugin-skills.js";
 import { formatErrorMessage } from "../../infra/errors.js";
 import {
   findLocalPluginByIdentity,
-  joinClawHubPluginCatalog,
-  joinClawHubPluginDetail,
+  joinZavorthHubPluginCatalog,
+  joinZavorthHubPluginDetail,
   joinLocalPluginDetail,
   pluginCatalogId,
   resolvePluginDiscoveryIdentity,
 } from "../../plugins/catalog-discovery.js";
-import { registerClawHubCatalogIconUrls } from "../../plugins/catalog-icon-registry.js";
+import { registerZavorthHubCatalogIconUrls } from "../../plugins/catalog-icon-registry.js";
 import { searchInstallablePluginPackages } from "../../plugins/catalog-search.js";
 import { ManagedPluginLifecycleError } from "../../plugins/management-lifecycle-error.js";
 import { inspectManagedPlugin, listManagedPlugins } from "../../plugins/management-service.js";
@@ -63,7 +63,7 @@ function pluginCatalogError(subject: "discovery is" | "categories are" | "detail
   return (error: unknown) =>
     errorShape(
       ErrorCodes.UNAVAILABLE,
-      `Plugin ${subject} unavailable: ${formatErrorMessage(error)}. Retry to reconnect to ClawHub.`,
+      `Plugin ${subject} unavailable: ${formatErrorMessage(error)}. Retry to reconnect to ZavorthHub.`,
     );
 }
 
@@ -96,12 +96,12 @@ export const pluginsHandlers: GatewayRequestHandlers = {
         return;
       }
       const identity = resolvePluginDiscoveryIdentity(params.catalogId);
-      if (!identity || identity.origin !== "clawhub") {
-        throw new ManagedPluginLifecycleError("Unknown ClawHub plugin identity.");
+      if (!identity || identity.origin !== "zavorthhub") {
+        throw new ManagedPluginLifecycleError("Unknown ZavorthHub plugin identity.");
       }
       respond(
         true,
-        await fetchClawHubPluginSkill({
+        await fetchZavorthHubPluginSkill({
           packageName: identity.identity,
           version: params.version,
           skillName: params.skillName,
@@ -163,11 +163,11 @@ export const pluginsHandlers: GatewayRequestHandlers = {
     "plugins.inspect",
     validatePluginsInspectParams,
     async ({ params, respond, context, client, signal, hasCurrentClientAuthority }) => {
-      let target: { pluginId: string } | { clawhub: { packageName: string; version?: string } };
+      let target: { pluginId: string } | { zavorthhub: { packageName: string; version?: string } };
       if ("pluginId" in params) {
         target = { pluginId: params.pluginId };
       } else if ("source" in params) {
-        target = { clawhub: { packageName: params.packageName, version: params.version } };
+        target = { zavorthhub: { packageName: params.packageName, version: params.version } };
       } else {
         const identity = resolvePluginDiscoveryIdentity(params.catalogId);
         if (!identity) {
@@ -184,11 +184,11 @@ export const pluginsHandlers: GatewayRequestHandlers = {
           );
         }
         target =
-          identity.origin === "clawhub"
-            ? { clawhub: { packageName: identity.identity, version: params.version } }
+          identity.origin === "zavorthhub"
+            ? { zavorthhub: { packageName: identity.identity, version: params.version } }
             : { pluginId: identity.identity };
       }
-      const remote = "clawhub" in target;
+      const remote = "zavorthhub" in target;
       const inspected = await inspectManagedPlugin({
         config: context.getRuntimeConfig(),
         ...target,
@@ -318,14 +318,14 @@ export const pluginsHandlers: GatewayRequestHandlers = {
       const includeBundledOnly = intent === "bundled" || intent === "official" || intent === "all";
       const overviewRequest = intent === "all" && !query && !params.category && !params.cursor;
       const remoteRequest: Promise<{
-        items: ClawHubPluginCatalogEntry[];
-        categories?: ClawHubPluginCategory[];
+        items: ZavorthHubPluginCatalogEntry[];
+        categories?: ZavorthHubPluginCategory[];
         nextCursor?: string;
       }> = overviewRequest
-        ? fetchClawHubPluginOverview()
+        ? fetchZavorthHubPluginOverview()
         : intent === "bundled"
           ? Promise.resolve({ items: [] })
-          : fetchClawHubPluginCatalog({
+          : fetchZavorthHubPluginCatalog({
               query,
               ...(params.searchSource ? { searchSource: params.searchSource } : {}),
               intent,
@@ -351,12 +351,12 @@ export const pluginsHandlers: GatewayRequestHandlers = {
           throw remoteResult.reason;
         }
         const remote = remoteResult.value;
-        const items = joinClawHubPluginCatalog({
+        const items = joinZavorthHubPluginCatalog({
           ...catalogOptions,
           remote: remote.items,
           categories: remote.categories,
         });
-        registerClawHubCatalogIconUrls(items.map((item) => item.catalog.imageUrl));
+        registerZavorthHubCatalogIconUrls(items.map((item) => item.catalog.imageUrl));
         respond(
           true,
           {
@@ -370,9 +370,9 @@ export const pluginsHandlers: GatewayRequestHandlers = {
         respond(
           true,
           {
-            items: joinClawHubPluginCatalog({ ...catalogOptions, remote: [] }),
+            items: joinZavorthHubPluginCatalog({ ...catalogOptions, remote: [] }),
             ...(params.cursor ? { nextCursor: params.cursor } : {}),
-            remoteError: `ClawHub is unavailable: ${formatErrorMessage(error)}.${
+            remoteError: `ZavorthHub is unavailable: ${formatErrorMessage(error)}.${
               intent === "all"
                 ? " Installed plugins remain available."
                 : includeBundledOnly
@@ -390,7 +390,7 @@ export const pluginsHandlers: GatewayRequestHandlers = {
     "plugins.catalog.categories",
     validatePluginsCatalogCategoriesParams,
     async ({ respond }) => {
-      respond(true, { categories: await fetchClawHubPluginCategories() }, undefined);
+      respond(true, { categories: await fetchZavorthHubPluginCategories() }, undefined);
     },
     pluginCatalogError("categories are"),
   ),
@@ -416,18 +416,18 @@ export const pluginsHandlers: GatewayRequestHandlers = {
       let remoteError: string | undefined;
       if (identity.origin !== "local") {
         try {
-          const remote = await fetchClawHubPluginDetail({
+          const remote = await fetchZavorthHubPluginDetail({
             packageName: identity.identity,
             ...(params.version ? { version: params.version } : {}),
           });
-          registerClawHubCatalogIconUrls([remote.iconUrl, remote.owner?.imageUrl]);
-          respond(true, joinClawHubPluginDetail({ remote, local }), undefined);
+          registerZavorthHubCatalogIconUrls([remote.iconUrl, remote.owner?.imageUrl]);
+          respond(true, joinZavorthHubPluginDetail({ remote, local }), undefined);
           return;
         } catch (error) {
           if (!localPlugin) {
             throw error;
           }
-          remoteError = `ClawHub details are unavailable: ${formatErrorMessage(error)}. Showing installed plugin metadata.`;
+          remoteError = `ZavorthHub details are unavailable: ${formatErrorMessage(error)}. Showing installed plugin metadata.`;
         }
       } else if (!localPlugin) {
         respondError(
@@ -455,13 +455,13 @@ export const pluginsHandlers: GatewayRequestHandlers = {
         result.detail = {
           ...result.detail,
           packageName: identity.identity,
-          registry: resolveClawHubBaseUrl(),
+          registry: resolveZavorthHubBaseUrl(),
           remoteError,
           ...(params.version ? { requestedVersion: params.version } : {}),
           selectedRelease: null,
           downloadability: {
             status: "unknown",
-            reason: "ClawHub release metadata is unavailable.",
+            reason: "ZavorthHub release metadata is unavailable.",
           },
         };
       }

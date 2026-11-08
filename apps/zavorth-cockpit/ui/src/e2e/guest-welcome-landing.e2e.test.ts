@@ -141,7 +141,7 @@ suite.define(() => {
         page,
         guestScenario({
           sequence: [
-            { status: "failed", retryable: true, message: "Roboclaw is busy right now." },
+            { status: "failed", retryable: true, message: "Robozavorth is busy right now." },
             { __mockError: { code: "UNAVAILABLE", message: "Gateway restarting" } },
             ready(true),
           ],
@@ -151,14 +151,14 @@ suite.define(() => {
       const failure = page
         .getByRole("alert")
         .filter({ hasText: "Couldn’t set up your welcome session. Try again." });
-      await expectBrowser(failure).toContainText("Roboclaw is busy right now.");
+      await expectBrowser(failure).toContainText("Robozavorth is busy right now.");
       // The rest of the UI stays usable while the failure is shown.
       await page.locator(`zavorth-app-sidebar [data-session-key="${shared.key}"]`).first().click();
       await expectBrowser(page.getByText("Onboarding notes.")).toBeVisible();
       await expectBrowser(failure).toBeVisible();
 
       await failure.getByRole("button", { name: "Try again" }).click();
-      await expectBrowser(failure).not.toContainText("Roboclaw is busy right now.");
+      await expectBrowser(failure).not.toContainText("Robozavorth is busy right now.");
       await expectBrowser(failure).toBeVisible();
       await failure.getByRole("button", { name: "Try again" }).click();
       await expectBrowser(page.locator(".chat-guest-welcome-status")).toHaveCount(0);

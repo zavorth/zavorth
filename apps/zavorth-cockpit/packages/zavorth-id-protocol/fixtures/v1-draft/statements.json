@@ -230,7 +230,7 @@
         "v": 1,
         "type": "ServerBinding",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "hostname": "studio-k7x2q.crabd.me",
           "k_srv": "iroh:7022dac097a512a354b1314190f937d577a2ae458c8d3fae3b2df5f23bed59a4",
           "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -251,7 +251,7 @@
         "v": 1,
         "type": "ServerBinding",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "hostname": "studio-k7x2q.crabd.me",
           "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
           "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -272,7 +272,7 @@
         "v": 1,
         "type": "InviteCap",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "invite_id": "00112233445566778899aabbccddeeff",
           "role": "operator",
           "audience": {
@@ -298,7 +298,7 @@
         "v": 1,
         "type": "MembershipChange",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "seq": 2,
           "target": {
             "op": "add",
@@ -324,7 +324,7 @@
         "v": 1,
         "type": "Revocation",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "seq": 2,
           "target_fp": "fp:6fbec950dc6ff246776d5cfad063c33f08e55a9347e4375e2ddf217dd3b05660",
           "target_kind": "owner_device",
@@ -345,7 +345,7 @@
         "v": 1,
         "type": "MembershipSnapshot",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "seq": 2,
           "binding_seq": 1,
           "owner_devices": [
@@ -404,7 +404,7 @@
         "v": 1,
         "type": "InviteRedemption",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "invite_id": "00112233445566778899aabbccddeeff",
           "account_id": "acct_bob",
           "device_pub": "ed25519:7767c5d3ed41c0af04fbc668d3c438d6dd46da1f1ad3317ebb02665f0282c482",
@@ -425,7 +425,7 @@
         "v": 1,
         "type": "RootReset",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "new_root_pub": "ed25519:02447e03f7b33984b1cdb296a64e536e14f593416057cc82661899d67972ef0a",
           "binding_seq": 3,
           "issued_at": 1793314800
@@ -445,7 +445,7 @@
         "v": 1,
         "type": "ServerBinding",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "hostname": "studio-k7x2q.crabd.me",
           "k_srv": "iroh:c5bd8266faa60225b50e024b6651b576ae5d7c93bbcc0cb48bbd048bbdb9ee21",
           "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -466,7 +466,7 @@
         "v": 1,
         "type": "ServerBinding",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "hostname": "studio-k7x2q.crabd.me",
           "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
           "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -487,7 +487,7 @@
         "v": 1,
         "type": "ServerBinding",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "hostname": "studio-k7x2q.crabd.me",
           "k_srv": "iroh:c5bd8266faa60225b50e024b6651b576ae5d7c93bbcc0cb48bbd048bbdb9ee21",
           "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -508,7 +508,7 @@
         "v": 1,
         "type": "MembershipChange",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "seq": 2,
           "target": {
             "op": "add",
@@ -534,7 +534,7 @@
         "v": 1,
         "type": "InviteCap",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "invite_id": "00112233445566778899aabbccddeeff",
           "role": "operator",
           "audience": {
@@ -618,7 +618,7 @@
         "v": 1,
         "type": "InviteCap",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "invite_id": "00112233445566778899aabbccddeeff",
           "role": "operator",
           "audience": {
@@ -673,7 +673,7 @@
         "v": 1,
         "type": "MembershipSnapshot",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "seq": 2,
           "binding_seq": 1,
           "owner_devices": [
@@ -732,7 +732,7 @@
         "v": 1,
         "type": "InviteRedemption",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "invite_id": "00112233445566778899aabbccddeeff",
           "account_id": "acct_bob",
           "device_pub": "ed25519:7767c5d3ed41c0af04fbc668d3c438d6dd46da1f1ad3317ebb02665f0282c482",
@@ -753,7 +753,7 @@
         "v": 1,
         "type": "RootReset",
         "body": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "new_root_pub": "ed25519:02447e03f7b33984b1cdb296a64e536e14f593416057cc82661899d67972ef0a",
           "binding_seq": 3,
           "issued_at": 1793314800
@@ -765,13 +765,13 @@
       "expected_error": "wrong_signer"
     },
     {
-      "name": "root reset for another claw",
+      "name": "root reset for another zavorth",
       "verifier": "reset",
       "statement": {
         "v": 1,
         "type": "RootReset",
         "body": {
-          "claw_id": "ffffffffffffffffffffffffffffffff",
+          "zavorth_id": "ffffffffffffffffffffffffffffffff",
           "new_root_pub": "ed25519:02447e03f7b33984b1cdb296a64e536e14f593416057cc82661899d67972ef0a",
           "binding_seq": 3,
           "issued_at": 1793314800
@@ -780,7 +780,7 @@
         "alg": "ed25519",
         "sig": "x_MSlbPB1sE1sJZrjL_ZOcTFJmaHWQNVeh6YQm_vLtpQLBlnlop3rlisJsAO6nWno_AHB5aXTYA-1Tq8zI27DQ"
       },
-      "expected_error": "wrong_claw"
+      "expected_error": "wrong_zavorth"
     }
   ],
   "pins": [
@@ -788,7 +788,7 @@
       "name": "fresh pin from invite link fingerprint",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": null,
+        "zavorth_id": null,
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 0
       },
@@ -798,7 +798,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:7022dac097a512a354b1314190f937d577a2ae458c8d3fae3b2df5f23bed59a4",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -814,7 +814,7 @@
       "expected": {
         "ok": true,
         "pin": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
           "binding_seq": 1,
           "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6"
@@ -825,7 +825,7 @@
       "name": "seen seq 2, served seq 2",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2
       },
@@ -835,7 +835,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -851,7 +851,7 @@
       "expected": {
         "ok": true,
         "pin": {
-          "claw_id": "0123456789abcdef0123456789abcdef",
+          "zavorth_id": "0123456789abcdef0123456789abcdef",
           "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
           "binding_seq": 2,
           "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6"
@@ -862,7 +862,7 @@
       "name": "rollback: seen seq 2, served seq 1",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2
       },
@@ -872,7 +872,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:7022dac097a512a354b1314190f937d577a2ae458c8d3fae3b2df5f23bed59a4",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -894,7 +894,7 @@
       "name": "substituted server key signed by another key",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2
       },
@@ -904,7 +904,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:c5bd8266faa60225b50e024b6651b576ae5d7c93bbcc0cb48bbd048bbdb9ee21",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -926,7 +926,7 @@
       "name": "substituted root public key",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2
       },
@@ -936,7 +936,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:c5bd8266faa60225b50e024b6651b576ae5d7c93bbcc0cb48bbd048bbdb9ee21",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -956,9 +956,9 @@
     },
     {
       "name": "binding for another host",
-      "host": "other-claw.crabd.me",
+      "host": "other-zavorth.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2
       },
@@ -968,7 +968,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -990,7 +990,7 @@
       "name": "a new root with a binding it signed (the root never changes)",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2
       },
@@ -1000,7 +1000,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -1019,10 +1019,10 @@
       }
     },
     {
-      "name": "owner reset vouched for by the pinned claw's K_gw",
+      "name": "owner reset vouched for by the pinned zavorth's K_gw",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2,
         "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6"
@@ -1033,7 +1033,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -1051,7 +1051,7 @@
             "v": 1,
             "type": "ServerBinding",
             "body": {
-              "claw_id": "0123456789abcdef0123456789abcdef",
+              "zavorth_id": "0123456789abcdef0123456789abcdef",
               "hostname": "studio-k7x2q.crabd.me",
               "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
               "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -1067,7 +1067,7 @@
             "v": 1,
             "type": "RootReset",
             "body": {
-              "claw_id": "0123456789abcdef0123456789abcdef",
+              "zavorth_id": "0123456789abcdef0123456789abcdef",
               "new_root_pub": "ed25519:02447e03f7b33984b1cdb296a64e536e14f593416057cc82661899d67972ef0a",
               "binding_seq": 3,
               "issued_at": 1793314800
@@ -1087,7 +1087,7 @@
       "name": "a new root with a root reset not signed by K_gw (substitution)",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2,
         "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6"
@@ -1098,7 +1098,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -1116,7 +1116,7 @@
             "v": 1,
             "type": "ServerBinding",
             "body": {
-              "claw_id": "0123456789abcdef0123456789abcdef",
+              "zavorth_id": "0123456789abcdef0123456789abcdef",
               "hostname": "studio-k7x2q.crabd.me",
               "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
               "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -1132,7 +1132,7 @@
             "v": 1,
             "type": "RootReset",
             "body": {
-              "claw_id": "0123456789abcdef0123456789abcdef",
+              "zavorth_id": "0123456789abcdef0123456789abcdef",
               "new_root_pub": "ed25519:02447e03f7b33984b1cdb296a64e536e14f593416057cc82661899d67972ef0a",
               "binding_seq": 3,
               "issued_at": 1793314800
@@ -1152,7 +1152,7 @@
       "name": "a genuine owner reset seen by a pin that never stored K_gw",
       "host": "studio-k7x2q.crabd.me",
       "pin": {
-        "claw_id": "0123456789abcdef0123456789abcdef",
+        "zavorth_id": "0123456789abcdef0123456789abcdef",
         "root_fp": "fp:78507385d3954325c65cba1a10e2e4a09cc56fe20da6b0cc66c477be22a6b7b0",
         "binding_seq": 2
       },
@@ -1162,7 +1162,7 @@
           "v": 1,
           "type": "ServerBinding",
           "body": {
-            "claw_id": "0123456789abcdef0123456789abcdef",
+            "zavorth_id": "0123456789abcdef0123456789abcdef",
             "hostname": "studio-k7x2q.crabd.me",
             "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
             "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -1180,7 +1180,7 @@
             "v": 1,
             "type": "ServerBinding",
             "body": {
-              "claw_id": "0123456789abcdef0123456789abcdef",
+              "zavorth_id": "0123456789abcdef0123456789abcdef",
               "hostname": "studio-k7x2q.crabd.me",
               "k_srv": "iroh:16085815b3fd60a7142b61f014f04f0ead101fab6edd6cc51c742ae37e7036cb",
               "k_gw": "ed25519:3e1af81872e639cce0e29facf80c4a1f987b1e081669cff6eff90268d37d9ab6",
@@ -1196,7 +1196,7 @@
             "v": 1,
             "type": "RootReset",
             "body": {
-              "claw_id": "0123456789abcdef0123456789abcdef",
+              "zavorth_id": "0123456789abcdef0123456789abcdef",
               "new_root_pub": "ed25519:02447e03f7b33984b1cdb296a64e536e14f593416057cc82661899d67972ef0a",
               "binding_seq": 3,
               "issued_at": 1793314800

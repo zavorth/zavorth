@@ -1,5 +1,5 @@
 import { stableStringify } from "@zavorth/normalization-core";
-import { normalizeClawHubSha256Integrity } from "../infra/clawhub-integrity.js";
+import { normalizeZavorthHubSha256Integrity } from "../infra/zavorthhub-integrity.js";
 import { PLUGIN_ARTIFACT_ADAPTER_IDENTITY } from "../plugins/install-artifact-inspection.js";
 import type { PlannedTemplatePackage } from "./package-plan-action.js";
 import type { probeTemplatePluginArtifact } from "./plugin-capability-probe.js";
@@ -20,8 +20,8 @@ export function matchesPlannedPluginProbe(
   pkg: PlannedTemplatePackage,
   probe: SuccessfulPluginProbe,
 ): pkg is VerifiedPlannedPlugin {
-  const probeIntegrity = probe.clawhub.integrity
-    ? normalizeClawHubSha256Integrity(probe.clawhub.integrity)
+  const probeIntegrity = probe.zavorthhub.integrity
+    ? normalizeZavorthHubSha256Integrity(probe.zavorthhub.integrity)
     : null;
   const plannedExtensionInspection = pkg.extension
     ? {
@@ -41,7 +41,7 @@ export function matchesPlannedPluginProbe(
     : undefined;
   return (
     probe.pluginId === pkg.installId &&
-    probeIntegrity === normalizeClawHubSha256Integrity(pkg.integrity) &&
+    probeIntegrity === normalizeZavorthHubSha256Integrity(pkg.integrity) &&
     probe.warning === pkg.riskWarning &&
     Boolean(pkg.declaredCapabilities) &&
     stableStringify(probe.declaredCapabilities) === stableStringify(pkg.declaredCapabilities) &&

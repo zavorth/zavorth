@@ -63,14 +63,14 @@ describe("confirmed session navigation", () => {
       client: context.gateway.snapshot.client!,
       key: sessionKey,
       agentId: "main",
-      entry: { displayName: "Accepted title", category: "Claws" },
+      entry: { displayName: "Accepted title", category: "Zavorths" },
     });
 
     expect(animate).toHaveBeenCalledTimes(animations);
     expect(context.chatSubmissions.readAcceptedCreate()).toMatchObject({
       creation: { sessionKey, admitted: true },
       displayName: "Accepted title",
-      category: "Claws",
+      category: "Zavorths",
     });
     expect(context.chatSubmissions.creation).toBeUndefined();
   });

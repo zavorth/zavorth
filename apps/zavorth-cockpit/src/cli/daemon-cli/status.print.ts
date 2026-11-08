@@ -648,7 +648,7 @@ export function printDaemonStatus(status: DaemonStatus, opts: { json: boolean; d
     );
     if (opts.deep) {
       for (const entry of drift.drifts) {
-        const sourceLabel = entry.source === "clawhub" ? "clawhub" : "npm";
+        const sourceLabel = entry.source === "zavorthhub" ? "zavorthhub" : "npm";
         const resolvedTarget =
           entry.targetResolution?.status === "resolved"
             ? `; ${sourceLabel} target ${entry.targetResolution.packageName}@${entry.targetResolution.version}`

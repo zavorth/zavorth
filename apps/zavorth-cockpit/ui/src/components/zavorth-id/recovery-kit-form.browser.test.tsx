@@ -12,7 +12,7 @@ it("emits a real submit with credential fields only after explicit confirmation"
   const ceremony = createZavorthIdCeremony();
   const kit = await ceremony.createKit();
   ceremony.discard();
-  const details = { kit, hostname: "demo-e61zr.claws.test", owner: null, createdAt: new Date() };
+  const details = { kit, hostname: "demo-e61zr.zavorths.test", owner: null, createdAt: new Date() };
   const continued = vi.fn(() => view.unmount());
   const view = mountSolid(() => {
     const [saved, setSaved] = createSignal(false);

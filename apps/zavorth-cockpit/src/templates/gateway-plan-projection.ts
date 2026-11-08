@@ -10,7 +10,7 @@ import type {
 } from "../../packages/gateway-protocol/src/schema/templates.js";
 import type { AgentConfig } from "../config/types.agents.js";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import { normalizeClawHubSha256Integrity } from "../infra/clawhub-integrity.js";
+import { normalizeZavorthHubSha256Integrity } from "../infra/zavorthhub-integrity.js";
 import { mapNestedStrings } from "../shared/map-nested-strings.js";
 import { digestTemplateValue } from "./digest.js";
 import {
@@ -34,9 +34,9 @@ function skillArtifact(details: Record<string, unknown> | undefined): SkillArtif
   const version = details?.version;
   const rawIntegrity = details?.integrity;
   const integrity =
-    typeof rawIntegrity === "string" ? normalizeClawHubSha256Integrity(rawIntegrity) : null;
+    typeof rawIntegrity === "string" ? normalizeZavorthHubSha256Integrity(rawIntegrity) : null;
   if (
-    source !== "clawhub" ||
+    source !== "zavorthhub" ||
     typeof ref !== "string" ||
     !ref ||
     typeof version !== "string" ||
@@ -66,7 +66,7 @@ function workspaceDestination(id: string): string {
 
 function sourceLabel(action: TemplateAddPlanAction, sourceRoot: string): string {
   if (action.sourceKind === "templateMarkdownBody") {
-    return "CLAW.md body";
+    return "ZAVORTH.md body";
   }
   if (!action.source) {
     throw new Error("Template workspace source cannot be disclosed.");
@@ -261,7 +261,7 @@ export function projectTemplateAddPlan(
         assertSkillActionTarget(action, desired);
         if (
           !action.digest ||
-          normalizeClawHubSha256Integrity(action.digest) !== desired.integrity
+          normalizeZavorthHubSha256Integrity(action.digest) !== desired.integrity
         ) {
           throw new Error("Template skill package integrity does not match its preflight.");
         }

@@ -29,9 +29,9 @@ import {
   computeSkillReasons,
   isSkillAvailable,
 } from "../../lib/skills-shared.ts";
-import type { ClawHubSkillSecurityVerdict } from "../../lib/skills/index.ts";
+import type { ZavorthHubSkillSecurityVerdict } from "../../lib/skills/index.ts";
 import { SkillDiscovery } from "./discovery-view.tsx";
-import { ClawHubDetailDialog, MarkdownContent, SkillReaderDialog } from "./skill-reader-dialog.tsx";
+import { ZavorthHubDetailDialog, MarkdownContent, SkillReaderDialog } from "./skill-reader-dialog.tsx";
 import { SkillRowStatus, verdictForSkill, verdictStatus } from "./skill-status.tsx";
 import type { SkillDetailTab, SkillsProps, SkillsStatusFilter } from "./view-types.ts";
 
@@ -156,8 +156,8 @@ export function Skills(props: SkillsProps) {
         </Show>
       </SettingsPage>
       <Show when={detailSkill()}>{(skill) => <SkillDetail skill={skill()} view={props} />}</Show>
-      <Show when={props.state.clawhubDetailRef}>
-        <ClawHubDetailDialog view={props} installLocked={skillInstallLocked(props)} />
+      <Show when={props.state.zavorthhubDetailRef}>
+        <ZavorthHubDetailDialog view={props} installLocked={skillInstallLocked(props)} />
       </Show>
     </>
   );
@@ -273,10 +273,10 @@ function SkillsToolbar(props: {
 }
 
 function SkillRow(props: { skill: SkillStatusEntry; view: SkillsProps }) {
-  const verdict = createMemo(() => verdictForSkill(props.skill, props.view.state.clawhubVerdicts));
+  const verdict = createMemo(() => verdictForSkill(props.skill, props.view.state.zavorthhubVerdicts));
   const status = () => {
-    latest(props.view.readClawHubVerdicts);
-    return verdictStatus(verdict(), isPending(props.view.readClawHubVerdicts));
+    latest(props.view.readZavorthHubVerdicts);
+    return verdictStatus(verdict(), isPending(props.view.readZavorthHubVerdicts));
   };
   return (
     <div class="settings-row plugins-item plugins-item--clickable">
@@ -301,9 +301,9 @@ function SkillRow(props: { skill: SkillStatusEntry; view: SkillsProps }) {
       <div class="settings-row__control">
         <SkillRowStatus skill={props.skill} verdict={verdict()} />
         <Show
-          when={props.skill.clawhub?.status === "linked"}
+          when={props.skill.zavorthhub?.status === "linked"}
           fallback={
-            <Show when={props.skill.clawhub?.status === "invalid"}>
+            <Show when={props.skill.zavorthhub?.status === "invalid"}>
               <SettingsStatus kind="warn" label={t("skillsPage.invalidLink")} />
             </Show>
           }
@@ -312,7 +312,7 @@ function SkillRow(props: { skill: SkillStatusEntry; view: SkillsProps }) {
             fallback={() => (
               <Loading fallback={<SettingsStatus {...verdictStatus(null, true)} />}>
                 <SettingsStatus
-                  {...verdictStatus(null, isPending(props.view.readClawHubVerdicts))}
+                  {...verdictStatus(null, isPending(props.view.readZavorthHubVerdicts))}
                 />
               </Loading>
             )}
@@ -345,12 +345,12 @@ function SkillDetail(props: { skill: SkillStatusEntry; view: SkillsProps }) {
   });
   const missing = createMemo(() => computeSkillMissing(props.skill));
   const reasons = createMemo(() => computeSkillReasons(props.skill));
-  const verdict = createMemo(() => verdictForSkill(props.skill, props.view.state.clawhubVerdicts));
+  const verdict = createMemo(() => verdictForSkill(props.skill, props.view.state.zavorthhubVerdicts));
   const detailTab = (): SkillDetailTab =>
     props.view.state.skillsDetailTab === "card" && props.skill.skillCard?.present
       ? "card"
       : "overview";
-  const hasTabs = () => Boolean(props.skill.clawhub || props.skill.skillCard?.present);
+  const hasTabs = () => Boolean(props.skill.zavorthhub || props.skill.skillCard?.present);
   return (
     <SkillReaderDialog
       label={props.skill.name}
@@ -430,7 +430,7 @@ function SkillDetail(props: { skill: SkillStatusEntry; view: SkillsProps }) {
             when={detailTab() === "overview"}
             fallback={<InstalledSkillCard skill={props.skill} view={props.view} />}
           >
-            <InstalledClawHubOverview skill={props.skill} view={props.view} verdict={verdict()} />
+            <InstalledZavorthHubOverview skill={props.skill} view={props.view} verdict={verdict()} />
           </Show>
         </div>
         <Show when={missing().length > 0}>
@@ -523,12 +523,12 @@ function SkillDetail(props: { skill: SkillStatusEntry; view: SkillsProps }) {
   );
 }
 
-function InstalledClawHubOverview(props: {
+function InstalledZavorthHubOverview(props: {
   skill: SkillStatusEntry;
   view: SkillsProps;
-  verdict: ClawHubSkillSecurityVerdict | null;
+  verdict: ZavorthHubSkillSecurityVerdict | null;
 }) {
-  const link = () => props.skill.clawhub;
+  const link = () => props.skill.zavorthhub;
   const invalidReason = () => {
     const value = link();
     return value?.status === "invalid" ? value.reason : null;
@@ -543,17 +543,17 @@ function InstalledClawHubOverview(props: {
     resolveSafeExternalUrl(props.verdict?.securityAuditUrl ?? "", window.location.href),
   );
   const feedback = () => {
-    latest(props.view.readClawHubVerdicts);
-    if (props.view.state.clawhubVerdictsError) {
-      throw new Error(props.view.state.clawhubVerdictsError);
+    latest(props.view.readZavorthHubVerdicts);
+    if (props.view.state.zavorthhubVerdictsError) {
+      throw new Error(props.view.state.zavorthhubVerdictsError);
     }
     return props.verdict?.reasons?.length
       ? formatUiExternalText(props.verdict.reasons.join(", "))
       : null;
   };
   const status = () => {
-    latest(props.view.readClawHubVerdicts);
-    return verdictStatus(props.verdict, isPending(props.view.readClawHubVerdicts));
+    latest(props.view.readZavorthHubVerdicts);
+    return verdictStatus(props.verdict, isPending(props.view.readZavorthHubVerdicts));
   };
   return (
     <Show when={link()}>
@@ -578,14 +578,14 @@ function InstalledClawHubOverview(props: {
                 fallback={() => (
                   <Loading fallback={<SettingsStatus {...verdictStatus(null, true)} />}>
                     <SettingsStatus
-                      {...verdictStatus(null, isPending(props.view.readClawHubVerdicts))}
+                      {...verdictStatus(null, isPending(props.view.readZavorthHubVerdicts))}
                     />
                   </Loading>
                 )}
               >
                 <Loading fallback={<SettingsStatus {...verdictStatus(null, true)} />}>
                   <Show
-                    when={props.verdict && isPending(props.view.readClawHubVerdicts)}
+                    when={props.verdict && isPending(props.view.readZavorthHubVerdicts)}
                     fallback={<SettingsStatus {...status()} />}
                   >
                     <SettingsStatus kind="muted" label={t("skillsPage.refreshing")} />
@@ -596,7 +596,7 @@ function InstalledClawHubOverview(props: {
             <Errored
               fallback={(error) => (
                 <Loading>
-                  <Show when={!isPending(props.view.readClawHubVerdicts)}>
+                  <Show when={!isPending(props.view.readZavorthHubVerdicts)}>
                     <div class="skill-detail__note">{formatUiError(error())}</div>
                   </Show>
                 </Loading>

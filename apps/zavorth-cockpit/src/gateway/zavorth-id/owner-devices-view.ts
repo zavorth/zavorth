@@ -5,7 +5,7 @@ import {
 } from "../../../packages/zavorth-id-protocol/src/index.js";
 
 /**
- * The claw's active owner devices for the owner-only link status. Expired and
+ * The zavorth's active owner devices for the owner-only link status. Expired and
  * earlier-epoch devices stay in the record but are no longer owners. `approvedBy` is
  * "root" (the recovery kit) or the approving device's fingerprint.
  */

@@ -551,7 +551,7 @@ export function loadControlUiSourceCatalog(): TranslationMap {
       chat: {
         ...chat,
         sidebar,
-        clawhub: registerPluginManagementEnglish.catalog.chat.clawhub,
+        zavorthhub: registerPluginManagementEnglish.catalog.chat.zavorthhub,
         ...registerChatSessionEnglish.catalog.chat,
         ...registerChatFailedMessageEditEnglish.catalog.chat,
         ...registerChatSessionOptionalEnglish.catalog.chat,

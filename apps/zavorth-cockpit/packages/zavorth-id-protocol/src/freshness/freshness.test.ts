@@ -9,7 +9,7 @@ import {
 } from "../keys.js";
 import { deriveRootSigner, generateKitSecret } from "../kit.js";
 import { signStatement } from "../statements/envelope.js";
-import { verifyBindingForPin, type ClawPin } from "../statements/pin.js";
+import { verifyBindingForPin, type ZavorthPin } from "../statements/pin.js";
 import type { SignedStatement } from "../statements/types.js";
 import {
   assessFreshness,
@@ -25,19 +25,19 @@ const HOST = "studio-k7x2q.example.test";
 const now = Math.floor(Date.now() / 1000);
 const YEAR = 365 * 86400;
 
-// One claw: owner R, K_gw, and two generations of K_srv (binding_seq 4 retired, 5 current).
+// One zavorth: owner R, K_gw, and two generations of K_srv (binding_seq 4 retired, 5 current).
 async function world() {
   const root = await deriveRootSigner(generateKitSecret());
   const root_pub = formatEd25519PublicKey(root.publicKey);
   const kgw = await generateEd25519Signer();
-  const claw_id = bytesToHex(randomBytes(16));
+  const zavorth_id = bytesToHex(randomBytes(16));
   const oldSrv = formatIrohEndpointKey(randomBytes(32)) as IrohEndpointKey;
   const newSrv = formatIrohEndpointKey(randomBytes(32)) as IrohEndpointKey;
   const k_gw = formatEd25519PublicKey(kgw.publicKey);
   const binding = (seq: number, k_srv: IrohEndpointKey, issued_at = now - 10) =>
     signStatement(
       "ServerBinding",
-      { claw_id, hostname: HOST, k_srv, k_gw, binding_seq: seq, root_epoch: 1, issued_at },
+      { zavorth_id, hostname: HOST, k_srv, k_gw, binding_seq: seq, root_epoch: 1, issued_at },
       root,
     );
   const snapshot = (
@@ -48,7 +48,7 @@ async function world() {
     signStatement(
       "MembershipSnapshot",
       {
-        claw_id,
+        zavorth_id,
         seq,
         binding_seq,
         owner_devices: [],
@@ -59,12 +59,12 @@ async function world() {
       },
       opts.signer ?? kgw,
     );
-  const pin: ClawPin = {
-    claw_id,
+  const pin: ZavorthPin = {
+    zavorth_id,
     root_fp: await fingerprint(root_pub),
     binding_seq: 4,
   };
-  return { root_pub, claw_id, oldSrv, newSrv, binding, snapshot, pin };
+  return { root_pub, zavorth_id, oldSrv, newSrv, binding, snapshot, pin };
 }
 type World = Awaited<ReturnType<typeof world>>;
 
@@ -193,7 +193,7 @@ describe("assessFreshness", () => {
     expect(honest.ok).toBe(true);
   });
 
-  it("ignores stored state of another claw", async () => {
+  it("ignores stored state of another zavorth", async () => {
     const w = await world();
     const r = await gate(
       w,
@@ -201,7 +201,7 @@ describe("assessFreshness", () => {
       { snapshot: await w.snapshot(9, 5) },
       {
         stored: {
-          claw_id: "f".repeat(32),
+          zavorth_id: "f".repeat(32),
           snapshot: { seq: 99, issued_at: now, binding_seq: 99 },
         },
       },

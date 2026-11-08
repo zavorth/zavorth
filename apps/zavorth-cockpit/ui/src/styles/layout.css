@@ -4206,10 +4206,10 @@ html.zavorth-native-web-chrome
 .gateway-mascot__lids {
   transform-origin: 60px 35px;
 }
-.gateway-mascot__claw--left {
+.gateway-mascot__zavorth--left {
   transform-origin: 28px 52px;
 }
-.gateway-mascot__claw--right {
+.gateway-mascot__zavorth--right {
   transform-origin: 92px 52px;
 }
 /* Settled, it looks down toward the button, or up at the update with one blink. */
@@ -4222,17 +4222,17 @@ html.zavorth-native-web-chrome
 .gateway-mascot[data-pose="updated"] .gateway-mascot__lids {
   animation: gateway-mascot-blink-once 0.9s 0.5s linear 1 both;
 }
-/* Busy, it bobs 5px while the ground shadow shrinks, the claws open and the eyes scan. */
+/* Busy, it bobs 5px while the ground shadow shrinks, the zavorths open and the eyes scan. */
 .gateway-mascot[data-pose="busy"] .gateway-mascot__figure {
   animation: gateway-mascot-bob 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 .gateway-mascot[data-pose="busy"] .gateway-mascot__ground {
   animation: gateway-mascot-ground 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
-.gateway-mascot[data-pose="busy"] .gateway-mascot__claw--left {
+.gateway-mascot[data-pose="busy"] .gateway-mascot__zavorth--left {
   animation: gateway-mascot-pinch-left 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
-.gateway-mascot[data-pose="busy"] .gateway-mascot__claw--right {
+.gateway-mascot[data-pose="busy"] .gateway-mascot__zavorth--right {
   animation: gateway-mascot-pinch-right 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 .gateway-mascot[data-pose="busy"] .gateway-mascot__eyes {
@@ -4318,7 +4318,7 @@ html.zavorth-native-web-chrome
   }
   .gateway-mascot[data-pose] .gateway-mascot__figure,
   .gateway-mascot[data-pose] .gateway-mascot__ground,
-  .gateway-mascot[data-pose] .gateway-mascot__claw,
+  .gateway-mascot[data-pose] .gateway-mascot__zavorth,
   .gateway-mascot[data-pose] .gateway-mascot__lids {
     animation: none;
   }

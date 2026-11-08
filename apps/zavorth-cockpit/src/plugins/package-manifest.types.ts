@@ -45,10 +45,10 @@ export type PluginPackageChannelCliOption = ChannelSetupMetadata["fields"][numbe
 };
 
 export type PluginPackageInstall = {
-  clawhubSpec?: string;
+  zavorthhubSpec?: string;
   npmSpec?: string;
   localPath?: string;
-  defaultChoice?: "clawhub" | "npm" | "local";
+  defaultChoice?: "zavorthhub" | "npm" | "local";
   minHostVersion?: string;
   expectedIntegrity?: string;
   allowInvalidConfigRecovery?: boolean;

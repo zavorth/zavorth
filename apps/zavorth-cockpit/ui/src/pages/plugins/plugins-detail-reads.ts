@@ -201,7 +201,7 @@ export function createPluginDetailReads(options: {
     };
     if (installed) {
       // Installed identity and availability belong to the local inventory. Its
-      // detail loader enriches the overview without waiting on ClawHub.
+      // detail loader enriches the overview without waiting on ZavorthHub.
       clearInstallLink();
       await showDetails(installed.id);
       return;

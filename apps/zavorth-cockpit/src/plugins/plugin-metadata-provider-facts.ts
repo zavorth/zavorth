@@ -138,7 +138,7 @@ export function buildPluginMetadataProviderFacts(
    * to bundled discovery. Only the repo-bundled catalog JSON feeds this table;
    * hosted marketplace feeds must never influence endpoint classification.
    * Keep this JSON separate from official-external-plugin-catalog.ts so provider
-   * transports do not pull the ClawHub install/marketplace module graph.
+   * transports do not pull the ZavorthHub install/marketplace module graph.
    */
   /**
    * Lists manifest-shaped catalog metadata blocks that declare provider endpoints.

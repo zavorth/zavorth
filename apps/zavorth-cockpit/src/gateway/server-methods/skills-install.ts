@@ -1,12 +1,12 @@
 import {
-  buildClawHubTrustErrorDetails,
+  buildZavorthHubTrustErrorDetails,
   ErrorCodes,
   errorShape,
   validateSkillsInstallParams,
 } from "../../../packages/gateway-protocol/src/index.js";
 import { retainMutationAuthority } from "../../infra/mutation-authority.js";
 import { getOrCreatePromise } from "../../shared/lazy-promise.js";
-import { installSkillFromClawHub } from "../../skills/lifecycle/clawhub.js";
+import { installSkillFromZavorthHub } from "../../skills/lifecycle/zavorthhub.js";
 import { installSkill } from "../../skills/lifecycle/install.js";
 import { installUploadedSkillArchive } from "../../skills/lifecycle/upload-install.js";
 import { SessionMutationAuthorizationChangedError } from "../session-mutation-authorization-error.js";
@@ -14,9 +14,9 @@ import { captureGatewayClientUploadCommitGuard } from "../upload-policy.js";
 import { resolveSkillsAgentWorkspace } from "./skills-workspace-handler.js";
 import { defineValidatedGatewayHandler } from "./validation.js";
 
-type ClawHubInstallResult = Awaited<ReturnType<typeof installSkillFromClawHub>>;
+type ZavorthHubInstallResult = Awaited<ReturnType<typeof installSkillFromZavorthHub>>;
 
-const clawHubInstallsInFlight = new Map<string, Promise<ClawHubInstallResult>>();
+const zavorthHubInstallsInFlight = new Map<string, Promise<ZavorthHubInstallResult>>();
 
 export const handleSkillsInstall = defineValidatedGatewayHandler(
   "skills.install",
@@ -30,7 +30,7 @@ export const handleSkillsInstall = defineValidatedGatewayHandler(
     const { cfg, workspaceDir: workspaceDirRaw } = resolved;
     // Skill installs are intentionally routed by source; each source owns its
     // validation, provenance checks, and result payload shape.
-    if ("source" in p && p.source === "clawhub") {
+    if ("source" in p && p.source === "zavorthhub") {
       const input = {
         workspaceDir: workspaceDirRaw,
         slug: p.slug,
@@ -47,12 +47,12 @@ export const handleSkillsInstall = defineValidatedGatewayHandler(
         input.force,
       ]);
       const result = await getOrCreatePromise(
-        clawHubInstallsInFlight,
+        zavorthHubInstallsInFlight,
         key,
-        () => installSkillFromClawHub(input),
+        () => installSkillFromZavorthHub(input),
         { evictOnSettled: true },
       );
-      const errorDetails = result.ok ? undefined : buildClawHubTrustErrorDetails(result);
+      const errorDetails = result.ok ? undefined : buildZavorthHubTrustErrorDetails(result);
       respond(
         result.ok,
         result.ok

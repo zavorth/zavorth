@@ -138,7 +138,7 @@ export function createEngineStyleScenarios(): readonly EngineScenario[] {
       run: async (page, gateway) => {
         for (let cycle = 0; cycle < 8; cycle++) {
           for (const themeMode of ["dark", "light"]) {
-            const config = { ui: { prefs: { theme: "claw", themeMode } } };
+            const config = { ui: { prefs: { theme: "zavorth", themeMode } } };
             await gateway.setMethodResponse("config.get", {
               config,
               raw: JSON.stringify(config),

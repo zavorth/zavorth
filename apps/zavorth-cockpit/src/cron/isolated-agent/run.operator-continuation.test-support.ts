@@ -62,7 +62,7 @@ export const publication: SessionGitHubPublicationPublished = {
   branch: "reviewed-change",
   headCommit: "a".repeat(40),
   url: "https://github.com/fixture/repository/pull/7",
-  publisher: { source: "agent-override", accountId: 42, login: "roboclaw-bot" },
+  publisher: { source: "agent-override", accountId: 42, login: "robozavorth-bot" },
 };
 
 /** Synthetic GitHub response; the test retains authorization and effect assertions. */

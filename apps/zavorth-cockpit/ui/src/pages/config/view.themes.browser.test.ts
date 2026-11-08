@@ -73,7 +73,7 @@ it("offers plugin and personal themes from the shared catalog with their descrip
   props.theme = "user/candlelight";
   renderConfigInto(props, container);
   expect(personalTheme.querySelector(".settings-theme-card__palette")).not.toBeNull();
-  props.theme = "claw";
+  props.theme = "zavorth";
   renderConfigInto(props, container);
   expect(personalTheme.querySelector(".settings-theme-card__palette")).not.toBeNull();
   expect(personalTheme.querySelector(".settings-theme-card__icon")).toBeNull();
@@ -83,7 +83,7 @@ it("offers plugin and personal themes from the shared catalog with their descrip
 });
 
 it.each(["profile", "device-local"] as const)(
-  "shows Claw presentation while preserving an unavailable %s plugin selection",
+  "shows Zavorth presentation while preserving an unavailable %s plugin selection",
   async (provenance) => {
     const missingTheme = "space-pack/xenovessel";
     const { container, props } = renderAppearance({
@@ -96,21 +96,21 @@ it.each(["profile", "device-local"] as const)(
       },
     });
     await updatePickers(container);
-    expect(container.textContent).toContain(`${missingTheme} is unavailable. Using Claw for now.`);
-    const claw = themeButton(container, "claw");
-    expect(claw?.getAttribute("aria-pressed")).toBe("true");
+    expect(container.textContent).toContain(`${missingTheme} is unavailable. Using Zavorth for now.`);
+    const zavorth = themeButton(container, "zavorth");
+    expect(zavorth?.getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector('[data-accent-preset="default"]')?.classList).toContain(
-      "settings-accent-theme--claw",
+      "settings-accent-theme--zavorth",
     );
     for (const slot of ["ui", "chat"]) {
       const picker = await openPicker(container.querySelector(`#settings-font-${slot}`)!);
       expect(picker?.querySelector('[role="option"][data-value="theme"]')?.textContent).toContain(
-        "Claw · Instrument Sans",
+        "Zavorth · Instrument Sans",
       );
     }
     expect(props.theme).toBe(missingTheme);
-    claw?.click();
-    expect(props.setTheme).toHaveBeenCalledWith("claw");
+    zavorth?.click();
+    expect(props.setTheme).toHaveBeenCalledWith("zavorth");
   },
 );
 

@@ -7,7 +7,7 @@ export type ResolvedBrowserProfileConfig = {
   userDataDir?: string;
   mcpCommand?: string;
   mcpArgs?: string[];
-  driver?: "zavorth" | "clawd" | "existing-session";
+  driver?: "zavorth" | "zavorthd" | "existing-session";
   headless?: boolean;
   executablePath?: string;
   attachOnly?: boolean;
