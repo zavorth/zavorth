@@ -708,9 +708,9 @@ export function OnboardingView() {
   }, [viewState, activeNavigationList, safeFocusedIndex])
 
   return (
-    <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden transition-all duration-300 bg-[#04060b]/75 backdrop-blur-3xl zavorth-onboarding-shell">
+    <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden transition-all duration-300 bg-[#060911]/60 backdrop-blur-xl zavorth-onboarding-shell">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap');
 
         .zavorth-onboarding-shell {
           font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif;
@@ -727,17 +727,6 @@ export function OnboardingView() {
             transform: translate(-30px, 20px) scale(0.94);
           }
         }
-        @keyframes zavorth-emerald-flow {
-          0% {
-            background-position: 0% 50%;
-          }
-          50% {
-            background-position: 100% 50%;
-          }
-          100% {
-            background-position: 0% 50%;
-          }
-        }
         @keyframes zavorth-neon-travel {
           0% {
             stroke-dashoffset: 100;
@@ -746,24 +735,11 @@ export function OnboardingView() {
             stroke-dashoffset: 0;
           }
         }
-        .zavorth-luxury-shimmer {
-          font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-          font-weight: 900;
-          letter-spacing: 0.14em;
-          background: linear-gradient(
-            110deg,
-            #A7F3D0 0%,
-            #34D399 25%,
-            #00E88F 50%,
-            #10B981 75%,
-            #6EE7B7 100%
-          );
-          background-size: 200% 100%;
-          -webkit-background-clip: text;
-          background-clip: text;
-          -webkit-text-fill-color: transparent;
-          animation: zavorth-emerald-flow 6s ease-in-out infinite;
-          filter: drop-shadow(0 0 16px rgba(0, 232, 143, 0.45));
+        .zavorth-display-title {
+          font-family: 'Outfit', sans-serif;
+          font-weight: 700;
+          color: #ffffff;
+          letter-spacing: -0.01em;
         }
         .zavorth-neon-stroke {
           animation: zavorth-neon-travel 3s linear infinite;
@@ -771,52 +747,48 @@ export function OnboardingView() {
         }
       `}</style>
 
-      {/* Apple Liquid Glassmorphism Ambient Fluid Light Orbs */}
-      <div className="pointer-events-none absolute -inset-32 overflow-hidden">
+      {/* Apple Liquid Glassmorphism Ambient Fluid Light Blobs */}
+      <div className="pointer-events-none absolute -inset-24 overflow-hidden">
         <div
-          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[780px] rounded-full bg-[radial-gradient(circle,rgba(0,232,143,0.32)_0%,rgba(16,185,129,0.14)_40%,transparent_70%)] blur-[85px]"
+          className="absolute top-[10%] left-[20%] size-[560px] rounded-full bg-[radial-gradient(circle,#00d1ff_0%,#0066ff_60%,transparent_80%)] blur-[80px] opacity-70"
           style={{ animation: 'zavorth-liquid-mesh 16s ease-in-out infinite' }}
         />
         <div
-          className="absolute bottom-4 left-1/4 size-[680px] rounded-full bg-[radial-gradient(circle,rgba(0,209,255,0.26)_0%,rgba(14,165,233,0.08)_45%,transparent_70%)] blur-[95px]"
+          className="absolute bottom-[10%] right-[15%] size-[620px] rounded-full bg-[radial-gradient(circle,#a855f7_0%,#6366f1_50%,transparent_80%)] blur-[85px] opacity-70"
           style={{ animation: 'zavorth-liquid-mesh 20s ease-in-out infinite reverse' }}
         />
         <div
-          className="absolute top-4 right-1/4 size-[620px] rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.22)_0%,rgba(99,102,241,0.06)_45%,transparent_70%)] blur-[90px]"
+          className="absolute bottom-[18%] left-[28%] size-[520px] rounded-full bg-[radial-gradient(circle,#00e88f_0%,#059669_60%,transparent_80%)] blur-[80px] opacity-65"
           style={{ animation: 'zavorth-liquid-mesh 24s ease-in-out infinite' }}
         />
         <div
-          className="absolute bottom-10 right-1/4 size-[440px] rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.12)_0%,transparent_65%)] blur-[80px]"
+          className="absolute top-[12%] right-[22%] size-[460px] rounded-full bg-[radial-gradient(circle,#ec4899_0%,#8b5cf6_60%,transparent_80%)] blur-[80px] opacity-60"
           style={{ animation: 'zavorth-liquid-mesh 22s ease-in-out infinite reverse' }}
         />
       </div>
 
       <div
-        className="relative w-full max-w-[42rem] overflow-hidden rounded-[26px] border border-white/[0.18] bg-[linear-gradient(135deg,rgba(255,255,255,0.09)_0%,rgba(255,255,255,0.02)_40%,rgba(8,14,24,0.68)_100%),rgba(6,10,18,0.58)] shadow-[0_32px_84px_-16px_rgba(0,0,0,0.8),0_0_50px_-10px_rgba(0,232,143,0.12),inset_0_1.5px_1px_0_rgba(255,255,255,0.5),inset_0_-1px_1px_0_rgba(255,255,255,0.06),0_0_0_1px_rgba(255,255,255,0.06)] backdrop-blur-[48px] saturate-[210%] contrast-[104%] p-5 sm:p-6 transition-all duration-300"
+        className="relative w-full max-w-[42rem] overflow-hidden rounded-[30px] border border-white/[0.32] bg-[linear-gradient(135deg,rgba(255,255,255,0.15)_0%,rgba(255,255,255,0.05)_35%,rgba(255,255,255,0.02)_100%),rgba(12,18,32,0.52)] shadow-[0_36px_90px_-16px_rgba(0,0,0,0.65),0_10px_30px_rgba(0,0,0,0.28),inset_0_1.5px_1px_0_rgba(255,255,255,0.65),inset_0_-1px_2px_0_rgba(0,0,0,0.25)] backdrop-blur-[44px] saturate-[210%] brightness-[108%] p-5 sm:p-6 transition-all duration-300"
         role="dialog"
         aria-modal="true"
       >
         {/* Overhead studio light refraction sheen */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 rounded-t-[26px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.16)_0%,rgba(255,255,255,0.03)_50%,transparent_80%)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 rounded-t-[30px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0.05)_50%,transparent_80%)]" />
+
         {/* VIEW STATE 1: PROVIDER DIRECTORY */}
         {viewState === 'picker' && (
           <div className="space-y-4 animate-in fade-in-50 duration-150">
-            {/* Header: Real Aegis Dynamic Island 3D Sentinel + Animated ZAVORTH Title */}
-            <div className="flex items-center gap-3.5 border-b border-white/[0.06] pb-3.5">
+            {/* Header: Real Aegis Dynamic Island 3D Sentinel + Main Title */}
+            <div className="flex items-center gap-3.5 border-b border-white/[0.12] pb-4">
               <AegisCanvasMascot
-                size={48}
-                className="shrink-0 select-none drop-shadow-[0_0_14px_rgba(0,229,255,0.35)]"
+                size={52}
+                className="shrink-0 select-none drop-shadow-[0_0_16px_rgba(0,229,255,0.4)]"
               />
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-black tracking-[0.14em] text-[22px] sm:text-[24px] uppercase select-none zavorth-luxury-shimmer">
-                    ZAVORTH
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs font-medium text-white/60 tracking-tight leading-relaxed">
+                <h1 className="text-[24px] sm:text-[26px] font-bold text-white tracking-[-0.02em] leading-tight select-none zavorth-display-title">
                   {t.onboarding.connectModel || 'Conecte seu modelo'}
-                </p>
+                </h1>
               </div>
             </div>
 

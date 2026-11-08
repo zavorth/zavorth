@@ -55,8 +55,7 @@ describe('OnboardingView Clean Flow', () => {
       </MemoryRouter>
     )
 
-    // Verify main header and ZAVORTH title
-    expect(screen.getByText('ZAVORTH')).toBeDefined()
+    // Verify main header and connect title
     expect(screen.getByText(/connect your model|conecte seu modelo/i)).toBeDefined()
 
     // Verify real Aegis Dynamic Island 3D canvas mascot is rendered
