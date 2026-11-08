@@ -14,13 +14,13 @@ import {
   type ResolveModulePreloadDependenciesFn,
   type UserConfig,
 } from "vite";
-import { peleClassicBundlePlugin } from "../packages/mermaid-renderer/vite-plugin.ts";
-import { isControlUiOptionalAsset } from "../scripts/lib/control-ui-optional-assets.ts";
 import {
   CONTROL_UI_BUILD_ID_ATTRIBUTE,
+  isControlUiOptionalAsset,
   isControlUiVersionedPublicAsset,
-} from "../src/gateway/control-ui-root-assets.ts";
-import { selectControlUiRoutePreloads } from "../src/gateway/control-ui-route-preloads.ts";
+  peleClassicBundlePlugin,
+  selectControlUiRoutePreloads,
+} from "./config/control-ui-sovereign-assets.ts";
 import { shouldPrecompressControlUiAsset } from "./config/control-ui-asset-compression.ts";
 import {
   collectControlUiBootAssets,

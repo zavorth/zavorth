@@ -1,7 +1,10 @@
 {
-  "name": "zavorth-control-ui",
+  "name": "@zavorth/cockpit-ui",
+  "version": "2.0.0",
+  "description": "Sovereign Web Dashboard and Cockpit Control Interface for Zavorth Autonomous Agent Ecosystem",
   "private": true,
   "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "build": "node ../scripts/run-node-package-bin.mts vite build",
     "dev": "node ../scripts/run-node-package-bin.mts vite",
@@ -22,6 +25,13 @@
     "@noble/ed25519": "3.2.0",
     "@noble/hashes": "2.4.0",
     "@novnc/novnc": "1.7.0",
+    "@panzoom/panzoom": "4.6.2",
+    "@solidjs/signals": "2.0.0-rc.18",
+    "@solidjs/web": "2.0.0-rc.18",
+    "@tanstack/virtual-core": "3.19.2",
+    "@zag-js/menu": "2.0.0-next.3",
+    "@zag-js/rect-utils": "2.0.0-next.3",
+    "@zag-js/vanilla": "2.0.0-next.3",
     "@zavorth/gateway-client": "workspace:*",
     "@zavorth/gateway-protocol": "workspace:*",
     "@zavorth/libterminal": "0.3.11",
@@ -33,13 +43,6 @@
     "@zavorth/session-url-contract": "workspace:*",
     "@zavorth/uirouter": "0.1.2",
     "@zavorth/workboard-contract": "workspace:*",
-    "@panzoom/panzoom": "4.6.2",
-    "@solidjs/signals": "2.0.0-rc.18",
-    "@solidjs/web": "2.0.0-rc.18",
-    "@tanstack/virtual-core": "3.19.2",
-    "@zag-js/menu": "2.0.0-next.3",
-    "@zag-js/rect-utils": "2.0.0-next.3",
-    "@zag-js/vanilla": "2.0.0-next.3",
     "dompurify": "3.4.17",
     "ghostty-web": "0.4.0",
     "highlight.js": "11.12.0",
@@ -64,11 +67,11 @@
     "fake-indexeddb": "6.2.7",
     "jsdom": "30.1.3",
     "libdeflate": "0.1.0",
-    "zavorth": "workspace:*",
     "pako": "3.0.3",
     "playwright": "1.64.1",
     "postcss": "8.5.32",
     "vite": "8.3.5",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "zavorth": "workspace:*"
   }
 }
