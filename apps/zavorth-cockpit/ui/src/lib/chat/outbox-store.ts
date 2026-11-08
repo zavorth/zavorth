@@ -1,65 +1,53 @@
-import {
-  ZavorthOutboxStorageService,
-  hasStoredComposerDraftInput as checkDraftInput,
-  clearStoredComposerDraftInput as clearDraftInputs,
-  parseStoredChatOutboxScope as parseScope,
-  applyStoredChatOutboxScope as applyScope,
-  type ChatComposerScope,
-} from "../../domains/chat/storage/ZavorthOutboxStorageService.ts";
-import type { ComposerStorageTarget, StoredChatOutboxScope } from "./outbox-store-scope.ts";
-import type { StoredComposerState } from "./outbox-store-codec.ts";
+import * as OutboxDomainStorage from "../../domains/chat/storage/ZavorthOutboxStorageService.ts";
+import * as ScopeContractModule from "./outbox-store-scope.ts";
+import * as CodecContractModule from "./outbox-store-codec.ts";
 
-export type { StoredComposerRecovery, StoredComposerState } from "./outbox-store-codec.ts";
-export { storedChatOutboxScopeKey } from "./outbox-store-scope.ts";
-export type { ChatComposerScope };
+export type StoredComposerRecovery = CodecContractModule.StoredComposerRecovery;
+export type StoredComposerState = CodecContractModule.StoredComposerState;
+export const storedChatOutboxScopeKey = ScopeContractModule.storedChatOutboxScopeKey;
+export type ChatComposerScope = OutboxDomainStorage.ChatComposerScope;
 
-export const hasStoredComposerDraftInput = checkDraftInput;
-export const clearStoredComposerDraftInput = clearDraftInputs;
-export const parseStoredChatOutboxScope = parseScope;
-export const applyStoredChatOutboxScope = applyScope;
+export const hasStoredComposerDraftInput = OutboxDomainStorage.hasStoredComposerDraftInput;
+export const clearStoredComposerDraftInput = OutboxDomainStorage.clearStoredComposerDraftInput;
+export const parseStoredChatOutboxScope = OutboxDomainStorage.parseStoredChatOutboxScope;
+export const applyStoredChatOutboxScope = OutboxDomainStorage.applyStoredChatOutboxScope;
 
 export const notifyDraftPresence = (
-  priorPayload: Parameters<typeof checkDraftInput>[0],
-  nextPayload: Parameters<typeof checkDraftInput>[0],
-): void => {
-  if (checkDraftInput(priorPayload) !== checkDraftInput(nextPayload)) {
-    ZavorthOutboxStorageService.notify();
-  }
-};
+  priorPayload: Parameters<typeof OutboxDomainStorage.hasStoredComposerDraftInput>[0],
+  nextPayload: Parameters<typeof OutboxDomainStorage.hasStoredComposerDraftInput>[0],
+): void => void (OutboxDomainStorage.hasStoredComposerDraftInput(priorPayload) !== OutboxDomainStorage.hasStoredComposerDraftInput(nextPayload) && OutboxDomainStorage.ZavorthOutboxStorageService.notify());
 
 export const subscribeStoredChatOutboxChanges = (subscriber: () => void): (() => void) =>
-  ZavorthOutboxStorageService.subscribe(subscriber);
+  OutboxDomainStorage.ZavorthOutboxStorageService.subscribe(subscriber);
 
-export const notifyStoredChatOutboxChanges = (): void => ZavorthOutboxStorageService.notify();
+export const notifyStoredChatOutboxChanges = (): void => OutboxDomainStorage.ZavorthOutboxStorageService.notify();
 
 export const storageTargetForGateway = (
   remoteUrl: string | null | undefined,
   isolationScope?: string,
-): ComposerStorageTarget => ZavorthOutboxStorageService.computeTargetDescriptors(remoteUrl, isolationScope);
+): ScopeContractModule.ComposerStorageTarget => OutboxDomainStorage.ZavorthOutboxStorageService.computeTargetDescriptors(remoteUrl, isolationScope);
 
-export const storageTargetForComposer = (activeScope: ChatComposerScope): ComposerStorageTarget =>
-  ZavorthOutboxStorageService.resolveStorageTarget(activeScope);
+export const storageTargetForComposer = (activeScope: OutboxDomainStorage.ChatComposerScope): ScopeContractModule.ComposerStorageTarget =>
+  OutboxDomainStorage.ZavorthOutboxStorageService.resolveStorageTarget(activeScope);
 
-export const resolvePendingComposerSessions = (stateStore: StoredComposerState, hostScope: ChatComposerScope): boolean =>
-  ZavorthOutboxStorageService.reconcilePendingDefaults(stateStore, hostScope);
+export const resolvePendingComposerSessions = (stateStore: CodecContractModule.StoredComposerState, hostScope: OutboxDomainStorage.ChatComposerScope): boolean =>
+  OutboxDomainStorage.ZavorthOutboxStorageService.reconcilePendingDefaults(stateStore, hostScope);
 
-export const captureChatOutboxAdmission = (hostScope: ChatComposerScope, key: string, delegatedAgent?: string) =>
-  ZavorthOutboxStorageService.buildAdmissionContext(hostScope, key, delegatedAgent);
+export const captureChatOutboxAdmission = (hostScope: OutboxDomainStorage.ChatComposerScope, key: string, delegatedAgent?: string) =>
+  OutboxDomainStorage.ZavorthOutboxStorageService.buildAdmissionContext(hostScope, key, delegatedAgent);
 
-export const chatOutboxDeliveryKey = (host: ChatComposerScope, scope: StoredChatOutboxScope, runIdentifier = ""): string =>
-  ZavorthOutboxStorageService.assembleDeliveryKey(host, scope, runIdentifier);
+export const chatOutboxDeliveryKey = (host: OutboxDomainStorage.ChatComposerScope, scope: ScopeContractModule.StoredChatOutboxScope, runIdentifier = ""): string =>
+  OutboxDomainStorage.ZavorthOutboxStorageService.assembleDeliveryKey(host, scope, runIdentifier);
 
-export const readStoredOutboxStore = (deviceStore: Storage, descriptor: ComposerStorageTarget): StoredComposerState =>
-  ZavorthOutboxStorageService.loadStoreSnapshot(deviceStore, descriptor);
+export const readStoredOutboxStore = (deviceStore: Storage, descriptor: ScopeContractModule.ComposerStorageTarget): CodecContractModule.StoredComposerState =>
+  OutboxDomainStorage.ZavorthOutboxStorageService.loadStoreSnapshot(deviceStore, descriptor);
 
-export const readProjectedOutboxStore = (deviceStore: Storage, descriptor: ComposerStorageTarget): StoredComposerState =>
-  ZavorthOutboxStorageService.loadStoreSnapshot(deviceStore, descriptor);
+export const readProjectedOutboxStore = (deviceStore: Storage, descriptor: ScopeContractModule.ComposerStorageTarget): CodecContractModule.StoredComposerState =>
+  OutboxDomainStorage.ZavorthOutboxStorageService.loadStoreSnapshot(deviceStore, descriptor);
 
 export const writeStoredOutboxStore = (
   deviceStore: Storage,
-  descriptor: ComposerStorageTarget,
-  snapshot: StoredComposerState,
+  descriptor: ScopeContractModule.ComposerStorageTarget,
+  snapshot: CodecContractModule.StoredComposerState,
   commitHooks: { requiredSessionKey?: string; beforeCommit?: () => void } = {},
-): void => {
-  ZavorthOutboxStorageService.commitStoreSnapshot(deviceStore, descriptor, snapshot, commitHooks);
-};
+): void => OutboxDomainStorage.ZavorthOutboxStorageService.commitStoreSnapshot(deviceStore, descriptor, snapshot, commitHooks);

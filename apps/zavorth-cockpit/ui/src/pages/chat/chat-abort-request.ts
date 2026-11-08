@@ -1,20 +1,11 @@
-import {
-  ChatAbortExecutionService,
-  type ChatAbortIntent,
-  type ChatAbortIntentBase,
-  type ChatAbortRequestResult,
-  type ChatAbortTargetState,
-  type PendingChatAbort,
-} from "../../domains/chat/orchestration/ChatAbortExecutionService.ts";
+import * as ExecutionAbortDomain from "../../domains/chat/orchestration/ChatAbortExecutionService.ts";
 
-export type {
-  ChatAbortIntent,
-  ChatAbortIntentBase,
-  ChatAbortRequestResult,
-  ChatAbortTargetState,
-  PendingChatAbort,
-};
+export type ChatAbortIntent = ExecutionAbortDomain.ChatAbortIntent;
+export type ChatAbortIntentBase = ExecutionAbortDomain.ChatAbortIntentBase;
+export type ChatAbortRequestResult = ExecutionAbortDomain.ChatAbortRequestResult;
+export type ChatAbortTargetState = ExecutionAbortDomain.ChatAbortTargetState;
+export type PendingChatAbort = ExecutionAbortDomain.PendingChatAbort;
 
-export const requestChatAbort = ChatAbortExecutionService.abortExecution.bind(ChatAbortExecutionService);
-export const chatAbortTargetSession = ChatAbortExecutionService.matchTargetSession.bind(ChatAbortExecutionService);
-export const currentChatAbortIntent = ChatAbortExecutionService.createAbortIntent.bind(ChatAbortExecutionService);
+export const requestChatAbort = ExecutionAbortDomain.ChatAbortExecutionService.abortExecution.bind(ExecutionAbortDomain.ChatAbortExecutionService);
+export const chatAbortTargetSession = ExecutionAbortDomain.ChatAbortExecutionService.matchTargetSession.bind(ExecutionAbortDomain.ChatAbortExecutionService);
+export const currentChatAbortIntent = ExecutionAbortDomain.ChatAbortExecutionService.createAbortIntent.bind(ExecutionAbortDomain.ChatAbortExecutionService);

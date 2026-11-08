@@ -1,27 +1,16 @@
-import type { ApplicationContext } from "../../app/context.ts";
-import {
-  ChatPageStateCoordinator,
-  type SovereignChatSessionStateStore,
-} from "../../domains/chat/orchestration/ChatPageStateCoordinator.ts";
-import type { ChatPageHost, ChatPageProps } from "./chat-page-types.ts";
+import type * as ApplicationContract from "../../app/context.ts";
+import type * as ChatPageContract from "./chat-page-types.ts";
+import * as CoordinatorModule from "../../domains/chat/orchestration/ChatPageStateCoordinator.ts";
 
-export type { SovereignChatSessionStateStore };
-export { ChatPageStateCoordinator as SovereignChatPageStateCoordinator };
+export type SovereignChatSessionStateStore = CoordinatorModule.SovereignChatSessionStateStore;
+export const SovereignChatPageStateCoordinator = CoordinatorModule.ChatPageStateCoordinator;
 
-/**
- * Creates and binds reactive session state for the chat presentation host.
- */
-export function createChatPageState(
-  host: ChatPageHost,
-  props: ChatPageProps,
-  application: ApplicationContext,
-) {
-  const coordinator = new ChatPageStateCoordinator(host, props, application);
-  const snapshot = coordinator.setupReactiveEffects();
-
-  return {
-    snapshot,
-    sessionSplitAvailable: () => coordinator.canSplitCurrentSession(),
-    sessionDrop: coordinator.dropIndicator,
-  };
-}
+export const createChatPageState = (
+  hostHandle: ChatPageContract.ChatPageHost,
+  pageProperties: ChatPageContract.ChatPageProps,
+  appContext: ApplicationContract.ApplicationContext,
+) => ((stateCoordinator = new CoordinatorModule.ChatPageStateCoordinator(hostHandle, pageProperties, appContext)) => ({
+  snapshot: stateCoordinator.setupReactiveEffects(),
+  sessionSplitAvailable: () => stateCoordinator.canSplitCurrentSession(),
+  sessionDrop: stateCoordinator.dropIndicator,
+}))();

@@ -1,33 +1,25 @@
-import {
-  ZavorthComposerDraftStorageService,
-  type DurableComposerDraftReadResult,
-  type DurableComposerDraftWriteResult,
-  type DurableComposerRecoveryEntry,
-  type ReadDurableComposerDraft,
-} from "../../domains/chat/storage/ZavorthComposerDraftStorageService.ts";
+import * as SovereignDraftStorage from "../../domains/chat/storage/ZavorthComposerDraftStorageService.ts";
+import * as ChatTypesContract from "./chat-types.ts";
+import * as ChangeSubscriptionModule from "./composer-draft-changes.ts";
 
-export type {
-  DurableChatDraftPresence,
-  DurableComposerDraft,
-  DurableComposerDraftScope,
-  DurableDraftModelSelection,
-  DurableQuestionDraft,
-} from "./chat-types.ts";
+export type DurableChatDraftPresence = ChatTypesContract.DurableChatDraftPresence;
+export type DurableComposerDraft = ChatTypesContract.DurableComposerDraft;
+export type DurableComposerDraftScope = ChatTypesContract.DurableComposerDraftScope;
+export type DurableDraftModelSelection = ChatTypesContract.DurableDraftModelSelection;
+export type DurableQuestionDraft = ChatTypesContract.DurableQuestionDraft;
 
-export { subscribeDurableComposerDraftChanges } from "./composer-draft-changes.ts";
+export const subscribeDurableComposerDraftChanges = ChangeSubscriptionModule.subscribeDurableComposerDraftChanges;
 
-export type {
-  DurableComposerDraftReadResult,
-  DurableComposerDraftWriteResult,
-  DurableComposerRecoveryEntry,
-  ReadDurableComposerDraft,
-};
+export type DurableComposerDraftReadResult = SovereignDraftStorage.DurableComposerDraftReadResult;
+export type DurableComposerDraftWriteResult = SovereignDraftStorage.DurableComposerDraftWriteResult;
+export type DurableComposerRecoveryEntry = SovereignDraftStorage.DurableComposerRecoveryEntry;
+export type ReadDurableComposerDraft = SovereignDraftStorage.ReadDurableComposerDraft;
 
-export const listDurableChatDraftPresence = ZavorthComposerDraftStorageService.queryActivePresence.bind(ZavorthComposerDraftStorageService);
-export const prepareDurableComposerRecovery = ZavorthComposerDraftStorageService.prepareRecovery.bind(ZavorthComposerDraftStorageService);
-export const discardDurableComposerRecovery = ZavorthComposerDraftStorageService.discardRecovery.bind(ZavorthComposerDraftStorageService);
-export const restoreDurableComposerRecovery = ZavorthComposerDraftStorageService.restoreRecovery.bind(ZavorthComposerDraftStorageService);
-export const readDurableComposerDraft = ZavorthComposerDraftStorageService.retrieveDraft.bind(ZavorthComposerDraftStorageService);
-export const writeDurableComposerDraft = ZavorthComposerDraftStorageService.commitDraft.bind(ZavorthComposerDraftStorageService);
-export const retireDurableComposerDraft = ZavorthComposerDraftStorageService.retireSingleDraft.bind(ZavorthComposerDraftStorageService);
-export const retireDurableComposerDrafts = ZavorthComposerDraftStorageService.retireBatch.bind(ZavorthComposerDraftStorageService);
+export const listDurableChatDraftPresence = SovereignDraftStorage.ZavorthComposerDraftStorageService.queryActivePresence.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
+export const prepareDurableComposerRecovery = SovereignDraftStorage.ZavorthComposerDraftStorageService.prepareRecovery.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
+export const discardDurableComposerRecovery = SovereignDraftStorage.ZavorthComposerDraftStorageService.discardRecovery.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
+export const restoreDurableComposerRecovery = SovereignDraftStorage.ZavorthComposerDraftStorageService.restoreRecovery.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
+export const readDurableComposerDraft = SovereignDraftStorage.ZavorthComposerDraftStorageService.retrieveDraft.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
+export const writeDurableComposerDraft = SovereignDraftStorage.ZavorthComposerDraftStorageService.commitDraft.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
+export const retireDurableComposerDraft = SovereignDraftStorage.ZavorthComposerDraftStorageService.retireSingleDraft.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
+export const retireDurableComposerDrafts = SovereignDraftStorage.ZavorthComposerDraftStorageService.retireBatch.bind(SovereignDraftStorage.ZavorthComposerDraftStorageService);
