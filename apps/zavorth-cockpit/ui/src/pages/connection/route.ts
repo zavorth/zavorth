@@ -1,5 +1,14 @@
 import { defineSolidPage } from "../../app-route-types.tsx";
 
-export const page = defineSolidPage("connection", () =>
-  import("./connection-page.tsx").then((module) => module.ConnectionPage),
-);
+/**
+ * Sovereign factory delivering remote gateway connectivity and transport diagnostics route.
+ */
+class SovereignConnectionRouteEngine {
+  public static buildPageDefinition() {
+    return defineSolidPage("connection", () =>
+      import("./connection-page.tsx").then(({ ConnectionPage }) => ConnectionPage),
+    );
+  }
+}
+
+export const page = SovereignConnectionRouteEngine.buildPageDefinition();

@@ -5,65 +5,80 @@ import { formatUiError } from "../../lib/format-error.ts";
 import { loadSkillStatusReport } from "../../lib/skills/status-report.ts";
 import type { SkillsRouteData } from "./view-types.ts";
 
-function defineSkillsPage(routeId: "skills" | "skill-settings", surface: "discovery" | "settings") {
-  return definePage({
-    ...routePageSpec(routeId),
-    loaderDeps: (_context: ApplicationContext, location) => location.search,
-    loader: async (
-      context: ApplicationContext,
-      options: RouteLoaderOptions,
-    ): Promise<SkillsRouteData> => {
-      const search = new URLSearchParams(options.location.search);
-      const zavorthhubRef = search.get("zavorthhub") ?? undefined;
-      const gateway = context.gateway;
-      const gatewaySnapshot = gateway.snapshot;
-      const agents = context.agents;
-      const selectionOwner =
-        surface === "settings" ? context.settingsAgentSelection : context.agentSelection;
-      const selection = selectionOwner.state;
-      const selectionIntentRevision = selectionOwner.intentRevision;
-      const client = gatewaySnapshot.client;
-      let error: string | null = null;
-      let selectedAgentId: string | null = null;
-      let report: SkillsRouteData["report"] = null;
-      if (gatewaySnapshot.phase === "connected" && client) {
-        try {
-          const loadedAgentsList = await agents.ensureList();
-          const requestedAgentId =
-            search.get("agent") ?? selection.selectedId ?? loadedAgentsList?.defaultId;
-          selectedAgentId = loadedAgentsList?.agents.some((agent) => agent.id === requestedAgentId)
-            ? (requestedAgentId ?? null)
-            : null;
-        } catch (err) {
-          error = formatUiError(err);
-        }
-        if (selectedAgentId) {
+/**
+ * Sovereign factory delivering skills catalog discovery and individual skill configuration routes.
+ */
+class SovereignSkillsRouteEngine {
+  public static buildSkillsSurface(
+    routeIdentifier: "skills" | "skill-settings",
+    surfaceMode: "discovery" | "settings",
+  ) {
+    return definePage({
+      ...routePageSpec(routeIdentifier),
+      loaderDeps: (_appContext: ApplicationContext, incomingLoc) => incomingLoc.search,
+      loader: async (
+        appContext: ApplicationContext,
+        routeLoaderOptions: RouteLoaderOptions,
+      ): Promise<SkillsRouteData> => {
+        const queryParams = new URLSearchParams(routeLoaderOptions.location.search);
+        const hubReference = queryParams.get("zavorthhub") ?? undefined;
+        const activeGateway = appContext.gateway;
+        const liveSnapshot = activeGateway.snapshot;
+        const agentsRegistry = appContext.agents;
+
+        const selectionManager =
+          surfaceMode === "settings"
+            ? appContext.settingsAgentSelection
+            : appContext.agentSelection;
+        const selectionState = selectionManager.state;
+        const intentRevision = selectionManager.intentRevision;
+        const rpcClient = liveSnapshot.client;
+
+        let errorNotice: string | null = null;
+        let activeAgentId: string | null = null;
+        let statusReport: SkillsRouteData["report"] = null;
+
+        if (liveSnapshot.phase === "connected" && rpcClient) {
           try {
-            report = (await loadSkillStatusReport(client, selectedAgentId)) ?? null;
+            const availableAgents = await agentsRegistry.ensureList();
+            const requestedAgent =
+              queryParams.get("agent") ?? selectionState.selectedId ?? availableAgents?.defaultId;
+            activeAgentId = availableAgents?.agents.some((a) => a.id === requestedAgent)
+              ? (requestedAgent ?? null)
+              : null;
           } catch (err) {
-            error ??= formatUiError(err);
+            errorNotice = formatUiError(err);
+          }
+
+          if (activeAgentId) {
+            try {
+              statusReport = (await loadSkillStatusReport(rpcClient, activeAgentId)) ?? null;
+            } catch (err) {
+              errorNotice ??= formatUiError(err);
+            }
           }
         }
-      }
-      return {
-        gateway,
-        gatewaySnapshot,
-        agents,
-        selectedAgentId,
-        selectionIntentRevision,
-        report,
-        error,
-        zavorthhubRef,
-      };
-    },
-    component: () =>
-      import("./skills-page.tsx").then((module) => ({
-        renderSolid: module.createSkillsRenderer(surface),
-      })),
-  });
+
+        return {
+          gateway: activeGateway,
+          gatewaySnapshot: liveSnapshot,
+          agents: agentsRegistry,
+          selectedAgentId: activeAgentId,
+          selectionIntentRevision: intentRevision,
+          report: statusReport,
+          error: errorNotice,
+          zavorthhubRef: hubReference,
+        };
+      },
+      component: () =>
+        import("./skills-page.tsx").then(({ createSkillsRenderer }) => ({
+          renderSolid: createSkillsRenderer(surfaceMode),
+        })),
+    });
+  }
 }
 
 export const pages = [
-  defineSkillsPage("skills", "discovery"),
-  defineSkillsPage("skill-settings", "settings"),
+  SovereignSkillsRouteEngine.buildSkillsSurface("skills", "discovery"),
+  SovereignSkillsRouteEngine.buildSkillsSurface("skill-settings", "settings"),
 ] as const;

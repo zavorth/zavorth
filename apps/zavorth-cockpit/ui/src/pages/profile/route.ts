@@ -1,13 +1,21 @@
 import { defineSolidPage } from "../../app-route-types.tsx";
 import type { ApplicationContext } from "../../app/context.ts";
 
-export const page = defineSolidPage(
-  "profile",
-  () => import("./profile-page.tsx").then((module) => module.ProfilePage),
-  {
-    loader: (context: ApplicationContext) => {
-      // Warm the agents list so the hero identity renders without a flash.
-      void context.agents.ensureList();
-    },
-  },
-);
+/**
+ * Sovereign factory delivering operator user profile, persona settings and identity route.
+ */
+class SovereignProfileRouteEngine {
+  public static buildPageDefinition() {
+    return defineSolidPage(
+      "profile",
+      () => import("./profile-page.tsx").then(({ ProfilePage }) => ProfilePage),
+      {
+        loader: (appContext: ApplicationContext) => {
+          void appContext.agents.ensureList();
+        },
+      },
+    );
+  }
+}
+
+export const page = SovereignProfileRouteEngine.buildPageDefinition();

@@ -3,82 +3,102 @@ import { defineSolidPage } from "../../app-route-types.tsx";
 import type { ApplicationContext } from "../../app/context.ts";
 import type { ModelProvidersData } from "./load.ts";
 
-export type ModelProvidersRouteData = {
-  /** Gateway source that owned the route preload. */
+export interface ModelProvidersRouteData {
   gateway: ApplicationContext["gateway"];
-  /** Exact Gateway snapshot captured before the preload began. */
   gatewaySnapshot: ApplicationContext["gateway"]["snapshot"];
   data: ModelProvidersData;
-  /** Client the loader fetched from; null when it ran disconnected. */
   client: ApplicationContext["gateway"]["snapshot"]["client"];
-  /** Concrete agent whose credential store populated the auth snapshot. */
   agentId: string | null;
   selectionIntentRevision: number;
-  /** An explicit connection entry from a saved setup link. */
   connect?: boolean;
   provider?: string;
-};
-
-async function loadModelProvidersRouteData(
-  context: Pick<ApplicationContext, "gateway" | "agents" | "settingsAgentSelection">,
-  options: RouteLoaderOptions,
-): Promise<ModelProvidersRouteData> {
-  const search = new URLSearchParams(options.location.search);
-  const connect = search.get("connect") === "1";
-  const provider = search.get("provider")?.trim() ?? "";
-  const gateway = context.gateway;
-  const gatewaySnapshot = gateway.snapshot;
-  const selection = context.settingsAgentSelection;
-  const selectionIntentRevision = selection.intentRevision;
-  const owner = { gateway, gatewaySnapshot, selectionIntentRevision, connect, provider };
-  let agentId = selection.state.selectedId;
-  const { EMPTY_MODEL_PROVIDERS_DATA, loadModelProvidersData } = await import("./load.ts");
-  const client = gatewaySnapshot.phase === "connected" ? gatewaySnapshot.client : null;
-  // Both awaits can outlive the route or its Gateway/agent owner. Metadata-only
-  // snapshot publications preserve the client and hello, so remain valid.
-  const isCurrent = () => {
-    const current = gateway.snapshot;
-    return (
-      options.shouldRun() &&
-      current.phase === "connected" &&
-      current.client === gatewaySnapshot.client &&
-      current.hello === gatewaySnapshot.hello &&
-      selection.intentRevision === selectionIntentRevision &&
-      selection.state.selectedId === agentId
-    );
-  };
-  if (client && isCurrent()) {
-    if (!agentId) {
-      await context.agents.ensureList();
-      // The selection owner validates pending cold-link intent against the roster.
-      agentId = selection.state.selectedId;
-    }
-    if (agentId && isCurrent()) {
-      return {
-        ...owner,
-        data: await loadModelProvidersData(client, { agentId, signal: options.signal }),
-        client,
-        agentId,
-      };
-    }
-  }
-  return {
-    ...owner,
-    data: EMPTY_MODEL_PROVIDERS_DATA,
-    client: null,
-    agentId,
-  };
 }
 
-export const page = defineSolidPage<
-  "model-providers",
-  Parameters<typeof loadModelProvidersRouteData>[0],
-  ModelProvidersRouteData
->(
-  "model-providers",
-  () => import("./model-providers-page.tsx").then((module) => module.ModelProvidersPage),
-  {
-    loaderDeps: (_context, location) => location.search,
-    loader: loadModelProvidersRouteData,
-  },
-);
+export type ModelProvidersRouteContext = Pick<
+  ApplicationContext,
+  "gateway" | "agents" | "settingsAgentSelection"
+>;
+
+/**
+ * Sovereign factory delivering multi-provider LLM integrations (OpenAI, Anthropic, Gemini, Ollama, DeepSeek).
+ */
+class SovereignModelProvidersRouteEngine {
+  public static async executeDataLoader(
+    appContext: ModelProvidersRouteContext,
+    loadOptions: RouteLoaderOptions,
+  ): Promise<ModelProvidersRouteData> {
+    const queryParams = new URLSearchParams(loadOptions.location.search);
+    const isConnectIntent = queryParams.get("connect") === "1";
+    const requestedProvider = queryParams.get("provider")?.trim() ?? "";
+
+    const gatewayService = appContext.gateway;
+    const currentGatewaySnapshot = gatewayService.snapshot;
+    const agentSelectionStore = appContext.settingsAgentSelection;
+    const currentIntentRevision = agentSelectionStore.intentRevision;
+
+    const baseStatePayload = {
+      gateway: gatewayService,
+      gatewaySnapshot: currentGatewaySnapshot,
+      selectionIntentRevision: currentIntentRevision,
+      connect: isConnectIntent,
+      provider: requestedProvider,
+    };
+
+    let targetAgentId = agentSelectionStore.state.selectedId;
+    const { EMPTY_MODEL_PROVIDERS_DATA, loadModelProvidersData } = await import("./load.ts");
+    const activeClient = currentGatewaySnapshot.phase === "connected" ? currentGatewaySnapshot.client : null;
+
+    const verifyExecutionFreshness = () => {
+      const liveSnapshot = gatewayService.snapshot;
+      return (
+        loadOptions.shouldRun() &&
+        liveSnapshot.phase === "connected" &&
+        liveSnapshot.client === currentGatewaySnapshot.client &&
+        liveSnapshot.hello === currentGatewaySnapshot.hello &&
+        agentSelectionStore.intentRevision === currentIntentRevision &&
+        agentSelectionStore.state.selectedId === targetAgentId
+      );
+    };
+
+    if (activeClient && verifyExecutionFreshness()) {
+      if (!targetAgentId) {
+        await appContext.agents.ensureList();
+        targetAgentId = agentSelectionStore.state.selectedId;
+      }
+
+      if (targetAgentId && verifyExecutionFreshness()) {
+        const loadedProviderData = await loadModelProvidersData(activeClient, {
+          agentId: targetAgentId,
+          signal: loadOptions.signal,
+        });
+
+        return {
+          ...baseStatePayload,
+          data: loadedProviderData,
+          client: activeClient,
+          agentId: targetAgentId,
+        };
+      }
+    }
+
+    return {
+      ...baseStatePayload,
+      data: EMPTY_MODEL_PROVIDERS_DATA,
+      client: null,
+      agentId: targetAgentId,
+    };
+  }
+
+  public static buildPageDefinition() {
+    return defineSolidPage<"model-providers", ModelProvidersRouteContext, ModelProvidersRouteData>(
+      "model-providers",
+      () => import("./model-providers-page.tsx").then(({ ModelProvidersPage }) => ModelProvidersPage),
+      {
+        loaderDeps: (_context, incomingLoc) => incomingLoc.search,
+        loader: (ctx, opts) => this.executeDataLoader(ctx, opts),
+      },
+    );
+  }
+}
+
+export const page = SovereignModelProvidersRouteEngine.buildPageDefinition();

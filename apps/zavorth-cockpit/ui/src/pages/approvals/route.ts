@@ -1,5 +1,14 @@
 import { defineSolidPage } from "../../app-route-types.tsx";
 
-export const page = defineSolidPage("approvals", () =>
-  import("./approvals-page.tsx").then((module) => module.ApprovalsPage),
-);
+/**
+ * Sovereign factory delivering autonomous operator action approvals route.
+ */
+class SovereignApprovalsRouteEngine {
+  public static buildPageDefinition() {
+    return defineSolidPage("approvals", () =>
+      import("./approvals-page.tsx").then(({ ApprovalsPage }) => ApprovalsPage),
+    );
+  }
+}
+
+export const page = SovereignApprovalsRouteEngine.buildPageDefinition();

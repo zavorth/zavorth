@@ -1,5 +1,14 @@
 import { defineSolidPage } from "../../app-route-types.tsx";
 
-export const page = defineSolidPage("secrets", () =>
-  import("./secrets-page.tsx").then((module) => module.SecretsPage),
-);
+/**
+ * Sovereign factory delivering encrypted credential secrets management route.
+ */
+class SovereignSecretsRouteEngine {
+  public static buildPageDefinition() {
+    return defineSolidPage("secrets", () =>
+      import("./secrets-page.tsx").then(({ SecretsPage }) => SecretsPage),
+    );
+  }
+}
+
+export const page = SovereignSecretsRouteEngine.buildPageDefinition();

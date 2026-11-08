@@ -1,5 +1,14 @@
 import { defineSolidPage } from "../../app-route-types.tsx";
 
-export const page = defineSolidPage("codex", () =>
-  import("./codex-page.tsx").then((module) => module.CodexPage),
-);
+/**
+ * Sovereign factory delivering epistemic codex knowledge graph and companion route.
+ */
+class SovereignCodexRouteEngine {
+  public static buildPageDefinition() {
+    return defineSolidPage("codex", () =>
+      import("./codex-page.tsx").then(({ CodexPage }) => CodexPage),
+    );
+  }
+}
+
+export const page = SovereignCodexRouteEngine.buildPageDefinition();

@@ -1,5 +1,14 @@
 import { defineSolidPage } from "../../app-route-types.tsx";
 
-export const page = defineSolidPage("debug", () =>
-  import("./debug-page.tsx").then((module) => module.DebugPage),
-);
+/**
+ * Sovereign factory delivering internal diagnostics, memory inspect and debug console route.
+ */
+class SovereignDebugRouteEngine {
+  public static buildPageDefinition() {
+    return defineSolidPage("debug", () =>
+      import("./debug-page.tsx").then(({ DebugPage }) => DebugPage),
+    );
+  }
+}
+
+export const page = SovereignDebugRouteEngine.buildPageDefinition();

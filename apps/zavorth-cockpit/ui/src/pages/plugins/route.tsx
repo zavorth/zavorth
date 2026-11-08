@@ -16,69 +16,89 @@ import {
   type PluginsRouteData,
 } from "./route-data.ts";
 
-async function loadPluginsRouteData(
-  context: ApplicationContext,
-  options: RouteLoaderOptions,
-): Promise<PluginsRouteData> {
-  const location = pluginsRouteLocation(options.location);
-  const gateway = context.gateway;
-  const gatewaySnapshot = gateway.snapshot;
-  const client = gatewaySnapshot.client;
-  const data: PluginsRouteData = { gateway, gatewaySnapshot, result: null, error: null, location };
-  if (gatewaySnapshot.phase === "connected" && client) {
-    try {
-      data.result = await loadPluginCatalog(client);
-    } catch (error) {
-      data.error = formatUiError(error);
+export type PluginsSurface = "discovery" | "settings";
+
+/**
+ * Sovereign factory coordinating plugin marketplace discovery, installation, and extension settings.
+ */
+class SovereignPluginsRouteEngine {
+  public static async executeCatalogLoader(
+    appContext: ApplicationContext,
+    options: RouteLoaderOptions,
+  ): Promise<PluginsRouteData> {
+    const targetLoc = pluginsRouteLocation(options.location);
+    const activeGateway = appContext.gateway;
+    const currentSnapshot = activeGateway.snapshot;
+    const rpcClient = currentSnapshot.client;
+
+    const catalogPayload: PluginsRouteData = {
+      gateway: activeGateway,
+      gatewaySnapshot: currentSnapshot,
+      result: null,
+      error: null,
+      location: targetLoc,
+    };
+
+    if (currentSnapshot.phase === "connected" && rpcClient) {
+      try {
+        catalogPayload.result = await loadPluginCatalog(rpcClient);
+      } catch (failure) {
+        catalogPayload.error = formatUiError(failure);
+      }
     }
+
+    return catalogPayload;
   }
-  return data;
+
+  public static buildSurfacePage(
+    routeIdentifier: "plugins" | "plugin-settings",
+    surfaceType: PluginsSurface,
+  ) {
+    return definePage({
+      ...routePageSpec(routeIdentifier),
+      loaderDeps: (_appContext: ApplicationContext, incomingLoc: RouteLocation) => {
+        const normalizedTarget = pluginsRouteLocation(incomingLoc);
+        return `${normalizedTarget.pathname}\u0000${normalizedTarget.search}\u0000${normalizedTarget.hash}`;
+      },
+      loader: (appContext: ApplicationContext, loaderOptions: RouteLoaderOptions) => {
+        const normalizedTarget = pluginsRouteLocation(loaderOptions.location);
+        const canonicalTarget = canonicalPluginsRouteLocation(normalizedTarget, appContext.basePath);
+
+        if (canonicalTarget) {
+          return redirect(canonicalTarget);
+        }
+
+        if (surfaceType === "settings") {
+          const configLoadTask = appContext.runtimeConfig.ensureLoaded();
+          void configLoadTask
+            .then(() =>
+              pluginSettingsNeedsSchema(surfaceType, normalizedTarget, appContext.basePath)
+                ? appContext.runtimeConfig.ensureSchemaLoaded()
+                : undefined,
+            )
+            .catch(() => undefined);
+        }
+
+        return this.executeCatalogLoader(appContext, loaderOptions);
+      },
+      component: async () => {
+        const { PluginsPage } = await import("./plugins-page.tsx");
+        if (surfaceType === "settings") {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, 0);
+          });
+        }
+        return {
+          renderSolid: (routeProps: SolidRouteProps<PluginsRouteData>) => (
+            <PluginsPage routeData={routeProps.data} surface={surfaceType} />
+          ),
+        };
+      },
+    });
+  }
 }
 
-type PluginsSurface = "discovery" | "settings";
-
-function definePluginsPage(routeId: "plugins" | "plugin-settings", surface: PluginsSurface) {
-  return definePage({
-    ...routePageSpec(routeId),
-    loaderDeps: (_context: ApplicationContext, location: RouteLocation) => {
-      const routeLocation = pluginsRouteLocation(location);
-      return `${routeLocation.pathname}\u0000${routeLocation.search}\u0000${routeLocation.hash}`;
-    },
-    loader: (context: ApplicationContext, options: RouteLoaderOptions) => {
-      const location = pluginsRouteLocation(options.location);
-      const canonical = canonicalPluginsRouteLocation(location, context.basePath);
-      if (canonical) {
-        return redirect(canonical);
-      }
-      if (surface === "settings") {
-        const configLoad = context.runtimeConfig.ensureLoaded();
-        void configLoad
-          .then(() =>
-            pluginSettingsNeedsSchema(surface, location, context.basePath)
-              ? context.runtimeConfig.ensureSchemaLoaded()
-              : undefined,
-          )
-          .catch(() => undefined);
-      }
-      return loadPluginsRouteData(context, options);
-    },
-    component: async () => {
-      const { PluginsPage } = await import("./plugins-page.tsx");
-      if (surface === "settings") {
-        // Let module evaluation finish its task before replacing the previous page.
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, 0);
-        });
-      }
-      return {
-        renderSolid: (props: SolidRouteProps<PluginsRouteData>) => (
-          <PluginsPage routeData={props.data} surface={surface} />
-        ),
-      };
-    },
-  });
-}
-
-const page = definePluginsPage("plugins", "discovery");
-const settingsPage = definePluginsPage("plugin-settings", "settings");
-export const pages = [page, settingsPage] as const;
+export const pages = [
+  SovereignPluginsRouteEngine.buildSurfacePage("plugins", "discovery"),
+  SovereignPluginsRouteEngine.buildSurfacePage("plugin-settings", "settings"),
+] as const;
