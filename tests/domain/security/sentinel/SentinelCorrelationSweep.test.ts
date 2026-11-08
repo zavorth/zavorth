@@ -41,6 +41,13 @@ function floodPersona(ledger: SentinelViolationLedger, personaId: string, count:
 }
 
 describe('correlation sweep', () => {
+  beforeEach(() => {
+    // The watermark is module state, so a suite that forgets to drop it makes
+    // the next suite read nothing and fail for a reason that has nothing to do
+    // with what it asserts.
+    resetCorrelationWatermark();
+  });
+
   afterEach(() => {
     resetCorrelationWatermark();
     resetSentinelObservationBus();

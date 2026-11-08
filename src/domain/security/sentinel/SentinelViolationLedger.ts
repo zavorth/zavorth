@@ -189,6 +189,8 @@ export class SentinelViolationLedger {
     sessionId: string | null;
     path: string | null;
     detail: Record<string, unknown> | null;
+    /** When it happened, in epoch ms. Defaults to now. */
+    at?: number;
   }): void {
     this.db
       .prepare(
@@ -206,7 +208,11 @@ export class SentinelViolationLedger {
         row.sessionId,
         row.path,
         row.detail ? JSON.stringify(row.detail) : null,
-        new Date().toISOString(),
+        // The caller's moment is the record's moment. Stamping "now" here
+        // would make a correlate-over-a-window query see the clock of the
+        // insert rather than the clock of the event, which is the one thing
+        // such a query must not be wrong about.
+        new Date(row.at ?? Date.now()).toISOString(),
       );
   }
 }

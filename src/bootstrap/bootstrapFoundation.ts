@@ -50,6 +50,7 @@ import {
 } from './sentinelEgressBoundary.js';
 import { runCorrelationSweep } from '../domain/security/sentinel/SentinelCorrelationSweep.js';
 import { SentinelViolationLedger } from '../domain/security/sentinel/SentinelViolationLedger.js';
+import { auditEgressBoundaryInstallation, rememberInstalledBoundary } from '../domain/security/sentinel/EgressBoundaryAudit.js';
 import { installAgentEgressGate } from '../domain/security/sentinel/SentinelEgressGate.js';
 import type {
   BootstrapFoundation,
@@ -84,6 +85,10 @@ export async function initializeBootstrapFoundation(
     buildEgressBoundaryPolicy(defaultAgentEgressPolicy(), resolveEgressEnforcementMode()),
     sentinelEgressEvidenceSink(),
   );
+  // Remembered so the plane can tell later whether it still governs. Installing
+  // a boundary and keeping it are different problems, and only the second has
+  // a check.
+  rememberInstalledBoundary(globalThis.fetch);
 
   logger.info('[BOOT] storage-init');
   void import('../domain/providers/catalog/DynamicModelCatalogService.js')
@@ -110,6 +115,9 @@ export async function initializeBootstrapFoundation(
     // merely possible.
     onMaintenanceTick: () => {
       runCorrelationSweep({ ledger: SentinelViolationLedger.getInstance() });
+      // The boundary audits its own installation. A plane that cannot tell it
+      // was displaced is a plane that trusts.
+      auditEgressBoundaryInstallation();
     },
   });
   const {

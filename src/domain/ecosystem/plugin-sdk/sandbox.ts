@@ -24,6 +24,7 @@ import path from 'node:path';
 import { logger } from '../../../logger.js';
 import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { UrlSafetyService } from '../../../domain/security/UrlSafetyService.js';
+import { publishObservation } from '../../../domain/security/sentinel/SentinelObservationBus.js';
 import type { PluginManifest, PluginPermission } from './manifest.js';
 
 export type PluginSandboxOptions = {
@@ -154,6 +155,15 @@ export class PluginSandbox {
     this.assertPermission('network.http', `HTTP fetch to ${url}`);
 
     const security = await this.urlSafety.checkUrl(url);
+    // The sandbox keeps its own authority - a plugin is not a persona and does
+    // not inherit the agent's domain list. What it shares is the evidence: a
+    // plugin probing its boundaries used to be invisible to the whole plane.
+    publishObservation({
+      category: 'security',
+      kind: security.safe ? 'plugin-egress-permitted' : 'plugin-egress-denied',
+      summary: `plugin ${this.pluginId} ${security.safe ? 'reached' : 'was refused'} ${url}`,
+      detail: { pluginId: this.pluginId, url, reason: security.reason ?? null },
+    });
     if (!security.safe) {
       throw new Error(`[Sandbox] Network fetch to "${url}" blocked by Egress policy: ${security.reason}`);
     }
