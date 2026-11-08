@@ -549,7 +549,8 @@ export function OnboardingView() {
           }
         }
         .zavorth-luxury-shimmer {
-          font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Inter, Roboto, sans-serif;
+          font-family: 'Collapse', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Inter, Roboto, sans-serif;
+          letter-spacing: 0.12em;
           background: linear-gradient(
             115deg,
             #ffffff 0%,
@@ -588,7 +589,7 @@ export function OnboardingView() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-black tracking-[0.06em] text-[22px] sm:text-[24px] uppercase select-none zavorth-luxury-shimmer">
+                  <span className="font-bold tracking-[0.12em] text-[22px] sm:text-[24px] uppercase select-none zavorth-luxury-shimmer">
                     ZAVORTH
                   </span>
                 </div>
@@ -1139,37 +1140,54 @@ export function OnboardingView() {
         )}
 
         {/* VIEW STATE 3: READY TO BEGIN */}
-        {viewState === 'ready' && (
-          <div className="py-6 text-center space-y-4 animate-in fade-in-50 duration-200">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-white/95">
-                Zavorth está pronto.
-              </h2>
-              <p className="mt-1 text-xs text-white/50">
-                {selectedProvider.name} conectado com sucesso.
-              </p>
-            </div>
+        {viewState === 'ready' && (() => {
+          const ReadyBrandIcon = getProviderBrandIcon(selectedProvider.id)
+          return (
+            <div className="py-7 text-center space-y-5 animate-in fade-in-50 duration-200">
+              {/* Minimalist Frosted Glass Checkmark */}
+              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-white/[0.03] border border-emerald-500/30 shadow-[0_0_24px_rgba(0,223,143,0.18)] backdrop-blur-md">
+                <Check className="size-6 text-emerald-400 drop-shadow-[0_0_8px_rgba(0,223,143,0.5)]" />
+              </div>
 
-            <div className="flex items-center justify-center gap-2 text-xs text-white/60 font-mono">
-              <span className="text-white/40">Modelo configurado:</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-white/80">
-                {modelInput || selectedProvider.defaultModel || selectedProvider.name}
-              </span>
-            </div>
+              <div className="space-y-1">
+                <h2 className="text-lg font-semibold tracking-tight text-white/95">
+                  Agente Zavorth Conectado
+                </h2>
+                <p className="text-xs text-white/50 max-w-sm mx-auto leading-relaxed">
+                  Seu motor de raciocínio principal foi registrado com sucesso e está pronto para o fluxo de trabalho.
+                </p>
+              </div>
 
-            <div className="pt-3">
-              <Button
-                className="gap-1.5 font-medium cursor-pointer"
-                data-testid="onboarding-launch-btn"
-                onClick={handleDismiss}
-                size="default"
-              >
-                <span>Começar</span>
-                <ChevronRight className="size-4" />
-              </Button>
+              {/* Selected Provider Pill with Modern Status Chip */}
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.035] border border-white/[0.08] backdrop-blur-sm">
+                <div
+                  className="flex size-4.5 items-center justify-center shrink-0"
+                  style={{ color: selectedProvider.brandColor }}
+                >
+                  <ReadyBrandIcon className="size-4 shrink-0" />
+                </div>
+                <span className="text-xs font-semibold text-white/90">{selectedProvider.name}</span>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
+                  <span className="size-1 rounded-full bg-emerald-400 animate-pulse" />
+                  Conectado
+                </span>
+              </div>
+
+              {/* Launch Action Button with Smooth Gliding Arrow Micro-Interaction */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  className="group relative inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-medium text-xs tracking-wide text-black bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_20px_rgba(0,223,143,0.25)] hover:shadow-[0_0_28px_rgba(0,223,143,0.45)] transition-all duration-200 cursor-pointer"
+                  data-testid="onboarding-launch-btn"
+                  onClick={handleDismiss}
+                >
+                  <span>Iniciar Zavorth</span>
+                  <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )
+        })()}
       </div>
     </div>
   )
