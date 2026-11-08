@@ -167,7 +167,7 @@ function UsageView(props: UsageControlsProps & { loading: boolean; read: UsageRe
           <div class={["usage-header", { pinned: props.display.headerPinned && !phone() }]}>
             {controls.toolbar()}
 
-            {/* Carapace summary strip: fixed cells, so placeholders and loaded totals share one layout. */}
+            {}
             <div class="usage-summary-strip">
               <For each={metricBadges()}>
                 {([value, label]) => (

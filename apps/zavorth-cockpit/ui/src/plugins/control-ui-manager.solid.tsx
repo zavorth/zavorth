@@ -73,10 +73,10 @@ export function PluginManager() {
           (source.read().hasPlugins && source.read().canReload)
         }
       >
-        <SettingsSection title={t("pluginUi.customize")} carapace>
+        <SettingsSection title={t("pluginUi.customize")} chassis>
           <SettingsRow
             title={t("pluginUi.selectionScope")}
-            carapace
+            chassis
             stackedOnNarrow
             control={
               <>
@@ -111,7 +111,7 @@ export function PluginManager() {
             {(surface) => (
               <SettingsRow
                 title={t(`pluginUi.surface.${surface}`)}
-                carapace
+                chassis
                 stackedOnNarrow
                 control={
                   <select
@@ -142,7 +142,7 @@ export function PluginManager() {
             {(entry) => (
               <SettingsRow
                 title={entry().pluginId}
-                carapace
+                chassis
                 stacked
                 role={entry().code === "custom-plugin-ui-disabled" ? "status" : "alert"}
                 control={
@@ -164,7 +164,7 @@ export function PluginManager() {
                     const value = error();
                     return formatUiError(value);
                   };
-                  return <SettingsRow title={message()} role="alert" carapace />;
+                  return <SettingsRow title={message()} role="alert" chassis />;
                 }}
               >
                 <Loading>{completion()}</Loading>

@@ -29,7 +29,7 @@ export function PluginSettingsReadStatus(props: {
   const feedback = (message: string | null, retry: () => void) => (
     <>
       {message ? props.renderError(message, retry) : null}
-      {props.loading ? <SettingsLoadingSkeleton rows={props.rows} carapace /> : null}
+      {props.loading ? <SettingsLoadingSkeleton rows={props.rows} chassis /> : null}
     </>
   );
   function Status() {

@@ -65,7 +65,7 @@ function PluginDetailBoundary(props: { children: JSX.Element; onRetry: () => voi
   return (
     <Errored
       fallback={(error, reset) => (
-        <SettingsPage carapace>
+        <SettingsPage chassis>
           <PluginRetryError
             error={formatUiError(error())}
             onRetry={() => {
@@ -78,8 +78,8 @@ function PluginDetailBoundary(props: { children: JSX.Element; onRetry: () => voi
     >
       <Loading
         fallback={
-          <SettingsPage carapace>
-            <SettingsLoadingSkeleton rows={5} carapace />
+          <SettingsPage chassis>
+            <SettingsLoadingSkeleton rows={5} chassis />
           </SettingsPage>
         }
       >
@@ -416,7 +416,7 @@ export function PluginsPageView(props: { page: PluginsPageModel }) {
                 </PluginDetailBoundary>
               )
             ) : (
-              <SettingsPage wide carapace>
+              <SettingsPage wide chassis>
                 <PluginCatalogResults
                   registerInstallAction={page().registerInstallAction}
                   {...discovery()}

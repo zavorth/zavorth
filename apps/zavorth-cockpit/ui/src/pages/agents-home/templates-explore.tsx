@@ -32,7 +32,7 @@ import { createLayoutMeasurement } from "../../lib/reactive/layout-measurement.t
 import { observeWindowResize } from "../../lib/reactive/window-resize.ts";
 import { TemplateArtwork } from "./template-artwork.tsx";
 import "../../styles/agents-home.css";
-import "../../styles/carapace-control-ui.css";
+import "../../styles/chassis-control-ui.css";
 import "../../styles/plugins.css";
 import {
   readTemplatesOverview,
@@ -216,7 +216,7 @@ export function TemplatesExplore(props: { onSelect?: (entry: TemplateCatalogEntr
         wide
         class="templates-catalog-header"
       />
-      <SettingsPage wide carapace>
+      <SettingsPage wide chassis>
         <div class="agents-home">
           <section
             class="agents-home__explore plugin-catalog-results"

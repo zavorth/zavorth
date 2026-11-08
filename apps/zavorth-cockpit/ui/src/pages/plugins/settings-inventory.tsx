@@ -45,7 +45,7 @@ function InstalledInventory(props: InventoryProps): JSX.Element {
           {!props.connected ? (
             <SettingsUnavailable message={t("pluginsPage.connectToManage")} />
           ) : props.loading ? (
-            <SettingsLoadingSkeleton rows={4} carapace />
+            <SettingsLoadingSkeleton rows={4} chassis />
           ) : props.error ? (
             <PluginRetryError error={props.error} onRetry={props.onRefresh} />
           ) : (
@@ -53,7 +53,7 @@ function InstalledInventory(props: InventoryProps): JSX.Element {
               message={
                 props.query ? t("pluginsPage.noSettingsMatches") : t("pluginsPage.noInstalled")
               }
-              carapace
+              chassis
             />
           )}
         </div>
@@ -80,7 +80,7 @@ function InstalledRows(
             message={
               props.query ? t("pluginsPage.noSettingsMatches") : t("pluginsPage.noInstalled")
             }
-            carapace
+            chassis
           />
         }
       >
@@ -170,7 +170,7 @@ export function renderPluginSettingsInventory(props: InventoryProps): JSX.Elemen
             <PluginRetryError error={formatUiError(error())} onRetry={reset} />
           )}
         >
-          <Loading fallback={<SettingsLoadingSkeleton rows={4} carapace />}>
+          <Loading fallback={<SettingsLoadingSkeleton rows={4} chassis />}>
             <AdvancedSettings {...props} />
           </Loading>
         </Errored>
@@ -178,7 +178,7 @@ export function renderPluginSettingsInventory(props: InventoryProps): JSX.Elemen
     </>
   );
   return (
-    <SettingsPage carapace={true}>
+    <SettingsPage chassis={true}>
       <div class="plugins-settings-content">
         <HubTabs
           id="plugin-settings"
@@ -191,7 +191,7 @@ export function renderPluginSettingsInventory(props: InventoryProps): JSX.Elemen
           panelId="plugin-settings-panel"
           variant="sub"
           class="plugins-settings-tabs"
-          carapace
+          chassis
           onSelect={props.onTabChange}
         />
         <div

@@ -420,10 +420,7 @@ html[data-theme-resolved="light"] .zc-action-secondary:hover {
   }
 }
 
-/* Carapace's settings primitives assume a two-child grid row. Control UI's
- * established settings row also supports a leading artwork slot, so the
- * adapter retains that flex contract while sourcing its visual values from
- * Carapace semantic tokens. */
+
 .settings-page.zc-app-surface {
   background: transparent;
 }
@@ -577,9 +574,7 @@ html[data-theme-resolved="light"] .zc-action-secondary:hover {
   padding: 7px;
 }
 
-/* The Control UI radio carries selection as a class while Carapace's generic
- * item waits for aria-selected/is-active. Keep the shared helper's state
- * contract and apply Carapace's interactive surface at that adapter seam. */
+
 .settings-segmented__btn.zc-segmented-item.settings-segmented__btn--active {
   background: var(--zc-surface-interactive);
 }

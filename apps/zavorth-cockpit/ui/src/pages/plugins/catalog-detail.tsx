@@ -205,7 +205,7 @@ export function renderPluginCatalogDetail(props: PluginCatalogDetailProps): JSX.
   const resultId = createMemo(() => props.result?.plugin.id);
   const read = () => source().value();
   return (
-    <SettingsPage {...{ wide: true, carapace: true }}>
+    <SettingsPage {...{ wide: true, chassis: true }}>
       <Loading on={resultId() ?? receipt()} fallback={<CatalogDetailLoading />}>
         <Errored
           fallback={(error, reset) => (

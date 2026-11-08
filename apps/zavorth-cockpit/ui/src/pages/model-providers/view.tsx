@@ -321,7 +321,7 @@ function ProviderAccess(props: ModelProvidersViewProps) {
         ) : (
           <>
             <Show when={connected().length > 0}>
-              <SettingsGroup carapace>
+              <SettingsGroup chassis>
                 <ul class="provider-list">
                   <For each={connected()} keyed={(card) => card.id}>
                     {(card) => <ProviderRow {...props} card={card()} />}
@@ -332,7 +332,7 @@ function ProviderAccess(props: ModelProvidersViewProps) {
             <Show when={unconnected().length > 0}>
               <section class="settings-section provider-list__section">
                 <h3 class="settings-section__heading">{t("modelProviders.row.notConnected")}</h3>
-                <SettingsGroup carapace>
+                <SettingsGroup chassis>
                   <ul class="provider-list provider-list--quiet">
                     <For each={unconnected()} keyed={(card) => card.id}>
                       {(card) => <UnconnectedProviderRow {...props} card={card()} />}
@@ -352,7 +352,7 @@ function ProviderAccess(props: ModelProvidersViewProps) {
 
   return (
     <SettingsSection
-      carapace
+      chassis
       title={t("modelProviders.accessTitle")}
       description={t("modelProviders.accessDescription", { agent: props.credentialAgentLabel })}
       actions={

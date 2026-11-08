@@ -22,7 +22,7 @@ import { formatRelativeTimestamp } from "../../lib/format.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { createPendingFocus } from "../../lib/reactive/pending-focus.ts";
 import "../../styles/chat/text.css";
-import "../../styles/carapace-control-ui.css";
+import "../../styles/chassis-control-ui.css";
 import "../../styles/plugins.css";
 import "../../styles/skill-workshop.css";
 import { resolveScrollBehavior } from "../../lib/scroll-behavior.ts";
@@ -108,7 +108,7 @@ export function SkillWorkshopView(props: { view: WorkshopView; reads: WorkshopRe
       />
       <SettingsWorkspace>
         <div id={PLUGINS_HUB_PANEL_ID} role="tabpanel" aria-labelledby="plugins-tab-skill-workshop">
-          <SettingsPage wide carapace>
+          <SettingsPage wide chassis>
             <Show when={!props.view().plugin} fallback={<PluginUnavailable view={props.view} />}>
               <Toolbar view={props.view} />
               <For
@@ -128,7 +128,7 @@ export function SkillWorkshopView(props: { view: WorkshopView; reads: WorkshopRe
               )}
               <Loading
                 on={props.reads.listRequest()}
-                fallback={!props.view().snapshot && <SettingsLoadingSkeleton carapace />}
+                fallback={!props.view().snapshot && <SettingsLoadingSkeleton chassis />}
               >
                 <Errored
                   fallback={(error, reset) => (
@@ -181,7 +181,7 @@ function PluginUnavailable(props: { view: WorkshopView }) {
               : t("skillWorkshop.plugin.needsAdmin");
   };
   return (
-    <Show when={state()?.status !== "checking"} fallback={<SettingsLoadingSkeleton carapace />}>
+    <Show when={state()?.status !== "checking"} fallback={<SettingsLoadingSkeleton chassis />}>
       <Show
         when={failure()}
         fallback={
@@ -419,7 +419,7 @@ function Library(props: { view: WorkshopView; reads: WorkshopReads }) {
                           ? "skillWorkshop.skills.noneActive"
                           : "skillWorkshop.skills.noneArchived",
                       )}
-                      carapace
+                      chassis
                     />
                   }
                 >
@@ -430,7 +430,7 @@ function Library(props: { view: WorkshopView; reads: WorkshopReads }) {
               <For
                 each={drafts()}
                 keyed={(draft) => draft.id}
-                fallback={<SettingsEmpty message={t("skillWorkshop.skills.noneDrafts")} carapace />}
+                fallback={<SettingsEmpty message={t("skillWorkshop.skills.noneDrafts")} chassis />}
               >
                 {(draft) => <DraftRow draft={draft()} view={props.view} onOpen={revealDetail} />}
               </For>
@@ -445,7 +445,7 @@ function Library(props: { view: WorkshopView; reads: WorkshopReads }) {
         >
           <Show
             when={props.view().viewer}
-            fallback={<SettingsEmpty message={t("skillWorkshop.viewer.pick")} carapace />}
+            fallback={<SettingsEmpty message={t("skillWorkshop.viewer.pick")} chassis />}
           >
             <Show
               when={props.view().viewer?.target.draftId}

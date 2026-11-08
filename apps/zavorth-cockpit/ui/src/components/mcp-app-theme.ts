@@ -1,4 +1,4 @@
-// MCP Apps owns the keys; the carapace embed contract owns their meanings.
+
 // Publish only sourced values so apps retain their fallbacks for unsupported keys.
 const HOST_TOKEN_SOURCES = {
   "--color-background-primary": "--card",
@@ -42,7 +42,7 @@ const HOST_TOKEN_SOURCES = {
   "--shadow-lg": "--shadow-lg",
 } as const;
 
-// Keep these system-resolvable fonts byte-identical to carapace candidate/embed.css.
+
 // Sandbox CSP admits only app-declared font domains, so host brand fonts may not load.
 const STATIC_VARIABLES = {
   "--border-width-regular": "1px",

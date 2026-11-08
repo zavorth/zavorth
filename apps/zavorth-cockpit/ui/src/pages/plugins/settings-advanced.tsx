@@ -74,7 +74,7 @@ export function AdvancedSettings(props: InventoryProps): JSX.Element {
             onClick={() => props.onConfigReload()}
           />
         }
-        carapace
+        chassis
       >
         <AdvancedSettingsFields {...props} />
       </SettingsSection>

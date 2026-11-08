@@ -107,13 +107,13 @@ function SettingsPage() {
             }
           />
         </settings.SettingsSection>
-        <settings.SettingsSection title="Service status" carapace>
+        <settings.SettingsSection title="Service status" chassis>
           <For each={["ok", "warn", "danger", "accent", "muted"] as const}>
             {(kind) => (
               <settings.SettingsRow
                 title={kind}
-                carapace
-                control={<settings.SettingsStatus kind={kind} label={kind} carapace />}
+                chassis
+                control={<settings.SettingsStatus kind={kind} label={kind} chassis />}
               />
             )}
           </For>
@@ -126,7 +126,7 @@ function SettingsPage() {
           />
         </settings.SettingsSection>
         <settings.SettingsEmpty message="No additional settings" />
-        <settings.SettingsLoadingSkeleton label="Loading settings" rows={2} carapace />
+        <settings.SettingsLoadingSkeleton label="Loading settings" rows={2} chassis />
       </settings.SettingsPage>
     </SettingsWorkspace>
   );

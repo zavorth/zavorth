@@ -155,7 +155,7 @@ async function openFilters(page: Page) {
 
 async function closeFilters(page: Page, opened: boolean) {
   if (opened) {
-    await page.locator("#usage-filter-sheet .oc-sheet__close").click();
+    await page.locator("#usage-filter-sheet .zc-sheet__close").click();
     await page.locator("#usage-filter-sheet").waitFor({ state: "hidden" });
   }
 }

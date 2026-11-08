@@ -452,10 +452,10 @@ async function openDock(page: Page, id: DockScenarioId) {
         .filter({ visible: true })
         .first();
       const menu = trigger.locator("xpath=ancestor::zavorth-chat-header-session-menu[1]");
-      if (!(await menu.locator(".oc-menu:visible").count())) {
+      if (!(await menu.locator(".zc-menu:visible").count())) {
         await trigger.click();
       }
-      await menu.locator(".oc-menu:visible").first().waitFor();
+      await menu.locator(".zc-menu:visible").first().waitFor();
       await menu.getByRole("menuitem", { name: "Panels", exact: true }).click();
     }
     await host.getByRole("button", { name: "Panels", exact: true }).click();

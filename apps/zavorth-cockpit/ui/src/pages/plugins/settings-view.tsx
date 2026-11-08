@@ -184,7 +184,7 @@ function PluginInspectionStatus(props: DetailProps) {
   const read = () => source().value();
   const placeholder = () =>
     !props.inspection && !props.catalog ? (
-      <SettingsLoadingSkeleton rows={2} carapace={true} />
+      <SettingsLoadingSkeleton rows={2} chassis={true} />
     ) : null;
   return (
     <Loading on={receipt()} fallback={placeholder()}>
@@ -227,21 +227,21 @@ export function renderPluginSettingsDetail(props: DetailProps): JSX.Element {
   return (
     <>
       {!props.connected && !props.result ? (
-        <SettingsPage carapace={true}>
-          <SettingsSection carapace={true}>
+        <SettingsPage chassis={true}>
+          <SettingsSection chassis={true}>
             <SettingsUnavailable message={t("pluginsPage.connectToManage")} />
           </SettingsSection>
         </SettingsPage>
       ) : props.error && !props.result ? (
-        <SettingsPage carapace={true}>
+        <SettingsPage chassis={true}>
           <PluginRetryError error={props.error} onRetry={props.onRefresh} />
         </SettingsPage>
       ) : !props.result ? (
-        <SettingsPage carapace={true}>
-          <SettingsLoadingSkeleton rows={5} carapace={true} />
+        <SettingsPage chassis={true}>
+          <SettingsLoadingSkeleton rows={5} chassis={true} />
         </SettingsPage>
       ) : !plugin()?.installed ? (
-        <SettingsPage carapace={true}>
+        <SettingsPage chassis={true}>
           <a
             class="btn btn--sm zc-action zc-action-secondary plugins-settings-back"
             href={props.backHref}
@@ -252,10 +252,10 @@ export function renderPluginSettingsDetail(props: DetailProps): JSX.Element {
           >
             <Icon name="chevronLeft" /> {props.backLabel}
           </a>
-          <SettingsEmpty message={t("pluginsPage.pluginNotFound")} carapace={true} />
+          <SettingsEmpty message={t("pluginsPage.pluginNotFound")} chassis={true} />
         </SettingsPage>
       ) : props.tab === "configuration" ? (
-        <SettingsPage wide={true} carapace={true}>
+        <SettingsPage wide={true} chassis={true}>
           <PluginNotices {...props} />
           <PluginSettingsEditor
             model={props}
@@ -330,7 +330,7 @@ function PluginOverview(props: DetailProps): JSX.Element {
       : undefined,
   );
   return (
-    <SettingsPage wide={true} carapace={true}>
+    <SettingsPage wide={true} chassis={true}>
       <PluginDetailShell
         registerRemovalHeading={props.registerRemovalHeading}
         id={"plugin-installed-detail"}

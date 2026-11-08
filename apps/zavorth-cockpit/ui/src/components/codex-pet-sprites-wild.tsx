@@ -115,8 +115,8 @@ const ACTUAL_PARTS = staticSprite(`
 <g class="zc-pet-pod zc-pet-pod--r">
   <path d="M86 44 Q94 32 104 34 Q113 35 116 42 L107 45 L118 49 Q115 58 105 60 Q96 61 87 53 Z" fill="var(--zc-pet-pod)" stroke="#6f281d" stroke-width="1.5"></path>
 </g>
-<path class="zc-pet-actual__carapace" d="M60 20 Q38 20 34 38 Q32 50 41 58 Q49 64 60 64 Q71 64 79 58 Q88 50 86 38 Q82 20 60 20 Z" fill="var(--zc-pet-chassis)" stroke="#6f281d" stroke-width="1.8"></path>
-<g class="zc-pet-actual__abdomen" stroke="#6f281d" stroke-width="1.4">
+<path class="zc-pet-actual__chassis" d="M60 20 Q38 20 34 38 Q32 50 41 58 Q49 64 60 64 Q71 64 79 58 Q88 50 86 38 Q82 20 60 20 Z" fill="var(--zc-pet-chassis)" stroke="#6f281d" stroke-width="1.8"></path>
+<g class="zc-pet-actual__hull" stroke="#6f281d" stroke-width="1.4">
   <path d="M39 54 Q60 62 81 54 L79 65 Q60 72 41 65 Z" fill="#b34b35"></path>
   <path d="M41 65 Q60 72 79 65 L76 76 Q60 82 44 76 Z" fill="#a63c28"></path>
   <path d="M44 76 Q60 82 76 76 L72 87 Q60 92 48 87 Z" fill="#b34b35"></path>

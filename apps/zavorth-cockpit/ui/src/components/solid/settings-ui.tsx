@@ -14,7 +14,7 @@ let radioId = 0;
 const nextSettingsRadioName = () => `settings-radio-${++radioId}`;
 
 type SettingsStatusKind = "ok" | "warn" | "danger" | "accent" | "running" | "muted";
-const CARAPACE_STATUS_CLASS: Record<SettingsStatusKind, string> = {
+const CHASSIS_STATUS_CLASS: Record<SettingsStatusKind, string> = {
   accent: "zc-status-info",
   running: "zc-status-info",
   danger: "zc-status-error",
@@ -22,6 +22,9 @@ const CARAPACE_STATUS_CLASS: Record<SettingsStatusKind, string> = {
   ok: "zc-status-success",
   warn: "zc-status-warning",
 };
+const CARAPACE_STATUS_CLASS = CHASSIS_STATUS_CLASS;
+const isChassis = (props: { chassis?: boolean; carapace?: boolean }) => Boolean(props.chassis ?? props.carapace);
+
 
 export function RetryAction(props: {
   onRetry: () => void;
@@ -46,15 +49,18 @@ type SettingsRowProps = {
   title: JSX.Element;
   description?: JSX.Element;
   control?: JSX.Element;
+  chassis?: boolean;
   carapace?: boolean;
   stacked?: boolean;
   stackedOnNarrow?: boolean;
   nested?: boolean;
 };
 
+
 export function SettingsPage(props: {
   children?: JSX.Element;
   wide?: boolean;
+  chassis?: boolean;
   carapace?: boolean;
   busy?: boolean;
 }) {
@@ -137,6 +143,7 @@ export function SettingsSection(props: {
   notice?: JSX.Element;
   count?: number;
   danger?: boolean;
+  chassis?: boolean;
   carapace?: boolean;
   children?: JSX.Element;
 }) {
@@ -503,6 +510,7 @@ export function SettingsStatus(props: {
   kind: SettingsStatusKind;
   label: JSX.Element;
   dot?: boolean;
+  chassis?: boolean;
   carapace?: boolean;
 }) {
   return (
@@ -549,6 +557,7 @@ export function SettingsUnavailable(props: { message: JSX.Element }) {
 export function SettingsLoadingSkeleton(props: {
   label?: string;
   rows?: number;
+  chassis?: boolean;
   carapace?: boolean;
 }) {
   return (

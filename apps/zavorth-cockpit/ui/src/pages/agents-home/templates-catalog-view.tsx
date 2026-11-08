@@ -5,7 +5,7 @@ import { InlineAlert } from "../../components/solid/inline-alert.tsx";
 import { SettingsPage } from "../../components/solid/settings-ui.tsx";
 import { t } from "../../i18n/index.ts";
 import { formatUiError } from "../../lib/format-error.ts";
-import "../../styles/carapace-control-ui.css";
+import "../../styles/chassis-control-ui.css";
 import "../../styles/plugins.css";
 import "../../styles/templates-catalog.css";
 import { handleNavigationClick } from "../../lib/navigation-click.ts";

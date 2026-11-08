@@ -47,7 +47,7 @@ export function TemplateWorkspaceFiles(props: {
   return (
     <Show when={props.files.length}>
       <div class="plugin-capabilities">
-        <SettingsSection title={t("templatesCatalog.workspaceFiles")} carapace>
+        <SettingsSection title={t("templatesCatalog.workspaceFiles")} chassis>
           <For each={orderedFiles()}>
             {(file) => (
               <div class="settings-row zc-settings-row templates-workspace-file">

@@ -29,7 +29,7 @@ function TemplateDraftOpening(props: { target: TemplateDraftTarget }) {
     }
   });
   return (
-    <SettingsPage wide carapace>
+    <SettingsPage wide chassis>
       <p role="status">{t("templatesDraft.openingChat")}</p>
     </SettingsPage>
   );
@@ -37,7 +37,7 @@ function TemplateDraftOpening(props: { target: TemplateDraftTarget }) {
 
 function TemplatesLoading() {
   return (
-    <SettingsPage wide carapace>
+    <SettingsPage wide chassis>
       <section class="plugin-catalog-detail plugin-catalog-detail--loading" role="status">
         <div class="plugin-catalog-detail__back skeleton" />
         <PluginDetailLoadingHero />
@@ -71,7 +71,7 @@ export function TemplatesPage(props: { routeData: TemplatesRouteData | undefined
       <Show
         when={available()}
         fallback={
-          <SettingsPage wide carapace>
+          <SettingsPage wide chassis>
             <InlineAlert tone="warning" role="status">
               {t("templatesCatalog.disabled")}
             </InlineAlert>

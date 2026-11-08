@@ -18,7 +18,7 @@ export async function probeColdLoadOverlays(
       mutationsTotal: perf?.mutTotal,
       closedPaletteButtons: document.querySelectorAll(".chat-reaction-picker .palette button")
         .length,
-      widgetMenuItems: document.querySelectorAll(".chat-tool-card__widget-actions .oc-menu-item")
+      widgetMenuItems: document.querySelectorAll(".chat-tool-card__widget-actions .zc-menu-item")
         .length,
       contextStats: document.querySelectorAll(".context-usage__stats").length,
       reasoningStops: document.querySelectorAll(".chat-controls__reasoning-dot").length,
@@ -34,7 +34,7 @@ export async function probeColdLoadOverlays(
       [
         "widget",
         ".chat-tool-card__widget-actions-trigger",
-        ".chat-tool-card__widget-actions .oc-menu-item",
+        ".chat-tool-card__widget-actions .zc-menu-item",
       ],
       ["context", ".context-usage summary", ".context-usage__stats"],
       ["reasoning", ".chat-controls__effort-picker summary", ".chat-controls__reasoning-range"],
@@ -98,7 +98,7 @@ export async function probeColdLoadOverlays(
     }
     await page.keyboard.press("Escape");
     // Keep the next first-open sample separate from this overlay's finite exit.
-    await page.waitForFunction(() => !document.querySelector('.oc-overlay[data-phase="closing"]'));
+    await page.waitForFunction(() => !document.querySelector('.zc-overlay[data-phase="closing"]'));
   }
   return { cold, firstOpen };
 }

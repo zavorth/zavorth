@@ -35,7 +35,7 @@ async function openSessionMenu(page: Page) {
     .first()
     .click();
   const menu = pane.locator("zavorth-chat-header-session-menu");
-  await menu.locator(".oc-menu:visible").first().waitFor();
+  await menu.locator(".zc-menu:visible").first().waitFor();
   return menu;
 }
 

@@ -170,7 +170,7 @@ function PluginSettingsFields(
   return (
     <Show
       when={!props.loading || props.fields.length}
-      fallback={<SettingsLoadingSkeleton rows={3} carapace />}
+      fallback={<SettingsLoadingSkeleton rows={3} chassis />}
     >
       <For each={props.fields} keyed={(field) => JSON.stringify(field.path)}>
         {(field) => (

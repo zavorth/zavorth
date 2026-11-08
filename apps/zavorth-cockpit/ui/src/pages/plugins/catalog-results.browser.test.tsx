@@ -14,7 +14,7 @@ import { renderPluginDetailShell } from "./detail-shell.tsx";
 import type { PluginInstallProgress } from "./install-progress.ts";
 import { renderPluginContentCapabilities } from "./overview.tsx";
 import baseStyles from "../../styles/base.css?inline";
-import carapaceStyles from "../../styles/carapace-control-ui.css?inline";
+import chassisStyles from "../../styles/chassis-control-ui.css?inline";
 import componentStyles from "../../styles/components.css?inline";
 import pluginStyles from "../../styles/plugins.css?inline";
 import settingsStyles from "../../styles/settings.css?inline";
@@ -62,7 +62,7 @@ beforeEach(async () => {
     baseStyles,
     componentStyles,
     settingsStyles,
-    carapaceStyles,
+    chassisStyles,
     pluginStyles,
   ].join("\n");
   document.head.append(styles);

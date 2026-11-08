@@ -16,7 +16,7 @@ import {
   formatRelativeTimestamp,
 } from "../../lib/reactive/format.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
-import "../../styles/carapace-control-ui.css";
+import "../../styles/chassis-control-ui.css";
 import "../../styles/provider-usage.css";
 
 registerEnglishCatalog(registerProviderUsageEnglish);

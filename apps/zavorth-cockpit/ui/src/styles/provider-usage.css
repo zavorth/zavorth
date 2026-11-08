@@ -1,5 +1,4 @@
-/* Carapace data marks (sparkline, meter, usage rows) adapted from zavorth/carapace
- * at 5463792; roles resolve through carapace-control-ui.css. */
+
 
 .zc-sparkline {
   display: block;
@@ -14,53 +13,8 @@
   stroke-width: 1.5;
   stroke-linecap: butt;
   stroke-linejoin: miter;
-  /* preserveAspectRatio="none" stretches the viewBox; keep the stroke true. */
-  vector-effect: non-scaling-stroke;
 }
 
-.zc-inspector-meter {
-  height: 0.375rem;
-  overflow: hidden;
-  border-radius: var(--zc-radius-round);
-  background: var(--surface-selected);
-}
-
-.zc-inspector-meter span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--zc-accent-secondary);
-}
-
-.zc-menu-panel-usage {
-  display: grid;
-  padding: var(--zc-space-2) var(--zc-space-3);
-  border-bottom: 1px solid var(--zc-border-subtle);
-  gap: var(--zc-space-2);
-}
-
-.zc-menu-panel-usage-row {
-  display: grid;
-  align-items: center;
-  gap: var(--zc-space-2);
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.zc-menu-panel-usage-row .zc-inspector-meter,
-.zc-menu-panel-usage-row meter {
-  min-width: 0;
-}
-
-.zc-menu-panel-usage-label {
-  color: var(--zc-text-secondary);
-}
-
-.zc-menu-panel-usage-value {
-  color: var(--zc-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Shared provider usage rows on Carapace data rows; each surface owns its padding. */
 .provider-usage {
   display: grid;
   gap: var(--zc-space-3);

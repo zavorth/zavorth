@@ -281,7 +281,7 @@ export function TemplatesDetailView(props: { view: TemplatesCatalogViewProps }) 
             !view().reviewPlan &&
             !view().addedAgentId;
           return (
-            <SettingsPage wide carapace>
+            <SettingsPage wide chassis>
               <PluginDetailShell
                 id="template-catalog-detail"
                 name={detail()?.agentName ?? selected().displayName}

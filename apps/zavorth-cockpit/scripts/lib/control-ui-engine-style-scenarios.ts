@@ -82,7 +82,7 @@ export function createEngineStyleScenarios(): readonly EngineScenario[] {
         await page.locator(".session-menu__appearance:visible").waitFor();
         await page.getByRole("button", { name: "Blue", exact: true }).waitFor();
         await frames(page);
-        return { visibleMenus: await page.locator(".oc-menu:visible").count() };
+        return { visibleMenus: await page.locator(".zc-menu:visible").count() };
       },
     },
     {

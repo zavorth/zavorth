@@ -1547,7 +1547,7 @@ async function prepareSessions(page: Page, gateway: MockGatewayControls) {
   });
   await page.locator(".data-table-pagination__info").getByText(/1000/).waitFor();
   if ((await filters.getAttribute("aria-modal")) === "true") {
-    await filters.locator(".oc-sheet__close").click();
+    await filters.locator(".zc-sheet__close").click();
   } else {
     await toggle.click();
   }

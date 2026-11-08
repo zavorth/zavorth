@@ -23,7 +23,7 @@ export type HubTabsProps<T extends string> = {
   ariaLabel: string;
   panelId: string;
   class?: string;
-  carapace?: boolean;
+  chassis?: boolean;
   variant?: "primary" | "sub";
   onSelect: (value: T) => void;
   onActivate?: (element: HTMLElement) => void;
@@ -37,7 +37,7 @@ export function HubTabs<T extends string>(props: HubTabsProps<T>) {
       panelId: props.panelId,
       disabled: tab.disabled,
       testId: tab.testId,
-      className: ["hub-tab", { "zc-segmented-item": props.carapace }],
+      className: ["hub-tab", { "zc-segmented-item": props.chassis }],
       label: (
         <>
           {tab.label}
@@ -98,7 +98,7 @@ export function HubTabs<T extends string>(props: HubTabsProps<T>) {
         "hub-tabs",
         `hub-tabs--${props.variant ?? "primary"}`,
         `${props.id}-hub-tabs`,
-        { "zc-segmented": props.carapace },
+        { "zc-segmented": props.chassis },
         props.class,
       ]}
       onActivate={(value, element, event) => {

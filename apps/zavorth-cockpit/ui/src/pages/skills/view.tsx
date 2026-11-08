@@ -20,7 +20,7 @@ import { clampText } from "../../lib/format.ts";
 import { resolveSafeExternalUrl } from "../../lib/open-external-url.ts";
 import { t } from "../../lib/reactive/i18n.ts";
 import { createProgressiveList } from "../../lib/reactive/progressive-list.ts";
-import "../../styles/carapace-control-ui.css";
+import "../../styles/chassis-control-ui.css";
 import "../../styles/plugins.css";
 import "../../styles/sidebar-markdown.css";
 import { groupSkills, type SkillGroup } from "../../lib/skills-grouping.ts";
@@ -118,7 +118,7 @@ export function Skills(props: SkillsProps) {
   );
   return (
     <>
-      <SettingsPage wide carapace={props.surface === "discovery"}>
+      <SettingsPage wide chassis={props.surface === "discovery"}>
         <Show
           when={props.surface === "discovery"}
           fallback={
@@ -414,7 +414,7 @@ function SkillDetail(props: { skill: SkillStatusEntry; view: SkillsProps }) {
               ariaLabel: props.skill.name,
               panelId: "skill-detail-panel",
               variant: "sub",
-              carapace: true,
+              chassis: true,
               class: "plugins-settings-tabs",
               onSelect: props.view.onDetailTabChange,
             }}

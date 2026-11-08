@@ -161,7 +161,7 @@ export function LoadState(props: { error?: unknown }) {
     <>
       {props.error !== undefined ? (
         <div role="alert">
-          <SettingsStatus kind="danger" label={formatUiError(props.error)} carapace />
+          <SettingsStatus kind="danger" label={formatUiError(props.error)} chassis />
         </div>
       ) : (
         <SettingsEmpty message={t("skillWorkshop.viewer.loading")} />

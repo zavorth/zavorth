@@ -3810,7 +3810,7 @@ try {
           values["closed-menu-members"]
             ? [
                 ["sharing", ".chat-pane__sharing-trigger", ".chat-pane__sharing-member"],
-                ["layout", ".chat-pane__layout-trigger", ".chat-pane__layout-menu .oc-menu-item"],
+                ["layout", ".chat-pane__layout-trigger", ".chat-pane__layout-menu .zc-menu-item"],
               ]
             : undefined,
         )

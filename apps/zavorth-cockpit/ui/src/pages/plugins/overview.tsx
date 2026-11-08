@@ -322,7 +322,7 @@ export function renderPluginCapabilitySection(
 ): JSX.Element {
   return values.length ? (
     <div class="plugin-capabilities">
-      <SettingsSection title={title} carapace>
+      <SettingsSection title={title} chassis>
         <For each={values}>
           {(value) => {
             const content = (chevron: boolean) => (

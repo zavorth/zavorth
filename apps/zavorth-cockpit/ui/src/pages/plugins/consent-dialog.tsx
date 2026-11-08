@@ -169,7 +169,7 @@ function renderPluginMetaRow(label: string, value: JSX.Element | string, warning
       title={label}
       control={<span class={{ "plugins-consent__row--warning": warning }}> {value}</span>}
       stackedOnNarrow
-      carapace
+      chassis
     />
   );
 }
@@ -212,9 +212,9 @@ function renderPluginDeclaredCapabilities(declared: PluginDeclaredSurface): JSX.
     <SettingsSection
       title={t("pluginConsent.declaredTitle")}
       description={t("pluginConsent.declaredDescription")}
-      carapace
+      chassis
     >
-      {rows.length ? rows : <SettingsRow title={t("pluginConsent.declaredEmpty")} carapace />}
+      {rows.length ? rows : <SettingsRow title={t("pluginConsent.declaredEmpty")} chassis />}
       {declared.hooks.length === 0
         ? renderPluginMetaRow(t("pluginConsent.hooks"), t("pluginConsent.runtimeHooks"))
         : undefined}
@@ -292,7 +292,7 @@ function renderPluginGrants(grants: PluginOperatorGrants, origin?: string): JSX.
     <SettingsSection
       title={t("pluginConsent.grantsTitle")}
       description={t("pluginConsent.grantsDescription")}
-      carapace
+      chassis
     >
       <SettingsRow
         title={t("pluginConsent.promptInjection")}
@@ -307,7 +307,7 @@ function renderPluginGrants(grants: PluginOperatorGrants, origin?: string): JSX.
           </span>
         }
         stackedOnNarrow
-        carapace
+        chassis
       />
       {renderPluginMetaRow(
         t("pluginConsent.conversationAccess"),
@@ -415,7 +415,7 @@ function renderTrust(trust: PluginsInspectResult["trust"]) {
     trust.disposition === "clean" ? "ok" : trust.disposition === "blocked" ? "danger" : "warn";
   return (
     <section class="plugins-consent__trust">
-      <SettingsStatus kind={kind} label={label} carapace />
+      <SettingsStatus kind={kind} label={label} chassis />
       {trust.reasons?.length ? (
         <ul>
           <For each={trust.reasons}>{(reason) => <li>{reason}</li>}</For>
