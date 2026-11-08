@@ -572,6 +572,81 @@ export class ZavorthOutboxStorageService {
     stagingBufferTransactions.delete(store);
     retireRemovedOutboxPayloads(storage, target, prevRaw, finalizedStateObject);
   }
+
+  static resolveStorageTarget(state: ChatComposerScope): ComposerStorageTarget {
+    const scopeToken = readOfflineStorageScope(state);
+    return {
+      ...this.computeTargetDescriptors(state.settings?.gatewayUrl, scopeToken),
+      unavailable: Boolean(state.client && !scopeToken),
+    };
+  }
+
+  static reconcilePendingDefaults(store: StoredComposerState, state: ChatComposerScope): boolean {
+    let mutated = false;
+    for (const [key, pending] of Object.entries(store.sessions)) {
+      if (!pending.awaitingDefaults || !hasUiSessionDefaults(state)) {
+        continue;
+      }
+      const source = OutboxScopeParser.decodeScopeString(key);
+      if (!source) {
+        continue;
+      }
+      const resolved = resolveUiConversationIdentity(state, source.sessionKey, source.agentId);
+      const nextKey = storedChatOutboxScopeKey(resolved);
+      const { awaitingDefaults: _, ...session } = pending;
+      const destination = store.sessions[nextKey];
+
+      if (nextKey !== key && destination) {
+        const existingIds = new Set(destination.queue?.map((item) => item.id));
+        const conflict = session.queue?.some((item) => existingIds.has(item.id));
+        const sourceNewer = (session.draftRevision ?? 0) > (destination.draftRevision ?? 0);
+        if (conflict || (OutboxSessionAggregate.inspectDraftActivity(session) && !sourceNewer)) {
+          this.quarantineRecoverySegment(store, `pending:${key}`, 4, key, session);
+        } else {
+          const draftOwner = sourceNewer ? session : destination;
+          store.sessions[nextKey] = {
+            ...draftOwner,
+            queue: [
+              ...(destination.queue ?? []),
+              ...(session.queue ?? []).map((item) => OutboxScopeParser.bindScopeToMessage(item, resolved)),
+            ],
+            updatedAt: Math.max(session.updatedAt, destination.updatedAt),
+          };
+        }
+      } else {
+        store.sessions[nextKey] = {
+          ...session,
+          ...(session.queue
+            ? { queue: session.queue.map((item) => OutboxScopeParser.bindScopeToMessage(item, resolved)) }
+            : {}),
+        };
+      }
+      if (nextKey !== key) {
+        delete store.sessions[key];
+      }
+      mutated = true;
+    }
+    return mutated;
+  }
+
+  static buildAdmissionContext(state: ChatComposerScope, sessionKey: string, agentId?: string) {
+    return {
+      owner: readOfflineStorageScope(state),
+      gatewayOwner: this.computeTargetDescriptors(state.settings?.gatewayUrl).gatewayOwner,
+      scope: resolveUiConversationIdentity(state, sessionKey, agentId),
+      awaitingDefaults: !hasUiSessionDefaults(state),
+    };
+  }
+
+  static assembleDeliveryKey(host: ChatComposerScope, scope: StoredChatOutboxScope, runId = ""): string {
+    return (
+      JSON.stringify([
+        host.settings?.gatewayUrl,
+        host.client?.recoveryScope,
+        storedChatOutboxScopeKey(scope),
+      ]) + runId
+    );
+  }
 }
 
 export const hasStoredComposerDraftInput = OutboxSessionAggregate.inspectDraftActivity;
