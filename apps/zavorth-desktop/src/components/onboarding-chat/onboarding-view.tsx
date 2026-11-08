@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { setMainModelAssignment } from '@/store/cron-model-impact'
 import { saveCustomEndpoint, setEnvVar, validateCustomEndpoint } from '@/zavorth'
 
+import { AegisCanvasMascot } from './aegis-canvas-mascot'
 import { getProviderBrandIcon } from './provider-brand-icons'
 
 export const ONBOARDING_COMPLETED_KEY = 'zavorth.onboarding.completed.v1'
@@ -757,12 +758,11 @@ export function OnboardingView() {
         {/* VIEW STATE 1: PROVIDER DIRECTORY */}
         {viewState === 'picker' && (
           <div className="space-y-4 animate-in fade-in-50 duration-150">
-            {/* Header: Pure Mascot without background box + Animated ZAVORTH Title */}
+            {/* Header: Real Aegis Dynamic Island 3D Sentinel + Animated ZAVORTH Title */}
             <div className="flex items-center gap-3.5 border-b border-white/[0.06] pb-3.5">
-              <img
-                alt="Zavorth Mascot"
-                className="size-11 sm:size-12 object-contain select-none shrink-0 drop-shadow-[0_0_14px_rgba(0,232,143,0.4)]"
-                src="/zavorth-mascot.svg"
+              <AegisCanvasMascot
+                size={48}
+                className="shrink-0 select-none drop-shadow-[0_0_14px_rgba(0,229,255,0.35)]"
               />
 
               <div className="min-w-0 flex-1">

@@ -25,6 +25,22 @@ vi.mock('@/lib/external-link', () => ({
   openExternalLink: (...args: unknown[]) => mockOpenExternalLink(...args)
 }))
 
+// AegisCanvasMascot boots a canvas animation loop via AegisOrbBot.
+// jsdom provides no 2D canvas context or layout engine, so the live engine
+// is replaced by a lightweight inert stub that renders an accessible canvas
+// element — enough to verify structural presence without geometry side effects.
+vi.mock('./aegis-canvas-mascot', () => ({
+  AegisCanvasMascot: ({ className, size = 48 }: { className?: string; size?: number }) => (
+    <canvas
+      aria-label="Aegis Sentinel Mascot"
+      role="img"
+      className={className}
+      style={{ width: `${size}px`, height: `${size}px` }}
+      data-testid="aegis-canvas-mascot"
+    />
+  ),
+}))
+
 afterEach(() => {
   cleanup()
   window.localStorage.clear()
@@ -43,10 +59,10 @@ describe('OnboardingView Clean Flow', () => {
     expect(screen.getByText('ZAVORTH')).toBeDefined()
     expect(screen.getByText(/connect your model|conecte seu modelo/i)).toBeDefined()
 
-    // Verify clean mascot image without wrapper box
-    const mascot = screen.getByAltText('Zavorth Mascot')
+    // Verify real Aegis Dynamic Island 3D canvas mascot is rendered
+    const mascot = screen.getByRole('img', { name: 'Aegis Sentinel Mascot' })
     expect(mascot).toBeDefined()
-    expect(mascot.getAttribute('src')).toBe('/zavorth-mascot.svg')
+    expect(mascot.tagName.toLowerCase()).toBe('canvas')
 
     // Curated providers
     expect(screen.getAllByText('Ollama').length).toBeGreaterThan(0)
