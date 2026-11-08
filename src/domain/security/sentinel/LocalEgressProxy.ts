@@ -1,4 +1,5 @@
 import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateTokenService.js';
+import { isPersonaDomainPermitted } from './PersonaDomainPolicy.js';
 import type { SentinelIpcClient } from './SentinelIpcClient.js';
 import { logger } from '../../../logger.js';
 
@@ -52,19 +53,10 @@ export class LocalEgressProxy {
   }
 
   public isHostPermitted(host: string): boolean {
-    if (!this.allowedDomains || this.allowedDomains.length === 0 || this.allowedDomains.includes('*')) {
-      return true;
-    }
-
-    const cleanHost = host.trim().toLowerCase();
-    return this.allowedDomains.some((domain) => {
-      const cleanDomain = domain.trim().toLowerCase();
-      if (cleanDomain.startsWith('*.')) {
-        const root = cleanDomain.slice(2);
-        return cleanHost === root || cleanHost.endsWith(`.${root}`);
-      }
-      return cleanHost === cleanDomain || cleanHost.endsWith(`.${cleanDomain}`);
-    });
+    // One decision for the whole plane. This used to carry its own wildcard and
+    // subdomain matching, so a host permitted here could be refused by the
+    // global gate and the answer depended on which door a request used.
+    return isPersonaDomainPermitted(host, this.allowedDomains);
   }
 
   /**

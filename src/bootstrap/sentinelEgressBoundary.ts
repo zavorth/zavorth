@@ -11,6 +11,7 @@
 import { buildSentinelConfig } from '../shared/config/sections/sentinelConfig.js';
 import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';
 import { publishObservation } from '../domain/security/sentinel/SentinelObservationBus.js';
+import { personaDomainPolicy } from '../domain/security/sentinel/PersonaDomainPolicy.js';
 import {
   createSentinelObservationBus,
   type SentinelObservationBus,
@@ -52,18 +53,15 @@ const PROVIDER_HOSTS: readonly string[] = [
  * identity is confined to the provider hosts. A persona with no declared
  * domains reaches nothing, which is the fail-closed reading - a persona that
  * declares nothing asked for nothing.
+ *
+ * The matching is `personaDomainPolicy`, not a local reimplementation: the
+ * persona proxy and the global gate must give one answer to one question.
  */
 export function defaultAgentEgressPolicy(): AgentEgressPolicy {
+  const personas = personaDomainPolicy();
   return {
     decide: (identity, target) => {
-      const declared = identity?.allowedDomains ?? null;
-      if (identity) {
-        const allowed = declared?.includes(target.host) ?? false;
-        return {
-          allowed,
-          reason: allowed ? 'host declared by the persona' : `persona did not declare ${target.host}`,
-        };
-      }
+      if (identity) return personas.decide(identity, target);
       const allowed = PROVIDER_HOSTS.includes(target.host);
       return {
         allowed,
