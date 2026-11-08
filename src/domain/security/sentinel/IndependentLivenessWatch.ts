@@ -43,7 +43,11 @@ export function attachIndependentLivenessWatch(options: IndependentLivenessWatch
   const record = (reason: string): void => {
     options.onViolation?.(reason);
     void getSentinelHarness()
-      .recordViolation({ source: 'liveness', reason })
+      .recordViolation({
+        timestamp: new Date().toISOString(),
+        source: 'liveness',
+        reason,
+      })
       .catch(() => undefined);
   };
 

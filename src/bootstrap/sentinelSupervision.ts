@@ -15,7 +15,6 @@ import { SentinelDaemonProcessLauncher } from '../infrastructure/security/daemon
 import { buildSentinelConfig } from '../shared/config/sections/sentinelConfig.js';
 import { attachIndependentLivenessWatch, type IndependentLivenessWatch } from '../domain/security/sentinel/IndependentLivenessWatch.js';
 import type { SentinelDaemonSupervisorPort } from '../domain/security/sentinel/SentinelHarnessComposition.js';
-import type { SentinelDaemonProcessHandle } from '../infrastructure/security/daemon/SentinelDaemonProcessLauncher.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../domain/security/sentinel/SentinelHarnessComposition.js';
 
 export interface SentinelSupervisionResolution {
@@ -30,64 +29,14 @@ export interface SentinelSupervisionResolution {
 export type SentinelSupervisionReason = 'out-of-process' | 'in-process-forced';
 
 /**
- * Wraps a supervisor so the composition observes the events on the handle it
- * returns, without starting a second daemon.
+ * Composes the shared harness with its supervision policy.
  *
- * The harness is what starts the supervisor, and the supervision events live on
- * the handle that start returns - so the observation has to be attached to the
- * handle the harness receives, not to a handle this module started itself.
- *
- * Exported because the observation is the contract under test: a composition
- * that observed nothing would still look identical from the outside.
+ * Constructing the launcher cannot fail - it only resolves a path. The failure
+ * that matters happens when the supervisor starts, and the harness already
+ * degrades to `degraded` with a logged reason there, which is the documented
+ * policy: hardening must never take the boot down, and it must never degrade
+ * quietly.
  */
-export function observeSupervision(
-  supervisor: SentinelDaemonSupervisorPort,
-  liveness: IndependentLivenessWatch,
-  onHandle: (handle: SentinelDaemonProcessHandle) => void,
-): SentinelDaemonSupervisorPort {
-  return {
-    start: async () => {
-      const handle = await supervisor.start();
-      onHandle(handle);
-      return handle;
-    },
-    stop: () => supervisor.stop(),
-  };
-}
-
-/**
- * Resolves the supervision for a supervisor supplied by the caller.
- *
- * The production path builds its own launcher; this exposes the same
- * composition so a test can supply one it can watch.
- */
-export function resolveSentinelSupervisionWith(
-  supervisor: SentinelDaemonSupervisorPort,
-): SentinelSupervisionResolution {
-  const liveness = attachIndependentLivenessWatch();
-  const observing = observeSupervision(supervisor, liveness, attachLivenessObserver(liveness));
-
-  return {
-    supervisor: observing,
-    reason: 'out-of-process',
-    harness: getSentinelHarness({ supervisor: observing }),
-  };
-}
-
-/** Turns what the supervisor saw into liveness evidence on the handle. */
-function attachLivenessObserver(liveness: IndependentLivenessWatch) {
-  return (handle: SentinelDaemonProcessHandle): void => {
-    handle.onSupervisionEvent((event) => {
-      if (event.type === 'respawned') {
-        liveness.reportUnexpectedExit({ pid: handle.getDaemonPid(), attempts: event.attempt });
-        return;
-      }
-      liveness.reportRespawnExhausted({ attempts: event.attempts, lastError: event.lastError });
-    });
-  };
-}
-
-/** Composes the shared harness with its supervision policy. */
 export function resolveSentinelSupervision(): SentinelSupervisionResolution {
   const { sentinelSupervisionMode } = buildSentinelConfig();
 
@@ -101,11 +50,79 @@ export function resolveSentinelSupervision(): SentinelSupervisionResolution {
 
   const supervisor = new SentinelDaemonProcessLauncher();
   const liveness = attachIndependentLivenessWatch();
-  const observing = observeSupervision(supervisor, liveness, attachLivenessObserver(liveness));
+  const observing = observeSupervision(supervisor, liveness, livenessObserver(liveness));
 
   return {
     supervisor: observing,
     reason: 'out-of-process',
     harness: getSentinelHarness({ supervisor: observing }),
+  };
+}
+
+/**
+ * Resolves the supervision for a supervisor supplied by the caller.
+ *
+ * The production path builds its own launcher; this exposes the same composition
+ * so a test can supply one it can watch.
+ */
+export function resolveSentinelSupervisionWith(
+  supervisor: SentinelDaemonSupervisorPort,
+): SentinelSupervisionResolution {
+  const liveness = attachIndependentLivenessWatch();
+  const observing = observeSupervision(supervisor, liveness, livenessObserver(liveness));
+
+  return {
+    supervisor: observing,
+    reason: 'out-of-process',
+    harness: getSentinelHarness({ supervisor: observing }),
+  };
+}
+
+/**
+ * Wraps a supervisor so the composition observes what it reports.
+ *
+ * The port answers `start` with a binding, and the supervision events live on
+ * the handle the launcher returns - an infrastructure type the domain must not
+ * depend on to observe its own daemon. So the observation is attached here, over
+ * whatever the supervisor reports, and the domain keeps its type.
+ *
+ * Exported because the observation is the contract under test: a composition
+ * that observed nothing would still look identical from the outside.
+ */
+export function observeSupervision(
+  supervisor: SentinelDaemonSupervisorPort,
+  liveness: IndependentLivenessWatch,
+  onObservation: (observation: unknown) => void,
+): SentinelDaemonSupervisorPort {
+  return {
+    start: async () => {
+      const binding = await supervisor.start();
+      const withEvents = binding as unknown as {
+        onSupervisionEvent?: (listener: (event: unknown) => void) => () => void;
+      };
+      withEvents.onSupervisionEvent?.(onObservation);
+      return binding;
+    },
+    stop: () => supervisor.stop(),
+  };
+}
+
+/** Turns what the supervisor saw into liveness evidence. */
+function livenessObserver(liveness: IndependentLivenessWatch) {
+  return (observation: unknown): void => {
+    const event = observation as {
+      type?: string;
+      attempt?: number;
+      attempts?: number;
+      lastError?: string;
+      pid?: number;
+    };
+    if (event.type === 'respawned') {
+      liveness.reportUnexpectedExit({ pid: event.pid ?? 0, attempts: event.attempt ?? 0 });
+      return;
+    }
+    if (event.type === 'respawn-exhausted') {
+      liveness.reportRespawnExhausted({ attempts: event.attempts ?? 0, lastError: event.lastError ?? 'unknown' });
+    }
   };
 }

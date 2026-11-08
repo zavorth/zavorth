@@ -5,7 +5,6 @@ import type { RuntimeLogMaintenanceService } from '../domain/infrastructure/appl
 import type { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillCuratorPlaneService.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { DORMANT_BOOT_CAPABILITIES } from './bootstrapFoundation.CoreServices.js';
-import { errorMessage } from '../logger.js';
 
 /**
  * Periodic runtime maintenance loop: oversized log rotation, visual smoke
@@ -21,7 +20,7 @@ export function createFoundationRuntimeMaintenanceTimer(services: {
   logRepo: LogRepository;
   /** Runs on every maintenance tick, after the built-in housekeeping. */
   onMaintenanceTick?: () => void;
-}): { stop(): void } {
+}): { runOnce(): void; stop(): void } {
   const {
     runtimeLogMaintenanceService,
     runtimeArtifactMaintenanceService,
