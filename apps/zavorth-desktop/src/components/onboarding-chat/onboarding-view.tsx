@@ -47,7 +47,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     name: 'Ollama',
     tagline: '',
     category: 'local',
-    brandColor: '#00D1FF',
+    brandColor: '#FFFFFF',
     defaultUrl: 'http://localhost:11434',
     defaultModel: 'llama3.3',
     docsUrl: 'https://ollama.ai'
@@ -121,7 +121,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     name: 'Servidor OpenAI Compatível / Custom',
     tagline: '',
     category: 'custom',
-    brandColor: '#10B981',
+    brandColor: '#FFFFFF',
     defaultUrl: 'http://localhost:8000/v1',
     defaultModel: 'default-model'
   },
@@ -204,7 +204,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     name: 'Moonshot Kimi',
     tagline: '',
     category: 'cloud',
-    brandColor: '#000000',
+    brandColor: '#38BDF8',
     docsUrl: 'https://platform.moonshot.cn/console/api-keys',
     envKey: 'KIMI_API_KEY'
   },
@@ -222,7 +222,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     name: 'Zhipu GLM / Z.AI',
     tagline: '',
     category: 'cloud',
-    brandColor: '#1E40AF',
+    brandColor: '#3B82F6',
     docsUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
     envKey: 'ZHIPU_API_KEY'
   },
@@ -312,7 +312,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     name: 'liteLLM Proxy',
     tagline: '',
     category: 'aggregator',
-    brandColor: '#10B981',
+    brandColor: '#FFFFFF',
     defaultUrl: 'http://localhost:4000/v1',
     docsUrl: 'https://docs.litellm.ai/',
     envKey: 'LITELLM_API_KEY'
@@ -322,7 +322,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     name: 'Vercel AI Gateway',
     tagline: '',
     category: 'aggregator',
-    brandColor: '#000000',
+    brandColor: '#FFFFFF',
     docsUrl: 'https://vercel.com/docs/ai',
     envKey: 'VERCEL_AI_KEY'
   },
@@ -351,7 +351,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     name: 'Jan Engine',
     tagline: '',
     category: 'local',
-    brandColor: '#10B981',
+    brandColor: '#FFFFFF',
     defaultUrl: 'http://localhost:1337/v1',
     defaultModel: 'llama-3.2-3b-instruct',
     docsUrl: 'https://jan.ai'
@@ -395,39 +395,6 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
     envKey: 'OPENCODE_API_KEY'
   }
 ]
-
-function LedBorderBeam({ active }: { active: boolean }) {
-  if (!active) return null
-
-  return (
-    <svg
-      className="pointer-events-none absolute inset-0 size-full z-20 overflow-visible"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <rect
-        x="0.75"
-        y="0.75"
-        width="calc(100% - 1.5px)"
-        height="calc(100% - 1.5px)"
-        rx="11.25"
-        fill="none"
-        stroke="url(#zavorth-neon-beam)"
-        strokeWidth="1.75"
-        pathLength="100"
-        strokeDasharray="24 76"
-        className="zavorth-neon-stroke"
-      />
-      <defs>
-        <linearGradient id="zavorth-neon-beam" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#00E88F" stopOpacity="0" />
-          <stop offset="45%" stopColor="#00E88F" stopOpacity="0.5" />
-          <stop offset="85%" stopColor="#34D399" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
-        </linearGradient>
-      </defs>
-    </svg>
-  )
-}
 
 export function OnboardingView() {
   const navigate = useNavigate()
@@ -708,86 +675,29 @@ export function OnboardingView() {
   }, [viewState, activeNavigationList, safeFocusedIndex])
 
   return (
-    <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden transition-all duration-300 bg-[#060911]/60 backdrop-blur-xl zavorth-onboarding-shell">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap');
+    <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden transition-all duration-300 bg-black/90 backdrop-blur-md">
+      {/* Subtle ambient lighting */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,#18181b_0%,#000000_75%)]" />
 
-        .zavorth-onboarding-shell {
-          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif;
-        }
-
-        @keyframes zavorth-liquid-mesh {
-          0%, 100% {
-            transform: translate(0px, 0px) scale(1);
-          }
-          33% {
-            transform: translate(35px, -25px) scale(1.08);
-          }
-          66% {
-            transform: translate(-30px, 20px) scale(0.94);
-          }
-        }
-        @keyframes zavorth-neon-travel {
-          0% {
-            stroke-dashoffset: 100;
-          }
-          100% {
-            stroke-dashoffset: 0;
-          }
-        }
-        .zavorth-display-title {
-          font-family: 'Outfit', sans-serif;
-          font-weight: 700;
-          color: #ffffff;
-          letter-spacing: -0.01em;
-        }
-        .zavorth-neon-stroke {
-          animation: zavorth-neon-travel 3s linear infinite;
-          filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 8px #00E88F) drop-shadow(0 0 16px rgba(0, 232, 143, 0.75));
-        }
-      `}</style>
-
-      {/* Apple Liquid Glassmorphism Ambient Fluid Light Blobs */}
-      <div className="pointer-events-none absolute -inset-24 overflow-hidden">
-        <div
-          className="absolute top-[10%] left-[20%] size-[560px] rounded-full bg-[radial-gradient(circle,#00d1ff_0%,#0066ff_60%,transparent_80%)] blur-[80px] opacity-70"
-          style={{ animation: 'zavorth-liquid-mesh 16s ease-in-out infinite' }}
-        />
-        <div
-          className="absolute bottom-[10%] right-[15%] size-[620px] rounded-full bg-[radial-gradient(circle,#a855f7_0%,#6366f1_50%,transparent_80%)] blur-[85px] opacity-70"
-          style={{ animation: 'zavorth-liquid-mesh 20s ease-in-out infinite reverse' }}
-        />
-        <div
-          className="absolute bottom-[18%] left-[28%] size-[520px] rounded-full bg-[radial-gradient(circle,#00e88f_0%,#059669_60%,transparent_80%)] blur-[80px] opacity-65"
-          style={{ animation: 'zavorth-liquid-mesh 24s ease-in-out infinite' }}
-        />
-        <div
-          className="absolute top-[12%] right-[22%] size-[460px] rounded-full bg-[radial-gradient(circle,#ec4899_0%,#8b5cf6_60%,transparent_80%)] blur-[80px] opacity-60"
-          style={{ animation: 'zavorth-liquid-mesh 22s ease-in-out infinite reverse' }}
-        />
-      </div>
-
+      {/* Main Dialog Card */}
       <div
-        className="relative w-full max-w-[42rem] overflow-hidden rounded-[30px] border border-white/[0.32] bg-[linear-gradient(135deg,rgba(255,255,255,0.15)_0%,rgba(255,255,255,0.05)_35%,rgba(255,255,255,0.02)_100%),rgba(12,18,32,0.52)] shadow-[0_36px_90px_-16px_rgba(0,0,0,0.65),0_10px_30px_rgba(0,0,0,0.28),inset_0_1.5px_1px_0_rgba(255,255,255,0.65),inset_0_-1px_2px_0_rgba(0,0,0,0.25)] backdrop-blur-[44px] saturate-[210%] brightness-[108%] p-5 sm:p-6 transition-all duration-300"
+        className="relative w-full max-w-[580px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#09090b] shadow-[0_24px_60px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.05)] p-6 sm:p-7 transition-all duration-200 z-10"
         role="dialog"
         aria-modal="true"
       >
-        {/* Overhead studio light refraction sheen */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 rounded-t-[30px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0.05)_50%,transparent_80%)]" />
-
         {/* VIEW STATE 1: PROVIDER DIRECTORY */}
         {viewState === 'picker' && (
           <div className="space-y-4 animate-in fade-in-50 duration-150">
-            {/* Header: Real Aegis Dynamic Island 3D Sentinel + Main Title */}
-            <div className="flex items-center gap-3.5 border-b border-white/[0.12] pb-4">
+            {/* Header: Aegis Sentinel 3D mascot + Title */}
+            <div className="flex items-center gap-4 border-b border-white/[0.08] pb-5 mb-3">
               <AegisCanvasMascot
-                size={52}
-                className="shrink-0 select-none drop-shadow-[0_0_16px_rgba(0,229,255,0.4)]"
+                size={48}
+                className="shrink-0 select-none"
               />
 
               <div className="min-w-0 flex-1">
-                <h1 className="text-[24px] sm:text-[26px] font-bold text-white tracking-[-0.02em] leading-tight select-none zavorth-display-title">
-                  {t.onboarding.connectModel || 'Conecte seu modelo'}
+                <h1 className="text-[19px] font-semibold text-white tracking-[-0.01em] leading-tight select-none">
+                  {t.onboarding.connectModel || 'Conectar Modelo'}
                 </h1>
               </div>
             </div>
@@ -795,7 +705,7 @@ export function OnboardingView() {
             {/* Providers Directory View */}
             {!showAllProviders ? (
               /* Curated Primary List */
-              <div className="max-h-[56vh] overflow-y-auto space-y-1.5 pr-1">
+              <div className="max-h-[56vh] overflow-y-auto space-y-1 pr-1">
                 {/* Recommended Provider: Ollama */}
                 {(() => {
                   const BrandIcon = getProviderBrandIcon(featuredProvider.id)
@@ -804,31 +714,28 @@ export function OnboardingView() {
                   return (
                     <RowButton
                       className={cn(
-                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
+                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 rounded-[10px] border p-3 px-3.5 mb-1',
                         isFocused
-                          ? 'border-emerald-400/40 bg-gradient-to-r from-emerald-500/[0.1] to-cyan-500/[0.03] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_1px_rgba(255,255,255,0.35)]'
-                          : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
+                          ? 'bg-white/[0.04] border-white/[0.08]'
+                          : 'border-transparent bg-transparent hover:bg-white/[0.04] hover:border-white/[0.05]'
                       )}
                       data-testid="onboarding-continue-btn"
                       onClick={() => handleSelectProvider(featuredProvider)}
                       onMouseEnter={() => setFocusedIndex(0)}
                     >
-                      <LedBorderBeam active={isFocused} />
-                      <div className="relative z-10 flex w-full items-center justify-between gap-3.5">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="flex size-6 items-center justify-center shrink-0 text-cyan-400">
+                      <div className="flex w-full items-center justify-between gap-3.5">
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <div className="flex size-5.5 items-center justify-center shrink-0 text-white">
                             <BrandIcon className="size-5 shrink-0" />
                           </div>
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span className="text-[13px] font-semibold text-white/95 truncate">
-                              {featuredProvider.name}
-                            </span>
-                            <span className="text-[11px] font-medium text-emerald-400 tracking-tight shrink-0">
-                              • Recomendado (On-Device)
-                            </span>
-                          </div>
+                          <span className="text-[14px] font-medium text-white truncate">
+                            {featuredProvider.name}
+                          </span>
                         </div>
-                        <ChevronRight className="size-3.5 shrink-0 text-white/35 transition-transform group-hover:translate-x-0.5" />
+                        <span className="text-[11px] font-medium text-white bg-white/[0.08] border border-white/[0.14] px-2.5 py-0.5 rounded-full tracking-wide shrink-0 mr-1">
+                          Recomendado
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
                       </div>
                     </RowButton>
                   )
@@ -843,29 +750,25 @@ export function OnboardingView() {
                   return (
                     <RowButton
                       className={cn(
-                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
+                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 rounded-[10px] border p-3 px-3.5 mb-1',
                         isFocused
-                          ? 'border-emerald-400/40 bg-gradient-to-r from-emerald-500/[0.1] to-cyan-500/[0.03] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_1px_rgba(255,255,255,0.35)]'
-                          : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
+                          ? 'bg-white/[0.04] border-white/[0.08]'
+                          : 'border-transparent bg-transparent hover:bg-white/[0.04] hover:border-white/[0.05]'
                       )}
                       key={provider.id}
                       onClick={() => handleSelectProvider(provider)}
                       onMouseEnter={() => setFocusedIndex(overallIndex)}
                     >
-                      <LedBorderBeam active={isFocused} />
-                      <div className="relative z-10 flex w-full items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div
-                            className="flex size-6 items-center justify-center shrink-0"
-                            style={{ color: provider.brandColor }}
-                          >
+                      <div className="flex w-full items-center justify-between gap-3.5">
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <div className="flex size-5.5 items-center justify-center shrink-0 text-white">
                             <BrandIcon className="size-5 shrink-0" />
                           </div>
-                          <span className="text-[13px] font-semibold text-white/90 group-hover:text-white transition-colors truncate">
+                          <span className="text-[14px] font-medium text-white truncate">
                             {provider.name}
                           </span>
                         </div>
-                        <ChevronRight className="size-3.5 shrink-0 text-white/25 transition-all duration-150 group-hover:text-white/70 group-hover:translate-x-0.5" />
+                        <ChevronRight className="size-4 shrink-0 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
                       </div>
                     </RowButton>
                   )
@@ -875,18 +778,18 @@ export function OnboardingView() {
               /* Expanded Catalog Directory */
               <div className="space-y-3 animate-in fade-in-50 duration-150">
                 {/* Search & Category Filter Bar */}
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex flex-col gap-2.5">
                   <div className="relative flex-1">
-                    <Search className="absolute left-2.5 top-2.5 size-3.5 text-white/40" />
+                    <Search className="absolute left-3 top-3 size-4 text-white/40" />
                     <Input
-                      className="pl-8 h-8 text-xs bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
+                      className="pl-9 h-10 text-xs bg-black border-white/[0.08] text-white placeholder:text-white/30 rounded-lg focus:border-white/25"
                       onChange={e => setSearchFilter(e.target.value)}
                       placeholder="Buscar provedor por nome ou modelo..."
                       value={searchFilter}
                     />
                   </div>
 
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                     {[
                       { id: 'all', label: 'Todos' },
                       { id: 'cloud', label: 'Nuvem' },
@@ -896,10 +799,10 @@ export function OnboardingView() {
                     ].map(tab => (
                       <button
                         className={cn(
-                          'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
+                          'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
                           selectedCategory === tab.id
-                            ? 'bg-white/[0.09] text-white border border-white/15'
-                            : 'text-white/45 hover:text-white/80 hover:bg-white/[0.03]'
+                            ? 'bg-white/[0.08] text-white'
+                            : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
                         )}
                         key={tab.id}
                         onClick={() => setSelectedCategory(tab.id)}
@@ -912,42 +815,44 @@ export function OnboardingView() {
                 </div>
 
                 {/* Filtered Grid / List */}
-                <div className="max-h-[50vh] overflow-y-auto space-y-1.5 pr-1">
+                <div className="max-h-[50vh] overflow-y-auto space-y-1 pr-1">
                   {filteredProviders.map((provider, idx) => {
                     const BrandIcon = getProviderBrandIcon(provider.id)
                     const isFocused = safeFocusedIndex === idx
+                    const isOllama = provider.id === 'ollama'
 
                     return (
                       <RowButton
                         className={cn(
-                          'group relative flex w-full items-center justify-between gap-3.5 rounded-xl p-2 px-3 text-left transition-all duration-150 cursor-pointer border overflow-hidden',
+                          'group relative flex w-full items-center justify-between gap-3.5 rounded-[10px] p-3 px-3.5 text-left transition-all duration-150 cursor-pointer border mb-1',
                           isFocused
-                            ? 'border-emerald-400/40 bg-gradient-to-r from-emerald-500/[0.1] to-cyan-500/[0.03] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_1px_rgba(255,255,255,0.35)]'
-                            : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
+                            ? 'bg-white/[0.04] border-white/[0.08]'
+                            : 'border-transparent bg-transparent hover:bg-white/[0.04] hover:border-white/[0.05]'
                         )}
                         key={provider.id}
                         onClick={() => handleSelectProvider(provider)}
                         onMouseEnter={() => setFocusedIndex(idx)}
                       >
-                        <LedBorderBeam active={isFocused} />
-                        <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
-                          <div
-                            className="flex size-6 items-center justify-center shrink-0"
-                            style={{ color: provider.brandColor }}
-                          >
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <div className="flex size-5.5 items-center justify-center shrink-0 text-white">
                             <BrandIcon className="size-5 shrink-0" />
                           </div>
-                          <span className="text-[13px] font-medium text-white/90 group-hover:text-white transition-colors truncate">
+                          <span className="text-[14px] font-medium text-white truncate">
                             {provider.name}
                           </span>
                         </div>
-                        <ChevronRight className="relative z-10 size-3.5 shrink-0 text-white/25 transition-all duration-150 group-hover:text-white/70 group-hover:translate-x-0.5" />
+                        {isOllama && (
+                          <span className="text-[11px] font-medium text-white bg-white/[0.08] border border-white/[0.14] px-2.5 py-0.5 rounded-full tracking-wide shrink-0 mr-1">
+                            Recomendado
+                          </span>
+                        )}
+                        <ChevronRight className="size-4 shrink-0 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
                       </RowButton>
                     )
                   })}
 
                   {filteredProviders.length === 0 && (
-                    <div className="p-6 text-center text-xs text-white/40">
+                    <div className="p-6 text-center text-xs text-zinc-400">
                       Nenhum provedor encontrado para sua busca.
                     </div>
                   )}
@@ -956,9 +861,9 @@ export function OnboardingView() {
             )}
 
             {/* Toggle Expanded Directory */}
-            <div className="flex justify-center pt-0.5">
+            <div className="flex justify-center pt-1">
               <Button
-                className="gap-1.5 font-medium text-xs text-white/45 hover:text-white/80 cursor-pointer transition-colors"
+                className="gap-1.5 font-medium text-xs text-zinc-400 hover:text-white cursor-pointer transition-colors"
                 onClick={() => {
                   setShowAllProviders(!showAllProviders)
                   setFocusedIndex(0)
@@ -981,9 +886,9 @@ export function OnboardingView() {
             </div>
 
             {/* Footer with Skip & Navigation Hints */}
-            <div className="flex items-center justify-between border-t border-white/[0.06] pt-3">
+            <div className="flex items-center justify-between border-t border-white/[0.08] pt-3.5 mt-2">
               <Button
-                className="font-medium text-xs text-white/45 hover:text-white/80 cursor-pointer transition-colors"
+                className="font-medium text-xs text-zinc-400 hover:text-white cursor-pointer transition-colors"
                 onClick={handleDismiss}
                 size="xs"
                 variant="text"
@@ -992,383 +897,350 @@ export function OnboardingView() {
                 <ChevronRight className="size-3.5 ml-1" />
               </Button>
 
-              <span className="text-[11px] text-white/30 select-none hidden sm:inline">
-                Navegue com{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 font-mono text-[10px] text-white/60">
-                  ↑
-                </kbd>{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 font-mono text-[10px] text-white/60">
-                  ↓
-                </kbd>{' '}
-                ·{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 font-mono text-[10px] text-white/60">
-                  Enter
-                </kbd>{' '}
-                para conectar
+              <span className="text-[11px] text-zinc-500 select-none hidden sm:inline">
+                Navegue com setas ↑ ↓ e Enter
               </span>
             </div>
           </div>
         )}
 
         {/* VIEW STATE 2: CONFIGURING SELECTED PROVIDER */}
-        {viewState === 'configuring' && (
-          <div className="space-y-4 animate-in fade-in-50 duration-150">
-            {/* Header & Back Action */}
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-              <button
-                className="flex items-center gap-1.5 text-xs text-white/50 hover:text-white transition-colors cursor-pointer"
-                onClick={() => setViewState('picker')}
-                type="button"
-              >
-                <ChevronLeft className="size-3.5" />
-                <span>Voltar</span>
-                <span className="text-white/30 text-[10px] ml-1">(Esc)</span>
-              </button>
-
-              <span className="text-xs font-semibold text-white/90">
-                {selectedProvider.name}
-              </span>
-            </div>
-
-            {/* Provider Configuration Forms */}
-            <div className="space-y-4 pt-1">
-              {selectedProvider.category === 'custom' ? (
-                /* OPENAI COMPATIBLE CUSTOM ENDPOINT FORM */
-                <form
-                  className="space-y-3.5"
-                  onSubmit={e => {
-                    e.preventDefault()
-                    void handleSaveConnection()
-                  }}
+        {viewState === 'configuring' && (() => {
+          const ConfigBrandIcon = getProviderBrandIcon(selectedProvider.id)
+          return (
+            <div className="space-y-4 animate-in fade-in-50 duration-150">
+              {/* Header: Back Action & Provider Name */}
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <button
+                  className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                  onClick={() => setViewState('picker')}
+                  type="button"
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-medium text-white/80 block">
-                        Nome do Endpoint
-                      </label>
-                      <Input
-                        autoFocus
-                        className="mt-1.5 text-xs bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
-                        onChange={e => setCustomEndpointName(e.target.value)}
-                        placeholder="LM Studio, vLLM, Jan, etc."
-                        ref={primaryInputRef}
-                        value={customEndpointName}
-                      />
+                  <ChevronLeft className="size-3.5" />
+                  <span>Voltar</span>
+                  <span className="text-zinc-600 text-[10px] ml-1">(Esc)</span>
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <div className="flex size-5 items-center justify-center text-white">
+                    <ConfigBrandIcon className="size-4.5 shrink-0" />
+                  </div>
+                  <span className="text-xs font-semibold text-white">
+                    {selectedProvider.name}
+                  </span>
+                </div>
+              </div>
+
+              {/* Provider Configuration Forms */}
+              <div className="space-y-4 pt-1">
+                {selectedProvider.category === 'custom' ? (
+                  /* OPENAI COMPATIBLE CUSTOM ENDPOINT FORM */
+                  <form
+                    className="space-y-3.5"
+                    onSubmit={e => {
+                      e.preventDefault()
+                      void handleSaveConnection()
+                    }}
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-medium text-zinc-300 block mb-1">
+                          Nome do Endpoint
+                        </label>
+                        <Input
+                          autoFocus
+                          className="h-10 text-xs bg-black border-white/[0.08] text-white placeholder:text-zinc-600 rounded-lg focus:border-white/25"
+                          onChange={e => setCustomEndpointName(e.target.value)}
+                          placeholder="LM Studio, vLLM, Jan, etc."
+                          ref={primaryInputRef}
+                          value={customEndpointName}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-medium text-zinc-300 block mb-1">
+                          URL Base (/v1)
+                        </label>
+                        <Input
+                          className="h-10 text-xs font-mono bg-black border-white/[0.08] text-white placeholder:text-zinc-600 rounded-lg focus:border-white/25"
+                          onChange={e => setEndpointInput(e.target.value)}
+                          placeholder="http://localhost:8000/v1"
+                          value={endpointInput}
+                        />
+                      </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-medium text-white/80 block">
-                        URL Base (/v1)
+                      <label className="text-xs font-medium text-zinc-300 block mb-1">
+                        Modelo
                       </label>
                       <Input
-                        className="mt-1.5 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
+                        className="h-10 text-xs font-mono bg-black border-white/[0.08] text-white placeholder:text-zinc-600 rounded-lg focus:border-white/25"
+                        onChange={e => setModelInput(e.target.value)}
+                        placeholder="llama-3.3-70b-instruct, qwen2.5, etc."
+                        value={modelInput}
+                      />
+
+                      {/* Discovered models chips */}
+                      {discoveredModels.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                          {discoveredModels.map(mod => (
+                            <button
+                              className={cn(
+                                'px-2 py-0.5 rounded text-[11px] font-mono transition-colors cursor-pointer',
+                                modelInput === mod
+                                  ? 'bg-white/[0.12] text-white border border-white/25'
+                                  : 'bg-white/[0.04] text-zinc-400 hover:text-white border border-white/[0.08]'
+                              )}
+                              key={mod}
+                              onClick={() => setModelInput(mod)}
+                              type="button"
+                            >
+                              {mod}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300 block mb-1">
+                        Chave / Token <span className="text-zinc-500">(opcional)</span>
+                      </label>
+                      <div className="relative flex items-center">
+                        <Input
+                          className="h-10 pr-9 text-xs font-mono bg-black border-white/[0.08] text-white placeholder:text-zinc-600 rounded-lg focus:border-white/25"
+                          onChange={e => setApiKeyInput(e.target.value)}
+                          placeholder="sk-... ou token de autenticação"
+                          type={showApiKey ? 'text' : 'password'}
+                          value={apiKeyInput}
+                        />
+                        <button
+                          className="absolute right-3 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                          onClick={() => setShowApiKey(!showApiKey)}
+                          type="button"
+                        >
+                          {showApiKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {detectedStatus && (
+                      <div className="flex items-center gap-2 text-xs text-white bg-white/[0.06] border border-white/[0.1] rounded-lg p-2.5">
+                        <Check className="size-3.5 shrink-0" />
+                        <span>{detectedStatus}</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-2">
+                      <button
+                        className="text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                        disabled={detectingLocal}
+                        onClick={handleDetectLocal}
+                        type="button"
+                      >
+                        <RefreshCw className={cn('size-3.5', detectingLocal && 'animate-spin')} />
+                        <span>Testar Conexão</span>
+                      </button>
+
+                      <div className="flex items-center gap-2.5">
+                        <Button
+                          className="h-9 px-4 text-xs font-medium text-white bg-zinc-900 border border-white/[0.12] hover:bg-zinc-800 rounded-lg cursor-pointer"
+                          onClick={() => setViewState('picker')}
+                          size="sm"
+                          type="button"
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          className="h-9 px-4 text-xs font-medium bg-white text-black hover:bg-zinc-200 rounded-lg cursor-pointer"
+                          size="sm"
+                          type="submit"
+                        >
+                          <span>Salvar e Conectar</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </form>
+                ) : selectedProvider.category === 'local' ? (
+                  /* LOCAL OLLAMA / ON-DEVICE FORM */
+                  <form
+                    className="space-y-3.5"
+                    onSubmit={e => {
+                      e.preventDefault()
+                      void handleSaveConnection()
+                    }}
+                  >
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300 block mb-1">
+                        Endpoint URL
+                      </label>
+                      <Input
+                        autoFocus
+                        className="h-10 text-xs font-mono bg-black border-white/[0.08] text-white placeholder:text-zinc-600 rounded-lg focus:border-white/25"
                         onChange={e => setEndpointInput(e.target.value)}
-                        placeholder="http://localhost:8000/v1"
+                        placeholder="http://localhost:11434"
+                        ref={primaryInputRef}
                         value={endpointInput}
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="text-xs font-medium text-white/80 block">
-                      Modelo
-                    </label>
-                    <Input
-                      className="mt-1.5 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
-                      onChange={e => setModelInput(e.target.value)}
-                      placeholder="llama-3.3-70b-instruct, qwen2.5, etc."
-                      value={modelInput}
-                    />
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300 block mb-1">
+                        Modelo padrão
+                      </label>
+                      <Input
+                        className="h-10 text-xs font-mono bg-black border-white/[0.08] text-white placeholder:text-zinc-600 rounded-lg focus:border-white/25"
+                        onChange={e => setModelInput(e.target.value)}
+                        placeholder="llama3.3, deepseek-r1:8b, qwen2.5:7b, etc."
+                        value={modelInput}
+                      />
+                    </div>
 
-                    {/* Discovered models chips */}
-                    {discoveredModels.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                        {discoveredModels.map(mod => (
-                          <button
-                            className={cn(
-                              'px-2 py-0.5 rounded text-[11px] font-mono transition-colors cursor-pointer',
-                              modelInput === mod
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                : 'bg-white/[0.04] text-white/60 hover:text-white border border-white/[0.08]'
-                            )}
-                            key={mod}
-                            onClick={() => setModelInput(mod)}
-                            type="button"
-                          >
-                            {mod}
-                          </button>
-                        ))}
+                    {detectedStatus && (
+                      <div className="flex items-center gap-2 text-xs text-white bg-white/[0.06] border border-white/[0.1] rounded-lg p-2.5">
+                        <Check className="size-3.5 shrink-0" />
+                        <span>{detectedStatus}</span>
                       </div>
                     )}
-                  </div>
 
-                  <div>
-                    <label className="text-xs font-medium text-white/80 block">
-                      Chave de API / Bearer Token <span className="text-white/35">(opcional)</span>
-                    </label>
-                    <div className="relative mt-1.5 flex items-center">
-                      <Input
-                        className="pr-9 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
-                        onChange={e => setApiKeyInput(e.target.value)}
-                        placeholder="sk-... ou token de autenticação"
-                        type={showApiKey ? 'text' : 'password'}
-                        value={apiKeyInput}
-                      />
+                    <div className="flex items-center justify-between pt-2">
                       <button
-                        className="absolute right-2.5 text-white/40 hover:text-white/80 transition-colors cursor-pointer"
-                        onClick={() => setShowApiKey(!showApiKey)}
+                        className="text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                        disabled={detectingLocal}
+                        onClick={handleDetectLocal}
                         type="button"
                       >
-                        {showApiKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                        <RefreshCw className={cn('size-3.5', detectingLocal && 'animate-spin')} />
+                        <span>Testar Conexão</span>
                       </button>
-                    </div>
-                  </div>
 
-                  {detectedStatus && (
-                    <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2.5">
-                      <Check className="size-3.5 shrink-0" />
-                      <span>{detectedStatus}</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between pt-2">
-                    <Button
-                      className="text-xs gap-1.5 cursor-pointer text-white/70 hover:text-white"
-                      disabled={detectingLocal}
-                      onClick={handleDetectLocal}
-                      size="sm"
-                      type="button"
-                      variant="secondary"
-                    >
-                      <RefreshCw className={cn('size-3.5', detectingLocal && 'animate-spin')} />
-                      <span>Testar Conexão</span>
-                    </Button>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        className="text-xs cursor-pointer text-white/50 hover:text-white"
-                        onClick={() => setViewState('picker')}
-                        size="sm"
-                        type="button"
-                        variant="ghost"
-                      >
-                        Cancelar
-                      </Button>
-                      <Button
-                        className="text-xs gap-1.5 cursor-pointer"
-                        size="sm"
-                        type="submit"
-                      >
-                        <Check className="size-3.5" />
-                        <span>Salvar e Conectar</span>
-                      </Button>
-                    </div>
-                  </div>
-                </form>
-              ) : selectedProvider.category === 'local' ? (
-                /* LOCAL OLLAMA / ON-DEVICE FORM */
-                <form
-                  className="space-y-3.5"
-                  onSubmit={e => {
-                    e.preventDefault()
-                    void handleSaveConnection()
-                  }}
-                >
-                  <div>
-                    <label className="text-xs font-medium text-white/80 block">
-                      Endpoint URL
-                    </label>
-                    <Input
-                      autoFocus
-                      className="mt-1.5 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
-                      onChange={e => setEndpointInput(e.target.value)}
-                      placeholder="http://localhost:11434"
-                      ref={primaryInputRef}
-                      value={endpointInput}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-medium text-white/80 block">
-                      Modelo padrão
-                    </label>
-                    <Input
-                      className="mt-1.5 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
-                      onChange={e => setModelInput(e.target.value)}
-                      placeholder="llama3.3, deepseek-r1:8b, qwen2.5:7b, etc."
-                      value={modelInput}
-                    />
-                  </div>
-
-                  {detectedStatus && (
-                    <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2.5">
-                      <Check className="size-3.5 shrink-0" />
-                      <span>{detectedStatus}</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between pt-2">
-                    <Button
-                      className="text-xs gap-1.5 cursor-pointer text-white/70 hover:text-white"
-                      disabled={detectingLocal}
-                      onClick={handleDetectLocal}
-                      size="sm"
-                      type="button"
-                      variant="secondary"
-                    >
-                      <RefreshCw className={cn('size-3.5', detectingLocal && 'animate-spin')} />
-                      <span>Testar Conexão</span>
-                    </Button>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        className="text-xs cursor-pointer text-white/50 hover:text-white"
-                        onClick={() => setViewState('picker')}
-                        size="sm"
-                        type="button"
-                        variant="ghost"
-                      >
-                        Cancelar
-                      </Button>
-                      <Button
-                        className="text-xs gap-1.5 cursor-pointer"
-                        size="sm"
-                        type="submit"
-                      >
-                        <Check className="size-3.5" />
-                        <span>Salvar e Conectar</span>
-                      </Button>
-                    </div>
-                  </div>
-                </form>
-              ) : (
-                /* CLOUD FRONTIER API KEY FORM */
-                <form
-                  className="space-y-3.5"
-                  onSubmit={e => {
-                    e.preventDefault()
-                    void handleSaveConnection()
-                  }}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-white/80">
-                        Chave de API
-                      </label>
-                      {selectedProvider.docsUrl && (
-                        <button
-                          className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 hover:underline transition-colors cursor-pointer"
-                          onClick={() => handleOpenDocs(selectedProvider.docsUrl)}
+                      <div className="flex items-center gap-2.5">
+                        <Button
+                          className="h-9 px-4 text-xs font-medium text-white bg-zinc-900 border border-white/[0.12] hover:bg-zinc-800 rounded-lg cursor-pointer"
+                          onClick={() => setViewState('picker')}
+                          size="sm"
                           type="button"
                         >
-                          <span>Obter chave no console</span>
-                          <ExternalLink className="size-3" />
-                        </button>
-                      )}
+                          Cancelar
+                        </Button>
+                        <Button
+                          className="h-9 px-4 text-xs font-medium bg-white text-black hover:bg-zinc-200 rounded-lg cursor-pointer"
+                          size="sm"
+                          type="submit"
+                        >
+                          <span>Salvar e Conectar</span>
+                        </Button>
+                      </div>
                     </div>
-                    <div className="relative mt-1.5 flex items-center">
-                      <Input
-                        autoFocus
-                        className="pr-9 text-xs font-mono bg-white/[0.03] border-white/10 text-white placeholder:text-white/30 rounded-lg focus:border-white/20"
-                        onChange={e => setApiKeyInput(e.target.value)}
-                        placeholder={
-                          selectedProvider.envKey
-                            ? `Cole seu ${selectedProvider.envKey}...`
-                            : 'Cole sua chave de API...'
-                        }
-                        ref={primaryInputRef}
-                        type={showApiKey ? 'text' : 'password'}
-                        value={apiKeyInput}
-                      />
-                      <button
-                        className="absolute right-2.5 text-white/40 hover:text-white/80 transition-colors cursor-pointer"
-                        onClick={() => setShowApiKey(!showApiKey)}
+                  </form>
+                ) : (
+                  /* CLOUD FRONTIER API KEY FORM */
+                  <form
+                    className="space-y-3.5"
+                    onSubmit={e => {
+                      e.preventDefault()
+                      void handleSaveConnection()
+                    }}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs font-medium text-zinc-300">
+                          {selectedProvider.envKey || 'API_KEY'}
+                        </label>
+                        {selectedProvider.docsUrl && (
+                          <button
+                            className="inline-flex items-center gap-1 text-xs text-white underline underline-offset-4 hover:text-zinc-300 transition-colors cursor-pointer"
+                            onClick={() => handleOpenDocs(selectedProvider.docsUrl)}
+                            type="button"
+                          >
+                            <span>Obter chave no console</span>
+                            <ExternalLink className="size-3" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative flex items-center">
+                        <Input
+                          autoFocus
+                          className="h-10 pr-9 text-xs font-mono bg-black border-white/[0.08] text-white placeholder:text-zinc-600 rounded-lg focus:border-white/25"
+                          onChange={e => setApiKeyInput(e.target.value)}
+                          placeholder={
+                            selectedProvider.envKey
+                              ? `Cole seu ${selectedProvider.envKey}...`
+                              : 'Cole sua chave de API...'
+                          }
+                          ref={primaryInputRef}
+                          type={showApiKey ? 'text' : 'password'}
+                          value={apiKeyInput}
+                        />
+                        <button
+                          className="absolute right-3 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                          onClick={() => setShowApiKey(!showApiKey)}
+                          type="button"
+                        >
+                          {showApiKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-zinc-500 leading-relaxed">
+                      Sua chave é armazenada com isolamento seguro no cofre local criptografado do seu computador.
+                    </p>
+
+                    <div className="flex items-center justify-end gap-2.5 pt-2">
+                      <Button
+                        className="h-9 px-4 text-xs font-medium text-white bg-zinc-900 border border-white/[0.12] hover:bg-zinc-800 rounded-lg cursor-pointer"
+                        onClick={() => setViewState('picker')}
+                        size="sm"
                         type="button"
                       >
-                        {showApiKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                      </button>
+                        Cancelar
+                      </Button>
+                      <Button
+                        className="h-9 px-4 text-xs font-medium bg-white text-black hover:bg-zinc-200 rounded-lg cursor-pointer"
+                        size="sm"
+                        type="submit"
+                      >
+                        <span>Salvar e Conectar</span>
+                      </Button>
                     </div>
-                  </div>
-
-                  <p className="text-[11px] text-white/40 leading-relaxed">
-                    Sua chave é armazenada com isolamento seguro no cofre local criptografado do seu computador.
-                  </p>
-
-                  <div className="flex items-center justify-end gap-2 pt-2">
-                    <Button
-                      className="text-xs cursor-pointer text-white/50 hover:text-white"
-                      onClick={() => setViewState('picker')}
-                      size="sm"
-                      type="button"
-                      variant="ghost"
-                    >
-                      Cancelar
-                    </Button>
-                    <Button
-                      className="text-xs gap-1.5 cursor-pointer"
-                      size="sm"
-                      type="submit"
-                    >
-                      <Check className="size-3.5" />
-                      <span>Salvar e Conectar</span>
-                    </Button>
-                  </div>
-                </form>
-              )}
+                  </form>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )
+        })()}
 
         {/* VIEW STATE 3: READY TO BEGIN */}
         {viewState === 'ready' && (() => {
           const ReadyBrandIcon = getProviderBrandIcon(selectedProvider.id)
           return (
-            <div className="py-8 text-center space-y-6 animate-in fade-in-50 duration-200">
-              {/* Brand Icon Hero with Ambient Glow (No checkmark-in-a-box) */}
+            <div className="py-6 text-center space-y-5 animate-in fade-in-50 duration-200">
+              {/* Brand Icon Hero with Subtle Refined Light */}
               <div className="mx-auto flex size-14 items-center justify-center">
-                <div
-                  className="flex size-12 items-center justify-center transition-transform hover:scale-105"
-                  style={{
-                    color: selectedProvider.brandColor,
-                    filter: `drop-shadow(0 0 16px ${selectedProvider.brandColor}55)`
-                  }}
-                >
-                  <ReadyBrandIcon className="size-10 shrink-0" />
+                <div className="flex size-12 items-center justify-center text-white drop-shadow-[0_0_16px_rgba(255,255,255,0.15)]">
+                  <ReadyBrandIcon className="size-11 shrink-0" />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <h2 className="text-xl font-bold tracking-tight text-white">
-                  Agente Conectado
+                <h2 className="text-[19px] font-semibold tracking-tight text-white">
+                  Sistema Pronto
                 </h2>
-                <p className="text-xs text-white/50 max-w-sm mx-auto leading-relaxed">
-                  {selectedProvider.name} configurado com sucesso e pronto para operações.
+                <p className="text-xs text-zinc-400 max-w-sm mx-auto leading-relaxed">
+                  O provedor <strong className="text-white font-medium">{selectedProvider.name}</strong> foi conectado com sucesso e está operante.
                 </p>
               </div>
 
-              {/* Selected Provider Clean Minimalist Pill (No green dots, no amateur 'CONECTADO' badge) */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md">
-                <div
-                  className="flex size-4 items-center justify-center shrink-0"
-                  style={{ color: selectedProvider.brandColor }}
-                >
-                  <ReadyBrandIcon className="size-3.5 shrink-0" />
-                </div>
-                <span className="text-xs font-medium text-white/85">
-                  {selectedProvider.name}
-                </span>
-              </div>
-
-              {/* Launch Action Button with Smooth Gliding Arrow Micro-Interaction */}
-              <div className="pt-2">
+              {/* Launch Action Button */}
+              <div className="pt-3">
                 <button
                   type="button"
-                  className="group relative inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs tracking-wide text-black bg-gradient-to-r from-emerald-400 via-[#00E88F] to-emerald-300 shadow-[0_4px_22px_rgba(0,223,143,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)] hover:shadow-[0_6px_30px_rgba(0,223,143,0.55),inset_0_1px_1px_rgba(255,255,255,0.7)] transition-all duration-200 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 h-10 px-6 rounded-lg font-medium text-xs text-black bg-white hover:bg-zinc-200 shadow-md transition-colors cursor-pointer"
                   data-testid="onboarding-launch-btn"
                   onClick={handleDismiss}
                 >
-                  <span>Iniciar Zavorth</span>
-                  <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  <span>Iniciar Zavorth →</span>
                 </button>
               </div>
             </div>
