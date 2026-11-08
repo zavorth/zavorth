@@ -1,28 +1,349 @@
 {
   "compilerOptions": {
-    "target": "ESNext",
-    "useDefineForClassFields": true,
-    "lib": ["DOM", "DOM.Iterable", "ESNext"],
-    "allowJs": false,
-    "skipLibCheck": true,
-    "esModuleInterop": false,
+    "allowImportingTsExtensions": true,
     "allowSyntheticDefaultImports": true,
-    "strict": true,
+    "declaration": true,
+    "esModuleInterop": true,
+    "experimentalDecorators": true,
     "forceConsistentCasingInFileNames": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
     "isolatedModules": true,
+    "lib": ["DOM", "DOM.Iterable", "ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
     "noEmit": true,
-    "jsx": "react-jsx",
-    "baseUrl": ".",
+    "noEmitOnError": true,
+    "noUncheckedSideEffectImports": true,
+    "outDir": "dist",
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "es2023",
+    "types": ["node"],
+    "useDefineForClassFields": false,
+    "verbatimModuleSyntax": true,
     "paths": {
-      "@domain/*": ["src/domain/*"],
-      "@application/*": ["src/application/*"],
-      "@infrastructure/*": ["src/infrastructure/*"],
-      "@presentation/*": ["src/presentation/*"],
-      "@/*": ["src/*"]
+      "zavorth/plugin-sdk/*": ["./src/plugin-sdk/*.ts"],
+      "@zavorth/ai": ["./packages/ai/src/index.ts"],
+      "@zavorth/ai/diagnostics": ["./packages/ai/src/utils/diagnostics.ts"],
+      "@zavorth/ai/event-stream": ["./packages/ai/src/utils/event-stream.ts"],
+      "@zavorth/ai/providers": ["./packages/ai/src/providers.ts"],
+      "@zavorth/ai/provider-types": ["./packages/ai/src/provider-types.ts"],
+      "@zavorth/ai/transports": ["./packages/ai/src/transports.ts"],
+      "@zavorth/ai/types": ["./packages/ai/src/types.ts"],
+      "@zavorth/ai/validation": ["./packages/ai/src/validation.ts"],
+      "@zavorth/ai/internal/anthropic": ["./packages/ai/src/internal/anthropic.ts"],
+      "@zavorth/ai/internal/google": ["./packages/ai/src/internal/google.ts"],
+      "@zavorth/ai/internal/google-model-family": [
+        "./packages/ai/src/internal/google-model-family.ts"
+      ],
+      "@zavorth/ai/internal/model-request-body": [
+        "./packages/ai/src/transports/model-request-body.ts"
+      ],
+      "@zavorth/ai/internal/openai": ["./packages/ai/src/internal/openai.ts"],
+      "@zavorth/ai/internal/openai-completions-compat": [
+        "./packages/ai/src/internal/openai-completions-compat.ts"
+      ],
+      "@zavorth/ai/internal/openai-responses-payload-policy": [
+        "./packages/ai/src/internal/openai-responses-payload-policy.ts"
+      ],
+      "@zavorth/ai/internal/retry-after": ["./packages/ai/src/internal/retry-after.ts"],
+      "@zavorth/ai/internal/runtime": ["./packages/ai/src/internal/runtime.ts"],
+      "@zavorth/ai/internal/shared": ["./packages/ai/src/internal/shared.ts"],
+      "@zavorth/ai/internal/tool-schema": ["./packages/ai/src/internal/tool-schema.ts"],
+      "@zavorth/agent-core": ["./packages/agent-core/src/index.ts"],
+      "@zavorth/agent-core/*": ["./packages/agent-core/src/*"],
+      "@zavorth/llm-core": ["./packages/llm-core/src/index.ts"],
+      "@zavorth/llm-core/diagnostics": ["./packages/llm-core/src/utils/diagnostics.ts"],
+      "@zavorth/llm-core/event-stream": ["./packages/llm-core/src/utils/event-stream.ts"],
+      "@zavorth/llm-core/model-contracts/anthropic": ["./packages/llm-core/src/model-contracts/anthropic.ts"],
+      "@zavorth/llm-core/types": ["./packages/llm-core/src/types.ts"],
+      "@zavorth/llm-core/validation": ["./packages/llm-core/src/validation.ts"],
+      "@zavorth/llm-core/*": ["./packages/llm-core/src/*"],
+      "@zavorth/model-catalog-core": ["./packages/model-catalog-core/src/index.ts"],
+      "@zavorth/model-catalog-core/configured-model-refs": [
+        "./packages/model-catalog-core/src/configured-model-refs.ts"
+      ],
+      "@zavorth/model-catalog-core/model-catalog-normalize": [
+        "./packages/model-catalog-core/src/model-catalog-normalize.ts"
+      ],
+      "@zavorth/model-catalog-core/model-catalog-pricing": [
+        "./packages/model-catalog-core/src/model-catalog-pricing.ts"
+      ],
+      "@zavorth/model-catalog-core/model-catalog-refs": [
+        "./packages/model-catalog-core/src/model-catalog-refs.ts"
+      ],
+      "@zavorth/model-catalog-core/model-catalog-types": [
+        "./packages/model-catalog-core/src/model-catalog-types.ts"
+      ],
+      "@zavorth/model-catalog-core/model-inference-capabilities": [
+        "./packages/model-catalog-core/src/model-inference-capabilities.ts"
+      ],
+      "@zavorth/model-catalog-core/provider-id": [
+        "./packages/model-catalog-core/src/provider-id.ts"
+      ],
+      "@zavorth/model-catalog-core/provider-model-id-normalization": [
+        "./packages/model-catalog-core/src/provider-model-id-normalization.ts"
+      ],
+      "@zavorth/model-catalog-core/provider-model-id-normalize": [
+        "./packages/model-catalog-core/src/provider-model-id-normalize.ts"
+      ],
+      "@zavorth/model-catalog-core/*": ["./packages/model-catalog-core/src/*"],
+      "@zavorth/gateway-client": ["./packages/gateway-client/src/index.ts"],
+      "@zavorth/gateway-client/browser": ["./packages/gateway-client/src/browser.ts"],
+      "@zavorth/gateway-client/scope-upgrade": [
+        "./packages/gateway-client/src/scope-upgrade.ts"
+      ],
+      "@zavorth/gateway-client/websocket-data": [
+        "./packages/gateway-client/src/websocket-data.ts"
+      ],
+      "@zavorth/gateway-client/*": ["./packages/gateway-client/src/*"],
+      "@zavorth/gateway-protocol": ["./packages/gateway-protocol/src/index.ts"],
+      "@zavorth/gateway-protocol/client-info": [
+        "./packages/gateway-protocol/src/client-info.ts"
+      ],
+      "@zavorth/gateway-protocol/connect-error-details": [
+        "./packages/gateway-protocol/src/connect-error-details.ts"
+      ],
+      "@zavorth/gateway-protocol/gateway-error-details": [
+        "./packages/gateway-protocol/src/gateway-error-details.ts"
+      ],
+      "@zavorth/gateway-protocol/frame-guards": [
+        "./packages/gateway-protocol/src/frame-guards.ts"
+      ],
+      "@zavorth/gateway-protocol/schema": ["./packages/gateway-protocol/src/schema.ts"],
+      "@zavorth/gateway-protocol/session-row-deltas": ["./packages/gateway-protocol/src/session-row-deltas.ts"],
+      "@zavorth/gateway-protocol/restart-unavailable": [
+        "./packages/gateway-protocol/src/restart-unavailable.ts"
+      ],
+      "@zavorth/gateway-protocol/startup-unavailable": [
+        "./packages/gateway-protocol/src/startup-unavailable.ts"
+      ],
+      "@zavorth/gateway-protocol/system-agent-context": ["./packages/gateway-protocol/src/system-agent-context.ts"],
+      "@zavorth/gateway-protocol/version": ["./packages/gateway-protocol/src/version.ts"],
+      "@zavorth/gateway-protocol/*": ["./packages/gateway-protocol/src/*"],
+      "@zavorth/media-generation-core": ["./packages/media-generation-core/src/index.ts"],
+      "@zavorth/media-generation-core/capability-model-ref": [
+        "./packages/media-generation-core/src/capability-model-ref.ts"
+      ],
+      "@zavorth/media-generation-core/catalog": [
+        "./packages/media-generation-core/src/catalog.ts"
+      ],
+      "@zavorth/media-generation-core/model-ref": [
+        "./packages/media-generation-core/src/model-ref.ts"
+      ],
+      "@zavorth/media-generation-core/normalization": [
+        "./packages/media-generation-core/src/normalization.ts"
+      ],
+      "@zavorth/media-generation-core/*": ["./packages/media-generation-core/src/*"],
+      "@zavorth/media-core": ["./packages/media-core/src/index.ts"],
+      "@zavorth/media-core/attachment-classify": [
+        "./packages/media-core/src/attachment-classify.ts"
+      ],
+      "@zavorth/media-core/base64": ["./packages/media-core/src/base64.ts"],
+      "@zavorth/media-core/constants": ["./packages/media-core/src/constants.ts"],
+      "@zavorth/media-core/content-length": ["./packages/media-core/src/content-length.ts"],
+      "@zavorth/media-core/file-name": ["./packages/media-core/src/file-name.ts"],
+      "@zavorth/media-core/inbound-path-policy": [
+        "./packages/media-core/src/inbound-path-policy.ts"
+      ],
+      "@zavorth/media-core/inline-image-data-url": [
+        "./packages/media-core/src/inline-image-data-url.ts"
+      ],
+      "@zavorth/media-core/media-source-url": [
+        "./packages/media-core/src/media-source-url.ts"
+      ],
+      "@zavorth/media-core/mime": ["./packages/media-core/src/mime.ts"],
+      "@zavorth/media-core/read-byte-stream-with-limit": [
+        "./packages/media-core/src/read-byte-stream-with-limit.ts"
+      ],
+      "@zavorth/media-core/*": ["./packages/media-core/src/*"],
+      "@zavorth/media-understanding-common/*": [
+        "./packages/media-understanding-common/src/*"
+      ],
+      "@zavorth/markdown-core": ["./packages/markdown-core/src/index.ts"],
+      "@zavorth/markdown-core/code-spans": ["./packages/markdown-core/src/code-spans.ts"],
+      "@zavorth/markdown-core/fences": ["./packages/markdown-core/src/fences.ts"],
+      "@zavorth/markdown-core/frontmatter": ["./packages/markdown-core/src/frontmatter.ts"],
+      "@zavorth/markdown-core/ir": ["./packages/markdown-core/src/ir.ts"],
+      "@zavorth/markdown-core/render": ["./packages/markdown-core/src/render.ts"],
+      "@zavorth/markdown-core/render-aware-chunking": [
+        "./packages/markdown-core/src/render-aware-chunking.ts"
+      ],
+      "@zavorth/markdown-core/tables": ["./packages/markdown-core/src/tables.ts"],
+      "@zavorth/markdown-core/types": ["./packages/markdown-core/src/types.ts"],
+      "@zavorth/markdown-core/*": ["./packages/markdown-core/src/*"],
+      "@zavorth/normalization-core": ["./packages/normalization-core/src/index.ts"],
+      "@zavorth/normalization-core/agent-id": [
+        "./packages/normalization-core/src/agent-id.ts"
+      ],
+      "@zavorth/normalization-core/agent-run-terminal-outcome": [
+        "./packages/normalization-core/src/agent-run-terminal-outcome.ts"
+      ],
+      "@zavorth/normalization-core/boolean-coercion": [
+        "./packages/normalization-core/src/boolean-coercion.ts"
+      ],
+      "@zavorth/normalization-core/cjk-chars": [
+        "./packages/normalization-core/src/cjk-chars.ts"
+      ],
+      "@zavorth/normalization-core/code-points": [
+        "./packages/normalization-core/src/code-points.ts"
+      ],
+      "@zavorth/normalization-core/error-coercion": [
+        "./packages/normalization-core/src/error-coercion.ts"
+      ],
+      "@zavorth/normalization-core/expect": ["./packages/normalization-core/src/expect.ts"],
+      "@zavorth/normalization-core/grapheme": ["./packages/normalization-core/src/grapheme.ts"],
+      "@zavorth/normalization-core/json-coercion": [
+        "./packages/normalization-core/src/json-coercion.ts"
+      ],
+      "@zavorth/normalization-core/json-schema": [
+        "./packages/normalization-core/src/json-schema.ts"
+      ],
+      "@zavorth/normalization-core/json-schema-validator": [
+        "./packages/normalization-core/src/json-schema-validator.ts"
+      ],
+      "@zavorth/normalization-core/markdown-plain-text": [
+        "./packages/normalization-core/src/markdown-plain-text.ts"
+      ],
+      "@zavorth/normalization-core/mountinfo-path": [
+        "./packages/normalization-core/src/mountinfo-path.ts"
+      ],
+      "@zavorth/normalization-core/node-crypto": [
+        "./packages/normalization-core/src/node-crypto.ts"
+      ],
+      "@zavorth/normalization-core/number-coercion": [
+        "./packages/normalization-core/src/number-coercion.ts"
+      ],
+      "@zavorth/normalization-core/phone-presentation": [
+        "./packages/normalization-core/src/phone-presentation.ts"
+      ],
+      "@zavorth/normalization-core/promise-like": [
+        "./packages/normalization-core/src/promise-like.ts"
+      ],
+      "@zavorth/normalization-core/record-coerce": [
+        "./packages/normalization-core/src/record-coerce.ts"
+      ],
+      "@zavorth/normalization-core/result": [
+        "./packages/normalization-core/src/result.ts"
+      ],
+      "@zavorth/normalization-core/session-key-comparison": [
+        "./packages/normalization-core/src/session-key-comparison.ts"
+      ],
+      "@zavorth/normalization-core/stable-node-path": [
+        "./packages/normalization-core/src/stable-node-path.ts"
+      ],
+      "@zavorth/normalization-core/stable-stringify": [
+        "./packages/normalization-core/src/stable-stringify.ts"
+      ],
+      "@zavorth/normalization-core/string-coerce": [
+        "./packages/normalization-core/src/string-coerce.ts"
+      ],
+      "@zavorth/normalization-core/string-normalization": [
+        "./packages/normalization-core/src/string-normalization.ts"
+      ],
+      "@zavorth/normalization-core/stringified-error": [
+        "./packages/normalization-core/src/stringified-error.ts"
+      ],
+      "@zavorth/normalization-core/utf16-slice": [
+        "./packages/normalization-core/src/utf16-slice.ts"
+      ],
+      "@zavorth/normalization-core/uuid": ["./packages/normalization-core/src/uuid.ts"],
+      "@zavorth/normalization-core/home-dir": [
+        "./packages/normalization-core/src/home-dir.ts"
+      ],
+      "@zavorth/normalization-core/*": ["./packages/normalization-core/src/*"],
+      "@zavorth/retry": ["./packages/retry/src/index.ts"],
+      "@zavorth/worker-runtime": ["./packages/worker-runtime/src/index.ts"],
+      "@zavorth/worker-runtime/worker": ["./packages/worker-runtime/src/worker.ts"],
+      "@zavorth/worker-runtime/lifecycle": ["./packages/worker-runtime/src/lifecycle.ts"],
+      "@zavorth/mermaid-renderer": ["./packages/mermaid-renderer/src/renderer.ts"],
+      "@zavorth/session-url-contract": ["./packages/session-url-contract/src/index.ts"],
+      "@zavorth/session-url-contract/parse": ["./packages/session-url-contract/src/parse.ts"],
+      "@zavorth/session-url-contract/session-key-normalization": [
+        "./packages/session-url-contract/src/session-key-normalization.ts"
+      ],
+      "@zavorth/session-url-contract/share-build": [
+        "./packages/session-url-contract/src/share-build.ts"
+      ],
+      "@zavorth/session-url-contract/*": ["./packages/session-url-contract/src/*"],
+      "@zavorth/workboard-contract": ["./packages/workboard-contract/src/index.ts"],
+      "@zavorth/openclaw-id-protocol": ["./packages/openclaw-id-protocol/src/index.ts"],
+      "@zavorth/openclaw-id-protocol/testing": ["./packages/openclaw-id-protocol/src/testing.ts"],
+      "@zavorth/acp-core": ["./packages/acp-core/src/index.ts"],
+      "@zavorth/acp-core/meta": ["./packages/acp-core/src/meta.ts"],
+      "@zavorth/acp-core/session": ["./packages/acp-core/src/session.ts"],
+      "@zavorth/acp-core/session-interaction-mode": [
+        "./packages/acp-core/src/session-interaction-mode.ts"
+      ],
+      "@zavorth/acp-core/session-lineage-meta": [
+        "./packages/acp-core/src/session-lineage-meta.ts"
+      ],
+      "@zavorth/acp-core/types": ["./packages/acp-core/src/types.ts"],
+      "@zavorth/acp-core/runtime/error-text": [
+        "./packages/acp-core/src/runtime/error-text.ts"
+      ],
+      "@zavorth/acp-core/runtime/errors": ["./packages/acp-core/src/runtime/errors.ts"],
+      "@zavorth/acp-core/runtime/session-identifiers": [
+        "./packages/acp-core/src/runtime/session-identifiers.ts"
+      ],
+      "@zavorth/acp-core/runtime/session-identity": [
+        "./packages/acp-core/src/runtime/session-identity.ts"
+      ],
+      "@zavorth/acp-core/runtime/types": ["./packages/acp-core/src/runtime/types.ts"],
+      "@zavorth/acp-core/*": ["./packages/acp-core/src/*"],
+      "@zavorth/terminal-core": ["./packages/terminal-core/src/index.ts"],
+      "@zavorth/terminal-core/ansi": ["./packages/terminal-core/src/ansi.ts"],
+      "@zavorth/terminal-core/decorative-emoji": [
+        "./packages/terminal-core/src/decorative-emoji.ts"
+      ],
+      "@zavorth/terminal-core/health-style": [
+        "./packages/terminal-core/src/health-style.ts"
+      ],
+      "@zavorth/terminal-core/links": ["./packages/terminal-core/src/links.ts"],
+      "@zavorth/terminal-core/note": ["./packages/terminal-core/src/note.ts"],
+      "@zavorth/terminal-core/osc-progress": ["./packages/terminal-core/src/osc-progress.ts"],
+      "@zavorth/terminal-core/palette": ["./packages/terminal-core/src/palette.ts"],
+      "@zavorth/terminal-core/progress-line": [
+        "./packages/terminal-core/src/progress-line.ts"
+      ],
+      "@zavorth/terminal-core/prompt-select-styled": [
+        "./packages/terminal-core/src/prompt-select-styled.ts"
+      ],
+      "@zavorth/terminal-core/prompt-select-styled-params": [
+        "./packages/terminal-core/src/prompt-select-styled-params.ts"
+      ],
+      "@zavorth/terminal-core/prompt-style": [
+        "./packages/terminal-core/src/prompt-style.ts"
+      ],
+      "@zavorth/terminal-core/restore": ["./packages/terminal-core/src/restore.ts"],
+      "@zavorth/terminal-core/safe-text": ["./packages/terminal-core/src/safe-text.ts"],
+      "@zavorth/terminal-core/stream-writer": [
+        "./packages/terminal-core/src/stream-writer.ts"
+      ],
+      "@zavorth/terminal-core/table": ["./packages/terminal-core/src/table.ts"],
+      "@zavorth/terminal-core/terminal-link": [
+        "./packages/terminal-core/src/terminal-link.ts"
+      ],
+      "@zavorth/terminal-core/theme": ["./packages/terminal-core/src/theme.ts"],
+      "@zavorth/terminal-core/*": ["./packages/terminal-core/src/*"],
+      "@zavorth/net-policy": ["./packages/net-policy/src/index.ts"],
+      "@zavorth/net-policy/ip": ["./packages/net-policy/src/ip.ts"],
+      "@zavorth/net-policy/ipv4": ["./packages/net-policy/src/ipv4.ts"],
+      "@zavorth/net-policy/redact-sensitive-url": [
+        "./packages/net-policy/src/redact-sensitive-url.ts"
+      ],
+      "@zavorth/net-policy/url-protocol": ["./packages/net-policy/src/url-protocol.ts"],
+      "@zavorth/net-policy/url-userinfo": ["./packages/net-policy/src/url-userinfo.ts"],
+      "@zavorth/net-policy/*": ["./packages/net-policy/src/*"],
+      "@zavorth/sdk": ["./packages/sdk/src/index.ts"],
+      "@zavorth/plugin-sdk/*": ["./src/plugin-sdk/*.ts"],
+      "zavorth/plugin-sdk/account-id": ["./src/plugin-sdk/account-id.ts"],
+      "@zavorth/*": ["./extensions/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src/**/*", "ui/**/*", "extensions/**/*", "packages/**/*"],
+  "exclude": ["node_modules", "dist", "**/dist/**", "**/*.test-compat.d.ts"]
 }

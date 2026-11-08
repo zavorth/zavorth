@@ -11,6 +11,8 @@
  * one broken sink can suppress is worse than no observation at all.
  */
 
+import { SentinelViolationLedger } from './SentinelViolationLedger.js';
+
 export type SentinelObservationCategory = 'security' | 'runtime' | 'governance';
 
 export interface SentinelObservation {
@@ -133,34 +135,3 @@ function attachLedger(bus: SentinelObservationBus): void {
   }
 }
 
-import { SentinelViolationLedger } from './SentinelViolationLedger.js';
-import type { SentinelObservation } from './SentinelObservationBus.js';
-  const listeners = new Map<SentinelObservationCategory, Set<SentinelObservationListener>>();
-
-  return {
-    subscribe: (category, listener) => {
-      const existing = listeners.get(category) ?? new Set<SentinelObservationListener>();
-      existing.add(listener);
-      listeners.set(category, existing);
-      return () => {
-        existing.delete(listener);
-      };
-    },
-
-    publish: (observation) => {
-      const stamped: SentinelObservation = { ...observation, at: observation.at ?? Date.now() };
-      const category = stamped.category;
-      for (const listener of listeners.get(category) ?? []) {
-        try {
-          listener(stamped);
-        } catch (error: unknown) {
-          logger?.warn('observation listener failed', {
-            category,
-            kind: stamped.kind,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      }
-    },
-  };
-}

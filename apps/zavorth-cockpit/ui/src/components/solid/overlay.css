@@ -1,0 +1,806 @@
+/* Keep shadow-hosted resets, with separate ancestors for selector fast rejection.
+   The scrollbar rules mirror the canonical profile in styles/base.css, which
+   can't reach into shadow roots. */
+.zc-overlay,
+.zc-modal-dialog,
+.zc-overlay *,
+.zc-modal-dialog * {
+  box-sizing: border-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .zc-overlay,
+  .zc-modal-dialog,
+  .zc-overlay *,
+  .zc-modal-dialog * {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+  }
+
+  .zc-overlay:hover,
+  .zc-modal-dialog:hover,
+  .zc-overlay :hover,
+  .zc-modal-dialog :hover {
+    scrollbar-color: var(--scrollbar-thumb-near) transparent;
+  }
+}
+
+.zc-overlay::-webkit-scrollbar,
+.zc-modal-dialog::-webkit-scrollbar,
+.zc-overlay ::-webkit-scrollbar,
+.zc-modal-dialog ::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+/* Separately keyed roots keep selector rejection cheap. Native nesting also keeps
+   shared declarations single in the inline copies used by shadow hosts. */
+.zc-overlay,
+.zc-modal-dialog {
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner,
+  & ::-webkit-scrollbar-track,
+  & ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb,
+  & ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: var(--radius-full);
+    border: var(--scrollbar-thumb-inset, calc(var(--scrollbar-size) / 4)) solid transparent;
+    background-clip: content-box;
+  }
+
+  &:hover,
+  & :hover {
+    --scrollbar-hover: 1;
+  }
+
+  &:hover::-webkit-scrollbar-thumb,
+  & :hover::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb-near);
+  }
+
+  &::-webkit-scrollbar-thumb:hover,
+  &::-webkit-scrollbar-thumb:active,
+  & ::-webkit-scrollbar-thumb:hover,
+  & ::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+}
+
+/* The anchor owner sets position-anchor; each surface keeps its own placement and size budget. */
+.zc-overlay {
+  --scrollbar-size: var(--scrollbar-size-compact);
+
+  position: fixed;
+  inset: auto;
+  z-index: var(--z-dropdown);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(
+    var(--zc-overlay-max-width, calc(100dvw - 16px)),
+    var(--zc-overlay-available-width, calc(100dvw - 16px))
+  );
+  max-height: min(
+    var(--zc-overlay-max-height, 420px),
+    var(--zc-overlay-available-height, calc(100% - 16px)),
+    calc(100dvh - 16px)
+  );
+  margin: var(--zc-overlay-distance, 4px) 0 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  transform-origin: top left;
+}
+
+.zc-overlay[data-placement="top"],
+.zc-overlay[data-placement="top-start"],
+.zc-overlay[data-placement="top-end"] {
+  margin: 0 0 var(--zc-overlay-distance, 4px);
+  transform-origin: bottom;
+}
+
+.zc-overlay[data-placement="top"] {
+  position-area: top;
+}
+
+.zc-overlay[data-placement="top-start"] {
+  position-area: top span-right;
+  transform-origin: left bottom;
+}
+
+.zc-overlay[data-placement="top-end"] {
+  position-area: top span-left;
+  transform-origin: right bottom;
+}
+
+.zc-overlay[data-placement="bottom"] {
+  position-area: bottom;
+  transform-origin: top;
+}
+
+.zc-overlay[data-placement="bottom-end"] {
+  position-area: bottom span-left;
+  transform-origin: right top;
+}
+
+/* Use the viewport to detect flips; consumer size budgets must win even when loaded first. */
+.zc-overlay:where(
+  [data-placement="left"],
+  [data-placement="left-start"],
+  [data-placement="left-end"],
+  [data-placement="right"],
+  [data-placement="right-start"],
+  [data-placement="right-end"]
+) {
+  max-height: min(
+    var(--zc-overlay-max-height, 420px),
+    var(--zc-overlay-available-height, calc(100dvh - 16px)),
+    calc(100dvh - 16px)
+  );
+}
+
+.zc-overlay[data-placement="left"],
+.zc-overlay[data-placement="left-start"],
+.zc-overlay[data-placement="left-end"] {
+  margin: 0 var(--zc-overlay-distance, 4px) 0 0;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline,
+    --zc-overlay-below,
+    --zc-overlay-above,
+    --zc-overlay-right-center,
+    --zc-overlay-left-center;
+  transform-origin: right;
+}
+
+.zc-overlay[data-placement="right"],
+.zc-overlay[data-placement="right-start"],
+.zc-overlay[data-placement="right-end"] {
+  margin: 0 0 0 var(--zc-overlay-distance, 4px);
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline,
+    --zc-overlay-below,
+    --zc-overlay-above,
+    --zc-overlay-right-center,
+    --zc-overlay-left-center;
+  transform-origin: left;
+}
+
+.zc-overlay[data-placement="left"] {
+  position-area: left;
+}
+
+.zc-overlay[data-placement="left-start"] {
+  position-area: left span-bottom;
+  transform-origin: right top;
+}
+
+.zc-overlay[data-placement="left-end"] {
+  position-area: left span-top;
+  transform-origin: right bottom;
+}
+
+.zc-overlay[data-placement="right"] {
+  position-area: right;
+}
+
+.zc-overlay[data-placement="right-start"] {
+  position-area: right span-bottom;
+  transform-origin: left top;
+}
+
+.zc-overlay[data-placement="right-end"] {
+  position-area: right span-top;
+  transform-origin: left bottom;
+}
+
+/* A menu taller than both half-planes can still scroll beside its trigger. */
+@position-try --zc-overlay-right-center {
+  position-area: right;
+  margin: 0 0 0 var(--zc-overlay-distance, 4px);
+}
+
+@position-try --zc-overlay-left-center {
+  position-area: left;
+  margin: 0 var(--zc-overlay-distance, 4px) 0 0;
+}
+
+@position-try --zc-overlay-below {
+  position-area: bottom span-right;
+  margin: var(--zc-overlay-distance, 4px) 0 0;
+}
+
+@position-try --zc-overlay-above {
+  position-area: top span-right;
+  margin: 0 0 var(--zc-overlay-distance, 4px);
+}
+
+.zc-overlay[data-placement="top-start"]:dir(rtl) {
+  position-area: top span-left;
+  transform-origin: right bottom;
+}
+
+.zc-overlay[data-placement="top-end"]:dir(rtl) {
+  position-area: top span-right;
+  transform-origin: left bottom;
+}
+
+.zc-overlay:not([data-placement]):dir(rtl),
+.zc-overlay[data-placement="bottom-start"]:dir(rtl) {
+  position-area: bottom span-left;
+  transform-origin: right top;
+}
+
+.zc-overlay[data-placement="bottom-end"]:dir(rtl) {
+  position-area: bottom span-right;
+  transform-origin: left top;
+}
+
+.zc-menu,
+.zc-popover {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: var(--menu-radius);
+  background: var(--menu-surface);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-backdrop);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--control-ui-font-weight-normal);
+  text-align: start;
+  opacity: 0;
+  scale: 0.95;
+  /* Keep the native top layer until the lifecycle's closing animation settles. */
+  transition:
+    opacity var(--zc-overlay-hide-duration, var(--menu-exit-duration)) var(--overlay-ease-exit),
+    scale var(--zc-overlay-hide-duration, var(--menu-exit-duration)) var(--overlay-ease-exit),
+    display var(--zc-overlay-hide-duration, var(--menu-exit-duration)) allow-discrete,
+    overlay var(--zc-overlay-hide-duration, var(--menu-exit-duration)) allow-discrete;
+}
+
+/* Zero specificity: every caller's own size budget wins regardless of load order. */
+:where(.zc-menu) {
+  --zc-overlay-max-height: calc(100dvh - 16px);
+
+  min-width: min(220px, calc(100dvw - 16px));
+}
+
+/* Flyouts clear the parent's gutter, then line their first row up with the parent row. */
+:where(.zc-menu-item--submenu) + :where(.zc-menu) {
+  --zc-overlay-distance: calc(var(--menu-padding) + 4px);
+  --zc-overlay-max-width: min(360px, calc(100dvw - 16px));
+
+  min-width: min(180px, calc(100dvw - 16px));
+}
+
+.zc-menu-item--submenu
+  + .zc-menu:is([data-placement="right-start"], [data-placement="left-start"]) {
+  margin-block-start: calc(-1 * var(--menu-padding));
+}
+
+:where(.zc-menu, .zc-popover) [role="separator"] {
+  flex: none;
+  height: 1px;
+  margin: 4px 8px;
+  border: 0;
+  background: var(--border);
+}
+
+.zc-menu {
+  --zc-menu-shortcut-rail: 0px;
+  padding: var(--menu-padding);
+  font-size: calc(13px * var(--control-ui-text-scale));
+  user-select: none;
+}
+
+.zc-menu > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0.25em 0;
+  padding: 0.25em 0.75em;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: round(calc(1em / 1.125), 1px);
+  font-weight: var(--control-ui-font-weight-semibold);
+}
+
+/* One section label for every menu and popover. Calm, not shouty: small caps
+   in the muted ink with modest tracking. Its inline inset matches the row
+   content, so labels, rows and trailing slots share both edges. */
+.zc-menu-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  margin: 0;
+  padding-inline: var(--zc-menu-item-padding-inline, 8px);
+}
+
+.zc-menu-heading__label {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--control-ui-text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Trailing slot: an action is a quiet text button that inks up on hover; a
+   value reads in full ink and never responds. */
+.zc-menu-heading__action,
+.zc-menu-heading__value {
+  flex: none;
+  font-family: var(--font-body);
+  font-size: var(--control-ui-text-sm);
+  font-weight: var(--control-ui-font-weight-normal);
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.zc-menu-heading__action {
+  width: auto;
+  min-height: 0;
+  margin-inline-end: -6px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--menu-item-radius);
+  background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: var(--cursor-action);
+}
+
+.zc-menu-heading__action:is(:hover, :focus-visible) {
+  background: var(--menu-hover);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.zc-menu-heading__value {
+  color: var(--text);
+  font-weight: var(--control-ui-font-weight-semibold);
+}
+
+/* An action that is also a menu row keeps the row's keyboard order, not its box. */
+.zc-menu-item.zc-menu-heading__action {
+  min-height: 0;
+  padding: 3px 6px;
+  color: var(--muted);
+  font-size: var(--control-ui-text-sm);
+  line-height: 1.2;
+}
+
+.zc-menu-item.zc-menu-heading__action:is(:hover, :focus-visible) {
+  background: var(--menu-hover);
+  color: var(--text);
+}
+
+.zc-popover {
+  padding: var(--zc-popover-padding, 1.5rem);
+}
+
+.zc-menu-item {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--menu-item-height);
+  padding: 4px var(--zc-menu-item-padding-inline, 8px);
+  border: 0;
+  border-radius: var(--menu-item-radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: calc(1.25 / 0.875);
+  text-align: start;
+  cursor: var(--cursor-action);
+}
+
+/* Standalone rows retain their gap; the menu owner marks custom row wrappers.
+   Zero specificity lets a row's own margin win. */
+:where(.zc-menu-item) + :where(.zc-menu-item) {
+  margin-block-start: var(--menu-item-gap);
+}
+
+:where(.zc-menu) :where(.zc-menu-item, [data-menu-row-end]) + :where(.zc-menu-item),
+:where(.zc-menu) :where(.zc-menu-item, [data-menu-row-end]) + :where([data-menu-row-start]) {
+  margin-block-start: var(--menu-item-gap);
+}
+
+a.zc-menu-item[href] {
+  cursor: pointer;
+}
+
+/* Hover, focus and an open submenu parent read as one state. */
+.zc-menu-item:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled):not(
+    [aria-disabled="true"]
+  ) {
+  background: var(--surface-hover);
+}
+
+/* A chosen row carries its own fill; a row whose switch shows the state opts out. */
+.zc-menu-item[aria-checked="false"]:not(.zc-menu-item--switch):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded="true"]
+  ):not(:disabled):not([aria-disabled="true"]) {
+  background: var(--menu-hover);
+}
+
+.zc-menu-item[aria-checked="true"]:not(.zc-menu-item--switch) {
+  background: var(--menu-selected);
+}
+
+.zc-menu-item[aria-checked="true"]:not(.zc-menu-item--switch):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded="true"]
+  ):not(:disabled):not([aria-disabled="true"]) {
+  background: var(--surface-selected-hover);
+}
+
+.zc-menu-item:focus-visible {
+  z-index: 1;
+  outline: var(--control-ui-focus-ring);
+  outline-offset: var(--control-ui-focus-ring-offset);
+}
+
+.zc-menu-item:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.zc-menu-item[data-variant="danger"],
+.zc-menu-item[data-variant="danger"] .zc-menu-item__details {
+  color: var(--danger);
+}
+
+.zc-menu-item[data-variant="danger"]:is(:hover, :focus-visible, [aria-expanded="true"]):not(
+    :disabled
+  ):not([aria-disabled="true"]) {
+  background: var(--danger-subtle);
+}
+
+.zc-menu-item__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* An icon-only trigger centers its glyph instead of sitting it on a text baseline. */
+@media (max-width: 640px) {
+  :where(.zc-menu-trigger) > .zc-menu-item__label:where(:has(> svg:only-child)) {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+.zc-menu-item__label > :where(.session-menu__text) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Plain text labels stay on one line; rows with custom content keep their own wrapping. */
+.zc-menu-item__label--text {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zc-menu-item--submenu > .zc-menu-item__label {
+  display: contents;
+}
+
+/* On phones the larger trigger exposes the label's line box: center a lone glyph in the button. */
+@media (max-width: 768px), (max-width: 932px) and (max-height: 500px) and (orientation: landscape) {
+  :where(.zc-menu-trigger) > .zc-menu-item__label:where(:has(> svg:only-child)) {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+.zc-menu-item__icon,
+.zc-menu-item__details,
+.zc-menu-item__check,
+.zc-menu-item__submenu-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.zc-menu-item__icon {
+  justify-content: center;
+  min-width: 15px;
+  min-height: 15px;
+}
+
+.zc-menu-item__icon > svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.75px;
+}
+
+.zc-menu-item__details {
+  margin-inline-start: auto;
+  color: var(--text-tertiary);
+  font-size: calc(12px * var(--control-ui-text-scale));
+}
+
+.zc-menu-item__icon:empty,
+.zc-menu-item__details:empty {
+  display: none;
+}
+
+.zc-menu-item__check {
+  order: 1;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.zc-menu-item__check > svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.75px;
+}
+
+.zc-menu-item__submenu-icon {
+  justify-content: flex-end;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: auto;
+  color: var(--text-tertiary);
+}
+
+/* The chevron's glyph sits inset in its box; pull it out to the shortcut column's edge. */
+.zc-menu-item__submenu-icon > svg {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: -4px;
+  stroke-width: 1.75px;
+}
+
+/* Shortcuts reserve the indicator rail only when a row of this same menu shows an
+   indicator; nested flyouts decide for themselves, so the column stays aligned. */
+.zc-menu:has(
+  > .zc-menu-item > .zc-menu-item__check,
+  > :not(.zc-overlay) > .zc-menu-item > .zc-menu-item__check,
+  > .zc-menu-item--submenu .shortcut-kbd,
+  > :not(.zc-overlay) > .zc-menu-item--submenu .shortcut-kbd
+) {
+  --zc-menu-shortcut-rail: 22px;
+}
+
+.zc-menu-item__details:has(.shortcut-kbd) {
+  padding-inline-end: var(--zc-menu-shortcut-rail, 0px);
+}
+
+.zc-menu-item:has(.zc-menu-item__details .shortcut-kbd)
+  > :is(.zc-menu-item__check, .zc-menu-item__submenu-icon) {
+  position: absolute;
+  inset-inline-end: var(--zc-menu-item-padding-inline, 8px);
+  margin: 0;
+  padding: 0;
+}
+
+.zc-menu-item__details .shortcut-kbd {
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.zc-menu-item__submenu-icon:dir(rtl) > svg {
+  transform: scaleX(-1);
+}
+
+/* Single-arm wrappers keep Lightning CSS from merging these back into an unindexed list. */
+:is(.zc-menu:popover-open:where(:not([data-phase="closing"]))),
+:is(.zc-popover:popover-open:where(:not([data-phase="closing"]))) {
+  opacity: 1;
+  scale: 1;
+  transition-duration: var(--zc-overlay-show-duration, var(--menu-enter-duration));
+  transition-timing-function: var(--overlay-ease-enter);
+}
+
+.zc-overlay[hidden],
+.zc-overlay[data-phase="hidden"],
+.zc-overlay[popover]:not(:popover-open) {
+  display: none;
+}
+
+@starting-style {
+  :is(.zc-menu:popover-open),
+  :is(.zc-popover:popover-open) {
+    scale: 0.95;
+    opacity: 0;
+  }
+}
+
+/* Users can opt out of translucent surfaces. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --menu-surface: var(--popover);
+    --menu-backdrop: none;
+  }
+}
+
+@supports (corner-shape: superellipse(1.5)) {
+  .zc-menu,
+  .zc-popover {
+    corner-shape: superellipse(1.5);
+  }
+
+  /* Every option row draws the same corner as its menu. corner-shape doesn't
+     inherit, so a fill drawn by a pseudo-element is listed with its row. */
+  .zc-menu-item,
+  .slash-menu-item,
+  .chat-reply-context-menu button,
+  .chat-selection-popup button,
+  .chat-controls__inline-select-option,
+  .chat-controls__access-option,
+  .chat-pr-menu--drill
+    :is(
+      .chat-pr-menu__fact,
+      .chat-pr__checks-row,
+      .chat-ci__automation-option--menu,
+      .chat-ci__job-summary,
+      .chat-ci__skipped > summary
+    ),
+  .chat-pr-mobile .chat-ci__automation-option--menu,
+  .chat-pane__sharing-access-option,
+  .chat-pane__sharing-person,
+  .cmd-palette__item,
+  .cron-job-menu__item,
+  .new-session-page__browser-entry,
+  .palette-session-settings__row,
+  .palette-session-settings__remember,
+  .picker-select__option,
+  .picker-select__option::before,
+  .multi-select__option,
+  .multi-select__option::before,
+  .session-actions-page__row,
+  .session-menu__communication-choice,
+  .session-menu__item,
+  .sidebar-session-filter-footer,
+  .sidebar-session-filter-panel .picker-select--submenu .picker-select__trigger,
+  .zc-menu-heading__action,
+  .sidebar-session-menu-row,
+  .sidebar-session-menu-switch,
+  .sidebar-session-sort-menu__item,
+  .usage-filter-option {
+    corner-shape: superellipse(1.5);
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --menu-surface: Canvas;
+    --menu-backdrop: none;
+  }
+
+  .zc-menu,
+  .zc-popover {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .zc-menu-item:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-menu,
+  .zc-popover,
+  .zc-menu-item {
+    animation: none;
+    transition: none;
+  }
+}
+
+.header-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 12rem;
+  gap: var(--space-1);
+  min-height: var(--menu-item-height);
+  margin-block-end: 6px;
+  padding-block-end: 6px;
+  padding-inline: 8px 2px;
+  border-block-end: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  color: var(--text);
+  font-size: var(--control-ui-text-sm);
+  line-height: 1.4;
+}
+
+.header-search__title,
+.header-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.header-search__title {
+  overflow: hidden;
+  font-weight: var(--control-ui-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.header-search, .zc-menu-item__label) .header-search__input,
+:is(.header-search, .zc-menu-item__label) .header-search__input:focus,
+:is(.header-search, .zc-menu-item__label) .header-search__input:focus-visible {
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.header-search__input::placeholder {
+  color: var(--muted);
+}
+
+.header-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.header-search__toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+}
+
+.header-search__toggle:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.header-search__toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.header-search__toggle svg {
+  width: 14px;
+  height: 14px;
+}

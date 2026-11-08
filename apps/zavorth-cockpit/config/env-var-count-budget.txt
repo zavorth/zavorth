@@ -1,0 +1,26 @@
+# Distinct ZAVORTH_* names in production source under src, packages, and extensions.
+# Ratchet: lower this number when cleanup removes names; never raise it without owner approval.
+# Worker bundle installation no longer injects ZAVORTH_STATE_DIR into a remote npm process.
+# The internal Node-version check no longer contributes a false ZAVORTH_* name.
+# The next-turn runtime-context preface constant no longer exists as an ZAVORTH_* name.
+# ZAVORTH_PACKAGE_BUN_LAUNCHER (#159431) is the updater-to-preinstall handoff for Bun-only installs.
+# fs-safe 0.23 moves five existing native/Python environment names into Zavorth's compatibility owner.
+# ZAVORTH_PROMPT_CACHE_ASSERT (#163379) is the owner-approved prompt-cache assertion switch; the operator system-update
+# custom-type constant no longer counts as an ZAVORTH_* name.
+# Cleanup since the last restore (OAuth sidecar retirement #163186, browser deslop #163709) removed names net of additions.
+# ZAVORTH_NODE_EXEC_FALLBACK was removed by the core subsystem cleanup (#164153).
+# Codex computer-use derives the same environment keys from option names instead of repeating literals.
+# ZAVORTH_UPDATE_PARENT_RUNS_POST_ACTIVATION_INSPECTIONS (#168350) is the owner-approved updater-to-Doctor post-activation handoff.
+# GitHub Enterprise session proof (#173668) adds ZAVORTH_FACTORY_GITHUB_PROOF, ZAVORTH_FACTORY_ACTOR_ID, and ZAVORTH_FACTORY_SESSION_KEY.
+# ZAVORTH_IMAGE_ACTIVATION_CAPTURE_MARKER (#173711) and ZAVORTH_UPDATE_DOCTOR_HISTORICAL_SCANS (#177933) are Doctor/update process handoffs.
+# Diagnostic codes ZAVORTH_SESSION_WATCHDOG (#176915), ZAVORTH_PACKAGE_PERMISSIONS_REPAIRED (#175423), and ZAVORTH_PLUGIN_NPM_ROOTS_FALLBACK (#176121) match the counted pattern.
+# The agent FTS schema list constant no longer counts as an ZAVORTH_* name.
+# ZAVORTH_DISABLE_CRON_HOST_EXECUTION (#177855) controls Gateway-local automation host execution.
+# ZAVORTH_DISABLE_GATEWAY_LOCAL_TERMINALS (#177855) controls Gateway-local terminals.
+# ZAVORTH_DEVICE_NAME_PREFIX was removed with unread Matrix device-health projections (#178345).
+# Retiring A2UI removes its four renderer build environment names.
+# ZAVORTH_CONFIG_READONLY_NOTICE (#187015) lets the deployment explain where to edit Gateway configuration.
+# Ordinary Git updates now consume the existing, documented source-build declaration flag.
+# ZAVORTH_DEV_RELOAD_BUNDLED_PLUGINS (#187962) is the owner-approved launch-only bundled plugin development reload opt-in.
+# Approved Gmail child-only push and hook credential environment sources.
+461

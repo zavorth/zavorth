@@ -1,0 +1,64 @@
+<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="zavorth-favicon-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="60%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="zavorth-eye-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <!-- Floating gentle animation -->
+    <animateTransform attributeName="transform" type="translate" additive="sum"
+      values="0 0; 0 -4; 0 0" keyTimes="0; 0.5; 1" dur="3s" repeatCount="indefinite"
+      calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+
+    <!-- Left Antenna with Glowing Cyan Tip -->
+    <path d="M44 38 Q32 18 24 16" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" fill="none">
+      <animateTransform attributeName="transform" type="rotate"
+        values="0 44 38; -4 44 38; 4 44 38; 0 44 38" keyTimes="0; 0.3; 0.7; 1"
+        dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1"/>
+    </path>
+    <circle cx="23" cy="15" r="5" fill="#22d3ee"/>
+
+    <!-- Right Antenna with Glowing Cyan Tip -->
+    <path d="M76 38 Q88 18 96 16" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" fill="none">
+      <animateTransform attributeName="transform" type="rotate"
+        values="0 76 38; 4 76 38; -4 76 38; 0 76 38" keyTimes="0; 0.3; 0.7; 1"
+        dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1"/>
+    </path>
+    <circle cx="97" cy="15" r="5" fill="#22d3ee"/>
+
+    <!-- Ear nodes -->
+    <rect x="14" y="60" width="8" height="22" rx="4" fill="#059669"/>
+    <rect x="98" y="60" width="8" height="22" rx="4" fill="#059669"/>
+
+    <!-- Main Chassis / Head -->
+    <rect x="20" y="34" width="80" height="74" rx="32" fill="url(#zavorth-favicon-grad)"/>
+
+    <!-- Digital Visor -->
+    <rect x="30" y="52" width="60" height="28" rx="14" fill="#090d16"/>
+
+    <!-- Left Eye with Blink Animation -->
+    <ellipse cx="46" cy="66" rx="5.5" ry="6.5" fill="url(#zavorth-eye-grad)">
+      <animateTransform attributeName="transform" type="scale"
+        values="1 1; 1 1; 1 0.1; 1 1" keyTimes="0; 0.92; 0.96; 1"
+        dur="3.6s" repeatCount="indefinite"/>
+    </ellipse>
+    <circle cx="48" cy="64" r="1.8" fill="#ffffff" opacity="0.9"/>
+
+    <!-- Right Eye with Blink Animation -->
+    <ellipse cx="74" cy="66" rx="5.5" ry="6.5" fill="url(#zavorth-eye-grad)">
+      <animateTransform attributeName="transform" type="scale"
+        values="1 1; 1 1; 1 0.1; 1 1" keyTimes="0; 0.92; 0.96; 1"
+        dur="3.6s" repeatCount="indefinite"/>
+    </ellipse>
+    <circle cx="76" cy="64" r="1.8" fill="#ffffff" opacity="0.9"/>
+
+    <!-- Thruster base glow -->
+    <ellipse cx="60" cy="112" rx="14" ry="3" fill="#22d3ee" opacity="0.8"/>
+  </g>
+</svg>

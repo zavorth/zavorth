@@ -1,0 +1,65 @@
+{
+  "name": "@zavorth/uirouter",
+  "version": "0.1.2",
+  "description": "Small route matching, loading, and navigation state router for Zavorth UI surfaces.",
+  "keywords": [
+    "zavorth",
+    "router",
+    "typescript",
+    "ui"
+  ],
+  "homepage": "https://github.com/zavorth/uirouter#readme",
+  "bugs": {
+    "url": "https://github.com/zavorth/uirouter/issues"
+  },
+  "license": "MIT",
+  "author": "Zavorth Team <dev@zavorth.ai>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zavorth/uirouter.git"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --clean --target es2023 --no-fixedExtension",
+    "check": "pnpm run format:check && pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run pack:check",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint --type-aware --deny-warnings src scripts test",
+    "pack:check": "node scripts/check-pack.mjs",
+    "prepack": "pnpm run build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "oxfmt": "^0.70.0",
+    "oxlint": "^1.85.0",
+    "oxlint-tsgolint": "^7.0.2003",
+    "tsdown": "^0.22.14",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "packageManager": "pnpm@11.27.1"
+}

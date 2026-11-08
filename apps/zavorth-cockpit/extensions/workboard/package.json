@@ -1,0 +1,55 @@
+{
+  "name": "@zavorth/workboard",
+  "version": "2026.11.1",
+  "private": true,
+  "description": "Zavorth dashboard workboard plugin",
+  "type": "module",
+  "dependencies": {
+    "@zavorth/gateway-protocol": "workspace:*",
+    "@zavorth/workboard-contract": "workspace:*",
+    "@solidjs/web": "2.0.0-rc.18",
+    "solid-js": "2.0.0-rc.18",
+    "typebox": "1.4.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@zavorth/gateway-client": "workspace:*",
+    "@zavorth/normalization-core": "workspace:*",
+    "@zavorth/plugin-sdk": "workspace:*",
+    "@solidjs/compiler": "2.0.0-rc.18",
+    "esbuild": "0.28.2",
+    "zavorth": "workspace:*"
+  },
+  "peerDependencies": {
+    "zavorth": ">=2026.11.1"
+  },
+  "peerDependenciesMeta": {
+    "zavorth": {
+      "optional": true
+    }
+  },
+  "zavorth": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "controlUi": "./browser/index.ts",
+    "assetScripts": {
+      "build": "cd ../.. && node --import ./scripts/tsx.mjs scripts/build-plugin-control-ui.mts extensions/workboard",
+      "copy": "cd ../.. && node --import ./scripts/tsx.mjs scripts/build-plugin-control-ui.mts extensions/workboard --copy",
+      "buildOutputs": [
+        "dist/zavorth.plugin.json"
+      ]
+    },
+    "build": {
+      "staticAssets": [
+        {
+          "source": "./src/workboard-schema.postgres.sql",
+          "output": "./src/workboard-schema.postgres.sql"
+        }
+      ],
+      "workerEntries": [
+        "./src/sqlite-store.worker.ts"
+      ]
+    }
+  }
+}

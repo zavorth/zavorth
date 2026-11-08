@@ -1,0 +1,54 @@
+{
+  "name": "@zavorth/memory-wiki",
+  "version": "2026.11.1",
+  "description": "Zavorth persistent wiki plugin",
+  "type": "module",
+  "dependencies": {
+    "mdast-util-from-markdown": "2.1.0",
+    "typebox": "1.4.3",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@zavorth/memory-core": "workspace:*",
+    "@zavorth/plugin-sdk": "workspace:*",
+    "zavorth": "workspace:*"
+  },
+  "peerDependencies": {
+    "zavorth": ">=2026.11.1"
+  },
+  "peerDependenciesMeta": {
+    "zavorth": {
+      "optional": true
+    }
+  },
+  "zavorth": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "install": {
+      "clawhubSpec": "clawhub:@zavorth/memory-wiki",
+      "npmSpec": "@zavorth/memory-wiki",
+      "defaultChoice": "clawhub",
+      "minHostVersion": ">=2026.9.4"
+    },
+    "compat": {
+      "pluginApi": ">=2026.11.1"
+    },
+    "build": {
+      "bundledDist": true,
+      "zavorthVersion": "2026.11.1",
+      "workerEntries": [
+        "./src/query-reader.worker.ts"
+      ]
+    },
+    "release": {
+      "publishToClawHub": true,
+      "publishToNpm": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zavorth/zavorth"
+  }
+}

@@ -1,0 +1,5 @@
+[
+  { "path": "packages/ai", "name": "@zavorth/ai", "dependency": "@zavorth/ai" },
+  { "path": "packages/gateway-protocol", "name": "@zavorth/gateway-protocol" },
+  { "path": "packages/gateway-client", "name": "@zavorth/gateway-client" }
+]

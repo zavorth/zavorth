@@ -1,0 +1,401 @@
+zavorth-modal-dialog {
+  --zavorth-modal-height-limit: var(--zavorth-modal-max-height, calc(100dvh - 48px));
+  --zavorth-modal-show-duration: 150ms;
+  --zavorth-modal-hide-duration: 150ms;
+  display: contents;
+}
+
+.zc-modal-dialog {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  width: min(var(--zavorth-modal-width, 540px), calc(100vw - 48px));
+  max-width: var(--zavorth-modal-max-width, calc(100vw - 48px));
+  max-height: var(--zavorth-modal-height-limit);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: var(--overlay-modal-radius);
+  background: var(--overlay-modal-surface);
+  color: var(--text);
+  font: inherit;
+  box-shadow: var(--overlay-modal-shadow);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity var(--zavorth-modal-hide-duration) ease,
+    scale var(--zavorth-modal-hide-duration) ease,
+    display var(--zavorth-modal-hide-duration) allow-discrete,
+    overlay var(--zavorth-modal-hide-duration) allow-discrete;
+}
+
+.zc-modal-dialog:has(
+  > .zc-modal-dialog__body > .exec-approval-modal-stack:not(.exec-approval-card)
+) {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.zc-modal-dialog[open] {
+  display: flex;
+  opacity: 1;
+  /* Identity scale still contains fixed-position transient anchors. */
+  scale: none;
+  transition-duration: var(--zavorth-modal-show-duration);
+}
+
+@starting-style {
+  .zc-modal-dialog[open] {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+.zc-modal-dialog:focus {
+  outline: none;
+}
+
+.zc-modal-dialog::backdrop {
+  background: var(--zavorth-modal-backdrop-color, var(--overlay-modal-backdrop));
+  backdrop-filter: var(--zavorth-modal-backdrop-filter, blur(4px));
+  opacity: 0;
+  transition:
+    opacity var(--zavorth-modal-hide-duration) ease,
+    display var(--zavorth-modal-hide-duration) allow-discrete,
+    overlay var(--zavorth-modal-hide-duration) allow-discrete;
+}
+
+.zc-modal-dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--zavorth-modal-show-duration);
+}
+
+@starting-style {
+  .zc-modal-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.zc-modal-dialog__focus-guard {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.zc-modal-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  border-radius: inherit;
+}
+
+.zc-modal-dialog__overlay-content {
+  display: contents;
+}
+
+/* Static light DOM keeps submit buttons in their native form in both renderers. */
+.zc-modal-dialog zavorth-modal-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: 8px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+}
+
+.zc-modal-dialog zavorth-modal-actions > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.zc-modal-dialog zavorth-modal-actions :is(button, .btn, a) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Opted-in choice dialogs keep DOM, reading, and tab order aligned with the layout. */
+.zc-modal-dialog zavorth-modal-actions.confirm-dialog-actions--stacked {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.zc-modal-dialog .confirm-dialog-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* One layout for task dialogs: title and close stay, the body scrolls, the footer stays. */
+.zc-dialog {
+  display: grid;
+  max-height: var(--zavorth-modal-height-limit);
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.zc-dialog__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: 12px 12px 0 var(--overlay-modal-padding);
+}
+
+.zc-dialog__title {
+  display: flex;
+  min-width: 0;
+  min-height: var(--overlay-modal-close-size);
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--overlay-modal-title-size);
+  font-weight: 600;
+}
+
+.zc-dialog__description {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--space-1);
+  padding-inline-end: calc(var(--overlay-modal-padding) - 12px);
+  color: var(--muted);
+  font-size: var(--control-ui-text-sm);
+  line-height: 1.45;
+}
+
+.zc-dialog__description p {
+  margin: 0;
+}
+
+/* Icon actions such as help sit before close, in the same box. */
+.zc-dialog__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Close and header icon actions are IconButtons sized by the dialog's close box,
+   which grows with the menu row height on touch layouts. */
+.zc-dialog__close,
+.zc-dialog__icon-button {
+  --zc-icon-button-size: var(--overlay-modal-close-size);
+}
+
+.zc-dialog__body {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--overlay-modal-padding) var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.zc-dialog__body:last-child {
+  padding-block-end: var(--overlay-modal-padding);
+}
+
+/* Scrolling rows stop short of the buttons instead of running into them. */
+.zc-modal-dialog zavorth-modal-actions.zc-dialog__footer {
+  padding: var(--space-3) var(--overlay-modal-padding) var(--overlay-modal-padding);
+}
+
+/* Step actions rendered inside the body stay reachable while a long step scrolls. */
+.zc-dialog__body:last-child:has(zavorth-modal-actions) {
+  padding-block-end: 0;
+}
+
+.zc-dialog__body zavorth-modal-actions {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+  padding-block: var(--space-3) var(--overlay-modal-padding);
+  background: var(--overlay-modal-surface);
+}
+
+zavorth-modal-dialog.fullscreen {
+  --zavorth-modal-height-limit: calc(100dvh - 20px);
+}
+
+zavorth-modal-dialog.fullscreen > .zc-modal-dialog {
+  width: calc(100vw - 20px);
+  max-width: calc(100vw - 20px);
+}
+
+zavorth-modal-dialog.viewport-edge-to-edge > .zc-modal-dialog {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+zavorth-modal-dialog.viewport-edge-to-edge > .zc-modal-dialog > .zc-modal-dialog__body,
+zavorth-modal-dialog.drawer > .zc-modal-dialog > .zc-modal-dialog__body,
+zavorth-modal-dialog.drawer--floating > .zc-modal-dialog > .zc-modal-dialog__body {
+  height: 100%;
+}
+
+zavorth-modal-dialog.palette {
+  --zavorth-modal-backdrop-filter: none;
+  --zavorth-modal-backdrop-color: var(--overlay-palette-backdrop);
+  --zavorth-modal-show-duration: 0ms;
+  --zavorth-modal-hide-duration: 0ms;
+}
+
+zavorth-modal-dialog.palette > .zc-modal-dialog {
+  margin-block-start: min(20dvh, 160px);
+  margin-block-end: auto;
+}
+
+zavorth-modal-dialog.drawer {
+  --zavorth-modal-show-duration: 200ms;
+  --zavorth-modal-hide-duration: 0ms;
+}
+
+zavorth-modal-dialog.drawer > .zc-modal-dialog {
+  width: min(var(--zavorth-modal-width, 100vw), 100vw);
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-radius: 0;
+  scale: none;
+}
+
+zavorth-modal-dialog.drawer > .zc-modal-dialog[open] {
+  animation: zavorth-drawer-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+zavorth-modal-dialog.drawer--floating {
+  --zavorth-drawer-inset: 20px;
+  --zavorth-modal-height-limit: calc(100dvh - var(--zavorth-drawer-inset) * 2);
+}
+
+zavorth-modal-dialog.drawer--floating > .zc-modal-dialog {
+  width: min(var(--zavorth-modal-width, 620px), calc(100vw - var(--zavorth-drawer-inset) * 2));
+  height: calc(100dvh - var(--zavorth-drawer-inset) * 2);
+  max-width: calc(100vw - var(--zavorth-drawer-inset) * 2);
+  max-height: calc(100dvh - var(--zavorth-drawer-inset) * 2);
+  margin: var(--zavorth-drawer-inset) var(--zavorth-drawer-inset) auto auto;
+}
+
+@keyframes zavorth-drawer-in {
+  from {
+    transform: translateX(calc(100% + var(--zavorth-drawer-inset, 0px)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  zavorth-modal-dialog,
+  zavorth-modal-dialog.drawer {
+    --zavorth-modal-show-duration: 0ms;
+    --zavorth-modal-hide-duration: 0ms;
+  }
+
+  zavorth-modal-dialog.drawer > .zc-modal-dialog[open] {
+    animation: none;
+  }
+}
+
+@supports (corner-shape: superellipse(1.5)) {
+  .zc-modal-dialog,
+  .zc-modal-dialog__body {
+    corner-shape: superellipse(1.5);
+  }
+}
+
+@media (forced-colors: active) {
+  .zc-modal-dialog {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (max-width: 640px) {
+  zavorth-modal-dialog {
+    --zavorth-modal-height-limit: 90dvh;
+  }
+
+  zavorth-modal-dialog.drawer--floating {
+    --zavorth-drawer-inset: 12px;
+  }
+
+  .zc-modal-dialog {
+    width: min(var(--zavorth-modal-width, 540px), calc(100vw - 24px));
+    max-width: var(--zavorth-modal-max-width, calc(100vw - 24px));
+  }
+}
+
+@media (max-width: 768px), (max-width: 932px) and (max-height: 500px) and (orientation: landscape) {
+  zavorth-modal-dialog.mobile-edge-to-edge > .zc-modal-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  zavorth-modal-dialog.mobile-edge-to-edge > .zc-modal-dialog > .zc-modal-dialog__body {
+    height: 100%;
+  }
+}
+
+/* Facts inside a dialog: a label and its value, with no tiles or rules between them. */
+.zc-dialog__rows {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.zc-dialog__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--menu-item-height);
+  font-size: var(--control-ui-text-sm);
+}
+
+.zc-dialog__row > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.zc-dialog__row-label {
+  flex: none;
+  color: var(--muted);
+}
+
+.zc-dialog__row-note {
+  color: var(--muted);
+  font-size: var(--control-ui-text-sm);
+  overflow-wrap: anywhere;
+}

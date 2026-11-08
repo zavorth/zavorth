@@ -1,0 +1,41 @@
+# Changelog
+
+## Unreleased
+
+## 0.4.2 - 2026-10-19
+
+- Darwin census handles concurrent exits: processes already exiting report parentage, process group, owner, and state instead of an incomplete row, and a process reaped while its row is read is omitted instead of returned without `identity`.
+
+## 0.4.1 - 2026-10-17
+
+- Darwin census works in sandboxes that deny `sysctl.proc_translated`, including under Rosetta; native arm64 command inspection no longer requires that query.
+
+## 0.4.0 - 2026-10-17
+
+- Add Darwin process census with independent parentage, process groups, ownership, and kernel state, including zombies and foreign-owner topology when birth identity is denied; Darwin and Windows censuses accept selected `pids`, and Windows rows report known parent PIDs.
+
+## 0.3.0 - 2026-10-13
+
+- Add `windows-token` AppContainer SID inspection, with explicit errors when token state cannot be determined. Thanks @jonathanlindsay for the AppContainer detection idea.
+
+- Add async `getProcSafeNativeStatus()` for runtime health checks with optional probing, path-free load reasons, and actionable guidance.
+
+## 0.2.0 - 2026-10-10
+
+- **Breaking:** `readProcessAncestry` now returns a self-first `{ chain, complete, stoppedBy }` snapshot or `null` for a provably gone start, instead of an array; unreadable parents preserve an incomplete chain, `throughPid` stops inclusively, and starting PIDs ≤1 throw `invalid-argument` with `details.reason: "init-process"` before any native read (`readProcessIdentity(1)` is unchanged).
+- Fixed default ancestry walks on macOS: `readProcessAncestry` no longer reads launchd (PID 1), which macOS denies to non-root callers, so walks from ordinary processes stop cleanly instead of throwing `access-denied`.
+
+## 0.1.0 - 2026-10-10
+
+First release.
+
+- `@zavorth/proc-safe/identity`: process identity and ancestry for Darwin, Linux, Windows, and FreeBSD — parent PID, exact birth time, clock-change-safe boot-relative birth on Linux/FreeBSD, and exited-but-retained state. Proven absence returns `null`; anything uncertain, including processes hidden by FreeBSD visibility sysctls or Linux `hidepid`, throws `ProcSafeError`.
+- `@zavorth/proc-safe/inspect`: Darwin and Windows command inspection (executable, argv, Windows cwd and raw command line) that only returns the environment keys you name, plus complete Windows process censuses with explicit unknown facts and enforced timeouts. Command inspection refuses to guess under Rosetta.
+- `@zavorth/proc-safe/windows-job`: Windows Job Objects on x64 and ARM64 — atomic child admission with handle allowlists, nonblocking owned output, least-privilege pinned processes, process-lifetime retention, and lifetime transfer to a verified owner with rollback.
+- `@zavorth/proc-safe/reaper`: Linux subreaper admission, non-consuming child wait observations, and PID-specific reaping that reports `signalNumber` for every signal exit, real-time signals included.
+- `@zavorth/proc-safe/systemd`: lazy sd-bus connections with authenticated direct peers, ordered asynchronous calls, native timeouts that include queue time, bounded replies, signature-typed property values, and stable `peer-uid-mismatch` refusals.
+- `@zavorth/proc-safe/darwin`: resource-coalition IDs with optional names.
+- `@zavorth/proc-safe/diagnostics`: page-cache residency sampling that never faults file data in.
+- `@zavorth/proc-safe/test-support`: fixtures for testing supervisors (Linux group-kill seccomp denial, Windows console-free raw spawns).
+- Prebuilt N-API bindings for ten targets — macOS arm64/x64, Linux glibc/musl x64/arm64, Windows x64/arm64, FreeBSD 14.4+ x64/arm64 — loaded on first use, never at import time, with `PROC_SAFE_NATIVE=auto|off|require`.
+- Releases publish with npm provenance; verification requires the exact protected-tag certificate identity.

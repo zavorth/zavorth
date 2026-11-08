@@ -1,0 +1,99 @@
+/* Shared icon-only action. The component owns the box, glyph and every state;
+   a surface class may only place it (margins, position, reveal). A surface whose
+   whole bar shares one glyph or ink may set the --icon-button-* context tokens. */
+.zc-icon-button {
+  --zc-icon-button-size: 32px;
+  --zc-icon-button-glyph: var(--icon-button-glyph, var(--chrome-icon-size));
+  --zc-icon-button-stroke: var(--icon-button-stroke, var(--chrome-icon-stroke));
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: var(--zc-icon-button-size);
+  min-width: var(--zc-icon-button-size);
+  height: var(--zc-icon-button-size);
+  min-height: var(--zc-icon-button-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--icon-button-radius, var(--radius-md));
+  background: transparent;
+  color: var(--icon-button-color, var(--muted));
+  font: inherit;
+  line-height: 0;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.zc-icon-button--28 {
+  --zc-icon-button-size: 28px;
+}
+
+.zc-icon-button--36 {
+  --zc-icon-button-size: 36px;
+}
+
+.zc-icon-button--row-glyph {
+  --zc-icon-button-glyph: var(--list-row-icon-size);
+  --zc-icon-button-stroke: var(--list-row-icon-stroke);
+}
+
+.zc-icon-button svg {
+  display: block;
+  width: var(--zc-icon-button-glyph);
+  height: var(--zc-icon-button-glyph);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--zc-icon-button-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zc-icon-button:hover:where(:not(:disabled, [aria-disabled="true"])),
+.zc-icon-button[aria-haspopup][aria-expanded="true"] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* On state follows the app's selected-control tokens. */
+.zc-icon-button[aria-pressed="true"] {
+  background: var(--surface-selected);
+  color: var(--icon-active, var(--text));
+}
+
+.zc-icon-button[aria-pressed="true"]:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  background: var(--surface-selected-hover);
+}
+
+.zc-icon-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.zc-icon-button:disabled,
+.zc-icon-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zc-icon-button[aria-busy="true"]:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-icon-button {
+    transition: none;
+  }
+}
+
+/* Display-only mask glyphs (sessionIcon) and menu-trigger label wrappers size like the SVG glyph. */
+.zc-icon-button .session-css-icon {
+  width: var(--zc-icon-button-glyph);
+  height: var(--zc-icon-button-glyph);
+}
+
+.zc-icon-button > .zc-menu-item__label {
+  display: contents;
+}

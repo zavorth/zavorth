@@ -1,0 +1,27 @@
+import type { ZavorthConfig } from "../../config/types.zavorth.js";
+
+// Reply completeness is process-local metadata. Keep it off config objects so
+// frozen runtime snapshots and identity-keyed caches remain valid.
+const replyConfigRuntimeModes = new WeakMap<ZavorthConfig, "fast" | "full">();
+
+export function markReplyConfigRuntimeMode<T extends ZavorthConfig>(
+  config: T,
+  runtimeMode: "fast" | "full",
+): T {
+  replyConfigRuntimeModes.set(config, runtimeMode);
+  return config;
+}
+
+export function isCompleteReplyConfig(config: unknown): config is ZavorthConfig {
+  return Boolean(
+    config && typeof config === "object" && replyConfigRuntimeModes.has(config as ZavorthConfig),
+  );
+}
+
+export function usesFullReplyRuntime(config: unknown): boolean {
+  if (!config || typeof config !== "object") {
+    return false;
+  }
+  const mode = replyConfigRuntimeModes.get(config as ZavorthConfig);
+  return mode === "full";
+}

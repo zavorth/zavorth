@@ -1,0 +1,7 @@
+.zc-modal-scroll-gutter {
+  scrollbar-gutter: stable;
+}
+
+.zc-modal-scroll-lock body {
+  overflow: hidden;
+}

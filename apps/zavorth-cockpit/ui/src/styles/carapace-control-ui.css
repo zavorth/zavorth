@@ -1,0 +1,585 @@
+:root {
+  --zc-bg-page: var(--bg);
+  --zc-bg-surface: var(--card);
+  --zc-bg-elevated: var(--bg-elevated);
+
+  --zc-accent-primary: var(--accent);
+  --zc-accent-primary-hover: var(--accent-hover);
+  --zc-accent-primary-deep: var(--primary-hover);
+  --zc-accent-secondary: var(--accent-2);
+  --zc-accent-secondary-deep: var(--accent-2-muted);
+
+  --zc-text-primary: var(--text-strong);
+  --zc-text-secondary: var(--text);
+  --zc-text-muted: var(--muted);
+  --zc-text-on-accent: var(--primary-foreground);
+
+  --zc-border-subtle: var(--border);
+  --zc-border-strong: var(--border-strong);
+  --zc-border-accent: color-mix(in srgb, var(--accent) 42%, transparent);
+
+  --zc-surface-card: var(--card);
+  --zc-surface-card-strong: var(--popover);
+  --zc-surface-interactive: var(--bg-elevated);
+  --zc-surface-interactive-hover: var(--surface-hover);
+  --zc-surface-accent-soft: var(--accent-subtle);
+  --zc-surface-secondary-soft: var(--accent-2-subtle);
+  --zc-selection-bg: var(--selection-bg);
+  --zc-focus-ring: var(--ring);
+
+  --zc-status-success-bg: var(--ok-subtle);
+  --zc-status-success-fg: var(--ok);
+  --zc-status-warning-bg: var(--warn-subtle);
+  --zc-status-warning-fg: var(--warn);
+  --zc-status-error-fg: var(--danger);
+  --zc-status-info-bg: var(--info-subtle);
+  --zc-status-info-fg: var(--info);
+
+  --zc-input-bg: color-mix(in srgb, var(--bg) 80%, var(--bg-elevated) 20%);
+  --zc-input-border: var(--input);
+  --zc-input-placeholder: var(--muted);
+  --zc-input-focus-border: var(--ring);
+  --zc-input-focus-ring: var(--focus);
+
+  --zc-font-body: var(--font-body);
+  --zc-font-display: var(--font-display);
+  --zc-font-mono: var(--mono);
+  --zc-font-size-xs: var(--control-ui-text-xs);
+  --zc-font-size-sm: var(--control-ui-text-sm);
+  --zc-font-size-base: var(--control-ui-text-md);
+  --zc-font-size-md: var(--control-ui-text-md);
+  --zc-font-size-lg: var(--control-ui-text-lg);
+
+  --zc-space-1: var(--space-1);
+  --zc-space-2: var(--space-2);
+  --zc-space-3: var(--space-3);
+  --zc-space-4: var(--space-4);
+  --zc-space-5: var(--space-5);
+  --zc-space-6: var(--space-6);
+  --zc-space-7: var(--space-7);
+
+  --zc-radius-full: var(--radius-full);
+  --zc-radius-surface: var(--radius-lg);
+  --zc-radius-control: var(--radius-md);
+  --zc-radius-inset: var(--radius-sm);
+  --zc-radius-round: var(--radius-full);
+
+  --zc-shadow-sm: var(--shadow-sm);
+  --zc-shadow-md: var(--shadow-md);
+  --zc-duration-fast: var(--duration-fast);
+  --zc-duration-ui: var(--duration-normal);
+  --zc-ease-out: var(--ease-out);
+  --zc-control-min-height: var(--settings-control-height, 2.75rem);
+}
+
+.zc-app-surface {
+  --zc-component-surface: var(--zc-surface-card);
+  --zc-component-surface-hover: var(--zc-surface-interactive);
+  --zc-component-border: var(--zc-border-subtle);
+  --zc-component-border-hover: color-mix(
+    in srgb,
+    var(--zc-text-primary) 28%,
+    var(--zc-border-subtle)
+  );
+  --zc-component-shadow: var(--zc-shadow-sm);
+  --zc-component-shadow-hover: var(--zc-shadow-md);
+  min-width: 0;
+  min-height: 100%;
+  background: var(--zc-bg-page);
+  color: var(--zc-text-primary);
+  font-family: var(--zc-font-body);
+}
+
+.zc-section {
+  width: 100%;
+  color: var(--zc-text-primary);
+}
+
+.zc-card {
+  border: 1px solid var(--zc-component-border);
+  border-radius: var(--zc-radius-surface);
+  background: var(--zc-component-surface);
+  color: var(--zc-text-primary);
+  box-shadow: var(--zc-component-shadow);
+}
+
+.zc-card-interactive {
+  transition:
+    background var(--zc-duration-ui) var(--zc-ease-out),
+    border-color var(--zc-duration-ui) var(--zc-ease-out),
+    box-shadow var(--zc-duration-ui) var(--zc-ease-out),
+    transform var(--zc-duration-ui) var(--zc-ease-out);
+}
+
+.zc-card-interactive:hover,
+.zc-card-interactive:focus-visible {
+  border-color: var(--zc-component-border-hover);
+  background: var(--zc-component-surface-hover);
+  box-shadow: var(--zc-component-shadow-hover);
+  transform: translateY(-1px);
+}
+
+.zc-card-interactive:focus-visible,
+.zc-action:focus-visible {
+  outline: 2px solid var(--zc-focus-ring);
+  outline-offset: 3px;
+}
+
+.zc-card-interactive:active {
+  transform: translateY(0) scale(0.995);
+}
+
+.zc-action {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zc-space-2);
+  padding: var(--zc-space-2) var(--zc-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--zc-radius-control);
+  font: inherit;
+  font-size: var(--zc-font-size-base);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  touch-action: manipulation;
+  cursor: var(--cursor-action);
+  transition:
+    background var(--zc-duration-fast) var(--zc-ease-out),
+    border-color var(--zc-duration-fast) var(--zc-ease-out),
+    color var(--zc-duration-fast) var(--zc-ease-out),
+    transform var(--zc-duration-fast) var(--zc-ease-out);
+}
+
+.zc-action:hover {
+  text-decoration: none;
+}
+
+.zc-action:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+.zc-action:disabled,
+.zc-action[aria-disabled="true"],
+.zc-segmented-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.zc-action[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.zc-action.primary:active:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--zc-accent-primary-deep);
+  background: var(--zc-accent-primary-deep);
+}
+
+.zc-action-secondary {
+  border-color: var(--zc-border-accent);
+  background: var(--zc-surface-accent-soft);
+  color: var(--zc-accent-primary);
+}
+
+.zc-action-secondary:hover {
+  border-color: var(--zc-accent-primary);
+  background: color-mix(in srgb, var(--zc-surface-accent-soft) 72%, var(--zc-accent-primary));
+  color: var(--zc-text-primary);
+}
+
+html[data-theme="light"] .zc-action-secondary,
+html[data-theme-resolved="light"] .zc-action-secondary {
+  border-color: var(--zc-border-strong);
+  background: var(--zc-bg-elevated);
+  color: var(--zc-text-primary);
+}
+
+html[data-theme="light"] .zc-action-secondary:hover,
+html[data-theme-resolved="light"] .zc-action-secondary:hover {
+  border-color: var(--zc-border-strong);
+  background: var(--zc-surface-interactive-hover);
+  color: var(--zc-text-primary);
+}
+
+.zc-action-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--zc-text-secondary);
+}
+
+.zc-action-ghost:hover {
+  background: var(--zc-surface-interactive);
+  color: var(--zc-text-primary);
+}
+
+.zc-action-icon {
+  width: 2.5rem;
+  padding: 0;
+}
+
+.zc-segmented {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--zc-space-1);
+  overflow-x: auto;
+  padding: var(--zc-space-1);
+  border: 1px solid var(--zc-border-subtle);
+  border-radius: var(--zc-radius-control);
+  background: var(--zc-surface-card);
+}
+
+.zc-segmented-item {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zc-space-2);
+  padding: var(--zc-space-1) var(--zc-space-3);
+  border: 0;
+  border-radius: var(--zc-radius-inset);
+  background: transparent;
+  color: var(--zc-text-secondary);
+  font: inherit;
+  font-size: var(--zc-font-size-base);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: manipulation;
+  cursor: var(--cursor-action);
+  transition:
+    background var(--zc-duration-fast) var(--zc-ease-out),
+    color var(--zc-duration-fast) var(--zc-ease-out),
+    transform var(--zc-duration-fast) var(--zc-ease-out);
+}
+
+.zc-segmented-item:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.zc-segmented-item:hover {
+  color: var(--zc-text-primary);
+}
+
+.zc-segmented-item[aria-selected="true"],
+.zc-segmented-item[aria-pressed="true"],
+.zc-segmented-item.is-active {
+  background: var(--zc-surface-interactive-hover);
+  color: var(--zc-text-primary);
+}
+
+.zc-segmented-item:focus-visible {
+  outline: 2px solid var(--zc-focus-ring);
+  outline-offset: 2px;
+}
+
+.zc-input {
+  width: 100%;
+  min-height: var(--zc-control-min-height);
+  padding: var(--zc-space-2) var(--zc-space-3);
+  border: 1px solid var(--zc-input-border);
+  border-radius: var(--zc-radius-control);
+  outline: none;
+  background: var(--zc-input-bg);
+  color: var(--zc-text-primary);
+  font: inherit;
+  font-size: var(--zc-font-size-base);
+  line-height: 1.4;
+  touch-action: manipulation;
+  transition:
+    border-color var(--zc-duration-fast) var(--zc-ease-out),
+    box-shadow var(--zc-duration-fast) var(--zc-ease-out);
+}
+
+.zc-input::placeholder {
+  color: var(--zc-input-placeholder);
+}
+
+.zc-input:hover:not(:disabled) {
+  border-color: var(--zc-border-strong);
+}
+
+.zc-input:focus-visible {
+  border-color: var(--zc-input-focus-border);
+  box-shadow: 0 0 0 3px var(--zc-input-focus-ring);
+}
+
+.zc-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.zc-input[aria-invalid="true"] {
+  border-color: var(--zc-status-error-fg);
+}
+
+.zc-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--zc-space-3);
+  padding: var(--zc-space-4);
+  border: 1px solid var(--zc-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--zc-surface-card-strong);
+  color: var(--zc-text-secondary);
+  font-size: var(--zc-font-size-sm);
+  line-height: 1.45;
+}
+
+.zc-banner-action {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.zc-empty {
+  display: grid;
+  min-height: 12rem;
+  place-items: center;
+  padding: var(--zc-space-5);
+  text-align: center;
+}
+
+.zc-empty-content {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 24rem;
+  justify-items: center;
+  gap: var(--zc-space-2);
+}
+
+.zc-empty-description {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--zc-text-secondary);
+  font-size: var(--zc-font-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.zc-skeleton-line {
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--zc-radius-control);
+}
+
+.zc-skeleton-line-short {
+  width: 55%;
+}
+
+.zc-status {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--zc-space-2);
+  color: var(--zc-text-secondary);
+  font-size: var(--zc-font-size-xs);
+  line-height: 1.4;
+}
+
+.zc-status-indicator {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  border-radius: var(--zc-radius-round);
+  background: var(--zc-text-muted);
+  box-shadow: 0 0 0 2px var(--zc-bg-surface);
+}
+
+.zc-status-success .zc-status-indicator {
+  background: var(--zc-status-success-fg);
+}
+
+.zc-status-warning .zc-status-indicator {
+  background: var(--zc-status-warning-fg);
+}
+
+.zc-status-error .zc-status-indicator {
+  background: var(--zc-status-error-fg);
+}
+
+.zc-status-info .zc-status-indicator {
+  background: var(--zc-status-info-fg);
+}
+
+.zc-status-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-card-interactive {
+    transition: none;
+  }
+}
+
+/* Carapace's settings primitives assume a two-child grid row. Control UI's
+ * established settings row also supports a leading artwork slot, so the
+ * adapter retains that flex contract while sourcing its visual values from
+ * Carapace semantic tokens. */
+.settings-page.zc-app-surface {
+  background: transparent;
+}
+
+.settings-section.zc-settings-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--zc-space-3);
+}
+
+.settings-section__header.zc-settings-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zc-space-3);
+  padding: 0;
+}
+
+.settings-section__copy.zc-settings-section-heading {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--zc-space-1);
+}
+
+.settings-section__heading.zc-settings-section-title {
+  font-family: var(--zc-font-body);
+  font-size: var(--zc-font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-group.zc-settings-group {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--zc-border-subtle) 85%, transparent);
+  border-radius: var(--composer-radius);
+  background: var(--zc-bg-surface);
+  box-shadow: none;
+}
+
+.settings-row.zc-settings-row {
+  display: flex;
+  min-width: 0;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zc-space-4);
+  padding: calc(var(--zc-space-3) - 2px) var(--zc-space-4);
+}
+
+.settings-row__text.zc-settings-row-content {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row__title.zc-settings-row-title {
+  color: var(--zc-text-primary);
+  font-size: var(--zc-font-size-base);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.settings-row__desc.zc-settings-row-description {
+  color: var(--zc-text-muted);
+  font-size: var(--zc-font-size-sm);
+  line-height: 1.45;
+}
+
+.settings-row__control.zc-settings-row-control {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  max-width: 60%;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--zc-space-2);
+}
+
+.settings-row--stacked.zc-settings-row,
+.settings-row--stacked-on-narrow.zc-settings-row {
+  align-items: stretch;
+  flex-direction: column;
+  gap: var(--zc-space-2);
+}
+
+.settings-row--stacked.zc-settings-row .zc-settings-row-control,
+.settings-row--stacked-on-narrow.zc-settings-row .zc-settings-row-control {
+  width: 100%;
+  max-width: none;
+  justify-content: flex-start;
+}
+
+.settings-page.zc-app-surface .btn.zc-action,
+.agents-home .btn:is(.agents-home__template-add, .agents-home__open).zc-action {
+  min-height: 0;
+  gap: 6px;
+  padding: 8px 14px;
+  border-color: var(--zc-border-subtle);
+  border-radius: var(--zc-radius-control);
+  background: var(--zc-bg-elevated);
+  color: var(--zc-text-primary);
+  font-size: var(--zc-font-size-sm);
+  font-weight: 500;
+  line-height: normal;
+}
+
+.settings-page.zc-app-surface .btn.zc-action.primary:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.settings-page.zc-app-surface .btn.zc-action.primary:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: var(--primary-foreground);
+}
+
+.settings-page.zc-app-surface .btn.zc-action.primary:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--primary-active);
+  color: var(--primary-foreground);
+}
+
+.settings-page.zc-app-surface .btn.btn--sm.zc-action,
+.agents-home .btn.btn--sm:is(.agents-home__template-add, .agents-home__open).zc-action {
+  padding: 6px 10px;
+  font-size: var(--zc-font-size-xs);
+}
+
+.settings-page.zc-app-surface .btn.zc-action:hover:not(:disabled),
+.agents-home
+  .btn:is(.agents-home__template-add, .agents-home__open).zc-action:hover:not(:disabled) {
+  border-color: var(--zc-border-strong);
+  background: var(--zc-surface-interactive-hover);
+  color: var(--zc-text-primary);
+}
+
+.settings-page.zc-app-surface .btn.zc-action-icon {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+}
+
+/* The Control UI radio carries selection as a class while Carapace's generic
+ * item waits for aria-selected/is-active. Keep the shared helper's state
+ * contract and apply Carapace's interactive surface at that adapter seam. */
+.settings-segmented__btn.zc-segmented-item.settings-segmented__btn--active {
+  background: var(--zc-surface-interactive);
+}
