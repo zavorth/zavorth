@@ -1,4 +1,4 @@
-import { createEffect, createMemo, onCleanup, onSettled } from "solid-js";
+import { createEffect, createMemo, onCleanup, onSettled, type Accessor } from "solid-js";
 import type { ApplicationContext } from "../../app/context.ts";
 import { mergeChatPageChrome, mobileNavLayoutMediaQuery } from "../../app/mobile-nav-layout.ts";
 import { nativeEmbedHost } from "../../app/native-web-chrome.ts";
@@ -54,674 +54,863 @@ import {
   setPaneSession,
   singlePaneLayout,
 } from "./split-layout.ts";
-export function createChatPageState(
-  host: ChatPageHost,
-  props: ChatPageProps,
-  application: ApplicationContext,
-) {
-  // Commands and boot read the native owner; render passes tracked input values below.
-  const context = () => host.context ?? application;
-  const presentationSources = createMemo(() => {
-    const source = props.context ?? application;
-    return [
-      projectOwner(source.gateway, (gateway) => gateway.snapshot.hello, Object.is),
-      projectOwner(source.placementStartup, (startup) => startup),
-      projectSource(source.chatSubmissions, {
-        read: (owner) => owner.creation,
-        subscribe: (owner, notify) => owner.subscribeCreate(notify),
-        equality: "revision",
-      }),
-      ...(source.nativeConversation
-        ? [projectOwner(source.nativeConversation, (native) => native.presentation)]
-        : []),
-    ];
-  });
-  const nativeConversation = nativeEmbedHost()?.surface === "conversation";
-  const mediaQuery = window.matchMedia("(max-width: 1099px)");
-  const mobileNavMediaQuery = window.matchMedia(mobileNavLayoutMediaQuery());
-  // Commands read the synchronous values; each field publishes only its own changes.
-  const state: {
-    splitLayout: ChatSplitLayout | undefined;
-    narrow: boolean;
-    webNavigation: boolean;
-    mounted: boolean;
-    consumedDraftData: SessionChatRouteData | null;
-    classicColumnId: string;
-    classicPaneId: string;
-  } = projectChatFields({
-    splitLayout: nativeConversation ? undefined : loadSettings().chatSplitLayout,
-    narrow: mediaQuery.matches,
-    webNavigation: mobileNavMediaQuery.matches && !nativeConversation,
-    mounted: host.isConnected,
-    consumedDraftData: null,
-    classicColumnId: "c1",
-    classicPaneId: "p1",
-  });
-  let disposed = false;
-  let wasConversationPresented = false;
-  let routeHref = window.location.href;
-  let unboundRoute: SessionChatRouteData | undefined;
-  let processedRouteData: SessionChatRouteData | undefined;
-  const draftFocus = new RouteDraftComposerFocus(host);
-  const messageCache: ChatMessageCache = new Map();
-  const snapshotStore = new SessionSnapshotStore(messageCache);
-  const closeFocus = new ChatPageCloseFocus(host);
-  const mcpAppUnmountGate = createMcpAppUnmountGate<ChatPageSnapshot | null>();
-  const mcpRetirement = projectOwner(mcpAppUnmountGate, (gate) => gate.retiring);
-  const viewerPresence = createChatViewerPresence();
-  const retainedSessions = new ChatPageRetainedSessions(host, {
-    context,
-    presented: conversationPresented,
-    routeHref: () => routeHref,
-    layout: () => state.splitLayout ?? classicLayout(),
-    narrow: () => state.narrow,
-    selectReplacement: (paneId, sourceSessionKey, sessionKey) =>
-      handlePaneSessionChange(paneId, sourceSessionKey, sessionKey),
-    adoptNavigation: adoptPaneNavigation,
-  });
-  const retention = projectOwner(retainedSessions, (owner) => owner);
-  const sessionDrop = createChatPageDropIndicator(host, {
-    sessionSplitAvailable,
-    narrow: () => state.narrow,
-    applySessionDrop,
-  });
-  // Prefetch lives with the page and reads replacement contexts through the accessor.
-  const prefetch = createSessionPrefetch(host, messageCache, snapshotStore, context);
 
-  function conversationPresented(presented = host.presented): boolean {
-    const presentation = context().nativeConversation?.presentation;
-    return presented && (!presentation || presentation.visible);
+export interface SovereignChatSessionStateStore {
+  splitLayout: ChatSplitLayout | undefined;
+  narrow: boolean;
+  webNavigation: boolean;
+  mounted: boolean;
+  consumedDraftData: SessionChatRouteData | null;
+  classicColumnId: string;
+  classicPaneId: string;
+}
+
+/**
+ * SovereignChatPageStateCoordinator orchestrates multi-pane split layouts, route synchronization,
+ * cached transcript telemetry, and view presence for the Zavorth Cockpit Chat subsystem.
+ */
+export class SovereignChatPageStateCoordinator {
+  private isTerminated = false;
+  private wasPresented = false;
+  private currentRouteHref = window.location.href;
+  private pendingUnboundRouteData?: SessionChatRouteData;
+  private activeProcessedRouteData?: SessionChatRouteData;
+  private previousPresentationState: boolean;
+
+  readonly store: SovereignChatSessionStateStore;
+  readonly messageCache: ChatMessageCache = new Map();
+  readonly snapshotStore: SessionSnapshotStore;
+  readonly draftFocusCoordinator: RouteDraftComposerFocus;
+  readonly closeFocusCoordinator: ChatPageCloseFocus;
+  readonly mcpUnmountGate = createMcpAppUnmountGate<ChatPageSnapshot | null>();
+  readonly mcpRetirementProjection: ReturnType<typeof projectOwner>;
+  readonly viewerPresenceCoordinator: ReturnType<typeof createChatViewerPresence>;
+  readonly retainedSessionsManager: ChatPageRetainedSessions;
+  readonly retentionProjection: ReturnType<typeof projectOwner>;
+  readonly dropIndicator: ReturnType<typeof createChatPageDropIndicator>;
+  readonly prefetchDispatcher: ReturnType<typeof createSessionPrefetch>;
+
+  private readonly isNativeConversationEmbed: boolean;
+  private readonly viewportMediaQuery: MediaQueryList;
+  private readonly mobileNavMediaQuery: MediaQueryList;
+  private readonly presentationSourcesAccessor: Accessor<readonly any[]>;
+
+  constructor(
+    readonly hostElement: ChatPageHost,
+    readonly currentProps: ChatPageProps,
+    readonly globalAppContext: ApplicationContext,
+  ) {
+    this.previousPresentationState = hostElement.presented;
+    this.isNativeConversationEmbed = nativeEmbedHost()?.surface === "conversation";
+    this.viewportMediaQuery = window.matchMedia("(max-width: 1099px)");
+    this.mobileNavMediaQuery = window.matchMedia(mobileNavLayoutMediaQuery());
+
+    this.draftFocusCoordinator = new RouteDraftComposerFocus(hostElement);
+    this.snapshotStore = new SessionSnapshotStore(this.messageCache);
+    this.closeFocusCoordinator = new ChatPageCloseFocus(hostElement);
+    this.mcpRetirementProjection = projectOwner(this.mcpUnmountGate, (gate) => gate.retiring);
+    this.viewerPresenceCoordinator = createChatViewerPresence();
+
+    this.store = projectChatFields({
+      splitLayout: this.isNativeConversationEmbed ? undefined : loadSettings().chatSplitLayout,
+      narrow: this.viewportMediaQuery.matches,
+      webNavigation: this.mobileNavMediaQuery.matches && !this.isNativeConversationEmbed,
+      mounted: hostElement.isConnected,
+      consumedDraftData: null,
+      classicColumnId: "c1",
+      classicPaneId: "p1",
+    });
+
+    this.retainedSessionsManager = new ChatPageRetainedSessions(hostElement, {
+      context: () => this.resolveEffectiveContext(),
+      presented: (p) => this.isConversationVisible(p),
+      routeHref: () => this.currentRouteHref,
+      layout: () => this.store.splitLayout ?? this.buildDefaultSinglePaneLayout(),
+      narrow: () => this.store.narrow,
+      selectReplacement: (paneId, srcKey, destKey) =>
+        this.handlePaneSessionMutation(paneId, srcKey, destKey),
+      adoptNavigation: (paneId, key, agentId) => this.adoptPaneRouteNavigation(paneId, key, agentId),
+    });
+
+    this.retentionProjection = projectOwner(this.retainedSessionsManager, (owner) => owner);
+
+    this.dropIndicator = createChatPageDropIndicator(hostElement, {
+      sessionSplitAvailable: () => this.canSplitCurrentSession(),
+      narrow: () => this.store.narrow,
+      applySessionDrop: (key, paneId, zone) => this.dispatchDropOperation(key, paneId, zone),
+    });
+
+    this.prefetchDispatcher = createSessionPrefetch(
+      hostElement,
+      this.messageCache,
+      this.snapshotStore,
+      () => this.resolveEffectiveContext(),
+    );
+
+    this.presentationSourcesAccessor = createMemo(() => {
+      const activeCtx = this.currentProps.context ?? this.globalAppContext;
+      return [
+        projectOwner(activeCtx.gateway, (gw) => gw.snapshot.hello, Object.is),
+        projectOwner(activeCtx.placementStartup, (startup) => startup),
+        projectSource(activeCtx.chatSubmissions, {
+          read: (owner) => owner.creation,
+          subscribe: (owner, notify) => owner.subscribeCreate(notify),
+          equality: "revision",
+        }),
+        ...(activeCtx.nativeConversation
+          ? [projectOwner(activeCtx.nativeConversation, (native) => native.presentation)]
+          : []),
+      ];
+    });
+
+    this.bootstrapState();
   }
 
-  function pendingCreate(data = host.data): boolean {
-    return data?.creation?.admitted === false;
+  resolveEffectiveContext(): ApplicationContext {
+    return this.hostElement.context ?? this.globalAppContext;
   }
 
-  function sessionSplitAvailable(): boolean {
+  isConversationVisible(explicitPresented = this.hostElement.presented): boolean {
+    const nativePresentation = this.resolveEffectiveContext().nativeConversation?.presentation;
+    return explicitPresented && (!nativePresentation || nativePresentation.visible);
+  }
+
+  isCreationPending(routePayload = this.hostElement.data): boolean {
+    return routePayload?.creation?.admitted === false;
+  }
+
+  canSplitCurrentSession(): boolean {
     return (
-      host.presented &&
-      !pendingCreate() &&
-      !state.narrow &&
-      !nativeConversation &&
-      Boolean(host.data?.sessionKey?.trim())
+      this.hostElement.presented &&
+      !this.isCreationPending() &&
+      !this.store.narrow &&
+      !this.isNativeConversationEmbed &&
+      Boolean(this.hostElement.data?.sessionKey?.trim())
     );
   }
 
-  function paneData(data = host.data): SessionChatRouteData {
-    return state.splitLayout && !pendingCreate(data)
-      ? ownedChatPaneRouteData(context(), data)
-      : data;
+  resolveActivePaneData(routePayload = this.hostElement.data): SessionChatRouteData {
+    return this.store.splitLayout && !this.isCreationPending(routePayload)
+      ? ownedChatPaneRouteData(this.resolveEffectiveContext(), routePayload)
+      : routePayload;
   }
 
-  function singleBoundPane(): ChatSplitPane | undefined {
-    const panes = state.splitLayout ? panesOf(state.splitLayout) : [];
-    const pane = panes.length === 1 ? panes[0] : undefined;
-    return pane && !retainedSessions.unboundPaneIds.has(pane.id) ? pane : undefined;
+  getIsolatedBoundPane(): ChatSplitPane | undefined {
+    const paneList = this.store.splitLayout ? panesOf(this.store.splitLayout) : [];
+    if (paneList.length !== 1) {
+      return undefined;
+    }
+    const [singlePane] = paneList;
+    return singlePane && !this.retainedSessionsManager.unboundPaneIds.has(singlePane.id)
+      ? singlePane
+      : undefined;
   }
 
-  function routeLayout(): ChatSplitLayout {
-    // Admission reveals the new chat before the post-render route binding saves
-    // its split position; never reveal the previous active transcript in between.
-    return state.splitLayout && props.data?.creation?.admitted && props.data !== processedRouteData
-      ? setPaneSession(state.splitLayout, state.splitLayout.activePaneId, paneData().sessionKey)
-      : (state.splitLayout ?? classicLayout());
+  buildRouteSynchronizedLayout(): ChatSplitLayout {
+    const hasActiveSplit = Boolean(this.store.splitLayout);
+    const hasAdmittedCreation = Boolean(this.currentProps.data?.creation?.admitted);
+    const isNewRouteData = this.currentProps.data !== this.activeProcessedRouteData;
+
+    if (hasActiveSplit && hasAdmittedCreation && isNewRouteData && this.store.splitLayout) {
+      return setPaneSession(
+        this.store.splitLayout,
+        this.store.splitLayout.activePaneId,
+        this.resolveActivePaneData().sessionKey,
+      );
+    }
+    return this.store.splitLayout ?? this.buildDefaultSinglePaneLayout();
   }
 
-  function updated(presentationChanged: boolean, renderedSnapshot: ChatPageSnapshot | null) {
-    prefetch();
-    // Cancelling retained previews republishes pane state; suspend only on a hiding edge.
-    if (wasConversationPresented && !conversationPresented()) {
-      retainedSessions.suspend();
-      sessionDrop.clear();
-    }
-    wasConversationPresented = conversationPresented();
-    if (!conversationPresented() || pendingCreate()) {
-      closeFocus.clear();
-      viewerPresence.clear();
-      return;
-    }
-    const layout = routeLayout();
-    resumeStagedPanes(chatPanesWithin(host), layout, state.narrow);
-    viewerPresence.sync(context().gateway, layout, state.narrow, retainedSessions.unboundPaneIds);
-    closeFocus.restore(state.splitLayout, mcpAppUnmountGate.retiring);
-    const data = paneData();
-    const activePane = state.splitLayout
-      ? findPane(state.splitLayout, state.splitLayout.activePaneId)?.pane
-      : null;
-    const activeSessionKey = state.splitLayout ? (activePane?.sessionKey ?? null) : undefined;
-    const routeHandoffRendered = draftFocus.rendered(
-      data,
-      activeSessionKey,
-      state.consumedDraftData,
-    );
-    const routeChanged = props.data !== processedRouteData;
-    if (data && (routeChanged || presentationChanged)) {
-      // Hidden native windows defer routing work; showing must consume the latest data.
-      processedRouteData = props.data;
-      routeHref = window.location.href;
-      if (
-        data?.canonicalLocation &&
-        stillOwnsCanonicalLocation(data.canonicalLocationSource, state.consumedDraftData === data)
-      ) {
-        // Move a route matched under the wrong namespace to its resolved board face.
-        context().replace(
-          data.face ?? "chat",
-          state.consumedDraftData === data
-            ? locationWithoutDraft(data.canonicalLocation)
-            : data.canonicalLocation,
-        );
-        return;
-      }
-      void data?.canonicalLocationReady?.then((location) => {
-        if (
-          location &&
-          !disposed &&
-          props.presented &&
-          paneData() === data &&
-          stillOwnsCanonicalLocation(data.canonicalLocationSource, state.consumedDraftData === data)
-        ) {
-          // A lazy canonicalization must never replace a newer route.
-          const canonical =
-            state.consumedDraftData === data ? locationWithoutDraft(location) : location;
-          context().replace(data.face ?? "chat", canonical);
-        }
-      });
-      if (routeChanged || !singleBoundPane()) {
-        syncRouteToActivePane();
-      }
-      syncRouteBindings();
-      retainedSessions.settleRoute();
-    }
-    // A route publication can be newer than the rendered frame.
-    if (data && routeHandoffRendered && renderedSnapshot?.options.pane.data === data) {
-      const pane = retainedSessions.findPane(renderedSnapshot.layout.activePaneId, data.sessionKey);
-      const draftRouteHref = routeHref;
-      if (pane) {
-        // The page frame can commit before the pane has applied its route draft.
-        void Promise.resolve(pane.updateComplete).then(() => {
-          if (
-            !disposed &&
-            conversationPresented() &&
-            window.location.href === draftRouteHref &&
-            paneData() === data &&
-            state.consumedDraftData !== data
-          ) {
-            draftFocus.beforeDraftCleanup(data);
-            state.consumedDraftData = data;
-            updateRoute(data.sessionKey, true, data.face ?? "chat");
-          }
-        });
-      }
-    }
-    const singlePane = singleBoundPane();
-    const singleColumn = state.splitLayout?.columns[0];
-    if (
-      singlePane &&
-      singleColumn &&
-      !mcpAppUnmountGate.retiring &&
-      areUiSessionKeysEquivalent(singlePane.sessionKey, data?.sessionKey ?? "")
-    ) {
-      state.classicColumnId = singleColumn.id;
-      state.classicPaneId = singlePane.id;
-      persistLayout(undefined);
+  buildDefaultSinglePaneLayout(
+    sessionKey = this.hostElement.data?.sessionKey?.trim() ?? "",
+  ): ChatSplitLayout {
+    return singlePaneLayout(this.store.classicColumnId, this.store.classicPaneId, sessionKey);
+  }
+
+  private bootstrapState(): void {
+    this.hostElement.toggleAttribute("data-native-conversation", this.isNativeConversationEmbed);
+    this.snapshotStore.connect();
+    observeChatCache(this.messageCache, this.snapshotStore);
+
+    const initialPanes = this.store.splitLayout ? panesOf(this.store.splitLayout) : [];
+    this.retainedSessionsManager.restore(initialPanes);
+
+    this.pendingUnboundRouteData =
+      this.store.splitLayout &&
+      this.retainedSessionsManager.unboundPaneIds.has(this.store.splitLayout.activePaneId)
+        ? this.resolveActivePaneData()
+        : undefined;
+
+    onCleanup(listen(window, UI_COMMAND_EVENT, (evt) => this.handleUiCommandEvent(evt)));
+    this.retainedSessionsManager.connect();
+    this.syncRouteWithActivePane();
+    this.syncRouteBindings();
+
+    if (this.isConversationVisible() && !this.isCreationPending()) {
+      this.viewerPresenceCoordinator.sync(
+        this.resolveEffectiveContext().gateway,
+        this.store.splitLayout ?? this.buildDefaultSinglePaneLayout(),
+        this.store.narrow,
+        this.retainedSessionsManager.unboundPaneIds,
+      );
     }
   }
 
-  const handleViewportChange = () => {
-    state.narrow = mediaQuery.matches;
-    state.webNavigation = mobileNavMediaQuery.matches && !nativeConversation;
-    if (mediaQuery.matches) {
-      sessionDrop.clear();
+  handleViewportMutation = (): void => {
+    this.store.narrow = this.viewportMediaQuery.matches;
+    this.store.webNavigation =
+      this.mobileNavMediaQuery.matches && !this.isNativeConversationEmbed;
+    if (this.viewportMediaQuery.matches) {
+      this.dropIndicator.clear();
     }
   };
 
-  const handleUiCommand = (event: Event) => {
-    if (!props.presented || pendingCreate() || !(event instanceof CustomEvent)) {
+  handleUiCommandEvent(event: Event): void {
+    if (!this.currentProps.presented || this.isCreationPending() || !(event instanceof CustomEvent)) {
       return;
     }
-    // SAFETY: UI_COMMAND_EVENT comes from the validated Gateway adapter or typed local actions.
-    const { command, sessionKey: sourceSessionKey, agentId } = event.detail as UiCommandDetail;
-    if (
-      command.kind !== "navigate" &&
-      command.kind !== "split" &&
-      command.kind !== "focus" &&
-      command.kind !== "close-pane"
-    ) {
+
+    const { command, sessionKey: rawSourceKey, agentId } = event.detail as UiCommandDetail;
+    const permittedCommands = new Set(["navigate", "split", "focus", "close-pane"]);
+    if (!permittedCommands.has(command.kind)) {
       return;
     }
-    const sessionKey = ownedChatPaneSessionKey(context(), command.sessionKey, agentId);
+
+    const sessionKey = ownedChatPaneSessionKey(
+      this.resolveEffectiveContext(),
+      command.sessionKey,
+      agentId,
+    );
+
     if (command.kind === "navigate") {
       event.preventDefault();
       if (
-        state.splitLayout &&
-        retainedSessions.unboundPaneIds.has(state.splitLayout.activePaneId)
+        this.store.splitLayout &&
+        this.retainedSessionsManager.unboundPaneIds.has(this.store.splitLayout.activePaneId)
       ) {
-        adoptPaneNavigation(state.splitLayout.activePaneId, sessionKey, agentId);
+        this.adoptPaneRouteNavigation(this.store.splitLayout.activePaneId, sessionKey, agentId);
       }
-      updateRoute(sessionKey, false, undefined, agentId);
-      return;
-    }
-    if (command.kind === "split" && (state.narrow || nativeConversation)) {
+      this.dispatchRouteNavigation(sessionKey, false, undefined, agentId);
       return;
     }
 
-    const currentSessionKey = ownedChatPaneRouteData(context(), props.data)?.sessionKey?.trim();
-    const layout =
-      state.splitLayout ??
+    if (command.kind === "split" && (this.store.narrow || this.isNativeConversationEmbed)) {
+      return;
+    }
+
+    const currentSessionKey = ownedChatPaneRouteData(
+      this.resolveEffectiveContext(),
+      this.currentProps.data,
+    )?.sessionKey?.trim();
+
+    const activeLayout =
+      this.store.splitLayout ??
       (command.kind === "split" && currentSessionKey
-        ? classicLayout(currentSessionKey)
+        ? this.buildDefaultSinglePaneLayout(currentSessionKey)
         : undefined);
-    if (!layout) {
+
+    if (!activeLayout) {
       return;
     }
+
     if (command.kind === "close-pane") {
-      const targetPane = panesOf(layout).find((pane) => pane.sessionKey === sessionKey);
-      if (!targetPane) {
-        return;
+      const matchPane = panesOf(activeLayout).find((p) => p.sessionKey === sessionKey);
+      if (matchPane) {
+        event.preventDefault();
+        this.executeCloseSplitPane(activeLayout, matchPane.id);
       }
-      event.preventDefault();
-      closeSplitPane(layout, targetPane.id);
       return;
     }
-    const next = applyUiCommandToSplitLayout(
-      layout,
+
+    const computedNext = applyUiCommandToSplitLayout(
+      activeLayout,
       { ...command, sessionKey },
-      sourceSessionKey ? ownedChatPaneSessionKey(context(), sourceSessionKey, agentId) : undefined,
+      rawSourceKey
+        ? ownedChatPaneSessionKey(this.resolveEffectiveContext(), rawSourceKey, agentId)
+        : undefined,
     );
-    if (next === layout) {
+
+    if (computedNext === activeLayout) {
       return;
     }
+
     event.preventDefault();
-    persistLayout(next);
-    const activePane = next && findPane(next, next.activePaneId)?.pane;
-    if (activePane) {
-      updateRouteToPane(activePane);
+    this.persistLayoutStructure(computedNext);
+    const activeTarget = computedNext ? findPane(computedNext, computedNext.activePaneId)?.pane : null;
+    if (activeTarget) {
+      this.syncRouteToTargetPane(activeTarget);
     }
-  };
+  }
 
-  function syncRouteToActivePane() {
-    const layout = state.splitLayout;
-    const sessionKey = paneData()?.sessionKey?.trim();
-    if (!layout || !sessionKey || pendingCreate()) {
+  syncRouteWithActivePane(): void {
+    const layout = this.store.splitLayout;
+    const activeSessionKey = this.resolveActivePaneData()?.sessionKey?.trim();
+    if (!layout || !activeSessionKey || this.isCreationPending()) {
       return;
     }
+
     const activePane = findPane(layout, layout.activePaneId)?.pane;
-    if (!activePane || activePane.sessionKey === sessionKey) {
+    if (!activePane || activePane.sessionKey === activeSessionKey) {
       return;
     }
-    // A refresh of the old route is not a conversation choice for an unbound pane.
+
     if (
-      retainedSessions.unboundPaneIds.has(activePane.id) &&
-      retainedSessions.wasPendingAtFocus()
+      this.retainedSessionsManager.unboundPaneIds.has(activePane.id) &&
+      this.retainedSessionsManager.wasPendingAtFocus()
     ) {
-      unboundRoute = paneData();
+      this.pendingUnboundRouteData = this.resolveActivePaneData();
     }
+
     if (
-      retainedSessions.unboundPaneIds.has(activePane.id) &&
-      sameChatPaneRoute(context(), unboundRoute, paneData())
+      this.retainedSessionsManager.unboundPaneIds.has(activePane.id) &&
+      sameChatPaneRoute(
+        this.resolveEffectiveContext(),
+        this.pendingUnboundRouteData,
+        this.resolveActivePaneData(),
+      )
     ) {
       return;
     }
-    retainedSessions.bindPane(activePane.id);
-    persistLayout(setPaneSession(layout, activePane.id, sessionKey));
+
+    this.retainedSessionsManager.bindPane(activePane.id);
+    this.persistLayoutStructure(setPaneSession(layout, activePane.id, activeSessionKey));
   }
 
-  function syncRouteBindings(agentId = host.data?.agentId) {
-    if (!host.presented || pendingCreate()) {
+  syncRouteBindings(agentId = this.hostElement.data?.agentId): void {
+    if (!this.hostElement.presented || this.isCreationPending()) {
       return;
     }
+
     const activePane =
-      state.splitLayout && findPane(state.splitLayout, state.splitLayout.activePaneId)?.pane;
-    const routeKey = (activePane?.sessionKey ?? host.data?.sessionKey)?.trim();
-    if (routeKey && (!activePane || !retainedSessions.unboundPaneIds.has(activePane.id))) {
-      bindChatPageSession(context(), routeKey, agentId);
+      this.store.splitLayout &&
+      findPane(this.store.splitLayout, this.store.splitLayout.activePaneId)?.pane;
+    const resolvedRouteKey = (activePane?.sessionKey ?? this.hostElement.data?.sessionKey)?.trim();
+
+    if (
+      resolvedRouteKey &&
+      (!activePane || !this.retainedSessionsManager.unboundPaneIds.has(activePane.id))
+    ) {
+      bindChatPageSession(this.resolveEffectiveContext(), resolvedRouteKey, agentId);
     }
   }
 
-  function adoptPaneNavigation(paneId: string, sessionKey: string, agentId?: string): void {
-    if (!state.splitLayout || (isUiGlobalSessionKey(sessionKey) && !agentId?.trim())) {
+  adoptPaneRouteNavigation(paneId: string, sessionKey: string, agentId?: string): void {
+    if (!this.store.splitLayout || (isUiGlobalSessionKey(sessionKey) && !agentId?.trim())) {
       return;
     }
-    retainedSessions.bindPane(paneId);
-    unboundRoute = undefined;
-    persistLayout(
+
+    this.retainedSessionsManager.bindPane(paneId);
+    this.pendingUnboundRouteData = undefined;
+    this.persistLayoutStructure(
       setPaneSession(
-        state.splitLayout,
+        this.store.splitLayout,
         paneId,
-        ownedChatPaneSessionKey(context(), sessionKey, agentId),
+        ownedChatPaneSessionKey(this.resolveEffectiveContext(), sessionKey, agentId),
       ),
       agentId,
     );
   }
 
-  function persistLayout(layout: ChatSplitLayout | undefined, agentId?: string) {
-    state.splitLayout = layout;
-    patchSettings({ chatSplitLayout: singleBoundPane() ? undefined : layout });
-    syncRouteBindings(agentId);
+  persistLayoutStructure(nextLayout: ChatSplitLayout | undefined, agentId?: string): void {
+    this.store.splitLayout = nextLayout;
+    patchSettings({ chatSplitLayout: this.getIsolatedBoundPane() ? undefined : nextLayout });
+    this.syncRouteBindings(agentId);
   }
 
-  function updateRoute(
+  dispatchRouteNavigation(
     sessionKey: string,
     replace = false,
-    explicitFace?: BoardFace,
+    targetFace?: BoardFace,
     agentId?: string,
-  ) {
-    if (props.presented) {
-      navigateChatPage(context(), props.data, sessionKey, replace, explicitFace, agentId);
+  ): void {
+    if (this.currentProps.presented) {
+      navigateChatPage(
+        this.resolveEffectiveContext(),
+        this.currentProps.data,
+        sessionKey,
+        replace,
+        targetFace,
+        agentId,
+      );
     }
   }
 
-  function updateRouteToPane(pane: ChatSplitPane): void {
-    if (retainedSessions.unboundPaneIds.has(pane.id)) {
-      retainedSessions.capturePendingNavigation();
-      unboundRoute = paneData();
+  syncRouteToTargetPane(pane: ChatSplitPane): void {
+    if (this.retainedSessionsManager.unboundPaneIds.has(pane.id)) {
+      this.retainedSessionsManager.capturePendingNavigation();
+      this.pendingUnboundRouteData = this.resolveActivePaneData();
       return;
     }
-    unboundRoute = undefined;
-    const mounted = retainedSessions.findPane(pane.id, pane.sessionKey);
-    updateRoute(pane.sessionKey, true, mounted?.captureNavigationFace?.());
-  }
-
-  function applySessionDrop(sessionKey: string, paneId: string, zone: SplitDropZone): void {
-    const trimmed = sessionKey.trim();
-    if (!trimmed) {
-      return;
-    }
-    if (!state.splitLayout && zone.kind === "center") {
-      updateRoute(trimmed);
-      return;
-    }
-    // A classic edge drop starts a split; both modes then use the same layout operation.
-    const layout =
-      state.splitLayout ?? classicLayout(ownedChatPaneRouteData(context(), props.data)?.sessionKey);
-    const targetPaneId = state.splitLayout ? paneId : state.classicPaneId;
-    const pane = findPane(layout, targetPaneId)?.pane;
-    if (!pane || (!state.splitLayout && !pane.sessionKey)) {
-      return;
-    }
-    if (zone.kind === "center" && pane.sessionKey === trimmed) {
-      return;
-    }
-    persistLayout(
-      zone.kind === "center"
-        ? setPaneSession(setActivePane(layout, targetPaneId), targetPaneId, trimmed)
-        : insertPane(layout, targetPaneId, trimmed, zone.edge),
+    this.pendingUnboundRouteData = undefined;
+    const mountedInstance = this.retainedSessionsManager.findPane(pane.id, pane.sessionKey);
+    this.dispatchRouteNavigation(
+      pane.sessionKey,
+      true,
+      mountedInstance?.captureNavigationFace?.(),
     );
-    updateRoute(trimmed, true);
   }
 
-  const handleFocusPane = (paneId: string, intent?: "review-edit") => {
-    const layout = state.splitLayout;
-    // Provisional p1 is presentation, not a focus change in the saved split.
-    const canFocus = !pendingCreate() && (props.presented || intent === "review-edit");
-    if (!canFocus || !layout || layout.activePaneId === paneId) {
+  dispatchDropOperation(sessionKey: string, paneId: string, dropZone: SplitDropZone): void {
+    const sanitizedKey = sessionKey.trim();
+    if (!sanitizedKey) {
       return;
     }
-    const pane = findPane(layout, paneId)?.pane;
-    if (!pane) {
+
+    if (!this.store.splitLayout && dropZone.kind === "center") {
+      this.dispatchRouteNavigation(sanitizedKey);
       return;
     }
-    persistLayout(setActivePane(layout, paneId));
-    updateRouteToPane(pane);
+
+    const targetLayout =
+      this.store.splitLayout ??
+      this.buildDefaultSinglePaneLayout(
+        ownedChatPaneRouteData(this.resolveEffectiveContext(), this.currentProps.data)?.sessionKey,
+      );
+    const activeTargetId = this.store.splitLayout ? paneId : this.store.classicPaneId;
+    const targetPane = findPane(targetLayout, activeTargetId)?.pane;
+
+    if (!targetPane || (!this.store.splitLayout && !targetPane.sessionKey)) {
+      return;
+    }
+
+    if (dropZone.kind === "center" && targetPane.sessionKey === sanitizedKey) {
+      return;
+    }
+
+    this.persistLayoutStructure(
+      dropZone.kind === "center"
+        ? setPaneSession(setActivePane(targetLayout, activeTargetId), activeTargetId, sanitizedKey)
+        : insertPane(targetLayout, activeTargetId, sanitizedKey, dropZone.edge),
+    );
+
+    this.dispatchRouteNavigation(sanitizedKey, true);
+  }
+
+  handleFocusPaneActivation = (paneId: string, targetIntent?: "review-edit"): void => {
+    const layout = this.store.splitLayout;
+    const canAcceptFocus =
+      !this.isCreationPending() && (this.currentProps.presented || targetIntent === "review-edit");
+    if (!canAcceptFocus || !layout || layout.activePaneId === paneId) {
+      return;
+    }
+
+    const targetPane = findPane(layout, paneId)?.pane;
+    if (!targetPane) {
+      return;
+    }
+
+    this.persistLayoutStructure(setActivePane(layout, paneId));
+    this.syncRouteToTargetPane(targetPane);
   };
 
-  const handlePaneSessionChange = (
+  handlePaneSessionMutation = (
     paneId: string,
-    sourceSessionKey: string,
-    sessionKey: string,
-    options?: { replace?: boolean },
+    sourceKey: string,
+    destinationKey: string,
+    navigationOpts?: { replace?: boolean },
   ): boolean => {
-    let trimmed = sessionKey.trim();
-    if (!props.presented || !trimmed || window.location.href !== routeHref) {
-      return false;
-    }
-    const resolvedLayout = state.splitLayout ?? classicLayout();
-    const pane = findPane(resolvedLayout, paneId)?.pane;
-    if (!pane || !areUiSessionKeysEquivalent(pane.sessionKey, sourceSessionKey)) {
-      return false;
-    }
-    // Canonical wire spelling must not erase a bound pane's Home owner.
+    let sanitizedTargetKey = destinationKey.trim();
     if (
-      isUiGlobalSessionKey(trimmed) &&
+      !this.currentProps.presented ||
+      !sanitizedTargetKey ||
+      window.location.href !== this.currentRouteHref
+    ) {
+      return false;
+    }
+
+    const workingLayout = this.store.splitLayout ?? this.buildDefaultSinglePaneLayout();
+    const resolvedPane = findPane(workingLayout, paneId)?.pane;
+    if (!resolvedPane || !areUiSessionKeysEquivalent(resolvedPane.sessionKey, sourceKey)) {
+      return false;
+    }
+
+    if (
+      isUiGlobalSessionKey(sanitizedTargetKey) &&
       resolveUiGlobalAliasAgentId(
         {
-          agentsList: context().agents.state.agentsList,
-          hello: context().gateway.snapshot.hello,
+          agentsList: this.resolveEffectiveContext().agents.state.agentsList,
+          hello: this.resolveEffectiveContext().gateway.snapshot.hello,
         },
-        pane.sessionKey,
+        resolvedPane.sessionKey,
       )
     ) {
-      trimmed = pane.sessionKey;
+      sanitizedTargetKey = resolvedPane.sessionKey;
     }
-    if (!state.splitLayout) {
-      if (areUiSessionKeysEquivalent(pane.sessionKey, trimmed)) {
-        syncRouteBindings();
+
+    if (!this.store.splitLayout) {
+      if (areUiSessionKeysEquivalent(resolvedPane.sessionKey, sanitizedTargetKey)) {
+        this.syncRouteBindings();
         return true;
       }
-      updateRoute(trimmed, options?.replace);
+      this.dispatchRouteNavigation(sanitizedTargetKey, navigationOpts?.replace);
       return true;
     }
-    if (pane.sessionKey === trimmed) {
+
+    if (resolvedPane.sessionKey === sanitizedTargetKey) {
       return true;
     }
-    persistLayout(setPaneSession(resolvedLayout, paneId, trimmed));
-    if (resolvedLayout.activePaneId === paneId) {
-      updateRoute(trimmed, options?.replace);
+
+    this.persistLayoutStructure(setPaneSession(workingLayout, paneId, sanitizedTargetKey));
+    if (workingLayout.activePaneId === paneId) {
+      this.dispatchRouteNavigation(sanitizedTargetKey, navigationOpts?.replace);
     }
     return true;
   };
 
-  const handlePaneFaceChange = (paneId: string, sessionKey: string, face: BoardFace): void => {
-    if (!props.presented) {
+  handlePaneFaceMutation = (paneId: string, sessionKey: string, targetFace: BoardFace): void => {
+    if (!this.currentProps.presented) {
       return;
     }
-    const selectedSessionKey = findPane(state.splitLayout ?? classicLayout(), paneId)?.pane
-      .sessionKey;
-    if (!selectedSessionKey || !areUiSessionKeysEquivalent(selectedSessionKey, sessionKey)) {
+
+    const paneSession = findPane(
+      this.store.splitLayout ?? this.buildDefaultSinglePaneLayout(),
+      paneId,
+    )?.pane.sessionKey;
+    if (!paneSession || !areUiSessionKeysEquivalent(paneSession, sessionKey)) {
       return;
     }
+
     if (
-      (!state.splitLayout || state.splitLayout.activePaneId === paneId) &&
-      areUiSessionKeysEquivalent(props.data.sessionKey, sessionKey) &&
-      (props.data.face ?? "chat") === face
+      (!this.store.splitLayout || this.store.splitLayout.activePaneId === paneId) &&
+      areUiSessionKeysEquivalent(this.currentProps.data.sessionKey, sessionKey) &&
+      (this.currentProps.data.face ?? "chat") === targetFace
     ) {
-      // Applying a dashboard default also announces its face. Keep the current
-      // route intent; only explicit pane focus should supersede pending navigation.
-      syncRouteBindings();
+      this.syncRouteBindings();
       return;
     }
-    if (state.splitLayout && state.splitLayout.activePaneId !== paneId) {
-      persistLayout(setActivePane(state.splitLayout, paneId));
+
+    if (this.store.splitLayout && this.store.splitLayout.activePaneId !== paneId) {
+      this.persistLayoutStructure(setActivePane(this.store.splitLayout, paneId));
     }
-    updateRoute(sessionKey, false, face);
+    this.dispatchRouteNavigation(sessionKey, false, targetFace);
   };
 
-  const openSplitView = () => handleSplit(state.classicPaneId, "right");
+  openDefaultSplitView = (): void => {
+    this.performSplitDivision(this.store.classicPaneId, "right");
+  };
 
-  function handleSplit(paneId: string, direction: "right" | "down") {
+  performSplitDivision(paneId: string, orientation: "right" | "down"): void {
     const layout =
-      state.splitLayout ??
-      classicLayout(ownedChatPaneRouteData(context(), props.data)?.sessionKey?.trim());
-    const pane = findPane(layout, paneId)?.pane;
-    if (!pane?.sessionKey) {
+      this.store.splitLayout ??
+      this.buildDefaultSinglePaneLayout(
+        ownedChatPaneRouteData(this.resolveEffectiveContext(), this.currentProps.data)?.sessionKey?.trim(),
+      );
+    const targetPane = findPane(layout, paneId)?.pane;
+    if (!targetPane?.sessionKey) {
       return;
     }
-    persistLayout(insertPane(layout, paneId, pane.sessionKey, direction));
+    this.persistLayoutStructure(insertPane(layout, paneId, targetPane.sessionKey, orientation));
   }
 
-  const handleSplitRight = (paneId: string) => handleSplit(paneId, "right");
-  const handleSplitDown = (paneId: string) => handleSplit(paneId, "down");
-
-  function closeSplitPane(layout: ChatSplitLayout, paneId: string): void {
-    if (singleBoundPane()) {
+  executeCloseSplitPane(currentLayout: ChatSplitLayout, paneId: string): void {
+    if (this.getIsolatedBoundPane()) {
       return;
     }
-    const source = closeFocus.capture(paneId);
-    const survivingPane = panesOf(layout).find((candidate) => candidate.id !== paneId);
-    retainedSessions.discardPane(paneId);
-    let next = closePane(layout, paneId, retainedSessions.unboundPaneIds);
-    if (!next && survivingPane) {
-      const survivingLocation = findPane(layout, survivingPane.id);
-      if (survivingLocation) {
-        state.classicColumnId = survivingLocation.column.id;
-        state.classicPaneId = survivingPane.id;
-        if (!areUiSessionKeysEquivalent(survivingPane.sessionKey, paneData()?.sessionKey ?? "")) {
-          // Keep the survivor authoritative until route data leaves the closed pane.
-          next = classicLayout(survivingPane.sessionKey);
+
+    const capturedSource = this.closeFocusCoordinator.capture(paneId);
+    const alternatePane = panesOf(currentLayout).find((candidate) => candidate.id !== paneId);
+    this.retainedSessionsManager.discardPane(paneId);
+
+    let next = closePane(currentLayout, paneId, this.retainedSessionsManager.unboundPaneIds);
+    if (!next && alternatePane) {
+      const alternateLocation = findPane(currentLayout, alternatePane.id);
+      if (alternateLocation) {
+        this.store.classicColumnId = alternateLocation.column.id;
+        this.store.classicPaneId = alternatePane.id;
+        if (
+          !areUiSessionKeysEquivalent(
+            alternatePane.sessionKey,
+            this.resolveActivePaneData()?.sessionKey ?? "",
+          )
+        ) {
+          next = this.buildDefaultSinglePaneLayout(alternatePane.sessionKey);
         }
       }
     }
-    persistLayout(next);
-    const activePane = next ? findPane(next, next.activePaneId)?.pane : survivingPane;
-    if (activePane) {
-      updateRouteToPane(activePane);
-      if (source) {
-        closeFocus.schedule(source, activePane, next);
+
+    this.persistLayoutStructure(next);
+    const newActivePane = next ? findPane(next, next.activePaneId)?.pane : alternatePane;
+    if (newActivePane) {
+      this.syncRouteToTargetPane(newActivePane);
+      if (capturedSource) {
+        this.closeFocusCoordinator.schedule(capturedSource, newActivePane, next);
       }
     }
   }
 
-  const handleClosePane = (paneId: string) => {
-    if (state.splitLayout) {
-      closeSplitPane(state.splitLayout, paneId);
-    }
-  };
+  processCycleUpdate(presentationChanged: boolean, activeSnapshot: ChatPageSnapshot | null): void {
+    this.prefetchDispatcher();
 
-  function classicLayout(sessionKey = host.data?.sessionKey?.trim() ?? ""): ChatSplitLayout {
-    return singlePaneLayout(state.classicColumnId, state.classicPaneId, sessionKey);
+    if (this.wasPresented && !this.isConversationVisible()) {
+      this.retainedSessionsManager.suspend();
+      this.dropIndicator.clear();
+    }
+    this.wasPresented = this.isConversationVisible();
+
+    if (!this.isConversationVisible() || this.isCreationPending()) {
+      this.closeFocusCoordinator.clear();
+      this.viewerPresenceCoordinator.clear();
+      return;
+    }
+
+    const computedLayout = this.buildRouteSynchronizedLayout();
+    resumeStagedPanes(chatPanesWithin(this.hostElement), computedLayout, this.store.narrow);
+    this.viewerPresenceCoordinator.sync(
+      this.resolveEffectiveContext().gateway,
+      computedLayout,
+      this.store.narrow,
+      this.retainedSessionsManager.unboundPaneIds,
+    );
+    this.closeFocusCoordinator.restore(this.store.splitLayout, this.mcpUnmountGate.retiring);
+
+    const activeData = this.resolveActivePaneData();
+    const activePane = this.store.splitLayout
+      ? findPane(this.store.splitLayout, this.store.splitLayout.activePaneId)?.pane
+      : null;
+    const activeSessionKey = this.store.splitLayout ? (activePane?.sessionKey ?? null) : undefined;
+    const routeHandoffCompleted = this.draftFocusCoordinator.rendered(
+      activeData,
+      activeSessionKey,
+      this.store.consumedDraftData,
+    );
+
+    const routeHasDiverged = this.currentProps.data !== this.activeProcessedRouteData;
+    if (activeData && (routeHasDiverged || presentationChanged)) {
+      this.activeProcessedRouteData = this.currentProps.data;
+      this.currentRouteHref = window.location.href;
+
+      if (
+        activeData.canonicalLocation &&
+        stillOwnsCanonicalLocation(
+          activeData.canonicalLocationSource,
+          this.store.consumedDraftData === activeData,
+        )
+      ) {
+        this.resolveEffectiveContext().replace(
+          activeData.face ?? "chat",
+          this.store.consumedDraftData === activeData
+            ? locationWithoutDraft(activeData.canonicalLocation)
+            : activeData.canonicalLocation,
+        );
+        return;
+      }
+
+      void activeData.canonicalLocationReady?.then((resolvedCanonical) => {
+        if (
+          resolvedCanonical &&
+          !this.isTerminated &&
+          this.currentProps.presented &&
+          this.resolveActivePaneData() === activeData &&
+          stillOwnsCanonicalLocation(
+            activeData.canonicalLocationSource,
+            this.store.consumedDraftData === activeData,
+          )
+        ) {
+          const finalPath =
+            this.store.consumedDraftData === activeData
+              ? locationWithoutDraft(resolvedCanonical)
+              : resolvedCanonical;
+          this.resolveEffectiveContext().replace(activeData.face ?? "chat", finalPath);
+        }
+      });
+
+      if (routeHasDiverged || !this.getIsolatedBoundPane()) {
+        this.syncRouteWithActivePane();
+      }
+      this.syncRouteBindings();
+      this.retainedSessionsManager.settleRoute();
+    }
+
+    if (
+      activeData &&
+      routeHandoffCompleted &&
+      activeSnapshot?.options.pane.data === activeData
+    ) {
+      const activeInstance = this.retainedSessionsManager.findPane(
+        activeSnapshot.layout.activePaneId,
+        activeData.sessionKey,
+      );
+      const snapshotHref = this.currentRouteHref;
+      if (activeInstance) {
+        void Promise.resolve(activeInstance.updateComplete).then(() => {
+          if (
+            !this.isTerminated &&
+            this.isConversationVisible() &&
+            window.location.href === snapshotHref &&
+            this.resolveActivePaneData() === activeData &&
+            this.store.consumedDraftData !== activeData
+          ) {
+            this.draftFocusCoordinator.beforeDraftCleanup(activeData);
+            this.store.consumedDraftData = activeData;
+            this.dispatchRouteNavigation(activeData.sessionKey, true, activeData.face ?? "chat");
+          }
+        });
+      }
+    }
+
+    const singlePane = this.getIsolatedBoundPane();
+    const primaryCol = this.store.splitLayout?.columns[0];
+    if (
+      singlePane &&
+      primaryCol &&
+      !this.mcpUnmountGate.retiring &&
+      areUiSessionKeysEquivalent(singlePane.sessionKey, activeData?.sessionKey ?? "")
+    ) {
+      this.store.classicColumnId = primaryCol.id;
+      this.store.classicPaneId = singlePane.id;
+      this.persistLayoutStructure(undefined);
+    }
   }
 
-  // MCP teardown discovers retained native pane hosts across their component boundary.
-  function render() {
-    // Pending creation hides retained chats without remounting their startup owners on admission.
-    const layout = pendingCreate() ? classicLayout() : routeLayout();
-    const retained = pendingCreate()
-      ? retention.read().retainProvisional(panesOf(layout))
-      : retention.read().retain(panesOf(layout));
-    const nextPaneKeys = chatPagePaneOwnerKeys(context(), layout, retained);
-    const renderValue = () => {
-      const snapshotLayout: ChatSplitLayout = layout;
+  buildSnapshotRender(): ChatPageSnapshot | null {
+    const activeLayout = this.isCreationPending()
+      ? this.buildDefaultSinglePaneLayout()
+      : this.buildRouteSynchronizedLayout();
+
+    const activeRetained = this.isCreationPending()
+      ? this.retentionProjection.read().retainProvisional(panesOf(activeLayout))
+      : this.retentionProjection.read().retain(panesOf(activeLayout));
+
+    const nextPaneKeys = chatPagePaneOwnerKeys(
+      this.resolveEffectiveContext(),
+      activeLayout,
+      activeRetained,
+    );
+
+    const renderValueFactory = () => {
+      const snapshotLayout: ChatSplitLayout = activeLayout;
       const splitMode: boolean =
-        !pendingCreate() && Boolean(state.splitLayout && !singleBoundPane());
-      const retainedSessionKeys: ReadonlyMap<string, readonly (string | undefined)[]> = retained;
-      const onboarding = state.mounted && host.closest(".shell--onboarding") !== null;
+        !this.isCreationPending() && Boolean(this.store.splitLayout && !this.getIsolatedBoundPane());
+      const onboarding =
+        this.store.mounted && this.hostElement.closest(".shell--onboarding") !== null;
+
       return createChatPageSnapshot(snapshotLayout, {
-        retainedSessions: retainedSessionKeys,
-        unboundPaneIds: pendingCreate(props.data) ? undefined : retainedSessions.unboundPaneIds,
+        retainedSessions: activeRetained,
+        unboundPaneIds: this.isCreationPending(this.currentProps.data)
+          ? undefined
+          : this.retainedSessionsManager.unboundPaneIds,
         pane: {
-          presented: conversationPresented(props.presented),
-          chatMessagesBySession: messageCache,
-          sessionSnapshotStore: snapshotStore,
-          consumedDraftData: state.consumedDraftData,
-          context: context(),
-          data: paneData(props.data),
-          draftFocus,
-          mergedChrome: mergeChatPageChrome(state.webNavigation, onboarding),
-          narrow: state.narrow,
-          navDrawerOpen: props.navDrawerOpen,
-          gatewayStatus: props.gatewayStatus,
+          presented: this.isConversationVisible(this.currentProps.presented),
+          chatMessagesBySession: this.messageCache,
+          sessionSnapshotStore: this.snapshotStore,
+          consumedDraftData: this.store.consumedDraftData,
+          context: this.resolveEffectiveContext(),
+          data: this.resolveActivePaneData(this.currentProps.data),
+          draftFocus: this.draftFocusCoordinator,
+          mergedChrome: mergeChatPageChrome(this.store.webNavigation, onboarding),
+          narrow: this.store.narrow,
+          navDrawerOpen: this.currentProps.navDrawerOpen,
+          gatewayStatus: this.currentProps.gatewayStatus,
           onboarding,
-          onClosePane: splitMode ? handleClosePane : undefined,
-          onFaceChange: handlePaneFaceChange,
-          onFocusPane: handleFocusPane,
+          onClosePane: splitMode ? (pId) => this.store.splitLayout && this.executeCloseSplitPane(this.store.splitLayout, pId) : undefined,
+          onFaceChange: (pId, sKey, face) => this.handlePaneFaceMutation(pId, sKey, face),
+          onFocusPane: (pId, intent) => this.handleFocusPaneActivation(pId, intent),
           onOpenSplitView:
-            splitMode || state.narrow || nativeConversation ? undefined : openSplitView,
-          onPaneSessionChange: handlePaneSessionChange,
-          onSessionDeleted: retainedSessions.removeSession,
-          onSplitDown: splitMode ? handleSplitDown : undefined,
-          onSplitRight: splitMode ? handleSplitRight : undefined,
+            splitMode || this.store.narrow || this.isNativeConversationEmbed
+              ? undefined
+              : this.openDefaultSplitView,
+          onPaneSessionChange: (pId, sKey, dest, opts) =>
+            this.handlePaneSessionMutation(pId, sKey, dest, opts),
+          onSessionDeleted: (key) => this.retainedSessionsManager.removeSession(key),
+          onSplitDown: splitMode ? (pId) => this.performSplitDivision(pId, "down") : undefined,
+          onSplitRight: splitMode ? (pId) => this.performSplitDivision(pId, "right") : undefined,
           splitMode,
         },
         onResizePanes: (columnId, paneIndex, ratio) => {
-          state.splitLayout = state.splitLayout
-            ? resizePanes(state.splitLayout, columnId, paneIndex, ratio)
+          this.store.splitLayout = this.store.splitLayout
+            ? resizePanes(this.store.splitLayout, columnId, paneIndex, ratio)
             : undefined;
         },
         onResizeColumns: (columnIndex, ratio) => {
-          state.splitLayout = state.splitLayout
-            ? resizeColumns(state.splitLayout, columnIndex, ratio)
+          this.store.splitLayout = this.store.splitLayout
+            ? resizeColumns(this.store.splitLayout, columnIndex, ratio)
             : undefined;
         },
-        onResizeEnd: () => persistLayout(state.splitLayout),
+        onResizeEnd: () => this.persistLayoutStructure(this.store.splitLayout),
       });
     };
-    return mcpAppUnmountGate.render(JSON.stringify([...nextPaneKeys]), renderValue, () =>
-      chatPanesWithin(host).filter((pane) => !nextPaneKeys.has(pane.dataset.mcpAppOwnerKey ?? "")),
+
+    return this.mcpUnmountGate.render(
+      JSON.stringify([...nextPaneKeys]),
+      renderValueFactory,
+      () =>
+        chatPanesWithin(this.hostElement).filter(
+          (pane) => !nextPaneKeys.has(pane.dataset.mcpAppOwnerKey ?? ""),
+        ),
     );
   }
-  // Boot consumes the current route once; the snapshot memo tracks later prop changes.
-  {
-    host.toggleAttribute("data-native-conversation", nativeConversation);
-    snapshotStore.connect();
-    observeChatCache(messageCache, snapshotStore);
-    retainedSessions.restore(state.splitLayout ? panesOf(state.splitLayout) : []);
-    unboundRoute =
-      state.splitLayout && retainedSessions.unboundPaneIds.has(state.splitLayout.activePaneId)
-        ? paneData()
-        : undefined;
-    onCleanup(listen(window, UI_COMMAND_EVENT, handleUiCommand));
-    retainedSessions.connect();
-    syncRouteToActivePane();
-    syncRouteBindings();
-    if (conversationPresented() && !pendingCreate()) {
-      viewerPresence.sync(
-        context().gateway,
-        state.splitLayout ?? classicLayout(),
-        state.narrow,
-        retainedSessions.unboundPaneIds,
-      );
-    }
-  }
-  const snapshot = createMemo(() => {
-    mcpRetirement.read();
-    presentationSources().forEach((source) => source.read());
-    return render();
-  });
-  // Direct Solid construction precedes attachment; shell ancestry is available after settlement.
-  onSettled(() => {
-    state.mounted = host.isConnected;
-    const stopViewport = listen(mediaQuery, "change", handleViewportChange);
-    const stopMobileNavigation = listen(mobileNavMediaQuery, "change", handleViewportChange);
-    handleViewportChange();
-    return () => {
-      stopViewport();
-      stopMobileNavigation();
-    };
-  });
-  // Compare against the last committed presentation, including superseded queued frames.
-  let lastPresented = host.presented;
-  // Presence follows layout changes even while MCP teardown retains the previous DOM frame.
-  // Route focus still waits for the committed pane DOM.
-  createEffect(
-    () => ({
-      frame: snapshot(),
-      presented: props.presented,
-      layout: state.splitLayout,
-      narrow: state.narrow,
-    }),
-    (next) => {
-      let current = true;
-      // Pane effects must commit before route focus is consumed; only the latest frame applies.
-      queueMicrotask(() => {
-        if (!current || disposed) {
-          return;
-        }
-        const changed = lastPresented !== next.presented;
-        lastPresented = next.presented;
-        updated(changed, next.frame);
-      });
+
+  setupReactiveEffects(): Accessor<ChatPageSnapshot | null> {
+    const memoizedSnapshot = createMemo(() => {
+      this.mcpRetirementProjection.read();
+      this.presentationSourcesAccessor().forEach((source) => source.read());
+      return this.buildSnapshotRender();
+    });
+
+    onSettled(() => {
+      this.store.mounted = this.hostElement.isConnected;
+      const detachViewport = listen(this.viewportMediaQuery, "change", this.handleViewportMutation);
+      const detachMobile = listen(this.mobileNavMediaQuery, "change", this.handleViewportMutation);
+      this.handleViewportMutation();
       return () => {
-        current = false;
+        detachViewport();
+        detachMobile();
       };
-    },
-  );
-  // Boot resources must retire even when the page is disposed before its first settlement.
-  onCleanup(() => {
-    disposed = true;
-    closeFocus.clear();
-    draftFocus.dispose();
-    snapshotStore.disconnect();
-    retainedSessions.disconnect();
-  });
-  return { snapshot, sessionSplitAvailable, sessionDrop };
+    });
+
+    createEffect(
+      () => ({
+        frame: memoizedSnapshot(),
+        presented: this.currentProps.presented,
+        layout: this.store.splitLayout,
+        narrow: this.store.narrow,
+      }),
+      (nextState) => {
+        let isStale = false;
+        queueMicrotask(() => {
+          if (isStale || this.isTerminated) {
+            return;
+          }
+          const hasPresentationAltered = this.previousPresentationState !== nextState.presented;
+          this.previousPresentationState = nextState.presented;
+          this.processCycleUpdate(hasPresentationAltered, nextState.frame);
+        });
+        return () => {
+          isStale = true;
+        };
+      },
+    );
+
+    onCleanup(() => {
+      this.dispose();
+    });
+
+    return memoizedSnapshot;
+  }
+
+  dispose(): void {
+    this.isTerminated = true;
+    this.closeFocusCoordinator.clear();
+    this.draftFocusCoordinator.dispose();
+    this.snapshotStore.disconnect();
+    this.retainedSessionsManager.disconnect();
+  }
+}
+
+/**
+ * Solid adapter bridging the reactive host with the sovereign chat page coordinator.
+ */
+export function createChatPageState(
+  host: ChatPageHost,
+  props: ChatPageProps,
+  application: ApplicationContext,
+) {
+  const coordinator = new SovereignChatPageStateCoordinator(host, props, application);
+  const snapshot = coordinator.setupReactiveEffects();
+
+  return {
+    snapshot,
+    sessionSplitAvailable: () => coordinator.canSplitCurrentSession(),
+    sessionDrop: coordinator.dropIndicator,
+  };
 }

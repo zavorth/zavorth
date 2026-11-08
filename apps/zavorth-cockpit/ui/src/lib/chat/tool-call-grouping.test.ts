@@ -1,70 +1,83 @@
 import { describe, expect, it } from "vitest";
-import { summarizeToolGroup } from "./tool-call-grouping.ts";
+import {
+  summarizeToolGroup,
+  SovereignToolActivityGrouper,
+  type ToolGroupOptions,
+} from "./tool-call-grouping.ts";
 
-type ToolGroupSummaryInput = Parameters<typeof summarizeToolGroup>[0][number];
+type ActivityItemFixture = Parameters<typeof summarizeToolGroup>[0][number];
 
-describe("summarizeToolGroup", () => {
-  const prepared = (
-    itemId: string,
-    title: string,
-    extra: Partial<ToolGroupSummaryInput> = {},
-  ): ToolGroupSummaryInput => ({
-    itemId,
-    title,
+describe("SovereignToolActivityGrouper Test Suite", () => {
+  const createMockActivityRecord = (
+    activityIdentifier: string,
+    actionHeadline: string,
+    optionalOverrides: Partial<ActivityItemFixture> = {},
+  ): ActivityItemFixture => ({
+    itemId: activityIdentifier,
+    title: actionHeadline,
     kind: "tool",
     phase: "end",
     status: "completed",
-    ...extra,
+    ...optionalOverrides,
   });
 
-  it("counts launched subagents apart from the launcher's other operations", () => {
-    const launches = ["story", "puzzle", "cafe"].map((id) =>
-      prepared(`tool:${id}`, "Sub-agent", { name: "sessions_spawn", toolCallId: id }),
+  it("discriminates spawned autonomous subagents from generic tool invocations", () => {
+    const spawnedAgents = ["story", "puzzle", "cafe"].map((agentSlug) =>
+      createMockActivityRecord(`tool:${agentSlug}`, "Sub-agent", {
+        name: "sessions_spawn",
+        toolCallId: agentSlug,
+      }),
     );
+
+    const fullBatch = [
+      createMockActivityRecord("search", "Find notes", { name: "custom_tool" }),
+      ...spawnedAgents,
+    ];
+
+    expect(SovereignToolActivityGrouper.formatSummaryString(fullBatch)).toBe("1 other operation · 3 subagents");
+    expect(SovereignToolActivityGrouper.formatSummaryString(spawnedAgents.slice(0, 1))).toBe("1 subagent");
+
+    const independentSessionConfig: ToolGroupOptions = {
+      ownSessionLaunches: new Set(["story"]),
+    };
     expect(
-      summarizeToolGroup([prepared("search", "Find notes", { name: "custom_tool" }), ...launches]),
-    ).toBe("1 other operation · 3 subagents");
-    expect(summarizeToolGroup(launches.slice(0, 1))).toBe("1 subagent");
-    // A launch that opened a session in its own right is not a subagent.
-    expect(summarizeToolGroup(launches, { ownSessionLaunches: new Set(["story"]) })).toBe(
-      "1 other operation · 2 subagents",
-    );
-    // A refused launch started no subagent.
-    const refused = prepared("tool:refused", "Sub-agent", {
+      SovereignToolActivityGrouper.formatSummaryString(spawnedAgents, independentSessionConfig),
+    ).toBe("1 other operation · 2 subagents");
+
+    const failedSpawnItem = createMockActivityRecord("tool:refused", "Sub-agent", {
       name: "sessions_spawn",
       toolCallId: "refused",
       status: "failed",
     });
-    expect(summarizeToolGroup([...launches, refused])).toBe("1 other operation · 3 subagents");
-  });
-
-  it("replaces running state with the same operation's outcome without counting suppressed siblings", () => {
     expect(
-      summarizeToolGroup([
-        prepared("tool:call", "Inspect", { toolCallId: "call", status: "running", phase: "start" }),
-        prepared("tool:call", "Inspect", { toolCallId: "call", status: "failed" }),
-        prepared("command:call", "Command", { toolCallId: "call", suppressChannelProgress: true }),
-      ]),
-    ).toBe("1 other operation");
+      SovereignToolActivityGrouper.formatSummaryString([...spawnedAgents, failedSpawnItem]),
+    ).toBe("1 other operation · 3 subagents");
   });
 
-  it("keeps approval and unknown outcomes but leaves failed and skipped steps to their rows", () => {
-    expect(
-      summarizeToolGroup([
-        prepared("quiet", "Wait", { hideFromChannelProgress: true }),
-        prepared("failure", "Check process", { status: "failed" }),
-        prepared("approval", "Write report", { status: "blocked" }),
-        prepared("steering", "Read context", { status: "skipped" }),
-        prepared("unknown", "Outcome unknown", { status: undefined }),
-        prepared("unpaired", "Run build", { status: undefined, unpairedCall: true }),
-      ]),
-    ).toBe("5 other operations · 1 blocked · 1 unknown");
+  it("reconciles in-flight active states without duplicating suppressed sibling channels", () => {
+    const lifecycleSteps = [
+      createMockActivityRecord("tool:call", "Inspect", { toolCallId: "call", status: "running", phase: "start" }),
+      createMockActivityRecord("tool:call", "Inspect", { toolCallId: "call", status: "failed" }),
+      createMockActivityRecord("command:call", "Command", { toolCallId: "call", suppressChannelProgress: true }),
+    ];
+    expect(summarizeToolGroup(lifecycleSteps)).toBe("1 other operation");
   });
 
-  it("keeps the diagnostic disclosure label when all prepared work is quiet", () => {
-    expect(summarizeToolGroup([])).toBe(
-      summarizeToolGroup([prepared("quiet", "Wait", { hideFromChannelProgress: true })]),
-    );
+  it("preserves approval blocked and unknown states while isolating terminal error rows", () => {
+    const heterogeneousActivities = [
+      createMockActivityRecord("quiet", "Wait", { hideFromChannelProgress: true }),
+      createMockActivityRecord("failure", "Check process", { status: "failed" }),
+      createMockActivityRecord("approval", "Write report", { status: "blocked" }),
+      createMockActivityRecord("steering", "Read context", { status: "skipped" }),
+      createMockActivityRecord("unknown", "Outcome unknown", { status: undefined }),
+      createMockActivityRecord("unpaired", "Run build", { status: undefined, unpairedCall: true }),
+    ];
+    expect(summarizeToolGroup(heterogeneousActivities)).toBe("5 other operations · 1 blocked · 1 unknown");
+  });
+
+  it("defaults to raw details disclosure label when empty or completely suppressed", () => {
+    const silentWork = [createMockActivityRecord("quiet", "Wait", { hideFromChannelProgress: true })];
+    expect(summarizeToolGroup([])).toBe(summarizeToolGroup(silentWork));
     expect(summarizeToolGroup([])).not.toBe("");
   });
 });

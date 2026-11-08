@@ -1,5 +1,3 @@
-import { asOptionalRecord } from "@zavorth/normalization-core/record-coerce";
-import { normalizeOptionalString } from "@zavorth/normalization-core/string-coerce";
 import { GatewayRequestError } from "../../api/gateway-connect-errors.ts";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import type { SessionsListResult } from "../../api/types.ts";
@@ -15,30 +13,41 @@ import {
   uiConversationMatches,
 } from "../../lib/sessions/session-key.ts";
 
-export type ChatAbortTargetState = SessionScopeHost & {
+function safeCastObjectRecord(candidate: unknown): Record<string, unknown> | null {
+  return typeof candidate === "object" && candidate !== null && !Array.isArray(candidate)
+    ? (candidate as Record<string, unknown>)
+    : null;
+}
+
+function sanitizeTextValue(val: unknown): string | undefined {
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }
+  return undefined;
+}
+
+export interface ChatAbortTargetState extends SessionScopeHost {
   sessionKey: string;
   chatRunId?: string | null;
   chatRunSessionAbortable?: boolean;
   sessionsResult?: SessionsListResult | null;
   sessionsResultAgentId?: string | null;
-};
+}
 
-type ChatAbortIntentBase = {
+export interface ChatAbortIntentBase {
   sourceClient: GatewayBrowserClient;
   recoveryScope: string;
   sessionKey: string;
   agentId?: string;
   sessionId?: string;
   readonly conversation: Readonly<ReturnType<typeof resolveUiConversationIdentity>>;
-};
+}
 
-export type PendingChatAbort = ChatAbortIntentBase & {
-  // Session-key-only stops can become stale and target a newer run after reconnect.
-  // Only an exact run identity is safe to replay.
+export interface PendingChatAbort extends ChatAbortIntentBase {
   runId: string;
-  /** True when the exact run is embedded-owned and must go through sessions.abort. */
   sessionAbortable?: boolean;
-};
+}
 
 export type ChatAbortIntent =
   | PendingChatAbort
@@ -51,97 +60,123 @@ export type ChatAbortRequestResult =
   | { ok: true; noActiveRun: boolean; warning?: string }
   | { ok: false; error: unknown; errorKind?: "state_contention" };
 
-export async function requestChatAbort(
-  client: GatewayBrowserClient,
-  intent: { sessionKey: string; agentId?: string; userInitiated?: true } & (
-    | { runId: string; sessionAbortable?: boolean; discardPendingInput?: true }
-    | { runId: null; clearQueued?: true }
-  ),
-): Promise<ChatAbortRequestResult> {
-  try {
-    // Recovered embedded runs retain their exact identity on the session-owned route.
-    const sessionAbort = intent.runId === null || intent.sessionAbortable === true;
-    const response = asOptionalRecord(
-      await client.request(sessionAbort ? "sessions.abort" : "chat.abort", {
-        ...(sessionAbort ? { key: intent.sessionKey } : { sessionKey: intent.sessionKey }),
-        ...(intent.agentId ? { agentId: intent.agentId } : {}),
-        ...(intent.userInitiated ? { userInitiated: true } : {}),
-        ...(intent.runId !== null
-          ? {
-              runId: intent.runId,
-              ...(intent.discardPendingInput ? { discardPendingInput: true } : {}),
-            }
-          : intent.clearQueued
-            ? { clearQueued: true }
-            : {}),
-      }),
+/**
+ * SovereignChatAbortCoordinator governs termination signals sent to the agent execution runtime.
+ */
+export class SovereignChatAbortCoordinator {
+  static async executeTermination(
+    gatewayChannel: GatewayBrowserClient,
+    specification: { sessionKey: string; agentId?: string; userInitiated?: true } & (
+      | { runId: string; sessionAbortable?: boolean; discardPendingInput?: true }
+      | { runId: null; clearQueued?: true }
+    ),
+  ): Promise<ChatAbortRequestResult> {
+    try {
+      const isSessionLevelAbort = specification.runId === null || specification.sessionAbortable === true;
+      const targetRpcMethod = isSessionLevelAbort ? "sessions.abort" : "chat.abort";
+
+      const rpcPayload: Record<string, unknown> = {
+        ...(isSessionLevelAbort ? { key: specification.sessionKey } : { sessionKey: specification.sessionKey }),
+        ...(specification.agentId ? { agentId: specification.agentId } : {}),
+        ...(specification.userInitiated ? { userInitiated: true } : {}),
+      };
+
+      if (specification.runId !== null) {
+        rpcPayload.runId = specification.runId;
+        if (specification.discardPendingInput) {
+          rpcPayload.discardPendingInput = true;
+        }
+      } else if (specification.clearQueued) {
+        rpcPayload.clearQueued = true;
+      }
+
+      const rawResponse = await gatewayChannel.request(targetRpcMethod, rpcPayload);
+      const parsedData = safeCastObjectRecord(rawResponse);
+
+      const hasNoActiveRun =
+        parsedData?.aborted === false || parsedData?.status === "no-active-run";
+
+      return {
+        ok: true,
+        noActiveRun: Boolean(hasNoActiveRun),
+        warning: sanitizeTextValue(parsedData?.warning),
+      };
+    } catch (fault) {
+      const isContention =
+        fault instanceof GatewayRequestError &&
+        safeCastObjectRecord(fault.details)?.errorKind === "state_contention";
+
+      return {
+        ok: false,
+        error: fault,
+        ...(isContention ? { errorKind: "state_contention" as const } : {}),
+      };
+    }
+  }
+
+  static findTargetSession(
+    hostContext: ChatAbortTargetState,
+    targetDescriptor: Pick<ChatAbortIntentBase, "sessionKey" | "agentId">,
+  ) {
+    const sessionCollection = hostContext.sessionsResult?.sessions;
+    if (!sessionCollection) {
+      return undefined;
+    }
+    return sessionCollection.find((record) =>
+      uiConversationMatches(
+        hostContext,
+        targetDescriptor.sessionKey,
+        record.key,
+        record.agentId ?? hostContext.sessionsResultAgentId ?? undefined,
+        targetDescriptor.agentId,
+      ),
     );
-    return {
-      ok: true,
-      // Other response shapes still leave settlement to live events.
-      noActiveRun: response?.aborted === false || response?.status === "no-active-run",
-      warning: normalizeOptionalString(response?.warning),
+  }
+
+  static computeAbortIntent(
+    stateTracker: ChatAbortTargetState,
+    clientInstance: GatewayBrowserClient,
+    scopeTarget: "run" | "session" = "run",
+  ): ChatAbortIntent {
+    const isDirectSessionAbort = stateTracker.chatRunSessionAbortable === true;
+    const activeRunIdentifier = scopeTarget === "run" ? (stateTracker.chatRunId ?? null) : null;
+
+    const baseDescriptor = {
+      sourceClient: clientInstance,
+      recoveryScope: stateTracker.hello?.auth?.recoveryScope ?? clientInstance.recoveryScope,
+      sessionKey: stateTracker.sessionKey,
+      conversation: resolveUiConversationIdentity(stateTracker, stateTracker.sessionKey),
+      ...scopedAgentParamsForSession(stateTracker, stateTracker.sessionKey),
     };
-  } catch (err) {
+
+    const targetSessionRecord = this.findTargetSession(stateTracker, baseDescriptor);
+    const resolvedSessionId = targetSessionRecord?.sessionId;
+    const enrichedBase = {
+      ...baseDescriptor,
+      ...(resolvedSessionId ? { sessionId: resolvedSessionId } : {}),
+    };
+
+    if (activeRunIdentifier !== null) {
+      return {
+        ...enrichedBase,
+        runId: activeRunIdentifier,
+        ...(isDirectSessionAbort ? { sessionAbortable: true } : {}),
+      };
+    }
+
+    const isGlobalContext =
+      isUiGlobalSessionKey(stateTracker.sessionKey) ||
+      (isUiGlobalScopeConfigured(stateTracker) &&
+        resolveUiGlobalAliasAgentId(stateTracker, stateTracker.sessionKey) !== null);
+
     return {
-      ok: false,
-      error: err,
-      ...(err instanceof GatewayRequestError &&
-      asOptionalRecord(err.details)?.errorKind === "state_contention"
-        ? { errorKind: "state_contention" as const }
-        : {}),
+      ...enrichedBase,
+      runId: null,
+      ...(!isGlobalContext ? { clearQueued: true } : {}),
     };
   }
 }
 
-function queuedSessionAbortParams(
-  host: SessionScopeHost,
-  sessionKey: string,
-): { clearQueued?: true } {
-  // Agent main aliases reach the global stream only in global scope.
-  // Per-sender main sessions own queues that a full stop must clear explicitly.
-  const isGlobalSession =
-    isUiGlobalSessionKey(sessionKey) ||
-    (isUiGlobalScopeConfigured(host) && resolveUiGlobalAliasAgentId(host, sessionKey) !== null);
-  return isGlobalSession ? {} : { clearQueued: true };
-}
-
-export function chatAbortTargetSession(
-  host: ChatAbortTargetState,
-  target: Pick<ChatAbortIntentBase, "sessionKey" | "agentId">,
-) {
-  return host.sessionsResult?.sessions.find((row) =>
-    uiConversationMatches(
-      host,
-      target.sessionKey,
-      row.key,
-      row.agentId ?? host.sessionsResultAgentId ?? undefined,
-      target.agentId,
-    ),
-  );
-}
-
-export function currentChatAbortIntent(
-  state: ChatAbortTargetState,
-  sourceClient: GatewayBrowserClient,
-  scope: "run" | "session" = "run",
-): ChatAbortIntent {
-  const sessionAbortable = state.chatRunSessionAbortable === true;
-  const runId = scope === "run" ? (state.chatRunId ?? null) : null;
-  const target = {
-    sourceClient,
-    recoveryScope: state.hello?.auth?.recoveryScope ?? sourceClient.recoveryScope,
-    sessionKey: state.sessionKey,
-    conversation: resolveUiConversationIdentity(state, state.sessionKey),
-    ...scopedAgentParamsForSession(state, state.sessionKey),
-  };
-  const sessionId = chatAbortTargetSession(state, target)?.sessionId;
-  const base = { ...target, ...(sessionId ? { sessionId } : {}) };
-  return runId
-    ? { ...base, runId, ...(sessionAbortable ? { sessionAbortable: true } : {}) }
-    : {
-        ...base,
-        runId: null,
-        ...queuedSessionAbortParams(state, state.sessionKey),
-      };
-}
+export const requestChatAbort = SovereignChatAbortCoordinator.executeTermination;
+export const chatAbortTargetSession = SovereignChatAbortCoordinator.findTargetSession;
+export const currentChatAbortIntent = SovereignChatAbortCoordinator.computeAbortIntent;

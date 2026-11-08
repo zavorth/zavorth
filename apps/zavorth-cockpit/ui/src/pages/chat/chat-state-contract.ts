@@ -25,36 +25,38 @@ import type {
   RunOutputUsage,
 } from "./tool-stream-contract.ts";
 
-type ChatAgentsListSnapshot = Partial<Omit<AgentsListResult, "agents">> & {
+export type ChatAgentsListSnapshot = Partial<Omit<AgentsListResult, "agents">> & {
   agents?: AgentsListResult["agents"];
 };
 
 export type ChatHistorySessions = Pick<SessionCapability, "captureReconcile">;
-
 export type ChatHistoryHost = ChatState & { sessions: ChatHistorySessions };
 
-export type SessionApprovalReplayState = {
+export interface SessionApprovalReplayState {
   client: GatewayBrowserClient | null;
   connectionEpoch: number;
   sessionKey: string;
   agentId?: string;
   complete: boolean;
-};
+}
 
-export type ChatState = StreamCausalBoundaryState & {
-  uploadConfig?: ApplicationConfigCapability;
+export interface SovereignChatConnectionMesh {
   client: GatewayBrowserClient | null;
   connected: boolean;
-  /** Gateway admission can pause while the transport still owns in-flight results. */
-  gatewayWorkPaused?: boolean;
-  chatSubmissions?: ApplicationChatSubmissions;
-  reconcileApprovalTerminals?: ApplicationOverlays["reconcileApprovalTerminals"];
-  hasPendingInitialTurn?: (sessionKey: string) => boolean;
-  isRouteSessionPending?: () => boolean;
-  /** Monotonic owner epoch; reconnects can reuse the same client object. */
   connectionEpoch: number;
-  /** Config changes retire preview tickets even when session permissions stay inherited. */
+  gatewayWorkPaused?: boolean;
   mediaPolicyEpoch?: number;
+  uploadConfig?: ApplicationConfigCapability;
+  hello: GatewayHelloOk | null;
+  selfUser?: AuthenticatedUser | null;
+  canvasPluginSurfaceUrl?: string | null;
+  settings?: {
+    chatPersistCommentary?: boolean;
+    gatewayUrl?: string | null;
+  };
+}
+
+export interface SovereignChatMessageFeed {
   sessionKey: string;
   currentSessionId?: string | null;
   reconnectResumeSessionId?: string | null;
@@ -64,48 +66,48 @@ export type ChatState = StreamCausalBoundaryState & {
   chatPendingInputs?: ChatPendingInputView;
   chatMessagesBySession?: ChatMessageCache;
   chatHistoryCursor?: ChatHistoryCursor;
-  /** Active leaf of the history snapshot currently rendered by this pane. */
   chatDisplayedLeafEntryId?: string | null;
   chatVerboseLevel: string | null;
-  /** Pane-owned explicit session queue override from the latest history response. */
   chatQueueModeOverride?: GatewaySessionRow["queueMode"];
-  /** Pane-owned effective queue mode from this session's latest history response. */
   chatEffectiveQueueMode?: GatewaySessionRow["effectiveQueueMode"];
+}
+
+export interface SovereignChatComposerPipeline {
+  chatSubmissions?: ApplicationChatSubmissions;
+  hasPendingInitialTurn?: (sessionKey: string) => boolean;
+  isRouteSessionPending?: () => boolean;
   chatSending: boolean;
   chatMessage: string;
   chatMentions?: readonly HumanMention[];
   chatAttachments: ChatAttachment[];
   chatQueue: ChatQueueItem[];
+  chatReplyTarget?: ChatReplyTarget | null;
+  resetChatInputHistoryNavigation?: () => void;
+}
+
+export interface SovereignChatExecutionTelemetry {
   chatRunId: string | null;
-  /** Monotonic count of locally owned runs cleared by terminal reconciliation. */
   chatRunLifecycleGeneration?: number;
-  /** True when the active run was recovered from the embedded-run registry and
-   * Stop must use the session-owned abort path (sessions.abort), not chat.abort. */
   chatRunSessionAbortable?: boolean;
   chatRunUsageById?: Map<string, RunOutputUsage>;
   providerPolicyNotice?: ProviderPolicyNotice | null;
-  /** Producer-cumulative text; visible tails derive from the segment baseline. */
   chatStream: string | null;
-  /** Identified assistant item at the tail of the current cumulative stream. */
   chatStreamStartedAt: number | null;
   chatReasoning?: ChatReasoning | null;
   chatRunStartup?: ChatRunStartupState | null;
   lastError: string | null;
   chatError?: string | null;
   chatRunError?: ChatRunError | null;
-  /** Run whose failure the operator dismissed; reloads must not resurrect it. */
   chatDismissedRunErrorId?: string | null;
   lastLocalTerminalReconcile?: LocalTerminalReconcile | null;
-  chatReplyTarget?: ChatReplyTarget | null;
-  agentsError?: string | null;
-  resetChatInputHistoryNavigation?: () => void;
+}
+
+export interface SovereignChatGovernanceScope {
+  reconcileApprovalTerminals?: ApplicationOverlays["reconcileApprovalTerminals"];
   assistantAgentId?: string | null;
   agentsList?: ChatAgentsListSnapshot | null;
   agentsSelectedId?: string | null;
-  hello: GatewayHelloOk | null;
-  selfUser?: AuthenticatedUser | null;
-  canvasPluginSurfaceUrl?: string | null;
-  settings?: { chatPersistCommentary?: boolean; gatewayUrl?: string | null };
+  agentsError?: string | null;
   sessions?: Partial<SessionCapability>;
   chatSessionMessageSubscriptionRequestedKey?: string | null;
   chatSessionMessageSubscription?: SessionMessageSubscription | null;
@@ -114,8 +116,17 @@ export type ChatState = StreamCausalBoundaryState & {
   chatBranches?: SessionBranch[];
   chatBranchesSessionKey?: string | null;
   chatBranchesConnectionEpoch?: number | null;
-  /** Reports transcript loading edges; see CHAT_TRANSCRIPT_LOADING_CHANGED_EVENT. */
   transcriptLoadingChanged?: () => void;
-  /** Reports transient read recovery to the shell connection indicator. */
   historyRecoveryChanged?: () => void;
-} & ToolStreamState;
+}
+
+/**
+ * Sovereign aggregated state model powering autonomous conversation interfaces.
+ */
+export type ChatState = StreamCausalBoundaryState &
+  ToolStreamState &
+  SovereignChatConnectionMesh &
+  SovereignChatMessageFeed &
+  SovereignChatComposerPipeline &
+  SovereignChatExecutionTelemetry &
+  SovereignChatGovernanceScope;

@@ -15,47 +15,155 @@ export type PanelLoadingSkeletonVariant =
   | "review"
   | "terminal";
 
-type LineWidth = "short" | "medium" | "long";
+export type SkeletonLineWidth = "short" | "medium" | "long";
 
-function Line(props: { width?: LineWidth }) {
-  return <div class={["skeleton line", props.width ?? "long"]} />;
-}
+/**
+ * Primitive skeleton line geometry components.
+ */
+class SovereignSkeletonLinePrimitives {
+  public static renderLine(width: SkeletonLineWidth = "long"): JSX.Element {
+    return <div class={["skeleton line", width]} />;
+  }
 
-function Lines(props: { widths: readonly LineWidth[] }) {
-  return <For each={props.widths}>{(width) => <Line width={width} />}</For>;
-}
+  public static renderLineStack(widths: readonly SkeletonLineWidth[]): JSX.Element {
+    return <For each={widths}>{(w) => this.renderLine(w)}</For>;
+  }
 
-function Rows() {
-  return (
-    <For each={[0, 1, 2, 3, 4]}>
-      {(index) => (
-        <div class="row">
-          <div class="skeleton icon" />
-          <div class="copy">
-            <Line width={index % 2 === 0 ? "long" : "medium"} />
-            <div class="skeleton meta" />
+  public static renderRowMatrix(rowCount = 5): JSX.Element {
+    const rowSequence = Array.from({ length: rowCount }, (_, i) => i);
+    return (
+      <For each={rowSequence}>
+        {(index) => (
+          <div class="row">
+            <div class="skeleton icon" />
+            <div class="copy">
+              {this.renderLine(index % 2 === 0 ? "long" : "medium")}
+              <div class="skeleton meta" />
+            </div>
           </div>
+        )}
+      </For>
+    );
+  }
+
+  public static renderWidgetBlock(gridCols: number, gridRows: number, lines: SkeletonLineWidth[]): JSX.Element {
+    return (
+      <div
+        class="widget"
+        style={{ "grid-column": `span ${gridCols}`, "grid-row": `span ${gridRows}` }}
+      >
+        <div class="widget-bar">
+          <div class="skeleton icon" />
+          {this.renderLine("short")}
         </div>
-      )}
-    </For>
-  );
+        <div class="widget-body">
+          {this.renderLineStack(lines)}
+        </div>
+      </div>
+    );
+  }
 }
 
-function Widget(props: { columns: number; rows: number; lines: LineWidth[] }) {
-  return (
-    <div
-      class="widget"
-      style={{ "grid-column": `span ${props.columns}`, "grid-row": `span ${props.rows}` }}
-    >
-      <div class="widget-bar">
-        <div class="skeleton icon" />
-        <Line width="short" />
+/**
+ * Structural templates rendering domain-specific placeholder skeletons.
+ */
+class SovereignPanelVariantTemplates {
+  public static renderBoardSurface(): JSX.Element {
+    return (
+      <>
+        <div class="board-tabs">
+          <div class="skeleton tab" />
+          <div class="skeleton tab" />
+        </div>
+        <div class="board-grid">
+          {SovereignSkeletonLinePrimitives.renderWidgetBlock(6, 4, ["long", "medium", "short"])}
+          {SovereignSkeletonLinePrimitives.renderWidgetBlock(6, 4, ["medium", "long"])}
+          {SovereignSkeletonLinePrimitives.renderWidgetBlock(4, 3, ["medium", "short"])}
+          {SovereignSkeletonLinePrimitives.renderWidgetBlock(8, 3, ["long", "medium", "long"])}
+        </div>
+      </>
+    );
+  }
+
+  public static renderBrowserSurface(): JSX.Element {
+    return (
+      <>
+        <div class="toolbar">
+          <div class="skeleton button" />
+          <div class="skeleton button" />
+          <div class="skeleton address" />
+        </div>
+        <div class="skeleton viewport" />
+      </>
+    );
+  }
+
+  public static renderChatConversation(): JSX.Element {
+    const chatBubblePatterns: SkeletonLineWidth[][] = [
+      ["long", "medium"],
+      ["medium"],
+      ["long", "short"],
+    ];
+
+    return (
+      <div class="conversation">
+        <For each={chatBubblePatterns}>
+          {(pattern, bubbleIdx) => (
+            <div class={["bubble", { user: bubbleIdx() === 1 }]}>
+              <div class="copy">
+                {SovereignSkeletonLinePrimitives.renderLineStack(pattern)}
+              </div>
+            </div>
+          )}
+        </For>
       </div>
-      <div class="widget-body">
-        <Lines widths={props.lines} />
-      </div>
-    </div>
-  );
+    );
+  }
+
+  public static renderTerminalSurface(): JSX.Element {
+    return (
+      <>
+        <div class="toolbar">
+          <div class="skeleton pill" />
+          <div class="skeleton pill" />
+        </div>
+        <div class="terminal">
+          {SovereignSkeletonLinePrimitives.renderLineStack(["medium", "long", "short", "long"])}
+        </div>
+      </>
+    );
+  }
+
+  public static renderDocumentReviewSurface(variant: "document" | "review"): JSX.Element {
+    return (
+      <>
+        {variant === "review" && (
+          <div class="summary">
+            <div class="skeleton pill" />
+            <div class="skeleton pill" />
+          </div>
+        )}
+        <div class={["skeleton file-heading", { medium: variant === "document" }]} />
+        <div class="code">
+          {SovereignSkeletonLinePrimitives.renderLineStack(["long", "long", "medium", "long", "short"])}
+        </div>
+      </>
+    );
+  }
+
+  public static renderFileExplorerSurface(): JSX.Element {
+    return (
+      <>
+        <div class="toolbar">
+          <div class="skeleton address" />
+          <div class="skeleton button" />
+        </div>
+        <div class="rows">
+          {SovereignSkeletonLinePrimitives.renderRowMatrix()}
+        </div>
+      </>
+    );
+  }
 }
 
 export function PanelLoadingSkeleton(props: {
@@ -63,52 +171,19 @@ export function PanelLoadingSkeleton(props: {
   label: string;
   compact?: boolean;
   overlay?: boolean;
-}) {
-  const variant = createMemo(() => props.variant ?? "files");
-  const content = (): JSX.Element => {
-    switch (variant()) {
+}): JSX.Element {
+  const activeVariant = createMemo(() => props.variant ?? "files");
+
+  const resolveTemplate = (): JSX.Element => {
+    switch (activeVariant()) {
       case "board":
-        return (
-          <>
-            <div class="board-tabs">
-              <div class="skeleton tab" />
-              <div class="skeleton tab" />
-            </div>
-            <div class="board-grid">
-              <Widget columns={6} rows={4} lines={["long", "medium", "short"]} />
-              <Widget columns={6} rows={4} lines={["medium", "long"]} />
-              <Widget columns={4} rows={3} lines={["medium", "short"]} />
-              <Widget columns={8} rows={3} lines={["long", "medium", "long"]} />
-            </div>
-          </>
-        );
+        return SovereignPanelVariantTemplates.renderBoardSurface();
       case "browser":
-        return (
-          <>
-            <div class="toolbar">
-              <div class="skeleton button" />
-              <div class="skeleton button" />
-              <div class="skeleton address" />
-            </div>
-            <div class="skeleton viewport" />
-          </>
-        );
+        return SovereignPanelVariantTemplates.renderBrowserSurface();
       case "browser-viewport":
         return <div class="skeleton viewport" />;
       case "chat":
-        return (
-          <div class="conversation">
-            <For each={[["long", "medium"], ["medium"], ["long", "short"]] satisfies LineWidth[][]}>
-              {(widths, index) => (
-                <div class={["bubble", { user: index() === 1 }]}>
-                  <div class="copy">
-                    <Lines widths={widths} />
-                  </div>
-                </div>
-              )}
-            </For>
-          </div>
-        );
+        return SovereignPanelVariantTemplates.renderChatConversation();
       case "desktop":
         return (
           <div class="desktop-loading">
@@ -120,58 +195,26 @@ export function PanelLoadingSkeleton(props: {
         return (
           <div class="discussion-frame">
             <div class="conversation">
-              <Lines widths={["medium", "long", "long", "short"]} />
+              {SovereignSkeletonLinePrimitives.renderLineStack(["medium", "long", "long", "short"])}
             </div>
           </div>
         );
       case "file-list":
         return (
           <div class="rows">
-            <Rows />
+            {SovereignSkeletonLinePrimitives.renderRowMatrix()}
           </div>
         );
       case "document":
       case "review":
-        return (
-          <>
-            {variant() === "review" ? (
-              <div class="summary">
-                <div class="skeleton pill" />
-                <div class="skeleton pill" />
-              </div>
-            ) : undefined}
-            <div class={["skeleton file-heading", { medium: variant() === "document" }]} />
-            <div class="code">
-              <Lines widths={["long", "long", "medium", "long", "short"]} />
-            </div>
-          </>
-        );
+        return SovereignPanelVariantTemplates.renderDocumentReviewSurface(activeVariant() as "document" | "review");
       case "terminal":
-        return (
-          <>
-            <div class="toolbar">
-              <div class="skeleton pill" />
-              <div class="skeleton pill" />
-            </div>
-            <div class="terminal">
-              <Lines widths={["medium", "long", "short", "long"]} />
-            </div>
-          </>
-        );
+        return SovereignPanelVariantTemplates.renderTerminalSurface();
       default:
-        return (
-          <>
-            <div class="toolbar">
-              <div class="skeleton address" />
-              <div class="skeleton button" />
-            </div>
-            <div class="rows">
-              <Rows />
-            </div>
-          </>
-        );
+        return SovereignPanelVariantTemplates.renderFileExplorerSurface();
     }
   };
+
   return (
     <zavorth-panel-loading-skeleton
       role="status"
@@ -182,7 +225,7 @@ export function PanelLoadingSkeleton(props: {
       overlay={props.overlay ? "" : undefined}
     >
       <style>{panelStyles}</style>
-      <div class="panel-loading-content">{content()}</div>
+      <div class="panel-loading-content">{resolveTemplate()}</div>
     </zavorth-panel-loading-skeleton>
   );
 }

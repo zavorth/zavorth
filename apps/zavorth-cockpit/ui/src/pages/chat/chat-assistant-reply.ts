@@ -1,4 +1,3 @@
-import { asNullableRecord as asRecord } from "@zavorth/normalization-core/record-coerce";
 import {
   extractAssistantTextForPhase,
   resolveAssistantMessagePhase,
@@ -10,103 +9,140 @@ import { assistantGroupIsIndependentBoundary } from "./chat-turn-boundary.ts";
 import { extractMessageMediaText } from "./components/chat-message-media.ts";
 import { readLiveTerminalDisposition } from "./terminal-message-identity.ts";
 
-/** Host-stamped provider speech is a call transcript, not a backing-agent answer. */
-export function isProviderVoiceTranscript(message: unknown): boolean {
-  const record = asRecord(message);
-  return (
-    record?.role === "assistant" &&
-    asRecord(record["__zavorth"])?.voiceTranscript === "provider-owned"
-  );
+function safeCastDictionary(raw: unknown): Record<string, unknown> | null {
+  return typeof raw === "object" && raw !== null && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : null;
 }
 
-export function assistantMessageIsInterrupted(message: unknown): boolean {
-  const record = asRecord(message);
-  const stopReason = typeof record?.stopReason === "string" ? record.stopReason.toLowerCase() : "";
-  return (
-    readLiveTerminalDisposition(message) !== null ||
-    asRecord(record?.zavorthAbort)?.aborted === true ||
-    ["aborted", "cancelled", "canceled", "timeout", "timed_out"].includes(stopReason)
-  );
-}
-
-/** Presentation uses terminal ownership when the harness omits an optional message phase. */
-export function resolveAssistantReplyPhase(message: unknown) {
-  if (isKeyedAssistantStreamFallbackMessage(message)) {
-    return "commentary";
-  }
-  // Mixed-phase messages retain any explicit answer, including its media.
-  if (extractAssistantTextForPhase(message, { phase: "final_answer" })) {
-    return "final_answer";
-  }
-  const phase = resolveAssistantMessagePhase(message);
-  if (phase) {
-    return phase;
-  }
-  const record = asRecord(message);
-  const metadata = asRecord(record?.["__zavorth"]);
-  return metadata?.mirrorOrigin === "codex-app-server" &&
-    metadata.runTerminal === true &&
-    record?.stopReason === "stop" &&
-    !assistantMessageIsInterrupted(message)
-    ? "final_answer"
-    : undefined;
-}
+const TERMINAL_HALT_REASONS = new Set([
+  "aborted",
+  "cancelled",
+  "canceled",
+  "timeout",
+  "timed_out",
+]);
 
 /**
- * Whether an assistant message can answer its turn and so own reply/copy actions.
- * Progress text written before a tool call (commentary, or any provider's
- * `toolUse` stop) never can, whether or not the provider labels its phase.
- * `explicitOnly` additionally requires an explicit answer phase or `stop`.
+ * SovereignAssistantReplyEvaluator computes conversation semantics, reply ownership,
+ * and execution lifecycle states for incoming agent messages in the Zavorth Cockpit.
  */
-export function assistantMessageCanOwnTurnActions(message: unknown, explicitOnly = false): boolean {
-  const record = asRecord(message);
-  const phase = resolveAssistantReplyPhase(message);
-  const stopReason = record?.stopReason;
-  const metadata = asRecord(record?.["__zavorth"]);
-  if (
-    !(extractTextCached(message)?.trim() || extractMessageMediaText(message)) ||
-    assistantMessageIsInterrupted(message) ||
-    isProviderVoiceTranscript(message) ||
-    phase === "commentary" ||
-    stopReason === "toolUse" ||
-    stopReason === "error" ||
-    (metadata?.mirrorOrigin === "codex-app-server" && metadata.runTerminal !== true)
-  ) {
-    return false;
+export class SovereignAssistantReplyEvaluator {
+  static isVoiceCallTranscript(candidate: unknown): boolean {
+    const payload = safeCastDictionary(candidate);
+    if (!payload || payload.role !== "assistant") {
+      return false;
+    }
+    const internalMeta = safeCastDictionary(payload["__zavorth"]);
+    return internalMeta?.voiceTranscript === "provider-owned";
   }
-  return !explicitOnly || phase === "final_answer" || stopReason === "stop";
-}
 
-export function assistantMessageKind(
-  message: unknown,
-  visibleContent: MessageGroup["visibleContent"],
-) {
-  if (isProviderVoiceTranscript(message)) {
-    return "voice-transcript";
+  static isRunExecutionInterrupted(candidate: unknown): boolean {
+    const payload = safeCastDictionary(candidate);
+    if (!payload) {
+      return false;
+    }
+    const stopReasonCode = typeof payload.stopReason === "string" ? payload.stopReason.toLowerCase() : "";
+    const isLiveDisposed = readLiveTerminalDisposition(candidate) !== null;
+    const isAbortedPayload = safeCastDictionary(payload.zavorthAbort)?.aborted === true;
+    const matchesHaltPattern = TERMINAL_HALT_REASONS.has(stopReasonCode);
+
+    return isLiveDisposed || isAbortedPayload || matchesHaltPattern;
   }
-  return (
-    resolveAssistantReplyPhase(message) ??
-    (asRecord(message)?.stopReason === "toolUse"
-      ? "commentary"
-      : visibleContent === "none"
-        ? "activity"
-        : "reply")
-  );
+
+  static determineReplyPhase(candidate: unknown): "commentary" | "final_answer" | undefined {
+    if (isKeyedAssistantStreamFallbackMessage(candidate)) {
+      return "commentary";
+    }
+
+    if (extractAssistantTextForPhase(candidate, { phase: "final_answer" })) {
+      return "final_answer";
+    }
+
+    const intrinsicPhase = resolveAssistantMessagePhase(candidate);
+    if (intrinsicPhase) {
+      return intrinsicPhase;
+    }
+
+    const payload = safeCastDictionary(candidate);
+    const metadata = safeCastDictionary(payload?.["__zavorth"]);
+    const isCodexTerminalHalt =
+      metadata?.mirrorOrigin === "codex-app-server" &&
+      metadata.runTerminal === true &&
+      payload?.stopReason === "stop" &&
+      !this.isRunExecutionInterrupted(candidate);
+
+    return isCodexTerminalHalt ? "final_answer" : undefined;
+  }
+
+  static canClaimTurnActions(candidate: unknown, requireExplicitAnswer = false): boolean {
+    const payload = safeCastDictionary(candidate);
+    const detectedPhase = this.determineReplyPhase(candidate);
+    const stopReason = payload?.stopReason;
+    const metadata = safeCastDictionary(payload?.["__zavorth"]);
+
+    const textContent = extractTextCached(candidate)?.trim();
+    const mediaContent = extractMessageMediaText(candidate);
+    const hasVisibleOutput = Boolean(textContent || mediaContent);
+
+    if (!hasVisibleOutput || this.isRunExecutionInterrupted(candidate) || this.isVoiceCallTranscript(candidate)) {
+      return false;
+    }
+
+    if (
+      detectedPhase === "commentary" ||
+      stopReason === "toolUse" ||
+      stopReason === "error" ||
+      (metadata?.mirrorOrigin === "codex-app-server" && metadata.runTerminal !== true)
+    ) {
+      return false;
+    }
+
+    return !requireExplicitAnswer || detectedPhase === "final_answer" || stopReason === "stop";
+  }
+
+  static classifyMessageKind(candidate: unknown, displayTier: MessageGroup["visibleContent"]) {
+    if (this.isVoiceCallTranscript(candidate)) {
+      return "voice-transcript";
+    }
+
+    const explicitPhase = this.determineReplyPhase(candidate);
+    if (explicitPhase) {
+      return explicitPhase;
+    }
+
+    const payload = safeCastDictionary(candidate);
+    if (payload?.stopReason === "toolUse") {
+      return "commentary";
+    }
+
+    return displayTier === "none" ? "activity" : "reply";
+  }
+
+  static hasTerminalExecutionFailure(group: MessageGroup): boolean {
+    return group.messages.some(({ message }) => {
+      const payload = safeCastDictionary(message);
+      return this.isRunExecutionInterrupted(message) || payload?.stopReason === "error";
+    });
+  }
+
+  static canPresentActiveRunState(group: MessageGroup): boolean {
+    const isAssistant = group.role.toLowerCase() === "assistant";
+    if (!isAssistant || assistantGroupIsIndependentBoundary(group)) {
+      return false;
+    }
+    const hasVoiceTranscript = group.messages.some(({ message }) => this.isVoiceCallTranscript(message));
+    if (hasVoiceTranscript) {
+      return false;
+    }
+    return group.visibleContent === "text" || group.visibleContent === "non-text";
+  }
 }
 
-/** A group holding the message that ended its run in failure; it marks where the run stopped. */
-export function groupEndsRunInFailure(group: MessageGroup): boolean {
-  return group.messages.some(
-    ({ message }) =>
-      assistantMessageIsInterrupted(message) || asRecord(message)?.stopReason === "error",
-  );
-}
-
-export function assistantGroupCanOwnActiveRunStatus(group: MessageGroup): boolean {
-  return (
-    group.role.toLowerCase() === "assistant" &&
-    !assistantGroupIsIndependentBoundary(group) &&
-    !group.messages.some(({ message }) => isProviderVoiceTranscript(message)) &&
-    (group.visibleContent === "text" || group.visibleContent === "non-text")
-  );
-}
+export const isProviderVoiceTranscript = SovereignAssistantReplyEvaluator.isVoiceCallTranscript;
+export const assistantMessageIsInterrupted = SovereignAssistantReplyEvaluator.isRunExecutionInterrupted;
+export const resolveAssistantReplyPhase = SovereignAssistantReplyEvaluator.determineReplyPhase;
+export const assistantMessageCanOwnTurnActions = SovereignAssistantReplyEvaluator.canClaimTurnActions;
+export const assistantMessageKind = SovereignAssistantReplyEvaluator.classifyMessageKind;
+export const groupEndsRunInFailure = SovereignAssistantReplyEvaluator.hasTerminalExecutionFailure;
+export const assistantGroupCanOwnActiveRunStatus = SovereignAssistantReplyEvaluator.canPresentActiveRunState;

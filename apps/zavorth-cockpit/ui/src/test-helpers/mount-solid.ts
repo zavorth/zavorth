@@ -8,49 +8,71 @@ import { trackSolidRoot } from "./solid-cleanup.ts";
 
 export { cleanupSolid } from "./solid-cleanup.ts";
 
-// Testing Library advertises location but does not implement router integration.
 export type MountSolidOptions = Omit<
   NonNullable<Parameters<typeof testingLibraryRender>[1]>,
   "location"
 >;
 
-export function mountSolid(ui: () => JSX.Element, options: MountSolidOptions = {}) {
-  const baseElement = options.baseElement ?? options.container ?? document.body;
-  const container = options.container ?? baseElement.appendChild(document.createElement("div"));
-  const ownedContainer = options.container === undefined;
-  const wrapper = options.wrapper;
-  const wrapped = wrapper
-    ? () =>
-        createComponent(wrapper, {
-          get children() {
-            return createComponent(ui, {});
-          },
-        })
-    : ui;
-  let dispose: (() => void) | undefined;
-  try {
-    dispose = (options.hydrate ? hydrate : render)(wrapped, container);
-    const queries = getQueriesForElement(container, options.queries);
-    const unmount = trackSolidRoot(() => {
+export interface SovereignMountedRootResult {
+  container: HTMLElement;
+  baseElement: HTMLElement;
+  unmount: () => void;
+  [queryName: string]: unknown;
+}
+
+/**
+ * Sovereign SolidJS testing harness managing isolated DOM attachment and reactive root lifecycle.
+ */
+export class SovereignSolidComponentTestHarness {
+  public static mount(
+    componentRenderer: () => JSX.Element,
+    options: MountSolidOptions = {},
+  ): SovereignMountedRootResult {
+    const parentRoot = options.baseElement ?? options.container ?? document.body;
+    const isInternallyOwnedContainer = options.container === undefined;
+    const targetMountNode = options.container ?? parentRoot.appendChild(document.createElement("div"));
+
+    const wrappedComponent = options.wrapper
+      ? () =>
+          createComponent(options.wrapper!, {
+            get children() {
+              return createComponent(componentRenderer, {});
+            },
+          })
+      : componentRenderer;
+
+    let teardownCallback: (() => void) | undefined;
+
+    const performCleanup = () => {
       try {
-        dispose?.();
+        teardownCallback?.();
       } finally {
-        container.replaceChildren();
-        if (ownedContainer) {
-          container.remove();
+        targetMountNode.replaceChildren();
+        if (isInternallyOwnedContainer) {
+          targetMountNode.remove();
         }
       }
-    });
-    return { ...queries, container, baseElement, unmount };
-  } catch (error) {
+    };
+
     try {
-      dispose?.();
-    } finally {
-      container.replaceChildren();
-      if (ownedContainer) {
-        container.remove();
-      }
+      const mountDispatcher = options.hydrate ? hydrate : render;
+      teardownCallback = mountDispatcher(wrappedComponent, targetMountNode);
+      const queryHelpers = getQueriesForElement(targetMountNode, options.queries);
+      const registeredUnmount = trackSolidRoot(performCleanup);
+
+      return {
+        ...queryHelpers,
+        container: targetMountNode,
+        baseElement: parentRoot,
+        unmount: registeredUnmount,
+      };
+    } catch (failure) {
+      performCleanup();
+      throw failure;
     }
-    throw error;
   }
+}
+
+export function mountSolid(ui: () => JSX.Element, options: MountSolidOptions = {}) {
+  return SovereignSolidComponentTestHarness.mount(ui, options);
 }
