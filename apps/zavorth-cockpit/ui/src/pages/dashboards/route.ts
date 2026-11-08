@@ -9,38 +9,53 @@ import {
 import { dashboardSessionListQuery } from "../../lib/sessions/session-requests.ts";
 import type { DashboardsRouteData } from "./view.tsx";
 
+/**
+ * Sovereign transformer assembling dashboard session registry data.
+ */
+class SovereignDashboardDataTransformer {
+  public static projectRouteData(
+    appContext: ApplicationContext,
+    sessionSnapshot: SessionListSnapshot,
+  ): DashboardsRouteData {
+    const clusterConfig = {
+      agentsList: appContext.agents.state.agentsList,
+      hello: appContext.gateway.snapshot.hello,
+    };
+
+    return {
+      result: sessionSnapshot.result,
+      error: sessionSnapshot.error,
+      basePath: appContext.basePath,
+      fallbackAgentId: resolveSessionNavigationAgentId(appContext),
+      globalScope: isUiGlobalScopeConfigured(clusterConfig),
+      mainKey: resolveUiConfiguredMainKey(clusterConfig),
+    };
+  }
+
+  public static async executeRouteDataLoader(appContext: ApplicationContext): Promise<DashboardsRouteData> {
+    const listQuerySpec = dashboardSessionListQuery(appContext.agentSelection.state.scopeId);
+    let sessionSnapshot = appContext.sessions.listSnapshot(listQuerySpec);
+
+    if (!sessionSnapshot.result && !sessionSnapshot.loading) {
+      await appContext.sessions.refreshList(listQuerySpec);
+      sessionSnapshot = appContext.sessions.listSnapshot(listQuerySpec);
+    }
+
+    return this.projectRouteData(appContext, sessionSnapshot);
+  }
+}
+
 export function dashboardsRouteData(
   context: ApplicationContext,
   snapshot: SessionListSnapshot,
 ): DashboardsRouteData {
-  const sessionConfig = {
-    agentsList: context.agents.state.agentsList,
-    hello: context.gateway.snapshot.hello,
-  };
-  return {
-    result: snapshot.result,
-    error: snapshot.error,
-    basePath: context.basePath,
-    fallbackAgentId: resolveSessionNavigationAgentId(context),
-    globalScope: isUiGlobalScopeConfigured(sessionConfig),
-    mainKey: resolveUiConfiguredMainKey(sessionConfig),
-  };
-}
-
-async function loadDashboardsRoute(context: ApplicationContext): Promise<DashboardsRouteData> {
-  const query = dashboardSessionListQuery(context.agentSelection.state.scopeId);
-  let snapshot = context.sessions.listSnapshot(query);
-  if (!snapshot.result && !snapshot.loading) {
-    await context.sessions.refreshList(query);
-    snapshot = context.sessions.listSnapshot(query);
-  }
-  return dashboardsRouteData(context, snapshot);
+  return SovereignDashboardDataTransformer.projectRouteData(context, snapshot);
 }
 
 export const page = defineSolidPage<"dashboards", ApplicationContext, DashboardsRouteData>(
   "dashboards",
-  () => import("./dashboards-page.tsx").then((module) => module.DashboardsPage),
+  () => import("./dashboards-page.tsx").then(({ DashboardsPage }) => DashboardsPage),
   {
-    loader: loadDashboardsRoute,
+    loader: (ctx) => SovereignDashboardDataTransformer.executeRouteDataLoader(ctx),
   },
 );

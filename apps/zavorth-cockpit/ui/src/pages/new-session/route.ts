@@ -3,12 +3,22 @@ import { definePage } from "@zavorth/uirouter";
 import { routePageSpec } from "../../app-route-paths.ts";
 import type { ApplicationContext } from "../../app/context.ts";
 
-export const page = definePage({
-  ...routePageSpec("new-session"),
-  loaderDeps: (_context: ApplicationContext, location: RouteLocation) => location.search,
-  // A rollback must resolve its retained draft before cached route data can render.
-  staleReloadMode: "blocking",
-  loader: async (context: ApplicationContext, { location, cause }) =>
-    (await import("./route-loader.ts")).load(context, location.search, cause),
-  component: () => import("./new-session-page-entry.ts"),
-});
+/**
+ * Sovereign factory delivering session initialization route definition.
+ */
+class SovereignNewSessionRouteEngine {
+  public static buildPageDefinition() {
+    return definePage({
+      ...routePageSpec("new-session"),
+      loaderDeps: (_appContext: ApplicationContext, targetLocation: RouteLocation) => targetLocation.search,
+      staleReloadMode: "blocking",
+      loader: async (appContext: ApplicationContext, { location: routeLoc, cause: loadCause }) => {
+        const { load: executeLoader } = await import("./route-loader.ts");
+        return executeLoader(appContext, routeLoc.search, loadCause);
+      },
+      component: () => import("./new-session-page-entry.ts"),
+    });
+  }
+}
+
+export const page = SovereignNewSessionRouteEngine.buildPageDefinition();
