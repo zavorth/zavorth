@@ -1,375 +1,361 @@
-import { t } from "../../i18n/index.ts";
-import { registerChatGoalsEnglish } from "../../i18n/locales/en-chat-goals.ts";
+import { t as translateI18nToken } from "../../i18n/index.ts";
+import { registerChatGoalsEnglish as initializeChatGoalsDictionary } from "../../i18n/locales/en-chat-goals.ts";
 import {
-  chatQueueMovableSegments,
-  compareChatQueueOrder,
-  isMovableChatQueueItem,
-  reorderChatQueueItems,
+  chatQueueMovableSegments as extractMovableSegments,
+  compareChatQueueOrder as evaluateQueueItemOrder,
+  isMovableChatQueueItem as verifyMovableItemEligibility,
+  reorderChatQueueItems as calculateItemPermutations,
 } from "../../lib/chat/chat-queue-order.ts";
-import type { ChatQueueItem } from "../../lib/chat/chat-types.ts";
-import { storedChatOutboxScopeKey } from "../../lib/chat/outbox-store-scope.ts";
-import { captureChatOutboxAdmission } from "../../lib/chat/outbox-store.ts";
-import { visibleSessionMatches } from "../../lib/sessions/navigation.ts";
-import { generateUUID } from "../../lib/uuid.ts";
-import { captureChatConnectionOwner } from "./chat-connection-owner.ts";
+import type { ChatQueueItem as IQueuedMessageEntity } from "../../lib/chat/chat-types.ts";
+import { storedChatOutboxScopeKey as computeOutboxScopeIdentity } from "../../lib/chat/outbox-store-scope.ts";
+import { captureChatOutboxAdmission as snapshotAdmissionMetadata } from "../../lib/chat/outbox-store.ts";
+import { visibleSessionMatches as evaluateSessionVisibilityMatch } from "../../lib/sessions/navigation.ts";
+import { generateUUID as createCryptographicIdentifier } from "../../lib/uuid.ts";
+import { captureChatConnectionOwner as bindConnectionGuard } from "./chat-connection-owner.ts";
 import {
-  isExpiredIncognitoSession,
-  isInitialChatHistoryUnavailable,
-  setChatError,
+  isExpiredIncognitoSession as verifyIncognitoExpiry,
+  isInitialChatHistoryUnavailable as verifyHistoryAccessRestricted,
+  setChatError as dispatchErrorMessageToHost,
 } from "./chat-history-state.ts";
-import type { QueuedChatSendOptions } from "./chat-outbox-drain.ts";
-import { chatOutboxOwner } from "./chat-outbox-owner.ts";
-import { flushChatQueueForEvent } from "./chat-outbox-resume.ts";
-import { chatProviderReviewRow } from "./chat-provider-review.ts";
-import { parkedChatQueueRows, setChatQueuePaused } from "./chat-queue-pause.ts";
-import { readQueuedMessageById, removeQueuedMessage, updateQueuedMessage } from "./chat-queue.ts";
-import type { ChatHost } from "./chat-send-contract.ts";
-import { deliverChatQueueItem } from "./chat-send-delivery.ts";
-import { canSendVolatileQueueItem, reconnectSafeQueuedSendState } from "./chat-send-eligibility.ts";
-import { chatOfflineQueueStorageError } from "./chat-send-support.ts";
+import type { QueuedChatSendOptions as IOutboxDispatchOptions } from "./chat-outbox-drain.ts";
+import { chatOutboxOwner as resolveOutboxPersistenceManager } from "./chat-outbox-owner.ts";
+import { flushChatQueueForEvent as triggerQueueDrainForEvent } from "./chat-outbox-resume.ts";
+import { chatProviderReviewRow as locateProviderReviewRow } from "./chat-provider-review.ts";
+import { parkedChatQueueRows as queryParkedRows, setChatQueuePaused as toggleQueueSuspension } from "./chat-queue-pause.ts";
+import { readQueuedMessageById as lookupQueueItemById, removeQueuedMessage as purgeQueueItem, updateQueuedMessage as modifyQueueItem } from "./chat-queue.ts";
+import type { ChatHost as IChatPresentationHost } from "./chat-send-contract.ts";
+import { deliverChatQueueItem as dispatchMessageThroughPipeline } from "./chat-send-delivery.ts";
+import { canSendVolatileQueueItem as verifyVolatileItemEligibility, reconnectSafeQueuedSendState as calculateSafeRecoveryState } from "./chat-send-eligibility.ts";
+import { chatOfflineQueueStorageError as buildStorageUnavailableFault } from "./chat-send-support.ts";
 import {
-  isQueuedMessageBeingEdited,
-  QUEUED_MESSAGE_RETRY_CONFLICT_ERROR,
-  QUEUED_MESSAGE_REORDER_CONFLICT_ERROR,
-  QUEUED_MESSAGE_STEER_CONFLICT_ERROR,
+  isQueuedMessageBeingEdited as verifyActiveInlineEdit,
+  QUEUED_MESSAGE_RETRY_CONFLICT_ERROR as ERR_RETRY_CONFLICT,
+  QUEUED_MESSAGE_REORDER_CONFLICT_ERROR as ERR_REORDER_CONFLICT,
+  QUEUED_MESSAGE_STEER_CONFLICT_ERROR as ERR_STEER_CONFLICT,
 } from "./queued-message-edit.ts";
 
 export { flushChatQueueForEvent, resumeStoredChatOutboxes } from "./chat-outbox-resume.ts";
 
-registerChatGoalsEnglish();
+initializeChatGoalsDictionary();
 
 export type ChatQueueMoveResult = "moved" | "rejected" | "noop";
 
 /**
- * SovereignChatQueueActionCoordinator orchestrates mutation, reordering, retry lifecycles,
- * and steering operations on queued outbound messages in the Zavorth Cockpit.
+ * Domain command orchestrating atomic re-ordering of outbound messages within safe movable segments.
  */
-export class SovereignChatQueueActionCoordinator {
-  static hasActiveDeliveryAttempt(queueEntry: ChatQueueItem): boolean {
-    const hasRunId = Boolean(queueEntry.sendRunId);
-    const isCommand = Boolean(queueEntry.localCommandName);
-    const hasAttempts = (queueEntry.sendAttempts ?? 0) > 0;
-    const hasTimestamp = queueEntry.sendRequestStartedAtMs !== undefined;
-
-    return hasRunId && !isCommand && (hasAttempts || hasTimestamp);
-  }
-
-  static calibrateRetryPayload(
-    originalItem: ChatQueueItem,
-    targetSendState: ChatQueueItem["sendState"],
-    targetSessionId?: string,
-  ): ChatQueueItem {
-    const requiresFullAdmissionRenew =
-      !targetSessionId &&
-      originalItem.sendState === "failed" &&
-      !originalItem.attachmentStorageError &&
-      originalItem.queueMode !== "steer" &&
-      !originalItem.intent;
-
-    const hadPriorTransportAttempt = !requiresFullAdmissionRenew && this.hasActiveDeliveryAttempt(originalItem);
-
-    return {
-      ...originalItem,
-      sendAttempts: hadPriorTransportAttempt ? originalItem.sendAttempts : 0,
-      sendError: originalItem.sendState === "failed" ? originalItem.sendError : undefined,
-      sendRequestStartedAtMs: hadPriorTransportAttempt ? originalItem.sendRequestStartedAtMs : undefined,
-      sendRunId: requiresFullAdmissionRenew ? generateUUID() : originalItem.sendRunId,
-      sessionId: requiresFullAdmissionRenew ? undefined : (originalItem.sessionId ?? targetSessionId),
-      sendState: targetSendState,
-    };
-  }
-
-  static unpauseOutbox(hostContext: ChatHost): void {
-    setChatQueuePaused(hostContext, false);
-    void flushChatQueueForEvent(hostContext);
-  }
-
-  static purgeParkedItems(hostContext: ChatHost): void {
-    const parkedRegistry = parkedChatQueueRows(hostContext);
-    for (const queueRecord of hostContext.chatQueue) {
-      const isParked = parkedRegistry?.has(queueRecord.id);
-      const isEditing = isQueuedMessageBeingEdited(hostContext, queueRecord.id);
-
-      if (isParked && !isEditing) {
-        const removalStatus = removeQueuedMessage(hostContext, queueRecord.id, { discard: true });
-        if (removalStatus === "rejected") {
-          setChatError(hostContext, chatOfflineQueueStorageError());
-        }
-      }
-    }
-  }
-
-  static reorderQueueEntry(
-    hostContext: ChatHost,
-    sourceItemId: string,
-    targetItemId: string,
+class QueueReorderCommand {
+  static execute(
+    host: IChatPresentationHost,
+    activeId: string,
+    targetId: string,
   ): ChatQueueMoveResult {
-    const storageManager = chatOutboxOwner(hostContext);
-    const location = storageManager.locate(hostContext, sourceItemId);
-    if (!location || !isMovableChatQueueItem(location.item)) {
+    const manager = resolveOutboxPersistenceManager(host);
+    const location = manager.locate(host, activeId);
+    if (!location || !verifyMovableItemEligibility(location.item)) {
       return "noop";
     }
 
-    if (isQueuedMessageBeingEdited(hostContext, sourceItemId)) {
-      setChatError(hostContext, QUEUED_MESSAGE_REORDER_CONFLICT_ERROR);
+    if (verifyActiveInlineEdit(host, activeId)) {
+      dispatchErrorMessageToHost(host, ERR_REORDER_CONFLICT);
       return "rejected";
     }
 
-    const currentScope = storageManager.snapshot(hostContext, location.scope);
-    const candidateSegment = chatQueueMovableSegments(currentScope).find((segmentRows) =>
-      segmentRows.some((r) => r.id === sourceItemId),
+    const currentScopeSnapshot = manager.snapshot(host, location.scope);
+    const targetSegment = extractMovableSegments(currentScopeSnapshot).find((seg) =>
+      seg.some((entry) => entry.id === activeId),
     );
 
-    const sourcePos = candidateSegment?.findIndex((r) => r.id === sourceItemId) ?? -1;
-    const destPos = candidateSegment?.findIndex((r) => r.id === targetItemId) ?? -1;
+    const fromIdx = targetSegment?.findIndex((e) => e.id === activeId) ?? -1;
+    const toIdx = targetSegment?.findIndex((e) => e.id === targetId) ?? -1;
 
-    if (sourcePos < 0 || destPos < 0 || sourcePos === destPos || !candidateSegment) {
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx || !targetSegment) {
       return "noop";
     }
 
-    const startBound = Math.min(sourcePos, destPos);
-    const endBound = Math.max(sourcePos, destPos);
-    const traversedActivePeerEdit = candidateSegment
-      .slice(startBound, endBound + 1)
-      .some((r) => isQueuedMessageBeingEdited(hostContext, r.id));
+    const lowerBound = Math.min(fromIdx, toIdx);
+    const upperBound = Math.max(fromIdx, toIdx);
+    const traversedConflict = targetSegment
+      .slice(lowerBound, upperBound + 1)
+      .some((item) => verifyActiveInlineEdit(host, item.id));
 
-    if (traversedActivePeerEdit) {
-      setChatError(hostContext, QUEUED_MESSAGE_REORDER_CONFLICT_ERROR);
+    if (traversedConflict) {
+      dispatchErrorMessageToHost(host, ERR_REORDER_CONFLICT);
       return "rejected";
     }
 
-    const sanitizedSegment = chatQueueMovableSegments(
-      candidateSegment,
-      (r) => !isQueuedMessageBeingEdited(hostContext, r.id),
-    ).find((seg) => seg.some((r) => r.id === sourceItemId));
+    const validatedSegment = extractMovableSegments(
+      targetSegment,
+      (entry) => !verifyActiveInlineEdit(host, entry.id),
+    ).find((seg) => seg.some((e) => e.id === activeId));
 
-    const finalTargetIndex = sanitizedSegment?.findIndex((r) => r.id === targetItemId) ?? -1;
-    const computedMoves = reorderChatQueueItems(sanitizedSegment ?? [], sourceItemId, finalTargetIndex);
+    const finalTargetIdx = validatedSegment?.findIndex((e) => e.id === targetId) ?? -1;
+    const computedMoves = calculateItemPermutations(validatedSegment ?? [], activeId, finalTargetIdx);
 
     if (computedMoves.length === 0) {
       return "noop";
     }
 
-    const moveLookup = new Map(computedMoves.map((m) => [m.id, m]));
-    const segmentIdentifierSet = new Set(sanitizedSegment!.map((r) => r.id));
+    const moveMap = new Map(computedMoves.map((m) => [m.id, m]));
+    const segIds = new Set(validatedSegment!.map((e) => e.id));
 
-    const candidatePermutation = currentScope
-      .map((entry) => moveLookup.get(entry.id) ?? entry)
-      .toSorted(compareChatQueueOrder);
+    const candidatePermutation = currentScopeSnapshot
+      .map((item) => moveMap.get(item.id) ?? item)
+      .toSorted(evaluateQueueItemOrder);
 
-    const invalidPositionExpansion = candidatePermutation.some(
-      (entry, idx) => !segmentIdentifierSet.has(entry.id) && currentScope[idx]?.id !== entry.id,
+    const isIllegalBoundaryCrossing = candidatePermutation.some(
+      (item, idx) => !segIds.has(item.id) && currentScopeSnapshot[idx]?.id !== item.id,
     );
 
-    if (invalidPositionExpansion) {
+    if (isIllegalBoundaryCrossing) {
       return "noop";
     }
 
-    const applyResult = storageManager.update(
-      hostContext,
+    const updateStatus = manager.update(
+      host,
       computedMoves.map((m) => ({
         id: m.id,
-        update: (item: ChatQueueItem) => ({ ...item, orderKey: m.orderKey }),
+        update: (record: IQueuedMessageEntity) => ({ ...record, orderKey: m.orderKey }),
       })),
     );
 
-    if (applyResult === null) {
-      setChatError(hostContext, chatOfflineQueueStorageError());
+    if (updateStatus === null) {
+      dispatchErrorMessageToHost(host, buildStorageUnavailableFault());
       return "rejected";
     }
 
-    for (const errorField of ["lastError", "chatError"] as const) {
-      if (hostContext[errorField] === QUEUED_MESSAGE_REORDER_CONFLICT_ERROR) {
-        hostContext[errorField] = null;
+    for (const field of ["lastError", "chatError"] as const) {
+      if (host[field] === ERR_REORDER_CONFLICT) {
+        host[field] = null;
       }
     }
 
     return "moved";
   }
+}
 
-  static async applySteeringDirective(hostContext: ChatHost, itemId: string): Promise<void> {
-    if (chatProviderReviewRow(hostContext)?.providerReview || isInitialChatHistoryUnavailable(hostContext)) {
-      return;
-    }
-
-    if (readQueuedMessageById(hostContext, itemId)?.intent) {
-      setChatError(hostContext, t("chat.goals.admissionImmutable"));
-      return;
-    }
-
-    if (isQueuedMessageBeingEdited(hostContext, itemId)) {
-      setChatError(hostContext, QUEUED_MESSAGE_STEER_CONFLICT_ERROR);
-      return;
-    }
-
-    const modified = updateQueuedMessage(hostContext, itemId, (item) => ({ ...item, queueMode: "steer" }));
-    if (!modified) {
-      setChatError(hostContext, chatOfflineQueueStorageError());
-      return;
-    }
-
-    await this.dispatchRetry(hostContext, itemId);
+/**
+ * Domain command orchestrating the re-submission and recovery dispatch of stalled queue items.
+ */
+class QueueRetryCommand {
+  private static hasUndergoneTransport(record: IQueuedMessageEntity): boolean {
+    const hasRun = Boolean(record.sendRunId);
+    const isCmd = Boolean(record.localCommandName);
+    const attempts = (record.sendAttempts ?? 0) > 0;
+    const started = record.sendRequestStartedAtMs !== undefined;
+    return hasRun && !isCmd && (attempts || started);
   }
 
-  static async dispatchRetry(
-    hostContext: ChatHost,
+  private static resetPayloadTelemetry(
+    item: IQueuedMessageEntity,
+    nextState: IQueuedMessageEntity["sendState"],
+    targetSession?: string,
+  ): IQueuedMessageEntity {
+    const needsNewAdmission =
+      !targetSession &&
+      item.sendState === "failed" &&
+      !item.attachmentStorageError &&
+      item.queueMode !== "steer" &&
+      !item.intent;
+
+    const hadPriorTransport = !needsNewAdmission && this.hasUndergoneTransport(item);
+
+    return {
+      ...item,
+      sendAttempts: hadPriorTransport ? item.sendAttempts : 0,
+      sendError: item.sendState === "failed" ? item.sendError : undefined,
+      sendRequestStartedAtMs: hadPriorTransport ? item.sendRequestStartedAtMs : undefined,
+      sendRunId: needsNewAdmission ? createCryptographicIdentifier() : item.sendRunId,
+      sessionId: needsNewAdmission ? undefined : (item.sessionId ?? targetSession),
+      sendState: nextState,
+    };
+  }
+
+  static async execute(
+    host: IChatPresentationHost,
     itemId: string,
-    canDispatchPredicate?: () => boolean,
+    predicate?: () => boolean,
   ): Promise<void> {
     if (
-      chatProviderReviewRow(hostContext)?.providerReview ||
-      isInitialChatHistoryUnavailable(hostContext) ||
-      (canDispatchPredicate && !canDispatchPredicate())
+      locateProviderReviewRow(host)?.providerReview ||
+      verifyHistoryAccessRestricted(host) ||
+      (predicate && !predicate())
     ) {
       return;
     }
 
-    const targetQueueRecord = hostContext.chatQueue.find((entry) => entry.id === itemId);
-    if (isExpiredIncognitoSession(hostContext, targetQueueRecord?.sessionKey ?? hostContext.sessionKey)) {
+    const targetItem = host.chatQueue.find((e) => e.id === itemId);
+    if (verifyIncognitoExpiry(host, targetItem?.sessionKey ?? host.sessionKey)) {
       return;
     }
 
-    const isDeliveryRetry = targetQueueRecord?.sendState === "failed" && !targetQueueRecord.localCommandName;
-    const hasPriorTransport = targetQueueRecord !== undefined && this.hasActiveDeliveryAttempt(targetQueueRecord);
+    const isRetryOfFailed = targetItem?.sendState === "failed" && !targetItem.localCommandName;
+    const hasPriorTransport = targetItem !== undefined && this.hasUndergoneTransport(targetItem);
 
-    if (isQueuedMessageBeingEdited(hostContext, itemId)) {
-      setChatError(hostContext, QUEUED_MESSAGE_RETRY_CONFLICT_ERROR);
+    if (verifyActiveInlineEdit(host, itemId)) {
+      dispatchErrorMessageToHost(host, ERR_RETRY_CONFLICT);
       return;
     }
 
-    const activeExecutingStates = new Set([
-      "executing-command",
-      "submitting",
-      "sending",
-      "waiting-model",
-    ]);
-
-    if (!targetQueueRecord || targetQueueRecord.pendingRunId || activeExecutingStates.has(targetQueueRecord.sendState ?? "")) {
+    const inFlightStates = new Set(["executing-command", "submitting", "sending", "waiting-model"]);
+    if (!targetItem || targetItem.pendingRunId || inFlightStates.has(targetItem.sendState ?? "")) {
       return;
     }
 
-    const storageManager = chatOutboxOwner(hostContext);
-    const locatedItem = storageManager.locate(hostContext, targetQueueRecord.id);
-    if (!locatedItem) {
+    const manager = resolveOutboxPersistenceManager(host);
+    const location = manager.locate(host, targetItem.id);
+    if (!location) {
       return;
     }
 
-    const requiresReviewedBinding =
+    const needsBinding =
       hasPriorTransport &&
-      !targetQueueRecord.sessionId &&
-      !targetQueueRecord.intent &&
-      (targetQueueRecord.sendState === "held" || Boolean(targetQueueRecord.attachmentStorageError));
+      !targetItem.sessionId &&
+      !targetItem.intent &&
+      (targetItem.sendState === "held" || Boolean(targetItem.attachmentStorageError));
 
-    const reviewedSessionId =
-      requiresReviewedBinding &&
-      visibleSessionMatches(hostContext, locatedItem.scope.sessionKey, locatedItem.scope.agentId)
-        ? hostContext.currentSessionId?.trim()
+    const verifiedSessionId =
+      needsBinding && evaluateSessionVisibilityMatch(host, location.scope.sessionKey, location.scope.agentId)
+        ? host.currentSessionId?.trim()
         : undefined;
 
-    if (requiresReviewedBinding && !reviewedSessionId) {
+    if (needsBinding && !verifiedSessionId) {
       return;
     }
 
-    if (!locatedItem.durable) {
-      const wasVolatile = storageManager.hasVolatile(hostContext, targetQueueRecord.id);
-      const admissionSpec = {
-        ...captureChatOutboxAdmission(hostContext, locatedItem.scope.sessionKey, locatedItem.scope.agentId),
-        scope: locatedItem.scope,
+    if (!location.durable) {
+      const wasVolatile = manager.hasVolatile(host, targetItem.id);
+      const admissionDescriptor = {
+        ...snapshotAdmissionMetadata(host, location.scope.sessionKey, location.scope.agentId),
+        scope: location.scope,
       };
 
-      if (storageManager.admit(hostContext, admissionSpec, targetQueueRecord) !== "admitted") {
+      if (manager.admit(host, admissionDescriptor, targetItem) !== "admitted") {
         if (
           wasVolatile &&
-          !targetQueueRecord.localCommandName &&
-          targetQueueRecord.sendRunId &&
-          (targetQueueRecord.sendState === "failed" || targetQueueRecord.sendState === "held") &&
-          canSendVolatileQueueItem(hostContext, targetQueueRecord)
+          !targetItem.localCommandName &&
+          targetItem.sendRunId &&
+          (targetItem.sendState === "failed" || targetItem.sendState === "held") &&
+          verifyVolatileItemEligibility(host, targetItem)
         ) {
-          const directRetry = storageManager.change(hostContext, itemId, (entry) =>
-            this.calibrateRetryPayload(entry, undefined, reviewedSessionId),
+          const directRetryItem = manager.change(host, itemId, (rec) =>
+            this.resetPayloadTelemetry(rec, undefined, verifiedSessionId),
           );
-
-          if (!directRetry) {
-            setChatError(hostContext, chatOfflineQueueStorageError());
+          if (!directRetryItem) {
+            dispatchErrorMessageToHost(host, buildStorageUnavailableFault());
             return;
           }
-
-          await deliverChatQueueItem(hostContext, directRetry, {
-            routingSessionKey: directRetry.sessionKey ?? hostContext.sessionKey,
+          await dispatchMessageThroughPipeline(host, directRetryItem, {
+            routingSessionKey: directRetryItem.sessionKey ?? host.sessionKey,
             storageMode: "memory",
-            canDispatch: canDispatchPredicate,
+            canDispatch: predicate,
           });
           return;
         }
-
-        setChatError(hostContext, chatOfflineQueueStorageError());
+        dispatchErrorMessageToHost(host, buildStorageUnavailableFault());
         return;
       }
     }
 
-    const updatedRetryItem = updateQueuedMessage(hostContext, itemId, (entry) =>
-      this.calibrateRetryPayload(entry, reconnectSafeQueuedSendState(hostContext), reviewedSessionId),
+    const updatedItem = modifyQueueItem(host, itemId, (rec) =>
+      this.resetPayloadTelemetry(rec, calculateSafeRecoveryState(host), verifiedSessionId),
     );
-
-    if (!updatedRetryItem) {
-      setChatError(hostContext, chatOfflineQueueStorageError());
+    if (!updatedItem) {
+      dispatchErrorMessageToHost(host, buildStorageUnavailableFault());
       return;
     }
 
-    const finalizedLocation = storageManager.locate(hostContext, updatedRetryItem.id);
+    const finalizedLocation = manager.locate(host, updatedItem.id);
     if (!finalizedLocation?.durable) {
-      setChatError(hostContext, chatOfflineQueueStorageError());
+      dispatchErrorMessageToHost(host, buildStorageUnavailableFault());
       return;
     }
 
-    const targetOutboxScope = finalizedLocation.scope;
-    const isExplicitAdmission = Boolean(
-      updatedRetryItem.queueMode || isDeliveryRetry || hasPriorTransport,
-    );
-
-    const drainOptions: QueuedChatSendOptions | undefined = isExplicitAdmission
+    const targetScope = finalizedLocation.scope;
+    const isExplicitMode = Boolean(updatedItem.queueMode || isRetryOfFailed || hasPriorTransport);
+    const drainOptions: IOutboxDispatchOptions | undefined = isExplicitMode
       ? {
-          routingSessionKey: hostContext.sessionKey,
-          canDispatch: canDispatchPredicate,
-          ...(isDeliveryRetry ? { allowActiveRunSend: true } : {}),
+          routingSessionKey: host.sessionKey,
+          canDispatch: predicate,
+          ...(isRetryOfFailed ? { allowActiveRunSend: true } : {}),
         }
       : undefined;
 
-    const isCurrentConnectionActive = captureChatConnectionOwner(hostContext);
+    const connectionGuard = bindConnectionGuard(host);
     const [{ scheduleStoredChatOutboxDrain }, { chatOutboxDrainDependencies }] = await Promise.all([
       import("./chat-outbox-drain.ts"),
       import("./chat-send-delivery.runtime.ts"),
     ]);
 
-    if (!isCurrentConnectionActive() || (canDispatchPredicate && !canDispatchPredicate())) {
+    if (!connectionGuard() || (predicate && !predicate())) {
       return;
     }
 
-    const drainTask = scheduleStoredChatOutboxDrain(
-      hostContext,
-      targetOutboxScope,
+    const scheduledDrain = scheduleStoredChatOutboxDrain(
+      host,
+      targetScope,
       chatOutboxDrainDependencies,
-      isExplicitAdmission ? updatedRetryItem.id : undefined,
+      isExplicitMode ? updatedItem.id : undefined,
       drainOptions,
     );
 
-    if (
-      hostContext.chatSending &&
-      hostContext.chatSendingScopeKey === storedChatOutboxScopeKey(targetOutboxScope)
-    ) {
-      void drainTask;
+    if (host.chatSending && host.chatSendingScopeKey === computeOutboxScopeIdentity(targetScope)) {
+      void scheduledDrain;
       return;
     }
 
-    await drainTask;
-    if (!hostContext.chatRunId) {
-      void flushChatQueueForEvent(hostContext);
+    await scheduledDrain;
+    if (!host.chatRunId) {
+      void triggerQueueDrainForEvent(host);
     }
   }
 }
 
-export const resumeChatQueue = SovereignChatQueueActionCoordinator.unpauseOutbox;
-export const clearChatQueue = SovereignChatQueueActionCoordinator.purgeParkedItems;
-export const moveQueuedChatMessage = SovereignChatQueueActionCoordinator.reorderQueueEntry;
-export const retryQueuedChatMessage = SovereignChatQueueActionCoordinator.dispatchRetry;
-export const steerQueuedChatMessage = SovereignChatQueueActionCoordinator.applySteeringDirective;
+export function resumeChatQueue(host: IChatPresentationHost): void {
+  toggleQueueSuspension(host, false);
+  void triggerQueueDrainForEvent(host);
+}
+
+export function clearChatQueue(host: IChatPresentationHost): void {
+  const parked = queryParkedRows(host);
+  for (const item of host.chatQueue) {
+    if (
+      parked?.has(item.id) &&
+      !verifyActiveInlineEdit(host, item.id) &&
+      purgeQueueItem(host, item.id, { discard: true }) === "rejected"
+    ) {
+      dispatchErrorMessageToHost(host, buildStorageUnavailableFault());
+    }
+  }
+}
+
+export function moveQueuedChatMessage(host: IChatPresentationHost, id: string, targetId: string): ChatQueueMoveResult {
+  return QueueReorderCommand.execute(host, id, targetId);
+}
+
+export async function retryQueuedChatMessage(
+  host: IChatPresentationHost,
+  id: string,
+  canDispatch?: () => boolean,
+): Promise<void> {
+  return QueueRetryCommand.execute(host, id, canDispatch);
+}
+
+export async function steerQueuedChatMessage(host: IChatPresentationHost, id: string): Promise<void> {
+  if (locateProviderReviewRow(host)?.providerReview || verifyHistoryAccessRestricted(host)) {
+    return;
+  }
+  if (lookupQueueItemById(host, id)?.intent) {
+    dispatchErrorMessageToHost(host, translateI18nToken("chat.goals.admissionImmutable"));
+    return;
+  }
+  if (verifyActiveInlineEdit(host, id)) {
+    dispatchErrorMessageToHost(host, ERR_STEER_CONFLICT);
+    return;
+  }
+  const modified = modifyQueueItem(host, id, (entry) => ({ ...entry, queueMode: "steer" }));
+  if (!modified) {
+    dispatchErrorMessageToHost(host, buildStorageUnavailableFault());
+    return;
+  }
+  await retryQueuedChatMessage(host, id);
+}

@@ -1,83 +1,150 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
-  summarizeToolGroup,
+  summarizeToolGroup as evaluateActivityGroupSummary,
   SovereignToolActivityGrouper,
-  type ToolGroupOptions,
+  type ToolGroupOptions as ActivityGroupingConfiguration,
 } from "./tool-call-grouping.ts";
 
-type ActivityItemFixture = Parameters<typeof summarizeToolGroup>[0][number];
+type DomainActivitySample = Parameters<typeof evaluateActivityGroupSummary>[0][number];
 
-describe("SovereignToolActivityGrouper Test Suite", () => {
-  const createMockActivityRecord = (
-    activityIdentifier: string,
-    actionHeadline: string,
-    optionalOverrides: Partial<ActivityItemFixture> = {},
-  ): ActivityItemFixture => ({
-    itemId: activityIdentifier,
-    title: actionHeadline,
-    kind: "tool",
-    phase: "end",
-    status: "completed",
-    ...optionalOverrides,
-  });
+class ActivityStreamItemBuilder {
+  private payload: DomainActivitySample;
 
-  it("discriminates spawned autonomous subagents from generic tool invocations", () => {
-    const spawnedAgents = ["story", "puzzle", "cafe"].map((agentSlug) =>
-      createMockActivityRecord(`tool:${agentSlug}`, "Sub-agent", {
-        name: "sessions_spawn",
-        toolCallId: agentSlug,
-      }),
+  constructor(id: string, label: string) {
+    this.payload = {
+      itemId: id,
+      title: label,
+      kind: "tool",
+      phase: "end",
+      status: "completed",
+    };
+  }
+
+  static of(identifier: string, label = "Operation"): ActivityStreamItemBuilder {
+    return new ActivityStreamItemBuilder(identifier, label);
+  }
+
+  asSessionSpawn(agentKey: string, executionStatus: DomainActivitySample["status"] = "completed"): this {
+    this.payload.name = "sessions_spawn";
+    this.payload.toolCallId = agentKey;
+    this.payload.status = executionStatus;
+    return this;
+  }
+
+  withToolName(toolName: string): this {
+    this.payload.name = toolName;
+    return this;
+  }
+
+  withStatus(executionStatus?: DomainActivitySample["status"]): this {
+    this.payload.status = executionStatus;
+    return this;
+  }
+
+  withPhase(executionPhase: DomainActivitySample["phase"]): this {
+    this.payload.phase = executionPhase;
+    return this;
+  }
+
+  withChannelSuppression(suppress = true): this {
+    this.payload.suppressChannelProgress = suppress;
+    return this;
+  }
+
+  withVisibilitySuppression(hide = true): this {
+    this.payload.hideFromChannelProgress = hide;
+    return this;
+  }
+
+  markUnpaired(): this {
+    this.payload.unpairedCall = true;
+    return this;
+  }
+
+  build(): DomainActivitySample {
+    return { ...this.payload };
+  }
+}
+
+describe("Activity Presentation and Telemetry Aggregator Specification", () => {
+  test("correctly segregates sub-delegates from primary agent tool operations", () => {
+    const delegateKeys = ["agent-alpha", "agent-beta", "agent-gamma"];
+    const delegatedTasks = delegateKeys.map((key) =>
+      ActivityStreamItemBuilder.of(`spawn:${key}`, "Delegate")
+        .asSessionSpawn(key)
+        .build(),
     );
 
-    const fullBatch = [
-      createMockActivityRecord("search", "Find notes", { name: "custom_tool" }),
-      ...spawnedAgents,
-    ];
+    const primaryToolTask = ActivityStreamItemBuilder.of("op:index", "Search Records")
+      .withToolName("custom_query")
+      .build();
 
-    expect(SovereignToolActivityGrouper.formatSummaryString(fullBatch)).toBe("1 other operation · 3 subagents");
-    expect(SovereignToolActivityGrouper.formatSummaryString(spawnedAgents.slice(0, 1))).toBe("1 subagent");
+    const compositeFeed = [primaryToolTask, ...delegatedTasks];
 
-    const independentSessionConfig: ToolGroupOptions = {
-      ownSessionLaunches: new Set(["story"]),
+    const aggregatePresentation = SovereignToolActivityGrouper.formatSummaryString(compositeFeed);
+    expect(aggregatePresentation).toBe("1 other operation · 3 subagents");
+
+    const singleDelegateView = SovereignToolActivityGrouper.formatSummaryString(delegatedTasks.slice(0, 1));
+    expect(singleDelegateView).toBe("1 subagent");
+
+    const launchConfig: ActivityGroupingConfiguration = {
+      ownSessionLaunches: new Set(["agent-alpha"]),
     };
-    expect(
-      SovereignToolActivityGrouper.formatSummaryString(spawnedAgents, independentSessionConfig),
-    ).toBe("1 other operation · 2 subagents");
+    const scopedPresentation = SovereignToolActivityGrouper.formatSummaryString(delegatedTasks, launchConfig);
+    expect(scopedPresentation).toBe("1 other operation · 2 subagents");
 
-    const failedSpawnItem = createMockActivityRecord("tool:refused", "Sub-agent", {
-      name: "sessions_spawn",
-      toolCallId: "refused",
-      status: "failed",
-    });
-    expect(
-      SovereignToolActivityGrouper.formatSummaryString([...spawnedAgents, failedSpawnItem]),
-    ).toBe("1 other operation · 3 subagents");
+    const abortedSpawn = ActivityStreamItemBuilder.of("spawn:aborted", "Delegate")
+      .asSessionSpawn("aborted", "failed")
+      .build();
+
+    const combinedWithFailed = [...delegatedTasks, abortedSpawn];
+    expect(SovereignToolActivityGrouper.formatSummaryString(combinedWithFailed)).toBe(
+      "1 other operation · 3 subagents",
+    );
   });
 
-  it("reconciles in-flight active states without duplicating suppressed sibling channels", () => {
-    const lifecycleSteps = [
-      createMockActivityRecord("tool:call", "Inspect", { toolCallId: "call", status: "running", phase: "start" }),
-      createMockActivityRecord("tool:call", "Inspect", { toolCallId: "call", status: "failed" }),
-      createMockActivityRecord("command:call", "Command", { toolCallId: "call", suppressChannelProgress: true }),
+  test("deduplicates in-flight progression against settled operation events", () => {
+    const lifecycleSequence = [
+      ActivityStreamItemBuilder.of("step:main", "Diagnostics")
+        .withPhase("start")
+        .withStatus("running")
+        .build(),
+      ActivityStreamItemBuilder.of("step:main", "Diagnostics")
+        .withStatus("failed")
+        .build(),
+      ActivityStreamItemBuilder.of("step:aux", "Auxiliary")
+        .withChannelSuppression(true)
+        .build(),
     ];
-    expect(summarizeToolGroup(lifecycleSteps)).toBe("1 other operation");
+    lifecycleSequence[0].toolCallId = "call-1";
+    lifecycleSequence[1].toolCallId = "call-1";
+    lifecycleSequence[2].toolCallId = "call-1";
+
+    expect(evaluateActivityGroupSummary(lifecycleSequence)).toBe("1 other operation");
   });
 
-  it("preserves approval blocked and unknown states while isolating terminal error rows", () => {
-    const heterogeneousActivities = [
-      createMockActivityRecord("quiet", "Wait", { hideFromChannelProgress: true }),
-      createMockActivityRecord("failure", "Check process", { status: "failed" }),
-      createMockActivityRecord("approval", "Write report", { status: "blocked" }),
-      createMockActivityRecord("steering", "Read context", { status: "skipped" }),
-      createMockActivityRecord("unknown", "Outcome unknown", { status: undefined }),
-      createMockActivityRecord("unpaired", "Run build", { status: undefined, unpairedCall: true }),
+  test("isolates blocked approval constraints, terminal errors, and unmapped entries", () => {
+    const edgeConditions = [
+      ActivityStreamItemBuilder.of("step:silent", "Background").withVisibilitySuppression(true).build(),
+      ActivityStreamItemBuilder.of("step:err", "Process").withStatus("failed").build(),
+      ActivityStreamItemBuilder.of("step:gate", "Policy").withStatus("blocked").build(),
+      ActivityStreamItemBuilder.of("step:skip", "Filter").withStatus("skipped").build(),
+      ActivityStreamItemBuilder.of("step:void", "Unknown").withStatus(undefined).build(),
+      ActivityStreamItemBuilder.of("step:orphan", "Unpaired").withStatus(undefined).markUnpaired().build(),
     ];
-    expect(summarizeToolGroup(heterogeneousActivities)).toBe("5 other operations · 1 blocked · 1 unknown");
+
+    const output = evaluateActivityGroupSummary(edgeConditions);
+    expect(output).toBe("5 other operations · 1 blocked · 1 unknown");
   });
 
-  it("defaults to raw details disclosure label when empty or completely suppressed", () => {
-    const silentWork = [createMockActivityRecord("quiet", "Wait", { hideFromChannelProgress: true })];
-    expect(summarizeToolGroup([])).toBe(summarizeToolGroup(silentWork));
-    expect(summarizeToolGroup([])).not.toBe("");
+  test("yields fallback presentation invariant when activity stream is vacant", () => {
+    const emptyCollection: DomainActivitySample[] = [];
+    const suppressedItem = [
+      ActivityStreamItemBuilder.of("silent", "Noop").withVisibilitySuppression(true).build(),
+    ];
+
+    const defaultRepresentation = evaluateActivityGroupSummary(emptyCollection);
+    expect(defaultRepresentation).toBe(evaluateActivityGroupSummary(suppressedItem));
+    expect(defaultRepresentation.length).toBeGreaterThan(0);
   });
 });

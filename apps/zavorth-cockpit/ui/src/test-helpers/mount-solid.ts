@@ -1,8 +1,5 @@
-import {
-  getQueriesForElement,
-  type render as testingLibraryRender,
-} from "@solidjs/testing-library";
-import { hydrate, render, type JSX } from "@solidjs/web";
+import { getQueriesForElement, type render as testingLibraryRender } from "@solidjs/testing-library";
+import { hydrate as mountHydrate, render as mountRender, type JSX } from "@solidjs/web";
 import { createComponent } from "solid-js";
 import { trackSolidRoot } from "./solid-cleanup.ts";
 
@@ -17,62 +14,84 @@ export interface SovereignMountedRootResult {
   container: HTMLElement;
   baseElement: HTMLElement;
   unmount: () => void;
-  [queryName: string]: unknown;
+  [queryKey: string]: unknown;
 }
 
-/**
- * Sovereign SolidJS testing harness managing isolated DOM attachment and reactive root lifecycle.
- */
-export class SovereignSolidComponentTestHarness {
-  public static mount(
-    componentRenderer: () => JSX.Element,
-    options: MountSolidOptions = {},
+interface HarnessMountContext {
+  readonly hostContainer: HTMLElement;
+  readonly enclosingElement: HTMLElement;
+  readonly isEphemeralContainer: boolean;
+  readonly renderStrategy: typeof mountHydrate | typeof mountRender;
+  readonly rootComponentTree: () => JSX.Element;
+}
+
+class SovereignLifecycleOrchestrator {
+  private static assembleTree(
+    targetView: () => JSX.Element,
+    boundaryWrapper?: Parameters<typeof createComponent>[0],
+  ): () => JSX.Element {
+    if (!boundaryWrapper) {
+      return targetView;
+    }
+    return () =>
+      createComponent(boundaryWrapper, {
+        get children() {
+          return createComponent(targetView, {});
+        },
+      });
+  }
+
+  private static resolveMountContext(
+    viewRenderer: () => JSX.Element,
+    settings: MountSolidOptions,
+  ): HarnessMountContext {
+    const enclosing = settings.baseElement ?? settings.container ?? document.body;
+    const isEphemeral = settings.container === undefined;
+    const hostNode = settings.container ?? enclosing.appendChild(document.createElement("div"));
+
+    return {
+      hostContainer: hostNode,
+      enclosingElement: enclosing,
+      isEphemeralContainer: isEphemeral,
+      renderStrategy: settings.hydrate ? mountHydrate : mountRender,
+      rootComponentTree: this.assembleTree(viewRenderer, settings.wrapper),
+    };
+  }
+
+  public static execute(
+    renderer: () => JSX.Element,
+    config: MountSolidOptions = {},
   ): SovereignMountedRootResult {
-    const parentRoot = options.baseElement ?? options.container ?? document.body;
-    const isInternallyOwnedContainer = options.container === undefined;
-    const targetMountNode = options.container ?? parentRoot.appendChild(document.createElement("div"));
+    const ctx = this.resolveMountContext(renderer, config);
+    let releaseSession: (() => void) | undefined;
 
-    const wrappedComponent = options.wrapper
-      ? () =>
-          createComponent(options.wrapper!, {
-            get children() {
-              return createComponent(componentRenderer, {});
-            },
-          })
-      : componentRenderer;
-
-    let teardownCallback: (() => void) | undefined;
-
-    const performCleanup = () => {
+    const purgeContainerDom = () => {
       try {
-        teardownCallback?.();
+        releaseSession?.();
       } finally {
-        targetMountNode.replaceChildren();
-        if (isInternallyOwnedContainer) {
-          targetMountNode.remove();
+        ctx.hostContainer.replaceChildren();
+        if (ctx.isEphemeralContainer) {
+          ctx.hostContainer.remove();
         }
       }
     };
 
     try {
-      const mountDispatcher = options.hydrate ? hydrate : render;
-      teardownCallback = mountDispatcher(wrappedComponent, targetMountNode);
-      const queryHelpers = getQueriesForElement(targetMountNode, options.queries);
-      const registeredUnmount = trackSolidRoot(performCleanup);
+      releaseSession = ctx.renderStrategy(ctx.rootComponentTree, ctx.hostContainer);
+      const queryApi = getQueriesForElement(ctx.hostContainer, config.queries);
+      const trackedUnmountFn = trackSolidRoot(purgeContainerDom);
 
-      return {
-        ...queryHelpers,
-        container: targetMountNode,
-        baseElement: parentRoot,
-        unmount: registeredUnmount,
-      };
+      return Object.assign({}, queryApi, {
+        container: ctx.hostContainer,
+        baseElement: ctx.enclosingElement,
+        unmount: trackedUnmountFn,
+      });
     } catch (failure) {
-      performCleanup();
+      purgeContainerDom();
       throw failure;
     }
   }
 }
 
-export function mountSolid(ui: () => JSX.Element, options: MountSolidOptions = {}) {
-  return SovereignSolidComponentTestHarness.mount(ui, options);
-}
+export const mountSolid = (ui: () => JSX.Element, opts?: MountSolidOptions) =>
+  SovereignLifecycleOrchestrator.execute(ui, opts);

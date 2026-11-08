@@ -31,16 +31,11 @@ import {
 export type { StoredComposerRecovery, StoredComposerState } from "./outbox-store-codec.ts";
 export { storedChatOutboxScopeKey } from "./outbox-store-scope.ts";
 
-const LEGACY_STORAGE_V1_PREFIX = "zavorth.control.chatComposer.v1:";
-const LEGACY_STORAGE_V2_PREFIX = "zavorth.control.chatComposer.v2:";
-const LEGACY_STORAGE_V3_PREFIX = "zavorth.control.chatComposer.v3:";
-const CANONICAL_STORAGE_V4_PREFIX = "zavorth.control.chatComposer.v4:";
-
-const MAX_RECOVERY_CACHE_ENTRIES = 80;
-
-function isObjectDictionary(candidate: unknown): candidate is Record<string, unknown> {
-  return typeof candidate === "object" && candidate !== null && !Array.isArray(candidate);
-}
+const NS_PREFIX_V1 = "zavorth.control.chatComposer.v1:";
+const NS_PREFIX_V2 = "zavorth.control.chatComposer.v2:";
+const NS_PREFIX_V3 = "zavorth.control.chatComposer.v3:";
+const NS_CANONICAL = "zavorth.control.chatComposer.v4:";
+const RECOVERY_STORAGE_CEILING = 80;
 
 export interface ChatComposerScope {
   client?: OfflineStorageClient | null;
@@ -52,356 +47,231 @@ export interface ChatComposerScope {
   hello?: Pick<GatewayHelloOk, "snapshot"> | null;
 }
 
-const outboxSubscribers = new Set<() => void>();
-let unlistenStorageEvents: (() => void) | undefined;
-const pendingLegacyTransfers = new WeakMap<StoredComposerState, Array<{ key: string; raw: string }>>();
-const projectedStoreCache = new WeakMap<Storage, Map<string, StoredComposerState>>();
+const activeObserverRegistry = new Set<() => void>();
+let broadcastCancellationHook: (() => void) | undefined;
+const stagingBufferTransactions = new WeakMap<StoredComposerState, Array<{ key: string; raw: string }>>();
+const memorySnapshotLedger = new WeakMap<Storage, Map<string, StoredComposerState>>();
+
+function verifyObjectEntity(val: unknown): val is Record<string, unknown> {
+  return typeof val === "object" && val !== null && !Array.isArray(val);
+}
 
 /**
- * SovereignChatOutboxStorageEngine coordinates durable browser storage for outbound message queues,
- * composer drafts, legacy revision upgrades, and atomic commit semantics.
+ * Domain Aggregate coordinating session recovery buckets and draft serialization.
  */
-export class SovereignChatOutboxStorageEngine {
-  static hasActiveDraftInput(sessionData: {
-    draft?: string;
-    goalMode?: unknown;
-    replyTarget?: unknown;
-  }): boolean {
-    return Boolean(sessionData.draft || sessionData.goalMode || sessionData.replyTarget);
+class OutboxSessionAggregate {
+  static inspectDraftActivity(data: { draft?: string; goalMode?: unknown; replyTarget?: unknown }): boolean {
+    return Boolean(data.draft || data.goalMode || data.replyTarget);
   }
 
-  static signalDraftPresenceDifference(
-    previousState: Parameters<typeof SovereignChatOutboxStorageEngine.hasActiveDraftInput>[0],
-    updatedState: Parameters<typeof SovereignChatOutboxStorageEngine.hasActiveDraftInput>[0],
-  ): void {
-    if (this.hasActiveDraftInput(previousState) !== this.hasActiveDraftInput(updatedState)) {
-      this.broadcastOutboxStateMutation();
-    }
-  }
-
-  static eraseDraftFields(sessionData: {
+  static wipeSessionInputs(session: {
     draft?: unknown;
     draftMentions?: unknown;
     goalMode?: unknown;
     replyTarget?: unknown;
   }): boolean {
-    if (!sessionData.draft && !sessionData.draftMentions && !sessionData.goalMode && !sessionData.replyTarget) {
-      return false;
-    }
-    delete sessionData.draft;
-    delete sessionData.draftMentions;
-    delete sessionData.goalMode;
-    delete sessionData.replyTarget;
+    const hasAny = Boolean(session.draft || session.draftMentions || session.goalMode || session.replyTarget);
+    if (!hasAny) return false;
+    delete session.draft;
+    delete session.draftMentions;
+    delete session.goalMode;
+    delete session.replyTarget;
     return true;
   }
 
-  static purgeIncognitoDrafts(stateStore: StoredComposerState): boolean {
-    let hasPurged = false;
-    const sessionRecords = [
-      ...Object.entries(stateStore.sessions),
-      ...Object.values(stateStore.recovery).map((r) => [r.sourceScopeKey, r.session] as const),
+  static scrubIncognitoDrafts(state: StoredComposerState): boolean {
+    let mutated = false;
+    const combinedSessionRecords = [
+      ...Object.entries(state.sessions),
+      ...Object.values(state.recovery).map((r) => [r.sourceScopeKey, r.session] as const),
     ];
 
-    for (const [key, session] of sessionRecords) {
-      if (isIncognitoSessionKey(this.extractScopeFromKey(key)?.sessionKey)) {
-        hasPurged = this.eraseDraftFields(session) || hasPurged;
+    for (const [scopeToken, targetSession] of combinedSessionRecords) {
+      const parsedScope = OutboxScopeParser.decodeScopeString(scopeToken);
+      if (isIncognitoSessionKey(parsedScope?.sessionKey)) {
+        mutated = this.wipeSessionInputs(targetSession) || mutated;
       }
     }
-    return hasPurged;
+    return mutated;
   }
 
-  static purgeVacuousRecoveryRows(stateStore: StoredComposerState): void {
-    for (const [key, entry] of Object.entries(stateStore.recovery)) {
-      const { session } = entry;
-      const isEmpty =
-        !this.hasActiveDraftInput(session) &&
-        !session.queue?.length &&
-        session.draftRevision !== undefined;
-
-      if (isEmpty) {
-        delete stateStore.recovery[key];
+  static pruneDefunctRecoveryRecords(state: StoredComposerState): void {
+    for (const [recoveryId, record] of Object.entries(state.recovery)) {
+      const isDefunct =
+        !this.inspectDraftActivity(record.session) &&
+        !record.session.queue?.length &&
+        record.session.draftRevision !== undefined;
+      if (isDefunct) {
+        delete state.recovery[recoveryId];
       }
     }
   }
+}
 
-  static registerListener(listenerFn: () => void): () => void {
-    outboxSubscribers.add(listenerFn);
-    if (!unlistenStorageEvents && typeof window !== "undefined") {
-      unlistenStorageEvents = listen(window, "storage", (evt) => this.handleExternalStorageEvent(evt));
-    }
-    return () => {
-      outboxSubscribers.delete(listenerFn);
-      if (outboxSubscribers.size === 0) {
-        unlistenStorageEvents?.();
-        unlistenStorageEvents = undefined;
-      }
-    };
-  }
+/**
+ * Domain entity parser for namespaced chat outbox session keys.
+ */
+class OutboxScopeParser {
+  private static readonly AGENT_TAG = "\u0000agent:";
 
-  static broadcastOutboxStateMutation(): void {
-    notifyListeners(outboxSubscribers, undefined, (fault) =>
-      console.error("[zavorth] stored chat outbox listener encountered fault", fault),
-    );
-  }
-
-  static handleExternalStorageEvent(event: StorageEvent): void {
-    const isRelevantKey =
-      (event.key === null && event.storageArea) ||
-      event.key?.startsWith(CANONICAL_STORAGE_V4_PREFIX) ||
-      event.key?.startsWith(LEGACY_STORAGE_V1_PREFIX) ||
-      event.key?.startsWith(LEGACY_STORAGE_V2_PREFIX) ||
-      event.key?.startsWith(LEGACY_STORAGE_V3_PREFIX);
-
-    if (isRelevantKey) {
-      if (event.storageArea) {
-        projectedStoreCache.get(event.storageArea)?.clear();
-      }
-      this.broadcastOutboxStateMutation();
-    }
-  }
-
-  static resolveGatewayStorageTarget(
-    remoteGatewayUrl: string | null | undefined,
-    recoveryScopeToken?: string,
-  ): ComposerStorageTarget {
-    const gatewayOwner = remoteGatewayUrl?.trim() || "default";
-    const encodedOwnerToken = encodeURIComponent(gatewayOwner);
-
-    return {
-      key: `${CANONICAL_STORAGE_V4_PREFIX}${encodedOwnerToken}${recoveryScopeToken ? `:account:${encodeURIComponent(recoveryScopeToken)}` : ""}`,
-      unscopedKey: `${CANONICAL_STORAGE_V4_PREFIX}${encodedOwnerToken}`,
-      recoveryScope: recoveryScopeToken,
-      legacyKey: `${LEGACY_STORAGE_V1_PREFIX}${encodedOwnerToken.slice(0, 240)}`,
-      previousKey: `${LEGACY_STORAGE_V2_PREFIX}${encodedOwnerToken}`,
-      blobKey: `${LEGACY_STORAGE_V3_PREFIX}${encodedOwnerToken}`,
-      gatewayOwner,
-      legacyOwnerIsUnambiguous: encodedOwnerToken.length < 240,
-    };
-  }
-
-  static resolveComposerStorageTarget(composerScope: ChatComposerScope): ComposerStorageTarget {
-    const ownerToken = readOfflineStorageScope(composerScope);
-    return {
-      ...this.resolveGatewayStorageTarget(composerScope.settings?.gatewayUrl, ownerToken),
-      unavailable: Boolean(composerScope.client && !ownerToken),
-    };
-  }
-
-  static extractScopeFromKey(scopeKeyString: string): StoredChatOutboxScope | null {
-    const delimiter = "\u0000agent:";
-    const splitIndex = scopeKeyString.lastIndexOf(delimiter);
-    if (splitIndex < 1) {
+  static decodeScopeString(compositeKey: string): StoredChatOutboxScope | null {
+    const tagIndex = compositeKey.lastIndexOf(this.AGENT_TAG);
+    if (tagIndex < 1) {
       return null;
     }
 
-    const sessionKey = scopeKeyString.slice(0, splitIndex);
-    const agentSegment = scopeKeyString.slice(splitIndex + delimiter.length);
-    const parsedFromSession = parseAgentSessionKey(sessionKey)?.agentId;
+    const sessionPart = compositeKey.slice(0, tagIndex);
+    const agentSegment = compositeKey.slice(tagIndex + this.AGENT_TAG.length);
+    const sessionParsedAgent = parseAgentSessionKey(sessionPart)?.agentId;
 
-    if (parsedFromSession && normalizeAgentId(agentSegment) !== normalizeAgentId(parsedFromSession)) {
+    if (sessionParsedAgent && normalizeAgentId(agentSegment) !== normalizeAgentId(sessionParsedAgent)) {
       return null;
     }
 
-    const resolvedAgentId =
-      parsedFromSession ??
-      (sessionKey === "global" && agentSegment !== UNRESOLVED_GLOBAL_AGENT_SCOPE
+    const assignedAgent =
+      sessionParsedAgent ??
+      (sessionPart === "global" && agentSegment !== UNRESOLVED_GLOBAL_AGENT_SCOPE
         ? agentSegment
         : undefined);
 
-    return { sessionKey, ...(resolvedAgentId ? { agentId: normalizeAgentId(resolvedAgentId) } : {}) };
+    return {
+      sessionKey: sessionPart,
+      ...(assignedAgent ? { agentId: normalizeAgentId(assignedAgent) } : {}),
+    };
   }
 
-  static reconcilePendingDefaults(
-    storeData: StoredComposerState,
-    composerContext: ChatComposerScope,
-  ): boolean {
-    let hasMigratedAny = false;
+  static bindScopeToMessage(message: ChatQueueItem, scope: StoredChatOutboxScope): ChatQueueItem {
+    const { agentId: _, ...stripped } = message;
+    const resolvedAgent = scope.agentId ?? parseAgentSessionKey(scope.sessionKey)?.agentId;
+    return {
+      ...stripped,
+      sessionKey: scope.sessionKey,
+      ...(resolvedAgent ? { agentId: resolvedAgent } : {}),
+    };
+  }
+}
 
-    for (const [key, pendingRecord] of Object.entries(storeData.sessions)) {
-      if (!pendingRecord.awaitingDefaults || !hasUiSessionDefaults(composerContext)) {
-        continue;
-      }
-
-      const sourceScope = this.extractScopeFromKey(key);
-      if (!sourceScope) {
-        continue;
-      }
-
-      const canonicalTarget = resolveUiConversationIdentity(composerContext, sourceScope.sessionKey, sourceScope.agentId);
-      const destinationKey = storedChatOutboxScopeKey(canonicalTarget);
-      const { awaitingDefaults: _, ...session } = pendingRecord;
-      const existingDestination = storeData.sessions[destinationKey];
-
-      if (destinationKey !== key && existingDestination) {
-        const destinationIds = new Set(existingDestination.queue?.map((item) => item.id));
-        const hasIdConflict = session.queue?.some((item) => destinationIds.has(item.id));
-        const isSourceNewer = (session.draftRevision ?? 0) > (existingDestination.draftRevision ?? 0);
-
-        if (hasIdConflict || (this.hasActiveDraftInput(session) && !isSourceNewer)) {
-          this.parkRecoverySegment(storeData, `pending:${key}`, 4, key, session);
-        } else {
-          const authoritativeSession = isSourceNewer ? session : existingDestination;
-          storeData.sessions[destinationKey] = {
-            ...authoritativeSession,
-            queue: [
-              ...(existingDestination.queue ?? []),
-              ...(session.queue ?? []).map((item) => this.bindOutboxScope(item, canonicalTarget)),
-            ],
-            updatedAt: Math.max(session.updatedAt, existingDestination.updatedAt),
-          };
-        }
-      } else {
-        storeData.sessions[destinationKey] = {
-          ...session,
-          ...(session.queue
-            ? { queue: session.queue.map((item) => this.bindOutboxScope(item, canonicalTarget)) }
-            : {}),
-        };
-      }
-
-      if (destinationKey !== key) {
-        delete storeData.sessions[key];
-      }
-      hasMigratedAny = true;
+/**
+ * Sovereign Repository orchestrating atomic persistence, migration passes, and change subscriptions.
+ */
+class OutboxStorageRepository {
+  static subscribe(callback: () => void): () => void {
+    activeObserverRegistry.add(callback);
+    if (!broadcastCancellationHook && typeof window !== "undefined") {
+      broadcastCancellationHook = listen(window, "storage", (ev) => this.onSystemStorageChange(ev));
     }
-
-    return hasMigratedAny;
+    return () => {
+      activeObserverRegistry.delete(callback);
+      if (activeObserverRegistry.size === 0) {
+        broadcastCancellationHook?.();
+        broadcastCancellationHook = undefined;
+      }
+    };
   }
 
-  static parkRecoverySegment(
-    store: StoredComposerState,
-    id: string,
-    sourceVersion: StoredComposerRecovery["sourceVersion"],
-    sourceScopeKey: string,
-    session: StoredComposerSession,
-  ): void {
-    const { queue, ...draft } = session;
-    const scopeBuckets = new Map<string | undefined, ChatQueueItem[]>();
-
-    if (this.hasActiveDraftInput(draft)) {
-      scopeBuckets.set(undefined, []);
-    }
-
-    for (const item of queue ?? []) {
-      const itemOwner = item.attachmentPayload?.recoveryScope;
-      const list = scopeBuckets.get(itemOwner) ?? [];
-      list.push(item);
-      scopeBuckets.set(itemOwner, list);
-    }
-
-    for (const [ownerToken, itemList] of scopeBuckets) {
-      store.recovery[`${id}:${JSON.stringify(ownerToken ?? null)}`] = {
-        sourceVersion,
-        sourceScopeKey,
-        session: {
-          ...(ownerToken === undefined
-            ? draft
-            : { updatedAt: session.updatedAt, draftRevision: session.draftRevision }),
-          ...(itemList.length ? { queue: itemList } : {}),
-        },
-      };
-    }
-  }
-
-  static migrateLegacyEntry(
-    store: StoredComposerState,
-    version: 1 | 2 | 3,
-    sourceScopeKey: string,
-    session: StoredComposerSession,
-    scope: StoredChatOutboxScope | null,
-    receiptToken: string,
-  ): void {
-    const canonicalKey = scope ? storedChatOutboxScopeKey(scope) : sourceScopeKey;
-    const hasConflictingQueueItems = session.queue?.some(
-      (item) =>
-        (item.sessionKey && item.sessionKey !== scope?.sessionKey) ||
-        (item.agentId && item.agentId !== scope?.agentId),
+  static notify(): void {
+    notifyListeners(activeObserverRegistry, undefined, (err) =>
+      console.error("[zavorth] Outbox persistence notification dispatch failed:", err),
     );
+  }
 
-    if (
-      scope &&
-      !hasConflictingQueueItems &&
-      !store.sessions[canonicalKey] &&
-      Object.keys(store.sessions).length < MAX_STORED_SESSIONS
-    ) {
-      store.sessions[canonicalKey] = {
-        ...session,
-        ...(session.queue ? { queue: session.queue.map((item) => ({ ...item, ...scope })) } : {}),
-      };
-    } else {
-      this.parkRecoverySegment(
-        store,
-        `${version}:${receiptToken}:${sourceScopeKey}`,
-        version,
-        sourceScopeKey,
-        session,
-      );
+  private static onSystemStorageChange(ev: StorageEvent): void {
+    const matchesPrefix =
+      (ev.key === null && ev.storageArea) ||
+      ev.key?.startsWith(NS_CANONICAL) ||
+      ev.key?.startsWith(NS_PREFIX_V1) ||
+      ev.key?.startsWith(NS_PREFIX_V2) ||
+      ev.key?.startsWith(NS_PREFIX_V3);
+
+    if (matchesPrefix) {
+      if (ev.storageArea) {
+        memorySnapshotLedger.get(ev.storageArea)?.clear();
+      }
+      this.notify();
     }
   }
 
-  static readFromStorage(storageArea: Storage, targetSpec: ComposerStorageTarget): StoredComposerState {
-    if (targetSpec.unavailable) {
+  static computeTargetDescriptors(gatewayUrl: string | null | undefined, recoveryToken?: string): ComposerStorageTarget {
+    const ownerId = gatewayUrl?.trim() || "default";
+    const encoded = encodeURIComponent(ownerId);
+
+    return {
+      key: `${NS_CANONICAL}${encoded}${recoveryToken ? `:account:${encodeURIComponent(recoveryToken)}` : ""}`,
+      unscopedKey: `${NS_CANONICAL}${encoded}`,
+      recoveryScope: recoveryToken,
+      legacyKey: `${NS_PREFIX_V1}${encoded.slice(0, 240)}`,
+      previousKey: `${NS_PREFIX_V2}${encoded}`,
+      blobKey: `${NS_PREFIX_V3}${encoded}`,
+      gatewayOwner: ownerId,
+      legacyOwnerIsUnambiguous: encoded.length < 240,
+    };
+  }
+
+  static loadStoreSnapshot(storage: Storage, target: ComposerStorageTarget): StoredComposerState {
+    if (target.unavailable) {
       throw new Error("Offline account recovery is unavailable");
     }
 
-    const rawPersisted = storageArea.getItem(targetSpec.key);
-    const storeObj: StoredComposerState = rawPersisted
-      ? JSON.parse(rawPersisted)
+    const rawPayload = storage.getItem(target.key);
+    const store: StoredComposerState = rawPayload
+      ? JSON.parse(rawPayload)
       : {
           version: 4,
-          gatewayOwner: targetSpec.gatewayOwner,
+          gatewayOwner: target.gatewayOwner,
           sessions: {},
           recovery: {},
         };
 
-    if (rawPersisted) {
-      if (
-        storeObj.version !== 4 ||
-        storeObj.gatewayOwner !== targetSpec.gatewayOwner ||
-        !storeObj.sessions ||
-        !storeObj.recovery
-      ) {
+    if (rawPayload) {
+      if (store.version !== 4 || store.gatewayOwner !== target.gatewayOwner || !store.sessions || !store.recovery) {
         throw new Error("Chat outbox owner or version mismatch");
       }
-
-      for (const [key, val] of Object.entries(storeObj.sessions)) {
-        const parsed = normalizeStoredSession(val);
-        if (!parsed) {
+      for (const [key, value] of Object.entries(store.sessions)) {
+        const normalized = normalizeStoredSession(value);
+        if (!normalized) {
           throw new Error("Invalid chat outbox record");
         }
-        storeObj.sessions[key] = parsed;
-        observeDraftRevision(parsed.draftRevision);
-        rememberDraftRevision(storageArea, targetSpec.key, key, parsed.draftRevision);
+        store.sessions[key] = normalized;
+        observeDraftRevision(normalized.draftRevision);
+        rememberDraftRevision(storage, target.key, key, normalized.draftRevision);
       }
     }
 
-    if (targetSpec.recoveryScope) {
-      return storeObj;
+    if (target.recoveryScope) {
+      return store;
     }
 
-    const legacyDescriptors: Array<{ key: string; raw: string }> = [];
-    const candidateLegacyTargets = [
-      [targetSpec.blobKey, 3 as const],
-      [targetSpec.previousKey, 2 as const],
-      ...(targetSpec.legacyOwnerIsUnambiguous ? [[targetSpec.legacyKey, 1 as const] as const] : []),
+    this.runLegacyMigrationRounds(storage, target, store, Boolean(rawPayload));
+    return store;
+  }
+
+  private static runLegacyMigrationRounds(
+    storage: Storage,
+    target: ComposerStorageTarget,
+    store: StoredComposerState,
+    hasExistingV4: boolean,
+  ): void {
+    const pendingTransfers: Array<{ key: string; raw: string }> = [];
+    const sourceCandidates = [
+      [target.blobKey, 3 as const],
+      [target.previousKey, 2 as const],
+      ...(target.legacyOwnerIsUnambiguous ? [[target.legacyKey, 1 as const] as const] : []),
     ];
 
-    for (const [legacyKey, versionNum] of candidateLegacyTargets) {
-      const rawLegacy = storageArea.getItem(legacyKey);
-      if (!rawLegacy) {
-        if (rawLegacy === "") {
-          legacyDescriptors.push({ key: legacyKey, raw: rawLegacy });
-        }
+    for (const [srcKey, vNumber] of sourceCandidates) {
+      const srcRaw = storage.getItem(srcKey);
+      if (!srcRaw) {
+        if (srcRaw === "") pendingTransfers.push({ key: srcKey, raw: srcRaw });
         continue;
       }
 
-      const receipt = bytesToHex(sha256(new TextEncoder().encode(rawLegacy)));
-      if (storeObj.legacyReceipts?.[versionNum] === receipt) {
-        legacyDescriptors.push({ key: legacyKey, raw: rawLegacy });
+      const receiptChecksum = bytesToHex(sha256(new TextEncoder().encode(srcRaw)));
+      if (store.legacyReceipts?.[vNumber] === receiptChecksum) {
+        pendingTransfers.push({ key: srcKey, raw: srcRaw });
         continue;
       }
 
-      const parsedLegacy = JSON.parse(rawLegacy) as {
+      const parsedLegacy = JSON.parse(srcRaw) as {
         version: number;
         gatewayOwner?: string;
         mainAlias?: { key?: string };
@@ -409,184 +279,217 @@ export class SovereignChatOutboxStorageEngine {
       };
 
       if (
-        parsedLegacy.version !== versionNum ||
-        (versionNum !== 1 && parsedLegacy.gatewayOwner !== targetSpec.gatewayOwner) ||
+        parsedLegacy.version !== vNumber ||
+        (vNumber !== 1 && parsedLegacy.gatewayOwner !== target.gatewayOwner) ||
         !parsedLegacy.sessions
       ) {
         throw new Error("Chat outbox legacy owner or version mismatch");
       }
 
-      const backupSessions = { ...storeObj.sessions };
-      const backupRecovery = { ...storeObj.recovery };
+      const snapshotSessions = { ...store.sessions };
+      const snapshotRecovery = { ...store.recovery };
       let hadIncognitoRetirements = false;
 
-      for (const [sourceScopeKey, val] of Object.entries(parsedLegacy.sessions)) {
-        const session = normalizeStoredSession(val);
-        const removed =
-          isObjectDictionary(val) && Array.isArray(val.removedQueueItemIds)
-            ? val.removedQueueItemIds
-            : [];
-        const filteredQueue =
-          isObjectDictionary(val) && Array.isArray(val.queue)
-            ? val.queue.filter((item) => !isObjectDictionary(item) || !removed.includes(item.id))
-            : [];
+      for (const [srcScopeKey, val] of Object.entries(parsedLegacy.sessions)) {
+        const sessionRecord = normalizeStoredSession(val);
+        const removed = verifyObjectEntity(val) && Array.isArray(val.removedQueueItemIds)
+          ? val.removedQueueItemIds
+          : [];
+        const queueEntries = verifyObjectEntity(val) && Array.isArray(val.queue)
+          ? val.queue.filter((item) => !verifyObjectEntity(item) || !removed.includes(item.id))
+          : [];
 
-        if (!session || filteredQueue.length !== (session.queue?.length ?? 0)) {
+        if (!sessionRecord || queueEntries.length !== (sessionRecord.queue?.length ?? 0)) {
           throw new Error("Invalid legacy chat outbox record");
         }
 
-        const scope = this.extractScopeFromKey(sourceScopeKey);
-        if (isObjectDictionary(val) && isIncognitoSessionKey(scope?.sessionKey)) {
-          hadIncognitoRetirements = this.eraseDraftFields(val) || hadIncognitoRetirements;
-          this.eraseDraftFields(session);
+        const scope = OutboxScopeParser.decodeScopeString(srcScopeKey);
+        if (verifyObjectEntity(val) && isIncognitoSessionKey(scope?.sessionKey)) {
+          hadIncognitoRetirements = OutboxSessionAggregate.wipeSessionInputs(val) || hadIncognitoRetirements;
+          OutboxSessionAggregate.wipeSessionInputs(sessionRecord);
           if (!normalizeStoredSession(val)) {
-            delete parsedLegacy.sessions[sourceScopeKey];
+            delete parsedLegacy.sessions[srcScopeKey];
           }
         }
 
         const isUnambiguous =
           scope &&
           (parseAgentSessionKey(scope.sessionKey) ||
-            (versionNum === 1 && scope.sessionKey === "global" && scope.agentId) ||
+            (vNumber === 1 && scope.sessionKey === "global" && scope.agentId) ||
             (scope.sessionKey !== "global" &&
               scope.sessionKey !== "main" &&
               scope.sessionKey !== parsedLegacy.mainAlias?.key));
 
-        if (!rawPersisted && versionNum !== 1 && scope?.sessionKey === "global") {
-          const segmentedRows = new Map<string, ChatQueueItem[]>();
-          session.queue = session.queue?.filter((item) => {
-            const parsedAgent = parseAgentSessionKey(item.sessionKey);
-            if (!parsedAgent || (item.agentId && item.agentId !== parsedAgent.agentId)) {
+        if (!hasExistingV4 && vNumber !== 1 && scope?.sessionKey === "global") {
+          const categorized = new Map<string, ChatQueueItem[]>();
+          sessionRecord.queue = sessionRecord.queue?.filter((item) => {
+            const parsed = parseAgentSessionKey(item.sessionKey);
+            if (!parsed || (item.agentId && item.agentId !== parsed.agentId)) {
               return true;
             }
-            const mappedKey = storedChatOutboxScopeKey({
+            const identKey = storedChatOutboxScopeKey({
               sessionKey: item.sessionKey!,
-              agentId: parsedAgent.agentId,
+              agentId: parsed.agentId,
             });
-            if (
-              !segmentedRows.has(mappedKey) &&
-              Object.keys(storeObj.sessions).length + segmentedRows.size >= MAX_STORED_SESSIONS
-            ) {
+            if (!categorized.has(identKey) && Object.keys(store.sessions).length + categorized.size >= MAX_STORED_SESSIONS) {
               return true;
             }
-            const list = segmentedRows.get(mappedKey) ?? [];
+            const list = categorized.get(identKey) ?? [];
             list.push(item);
-            segmentedRows.set(mappedKey, list);
+            categorized.set(identKey, list);
             return false;
           });
 
-          for (const [mappedKey, queueItems] of segmentedRows) {
-            this.migrateLegacyEntry(
-              storeObj,
-              versionNum,
-              `${sourceScopeKey}:${mappedKey}`,
-              { queue: queueItems, updatedAt: session.updatedAt },
-              this.extractScopeFromKey(mappedKey),
-              receipt,
+          for (const [identKey, rows] of categorized) {
+            this.admitLegacyRow(
+              store,
+              vNumber,
+              `${srcScopeKey}:${identKey}`,
+              { queue: rows, updatedAt: sessionRecord.updatedAt },
+              OutboxScopeParser.decodeScopeString(identKey),
+              receiptChecksum,
             );
           }
         }
 
         if (
-          this.hasActiveDraftInput(session) ||
-          session.draftRevision !== undefined ||
-          session.queue?.length
+          OutboxSessionAggregate.inspectDraftActivity(sessionRecord) ||
+          sessionRecord.draftRevision !== undefined ||
+          sessionRecord.queue?.length
         ) {
-          this.migrateLegacyEntry(
-            storeObj,
-            versionNum,
-            sourceScopeKey,
-            session,
-            !rawPersisted && isUnambiguous ? scope : null,
-            receipt,
+          this.admitLegacyRow(
+            store,
+            vNumber,
+            srcScopeKey,
+            sessionRecord,
+            !hasExistingV4 && isUnambiguous ? scope : null,
+            receiptChecksum,
           );
         }
       }
 
-      this.purgeVacuousRecoveryRows(storeObj);
+      OutboxSessionAggregate.pruneDefunctRecoveryRecords(store);
 
-      if (Object.keys(storeObj.recovery).length > MAX_RECOVERY_CACHE_ENTRIES) {
-        storeObj.sessions = backupSessions;
-        storeObj.recovery = backupRecovery;
-        storeObj.recoveryBlocked = true;
-
-        if (hadIncognitoRetirements && storageArea.getItem(legacyKey) === rawLegacy) {
+      if (Object.keys(store.recovery).length > RECOVERY_STORAGE_CEILING) {
+        store.sessions = snapshotSessions;
+        store.recovery = snapshotRecovery;
+        store.recoveryBlocked = true;
+        if (hadIncognitoRetirements && storage.getItem(srcKey) === srcRaw) {
           try {
-            storageArea.setItem(legacyKey, JSON.stringify(parsedLegacy));
+            storage.setItem(srcKey, JSON.stringify(parsedLegacy));
           } catch {
-            // Tolerate quota limits
+            // Tolerated
           }
         }
         continue;
       }
 
-      storeObj.legacyReceipts = { ...storeObj.legacyReceipts, [versionNum]: receipt };
-      legacyDescriptors.push({ key: legacyKey, raw: rawLegacy });
+      store.legacyReceipts = { ...store.legacyReceipts, [vNumber]: receiptChecksum };
+      pendingTransfers.push({ key: srcKey, raw: srcRaw });
     }
 
-    const retiredPrivate = this.purgeIncognitoDrafts(storeObj);
-    if (legacyDescriptors.length || retiredPrivate) {
-      if (legacyDescriptors.length) {
-        pendingLegacyTransfers.set(storeObj, legacyDescriptors);
+    const hadScrubbed = OutboxSessionAggregate.scrubIncognitoDrafts(store);
+    if (pendingTransfers.length || hadScrubbed) {
+      if (pendingTransfers.length) {
+        stagingBufferTransactions.set(store, pendingTransfers);
       }
       try {
-        this.writeToStorage(storageArea, targetSpec, storeObj);
+        this.commitStoreSnapshot(storage, target, store);
       } catch {
-        // Source bytes remain durable
+        // Tolerated
       }
     }
-
-    return storeObj;
   }
 
-  static readProjected(storageArea: Storage, targetSpec: ComposerStorageTarget): StoredComposerState {
-    if (targetSpec.unavailable) {
-      throw new Error("Offline account recovery is unavailable");
-    }
-
-    const storageMap = projectedStoreCache.get(storageArea);
-    const memoized = storageMap?.get(targetSpec.key);
-    if (memoized) {
-      return memoized;
-    }
-
-    const freshlyRead = this.readFromStorage(storageArea, targetSpec);
-    const nextMap = storageMap ?? new Map();
-    nextMap.set(targetSpec.key, freshlyRead);
-    projectedStoreCache.set(storageArea, nextMap);
-
-    return freshlyRead;
-  }
-
-  static writeToStorage(
-    storageArea: Storage,
-    targetSpec: ComposerStorageTarget,
-    storeState: StoredComposerState,
-    mutationOpts: { requiredSessionKey?: string; beforeCommit?: () => void } = {},
+  private static admitLegacyRow(
+    store: StoredComposerState,
+    v: 1 | 2 | 3,
+    sourceKey: string,
+    session: StoredComposerSession,
+    scope: StoredChatOutboxScope | null,
+    receiptChecksum: string,
   ): void {
-    if (targetSpec.unavailable) {
+    const canonicalKey = scope ? storedChatOutboxScopeKey(scope) : sourceKey;
+    const hasDiscrepancy = session.queue?.some(
+      (item) =>
+        (item.sessionKey && item.sessionKey !== scope?.sessionKey) ||
+        (item.agentId && item.agentId !== scope?.agentId),
+    );
+
+    if (scope && !hasDiscrepancy && !store.sessions[canonicalKey] && Object.keys(store.sessions).length < MAX_STORED_SESSIONS) {
+      store.sessions[canonicalKey] = {
+        ...session,
+        ...(session.queue ? { queue: session.queue.map((q) => ({ ...q, ...scope })) } : {}),
+      };
+    } else {
+      this.quarantineRecoverySegment(store, `${v}:${receiptChecksum}:${sourceKey}`, v, sourceKey, session);
+    }
+  }
+
+  static quarantineRecoverySegment(
+    store: StoredComposerState,
+    uid: string,
+    v: StoredComposerRecovery["sourceVersion"],
+    srcKey: string,
+    session: StoredComposerSession,
+  ): void {
+    const { queue, ...draft } = session;
+    const segregated = new Map<string | undefined, ChatQueueItem[]>();
+
+    if (OutboxSessionAggregate.inspectDraftActivity(draft)) {
+      segregated.set(undefined, []);
+    }
+
+    for (const item of queue ?? []) {
+      const recoveryOwner = item.attachmentPayload?.recoveryScope;
+      const list = segregated.get(recoveryOwner) ?? [];
+      list.push(item);
+      segregated.set(recoveryOwner, list);
+    }
+
+    for (const [ownerToken, items] of segregated) {
+      store.recovery[`${uid}:${JSON.stringify(ownerToken ?? null)}`] = {
+        sourceVersion: v,
+        sourceScopeKey: srcKey,
+        session: {
+          ...(ownerToken === undefined
+            ? draft
+            : { updatedAt: session.updatedAt, draftRevision: session.draftRevision }),
+          ...(items.length ? { queue: items } : {}),
+        },
+      };
+    }
+  }
+
+  static commitStoreSnapshot(
+    storage: Storage,
+    target: ComposerStorageTarget,
+    store: StoredComposerState,
+    options: { requiredSessionKey?: string; beforeCommit?: () => void } = {},
+  ): void {
+    if (target.unavailable) {
       throw new Error("Offline account recovery is unavailable");
     }
 
-    this.purgeIncognitoDrafts(storeState);
-    this.purgeVacuousRecoveryRows(storeState);
+    OutboxSessionAggregate.scrubIncognitoDrafts(store);
+    OutboxSessionAggregate.pruneDefunctRecoveryRecords(store);
 
-    const previousRawPayload = storageArea.getItem(targetSpec.key);
-    projectedStoreCache.get(storageArea)?.delete(targetSpec.key);
+    const prevRaw = storage.getItem(target.key);
+    memorySnapshotLedger.get(storage)?.delete(target.key);
 
-    if (Object.keys(storeState.recovery).length > MAX_RECOVERY_CACHE_ENTRIES) {
+    if (Object.keys(store.recovery).length > RECOVERY_STORAGE_CEILING) {
       throw new Error("Chat outbox recovery limit reached; legacy source retained");
     }
 
-    const allSessionPairs = Object.entries(storeState.sessions);
-    const activeOutboxes = allSessionPairs.filter(([, s]) => s.queue?.length);
+    const allSessionPairs = Object.entries(store.sessions);
+    const activeOutboxList = allSessionPairs.filter(([, s]) => s.queue?.length);
 
-    if (activeOutboxes.length > MAX_STORED_SESSIONS) {
+    if (activeOutboxList.length > MAX_STORED_SESSIONS) {
       throw new Error("Chat outbox session limit reached");
     }
 
-    const activeDrafts = allSessionPairs.filter(([, s]) => !s.queue?.length);
-    const unresolvedKey = `global\u0000agent:${UNRESOLVED_GLOBAL_AGENT_SCOPE}`;
+    const activeDraftList = allSessionPairs.filter(([, s]) => !s.queue?.length);
+    const unresolvedTokenKey = `global\u0000agent:${UNRESOLVED_GLOBAL_AGENT_SCOPE}`;
 
     const comparatorByRecency = (a: (typeof allSessionPairs)[number], b: (typeof allSessionPairs)[number]) =>
       Number(b[1].awaitingDefaults === true && !parseAgentSessionKey(b[0])) -
@@ -595,33 +498,35 @@ export class SovereignChatOutboxStorageEngine {
       (b[1].draftRevision ?? 0) - (a[1].draftRevision ?? 0) ||
       a[0].localeCompare(b[0]);
 
-    const unresolvedEntry = activeDrafts.find(([k]) => k === unresolvedKey);
+    const unresolvedEntry = activeDraftList.find(([k]) => k === unresolvedTokenKey);
     const protectedDraftEntries = [
       ...(unresolvedEntry ? [unresolvedEntry] : []),
-      ...activeDrafts
+      ...activeDraftList
         .filter(
           ([k, s]) =>
-            k !== unresolvedKey && !this.hasActiveDraftInput(s) && s.draftRevision !== undefined,
+            k !== unresolvedTokenKey &&
+            !OutboxSessionAggregate.inspectDraftActivity(s) &&
+            s.draftRevision !== undefined,
         )
         .toSorted(comparatorByRecency),
     ].slice(0, MAX_STORED_SESSIONS);
 
-    const retainedList = [
+    const retainedFinalList = [
       ...[
-        ...activeOutboxes.toSorted(comparatorByRecency),
-        ...activeDrafts
-          .filter(([k, s]) => k !== unresolvedKey && this.hasActiveDraftInput(s))
+        ...activeOutboxList.toSorted(comparatorByRecency),
+        ...activeDraftList
+          .filter(([k, s]) => k !== unresolvedTokenKey && OutboxSessionAggregate.inspectDraftActivity(s))
           .toSorted(comparatorByRecency),
       ].slice(0, MAX_STORED_SESSIONS),
       ...protectedDraftEntries,
     ];
 
-    if (mutationOpts.requiredSessionKey !== undefined) {
-      const retainedKeys = new Set(retainedList.map(([k]) => k));
+    if (options.requiredSessionKey !== undefined) {
+      const retainedKeySet = new Set(retainedFinalList.map(([k]) => k));
       if (
-        !retainedKeys.has(mutationOpts.requiredSessionKey) ||
+        !retainedKeySet.has(options.requiredSessionKey) ||
         allSessionPairs.some(
-          ([k, s]) => (s.queue?.length || this.hasActiveDraftInput(s)) && !retainedKeys.has(k),
+          ([k, s]) => (s.queue?.length || OutboxSessionAggregate.inspectDraftActivity(s)) && !retainedKeySet.has(k),
         )
       ) {
         throw new Error("Required chat outbox destination exceeds retention; source retained");
@@ -629,44 +534,43 @@ export class SovereignChatOutboxStorageEngine {
     }
 
     if (
-      retainedList.length === 0 &&
-      Object.keys(storeState.recovery).length === 0 &&
-      !pendingLegacyTransfers.has(storeState) &&
-      !storeState.legacyReceipts
+      retainedFinalList.length === 0 &&
+      Object.keys(store.recovery).length === 0 &&
+      !stagingBufferTransactions.has(store) &&
+      !store.legacyReceipts
     ) {
-      mutationOpts.beforeCommit?.();
-      storageArea.removeItem(targetSpec.key);
-      retireRemovedOutboxPayloads(storageArea, targetSpec, previousRawPayload, null);
+      options.beforeCommit?.();
+      storage.removeItem(target.key);
+      retireRemovedOutboxPayloads(storage, target, prevRaw, null);
       return;
     }
 
-    if (pendingLegacyTransfers.has(storeState) && retainedList.length < allSessionPairs.length) {
+    if (stagingBufferTransactions.has(store) && retainedFinalList.length < allSessionPairs.length) {
       throw new Error("Chat outbox migration exceeds retention; source retained");
     }
 
-    const payloadStateToCommit: StoredComposerState = {
+    const finalizedStateObject: StoredComposerState = {
       version: 4,
-      gatewayOwner: targetSpec.gatewayOwner,
-      sessions: Object.fromEntries(retainedList),
-      recovery: storeState.recovery,
-      ...(storeState.legacyReceipts ? { legacyReceipts: storeState.legacyReceipts } : {}),
+      gatewayOwner: target.gatewayOwner,
+      sessions: Object.fromEntries(retainedFinalList),
+      recovery: store.recovery,
+      ...(store.legacyReceipts ? { legacyReceipts: store.legacyReceipts } : {}),
     };
 
-    const finalJsonString = JSON.stringify(payloadStateToCommit);
+    const finalSerialized = JSON.stringify(finalizedStateObject);
+    options.beforeCommit?.();
+    storage.setItem(target.key, finalSerialized);
 
-    mutationOpts.beforeCommit?.();
-    storageArea.setItem(targetSpec.key, finalJsonString);
-
-    for (const pendingSrc of pendingLegacyTransfers.get(storeState) ?? []) {
-      if (storageArea.getItem(pendingSrc.key) === pendingSrc.raw) {
+    for (const stagingSrc of stagingBufferTransactions.get(store) ?? []) {
+      if (storage.getItem(stagingSrc.key) === stagingSrc.raw) {
         try {
-          storageArea.removeItem(pendingSrc.key);
+          storage.removeItem(stagingSrc.key);
         } catch {
-          // Keep receipt token
+          // Tolerated
         }
         try {
-          if (storageArea.getItem(pendingSrc.key) === pendingSrc.raw) {
-            storageArea.setItem(pendingSrc.key, "");
+          if (storage.getItem(stagingSrc.key) === stagingSrc.raw) {
+            storage.setItem(stagingSrc.key, "");
           }
         } catch {
           // Tolerated
@@ -674,40 +578,101 @@ export class SovereignChatOutboxStorageEngine {
       }
     }
 
-    pendingLegacyTransfers.delete(storeState);
-    retireRemovedOutboxPayloads(storageArea, targetSpec, previousRawPayload, payloadStateToCommit);
-  }
-
-  static bindOutboxScope(item: ChatQueueItem, scope: StoredChatOutboxScope): ChatQueueItem {
-    const { agentId: _discarded, ...baseItem } = item;
-    const targetAgentId = scope.agentId ?? parseAgentSessionKey(scope.sessionKey)?.agentId;
-    return {
-      ...baseItem,
-      sessionKey: scope.sessionKey,
-      ...(targetAgentId ? { agentId: targetAgentId } : {}),
-    };
+    stagingBufferTransactions.delete(store);
+    retireRemovedOutboxPayloads(storage, target, prevRaw, finalizedStateObject);
   }
 }
 
-export const hasStoredComposerDraftInput = SovereignChatOutboxStorageEngine.hasActiveDraftInput.bind(SovereignChatOutboxStorageEngine);
-export const notifyDraftPresence = SovereignChatOutboxStorageEngine.signalDraftPresenceDifference.bind(SovereignChatOutboxStorageEngine);
-export const clearStoredComposerDraftInput = SovereignChatOutboxStorageEngine.eraseDraftFields.bind(SovereignChatOutboxStorageEngine);
-export const subscribeStoredChatOutboxChanges = SovereignChatOutboxStorageEngine.registerListener.bind(SovereignChatOutboxStorageEngine);
-export const notifyStoredChatOutboxChanges = SovereignChatOutboxStorageEngine.broadcastOutboxStateMutation.bind(SovereignChatOutboxStorageEngine);
-export const storageTargetForGateway = SovereignChatOutboxStorageEngine.resolveGatewayStorageTarget.bind(SovereignChatOutboxStorageEngine);
-export const storageTargetForComposer = SovereignChatOutboxStorageEngine.resolveComposerStorageTarget.bind(SovereignChatOutboxStorageEngine);
-export const parseStoredChatOutboxScope = SovereignChatOutboxStorageEngine.extractScopeFromKey.bind(SovereignChatOutboxStorageEngine);
-export const resolvePendingComposerSessions = SovereignChatOutboxStorageEngine.reconcilePendingDefaults.bind(SovereignChatOutboxStorageEngine);
-export const readStoredOutboxStore = SovereignChatOutboxStorageEngine.readFromStorage.bind(SovereignChatOutboxStorageEngine);
-export const readProjectedOutboxStore = SovereignChatOutboxStorageEngine.readProjected.bind(SovereignChatOutboxStorageEngine);
-export const writeStoredOutboxStore = SovereignChatOutboxStorageEngine.writeToStorage.bind(SovereignChatOutboxStorageEngine);
-export const applyStoredChatOutboxScope = SovereignChatOutboxStorageEngine.bindOutboxScope.bind(SovereignChatOutboxStorageEngine);
+export function hasStoredComposerDraftInput(session: { draft?: string; goalMode?: unknown; replyTarget?: unknown }): boolean {
+  return OutboxSessionAggregate.inspectDraftActivity(session);
+}
 
-export function captureChatOutboxAdmission(
-  state: ChatComposerScope,
-  sessionKey: string,
-  agentId?: string,
-) {
+export function notifyDraftPresence(
+  before: Parameters<typeof hasStoredComposerDraftInput>[0],
+  after: Parameters<typeof hasStoredComposerDraftInput>[0],
+): void {
+  if (hasStoredComposerDraftInput(before) !== hasStoredComposerDraftInput(after)) {
+    OutboxStorageRepository.notify();
+  }
+}
+
+export function clearStoredComposerDraftInput(session: { draft?: unknown; draftMentions?: unknown; goalMode?: unknown; replyTarget?: unknown }): boolean {
+  return OutboxSessionAggregate.wipeSessionInputs(session);
+}
+
+export function subscribeStoredChatOutboxChanges(listener: () => void): () => void {
+  return OutboxStorageRepository.subscribe(listener);
+}
+
+export function notifyStoredChatOutboxChanges(): void {
+  OutboxStorageRepository.notify();
+}
+
+export function storageTargetForGateway(gatewayUrl: string | null | undefined, recoveryScope?: string): ComposerStorageTarget {
+  return OutboxStorageRepository.computeTargetDescriptors(gatewayUrl, recoveryScope);
+}
+
+export function storageTargetForComposer(state: ChatComposerScope): ComposerStorageTarget {
+  const scopeToken = readOfflineStorageScope(state);
+  return {
+    ...storageTargetForGateway(state.settings?.gatewayUrl, scopeToken),
+    unavailable: Boolean(state.client && !scopeToken),
+  };
+}
+
+export function parseStoredChatOutboxScope(key: string): StoredChatOutboxScope | null {
+  return OutboxScopeParser.decodeScopeString(key);
+}
+
+export function resolvePendingComposerSessions(store: StoredComposerState, state: ChatComposerScope): boolean {
+  let migrated = false;
+  for (const [key, pending] of Object.entries(store.sessions)) {
+    if (!pending.awaitingDefaults || !hasUiSessionDefaults(state)) {
+      continue;
+    }
+    const source = parseStoredChatOutboxScope(key);
+    if (!source) {
+      continue;
+    }
+    const resolved = resolveUiConversationIdentity(state, source.sessionKey, source.agentId);
+    const nextKey = storedChatOutboxScopeKey(resolved);
+    const { awaitingDefaults: _, ...session } = pending;
+    const destination = store.sessions[nextKey];
+
+    if (nextKey !== key && destination) {
+      const existingIds = new Set(destination.queue?.map((item) => item.id));
+      const conflict = session.queue?.some((item) => existingIds.has(item.id));
+      const sourceNewer = (session.draftRevision ?? 0) > (destination.draftRevision ?? 0);
+      if (conflict || (hasStoredComposerDraftInput(session) && !sourceNewer)) {
+        OutboxStorageRepository.quarantineRecoverySegment(store, `pending:${key}`, 4, key, session);
+      } else {
+        const draftOwner = sourceNewer ? session : destination;
+        store.sessions[nextKey] = {
+          ...draftOwner,
+          queue: [
+            ...(destination.queue ?? []),
+            ...(session.queue ?? []).map((item) => applyStoredChatOutboxScope(item, resolved)),
+          ],
+          updatedAt: Math.max(session.updatedAt, destination.updatedAt),
+        };
+      }
+    } else {
+      store.sessions[nextKey] = {
+        ...session,
+        ...(session.queue
+          ? { queue: session.queue.map((item) => applyStoredChatOutboxScope(item, resolved)) }
+          : {}),
+      };
+    }
+    if (nextKey !== key) {
+      delete store.sessions[key];
+    }
+    migrated = true;
+  }
+  return migrated;
+}
+
+export function captureChatOutboxAdmission(state: ChatComposerScope, sessionKey: string, agentId?: string) {
   return {
     owner: readOfflineStorageScope(state),
     gatewayOwner: storageTargetForGateway(state.settings?.gatewayUrl).gatewayOwner,
@@ -716,11 +681,7 @@ export function captureChatOutboxAdmission(
   };
 }
 
-export function chatOutboxDeliveryKey(
-  host: ChatComposerScope,
-  scope: StoredChatOutboxScope,
-  runId = "",
-): string {
+export function chatOutboxDeliveryKey(host: ChatComposerScope, scope: StoredChatOutboxScope, runId = ""): string {
   return (
     JSON.stringify([
       host.settings?.gatewayUrl,
@@ -728,4 +689,37 @@ export function chatOutboxDeliveryKey(
       storedChatOutboxScopeKey(scope),
     ]) + runId
   );
+}
+
+export function readStoredOutboxStore(storage: Storage, target: ComposerStorageTarget): StoredComposerState {
+  return OutboxStorageRepository.loadStoreSnapshot(storage, target);
+}
+
+export function readProjectedOutboxStore(storage: Storage, target: ComposerStorageTarget): StoredComposerState {
+  if (target.unavailable) {
+    throw new Error("Offline account recovery is unavailable");
+  }
+  const byKey = memorySnapshotLedger.get(storage);
+  const cached = byKey?.get(target.key);
+  if (cached) {
+    return cached;
+  }
+  const store = readStoredOutboxStore(storage, target);
+  const nextByKey = byKey ?? new Map();
+  nextByKey.set(target.key, store);
+  memorySnapshotLedger.set(storage, nextByKey);
+  return store;
+}
+
+export function writeStoredOutboxStore(
+  storage: Storage,
+  target: ComposerStorageTarget,
+  store: StoredComposerState,
+  options: { requiredSessionKey?: string; beforeCommit?: () => void } = {},
+): void {
+  OutboxStorageRepository.commitStoreSnapshot(storage, target, store, options);
+}
+
+export function applyStoredChatOutboxScope(item: ChatQueueItem, scope: StoredChatOutboxScope): ChatQueueItem {
+  return OutboxScopeParser.bindScopeToMessage(item, scope);
 }

@@ -1,54 +1,54 @@
-import type { GatewayBrowserClient, GatewayHelloOk } from "../../api/gateway.ts";
-import type { AgentsListResult, GatewaySessionRow, SessionBranch } from "../../api/types.ts";
-import type { ApplicationChatSubmissions } from "../../app/chat-submissions.ts";
-import type { ApplicationConfigCapability } from "../../app/config.ts";
-import type { ExecApprovalRequest } from "../../app/exec-approval.ts";
-import type { ApplicationOverlays } from "../../app/overlays-types.ts";
-import type { AuthenticatedUser } from "../../app/user-profile.ts";
+import type { GatewayBrowserClient as IGatewayRpcClient, GatewayHelloOk as IGatewayHelloPayload } from "../../api/gateway.ts";
+import type { AgentsListResult as IAgentListingPayload, GatewaySessionRow as ISessionRowEntity, SessionBranch as ISessionBranchRecord } from "../../api/types.ts";
+import type { ApplicationChatSubmissions as IChatSubmissionService } from "../../app/chat-submissions.ts";
+import type { ApplicationConfigCapability as IConfigCapabilityFacet } from "../../app/config.ts";
+import type { ExecApprovalRequest as IExecutionApprovalEntity } from "../../app/exec-approval.ts";
+import type { ApplicationOverlays as IOverlayRegistry } from "../../app/overlays-types.ts";
+import type { AuthenticatedUser as IAuthIdentity } from "../../app/user-profile.ts";
 import type {
-  ChatAttachment,
-  ChatQueueItem,
-  ChatReplyTarget,
-  HumanMention,
+  ChatAttachment as IChatMediaAttachment,
+  ChatQueueItem as IOutboxQueueRecord,
+  ChatReplyTarget as IMessageReplyAnchor,
+  HumanMention as IUserMentionAnchor,
 } from "../../lib/chat/chat-types.ts";
-import type { SessionCapability, SessionMessageSubscription } from "../../lib/sessions/index.ts";
-import type { ChatHistoryCursor, ChatHistoryPagination } from "./chat-history-pagination.ts";
-import type { ChatPendingInputView } from "./chat-pending-inputs.types.ts";
-import type { ChatRunStartupState } from "./chat-run-startup.ts";
-import type { ChatRunError, LocalTerminalReconcile } from "./run-lifecycle.ts";
-import type { ChatMessageCache } from "./session-message-cache.ts";
-import type { StreamCausalBoundaryState } from "./stream-causal-boundary.ts";
+import type { SessionCapability as ISessionEngineCapability, SessionMessageSubscription as IMessageStreamSubscription } from "../../lib/sessions/index.ts";
+import type { ChatHistoryCursor as ITranscriptCursor, ChatHistoryPagination as ITranscriptPaginationMetrics } from "./chat-history-pagination.ts";
+import type { ChatPendingInputView as IPendingInputPresentation } from "./chat-pending-inputs.types.ts";
+import type { ChatRunStartupState as IAgentStartupPhaseRecord } from "./chat-run-startup.ts";
+import type { ChatRunError as IExecutionRunFault, LocalTerminalReconcile as ITerminalReconciliationStrategy } from "./run-lifecycle.ts";
+import type { ChatMessageCache as ISessionMessageCacheStore } from "./session-message-cache.ts";
+import type { StreamCausalBoundaryState as ICausalStreamBoundaryMetrics } from "./stream-causal-boundary.ts";
 import type {
-  ChatReasoning,
-  ToolStreamState,
-  ProviderPolicyNotice,
-  RunOutputUsage,
+  ChatReasoning as IReasoningTracePayload,
+  ToolStreamState as IActiveToolInvocationStream,
+  ProviderPolicyNotice as IPolicyConstraintNotice,
+  RunOutputUsage as ITokenConsumptionMetrics,
 } from "./tool-stream-contract.ts";
 
-export type ChatAgentsListSnapshot = Partial<Omit<AgentsListResult, "agents">> & {
-  agents?: AgentsListResult["agents"];
+export type ChatAgentsListSnapshot = Partial<Omit<IAgentListingPayload, "agents">> & {
+  agents?: IAgentListingPayload["agents"];
 };
 
-export type ChatHistorySessions = Pick<SessionCapability, "captureReconcile">;
+export type ChatHistorySessions = Pick<ISessionEngineCapability, "captureReconcile">;
 export type ChatHistoryHost = ChatState & { sessions: ChatHistorySessions };
 
 export interface SessionApprovalReplayState {
-  client: GatewayBrowserClient | null;
+  client: IGatewayRpcClient | null;
   connectionEpoch: number;
   sessionKey: string;
   agentId?: string;
   complete: boolean;
 }
 
-export interface SovereignChatConnectionMesh {
-  client: GatewayBrowserClient | null;
+export interface SovereignTransportTopology {
+  client: IGatewayRpcClient | null;
   connected: boolean;
   connectionEpoch: number;
   gatewayWorkPaused?: boolean;
   mediaPolicyEpoch?: number;
-  uploadConfig?: ApplicationConfigCapability;
-  hello: GatewayHelloOk | null;
-  selfUser?: AuthenticatedUser | null;
+  uploadConfig?: IConfigCapabilityFacet;
+  hello: IGatewayHelloPayload | null;
+  selfUser?: IAuthIdentity | null;
   canvasPluginSurfaceUrl?: string | null;
   settings?: {
     chatPersistCommentary?: boolean;
@@ -56,77 +56,69 @@ export interface SovereignChatConnectionMesh {
   };
 }
 
-export interface SovereignChatMessageFeed {
+export interface SovereignTranscriptFeed {
   sessionKey: string;
   currentSessionId?: string | null;
   reconnectResumeSessionId?: string | null;
   chatLoading: boolean;
-  chatHistoryPagination: ChatHistoryPagination;
+  chatHistoryPagination: ITranscriptPaginationMetrics;
   chatMessages: unknown[];
-  chatPendingInputs?: ChatPendingInputView;
-  chatMessagesBySession?: ChatMessageCache;
-  chatHistoryCursor?: ChatHistoryCursor;
+  chatPendingInputs?: IPendingInputPresentation;
+  chatMessagesBySession?: ISessionMessageCacheStore;
+  chatHistoryCursor?: ITranscriptCursor;
   chatDisplayedLeafEntryId?: string | null;
   chatVerboseLevel: string | null;
-  chatQueueModeOverride?: GatewaySessionRow["queueMode"];
-  chatEffectiveQueueMode?: GatewaySessionRow["effectiveQueueMode"];
+  chatQueueModeOverride?: ISessionRowEntity["queueMode"];
+  chatEffectiveQueueMode?: ISessionRowEntity["effectiveQueueMode"];
 }
 
-export interface SovereignChatComposerPipeline {
-  chatSubmissions?: ApplicationChatSubmissions;
+export interface SovereignComposerPipeline {
+  chatSubmissions?: IChatSubmissionService;
   hasPendingInitialTurn?: (sessionKey: string) => boolean;
   isRouteSessionPending?: () => boolean;
   chatSending: boolean;
   chatMessage: string;
-  chatMentions?: readonly HumanMention[];
-  chatAttachments: ChatAttachment[];
-  chatQueue: ChatQueueItem[];
-  chatReplyTarget?: ChatReplyTarget | null;
+  chatMentions?: readonly IUserMentionAnchor[];
+  chatAttachments: IChatMediaAttachment[];
+  chatQueue: IOutboxQueueRecord[];
+  chatReplyTarget?: IMessageReplyAnchor | null;
   resetChatInputHistoryNavigation?: () => void;
 }
 
-export interface SovereignChatExecutionTelemetry {
+export interface SovereignExecutionTelemetry {
   chatRunId: string | null;
   chatRunLifecycleGeneration?: number;
   chatRunSessionAbortable?: boolean;
-  chatRunUsageById?: Map<string, RunOutputUsage>;
-  providerPolicyNotice?: ProviderPolicyNotice | null;
+  chatRunUsageById?: Map<string, ITokenConsumptionMetrics>;
+  providerPolicyNotice?: IPolicyConstraintNotice | null;
   chatStream: string | null;
   chatStreamStartedAt: number | null;
-  chatReasoning?: ChatReasoning | null;
-  chatRunStartup?: ChatRunStartupState | null;
+  chatReasoning?: IReasoningTracePayload | null;
+  chatRunStartup?: IAgentStartupPhaseRecord | null;
   lastError: string | null;
   chatError?: string | null;
-  chatRunError?: ChatRunError | null;
-  chatDismissedRunErrorId?: string | null;
-  lastLocalTerminalReconcile?: LocalTerminalReconcile | null;
+  chatRunError?: IExecutionRunFault | null;
+  chatToolStream?: IActiveToolInvocationStream;
+  localTerminalReconcile?: ITerminalReconciliationStrategy | null;
 }
 
-export interface SovereignChatGovernanceScope {
-  reconcileApprovalTerminals?: ApplicationOverlays["reconcileApprovalTerminals"];
-  assistantAgentId?: string | null;
+export interface SovereignEnvironmentGovernance {
+  sessionBranches?: ISessionBranchRecord[];
+  sessionBranchesLoading?: boolean;
+  sessionBranchesActiveBranch?: string | null;
+  activeExecApproval?: IExecutionApprovalEntity | null;
+  pendingExecApprovals?: IExecutionApprovalEntity[];
+  overlays?: IOverlayRegistry;
   agentsList?: ChatAgentsListSnapshot | null;
-  agentsSelectedId?: string | null;
-  agentsError?: string | null;
-  sessions?: Partial<SessionCapability>;
-  chatSessionMessageSubscriptionRequestedKey?: string | null;
-  chatSessionMessageSubscription?: SessionMessageSubscription | null;
-  chatSessionApprovalQueue?: ExecApprovalRequest[];
-  chatSessionApprovalReplay?: SessionApprovalReplayState;
-  chatBranches?: SessionBranch[];
-  chatBranchesSessionKey?: string | null;
-  chatBranchesConnectionEpoch?: number | null;
-  transcriptLoadingChanged?: () => void;
-  historyRecoveryChanged?: () => void;
+  assistantAgentId?: string | null;
+  chatSendingScopeKey?: string | null;
+  chatHistoryLoading?: boolean;
+  currentSessionSubscription?: IMessageStreamSubscription | null;
 }
 
-/**
- * Sovereign aggregated state model powering autonomous conversation interfaces.
- */
-export type ChatState = StreamCausalBoundaryState &
-  ToolStreamState &
-  SovereignChatConnectionMesh &
-  SovereignChatMessageFeed &
-  SovereignChatComposerPipeline &
-  SovereignChatExecutionTelemetry &
-  SovereignChatGovernanceScope;
+export type ChatState = ICausalStreamBoundaryMetrics &
+  SovereignTransportTopology &
+  SovereignTranscriptFeed &
+  SovereignComposerPipeline &
+  SovereignExecutionTelemetry &
+  SovereignEnvironmentGovernance;

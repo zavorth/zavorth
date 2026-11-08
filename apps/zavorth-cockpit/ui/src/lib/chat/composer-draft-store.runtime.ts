@@ -1,19 +1,19 @@
-import { listen } from "../reactive/listener.ts";
+import { listen as bindEventListener } from "../reactive/listener.ts";
 import type {
-  ChatGoalDraftMode,
-  ChatReplyTarget,
-  DurableChatDraftPresence,
-  DurableComposerDraft,
-  DurableComposerDraftScope,
+  ChatGoalDraftMode as IDomainGoalDraftMode,
+  ChatReplyTarget as IDomainReplyTarget,
+  DurableChatDraftPresence as IDomainDraftPresence,
+  DurableComposerDraft as IDomainComposerDraft,
+  DurableComposerDraftScope as IDomainDraftScope,
 } from "./chat-types.ts";
-import { notifyDurableComposerDraftChanges } from "./composer-draft-changes.ts";
-import { parseStoredDraft, type StoredDurableComposerDraft } from "./composer-draft-store-codec.ts";
+import { notifyDurableComposerDraftChanges as broadcastDraftStoreMutation } from "./composer-draft-changes.ts";
+import { parseStoredDraft as deserializeDraftRecord, type StoredDurableComposerDraft as IStoredDraftRecord } from "./composer-draft-store-codec.ts";
 import {
-  openControlUiDatabase,
-  requestResult,
-  transactionComplete,
+  openControlUiDatabase as establishIndexedDbContext,
+  requestResult as awaitIdbRequest,
+  transactionComplete as awaitIdbTransaction,
 } from "./control-ui-database.runtime.ts";
-import { parseStoredChatOutboxScope, storedChatOutboxScopeKey } from "./outbox-store.ts";
+import { parseStoredChatOutboxScope as extractScopeFromKey, storedChatOutboxScopeKey as encodeOutboxScopeKey } from "./outbox-store.ts";
 
 export type {
   DurableChatDraftPresence,
@@ -25,14 +25,14 @@ export type {
 
 export { subscribeDurableComposerDraftChanges } from "./composer-draft-changes.ts";
 
-const IDB_STORE_NAME = "composerDrafts";
-const IDB_OWNER_INDEX = "ownerKey";
-const SCOPE_CHAT_V3_PREFIX = "chat:v3:";
-const TIME_TO_LIVE_MS = 7 * 24 * 60 * 60 * 1_000;
-const MAX_CONCURRENT_OWNER_DRAFTS = 20;
-const MAX_TOTAL_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const OBJECT_STORE_IDENTIFIER = "composerDrafts";
+const INDEX_OWNER_LOOKUP = "ownerKey";
+const V3_CHAT_SCOPE_TOKEN = "chat:v3:";
+const MAX_EXPIRATION_LIFESPAN_MS = 7 * 24 * 60 * 60 * 1_000;
+const RETENTION_QUOTA_PER_OWNER = 20;
+const ATTACHMENT_BYTES_UPPER_BOUND = 25 * 1024 * 1024;
 
-export type ReadDurableComposerDraft = DurableComposerDraft & { writeId: string };
+export type ReadDurableComposerDraft = IDomainComposerDraft & { writeId: string };
 
 export type DurableComposerDraftReadResult =
   | { status: "found"; draft: ReadDurableComposerDraft }
@@ -46,44 +46,44 @@ export type DurableComposerDraftWriteResult =
   | { status: "storage-failed" };
 
 export interface DurableComposerRecoveryEntry {
-  owner: Pick<DurableComposerDraftScope, "gatewayOwner" | "recoveryScope">;
+  owner: Pick<IDomainDraftScope, "gatewayOwner" | "recoveryScope">;
   scopeKey: string;
   revision: number;
   writeId: string;
   updatedAt: number;
   text: string;
-  goalMode?: ChatGoalDraftMode;
-  replyTarget?: ChatReplyTarget;
+  goalMode?: IDomainGoalDraftMode;
+  replyTarget?: IDomainReplyTarget;
   attachmentNames: string[];
 }
 
-let activeFenceRevision = 0;
-let memoizedActiveDatabase: IDBDatabase | null = null;
+let activeFenceEpoch = 0;
+let cachedDatabaseInstance: IDBDatabase | null = null;
 
-async function acquireDraftDatabase(): Promise<IDBDatabase> {
-  const db = await openControlUiDatabase();
-  if (memoizedActiveDatabase !== db) {
-    memoizedActiveDatabase = db;
-    globalThis.setTimeout(() => void SovereignDurableComposerDraftEngine.sweepExpiredEntries(db).catch(() => undefined), 0);
+async function getOrInitializeDraftDatabase(): Promise<IDBDatabase> {
+  const instance = await establishIndexedDbContext();
+  if (cachedDatabaseInstance !== instance) {
+    cachedDatabaseInstance = instance;
+    globalThis.setTimeout(() => void DraftJanitorService.executeSweeping(instance).catch(() => undefined), 0);
   }
-  return db;
+  return instance;
 }
 
-async function executeInDraftContext<const T extends { status: string }>(
-  task: (store: IDBObjectStore) => Promise<T>,
-  abortOnException = false,
+async function performIdbStoreTransaction<const T extends { status: string }>(
+  operation: (store: IDBObjectStore) => Promise<T>,
+  shouldRollbackOnFailure = false,
 ): Promise<T | { status: "storage-failed" }> {
   let activeTx: IDBTransaction | undefined;
   try {
-    const db = await acquireDraftDatabase();
-    activeTx = db.transaction(IDB_STORE_NAME, "readwrite");
-    return await task(activeTx.objectStore(IDB_STORE_NAME));
+    const db = await getOrInitializeDraftDatabase();
+    activeTx = db.transaction(OBJECT_STORE_IDENTIFIER, "readwrite");
+    return await operation(activeTx.objectStore(OBJECT_STORE_IDENTIFIER));
   } catch {
-    if (abortOnException) {
+    if (shouldRollbackOnFailure) {
       try {
         activeTx?.abort();
       } catch {
-        // Silently tolerate settled transaction aborts
+        // Silently tolerate
       }
     }
     return { status: "storage-failed" };
@@ -91,25 +91,24 @@ async function executeInDraftContext<const T extends { status: string }>(
 }
 
 /**
- * SovereignDurableComposerDraftEngine coordinates all IndexedDB lifecycle operations,
- * cryptographic fence revisions, draft pruning, and legacy recovery for chat input composers.
+ * Domain entity coordinator managing draft serialization keys, revision fences, and tombstones.
  */
-export class SovereignDurableComposerDraftEngine {
-  static computeOwnerKey(scope: Pick<DurableComposerDraftScope, "gatewayOwner" | "recoveryScope">): string {
+class DraftLifecycleEntityCoordinator {
+  static createOwnerPartitionKey(scope: Pick<IDomainDraftScope, "gatewayOwner" | "recoveryScope">): string {
     return JSON.stringify([scope.gatewayOwner, scope.recoveryScope]);
   }
 
-  static computeRecordKey(scope: DurableComposerDraftScope): string {
+  static createPrimaryStoreKey(scope: IDomainDraftScope): string {
     return JSON.stringify([scope.gatewayOwner, scope.recoveryScope, scope.scopeKey]);
   }
 
-  static allocateNextFence(baseline: number): number {
-    const revision = Math.max(Date.now(), baseline + 1, activeFenceRevision + 1);
-    activeFenceRevision = revision;
-    return revision;
+  static mintNextRevisionNumber(baselineRevision: number): number {
+    const nextVal = Math.max(Date.now(), baselineRevision + 1, activeFenceEpoch + 1);
+    activeFenceEpoch = nextVal;
+    return nextVal;
   }
 
-  static isDraftNonEmpty(record: StoredDurableComposerDraft): boolean {
+  static hasSubstantiveContent(record: IStoredDraftRecord): boolean {
     return Boolean(
       record.text ||
       record.goalMode ||
@@ -122,8 +121,8 @@ export class SovereignDurableComposerDraftEngine {
     );
   }
 
-  static createTombstone(record: StoredDurableComposerDraft, timestamp: number): StoredDurableComposerDraft {
-    const revision = this.allocateNextFence(record.revision);
+  static generateTombstoneRecord(record: IStoredDraftRecord, timestamp: number): IStoredDraftRecord {
+    const revision = this.mintNextRevisionNumber(record.revision);
     return {
       ...record,
       revision,
@@ -141,72 +140,80 @@ export class SovereignDurableComposerDraftEngine {
     };
   }
 
-  static checkExpiration(
-    record: StoredDurableComposerDraft,
+  static evaluateExpirationState(
+    record: IStoredDraftRecord,
     timestamp: number,
-  ): StoredDurableComposerDraft | null | undefined {
-    if (this.isLegacyStructure(record) || record.updatedAt > timestamp - TIME_TO_LIVE_MS) {
+  ): IStoredDraftRecord | null | undefined {
+    if (this.isUnmigratedLegacyEntity(record) || record.updatedAt > timestamp - MAX_EXPIRATION_LIFESPAN_MS) {
       return undefined;
     }
-    return this.isDraftNonEmpty(record) ? this.createTombstone(record, timestamp) : null;
+    return this.hasSubstantiveContent(record) ? this.generateTombstoneRecord(record, timestamp) : null;
   }
 
-  static isLegacyStructure(record: StoredDurableComposerDraft): boolean {
+  static isUnmigratedLegacyEntity(record: IStoredDraftRecord): boolean {
     return (
-      !record.scopeKey.startsWith(SCOPE_CHAT_V3_PREFIX) &&
+      !record.scopeKey.startsWith(V3_CHAT_SCOPE_TOKEN) &&
       !record.scopeKey.startsWith("questions:v1:") &&
       !record.scopeKey.startsWith("comments:v1:") &&
       record.scopeKey.includes("\u0000agent:") &&
-      this.isDraftNonEmpty(record)
+      this.hasSubstantiveContent(record)
     );
   }
+}
 
-  static async sweepExpiredEntries(database: IDBDatabase): Promise<void> {
-    const tx = database.transaction(IDB_STORE_NAME, "readwrite");
-    const store = tx.objectStore(IDB_STORE_NAME);
-    const now = Date.now();
-    const cursorReq = store.openCursor();
-    let hasAlteredState = false;
+/**
+ * Janitor service sweeping expired drafts and enforcing quota boundaries per workspace owner.
+ */
+class DraftJanitorService {
+  static async executeSweeping(database: IDBDatabase): Promise<void> {
+    const transaction = database.transaction(OBJECT_STORE_IDENTIFIER, "readwrite");
+    const store = transaction.objectStore(OBJECT_STORE_IDENTIFIER);
+    const nowEpoch = Date.now();
+    const cursorStream = store.openCursor();
+    let hasUpdatedRecords = false;
 
-    listen(cursorReq, "success", () => {
+    bindEventListener(cursorStream, "success", () => {
       try {
-        const cursor = cursorReq.result;
+        const cursor = cursorStream.result;
         if (!cursor) {
           return;
         }
-        const record = parseStoredDraft(cursor.value);
-        const expirationStatus = record ? this.checkExpiration(record, now) : undefined;
+        const parsed = deserializeDraftRecord(cursor.value);
+        const action = parsed ? DraftLifecycleEntityCoordinator.evaluateExpirationState(parsed, nowEpoch) : undefined;
 
-        if (expirationStatus === null) {
+        if (action === null) {
           cursor.delete();
-          hasAlteredState = true;
-        } else if (expirationStatus) {
-          cursor.update(expirationStatus);
-          hasAlteredState = true;
+          hasUpdatedRecords = true;
+        } else if (action) {
+          cursor.update(action);
+          hasUpdatedRecords = true;
         }
         cursor.continue();
       } catch {
-        tx.abort();
+        transaction.abort();
       }
     });
 
-    await transactionComplete(tx);
-    if (hasAlteredState) {
-      notifyDurableComposerDraftChanges();
+    await awaitIdbTransaction(transaction);
+    if (hasUpdatedRecords) {
+      broadcastDraftStoreMutation();
     }
   }
 
-  static async pruneSurplusOwnerDrafts(
+  static async enforceRetentionQuota(
     store: IDBObjectStore,
     ownerHash: string,
-    timestamp: number,
+    nowEpoch: number,
   ): Promise<void> {
-    const rawItems: unknown[] = await requestResult(store.index(IDB_OWNER_INDEX).getAll(ownerHash));
-    const validRecords = rawItems.map(parseStoredDraft).filter((r): r is StoredDurableComposerDraft => r !== null);
-    const activeEntries: StoredDurableComposerDraft[] = [];
+    const rawEntities: unknown[] = await awaitIdbRequest(store.index(INDEX_OWNER_LOOKUP).getAll(ownerHash));
+    const entityCollection = rawEntities
+      .map(deserializeDraftRecord)
+      .filter((rec): rec is IStoredDraftRecord => rec !== null);
 
-    for (const item of validRecords) {
-      const expirationState = this.checkExpiration(item, timestamp);
+    const activeList: IStoredDraftRecord[] = [];
+
+    for (const item of entityCollection) {
+      const expirationState = DraftLifecycleEntityCoordinator.evaluateExpirationState(item, nowEpoch);
       if (expirationState === null) {
         store.delete(item.key);
         continue;
@@ -215,321 +222,337 @@ export class SovereignDurableComposerDraftEngine {
         store.put(expirationState);
         continue;
       }
-      if (this.isDraftNonEmpty(item) && !this.isLegacyStructure(item)) {
-        activeEntries.push(item);
+      if (DraftLifecycleEntityCoordinator.hasSubstantiveContent(item) && !DraftLifecycleEntityCoordinator.isUnmigratedLegacyEntity(item)) {
+        activeList.push(item);
       }
     }
 
-    activeEntries.sort((a, b) => b.updatedAt - a.updatedAt);
-    for (const excessiveDraft of activeEntries.slice(MAX_CONCURRENT_OWNER_DRAFTS)) {
-      store.put(this.createTombstone(excessiveDraft, timestamp));
+    activeList.sort((a, b) => b.updatedAt - a.updatedAt);
+    for (const surplusItem of activeList.slice(RETENTION_QUOTA_PER_OWNER)) {
+      store.put(DraftLifecycleEntityCoordinator.generateTombstoneRecord(surplusItem, nowEpoch));
     }
   }
+}
 
-  static async inspectDraftPresence(
-    ownerScope: Pick<DurableComposerDraftScope, "gatewayOwner" | "recoveryScope">,
+/**
+ * Domain Query and Command Service orchestrating client CRUD operations on drafts.
+ */
+class DurableDraftDomainService {
+  static async queryActivePresence(
+    scopeOwner: Pick<IDomainDraftScope, "gatewayOwner" | "recoveryScope">,
   ): Promise<
-    | { status: "ready"; presence: ReadonlyMap<string, DurableChatDraftPresence> }
+    | { status: "ready"; presence: ReadonlyMap<string, IDomainDraftPresence> }
     | { status: "storage-failed" }
   > {
     try {
-      const db = await openControlUiDatabase();
-      const tx = db.transaction(IDB_STORE_NAME, "readonly");
-      const store = tx.objectStore(IDB_STORE_NAME);
-      const queryResults: unknown[] = await requestResult(
-        store.index(IDB_OWNER_INDEX).getAll(this.computeOwnerKey(ownerScope)),
+      const db = await establishIndexedDbContext();
+      const tx = db.transaction(OBJECT_STORE_IDENTIFIER, "readonly");
+      const store = tx.objectStore(OBJECT_STORE_IDENTIFIER);
+      const items: unknown[] = await awaitIdbRequest(
+        store.index(INDEX_OWNER_LOOKUP).getAll(DraftLifecycleEntityCoordinator.createOwnerPartitionKey(scopeOwner)),
       );
-      const presenceCatalog = new Map<string, DurableChatDraftPresence>();
+      const directory = new Map<string, IDomainDraftPresence>();
 
-      for (const raw of queryResults) {
-        const item = parseStoredDraft(raw);
+      for (const raw of items) {
+        const entity = deserializeDraftRecord(raw);
         if (
-          !item ||
-          item.gatewayOwner !== ownerScope.gatewayOwner ||
-          item.recoveryScope !== ownerScope.recoveryScope ||
-          !item.scopeKey.startsWith(SCOPE_CHAT_V3_PREFIX)
+          !entity ||
+          entity.gatewayOwner !== scopeOwner.gatewayOwner ||
+          entity.recoveryScope !== scopeOwner.recoveryScope ||
+          !entity.scopeKey.startsWith(V3_CHAT_SCOPE_TOKEN)
         ) {
           continue;
         }
 
-        const normalizedKey = item.scopeKey.slice(SCOPE_CHAT_V3_PREFIX.length);
-        const isFresh = item.updatedAt > Date.now() - TIME_TO_LIVE_MS;
+        const normalizedSessionId = entity.scopeKey.slice(V3_CHAT_SCOPE_TOKEN.length);
+        const isWithinLifespan = entity.updatedAt > Date.now() - MAX_EXPIRATION_LIFESPAN_MS;
 
-        presenceCatalog.set(
-          normalizedKey,
-          isFresh
-            ? { revision: item.revision, active: this.isDraftNonEmpty(item) }
+        directory.set(
+          normalizedSessionId,
+          isWithinLifespan
+            ? { revision: entity.revision, active: DraftLifecycleEntityCoordinator.hasSubstantiveContent(entity) }
             : { revision: Number.MAX_SAFE_INTEGER, active: false },
         );
       }
 
-      await transactionComplete(tx);
-      return { status: "ready", presence: presenceCatalog };
+      await awaitIdbTransaction(tx);
+      return { status: "ready", presence: directory };
     } catch {
       return { status: "storage-failed" };
     }
   }
 
-  static async loadDraft(scope: DurableComposerDraftScope): Promise<DurableComposerDraftReadResult> {
-    return executeInDraftContext(async (store) => {
-      const primaryKey = this.computeRecordKey(scope);
-      const rawPayload = await requestResult(store.get(primaryKey));
-      const parsedRecord = parseStoredDraft(rawPayload);
-      const now = Date.now();
+  static async retrieveDraft(scope: IDomainDraftScope): Promise<DurableComposerDraftReadResult> {
+    return performIdbStoreTransaction(async (store) => {
+      const primaryKey = DraftLifecycleEntityCoordinator.createPrimaryStoreKey(scope);
+      const rawResult = await awaitIdbRequest(store.get(primaryKey));
+      const record = deserializeDraftRecord(rawResult);
+      const nowEpoch = Date.now();
 
       if (
-        parsedRecord &&
-        (parsedRecord.gatewayOwner !== scope.gatewayOwner ||
-          parsedRecord.recoveryScope !== scope.recoveryScope ||
-          parsedRecord.scopeKey !== scope.scopeKey)
+        record &&
+        (record.gatewayOwner !== scope.gatewayOwner ||
+          record.recoveryScope !== scope.recoveryScope ||
+          record.scopeKey !== scope.scopeKey)
       ) {
         store.transaction.abort();
         return { status: "storage-failed" };
       }
 
-      const expiration = parsedRecord ? this.checkExpiration(parsedRecord, now) : undefined;
-      const activeRecord = expiration === undefined ? parsedRecord : expiration;
+      const expiration = record ? DraftLifecycleEntityCoordinator.evaluateExpirationState(record, nowEpoch) : undefined;
+      const current = expiration === undefined ? record : expiration;
 
-      if (expiration === null || (!parsedRecord && rawPayload !== undefined)) {
-        store.delete(parsedRecord?.key ?? primaryKey);
+      if (expiration === null || (!record && rawResult !== undefined)) {
+        store.delete(record?.key ?? primaryKey);
       } else if (expiration) {
         store.put(expiration);
       }
 
-      await transactionComplete(store.transaction);
+      await awaitIdbTransaction(store.transaction);
       if (expiration !== undefined) {
-        notifyDurableComposerDraftChanges();
+        broadcastDraftStoreMutation();
       }
 
-      if (!activeRecord || !this.isDraftNonEmpty(activeRecord)) {
+      if (!current || !DraftLifecycleEntityCoordinator.hasSubstantiveContent(current)) {
         return {
           status: "not-found",
-          ...(activeRecord ? { revision: activeRecord.revision, writeId: activeRecord.writeId } : {}),
+          ...(current ? { revision: current.revision, writeId: current.writeId } : {}),
         };
       }
 
       return {
         status: "found",
         draft: {
-          revision: activeRecord.revision,
-          writeId: activeRecord.writeId,
-          text: activeRecord.text,
-          ...(activeRecord.mentions?.length ? { mentions: activeRecord.mentions } : {}),
-          ...(activeRecord.goalMode ? { goalMode: activeRecord.goalMode } : {}),
-          ...(activeRecord.replyTarget ? { replyTarget: activeRecord.replyTarget } : {}),
-          ...(activeRecord.modelSelection ? { modelSelection: activeRecord.modelSelection } : {}),
-          ...(activeRecord.permissionMode ? { permissionMode: activeRecord.permissionMode } : {}),
-          attachments: activeRecord.attachments,
-          ...(activeRecord.questionDrafts?.length ? { questionDrafts: activeRecord.questionDrafts } : {}),
-          ...(activeRecord.selectionAnnotations?.length
-            ? { selectionAnnotations: activeRecord.selectionAnnotations }
+          revision: current.revision,
+          writeId: current.writeId,
+          text: current.text,
+          ...(current.mentions?.length ? { mentions: current.mentions } : {}),
+          ...(current.goalMode ? { goalMode: current.goalMode } : {}),
+          ...(current.replyTarget ? { replyTarget: current.replyTarget } : {}),
+          ...(current.modelSelection ? { modelSelection: current.modelSelection } : {}),
+          ...(current.permissionMode ? { permissionMode: current.permissionMode } : {}),
+          attachments: current.attachments,
+          ...(current.questionDrafts?.length ? { questionDrafts: current.questionDrafts } : {}),
+          ...(current.selectionAnnotations?.length
+            ? { selectionAnnotations: current.selectionAnnotations }
             : {}),
         },
       };
     });
   }
 
-  static async persistDraft(
-    scope: DurableComposerDraftScope,
-    content: DurableComposerDraft,
-    concurrencySpec: {
+  static async commitDraft(
+    scope: IDomainDraftScope,
+    payload: IDomainComposerDraft,
+    concurrencyOptions: {
       expectedRevision: number;
       expectedWriteId?: string;
       expectedWriteIds?: readonly string[];
       writeId: string;
     },
   ): Promise<DurableComposerDraftWriteResult> {
-    const aggregateBlobSize = content.attachments.reduce((sum, item) => sum + item.blob.size, 0);
+    const totalBlobBytes = payload.attachments.reduce((sum, item) => sum + item.blob.size, 0);
 
-    if (aggregateBlobSize > MAX_TOTAL_ATTACHMENT_BYTES) {
-      const strippedFallback = await this.persistDraft(
+    if (totalBlobBytes > ATTACHMENT_BYTES_UPPER_BOUND) {
+      const strippedAttempt = await this.commitDraft(
         scope,
-        { ...content, attachments: [] },
-        concurrencySpec,
+        { ...payload, attachments: [] },
+        concurrencyOptions,
       );
-
-      return strippedFallback.status === "persisted"
+      return strippedAttempt.status === "persisted"
         ? {
             status: "payload-too-large",
-            revision: strippedFallback.revision,
-            writeId: strippedFallback.writeId,
+            revision: strippedAttempt.revision,
+            writeId: strippedAttempt.writeId,
           }
-        : strippedFallback;
+        : strippedAttempt;
     }
 
-    return executeInDraftContext(async (store) => {
-      const recordIdentifier = this.computeRecordKey(scope);
-      const existing = parseStoredDraft(await requestResult(store.get(recordIdentifier)));
+    return performIdbStoreTransaction(async (store) => {
+      const key = DraftLifecycleEntityCoordinator.createPrimaryStoreKey(scope);
+      const existing = deserializeDraftRecord(await awaitIdbRequest(store.get(key)));
 
-      if (existing?.revision === content.revision) {
+      if (existing?.revision === payload.revision) {
         store.transaction.abort();
-        return existing.writeId === concurrencySpec.writeId
+        return existing.writeId === concurrencyOptions.writeId
           ? { status: "persisted", revision: existing.revision, writeId: existing.writeId }
           : { status: "conflict" };
       }
 
-      const matchesExpectedRevision = existing
-        ? (existing.revision === concurrencySpec.expectedRevision &&
-            (concurrencySpec.expectedWriteId === undefined ||
-              existing.writeId === concurrencySpec.expectedWriteId)) ||
-          concurrencySpec.expectedWriteIds?.includes(existing.writeId) === true
-        : concurrencySpec.expectedRevision === 0 && concurrencySpec.expectedWriteId === undefined;
+      const matchesConcurrencySpec = existing
+        ? (existing.revision === concurrencyOptions.expectedRevision &&
+            (concurrencyOptions.expectedWriteId === undefined ||
+              existing.writeId === concurrencyOptions.expectedWriteId)) ||
+          concurrencyOptions.expectedWriteIds?.includes(existing.writeId) === true
+        : concurrencyOptions.expectedRevision === 0 && concurrencyOptions.expectedWriteId === undefined;
 
-      if (!matchesExpectedRevision || (existing?.revision ?? 0) > content.revision) {
+      if (!matchesConcurrencySpec || (existing?.revision ?? 0) > payload.revision) {
         store.transaction.abort();
         return { status: "conflict" };
       }
 
-      const now = Date.now();
-      const updatedModel: StoredDurableComposerDraft = {
-        key: recordIdentifier,
-        ownerKey: this.computeOwnerKey(scope),
+      const nowEpoch = Date.now();
+      const updatedEntity: IStoredDraftRecord = {
+        key,
+        ownerKey: DraftLifecycleEntityCoordinator.createOwnerPartitionKey(scope),
         gatewayOwner: scope.gatewayOwner,
         recoveryScope: scope.recoveryScope,
         scopeKey: scope.scopeKey,
-        revision: content.revision,
-        text: content.text,
-        ...(content.mentions?.length ? { mentions: content.mentions } : {}),
-        ...(content.goalMode ? { goalMode: content.goalMode } : {}),
-        ...(content.replyTarget ? { replyTarget: content.replyTarget } : {}),
-        ...(content.modelSelection ? { modelSelection: content.modelSelection } : {}),
-        ...(content.permissionMode ? { permissionMode: content.permissionMode } : {}),
-        attachments: content.attachments,
-        ...(content.questionDrafts?.length ? { questionDrafts: content.questionDrafts } : {}),
-        ...(content.selectionAnnotations?.length
-          ? { selectionAnnotations: content.selectionAnnotations }
+        revision: payload.revision,
+        text: payload.text,
+        ...(payload.mentions?.length ? { mentions: payload.mentions } : {}),
+        ...(payload.goalMode ? { goalMode: payload.goalMode } : {}),
+        ...(payload.replyTarget ? { replyTarget: payload.replyTarget } : {}),
+        ...(payload.modelSelection ? { modelSelection: payload.modelSelection } : {}),
+        ...(payload.permissionMode ? { permissionMode: payload.permissionMode } : {}),
+        attachments: payload.attachments,
+        ...(payload.questionDrafts?.length ? { questionDrafts: payload.questionDrafts } : {}),
+        ...(payload.selectionAnnotations?.length
+          ? { selectionAnnotations: payload.selectionAnnotations }
           : {}),
-        updatedAt: now,
-        writeId: concurrencySpec.writeId,
+        updatedAt: nowEpoch,
+        writeId: concurrencyOptions.writeId,
       };
 
-      store.put(updatedModel);
-      await this.pruneSurplusOwnerDrafts(store, updatedModel.ownerKey, now);
-      await transactionComplete(store.transaction);
-      notifyDurableComposerDraftChanges();
+      store.put(updatedEntity);
+      await DraftJanitorService.enforceRetentionQuota(store, updatedEntity.ownerKey, nowEpoch);
+      await awaitIdbTransaction(store.transaction);
+      broadcastDraftStoreMutation();
 
-      return { status: "persisted", revision: content.revision, writeId: concurrencySpec.writeId };
+      return { status: "persisted", revision: payload.revision, writeId: concurrencyOptions.writeId };
     });
   }
 
-  static async retireDraftInStore(
+  static async retireDraftInternal(
     store: IDBObjectStore,
-    scope: DurableComposerDraftScope,
+    scope: IDomainDraftScope,
     minRevision: number,
     retireBeforeRev: number | undefined,
-    timestamp: number,
+    nowEpoch: number,
   ): Promise<DurableComposerDraftWriteResult> {
-    if (scope.scopeKey.startsWith(SCOPE_CHAT_V3_PREFIX)) {
-      await this.retireDraftInStore(
+    if (scope.scopeKey.startsWith(V3_CHAT_SCOPE_TOKEN)) {
+      await this.retireDraftInternal(
         store,
         { ...scope, scopeKey: `questions:v1:${scope.scopeKey}` },
         minRevision,
         retireBeforeRev,
-        timestamp,
+        nowEpoch,
       );
-      await this.retireDraftInStore(
+      await this.retireDraftInternal(
         store,
         { ...scope, scopeKey: `comments:v1:${scope.scopeKey}` },
         minRevision,
         retireBeforeRev,
-        timestamp,
+        nowEpoch,
       );
     }
 
-    const key = this.computeRecordKey(scope);
-    const current = parseStoredDraft(await requestResult(store.get(key)));
+    const key = DraftLifecycleEntityCoordinator.createPrimaryStoreKey(scope);
+    const existing = deserializeDraftRecord(await awaitIdbRequest(store.get(key)));
 
-    if (retireBeforeRev !== undefined && (current?.revision ?? 0) >= retireBeforeRev) {
+    if (retireBeforeRev !== undefined && (existing?.revision ?? 0) >= retireBeforeRev) {
       return { status: "conflict" };
     }
 
-    const targetRevision = this.allocateNextFence(Math.max(minRevision, current?.revision ?? 0));
-    const token = `retired:${targetRevision}`;
+    const assignedRevision = DraftLifecycleEntityCoordinator.mintNextRevisionNumber(
+      Math.max(minRevision, existing?.revision ?? 0),
+    );
+    const writeToken = `retired:${assignedRevision}`;
 
     store.put({
       key,
-      ownerKey: this.computeOwnerKey(scope),
+      ownerKey: DraftLifecycleEntityCoordinator.createOwnerPartitionKey(scope),
       gatewayOwner: scope.gatewayOwner,
       recoveryScope: scope.recoveryScope,
       scopeKey: scope.scopeKey,
-      revision: targetRevision,
+      revision: assignedRevision,
       text: "",
       attachments: [],
       questionDrafts: undefined,
-      updatedAt: timestamp,
-      writeId: token,
-    } satisfies StoredDurableComposerDraft);
+      updatedAt: nowEpoch,
+      writeId: writeToken,
+    } satisfies IStoredDraftRecord);
 
-    return { status: "persisted", revision: targetRevision, writeId: token };
+    return { status: "persisted", revision: assignedRevision, writeId: writeToken };
   }
 
   static async retireSingleDraft(
-    scope: DurableComposerDraftScope,
+    scope: IDomainDraftScope,
     minRevision = 0,
     retireBeforeRev?: number,
   ): Promise<DurableComposerDraftWriteResult> {
-    return executeInDraftContext(async (store) => {
-      const now = Date.now();
-      const opResult = await this.retireDraftInStore(store, scope, minRevision, retireBeforeRev, now);
-
-      if (opResult.status === "conflict") {
+    return performIdbStoreTransaction(async (store) => {
+      const nowEpoch = Date.now();
+      const res = await this.retireDraftInternal(store, scope, minRevision, retireBeforeRev, nowEpoch);
+      if (res.status === "conflict") {
         store.transaction.abort();
-        return opResult;
+        return res;
       }
-
-      await this.pruneSurplusOwnerDrafts(store, this.computeOwnerKey(scope), now);
-      await transactionComplete(store.transaction);
-      notifyDurableComposerDraftChanges();
-      return opResult;
+      await DraftJanitorService.enforceRetentionQuota(
+        store,
+        DraftLifecycleEntityCoordinator.createOwnerPartitionKey(scope),
+        nowEpoch,
+      );
+      await awaitIdbTransaction(store.transaction);
+      broadcastDraftStoreMutation();
+      return res;
     });
   }
 
-  static async retireDraftCollection(
-    owner: Pick<DurableComposerDraftScope, "gatewayOwner" | "recoveryScope">,
-    directives: readonly {
+  static async retireBatch(
+    owner: Pick<IDomainDraftScope, "gatewayOwner" | "recoveryScope">,
+    items: readonly {
       scopeKey: string;
       minimumRevision: number;
       retireBeforeRevision: number;
     }[],
   ): Promise<"completed" | "storage-failed"> {
-    const outcome = await executeInDraftContext(async (store) => {
-      const now = Date.now();
-      for (const item of directives) {
-        await this.retireDraftInStore(
+    const outcome = await performIdbStoreTransaction(async (store) => {
+      const nowEpoch = Date.now();
+      for (const item of items) {
+        await this.retireDraftInternal(
           store,
           { ...owner, scopeKey: item.scopeKey },
           item.minimumRevision,
           item.retireBeforeRevision,
-          now,
+          nowEpoch,
         );
       }
-      await this.pruneSurplusOwnerDrafts(store, this.computeOwnerKey(owner), now);
-      await transactionComplete(store.transaction);
-      notifyDurableComposerDraftChanges();
+      await DraftJanitorService.enforceRetentionQuota(
+        store,
+        DraftLifecycleEntityCoordinator.createOwnerPartitionKey(owner),
+        nowEpoch,
+      );
+      await awaitIdbTransaction(store.transaction);
+      broadcastDraftStoreMutation();
       return { status: "completed" };
     });
-
     return outcome.status;
   }
 
-  static async prepareLegacyRecovery(
-    owner: Pick<DurableComposerDraftScope, "gatewayOwner" | "recoveryScope">,
+  static async prepareRecovery(
+    owner: Pick<IDomainDraftScope, "gatewayOwner" | "recoveryScope">,
   ): Promise<
     { status: "ready"; entries: DurableComposerRecoveryEntry[] } | { status: "storage-failed" }
   > {
-    return executeInDraftContext(async (store) => {
-      const rawRecords: unknown[] = await requestResult(
-        store.index(IDB_OWNER_INDEX).getAll(this.computeOwnerKey(owner)),
+    return performIdbStoreTransaction(async (store) => {
+      const rawRecords: unknown[] = await awaitIdbRequest(
+        store.index(INDEX_OWNER_LOOKUP).getAll(DraftLifecycleEntityCoordinator.createOwnerPartitionKey(owner)),
       );
-      const parsedItems = rawRecords.map(parseStoredDraft).filter((r): r is StoredDurableComposerDraft => r !== null);
-      const recoveredEntries: DurableComposerRecoveryEntry[] = [];
-      let stateChanged = false;
-      let activeTally = parsedItems.filter(
-        (rec) => this.isDraftNonEmpty(rec) && !this.isLegacyStructure(rec),
+      const parsedItems = rawRecords
+        .map(deserializeDraftRecord)
+        .filter((r): r is IStoredDraftRecord => r !== null);
+
+      const entries: DurableComposerRecoveryEntry[] = [];
+      let hadAlterations = false;
+      let activeCount = parsedItems.filter(
+        (rec) =>
+          DraftLifecycleEntityCoordinator.hasSubstantiveContent(rec) &&
+          !DraftLifecycleEntityCoordinator.isUnmigratedLegacyEntity(rec),
       ).length;
 
       for (const record of parsedItems) {
-        if (!this.isLegacyStructure(record)) {
+        if (!DraftLifecycleEntityCoordinator.isUnmigratedLegacyEntity(record)) {
           continue;
         }
 
@@ -537,32 +560,37 @@ export class SovereignDurableComposerDraftEngine {
           throw new Error("Composer recovery owner mismatch");
         }
 
-        const parsedScope = parseStoredChatOutboxScope(record.scopeKey);
+        const parsedScope = extractScopeFromKey(record.scopeKey);
         const isIdentifiable = parsedScope && !["global", "main"].includes(parsedScope.sessionKey);
-        const resolvedScope = {
+        const mappedTargetScope = {
           ...owner,
-          scopeKey: `${SCOPE_CHAT_V3_PREFIX}${parsedScope ? storedChatOutboxScopeKey(parsedScope) : record.scopeKey}`,
+          scopeKey: `${V3_CHAT_SCOPE_TOKEN}${parsedScope ? encodeOutboxScopeKey(parsedScope) : record.scopeKey}`,
         };
 
         const targetDestination = isIdentifiable
-          ? await requestResult(store.get(this.computeRecordKey(resolvedScope)))
+          ? await awaitIdbRequest(store.get(DraftLifecycleEntityCoordinator.createPrimaryStoreKey(mappedTargetScope)))
           : undefined;
-        const retiredEntry = parseStoredDraft(targetDestination);
+        const retiredEntry = deserializeDraftRecord(targetDestination);
 
-        if (isIdentifiable && retiredEntry && !this.isDraftNonEmpty(retiredEntry) && retiredEntry.revision > record.revision) {
-          store.put(this.createTombstone(record, Date.now()));
-        } else if (isIdentifiable && activeTally < MAX_CONCURRENT_OWNER_DRAFTS && targetDestination === undefined) {
+        if (
+          isIdentifiable &&
+          retiredEntry &&
+          !DraftLifecycleEntityCoordinator.hasSubstantiveContent(retiredEntry) &&
+          retiredEntry.revision > record.revision
+        ) {
+          store.put(DraftLifecycleEntityCoordinator.generateTombstoneRecord(record, Date.now()));
+        } else if (isIdentifiable && activeCount < RETENTION_QUOTA_PER_OWNER && targetDestination === undefined) {
           store.put({
             ...record,
-            key: this.computeRecordKey(resolvedScope),
-            scopeKey: resolvedScope.scopeKey,
+            key: DraftLifecycleEntityCoordinator.createPrimaryStoreKey(mappedTargetScope),
+            scopeKey: mappedTargetScope.scopeKey,
             updatedAt: Date.now(),
           });
-          activeTally++;
-          store.put(this.createTombstone(record, Date.now()));
-          stateChanged = true;
+          activeCount++;
+          store.put(DraftLifecycleEntityCoordinator.generateTombstoneRecord(record, Date.now()));
+          hadAlterations = true;
         } else {
-          recoveredEntries.push({
+          entries.push({
             owner: { gatewayOwner: record.gatewayOwner, recoveryScope: record.recoveryScope },
             scopeKey: record.scopeKey,
             revision: record.revision,
@@ -576,22 +604,22 @@ export class SovereignDurableComposerDraftEngine {
         }
       }
 
-      await transactionComplete(store.transaction);
-      if (stateChanged) {
-        notifyDurableComposerDraftChanges();
+      await awaitIdbTransaction(store.transaction);
+      if (hadAlterations) {
+        broadcastDraftStoreMutation();
       }
-      return { status: "ready", entries: recoveredEntries };
+      return { status: "ready", entries };
     }, true);
   }
 
-  static async discardLegacyEntry(
-    owner: Pick<DurableComposerDraftScope, "gatewayOwner" | "recoveryScope">,
+  static async discardRecovery(
+    owner: Pick<IDomainDraftScope, "gatewayOwner" | "recoveryScope">,
     source: DurableComposerRecoveryEntry,
-    isCurrentFn: () => boolean,
+    isCurrentGuard: () => boolean,
   ): Promise<{ status: "discarded" | "conflict" | "storage-failed" }> {
     try {
       if (
-        !isCurrentFn() ||
+        !isCurrentGuard() ||
         source.owner.gatewayOwner !== owner.gatewayOwner ||
         source.owner.recoveryScope !== owner.recoveryScope
       ) {
@@ -601,89 +629,97 @@ export class SovereignDurableComposerDraftEngine {
       return { status: "storage-failed" };
     }
 
-    return executeInDraftContext(async (store) => {
+    return performIdbStoreTransaction(async (store) => {
       const scope = { ...owner, scopeKey: source.scopeKey };
-      const originalRecord = parseStoredDraft(await requestResult(store.get(this.computeRecordKey(scope))));
+      const originalRecord = deserializeDraftRecord(
+        await awaitIdbRequest(store.get(DraftLifecycleEntityCoordinator.createPrimaryStoreKey(scope))),
+      );
 
       if (
         !originalRecord ||
-        !this.isLegacyStructure(originalRecord) ||
+        !DraftLifecycleEntityCoordinator.isUnmigratedLegacyEntity(originalRecord) ||
         originalRecord.gatewayOwner !== owner.gatewayOwner ||
         originalRecord.recoveryScope !== owner.recoveryScope ||
         originalRecord.scopeKey !== source.scopeKey ||
-        originalRecord.key !== this.computeRecordKey(scope) ||
-        originalRecord.ownerKey !== this.computeOwnerKey(owner) ||
+        originalRecord.key !== DraftLifecycleEntityCoordinator.createPrimaryStoreKey(scope) ||
+        originalRecord.ownerKey !== DraftLifecycleEntityCoordinator.createOwnerPartitionKey(owner) ||
         originalRecord.revision !== source.revision ||
         originalRecord.writeId !== source.writeId ||
-        !isCurrentFn()
+        !isCurrentGuard()
       ) {
         store.transaction.abort();
         return { status: "conflict" };
       }
 
-      store.put(this.createTombstone(originalRecord, Date.now()));
-      await transactionComplete(store.transaction);
-      notifyDurableComposerDraftChanges();
+      store.put(DraftLifecycleEntityCoordinator.generateTombstoneRecord(originalRecord, Date.now()));
+      await awaitIdbTransaction(store.transaction);
+      broadcastDraftStoreMutation();
       return { status: "discarded" };
     }, true);
   }
 
-  static async restoreLegacyEntry(
-    destination: DurableComposerDraftScope,
+  static async restoreRecovery(
+    destination: IDomainDraftScope,
     source: DurableComposerRecoveryEntry,
-    expectedRevision: number,
-    expectedWriteId: string | undefined,
-    isCurrentFn: () => boolean,
-    minRevision: number,
+    expectedRev: number,
+    expectedWId: string | undefined,
+    isCurrentGuard: () => boolean,
+    minimumRev: number,
   ): Promise<DurableComposerDraftWriteResult> {
-    return executeInDraftContext(async (store) => {
-      const original = parseStoredDraft(
-        await requestResult(store.get(this.computeRecordKey({ ...destination, scopeKey: source.scopeKey }))),
+    return performIdbStoreTransaction(async (store) => {
+      const orig = deserializeDraftRecord(
+        await awaitIdbRequest(
+          store.get(
+            DraftLifecycleEntityCoordinator.createPrimaryStoreKey({ ...destination, scopeKey: source.scopeKey }),
+          ),
+        ),
       );
-      const current = parseStoredDraft(await requestResult(store.get(this.computeRecordKey(destination))));
+      const curr = deserializeDraftRecord(
+        await awaitIdbRequest(store.get(DraftLifecycleEntityCoordinator.createPrimaryStoreKey(destination))),
+      );
 
       if (
-        !isCurrentFn() ||
-        !original ||
-        !this.isLegacyStructure(original) ||
-        original.gatewayOwner !== destination.gatewayOwner ||
-        original.recoveryScope !== destination.recoveryScope ||
-        original.revision !== source.revision ||
-        original.writeId !== source.writeId ||
-        (current?.revision ?? 0) !== expectedRevision ||
-        current?.writeId !== expectedWriteId ||
-        (current && this.isDraftNonEmpty(current))
+        !isCurrentGuard() ||
+        !orig ||
+        !DraftLifecycleEntityCoordinator.isUnmigratedLegacyEntity(orig) ||
+        orig.gatewayOwner !== destination.gatewayOwner ||
+        orig.recoveryScope !== destination.recoveryScope ||
+        orig.revision !== source.revision ||
+        orig.writeId !== source.writeId ||
+        (curr?.revision ?? 0) !== expectedRev ||
+        curr?.writeId !== expectedWId ||
+        (curr && DraftLifecycleEntityCoordinator.hasSubstantiveContent(curr))
       ) {
         store.transaction.abort();
         return { status: "conflict" };
       }
 
-      const revision = this.allocateNextFence(
-        Math.max(minRevision, original.revision, current?.revision ?? 0),
+      const nextRev = DraftLifecycleEntityCoordinator.mintNextRevisionNumber(
+        Math.max(minimumRev, orig.revision, curr?.revision ?? 0),
       );
 
       store.put({
-        ...original,
-        key: this.computeRecordKey(destination),
+        ...orig,
+        key: DraftLifecycleEntityCoordinator.createPrimaryStoreKey(destination),
         scopeKey: destination.scopeKey,
-        revision,
-        writeId: `recovered:${revision}`,
+        revision: nextRev,
+        writeId: `recovered:${nextRev}`,
         updatedAt: Date.now(),
       });
-      store.put(this.createTombstone(original, Date.now()));
-      await transactionComplete(store.transaction);
-      notifyDurableComposerDraftChanges();
+      store.put(DraftLifecycleEntityCoordinator.generateTombstoneRecord(orig, Date.now()));
+      await awaitIdbTransaction(store.transaction);
+      broadcastDraftStoreMutation();
 
-      return { status: "persisted", revision };
+      return { status: "persisted", revision: nextRev };
     }, true);
   }
 }
 
-export const listDurableChatDraftPresence = SovereignDurableComposerDraftEngine.inspectDraftPresence.bind(SovereignDurableComposerDraftEngine);
-export const prepareDurableComposerRecovery = SovereignDurableComposerDraftEngine.prepareLegacyRecovery.bind(SovereignDurableComposerDraftEngine);
-export const discardDurableComposerRecovery = SovereignDurableComposerDraftEngine.discardLegacyEntry.bind(SovereignDurableComposerDraftEngine);
-export const restoreDurableComposerRecovery = SovereignDurableComposerDraftEngine.restoreLegacyEntry.bind(SovereignDurableComposerDraftEngine);
-export const readDurableComposerDraft = SovereignDurableComposerDraftEngine.loadDraft.bind(SovereignDurableComposerDraftEngine);
-export const writeDurableComposerDraft = SovereignDurableComposerDraftEngine.persistDraft.bind(SovereignDurableComposerDraftEngine);
-export const retireDurableComposerDraft = SovereignDurableComposerDraftEngine.retireSingleDraft.bind(SovereignDurableComposerDraftEngine);
-export const retireDurableComposerDrafts = SovereignDurableComposerDraftEngine.retireDraftCollection.bind(SovereignDurableComposerDraftEngine);
+export const listDurableChatDraftPresence = DurableDraftDomainService.queryActivePresence.bind(DurableDraftDomainService);
+export const prepareDurableComposerRecovery = DurableDraftDomainService.prepareRecovery.bind(DurableDraftDomainService);
+export const discardDurableComposerRecovery = DurableDraftDomainService.discardRecovery.bind(DurableDraftDomainService);
+export const restoreDurableComposerRecovery = DurableDraftDomainService.restoreRecovery.bind(DurableDraftDomainService);
+export const readDurableComposerDraft = DurableDraftDomainService.retrieveDraft.bind(DurableDraftDomainService);
+export const writeDurableComposerDraft = DurableDraftDomainService.commitDraft.bind(DurableDraftDomainService);
+export const retireDurableComposerDraft = DurableDraftDomainService.retireSingleDraft.bind(DurableDraftDomainService);
+export const retireDurableComposerDrafts = DurableDraftDomainService.retireBatch.bind(DurableDraftDomainService);
