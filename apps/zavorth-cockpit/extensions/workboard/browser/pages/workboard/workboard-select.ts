@@ -1,10 +1,3 @@
-import type { ControlUiComponents } from "zavorth/plugin-sdk/control-ui";
+import type * as SelectFacetDomain from "../../../../../ui/src/domains/workboard/models/WorkboardSelectOptionContract.ts";
 
-type PickerOption = Parameters<ControlUiComponents["mountSelectPicker"]>[1]["options"][number];
-
-export type WorkboardSelectOption<Value extends string = string> = PickerOption & {
-  value: Value;
-  icon?: string;
-  color?: string;
-  boardId?: string;
-};
+export type WorkboardSelectOption<Value extends string = string> = SelectFacetDomain.SovereignWorkboardOptionFacet<Value>;

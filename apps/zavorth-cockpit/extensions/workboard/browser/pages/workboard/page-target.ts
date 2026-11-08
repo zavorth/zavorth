@@ -1,8 +1,4 @@
-import { WORKBOARD_ALL_BOARDS_FILTER } from "../../lib/workboard/board-filter.ts";
+import * as TargetDomain from "../../../../../ui/src/domains/workboard/routing/WorkboardPageTargetCoordinator.ts";
 
-export function workboardPageTarget(boardId?: string) {
-  return {
-    id: "workboard",
-    path: boardId && boardId !== WORKBOARD_ALL_BOARDS_FILTER ? [boardId] : [],
-  };
-}
+export const workboardPageTarget = (boardId?: string): TargetDomain.SovereignWorkboardPageTarget =>
+  TargetDomain.WorkboardPageTargetCoordinator.resolveTargetDescriptor(boardId);

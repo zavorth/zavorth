@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.package-boundary.paths.json",
+  "extends": "../../../tsconfig.extensions.json",
   "compilerOptions": {
     "rootDir": "../../..",
     "jsx": "preserve",

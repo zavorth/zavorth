@@ -1,14 +1,3 @@
-import { createEffect } from "solid-js";
+import * as LiveInputDomain from "../../../../../ui/src/domains/workboard/presentation/WorkboardLiveInputValue.ts";
 
-export function liveInputValue(read: () => string) {
-  let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | undefined;
-  createEffect(read, (value) => {
-    // Preserve selection and caret when the native input already holds this draft.
-    if (input && input.value !== value) {
-      input.value = value;
-    }
-  });
-  return (element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => {
-    input = element;
-  };
-}
+export const liveInputValue = (read: () => string) => LiveInputDomain.WorkboardLiveInputValue.bindLiveValue(read);
