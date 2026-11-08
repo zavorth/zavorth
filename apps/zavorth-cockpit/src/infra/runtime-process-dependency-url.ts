@@ -2,11 +2,27 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { isEmbeddedStandaloneModule, resolveStandaloneNpmCliPath } from "../../cli-invocation.mjs";
 import {
   pluginRuntimeProcessManifest,
   runtimeProcessDependencyEntrypoints,
 } from "./runtime-process-manifest.ts";
+
+export function isEmbeddedStandaloneModule(_modulePath: string): boolean {
+  return false;
+}
+
+export function resolveStandaloneNpmCliPath(): string | undefined {
+  return undefined;
+}
+
+const dependencyDirectoryEntrypoints = { npm: "npm-cli.js", npx: "npx-cli.js" } as const;
+
+export function resolveRuntimeDependencyEntrypointUrlFromDirectory(
+  name: keyof typeof dependencyDirectoryEntrypoints,
+  directory: string,
+): URL {
+  return pathToFileURL(path.join(directory, dependencyDirectoryEntrypoints[name]));
+}
 
 /** Resolve dependency programs from the calling package, preserving its installed dependencies. */
 export function resolveRuntimeDependencyEntrypointUrl(
@@ -25,8 +41,6 @@ export function resolveRuntimeDependencyEntrypointUrl(
   }
   return pathToFileURL(require.resolve(entry.specifier));
 }
-
-export { resolveRuntimeDependencyEntrypointUrlFromDirectory } from "../../runtime-process-bootstrap.generated.mjs";
 
 type PluginAssetEntrypointName = {
   [

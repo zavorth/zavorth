@@ -1,5 +1,5 @@
 /* oxlint-disable unicorn/no-array-fill-with-reference-type -- CanvasRenderingContext2D.fill is not Array.fill. */
-// Canonical Zavorth Robot Vector (120x120 canvas geometry)
+// Canonical Zavorth Green Mascot (120x120 canvas geometry)
 import {
   clampMascotValue as clamp,
   mascotBell as bell,
@@ -9,9 +9,6 @@ import {
 
 const ART_SIZE = 120;
 const TAU = Math.PI * 2;
-const VISOR_BG = "#090d16";
-const EYE_CYAN = "#06b6d4";
-const EYE_GLOW = "#22d3ee";
 const EYE_PUPIL = "#ffffff";
 const HAT_AMBER = "#f2a833";
 const HAT_LIGHT = "#ffd659";
@@ -22,10 +19,12 @@ type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 type Shape = { path: Path2D; bounds: Bounds };
 
 type MascotPaths = {
-  chassis: Shape;
+  body: Shape;
   visor: Shape;
-  leftPod: Shape;
-  rightPod: Shape;
+  leftArm: Shape;
+  rightArm: Shape;
+  leftFoot: Shape;
+  rightFoot: Shape;
   leftAntenna: Path2D;
   rightAntenna: Path2D;
 };
@@ -37,42 +36,58 @@ function mascotPaths(): MascotPaths {
     return cachedPaths;
   }
 
-  // Rounded rectangle chassis (x: 20, y: 34, w: 80, h: 74, r: 32)
-  const chassisPath = new Path2D();
-  chassisPath.roundRect(20, 34, 80, 74, 32);
+  // Rounded green creature body (x: 26, y: 36, w: 68, h: 58, r: 24)
+  const bodyPath = new Path2D();
+  bodyPath.roundRect(26, 36, 68, 58, 24);
 
-  // Digital visor display (x: 30, y: 52, w: 60, h: 28, r: 14)
+  // Digital visor / face display (x: 34, y: 48, w: 52, h: 28, r: 12)
   const visorPath = new Path2D();
-  visorPath.roundRect(30, 52, 60, 28, 14);
+  visorPath.roundRect(34, 48, 52, 28, 12);
 
-  // Left ear / thruster pod (x: 14, y: 60, w: 8, h: 22, r: 4)
-  const leftPodPath = new Path2D();
-  leftPodPath.roundRect(14, 60, 8, 22, 4);
+  // Articulated Left Arm (shoulder pivot around x: 26, y: 58)
+  const leftArmPath = new Path2D();
+  leftArmPath.roundRect(14, 52, 12, 26, 6);
 
-  // Right ear / thruster pod (x: 98, y: 60, w: 8, h: 22, r: 4)
-  const rightPodPath = new Path2D();
-  rightPodPath.roundRect(98, 60, 8, 22, 4);
+  // Articulated Right Arm (shoulder pivot around x: 94, y: 58)
+  const rightArmPath = new Path2D();
+  rightArmPath.roundRect(94, 52, 12, 26, 6);
 
-  // Articulated antenna stalks
-  const leftAntenna = new Path2D("M44 38 Q32 18 24 16");
-  const rightAntenna = new Path2D("M76 38 Q88 18 96 16");
+  // Left Foot (x: 36, y: 90, w: 20, h: 10, r: 5)
+  const leftFootPath = new Path2D();
+  leftFootPath.roundRect(36, 90, 20, 10, 5);
+
+  // Right Foot (x: 64, y: 90, w: 20, h: 10, r: 5)
+  const rightFootPath = new Path2D();
+  rightFootPath.roundRect(64, 90, 20, 10, 5);
+
+  // Antenna stalks (emerging from upper head curve)
+  const leftAntenna = new Path2D("M44 38 Q34 20 28 14");
+  const rightAntenna = new Path2D("M76 38 Q86 20 92 14");
 
   cachedPaths = {
-    chassis: {
-      path: chassisPath,
-      bounds: { minX: 20, minY: 34, maxX: 100, maxY: 108 },
+    body: {
+      path: bodyPath,
+      bounds: { minX: 26, minY: 36, maxX: 94, maxY: 94 },
     },
     visor: {
       path: visorPath,
-      bounds: { minX: 30, minY: 52, maxX: 90, maxY: 80 },
+      bounds: { minX: 34, minY: 48, maxX: 86, maxY: 76 },
     },
-    leftPod: {
-      path: leftPodPath,
-      bounds: { minX: 14, minY: 60, maxX: 22, maxY: 82 },
+    leftArm: {
+      path: leftArmPath,
+      bounds: { minX: 14, minY: 52, maxX: 26, maxY: 78 },
     },
-    rightPod: {
-      path: rightPodPath,
-      bounds: { minX: 98, minY: 60, maxX: 106, maxY: 82 },
+    rightArm: {
+      path: rightArmPath,
+      bounds: { minX: 94, minY: 52, maxX: 106, maxY: 78 },
+    },
+    leftFoot: {
+      path: leftFootPath,
+      bounds: { minX: 36, minY: 90, maxX: 56, maxY: 100 },
+    },
+    rightFoot: {
+      path: rightFootPath,
+      bounds: { minX: 64, minY: 90, maxX: 84, maxY: 100 },
     },
     leftAntenna,
     rightAntenna,
@@ -112,7 +127,13 @@ function ellipsePath(center: Point, radiusX: number, radiusY: number): Path2D {
   return path;
 }
 
-function drawEye(ctx: CanvasRenderingContext2D, center: Point, openness: number, pose: MascotPose) {
+function drawEye(
+  ctx: CanvasRenderingContext2D,
+  center: Point,
+  openness: number,
+  pose: MascotPose,
+  palette: MascotPalette,
+) {
   const shifted = {
     x: center.x + pose.gaze.x * 2.2,
     y: center.y + pose.gaze.y * 1.6,
@@ -123,15 +144,18 @@ function drawEye(ctx: CanvasRenderingContext2D, center: Point, openness: number,
     const ry = Math.max(0.8, 6.5 * openness * (1 - 0.7 * pose.happyEyes));
     ctx.save();
     ctx.globalAlpha *= (1 - pose.happyEyes) * pose.eyeGlowOpacity;
-    
-    // Glowing cyan visor eye
-    const eyeGrad = ctx.createLinearGradient(shifted.x - rx, shifted.y - ry, shifted.x + rx, shifted.y + ry);
-    eyeGrad.addColorStop(0, EYE_CYAN);
-    eyeGrad.addColorStop(1, EYE_GLOW);
+
+    const eyeGrad = ctx.createLinearGradient(
+      shifted.x - rx,
+      shifted.y - ry,
+      shifted.x + rx,
+      shifted.y + ry,
+    );
+    eyeGrad.addColorStop(0, palette.eye);
+    eyeGrad.addColorStop(1, palette.eyeGlow);
     ctx.fillStyle = eyeGrad;
     ctx.fill(ellipsePath(shifted, rx, ry));
 
-    // Specular eye highlight
     if (openness > 0.4) {
       ctx.fillStyle = EYE_PUPIL;
       ctx.globalAlpha *= 0.85;
@@ -140,14 +164,13 @@ function drawEye(ctx: CanvasRenderingContext2D, center: Point, openness: number,
     ctx.restore();
   }
 
-  // Cheerful arc eyes
   if (pose.happyEyes > 0) {
     const arc = new Path2D();
     arc.moveTo(shifted.x - 5.5, shifted.y + 2);
     arc.quadraticCurveTo(shifted.x, shifted.y - 4.5, shifted.x + 5.5, shifted.y + 2);
     ctx.save();
     ctx.globalAlpha *= pose.happyEyes * pose.eyeGlowOpacity;
-    ctx.strokeStyle = EYE_GLOW;
+    ctx.strokeStyle = palette.eyeGlow;
     ctx.lineWidth = 2.8;
     ctx.lineCap = "round";
     ctx.stroke(arc);
@@ -155,21 +178,21 @@ function drawEye(ctx: CanvasRenderingContext2D, center: Point, openness: number,
   }
 }
 
-function drawMouth(ctx: CanvasRenderingContext2D, pose: MascotPose): void {
-  ctx.fillStyle = EYE_CYAN;
-  ctx.strokeStyle = EYE_CYAN;
+function drawMouth(ctx: CanvasRenderingContext2D, pose: MascotPose, palette: MascotPalette): void {
+  ctx.fillStyle = palette.eye;
+  ctx.strokeStyle = palette.eye;
   ctx.lineCap = "round";
 
   if (pose.mouthRound > 0.05) {
     const radiusX = 1 + 2.5 * pose.mouthRound;
     const radiusY = 1 + 3.2 * pose.mouthRound;
-    ctx.fill(ellipsePath({ x: 60, y: 72 }, radiusX, radiusY));
+    ctx.fill(ellipsePath({ x: 60, y: 68 }, radiusX, radiusY));
     return;
   }
   if (pose.mouthOpen > 0.05) {
     const grin = new Path2D();
-    grin.moveTo(54, 71);
-    grin.quadraticCurveTo(60, 71 + 8 * pose.mouthOpen, 66, 71);
+    grin.moveTo(55, 67);
+    grin.quadraticCurveTo(60, 67 + 7 * pose.mouthOpen, 65, 67);
     grin.closePath();
     ctx.fill(grin);
     return;
@@ -178,8 +201,8 @@ function drawMouth(ctx: CanvasRenderingContext2D, pose: MascotPose): void {
     return;
   }
   const curve = new Path2D();
-  curve.moveTo(54, 71.5);
-  curve.quadraticCurveTo(60, 71.5 + 5 * pose.mouthCurve, 66, 71.5);
+  curve.moveTo(55, 67.5);
+  curve.quadraticCurveTo(60, 67.5 + 5 * pose.mouthCurve, 65, 67.5);
   ctx.lineWidth = 1.8;
   ctx.stroke(curve);
 }
@@ -245,7 +268,7 @@ function drawEffect(ctx: CanvasRenderingContext2D, pose: MascotPose, palette: Ma
         };
         ctx.save();
         ctx.globalAlpha *= alpha;
-        ctx.fillStyle = index % 2 === 0 ? EYE_GLOW : palette.antenna;
+        ctx.fillStyle = index % 2 === 0 ? palette.eyeGlow : palette.antenna;
         ctx.fill(sparklePath(center, 2.5 + 2 * alpha));
         ctx.restore();
       }
@@ -271,7 +294,7 @@ function drawEffect(ctx: CanvasRenderingContext2D, pose: MascotPose, palette: Ma
         path.lineTo(position.x + width / 2, position.y + height / 2);
         ctx.save();
         ctx.globalAlpha *= alpha * 0.9;
-        ctx.strokeStyle = EYE_GLOW;
+        ctx.strokeStyle = palette.eyeGlow;
         ctx.lineWidth = Math.max(1.2, size * 0.16);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
@@ -295,7 +318,7 @@ function drawEffect(ctx: CanvasRenderingContext2D, pose: MascotPose, palette: Ma
         };
         ctx.save();
         ctx.globalAlpha *= alpha;
-        ctx.fillStyle = index % 2 === 0 ? EYE_GLOW : HAT_AMBER;
+        ctx.fillStyle = index % 2 === 0 ? palette.eyeGlow : HAT_AMBER;
         ctx.fill(sparklePath(center, particleSize));
         ctx.restore();
       }
@@ -312,14 +335,14 @@ function drawEffect(ctx: CanvasRenderingContext2D, pose: MascotPose, palette: Ma
       drop.bezierCurveTo(center.x + 2, center.y + 3, center.x + 4, center.y + 1, center.x, center.y - 3);
       ctx.save();
       ctx.globalAlpha *= alpha;
-      ctx.fillStyle = EYE_GLOW;
+      ctx.fillStyle = palette.eyeGlow;
       ctx.fill(drop);
       ctx.restore();
     }
   }
 }
 
-/** Draw one pose of the canonical Zavorth antenna robot mascot. */
+/** Draw one pose of the canonical Zavorth green mascot with antennas and arms. */
 export function drawMascot(
   pose: MascotPose,
   palette: MascotPalette,
@@ -332,9 +355,9 @@ export function drawMascot(
 
   if (pose.bodyStretch !== 1) {
     const stretchX = clamp(1 + (1 - pose.bodyStretch) * 0.5, 0.97, 1.03);
-    ctx.translate(60, 110);
+    ctx.translate(60, 100);
     ctx.scale(stretchX, pose.bodyStretch);
-    ctx.translate(-60, -110);
+    ctx.translate(-60, -100);
   }
   if (pose.bodyTilt !== 0) {
     ctx.translate(60, 60);
@@ -342,73 +365,69 @@ export function drawMascot(
     ctx.translate(-60, -60);
   }
 
-  // 1. Hover thruster glow at bottom base
-  ctx.save();
-  ctx.fillStyle = "rgba(34, 211, 238, 0.6)";
-  ctx.shadowColor = "#22d3ee";
-  ctx.shadowBlur = 10;
-  ctx.fill(ellipsePath({ x: 60, y: 112 }, 16, 3.5));
-  ctx.restore();
+  // 1. Two feet at the bottom
+  ctx.fillStyle = palette.foot;
+  ctx.fill(paths.leftFoot.path);
+  ctx.fill(paths.rightFoot.path);
 
-  // 2. Articulated side ear pods / thruster modules
-  const leftDegrees = pose.leftPodDegrees || 0;
-  const rightDegrees = pose.rightPodDegrees || 0;
-  rotated(ctx, leftDegrees, { x: 18, y: 71 }, () => {
-    ctx.fillStyle = palette.ear;
-    ctx.fill(paths.leftPod.path);
+  // 2. Articulated arms (left and right)
+  const leftDegrees = pose.leftArmDegrees || pose.leftPodDegrees || 0;
+  const rightDegrees = pose.rightArmDegrees || pose.rightPodDegrees || 0;
+
+  rotated(ctx, leftDegrees, { x: 26, y: 58 }, () => {
+    ctx.fillStyle = palette.arm;
+    ctx.fill(paths.leftArm.path);
   });
-  rotated(ctx, rightDegrees, { x: 102, y: 71 }, () => {
-    ctx.fillStyle = palette.ear;
-    ctx.fill(paths.rightPod.path);
+  rotated(ctx, rightDegrees, { x: 94, y: 58 }, () => {
+    ctx.fillStyle = palette.arm;
+    ctx.fill(paths.rightArm.path);
   });
 
-  // 3. Main emerald chassis head
-  ctx.fillStyle = gradient(ctx, paths.chassis, palette);
-  ctx.fill(paths.chassis.path);
+  // 3. Green creature main body
+  ctx.fillStyle = gradient(ctx, paths.body, palette);
+  ctx.fill(paths.body.path);
 
-  // 4. Digital visor screen
-  ctx.fillStyle = VISOR_BG;
+  // 4. Dark emerald digital visor display
+  ctx.fillStyle = palette.visor;
   ctx.fill(paths.visor.path);
 
-  // 5. Dual antenna stalks with glowing cyan orb tips
+  // 5. Dual antenna stalks with glowing orbs
   const wiggle = pose.antennaDegrees * (1 - pose.antennaDroop);
   ctx.strokeStyle = palette.antenna;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.6;
   ctx.lineCap = "round";
 
   // Left Antenna
   rotated(ctx, -pose.antennaDroop * 35, { x: 44, y: 38 }, () => {
-    rotated(ctx, wiggle, { x: 34, y: 27 }, () => {
+    rotated(ctx, wiggle, { x: 34, y: 26 }, () => {
       ctx.stroke(paths.leftAntenna);
-      // Glowing orb tip
       ctx.save();
       ctx.fillStyle = palette.orb;
       ctx.shadowColor = palette.orb;
       ctx.shadowBlur = 8;
-      ctx.fill(ellipsePath({ x: 23, y: 15 }, 5, 5));
+      ctx.fill(ellipsePath({ x: 27, y: 13 }, 4.5, 4.5));
       ctx.restore();
     });
   });
 
   // Right Antenna
   rotated(ctx, pose.antennaDroop * 35, { x: 76, y: 38 }, () => {
-    rotated(ctx, wiggle, { x: 86, y: 27 }, () => {
+    rotated(ctx, wiggle, { x: 86, y: 26 }, () => {
       ctx.stroke(paths.rightAntenna);
-      // Glowing orb tip
       ctx.save();
       ctx.fillStyle = palette.orb;
       ctx.shadowColor = palette.orb;
       ctx.shadowBlur = 8;
-      ctx.fill(ellipsePath({ x: 97, y: 15 }, 5, 5));
+      ctx.fill(ellipsePath({ x: 93, y: 13 }, 4.5, 4.5));
       ctx.restore();
     });
   });
 
   // 6. Accessories, Eyes, Mouth & Particle Effects
   drawHardHat(ctx, pose.hardHat);
-  drawEye(ctx, { x: 46, y: 66 }, pose.leftEyeOpenness, pose);
-  drawEye(ctx, { x: 74, y: 66 }, pose.rightEyeOpenness, pose);
-  drawMouth(ctx, pose);
+  drawEye(ctx, { x: 48, y: 62 }, pose.leftEyeOpenness, pose, palette);
+  drawEye(ctx, { x: 72, y: 62 }, pose.rightEyeOpenness, pose, palette);
+  drawMouth(ctx, pose, palette);
   drawEffect(ctx, pose, palette);
 
   ctx.restore();

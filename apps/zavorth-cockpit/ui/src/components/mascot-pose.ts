@@ -18,8 +18,8 @@ export type MascotPose = {
   floatOffset: number;
   antennaDegrees: number;
   antennaDroop: number;
-  leftPodDegrees: number;
-  rightPodDegrees: number;
+  leftArmDegrees: number;
+  rightArmDegrees: number;
   leftPodDegrees: number;
   rightPodDegrees: number;
   eyeGlowOpacity: number;
@@ -44,20 +44,28 @@ const DARK_PALETTE = {
   gradientTop: "#34d399",
   gradientBottom: "#059669",
   antenna: "#10b981",
-  orb: "#22d3ee",
-  visor: "#090d16",
-  eye: "#06b6d4",
-  ear: "#059669",
+  orb: "#6ee7b7",
+  visor: "#064e3b",
+  eye: "#34d399",
+  eyeGlow: "#6ee7b7",
+  arm: "#10b981",
+  foot: "#047857",
+  body: "#059669",
+  ear: "#10b981",
 };
 
 const LIGHT_PALETTE = {
   gradientTop: "#10b981",
   gradientBottom: "#047857",
   antenna: "#059669",
-  orb: "#0891b2",
-  visor: "#0f172a",
-  eye: "#0284c7",
-  ear: "#047857",
+  orb: "#34d399",
+  visor: "#022c22",
+  eye: "#10b981",
+  eyeGlow: "#34d399",
+  arm: "#059669",
+  foot: "#064e3b",
+  body: "#047857",
+  ear: "#059669",
 };
 
 export function createMascotPose(): MascotPose {
@@ -65,8 +73,8 @@ export function createMascotPose(): MascotPose {
     floatOffset: 0,
     antennaDegrees: 0,
     antennaDroop: 0,
-    leftPodDegrees: 0,
-    rightPodDegrees: 0,
+    leftArmDegrees: 0,
+    rightArmDegrees: 0,
     leftPodDegrees: 0,
     rightPodDegrees: 0,
     eyeGlowOpacity: 1,
@@ -105,10 +113,12 @@ export function clampMascotPose(pose: MascotPose): MascotPose {
   pose.floatOffset = clampMascotValue(pose.floatOffset, -12, 2);
   pose.antennaDegrees = clampMascotValue(pose.antennaDegrees, -14, 14);
   pose.antennaDroop = clampMascotValue(pose.antennaDroop, 0, 1);
-  pose.leftPodDegrees = clampMascotValue(pose.leftPodDegrees || pose.leftPodDegrees, -45, 45);
-  pose.rightPodDegrees = clampMascotValue(pose.rightPodDegrees || pose.rightPodDegrees, -45, 45);
-  pose.leftPodDegrees = pose.leftPodDegrees;
-  pose.rightPodDegrees = pose.rightPodDegrees;
+  const leftArm = pose.leftArmDegrees || pose.leftPodDegrees || 0;
+  const rightArm = pose.rightArmDegrees || pose.rightPodDegrees || 0;
+  pose.leftArmDegrees = clampMascotValue(leftArm, -60, 60);
+  pose.rightArmDegrees = clampMascotValue(rightArm, -60, 60);
+  pose.leftPodDegrees = pose.leftArmDegrees;
+  pose.rightPodDegrees = pose.rightArmDegrees;
   pose.eyeGlowOpacity = clampMascotValue(pose.eyeGlowOpacity, 0, 1);
   pose.glowScale = clampMascotValue(pose.glowScale, 0.5, 1.6);
   pose.leftEyeOpenness = clampMascotValue(pose.leftEyeOpenness, 0, 1);
@@ -138,7 +148,7 @@ export function staticMascotPose(mood: MascotMood): MascotPose {
       break;
     case "working":
       pose.hardHat = 1;
-      pose.rightPodDegrees = -28;
+      pose.rightArmDegrees = -28;
       pose.rightPodDegrees = -28;
       pose.gaze = { x: 0.4, y: 0.35 };
       pose.mouthCurve = 0.15;
@@ -152,10 +162,10 @@ export function staticMascotPose(mood: MascotMood): MascotPose {
       pose.mouthCurve = 0.9;
       pose.mouthOpen = 0.4;
       pose.happyEyes = 0.8;
-      pose.leftPodDegrees = 30;
-      pose.rightPodDegrees = -30;
-      pose.leftPodDegrees = 30;
-      pose.rightPodDegrees = -30;
+      pose.leftArmDegrees = 38;
+      pose.rightArmDegrees = -38;
+      pose.leftPodDegrees = 38;
+      pose.rightPodDegrees = -38;
       break;
     case "sad":
       pose.antennaDroop = 0.75;
