@@ -726,24 +726,35 @@ export function OnboardingView() {
             stroke-dashoffset: 0;
           }
         }
+        @keyframes zavorth-emerald-flow {
+          0% {
+            background-position: 0% 50%;
+          }
+          50% {
+            background-position: 100% 50%;
+          }
+          100% {
+            background-position: 0% 50%;
+          }
+        }
         .zavorth-luxury-shimmer {
-          font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", Inter, system-ui, sans-serif;
-          font-weight: 800;
-          letter-spacing: -0.025em;
+          font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", system-ui, sans-serif;
+          font-weight: 700;
+          letter-spacing: 0.08em;
           background: linear-gradient(
-            115deg,
-            #ffffff 0%,
-            #ffffff 45%,
-            #00e88f 70%,
-            #10b981 85%,
-            #ffffff 100%
+            110deg,
+            #00E88F 0%,
+            #34D399 28%,
+            #05DF72 52%,
+            #34D399 76%,
+            #00E88F 100%
           );
-          background-size: 250% 100%;
+          background-size: 200% 100%;
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
-          animation: zavorth-luxury-shimmer 4.8s ease-in-out infinite;
-          filter: drop-shadow(0 0 16px rgba(0, 232, 143, 0.35));
+          animation: zavorth-emerald-flow 6s ease-in-out infinite;
+          filter: drop-shadow(0 0 14px rgba(0, 232, 143, 0.35));
         }
         .zavorth-led-stroke {
           animation: zavorth-led-travel 3.2s linear infinite;
@@ -767,7 +778,7 @@ export function OnboardingView() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold tracking-tight text-[23px] sm:text-[25px] uppercase select-none zavorth-luxury-shimmer">
+                  <span className="font-bold tracking-[0.08em] text-[20px] sm:text-[22px] uppercase select-none zavorth-luxury-shimmer">
                     ZAVORTH
                   </span>
                 </div>
