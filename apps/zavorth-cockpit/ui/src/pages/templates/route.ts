@@ -7,25 +7,38 @@ import { defineSolidPage } from "../../app-route-types.tsx";
 import type { ApplicationContext } from "../../app/context.ts";
 import { isTemplatesAvailable } from "./availability.ts";
 
-export type TemplatesRouteData = { location: RouteLocation; basePath: string };
+export interface TemplatesRouteData {
+  location: RouteLocation;
+  basePath: string;
+}
 
-export const page = defineSolidPage<"templates", ApplicationContext, TemplatesRouteData>(
-  "templates",
-  () => import("./page.tsx").then((module) => module.TemplatesPage),
-  {
-    loaderDeps: (context, location) => {
-      const restored = restoreBridgedRouteLocation(location, INTERNAL_TEMPLATES_PATH_PARAM);
-      return `${restored.pathname}${restored.search}:${isTemplatesAvailable(context.runtimeConfig.state)}`;
-    },
-    loader: async (context, { location }) => {
-      await context.runtimeConfig.ensureLoaded();
-      if (isTemplatesAvailable(context.runtimeConfig.state) === false) {
-        return notFound();
-      }
-      return {
-        location: restoreBridgedRouteLocation(location, INTERNAL_TEMPLATES_PATH_PARAM),
-        basePath: context.basePath,
-      };
-    },
-  },
-);
+/**
+ * Sovereign factory delivering dynamic autonomous prompt and macro templates route.
+ */
+class SovereignTemplatesRouteEngine {
+  public static buildPageDefinition() {
+    return defineSolidPage<"templates", ApplicationContext, TemplatesRouteData>(
+      "templates",
+      () => import("./page.tsx").then(({ TemplatesPage }) => TemplatesPage),
+      {
+        loaderDeps: (context, targetLoc) => {
+          const restoredTarget = restoreBridgedRouteLocation(targetLoc, INTERNAL_TEMPLATES_PATH_PARAM);
+          const availabilityFlag = isTemplatesAvailable(context.runtimeConfig.state);
+          return `${restoredTarget.pathname}${restoredTarget.search}:${availabilityFlag}`;
+        },
+        loader: async (context, { location: activeLoc }) => {
+          await context.runtimeConfig.ensureLoaded();
+          if (isTemplatesAvailable(context.runtimeConfig.state) === false) {
+            return notFound();
+          }
+          return {
+            location: restoreBridgedRouteLocation(activeLoc, INTERNAL_TEMPLATES_PATH_PARAM),
+            basePath: context.basePath,
+          };
+        },
+      },
+    );
+  }
+}
+
+export const page = SovereignTemplatesRouteEngine.buildPageDefinition();
