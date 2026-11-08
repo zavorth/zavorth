@@ -10,20 +10,25 @@ import "../tooltip.ts";
 
 export type { SettingsSegmentedProps, SettingsToggleControl } from "./settings-ui.types.ts";
 
-let radioId = 0;
-const nextSettingsRadioName = () => `settings-radio-${++radioId}`;
+let sovereignRadioSequenceCounter = 0;
+const generateUniqueRadioGroupName = () => `settings-radio-${++sovereignRadioSequenceCounter}`;
 
 type SettingsStatusKind = "ok" | "warn" | "danger" | "accent" | "running" | "muted";
-const CHASSIS_STATUS_CLASS: Record<SettingsStatusKind, string> = {
-  accent: "zc-status-info",
-  running: "zc-status-info",
-  danger: "zc-status-error",
-  muted: "",
-  ok: "zc-status-success",
-  warn: "zc-status-warning",
-};
 
+class SovereignSettingsStatusEngine {
+  private static readonly STATUS_CLASS_MAP: Readonly<Record<SettingsStatusKind, string>> = {
+    accent: "zc-status-info",
+    running: "zc-status-info",
+    danger: "zc-status-error",
+    muted: "",
+    ok: "zc-status-success",
+    warn: "zc-status-warning",
+  };
 
+  public static resolveChassisClass(kind: SettingsStatusKind): string {
+    return this.STATUS_CLASS_MAP[kind];
+  }
+}
 
 export function RetryAction(props: {
   onRetry: () => void;
@@ -31,7 +36,7 @@ export function RetryAction(props: {
   class?: string;
   type?: "button" | "submit" | "reset";
   disabled?: boolean;
-}) {
+}): JSX.Element {
   return (
     <button
       class={props.class ?? "btn btn--sm"}
@@ -44,25 +49,22 @@ export function RetryAction(props: {
   );
 }
 
-type SettingsRowProps = {
+export interface SettingsRowProps {
   title: JSX.Element;
   description?: JSX.Element;
   control?: JSX.Element;
   chassis?: boolean;
-
   stacked?: boolean;
   stackedOnNarrow?: boolean;
   nested?: boolean;
-};
-
+}
 
 export function SettingsPage(props: {
   children?: JSX.Element;
   wide?: boolean;
   chassis?: boolean;
-
   busy?: boolean;
-}) {
+}): JSX.Element {
   return (
     <ShellLayoutBoundary traits={{ settingsPage: true, settingsWide: props.wide }}>
       <div
@@ -78,7 +80,7 @@ export function SettingsPage(props: {
   );
 }
 
-export function DocsLink(props: { url: string; children: JSX.Element }) {
+export function DocsLink(props: { url: string; children: JSX.Element }): JSX.Element {
   return (
     <a href={props.url} target={EXTERNAL_LINK_TARGET} rel={buildExternalLinkRel()}>
       {props.children}
@@ -86,7 +88,7 @@ export function DocsLink(props: { url: string; children: JSX.Element }) {
   );
 }
 
-export function LearnMoreLink(props: { url: string }) {
+export function LearnMoreLink(props: { url: string }): JSX.Element {
   return (
     <a
       class="learn-more-link"
@@ -104,13 +106,12 @@ export function SettingsPageHeader(props: {
   title: JSX.Element;
   subtitle?: JSX.Element;
   actions?: JSX.Element;
-  /** Keep title and subtitle together below floating shell chrome. */
   stacked?: boolean;
-}) {
-  let heading!: HTMLHeadingElement;
-  // Resolve once: actions may own a portal, which a second read would mount again.
-  const actions = children(() => props.actions);
-  onSettled(() => props.registerHeading?.(heading));
+}): JSX.Element {
+  let headingRef!: HTMLHeadingElement;
+  const memoizedActions = children(() => props.actions);
+  onSettled(() => props.registerHeading?.(headingRef));
+
   return (
     <ShellLayoutBoundary traits={{ toolbarHeader: !props.stacked }}>
       <section
@@ -120,15 +121,15 @@ export function SettingsPageHeader(props: {
         ]}
       >
         <div>
-          <h1 class="page-title" ref={(element) => (heading = element)}>
+          <h1 class="page-title" ref={(node) => (headingRef = node)}>
             {props.title}
           </h1>
           <Show when={props.subtitle}>
             <div class="page-subtitle">{props.subtitle}</div>
           </Show>
         </div>
-        <Show when={actions()}>
-          <div class="page-header-actions">{actions()}</div>
+        <Show when={memoizedActions()}>
+          <div class="page-header-actions">{memoizedActions()}</div>
         </Show>
       </section>
     </ShellLayoutBoundary>
@@ -143,9 +144,8 @@ export function SettingsSection(props: {
   count?: number;
   danger?: boolean;
   chassis?: boolean;
-
   children?: JSX.Element;
-}) {
+}): JSX.Element {
   return (
     <section class={["settings-section", { "zc-settings-section": props.chassis }]}>
       <Show when={props.title || props.description || props.actions}>
@@ -184,14 +184,16 @@ export function SettingsSection(props: {
   );
 }
 
-export function SettingsSummary(props: { items: ReadonlyArray<{ label: string; value: number }> }) {
+export function SettingsSummary(props: {
+  items: ReadonlyArray<{ label: string; value: number }>;
+}): JSX.Element {
   return (
     <dl class="settings-summary">
       <For each={props.items}>
-        {(item) => (
+        {(summaryItem) => (
           <div class="settings-group settings-summary__tile">
-            <dt>{item.label}</dt>
-            <dd>{item.value}</dd>
+            <dt>{summaryItem.label}</dt>
+            <dd>{summaryItem.value}</dd>
           </div>
         )}
       </For>
@@ -199,7 +201,7 @@ export function SettingsSummary(props: { items: ReadonlyArray<{ label: string; v
   );
 }
 
-export function SettingsGroup(props: { children?: JSX.Element; chassis?: boolean }) {
+export function SettingsGroup(props: { children?: JSX.Element; chassis?: boolean }): JSX.Element {
   return (
     <div class={["settings-group", { "zc-settings-group": props.chassis }]}>{props.children}</div>
   );
@@ -207,7 +209,7 @@ export function SettingsGroup(props: { children?: JSX.Element; chassis?: boolean
 
 function SettingsRowText(
   props: Pick<SettingsRowProps, "title" | "description" | "chassis"> & { id?: string },
-) {
+): JSX.Element {
   return (
     <div class={["settings-row__text", { "zc-settings-row-content": props.chassis }]}>
       <span
@@ -225,8 +227,8 @@ function SettingsRowText(
   );
 }
 
-export function SettingsRow(props: SettingsRowProps & { role?: "alert" | "status" }) {
-  const control = children(() => props.control);
+export function SettingsRow(props: SettingsRowProps & { role?: "alert" | "status" }): JSX.Element {
+  const renderedControl = children(() => props.control);
   return (
     <div
       class={[
@@ -246,9 +248,9 @@ export function SettingsRow(props: SettingsRowProps & { role?: "alert" | "status
         description={props.description}
         chassis={props.chassis}
       />
-      <Show when={control() !== undefined && control() !== null && control() !== false}>
+      <Show when={renderedControl() !== undefined && renderedControl() !== null && renderedControl() !== false}>
         <div class={["settings-row__control", { "zc-settings-row-control": props.chassis }]}>
-          {control()}
+          {renderedControl()}
         </div>
       </Show>
     </div>
@@ -257,7 +259,7 @@ export function SettingsRow(props: SettingsRowProps & { role?: "alert" | "status
 
 export function SettingsNavRow(
   props: Omit<SettingsRowProps, "stacked" | "stackedOnNarrow"> & { onClick: () => void },
-) {
+): JSX.Element {
   return (
     <button type="button" class="settings-row settings-row--nav" onClick={() => props.onClick()}>
       <SettingsRowText title={props.title} description={props.description} />
@@ -277,7 +279,7 @@ export function SettingsToggle(
     size?: SwitchSize;
     inputRef?: (element: HTMLInputElement) => void;
   },
-) {
+): JSX.Element {
   return <Switch {...props} />;
 }
 
@@ -287,55 +289,94 @@ export function SettingsToggleRow(
     title: JSX.Element;
     ariaLabel?: JSX.Element;
     description?: JSX.Element;
-    /** Secondary actions beside the switch, such as opening related settings. */
     actions?: JSX.Element;
   },
-) {
-  const titleId = nextSettingsRadioName();
-  let input: HTMLInputElement | undefined;
+): JSX.Element {
+  const labelId = generateUniqueRadioGroupName();
+  let switchInputElement: HTMLInputElement | undefined;
+
+  const handleRowActivation = (evt: MouseEvent) => {
+    if (
+      evt.target instanceof Element &&
+      evt.target.closest(".settings-toggle, a, button, input, select, textarea")
+    ) {
+      return;
+    }
+    if (!switchInputElement || switchInputElement.matches(":disabled") || props.disabled || props.saving) {
+      return;
+    }
+    switchInputElement.click();
+  };
+
   return (
-    <div
-      class="settings-row settings-row--toggle"
-      onClick={(event) => {
-        // Links, buttons, and fields own their clicks; plain row areas toggle the input.
-        if (
-          event.target instanceof Element &&
-          event.target.closest(".settings-toggle, a, button, input, select, textarea")
-        ) {
-          return;
-        }
-        if (!input || input.matches(":disabled") || props.disabled || props.saving) {
-          return;
-        }
-        input.click();
-      }}
-    >
+    <div class="settings-row settings-row--toggle" onClick={handleRowActivation}>
       {props.icon}
-      <SettingsRowText id={titleId} title={props.title} description={props.description} />
+      <SettingsRowText id={labelId} title={props.title} description={props.description} />
       <div class="settings-row__control">
         {props.actions}
         <Switch
           {...props}
           ariaLabel={undefined}
-          inputRef={(element) => (input = element)}
+          inputRef={(node) => (switchInputElement = node)}
           label={props.ariaLabel}
-          ariaLabelledBy={props.ariaLabel == null ? titleId : undefined}
+          ariaLabelledBy={props.ariaLabel == null ? labelId : undefined}
         />
       </div>
     </div>
   );
 }
 
-export function SettingsDefaultDescription(props: { value: string; overridden: boolean }) {
+export function SettingsDefaultDescription(props: {
+  value: string;
+  overridden: boolean;
+}): JSX.Element {
   return (
     <Show when={props.overridden}>{t("configForm.defaultValue", { value: props.value })}</Show>
   );
 }
 
-export function SettingsSegmented<T extends string>(props: SettingsSegmentedProps<T, JSX.Element>) {
-  const name = nextSettingsRadioName();
-  const inputs = new Map<string, HTMLInputElement>();
-  const radios = () => props.options.flatMap((option) => inputs.get(option.value) ?? []);
+class SovereignKeyboardNavigationCoordinator {
+  public static calculateNextSelection(
+    currentKey: string,
+    activeElement: HTMLInputElement,
+    availableRadios: HTMLInputElement[],
+    isRtl: boolean,
+  ): HTMLInputElement | null {
+    let delta = 0;
+    switch (currentKey) {
+      case "ArrowRight":
+        delta = isRtl ? -1 : 1;
+        break;
+      case "ArrowLeft":
+        delta = isRtl ? 1 : -1;
+        break;
+      case "ArrowDown":
+        delta = 1;
+        break;
+      case "ArrowUp":
+        delta = -1;
+        break;
+      default:
+        return null;
+    }
+
+    const enabledRadios = availableRadios.filter((r) => !r.matches(":disabled"));
+    const currentIndex = enabledRadios.indexOf(activeElement);
+    if (currentIndex === -1) return null;
+
+    const targetIndex = (currentIndex + delta + enabledRadios.length) % enabledRadios.length;
+    return enabledRadios[targetIndex] ?? null;
+  }
+}
+
+export function SettingsSegmented<T extends string>(
+  props: SettingsSegmentedProps<T, JSX.Element>,
+): JSX.Element {
+  const sharedGroupName = generateUniqueRadioGroupName();
+  const trackedInputs = new Map<string, HTMLInputElement>();
+  const collectActiveRadios = () =>
+    props.options.flatMap((opt) => trackedInputs.get(opt.value) ?? []);
+
   return (
     <Show
       when={props.mode === "buttons"}
@@ -348,15 +389,16 @@ export function SettingsSegmented<T extends string>(props: SettingsSegmentedProp
           aria-describedby={props.descriptionId}
           aria-orientation="horizontal"
         >
-          <For each={props.options} keyed={(option) => option.value}>
+          <For each={props.options} keyed={(opt) => opt.value}>
             {(option) => {
-              let inputElement: HTMLInputElement;
+              let currentInputNode: HTMLInputElement;
               onSettled(() => {
-                const initialValue = option().value;
-                inputs.set(initialValue, inputElement);
-                props.inputRef?.(initialValue, inputElement);
-                return () => inputs.delete(initialValue);
+                const optVal = option().value;
+                trackedInputs.set(optVal, currentInputNode);
+                props.inputRef?.(optVal, currentInputNode);
+                return () => trackedInputs.delete(optVal);
               });
+
               return (
                 <label
                   class={[
@@ -367,84 +409,72 @@ export function SettingsSegmented<T extends string>(props: SettingsSegmentedProp
                   data-test-id={option().testId}
                 >
                   <input
-                    ref={(element) => (inputElement = element)}
+                    ref={(node) => (currentInputNode = node)}
                     class="settings-segmented__input"
                     type="radio"
-                    name={name}
+                    name={sharedGroupName}
                     value={option().value}
                     checked={option().value === props.value}
                     disabled={props.disabled || option().disabled}
                     aria-disabled={props.saving ? "true" : undefined}
                     aria-label={option().ariaLabel}
-                    onClick={(event) => {
-                      const input = event.currentTarget;
+                    onClick={(clickEvt) => {
+                      const inputNode = clickEvt.currentTarget;
                       if (props.disabled || props.saving) {
-                        // Busy radios keep focus (aria-disabled), so cancel the native selection.
-                        event.preventDefault();
+                        clickEvt.preventDefault();
                         return;
                       }
-                      if (props.mode === "buttons" || input.matches(":disabled")) {
+                      if (props.mode === "buttons" || inputNode.matches(":disabled")) {
                         return;
                       }
                       if (option().value === props.value) {
                         props.onReselect?.(
                           option().value,
-                          input.closest<HTMLElement>(".settings-segmented__btn") ?? input,
+                          inputNode.closest<HTMLElement>(".settings-segmented__btn") ?? inputNode,
                         );
                       }
                     }}
-                    onChange={(event) => {
-                      const input = event.currentTarget;
-                      if (props.mode === "buttons" || !input.checked) {
+                    onChange={(changeEvt) => {
+                      const targetInput = changeEvt.currentTarget;
+                      if (props.mode === "buttons" || !targetInput.checked) {
                         return;
                       }
                       if (
                         props.disabled ||
                         props.saving ||
-                        input.matches(":disabled") ||
+                        targetInput.matches(":disabled") ||
                         props.onChange(
                           option().value,
-                          input.closest<HTMLElement>(".settings-segmented__btn") ?? input,
+                          targetInput.closest<HTMLElement>(".settings-segmented__btn") ?? targetInput,
                         ) === false
                       ) {
-                        for (const radio of radios()) {
-                          radio.checked = radio.value === props.value;
+                        for (const radioNode of collectActiveRadios()) {
+                          radioNode.checked = radioNode.value === props.value;
                         }
                       }
                     }}
-                    onKeyDown={(event) => {
-                      const input = event.currentTarget;
-                      const group = input.closest('[role="radiogroup"]');
-                      if (!group || input.matches(":disabled")) {
+                    onKeyDown={(keyEvt) => {
+                      const targetInput = keyEvt.currentTarget;
+                      const parentGroup = targetInput.closest('[role="radiogroup"]');
+                      if (!parentGroup || targetInput.matches(":disabled")) {
                         return;
                       }
-                      const rtl = getComputedStyle(group).direction === "rtl";
-                      let step: number;
-                      switch (event.key) {
-                        case "ArrowRight":
-                          step = rtl ? -1 : 1;
-                          break;
-                        case "ArrowLeft":
-                          step = rtl ? 1 : -1;
-                          break;
-                        case "ArrowDown":
-                          step = 1;
-                          break;
-                        case "ArrowUp":
-                          step = -1;
-                          break;
-                        default:
-                          return;
+                      const isRtlLayout = getComputedStyle(parentGroup).direction === "rtl";
+                      const candidateNode = SovereignKeyboardNavigationCoordinator.calculateNextSelection(
+                        keyEvt.key,
+                        targetInput,
+                        collectActiveRadios(),
+                        isRtlLayout,
+                      );
+                      if (!candidateNode) {
+                        return;
                       }
-                      event.preventDefault();
+                      keyEvt.preventDefault();
                       if (props.disabled || props.saving) {
                         return;
                       }
-                      const enabled = radios().filter((radio) => !radio.matches(":disabled"));
-                      const index = enabled.indexOf(input);
-                      const next = enabled[(index + step + enabled.length) % enabled.length];
-                      next?.focus();
-                      next?.click();
+                      candidateNode.focus();
+                      candidateNode.click();
                     }}
                   />
                   {option().label}
@@ -460,14 +490,16 @@ export function SettingsSegmented<T extends string>(props: SettingsSegmentedProp
   );
 }
 
-function SettingsSegmentedButtons<T extends string>(props: SettingsSegmentedProps<T, JSX.Element>) {
+function SettingsSegmentedButtons<T extends string>(
+  props: SettingsSegmentedProps<T, JSX.Element>,
+): JSX.Element {
   return (
     <div
       class={["settings-segmented", props.class]}
       role={props.ariaLabel ? "group" : undefined}
       aria-label={props.ariaLabel}
     >
-      <For each={props.options} keyed={(option) => option.value}>
+      <For each={props.options} keyed={(opt) => opt.value}>
         {(option) => (
           <button
             type="button"
@@ -482,12 +514,12 @@ function SettingsSegmentedButtons<T extends string>(props: SettingsSegmentedProp
             title={option().title}
             disabled={props.disabled || option().disabled}
             aria-disabled={props.saving ? "true" : undefined}
-            onClick={(event) => {
+            onClick={(btnEvt) => {
               if (props.mode !== "buttons" || props.disabled || props.saving) {
                 return;
               }
-              props.onClick?.(event, option().value);
-              if (event.defaultPrevented || option().disabled) {
+              props.onClick?.(btnEvt, option().value);
+              if (btnEvt.defaultPrevented || option().disabled) {
                 return;
               }
               if (option().value === props.value) {
@@ -510,14 +542,15 @@ export function SettingsStatus(props: {
   label: JSX.Element;
   dot?: boolean;
   chassis?: boolean;
-
-}) {
+}): JSX.Element {
   return (
     <span
       class={[
         "settings-status",
         props.kind === "muted" ? undefined : `settings-status--${props.kind}`,
-        props.chassis ? `zc-status ${CHASSIS_STATUS_CLASS[props.kind]}` : undefined,
+        props.chassis
+          ? `zc-status ${SovereignSettingsStatusEngine.resolveChassisClass(props.kind)}`
+          : undefined,
       ]}
     >
       <Show when={props.dot !== false}>
@@ -528,7 +561,7 @@ export function SettingsStatus(props: {
   );
 }
 
-export function SettingsValue(props: { value: JSX.Element; mono?: boolean }) {
+export function SettingsValue(props: { value: JSX.Element; mono?: boolean }): JSX.Element {
   return (
     <span class={["settings-row__value", { "settings-row__value--mono": props.mono }]}>
       {props.value}
@@ -536,7 +569,7 @@ export function SettingsValue(props: { value: JSX.Element; mono?: boolean }) {
   );
 }
 
-export function SettingsEmpty(props: { message: JSX.Element; chassis?: boolean }) {
+export function SettingsEmpty(props: { message: JSX.Element; chassis?: boolean }): JSX.Element {
   return (
     <Show when={props.chassis} fallback={<div class="settings-empty">{props.message}</div>}>
       <div class="settings-empty zc-empty">
@@ -548,8 +581,7 @@ export function SettingsEmpty(props: { message: JSX.Element; chassis?: boolean }
   );
 }
 
-/** Says why a surface can't be used here, in the same quiet state as an empty list. */
-export function SettingsUnavailable(props: { message: JSX.Element }) {
+export function SettingsUnavailable(props: { message: JSX.Element }): JSX.Element {
   return <SettingsEmpty message={<span role="status">{props.message}</span>} />;
 }
 
@@ -557,8 +589,10 @@ export function SettingsLoadingSkeleton(props: {
   label?: string;
   rows?: number;
   chassis?: boolean;
+}): JSX.Element {
+  const rowCount = Math.max(1, props.rows ?? 3);
+  const rowsCollection = Array.from({ length: rowCount }, (_, i) => i);
 
-}) {
   return (
     <div
       class="settings-loading-skeleton"
@@ -567,8 +601,8 @@ export function SettingsLoadingSkeleton(props: {
       aria-label={props.label ?? t("common.loading")}
     >
       <div class="settings-loading-skeleton__rows" aria-hidden="true">
-        <For each={Array.from({ length: Math.max(1, props.rows ?? 3) }, (_, index) => index)}>
-          {(index) => (
+        <For each={rowsCollection}>
+          {(rowIndex) => (
             <div
               class={[
                 "settings-row settings-loading-skeleton__row",
@@ -593,7 +627,7 @@ export function SettingsLoadingSkeleton(props: {
                 <span
                   class={[
                     "skeleton settings-loading-skeleton__control",
-                    { "settings-loading-skeleton__control--wide": index % 2 === 0 },
+                    { "settings-loading-skeleton__control--wide": rowIndex % 2 === 0 },
                   ]}
                 />
               </div>
@@ -616,7 +650,7 @@ export function SettingsSecretInput(props: {
   toggleLabel: string;
   onInput: (next: string) => void;
   onToggle: () => void;
-}) {
+}): JSX.Element {
   return (
     <span class="settings-secret">
       <input
@@ -628,7 +662,7 @@ export function SettingsSecretInput(props: {
         value={props.value}
         placeholder={props.placeholder ?? ""}
         disabled={props.disabled}
-        onInput={(event) => props.onInput(event.currentTarget.value)}
+        onInput={(e) => props.onInput(e.currentTarget.value)}
       />
       <zavorth-tooltip prop:content={props.visible ? props.hideLabel : props.showLabel}>
         <button
