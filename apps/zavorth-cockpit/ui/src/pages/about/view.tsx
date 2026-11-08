@@ -21,6 +21,7 @@ import { t } from "../../lib/reactive/i18n.ts";
 import { themeBrandingProjection } from "../../lib/reactive/theme-branding.ts";
 import "../../styles/about.css";
 import "../../styles/settings.css";
+import "../../components/zavorth-mascot.tsx";
 
 registerAboutEnglish();
 
@@ -180,15 +181,18 @@ export function AboutView(props: AboutProps) {
             <ThemeBrandIcon branding={branding.read()} aria-hidden="true" />
           </span>
         ) : (
-          <button
-            type="button"
-            class={["about-identity__zavorthd", { "about-identity__zavorthd--wave": props.zavorthdWaving }]}
-            style={codexLookStyle(look)}
-            aria-label={t("aboutPage.waveHello")}
-            onClick={() => props.onPokeZavorthd()}
-          >
-            <CodexSvg look={look} />
-          </button>
+          <div class="about-identity__mascot-frame">
+            <zavorth-mascot mood="happy" prop:size={80} class="about-identity__mascot" />
+            <button
+              type="button"
+              class={["about-identity__zavorthd", { "about-identity__zavorthd--wave": props.zavorthdWaving }]}
+              style={codexLookStyle(look)}
+              aria-label={t("aboutPage.waveHello")}
+              onClick={() => props.onPokeZavorthd()}
+            >
+              <CodexSvg look={look} />
+            </button>
+          </div>
         )}
         <div class="about-identity__text">
           <h2 class="about-identity__name">{branding.read().brandName}</h2>

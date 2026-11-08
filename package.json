@@ -192,7 +192,7 @@
     ],
     "scripts": {
         "cockpit:dev": "vite apps/zavorth-cockpit",
-        "cockpit:build": "vite build --config apps/zavorth-cockpit/vite.config.ts apps/zavorth-cockpit",
+        "cockpit:build": "vite build --config apps/zavorth-cockpit/ui/vite.config.ts apps/zavorth-cockpit/ui",
         "cockpit:preview": "vite preview --config apps/zavorth-cockpit/vite.config.ts apps/zavorth-cockpit",
         "cockpit:typecheck": "tsc -p apps/zavorth-cockpit/tsconfig.json --noEmit",
         "cockpit:test": "node apps/zavorth-cockpit/scripts/verify_dna_integrity.mjs",

@@ -22,8 +22,7 @@ const CHASSIS_STATUS_CLASS: Record<SettingsStatusKind, string> = {
   ok: "zc-status-success",
   warn: "zc-status-warning",
 };
-const CARAPACE_STATUS_CLASS = CHASSIS_STATUS_CLASS;
-const isChassis = (props: { chassis?: boolean; carapace?: boolean }) => Boolean(props.chassis ?? props.carapace);
+
 
 
 export function RetryAction(props: {
@@ -50,7 +49,7 @@ type SettingsRowProps = {
   description?: JSX.Element;
   control?: JSX.Element;
   chassis?: boolean;
-  carapace?: boolean;
+
   stacked?: boolean;
   stackedOnNarrow?: boolean;
   nested?: boolean;
@@ -61,7 +60,7 @@ export function SettingsPage(props: {
   children?: JSX.Element;
   wide?: boolean;
   chassis?: boolean;
-  carapace?: boolean;
+
   busy?: boolean;
 }) {
   return (
@@ -70,7 +69,7 @@ export function SettingsPage(props: {
         aria-busy={props.busy ? "true" : undefined}
         class={[
           "settings-page",
-          { "settings-page--wide": props.wide, "zc-app-surface": props.carapace },
+          { "settings-page--wide": props.wide, "zc-app-surface": props.chassis },
         ]}
       >
         {props.children}
@@ -144,22 +143,22 @@ export function SettingsSection(props: {
   count?: number;
   danger?: boolean;
   chassis?: boolean;
-  carapace?: boolean;
+
   children?: JSX.Element;
 }) {
   return (
-    <section class={["settings-section", { "zc-settings-section": props.carapace }]}>
+    <section class={["settings-section", { "zc-settings-section": props.chassis }]}>
       <Show when={props.title || props.description || props.actions}>
-        <div class={["settings-section__header", { "zc-settings-section-header": props.carapace }]}>
+        <div class={["settings-section__header", { "zc-settings-section-header": props.chassis }]}>
           <Show when={props.title || props.description}>
             <div
-              class={["settings-section__copy", { "zc-settings-section-heading": props.carapace }]}
+              class={["settings-section__copy", { "zc-settings-section-heading": props.chassis }]}
             >
               <Show when={props.title}>
                 <h2
                   class={[
                     "settings-section__heading",
-                    { "zc-settings-section-title": props.carapace },
+                    { "zc-settings-section-title": props.chassis },
                   ]}
                 >
                   {props.title}
@@ -180,7 +179,7 @@ export function SettingsSection(props: {
         </div>
       </Show>
       {props.notice}
-      <SettingsGroup carapace={props.carapace}>{props.children}</SettingsGroup>
+      <SettingsGroup chassis={props.chassis}>{props.children}</SettingsGroup>
     </section>
   );
 }
@@ -200,25 +199,25 @@ export function SettingsSummary(props: { items: ReadonlyArray<{ label: string; v
   );
 }
 
-export function SettingsGroup(props: { children?: JSX.Element; carapace?: boolean }) {
+export function SettingsGroup(props: { children?: JSX.Element; chassis?: boolean }) {
   return (
-    <div class={["settings-group", { "zc-settings-group": props.carapace }]}>{props.children}</div>
+    <div class={["settings-group", { "zc-settings-group": props.chassis }]}>{props.children}</div>
   );
 }
 
 function SettingsRowText(
-  props: Pick<SettingsRowProps, "title" | "description" | "carapace"> & { id?: string },
+  props: Pick<SettingsRowProps, "title" | "description" | "chassis"> & { id?: string },
 ) {
   return (
-    <div class={["settings-row__text", { "zc-settings-row-content": props.carapace }]}>
+    <div class={["settings-row__text", { "zc-settings-row-content": props.chassis }]}>
       <span
         id={props.id}
-        class={["settings-row__title", { "zc-settings-row-title": props.carapace }]}
+        class={["settings-row__title", { "zc-settings-row-title": props.chassis }]}
       >
         {props.title}
       </span>
       <Show when={props.description}>
-        <span class={["settings-row__desc", { "zc-settings-row-description": props.carapace }]}>
+        <span class={["settings-row__desc", { "zc-settings-row-description": props.chassis }]}>
           {props.description}
         </span>
       </Show>
@@ -236,8 +235,8 @@ export function SettingsRow(props: SettingsRowProps & { role?: "alert" | "status
           "settings-row--stacked": props.stacked,
           "settings-row--stacked-on-narrow": props.stackedOnNarrow,
           "settings-row--nested": props.nested,
-          "zc-settings-row": props.carapace,
-          "zc-settings-row-stacked": props.carapace && props.stacked,
+          "zc-settings-row": props.chassis,
+          "zc-settings-row-stacked": props.chassis && props.stacked,
         },
       ]}
       role={props.role}
@@ -245,10 +244,10 @@ export function SettingsRow(props: SettingsRowProps & { role?: "alert" | "status
       <SettingsRowText
         title={props.title}
         description={props.description}
-        carapace={props.carapace}
+        chassis={props.chassis}
       />
       <Show when={control() !== undefined && control() !== null && control() !== false}>
-        <div class={["settings-row__control", { "zc-settings-row-control": props.carapace }]}>
+        <div class={["settings-row__control", { "zc-settings-row-control": props.chassis }]}>
           {control()}
         </div>
       </Show>
@@ -511,20 +510,20 @@ export function SettingsStatus(props: {
   label: JSX.Element;
   dot?: boolean;
   chassis?: boolean;
-  carapace?: boolean;
+
 }) {
   return (
     <span
       class={[
         "settings-status",
         props.kind === "muted" ? undefined : `settings-status--${props.kind}`,
-        props.carapace ? `zc-status ${CARAPACE_STATUS_CLASS[props.kind]}` : undefined,
+        props.chassis ? `zc-status ${CHASSIS_STATUS_CLASS[props.kind]}` : undefined,
       ]}
     >
       <Show when={props.dot !== false}>
-        <span class={["settings-status__dot", { "zc-status-indicator": props.carapace }]} />
+        <span class={["settings-status__dot", { "zc-status-indicator": props.chassis }]} />
       </Show>
-      <span class={{ "zc-status-label": props.carapace }}>{props.label}</span>
+      <span class={{ "zc-status-label": props.chassis }}>{props.label}</span>
     </span>
   );
 }
@@ -537,9 +536,9 @@ export function SettingsValue(props: { value: JSX.Element; mono?: boolean }) {
   );
 }
 
-export function SettingsEmpty(props: { message: JSX.Element; carapace?: boolean }) {
+export function SettingsEmpty(props: { message: JSX.Element; chassis?: boolean }) {
   return (
-    <Show when={props.carapace} fallback={<div class="settings-empty">{props.message}</div>}>
+    <Show when={props.chassis} fallback={<div class="settings-empty">{props.message}</div>}>
       <div class="settings-empty zc-empty">
         <div class="zc-empty-content">
           <p class="zc-empty-description">{props.message}</p>
@@ -558,7 +557,7 @@ export function SettingsLoadingSkeleton(props: {
   label?: string;
   rows?: number;
   chassis?: boolean;
-  carapace?: boolean;
+
 }) {
   return (
     <div
@@ -573,20 +572,20 @@ export function SettingsLoadingSkeleton(props: {
             <div
               class={[
                 "settings-row settings-loading-skeleton__row",
-                { "zc-settings-row": props.carapace },
+                { "zc-settings-row": props.chassis },
               ]}
             >
-              <div class={["settings-row__text", { "zc-settings-row-content": props.carapace }]}>
+              <div class={["settings-row__text", { "zc-settings-row-content": props.chassis }]}>
                 <span
                   class={[
                     "skeleton settings-loading-skeleton__title",
-                    { "zc-skeleton-line zc-skeleton-line-short": props.carapace },
+                    { "zc-skeleton-line zc-skeleton-line-short": props.chassis },
                   ]}
                 />
                 <span
                   class={[
                     "skeleton settings-loading-skeleton__description",
-                    { "zc-skeleton-line": props.carapace },
+                    { "zc-skeleton-line": props.chassis },
                   ]}
                 />
               </div>

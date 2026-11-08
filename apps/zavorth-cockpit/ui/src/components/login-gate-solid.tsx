@@ -36,6 +36,7 @@ import { ConnectCommand } from "./solid/connect-command.tsx";
 import { Icon, type IconName } from "./solid/icon.tsx";
 import { ThemeBrandIcon } from "./theme-brand-icon.tsx";
 import "./tooltip.ts";
+import "./zavorth-mascot.tsx";
 
 registerEnglishCatalog(registerLoginEnglish);
 
@@ -530,13 +531,10 @@ function LoginGateContent(model: () => LoginGateProps, host: LoginGateElement): 
       <div class="login-gate__card" data-mode={feedback()?.placement ?? "form"}>
         <header class="login-gate__brand">
           {brandIcon() === "zavorth" ? (
-            <img
-              class="login-gate__logo"
-              src={controlUiPublicAssetPath(
-                "favicon.svg",
-                normalizeBasePath(model().resourceBasePath),
-              )}
-              alt=""
+            <zavorth-mascot
+              mood="attentive"
+              prop:size={48}
+              class="login-gate__logo login-gate__mascot"
             />
           ) : (
             <span class="login-gate__logo login-gate__logo--neutral" aria-hidden="true">

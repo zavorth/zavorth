@@ -7,6 +7,7 @@ import {
 } from "../../app/boot-composer.ts";
 import { beginNativeWindowDrag } from "../../app/native-window-drag.ts";
 import { t } from "../../lib/reactive/i18n.ts";
+import "../zavorth-mascot.tsx";
 
 // Every chat loading frame shows the document's one boot composer in its
 // composer slot, so typing continues across frames until the chat pane adopts it.
@@ -47,7 +48,7 @@ export function LoadingSkeleton(
     <div ref={(element) => (skeleton = element)} class="loading-skeleton">
       {!props.messagesOnly && props.header !== false ? (
         <div class="loading-skeleton__header" aria-hidden="true">
-          <div class="skeleton loading-skeleton__avatar" />
+          <zavorth-mascot mood="thinking" prop:size={32} class="loading-skeleton__mascot" />
           <div class="skeleton skeleton-line loading-skeleton__title" />
         </div>
       ) : null}
@@ -120,7 +121,7 @@ export function ConnectingSplash(props: {
     >
       <div class="connect-splash__layout" onMouseDown={beginNativeWindowDrag}>
         <aside class="connect-splash__sidebar" aria-hidden="true">
-          <div class="skeleton loading-skeleton__avatar" />
+          <zavorth-mascot mood="curious" prop:size={36} class="connect-splash__mascot" />
           <div class="skeleton connect-splash__new-session" />
           <div class="skeleton skeleton-line" />
           <div class="skeleton skeleton-line" />
