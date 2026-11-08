@@ -3,8 +3,8 @@ import {
   readLocalSkillCardContentSync,
   readLocalSkillCardSync,
   resolveZavorthHubSkillStatusLinkSync,
-} from "../lifecycle/zavorthhub-status.js";
-import { readZavorthHubSkillsLockfileStatusSync } from "../lifecycle/zavorthhub-store.js";
+} from "../lifecycle/hub-status.js";
+import { readZavorthHubSkillsLockfileStatusSync } from "../lifecycle/hub-store.js";
 import { resolveSkillKey } from "../loading/frontmatter.js";
 import { resolveSkillSource } from "../loading/source.js";
 import type { SkillEntry } from "../types.js";

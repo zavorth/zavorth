@@ -3,7 +3,7 @@ import type { SchemaContract } from "../../packages/gateway-protocol/src/schema-
 import type {
   ZavorthHubDownloadability,
   ZavorthHubSelectedRelease,
-} from "../../packages/gateway-protocol/src/schema/zavorthhub-listing.js";
+} from "../../packages/gateway-protocol/src/schema/hub-listing.js";
 import type {
   PluginDiscoveryDetail,
   PluginDiscoveryCategory,

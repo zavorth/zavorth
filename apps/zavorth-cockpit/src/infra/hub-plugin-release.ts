@@ -1,7 +1,7 @@
 import type {
   ZavorthHubDownloadability,
   ZavorthHubSelectedRelease,
-} from "../../packages/gateway-protocol/src/schema/zavorthhub-listing.js";
+} from "../../packages/gateway-protocol/src/schema/hub-listing.js";
 import type { PluginInstallTrust } from "../../packages/gateway-protocol/src/schema/plugins.js";
 import {
   readZavorthHubStringField,
@@ -9,7 +9,7 @@ import {
   readRequiredZavorthHubStringField,
   readRequiredZavorthHubNumberField,
 } from "./zavorthhub-client.js";
-import { parseZavorthHubPackageSecurityResponse } from "./zavorthhub-packages.js";
+import { parseZavorthHubPackageSecurityResponse } from "./hub-packages.js";
 export type ZavorthHubPluginSecurity = {
   status: string;
   auditUrl?: string;
@@ -80,7 +80,7 @@ export async function readZavorthHubPluginReleaseFacts(params: {
       ) {
         throw new Error("ZavorthHub security metadata does not describe the selected release.");
       }
-      const { assessZavorthHubTrust } = await import("./zavorthhub-install-trust.js");
+      const { assessZavorthHubTrust } = await import("./hub-install-trust.js");
       const disposition = assessZavorthHubTrust(parsedSecurity);
       const securityTrust = parsedSecurity.trust;
       const moderationStatus =

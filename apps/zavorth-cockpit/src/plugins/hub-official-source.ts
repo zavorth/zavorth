@@ -1,5 +1,5 @@
 import { isDefaultZavorthHubBaseUrl } from "../infra/zavorthhub-client.js";
-import type { ZavorthHubPackageDetail } from "../infra/zavorthhub-packages.js";
+import type { ZavorthHubPackageDetail } from "../infra/hub-packages.js";
 
 type ZavorthHubPackage = NonNullable<ZavorthHubPackageDetail["package"]>;
 

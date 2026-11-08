@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import {
   collectPluginZavorthHubReleasePlan,
   parsePluginReleaseArgs,
-} from "./lib/plugin-zavorthhub-release.ts";
+} from "./lib/plugin-hub-release.ts";
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { selection, selectionMode, baseRef, headRef } = parsePluginReleaseArgs(

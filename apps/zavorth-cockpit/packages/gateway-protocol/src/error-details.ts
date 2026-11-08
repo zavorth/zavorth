@@ -1,6 +1,6 @@
 export * from "./agent-runtime-restriction-error-details.js";
 export * from "./capability-consent-error-details.js";
-export * from "./zavorthhub-trust-error-details.js";
+export * from "./hub-trust-error-details.js";
 export * from "./install-policy-warning-error-details.js";
 export * from "./system-agent-error-details.js";
 export {

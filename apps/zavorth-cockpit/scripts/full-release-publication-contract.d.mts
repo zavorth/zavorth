@@ -1,5 +1,5 @@
-import type { ZavorthHubPublicationState } from "./lib/zavorthhub-publication-state.mjs";
-import type { ZavorthHubPackageObservation } from "./lib/plugin-zavorthhub-release.ts";
+import type { ZavorthHubPublicationState } from "./lib/hub-publication-state.mjs";
+import type { ZavorthHubPackageObservation } from "./lib/plugin-hub-release.ts";
 import type { observeNpmPackage } from "./lib/plugin-npm-release.ts";
 export const FULL_RELEASE_SOURCE_ADMISSION_CONTRACT: "1";
 export const FULL_RELEASE_PUBLICATION_ADMISSION_CONTRACT: "1";

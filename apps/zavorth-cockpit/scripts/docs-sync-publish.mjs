@@ -91,8 +91,8 @@ export function parseArgs(argv) {
     ["--source-repo", "sourceRepo"],
     ["--source-sha", "sourceSha"],
     ["--zavorthhub-repo", "zavorthhubRepo"],
-    ["--zavorthhub-source-repo", "zavorthhubSourceRepo"],
-    ["--zavorthhub-source-sha", "zavorthhubSourceSha"],
+    ["--hub-source-repo", "zavorthhubSourceRepo"],
+    ["--hub-source-sha", "zavorthhubSourceSha"],
   ];
   parseFlagArgs(
     argv,

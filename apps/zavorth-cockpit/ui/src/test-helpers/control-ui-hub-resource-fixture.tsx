@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { For, createSignal } from "solid-js";
-import type { ZavorthHubRecommendation } from "../../../src/shared/zavorthhub-recommendations.js";
+import type { ZavorthHubRecommendation } from "../../../src/shared/hub-recommendations.js";
 import { ApplicationProvider } from "../lib/reactive/context.ts";
 import { observe, publish } from "./control-ui-card-resource-shared.ts";
 import {
@@ -21,7 +21,7 @@ function pluginResult(id: string, name: string, installed = false) {
 }
 
 export async function createInstanceConsumers(context: InstanceContext) {
-  const { ChatZavorthHubCard } = await import("../pages/chat/components/chat-zavorthhub-card.tsx");
+  const { ChatZavorthHubCard } = await import("../pages/chat/components/chat-hub-card.tsx");
   const unmounts: Array<() => void> = [];
   const rendered: HTMLElement[] = [];
   const retainOne: Array<() => void> = [];
@@ -70,14 +70,14 @@ export async function createInstanceConsumers(context: InstanceContext) {
         unmounts.push(unmount);
         context.stop.push(unmount);
         await wait(
-          () => group.root.querySelectorAll(".chat-zavorthhub-card__install").length === count,
+          () => group.root.querySelectorAll(".chat-hub-card__install").length === count,
           "Real lazy ZavorthHub bodies did not accept catalog results",
         );
         context.recordMounted(
           group,
-          group.root.querySelectorAll("zavorth-chat-zavorthhub-card").length,
+          group.root.querySelectorAll("zavorth-chat-hub-card").length,
         );
-        rendered.push(...group.root.querySelectorAll<HTMLElement>("zavorth-chat-zavorthhub-card"));
+        rendered.push(...group.root.querySelectorAll<HTMLElement>("zavorth-chat-hub-card"));
         context.capture(`${label}:ready-ZavorthHub-cards`);
       }
       return context.result();
@@ -130,13 +130,13 @@ export async function createInstanceConsumers(context: InstanceContext) {
       await wait(
         () =>
           a.runtime.context.gateway.snapshot.phase === "connected" &&
-          a.root.querySelectorAll(".chat-zavorthhub-card__install").length === a.count,
+          a.root.querySelectorAll(".chat-hub-card__install").length === a.count,
         "Current native ZavorthHub reconnect did not recover status",
       );
       context.capture("current-ZavorthHub-reconnected");
       retainOne[0]!();
       await wait(
-        () => a.root.querySelectorAll("zavorth-chat-zavorthhub-card").length === 1,
+        () => a.root.querySelectorAll("zavorth-chat-hub-card").length === 1,
         "ZavorthHub did not retire sibling cards",
       );
       const oneBefore = native.findRequests("plugins.catalog.get", { id: id("A") }).length;
@@ -149,7 +149,7 @@ export async function createInstanceConsumers(context: InstanceContext) {
       unmounts[0]!();
       await settle();
       assert(
-        context.groups[1]!.root.querySelectorAll(".chat-zavorthhub-card__install").length === 30,
+        context.groups[1]!.root.querySelectorAll(".chat-hub-card__install").length === 30,
         "ZavorthHub A cleanup retired B",
       );
       context.capture("retired-A");

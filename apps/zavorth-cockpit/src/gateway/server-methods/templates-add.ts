@@ -24,7 +24,7 @@ import { createSubsystemLogger } from "../../logging/subsystem.js";
 import type { PluginInstallBatchReload } from "../../plugins/install-runtime-batch.js";
 import { reloadManagedPlugin } from "../../plugins/management-mutations.js";
 import { captureGatewayRootWorkAdmissionContinuationScope } from "../../process/gateway-work-admission.js";
-import { ZavorthHubSourceError } from "../../templates/zavorthhub-source.js";
+import { ZavorthHubSourceError } from "../../templates/hub-source.js";
 import {
   templateCronGatewayJobMatchesRef,
   type PersistedTemplateCronRef,

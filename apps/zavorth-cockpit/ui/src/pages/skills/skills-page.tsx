@@ -24,7 +24,7 @@ import { projectAgents } from "../../lib/reactive/domain-capabilities.ts";
 import { useGatewayPage } from "../../lib/reactive/gateway-page.ts";
 import { listen } from "../../lib/reactive/listener.ts";
 import { observeState } from "../../lib/reactive/observe-state.ts";
-import { searchZavorthHub } from "../../lib/skills/zavorthhub-search.ts";
+import { searchZavorthHub } from "../../lib/skills/hub-search.ts";
 import {
   acceptSkillsReport,
   closeZavorthHubDetail,

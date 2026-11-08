@@ -2,7 +2,7 @@ import {
   searchZavorthHubPackages,
   type ZavorthHubPackageFamily,
   type ZavorthHubPackageSearchResult,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 
 const INSTALLABLE_PLUGIN_FAMILIES: readonly ZavorthHubPackageFamily[] = [
   "code-plugin",

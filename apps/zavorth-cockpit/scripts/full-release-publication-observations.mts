@@ -15,7 +15,7 @@ import {
   collectPluginZavorthHubReleasePlan,
   observeZavorthHubPackage,
   type ZavorthHubPackageObservation,
-} from "./lib/plugin-zavorthhub-release.ts";
+} from "./lib/plugin-hub-release.ts";
 import { collectPluginReleasePlan, observeNpmPackage } from "./lib/plugin-npm-release.ts";
 import { collectExtensionPackageJsonCandidates } from "./lib/plugin-publication-candidates.ts";
 import { collectPublishablePluginPackagesFromCandidates } from "./lib/plugin-publication-collector.ts";

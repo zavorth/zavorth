@@ -14,7 +14,7 @@ import {
   resolveSourceCheckoutBundledPluginIds,
 } from "./bundled-sources.js";
 import { capturePluginCapabilityConsentHandlerErrors } from "./capability-consent.js";
-import { buildZavorthHubPluginInstallRecordFields } from "./zavorthhub-install-records.js";
+import { buildZavorthHubPluginInstallRecordFields } from "./hub-install-records.js";
 import { normalizePluginsConfig, resolveEffectiveEnableState } from "./config-state.js";
 import { formatSourceBundledPluginNotice } from "./dev-source-root.js";
 import {

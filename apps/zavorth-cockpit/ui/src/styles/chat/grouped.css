@@ -2060,7 +2060,7 @@ button.chat-reply-attribution__target:disabled {
   .chat-thread
     .chat-group.assistant:not(.chat-group--forwarded)
     .chat-bubble:not(.chat-bubble--tool-shell)
-    :is(.chat-assistant-attachments, .chat-message-images, zavorth-chat-zavorthhub-card):not(
+    :is(.chat-assistant-attachments, .chat-message-images, zavorth-chat-hub-card):not(
       .chat-assistant-attachments *
     ) {
     max-width: 90%;

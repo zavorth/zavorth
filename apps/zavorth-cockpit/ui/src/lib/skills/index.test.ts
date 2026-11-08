@@ -10,7 +10,7 @@ import { gatewayHelloForMethods } from "../../test-helpers/gateway-methods.ts";
 import { waitForFast } from "../../test-helpers/wait-for.ts";
 import { configSnapshot } from "../config/config-snapshot.test-support.ts";
 import { createRuntimeConfigCapability } from "../config/runtime-config-capability.ts";
-import { searchZavorthHub } from "./zavorthhub-search.ts";
+import { searchZavorthHub } from "./hub-search.ts";
 import { createDeferredRequestQueue, type TestRequest } from "./index.test-support.ts";
 import {
   installFromZavorthHub,

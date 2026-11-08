@@ -1,7 +1,7 @@
 // This client-only card uses the signals export to keep its deferred runtime lazy.
 import { createDeferred } from "@solidjs/signals";
 import { createMemo, createSignal, Errored, isPending, Loading, onSettled, Show } from "solid-js";
-import type { ZavorthHubRecommendation } from "../../../../../src/shared/zavorthhub-recommendations.js";
+import type { ZavorthHubRecommendation } from "../../../../../src/shared/hub-recommendations.js";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { registerPluginManagementEnglish } from "../../../i18n/locales/en-plugin-management.ts";
 import { createGatewayConnectionLifecycle } from "../../../lib/gateway-connection-lifecycle.ts";
@@ -16,8 +16,8 @@ import type { ZavorthHubSkillDetail } from "../../../lib/skills/index.ts";
 import { loadSkillStatusReport } from "../../../lib/skills/status-report.ts";
 import { PluginIconOwner, pluginIconFetchContext } from "../../plugins/plugin-icon-owner.ts";
 import { resolvePluginCatalogIconUrl } from "../../plugins/presentation.ts";
-import { subscribeZavorthHubCardUpdates } from "./chat-zavorthhub-card-updates.ts";
-import type { ChatZavorthHubCardProps } from "./chat-zavorthhub-card.tsx";
+import { subscribeZavorthHubCardUpdates } from "./chat-hub-card-updates.ts";
+import type { ChatZavorthHubCardProps } from "./chat-hub-card.tsx";
 
 registerEnglishCatalog(registerPluginManagementEnglish);
 
@@ -276,7 +276,7 @@ export function ChatZavorthHubCardBody(
   };
   const statusSkeleton = (
     <>
-      <span class="skeleton chat-zavorthhub-card__status-skeleton" aria-hidden="true" />
+      <span class="skeleton chat-hub-card__status-skeleton" aria-hidden="true" />
       <span class="sr-only">{t("common.loading")}</span>
     </>
   );
@@ -293,17 +293,17 @@ export function ChatZavorthHubCardBody(
       <Show when={props.recommendation && !read().dismissed && card()}>
         {(current) => (
           <div
-            class="card chat-zavorthhub-card"
+            class="card chat-hub-card"
             data-zavorthhub-id={current().id}
             aria-busy={statusPending() || iconPending() ? "true" : "false"}
           >
             <button
-              class="chat-zavorthhub-card__listing"
+              class="chat-hub-card__listing"
               type="button"
               onClick={() => props.onOpenListing()}
             >
               <span
-                class={["chat-zavorthhub-card__icon", { skeleton: iconPending() }]}
+                class={["chat-hub-card__icon", { skeleton: iconPending() }]}
                 aria-hidden="true"
               >
                 <Show
@@ -332,8 +332,8 @@ export function ChatZavorthHubCardBody(
                   )}
                 </Show>
               </span>
-              <span class="chat-zavorthhub-card__identity">
-                <span class="card-title chat-zavorthhub-card__name">
+              <span class="chat-hub-card__identity">
+                <span class="card-title chat-hub-card__name">
                   <span>{current().name}</span>{" "}
                   <Show when={current().author}>
                     {(author) => (
@@ -356,14 +356,14 @@ export function ChatZavorthHubCardBody(
                 </Show>
               </span>
             </button>
-            <div class="chat-zavorthhub-card__actions" aria-live="polite">
+            <div class="chat-hub-card__actions" aria-live="polite">
               <Loading fallback={statusSkeleton}>
                 <Show when={statusPending()}>{statusSkeleton}</Show>
                 <Errored
                   fallback={() => (
                     <button
                       type="button"
-                      class="btn chat-zavorthhub-card__dismiss"
+                      class="btn chat-hub-card__dismiss"
                       onClick={() => load(true)}
                     >
                       {t("chat.zavorthhub.retryStatus")}
@@ -380,7 +380,7 @@ export function ChatZavorthHubCardBody(
                         <>
                           <button
                             type="button"
-                            class="btn chat-zavorthhub-card__dismiss"
+                            class="btn chat-hub-card__dismiss"
                             onClick={() => {
                               state.dismissed = true;
                               notify();
@@ -390,7 +390,7 @@ export function ChatZavorthHubCardBody(
                           </button>
                           <button
                             type="button"
-                            class="btn primary chat-zavorthhub-card__install"
+                            class="btn primary chat-hub-card__install"
                             onClick={() => props.onOpenListing(readyStatus()?.canInstall === true)}
                           >
                             {result().canInstall
@@ -403,7 +403,7 @@ export function ChatZavorthHubCardBody(
                       <Show
                         when={result().needsSignIn}
                         fallback={
-                          <span class="chip chip-ok chat-zavorthhub-card__installed">
+                          <span class="chip chip-ok chat-hub-card__installed">
                             <Icon name="check" />
                             <span>{t("pluginsPage.installed")}</span>
                           </span>
@@ -411,7 +411,7 @@ export function ChatZavorthHubCardBody(
                       >
                         <button
                           type="button"
-                          class="btn primary chat-zavorthhub-card__sign-in"
+                          class="btn primary chat-hub-card__sign-in"
                           onClick={() => props.onOpenListing()}
                         >
                           {t("chat.zavorthhub.signIn")}

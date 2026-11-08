@@ -24,7 +24,7 @@ import {
   readZavorthHubSkillsLockfileStatusSync,
   type ZavorthHubSkillsLockfileStatusRead,
   resolveWorkspaceZavorthHubSkills,
-} from "./zavorthhub-store.js";
+} from "./hub-store.js";
 import {
   normalizeTrackedSkillSlug,
   resolveWorkspaceSkillInstallDir,

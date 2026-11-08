@@ -8,7 +8,7 @@ import {
   assertPluginReleaseVersionFloors,
   parsePluginReleaseArgs,
   resolveSelectedZavorthHubPublishablePluginPackages,
-} from "./lib/plugin-zavorthhub-release.ts";
+} from "./lib/plugin-hub-release.ts";
 import type { NpmLatestVersionResolver } from "./lib/plugin-npm-release.ts";
 
 export async function runPluginZavorthHubReleaseCheck(
@@ -34,11 +34,11 @@ export async function runPluginZavorthHubReleaseCheck(
   });
 
   if (selectionMode !== undefined || selection.length > 0) {
-    assertPluginReleaseVersionFloors(selected, "plugin-zavorthhub-release-check");
+    assertPluginReleaseVersionFloors(selected, "plugin-hub-release-check");
   }
   assertPluginReleaseDependencyFreshness(
     selected,
-    "plugin-zavorthhub-release-check",
+    "plugin-hub-release-check",
     options.resolveLatestVersion,
   );
 
@@ -50,14 +50,14 @@ export async function runPluginZavorthHubReleaseCheck(
     });
     if (errors.length > 0) {
       throw new Error(
-        `plugin-zavorthhub-release-check: version bumps required before ZavorthHub publish:\n${errors
+        `plugin-hub-release-check: version bumps required before ZavorthHub publish:\n${errors
           .map((error) => `  - ${error}`)
           .join("\n")}`,
       );
     }
   }
 
-  console.log("plugin-zavorthhub-release-check: publishable plugin metadata looks OK.");
+  console.log("plugin-hub-release-check: publishable plugin metadata looks OK.");
   if (gitRange && selected.length === 0) {
     console.log(
       `  - no publishable plugin package changes detected between ${gitRange.baseRef} and ${gitRange.headRef}`,

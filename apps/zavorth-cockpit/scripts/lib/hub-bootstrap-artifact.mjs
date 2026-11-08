@@ -789,7 +789,7 @@ async function main() {
     }
     return;
   }
-  fail("Usage: zavorthhub-bootstrap-artifact.mjs <create|download|verify|verify-packed> [options]");
+  fail("Usage: hub-bootstrap-artifact.mjs <create|download|verify|verify-packed> [options]");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

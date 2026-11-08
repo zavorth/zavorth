@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { isPreparedZavorthHubTrustedPublisher } from "./zavorthhub-prepared-artifact.mjs";
+import { isPreparedZavorthHubTrustedPublisher } from "./hub-prepared-artifact.mjs";
 import { canonicalizeJsonValue, compareAscii } from "./lib/canonical-json.mjs";
-import { classifyZavorthHubPublication } from "./lib/zavorthhub-publication-state.mjs";
+import { classifyZavorthHubPublication } from "./lib/hub-publication-state.mjs";
 import {
   dispatchEnvelopeFromInputs,
   publicationInputRecord as object,

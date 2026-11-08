@@ -27,7 +27,7 @@ import { readBoundedResponseText } from "./bounded-response.mjs";
 import { collectPublishableCorePackages } from "./npm-core-release-packages.mjs";
 import { resolveNpmJsonEntries } from "./npm-json-output.mts";
 import { npmRegistryReadbackDeadline } from "./npm-publish-plan.mjs";
-import { collectZavorthHubPublishablePluginPackages } from "./plugin-zavorthhub-release.ts";
+import { collectZavorthHubPublishablePluginPackages } from "./plugin-hub-release.ts";
 import {
   collectPublishablePluginPackages,
   parsePluginReleaseSelection,

@@ -152,7 +152,7 @@ export async function downloadZavorthHubPackageArchive(
     `package archive download for ${params.name}`,
   );
   return stageZavorthHubArchive({
-    prefix: "zavorth-zavorthhub-package",
+    prefix: "zavorth-hub-package",
     fileName: `${params.name}.zip`,
     bytes,
   });

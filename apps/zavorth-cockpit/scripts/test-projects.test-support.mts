@@ -3257,7 +3257,7 @@ const EXACT_TOOLING_TARGETS = new Map<string, string[]>([
     [packageAcceptance, workflowGuards, "release-workflow-matrix-plan", installDocker],
   ],
   [
-    ".github/workflows/plugin-zavorthhub-release.yml",
+    ".github/workflows/plugin-hub-release.yml",
     [packageAcceptance, "plugin-release-git-lifecycle", workflowGuards],
   ],
   [
@@ -3298,7 +3298,7 @@ const EXACT_TOOLING_TARGETS = new Map<string, string[]>([
       "test/zavorth-npm-release-check.test.ts",
       npmPostpublish,
       "test/plugin-npm-release.test.ts",
-      "test/plugin-zavorthhub-release.test.ts",
+      "test/plugin-hub-release.test.ts",
       "android-version",
       "android-pin-version",
       "docker-release-policy",
@@ -3325,12 +3325,12 @@ const EXACT_TOOLING_TARGETS = new Map<string, string[]>([
     ["full-release-validation-at-sha", "release-candidate-checklist"],
   ],
   [
-    "scripts/lib/zavorthhub-bootstrap-artifact.mjs",
-    ["zavorthhub-bootstrap-artifact", "verify-zavorthhub-published-artifact"],
+    "scripts/lib/hub-bootstrap-artifact.mjs",
+    ["hub-bootstrap-artifact", "verify-zavorthhub-published-artifact"],
   ],
   [
     "scripts/lib/plugin-npm-release.ts",
-    ["test/plugin-npm-release.test.ts", "test/plugin-zavorthhub-release.test.ts"],
+    ["test/plugin-npm-release.test.ts", "test/plugin-hub-release.test.ts"],
   ],
   [
     "scripts/lib/extension-source-classifier.mts",
@@ -3622,7 +3622,7 @@ const SEMANTIC_TOOLING_TARGET_PATTERNS: Array<[RegExp, string[]]> = [
     [workflowEvidence],
   ],
   [
-    /^\.github\/(?:actions\/(?:ensure-base-commit|git-owner|publish-generated-pr|mantis-validate-trusted-ref)\/|workflows\/(?:workflow-sanity|qa-profile-evidence|maturity-scorecard|docs-agent|docs-sync-publish|zavorth-performance|linux-app-release|macos-release|npm-placeholder-bootstrap|plugin-zavorthhub-release|plugin-npm-release|mantis-(?:discord-(?:smoke|status-reactions|thread-attachment)|slack-desktop-smoke|web-ui-chat-proof))\.yml$)/u,
+    /^\.github\/(?:actions\/(?:ensure-base-commit|git-owner|publish-generated-pr|mantis-validate-trusted-ref)\/|workflows\/(?:workflow-sanity|qa-profile-evidence|maturity-scorecard|docs-agent|docs-sync-publish|zavorth-performance|linux-app-release|macos-release|npm-placeholder-bootstrap|plugin-hub-release|plugin-npm-release|mantis-(?:discord-(?:smoke|status-reactions|thread-attachment)|slack-desktop-smoke|web-ui-chat-proof))\.yml$)/u,
     [
       "ci-git-owner",
       "ci-linux-git",
@@ -3652,7 +3652,7 @@ const SEMANTIC_TOOLING_TARGET_PATTERNS: Array<[RegExp, string[]]> = [
     /^scripts\/pr-lib\/(?:merge(?:-outcome)?\.sh|merge-(?:legacy|pre-dispatch)-refusal\.mjs)$/u,
     ["pr-merge", "pr-merge-outcome", "pr-merge-pre-dispatch-refusal", "pr-merge-qualified-refusal"],
   ],
-  [/^scripts\/plugin-zavorthhub-publish\.sh$/u, ["test/plugin-zavorthhub-release.test.ts"]],
+  [/^scripts\/plugin-zavorthhub-publish\.sh$/u, ["test/plugin-hub-release.test.ts"]],
   [/^scripts\/zavorth-npm-postpublish-verify\.ts$/u, [npmPostpublish]],
   [
     /^scripts\/install\.ps1$/u,
@@ -3723,7 +3723,7 @@ const SEMANTIC_TOOLING_TARGET_PATTERNS: Array<[RegExp, string[]]> = [
     ],
   ],
   [/^scripts\/github\/guard-shared\.mjs$/u, ["security-review-script", "security-review-event"]],
-  [/^scripts\/plugin-zavorthhub-release-check\.ts$/u, ["release-wrapper-scripts"]],
+  [/^scripts\/plugin-hub-release-check\.ts$/u, ["release-wrapper-scripts"]],
   [
     /^scripts\/generate-runtime-sidecar-paths-baseline\.ts$/u,
     ["src/plugins/bundled-plugin-metadata.test.ts"],
@@ -3860,7 +3860,7 @@ const SEMANTIC_TOOLING_TARGET_PATTERNS: Array<[RegExp, string[]]> = [
       "test/zavorth-npm-release-check.test.ts",
       npmPostpublish,
       "test/plugin-npm-release.test.ts",
-      "test/plugin-zavorthhub-release.test.ts",
+      "test/plugin-hub-release.test.ts",
       "release-upgrade-baseline",
       "android-version",
       "ios-version",

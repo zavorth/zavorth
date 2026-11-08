@@ -20,7 +20,7 @@ import { renderSidebarMenuAction } from "../app-sidebar-dropdown.tsx";
 import { showConfirmDialog } from "../confirm-dialog.ts";
 import { Icon, type IconName } from "../solid/icon.tsx";
 import type { MenuEntry } from "../solid/menu.tsx";
-import { zavorthNameFromHostname } from "./zavorth-name.ts";
+import { zavorthNameFromHostname } from "./device-name.ts";
 
 registerEnglishCatalog(registerZavorthIdEnglish);
 const VALUE_PREFIX = "zavorth-id:";

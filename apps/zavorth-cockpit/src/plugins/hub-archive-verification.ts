@@ -12,7 +12,7 @@ import {
   buildZavorthHubInstallFailure,
   ZAVORTHHUB_INSTALL_ERROR_CODE,
   type ZavorthHubInstallFailure,
-} from "./zavorthhub-error-codes.js";
+} from "./hub-error-codes.js";
 
 export type ZavorthHubFileVerificationEntry = {
   path: string;

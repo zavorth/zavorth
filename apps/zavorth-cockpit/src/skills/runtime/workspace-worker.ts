@@ -4,7 +4,7 @@ import type { Readable, Writable } from "node:stream";
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
 import { createFileWatchNotifier } from "../../infra/file-watch-notifier.js";
 import type { applyExtractedSkillRoot } from "../lifecycle/archive-install.js";
-import type * as Uninstall from "../lifecycle/zavorthhub-uninstall.js";
+import type * as Uninstall from "../lifecycle/hub-uninstall.js";
 import { normalizeWorkspaceSkillRoots } from "../loading/workspace-skill-roots.js";
 import type { WorkspaceSkillSourceRequest } from "../loading/workspace-skill-sources.js";
 import {
@@ -95,7 +95,7 @@ export async function serveWorkspaceSkills(options: {
     return;
   }
   if (operation === "removeSkill") {
-    const { applyZavorthHubSkillUninstall } = await import("../lifecycle/zavorthhub-uninstall.js");
+    const { applyZavorthHubSkillUninstall } = await import("../lifecycle/hub-uninstall.js");
     const { resolveWorkspaceSkillInstallDir } = await import("../lifecycle/install-paths.js");
     const lines = skillWorkerLines(input);
     try {
@@ -235,9 +235,9 @@ export async function serveWorkspaceSkills(options: {
   }
   // These operations retain native error envelopes used by the Gateway callers.
   if (operation.startsWith("zavorthhub")) {
-    const store = await import("../lifecycle/zavorthhub-store.js");
-    const status = await import("../lifecycle/zavorthhub-status.js");
-    const uninstall = await import("../lifecycle/zavorthhub-uninstall.js");
+    const store = await import("../lifecycle/hub-store.js");
+    const status = await import("../lifecycle/hub-status.js");
+    const uninstall = await import("../lifecycle/hub-uninstall.js");
     // The provisioned host owns workspaceDir for every paired-adapter request.
     const hostRequest = { ...decoded, workspaceDir: workspace };
     try {

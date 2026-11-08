@@ -709,7 +709,7 @@ async function collectInventory(policy: AuthorizedBetaFocusedPolicy, candidateRo
     zavorthHubCount: zavorthHubNames.length,
     zavorthHubNamesSha256: digestAuthorizedPackageNames(zavorthHubNames),
   };
-  const { collectPluginZavorthHubReleasePlan } = await import("./lib/plugin-zavorthhub-release.ts");
+  const { collectPluginZavorthHubReleasePlan } = await import("./lib/plugin-hub-release.ts");
   const trustPlan = await collectPluginZavorthHubReleasePlan({
     rootDir: candidateRoot,
     selectionMode: "all-publishable",

@@ -95,7 +95,7 @@ const {
   resolveRequestedUpdateSlug,
   resolveTrackedUpdateTarget,
   resolveZavorthHubSkillStatusLinkSync,
-} = await import("./zavorthhub-status.js");
+} = await import("./hub-status.js");
 const {
   assertZavorthHubSkillInstallState,
   readZavorthHubSkillsLockfile,
@@ -103,10 +103,10 @@ const {
   readInstalledZavorthHubSkillFiles,
   recordZavorthHubSkillInstall,
   untrackZavorthHubSkill,
-} = await import("./zavorthhub-store.js");
+} = await import("./hub-store.js");
 
 const { guardTrackedSkillLocalState, planZavorthHubSkillUninstall, applyZavorthHubSkillUninstall } =
-  await import("./zavorthhub-uninstall.js");
+  await import("./hub-uninstall.js");
 
 export function bindHostWorkspace(gateway: string, host: string) {
   const onHost =

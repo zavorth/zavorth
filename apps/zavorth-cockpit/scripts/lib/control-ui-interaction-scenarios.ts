@@ -1877,7 +1877,7 @@ export const interactionScenarios: readonly InteractionScenario[] = [
   ...dataUsageDetailScenarios,
   ...dataUsageScenarios,
   ...(
-    ["tooltips", "link-providers", "link-metadata", "ci-pairs", "zavorthhub-cards"] as const
+    ["tooltips", "link-providers", "link-metadata", "ci-pairs", "hub-cards"] as const
   ).flatMap((family): InteractionScenario[] => {
     const active: InteractionScenario = {
       id: `projection-${family}`,

@@ -9,7 +9,7 @@ import { readBoundedResponseBytes } from "./lib/bounded-response.mjs";
 import {
   parseZavorthHubArtifactOptions,
   readZavorthHubBootstrapManifest,
-} from "./lib/zavorthhub-bootstrap-artifact.mjs";
+} from "./lib/hub-bootstrap-artifact.mjs";
 import { readBoundedRegularFile } from "./plugin-publication-artifact.mjs";
 
 const DEFAULT_ATTEMPTS = 12;
@@ -232,7 +232,7 @@ async function verifyEntryOnce(entry, options, context) {
     for (const [field, expected, label] of [
       ["provider", "github-actions", "provider"],
       ["repository", "zavorth/zavorth", "repository"],
-      ["workflowFilename", "plugin-zavorthhub-release.yml", "workflow"],
+      ["workflowFilename", "plugin-hub-release.yml", "workflow"],
     ]) {
       requireExact(
         trustedPublisher?.[field],

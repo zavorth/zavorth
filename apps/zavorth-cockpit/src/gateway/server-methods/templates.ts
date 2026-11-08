@@ -13,7 +13,7 @@ import {
   readZavorthHubTemplatePreview,
   readZavorthHubTemplatesOverview,
   searchZavorthHubTemplates,
-} from "../../templates/zavorthhub-source.js";
+} from "../../templates/hub-source.js";
 import {
   assertTemplatesLabsEnabled,
   TemplatesLabsDisabledError,

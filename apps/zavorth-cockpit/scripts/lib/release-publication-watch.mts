@@ -8,7 +8,7 @@ const PLUGIN_NPM_WORKFLOW = ".github/workflows/plugin-npm-release.yml";
 const BOOTSTRAP_WORKFLOW = ".github/workflows/plugin-zavorthhub-new.yml";
 const PUBLICATION_CHILD_WORKFLOWS = [
   PLUGIN_NPM_WORKFLOW,
-  ".github/workflows/plugin-zavorthhub-release.yml",
+  ".github/workflows/plugin-hub-release.yml",
   BOOTSTRAP_WORKFLOW,
   ".github/workflows/zavorth-npm-release.yml",
 ] as const;

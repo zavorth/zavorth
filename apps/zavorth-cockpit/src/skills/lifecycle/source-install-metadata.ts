@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { writeJson } from "../../infra/json-files.js";
-import { untrackZavorthHubSkill } from "./zavorthhub-store.js";
+import { untrackZavorthHubSkill } from "./hub-store.js";
 import type { WorkspaceSkillLifecycle } from "./workspace-types.js";
 
 export type { SkillSourceOrigin } from "./workspace-types.js";

@@ -380,7 +380,7 @@ async function main() {
     const parentRunAttempt = env.RELEASE_PUBLISH_RUN_ATTEMPT;
     const expectedArtifactName = npm
       ? releaseApprovalArtifactName({ parentRunId, parentRunAttempt })
-      : `zavorth-zavorthhub-parent-authorization-v2-${parentRunId}-${parentRunAttempt}-${pattern(env.GITHUB_RUN_ID, ID, "Child run id")}-${pattern(env.GITHUB_RUN_ATTEMPT, ID, "Child run attempt")}`;
+      : `zavorth-hub-parent-authorization-v2-${parentRunId}-${parentRunAttempt}-${pattern(env.GITHUB_RUN_ID, ID, "Child run id")}-${pattern(env.GITHUB_RUN_ATTEMPT, ID, "Child run attempt")}`;
     const artifact = await awaitParentAuthorization({
       parentRunId,
       parentRunAttempt,

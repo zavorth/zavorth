@@ -4,7 +4,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { expect, vi, type Mock } from "vitest";
 import { useAutoCleanupTempDirTracker } from "../../test/helpers/temp-dir.js";
-import type { ZavorthHubInstallErrorCode } from "./zavorthhub-error-codes.js";
+import type { ZavorthHubInstallErrorCode } from "./hub-error-codes.js";
 
 export const DEMO_ARCHIVE_INTEGRITY = "sha256-qerEjGEpvES2+Tyan0j2xwDRkbcnmh4ZFfKN9vWbsa8=";
 export const DEMO_ARCHIVE_SHA256 =
@@ -38,7 +38,7 @@ export function createZavorthHubArchiveFactory(
 ) {
   const tempDirs = useAutoCleanupTempDirTracker(registerCleanup);
   return async function createZavorthHubArchive(entries: Record<string, string>) {
-    const dir = tempDirs.make("zavorth-zavorthhub-archive-");
+    const dir = tempDirs.make("zavorth-hub-archive-");
     const archivePath = path.join(dir, "archive.zip");
     const zip = new JSZip();
     for (const [filePath, contents] of Object.entries(entries)) {

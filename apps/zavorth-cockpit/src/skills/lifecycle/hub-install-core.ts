@@ -10,7 +10,7 @@ import { isDefaultZavorthHubBaseUrl, resolveZavorthHubBaseUrl } from "../../infr
 import {
   checkZavorthHubPackageTrust,
   type ZavorthHubTrustErrorCode,
-} from "../../infra/zavorthhub-install-trust.js";
+} from "../../infra/hub-install-trust.js";
 import { normalizeZavorthHubSha256Integrity } from "../../infra/zavorthhub-integrity.js";
 import {
   ZAVORTHHUB_SKILLS_SH_TRUST_LABEL,
@@ -31,8 +31,8 @@ import {
   ZAVORTHHUB_SKILL_ARCHIVE_ROOT_MARKERS,
   installExtractedSkillRoot,
 } from "./archive-install.js";
-import { rollbackDeferredSkillInstall } from "./zavorthhub-install-rollback.js";
-import { formatZavorthHubSkillRequestError } from "./zavorthhub-request-error.js";
+import { rollbackDeferredSkillInstall } from "./hub-install-rollback.js";
+import { formatZavorthHubSkillRequestError } from "./hub-request-error.js";
 import {
   zavorthHubSkillLockEntry,
   formatZavorthHubSkillRef,
@@ -44,7 +44,7 @@ import {
   readZavorthHubSkillsLockfile,
   type ZavorthHubSkillVerificationLock,
   resolveWorkspaceZavorthHubSkills,
-} from "./zavorthhub-store.js";
+} from "./hub-store.js";
 import type { ZavorthHubSkillFileState } from "./skill-tree-digest.js";
 import type { ZavorthHubSkillLockEntry, ZavorthHubSkillRef } from "./workspace-types.js";
 

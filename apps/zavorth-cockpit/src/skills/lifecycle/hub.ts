@@ -1,7 +1,7 @@
 import { err as resultError, ok, type Result } from "@zavorth/normalization-core/result";
 import type { ZavorthConfig } from "../../config/types.zavorth.js";
 import { downloadZavorthHubSkillArchive } from "../../infra/zavorthhub-artifacts.js";
-import type { ZavorthHubTrustErrorCode } from "../../infra/zavorthhub-install-trust.js";
+import type { ZavorthHubTrustErrorCode } from "../../infra/hub-install-trust.js";
 import { normalizeZavorthHubSha256Integrity } from "../../infra/zavorthhub-integrity.js";
 import {
   fetchZavorthHubSkillVerification,
@@ -19,31 +19,31 @@ import {
   type ZavorthHubInstallParams,
   type InstallZavorthHubSkillResult,
   type Logger,
-} from "./zavorthhub-install-core.js";
-import { formatZavorthHubSkillRequestError } from "./zavorthhub-request-error.js";
+} from "./hub-install-core.js";
+import { formatZavorthHubSkillRequestError } from "./hub-request-error.js";
 import {
   preflightSkillOwnerState,
   resolveRequestedUpdateSlug,
   resolveTrackedUpdateTarget,
   type ZavorthHubSkillInstallPreflightResult,
-} from "./zavorthhub-status.js";
+} from "./hub-status.js";
 import {
   parseRequestedZavorthHubSkillRef,
   readZavorthHubSkillsLockfile,
   resolveWorkspaceZavorthHubSkills,
-} from "./zavorthhub-store.js";
+} from "./hub-store.js";
 import {
   guardTrackedSkillLocalState,
   type ZavorthHubSkillUninstallPlan,
-} from "./zavorthhub-uninstall.js";
+} from "./hub-uninstall.js";
 import { normalizeTrackedSkillSlug } from "./install-paths.js";
 
-export { readVerifiedZavorthHubSkillSourceUrl } from "./zavorthhub-install-core.js";
+export { readVerifiedZavorthHubSkillSourceUrl } from "./hub-install-core.js";
 export {
   resolveZavorthHubSkillVerificationTarget,
   searchSkillsFromZavorthHub,
-} from "./zavorthhub-status.js";
-export { readTrackedZavorthHubSkillSlugs } from "./zavorthhub-store.js";
+} from "./hub-status.js";
+export { readTrackedZavorthHubSkillSlugs } from "./hub-store.js";
 
 export async function verifySkillWithZavorthHub(
   params: Parameters<typeof fetchZavorthHubSkillVerification>[0],

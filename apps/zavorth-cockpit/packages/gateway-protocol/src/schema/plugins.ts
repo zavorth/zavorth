@@ -11,7 +11,7 @@ import {
   ZavorthHubPluginMetadataSchema,
   ZavorthHubPluginConfigFieldSchema,
   ZavorthHubPluginMcpServerSchema,
-} from "./zavorthhub-listing.js";
+} from "./hub-listing.js";
 import { closedObject } from "./closed-object.js";
 import {
   ControlUiLinkReaderMetadataSchema,

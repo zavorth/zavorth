@@ -28,7 +28,7 @@ import { withChannelReadAuthority } from "../../shared/channel-read-authority.js
 import {
   ZAVORTHHUB_RECOMMENDATIONS_CHANNEL_DATA_KEY,
   readZavorthHubRecommendations,
-} from "../../shared/zavorthhub-recommendations.js";
+} from "../../shared/hub-recommendations.js";
 import { createLazyRuntimeModule } from "../../shared/lazy-runtime.js";
 import { INTERNAL_MESSAGE_CHANNEL, normalizeMessageChannel } from "../../utils/message-channel.js";
 import { formatErrorMessage, toErrorObject } from "../errors.js";
@@ -76,7 +76,7 @@ const loadInternalSourceReplyPersistence = createLazyRuntimeModule(
   () => import("../../gateway/internal-source-reply-persistence.js"),
 );
 const loadZavorthHubRecommendations = createLazyRuntimeModule(
-  () => import("./zavorthhub-recommendations.js"),
+  () => import("./hub-recommendations.js"),
 );
 
 export function getToolResult(result: MessageActionResult): AgentToolResult<unknown> | undefined {
@@ -307,7 +307,7 @@ async function handleInternalSourceReplySendAction(
   const agentId = input.agentId;
   let recommendations:
     | Awaited<
-        ReturnType<typeof import("./zavorthhub-recommendations.js").resolveZavorthHubRecommendations>
+        ReturnType<typeof import("./hub-recommendations.js").resolveZavorthHubRecommendations>
       >
     | undefined;
   if (params.zavorthhub !== undefined) {

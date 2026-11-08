@@ -18,7 +18,7 @@ import {
   withResolvedZavorthHubSource,
   type ZavorthHubTemplateTrust,
   type ZavorthHubCoordinate,
-} from "./zavorthhub-source.js";
+} from "./hub-source.js";
 import { bindTemplateLifecycleTrust, projectTemplateAddPlan } from "./gateway-plan-projection.js";
 import { buildTemplateAddPlan } from "./lifecycle.js";
 import { preflightTemplatePackage } from "./packages.js";

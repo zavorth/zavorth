@@ -28,7 +28,7 @@ type AsyncUnknownMock = Mock<(...args: unknown[]) => Promise<unknown>>;
 type LoadConfigFn = (typeof import("../config/config.js"))["loadConfig"];
 type ReplaceConfigFileFn = (typeof import("../config/config.js"))["replaceConfigFile"];
 type ReportZavorthHubPluginInstallTelemetryFn =
-  (typeof import("../infra/zavorthhub-packages.js"))["reportZavorthHubPluginInstallTelemetry"];
+  (typeof import("../infra/hub-packages.js"))["reportZavorthHubPluginInstallTelemetry"];
 type InstallPluginFromMarketplaceFn =
   (typeof import("../plugins/marketplace.js"))["installPluginFromMarketplace"];
 type InstallPluginFromGitSpecFn =
@@ -794,23 +794,23 @@ vi.mock("../plugins/zavorthhub.js", () => ({
     )) as (typeof import("../plugins/zavorthhub.js"))["installPluginFromZavorthHub"],
 }));
 
-vi.mock("../infra/zavorthhub-packages.js", () => ({
+vi.mock("../infra/hub-packages.js", () => ({
   reportZavorthHubPluginInstallTelemetry: ((
     ...args: Parameters<
-      (typeof import("../infra/zavorthhub-packages.js"))["reportZavorthHubPluginInstallTelemetry"]
+      (typeof import("../infra/hub-packages.js"))["reportZavorthHubPluginInstallTelemetry"]
     >
   ) =>
     invokeMock<
       Parameters<
-        (typeof import("../infra/zavorthhub-packages.js"))["reportZavorthHubPluginInstallTelemetry"]
+        (typeof import("../infra/hub-packages.js"))["reportZavorthHubPluginInstallTelemetry"]
       >,
       ReturnType<
-        (typeof import("../infra/zavorthhub-packages.js"))["reportZavorthHubPluginInstallTelemetry"]
+        (typeof import("../infra/hub-packages.js"))["reportZavorthHubPluginInstallTelemetry"]
       >
     >(
       reportZavorthHubPluginInstallTelemetryMock,
       ...args,
-    )) as (typeof import("../infra/zavorthhub-packages.js"))["reportZavorthHubPluginInstallTelemetry"],
+    )) as (typeof import("../infra/hub-packages.js"))["reportZavorthHubPluginInstallTelemetry"],
 }));
 
 const { registerPluginsCli } = await import("./plugins-cli.js");

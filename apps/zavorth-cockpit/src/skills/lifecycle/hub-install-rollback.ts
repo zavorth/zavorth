@@ -1,12 +1,12 @@
 import path from "node:path";
 import { stableStringify } from "@zavorth/normalization-core";
 import type { PackageDirInstallTransaction } from "../../infra/install-package-dir.js";
-import { resolveZavorthHubSkillStatusLinkSync } from "./zavorthhub-status.js";
+import { resolveZavorthHubSkillStatusLinkSync } from "./hub-status.js";
 import {
   readZavorthHubSkillsLockfile,
   replaceZavorthHubSkillLockEntryExpected,
-} from "./zavorthhub-store.js";
-import { planZavorthHubSkillUninstall } from "./zavorthhub-uninstall.js";
+} from "./hub-store.js";
+import { planZavorthHubSkillUninstall } from "./hub-uninstall.js";
 import type { ZavorthHubSkillLockEntry } from "./workspace-types.js";
 
 export async function rollbackDeferredSkillInstall(params: {

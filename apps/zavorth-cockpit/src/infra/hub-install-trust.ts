@@ -10,7 +10,7 @@ import {
   fetchZavorthHubPackageSecurity,
   type ZavorthHubPackageSecurityResponse,
   type ZavorthHubPackageSecurityTrust,
-} from "./zavorthhub-packages.js";
+} from "./hub-packages.js";
 import { fetchExactZavorthHubSkillSecurityVerdicts } from "./zavorthhub-skill-security.js";
 import type { ZavorthHubSkillSecurityVerdictItem } from "./zavorthhub-skills.js";
 import { formatErrorMessage } from "./errors.js";

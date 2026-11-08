@@ -276,7 +276,7 @@ window.zavorthProjectionFixture = {
             family === "link-providers" ||
             family === "link-metadata" ||
             family === "ci-pairs" ||
-            family === "zavorthhub-cards"
+            family === "hub-cards"
           ? createInstanceResourceFixture(family, instrumented)
           : createFixture(family, instrumented);
     return active.setup();

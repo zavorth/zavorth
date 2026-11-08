@@ -16,7 +16,7 @@ import {
   isDefaultZavorthHubBaseUrl,
   resolveZavorthHubBaseUrl,
 } from "../infra/zavorthhub-client.js";
-import { checkZavorthHubPackageTrust } from "../infra/zavorthhub-install-trust.js";
+import { checkZavorthHubPackageTrust } from "../infra/hub-install-trust.js";
 import {
   normalizeZavorthHubSha256Integrity,
   normalizeZavorthHubSha256Hex,
@@ -32,7 +32,7 @@ import {
   type ZavorthHubPackageDetail,
   type ZavorthHubPackageZavorthPackSummary,
   type ZavorthHubResolvedArtifact,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { formatErrorMessage } from "../infra/errors.js";
 import type { ExtractedArchiveVerification } from "../infra/install-flow.js";
@@ -45,23 +45,23 @@ import {
   mapZavorthHubArchiveReadFailure,
   verifyZavorthHubExtractedFiles,
   type ZavorthHubFileVerificationEntry,
-} from "./zavorthhub-archive-verification.js";
+} from "./hub-archive-verification.js";
 import {
   buildZavorthHubInstallFailure,
   ZAVORTHHUB_INSTALL_ERROR_CODE,
   type ZavorthHubInstallFailure,
-} from "./zavorthhub-error-codes.js";
+} from "./hub-error-codes.js";
 import {
   normalizeZavorthHubZavorthPackInstallFields,
   type ZavorthHubPluginInstallRecordFields,
-} from "./zavorthhub-install-records.js";
-import { isDefaultOfficialZavorthHubPackage } from "./zavorthhub-official-source.js";
+} from "./hub-install-records.js";
+import { isDefaultOfficialZavorthHubPackage } from "./hub-official-source.js";
 import {
   formatZavorthHubReleaseLabel,
   formatZavorthHubSpecifier,
   logZavorthHubPackageSummary,
   type PluginInstallLogger,
-} from "./zavorthhub-presentation.js";
+} from "./hub-presentation.js";
 import type { InstallSafetyOverrides } from "./install-security-scan.js";
 import { copyPluginInstallTransactionRequest } from "./install-transaction.js";
 import type { PluginInstallArtifactCallbacks } from "./install-types.js";

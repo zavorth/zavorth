@@ -18,7 +18,7 @@ import {
   preparedZavorthHubArtifactName,
   resolvePreparedZavorthHubMatrix,
   restorePreparedZavorthHubPackage,
-} from "./zavorthhub-prepared-artifact.mjs";
+} from "./hub-prepared-artifact.mjs";
 import {
   downloadActionsArtifactArchive,
   inspectActionsArtifactZipWithPolicy,
@@ -359,7 +359,7 @@ export function validateReadyRelease(value, expected) {
   );
   for (const [target, path] of [
     ["npm", ".github/workflows/plugin-npm-release.yml"],
-    ["zavorthhub", ".github/workflows/plugin-zavorthhub-release.yml"],
+    ["zavorthhub", ".github/workflows/plugin-hub-release.yml"],
   ]) {
     const descriptor = value.plugins[target];
     requireValue(
@@ -647,7 +647,7 @@ async function verifyPublicationOutcome(run, request, tooling, token, directory)
       outputDir: join(directory, "core-postpublish-verification"),
     });
   }
-  const { verifyZavorthHubPostpublish } = await import("./zavorthhub-postpublish.mjs");
+  const { verifyZavorthHubPostpublish } = await import("./hub-postpublish.mjs");
   await verifyZavorthHubPostpublish({
     event: { workflow_run: run },
     parentStatePolicy: "sealed-producer",
@@ -746,7 +746,7 @@ async function main() {
       );
       producer(
         api(`actions/runs/${recovered.zavorthhubRunId}`),
-        ".github/workflows/plugin-zavorthhub-release.yml",
+        ".github/workflows/plugin-hub-release.yml",
         tooling,
       );
       request.zavorthhubRunId = recovered.zavorthhubRunId;
@@ -756,13 +756,13 @@ async function main() {
       // npm bytes are already qualified by FRV. Persist before the remaining
       // mutation so an uncertain ZavorthHub dispatch is never repeated blindly.
       request.zavorthhubRunId = dispatch(
-        "plugin-zavorthhub-release.yml",
+        "plugin-hub-release.yml",
         { ref: sourceSha, publish_scope: "all-publishable", dry_run: "true" },
         tooling,
         adoption.revalidateAuthority,
       ).workflow_run_id;
       replaceJson(requestPath, request);
-      reportDispatch("plugin-zavorthhub-release.yml", request.zavorthhubRunId);
+      reportDispatch("plugin-hub-release.yml", request.zavorthhubRunId);
     }
     output("zavorthhub_run_id", String(request.zavorthhubRunId));
     output("request", request);
@@ -781,12 +781,12 @@ async function main() {
     const zavorthhubRun = await waitForRun(
       request.zavorthhubRunId,
       zavorthhubAttempt,
-      ".github/workflows/plugin-zavorthhub-release.yml",
+      ".github/workflows/plugin-hub-release.yml",
       tooling,
     );
     const zavorthhubProducer = producer(
       zavorthhubRun,
-      ".github/workflows/plugin-zavorthhub-release.yml",
+      ".github/workflows/plugin-hub-release.yml",
       tooling,
     );
     const adoption = await authenticateReadyNpm({

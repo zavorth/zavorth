@@ -128,7 +128,7 @@ export const marginCases = [
     file,
     { type: "text", text: "The sample checklist is ready." },
   ]),
-  caseFor("zavorthhub", "assistant", [plugin], ".chat-zavorthhub-card"),
+  caseFor("zavorthhub", "assistant", [plugin], ".chat-hub-card"),
   {
     ...caseFor(
       "assistant-plain",

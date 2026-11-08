@@ -141,7 +141,7 @@ suite.define(() => {
       const imageSize = "imageSize" in testCase ? testCase.imageSize : undefined;
       await page.bringToFront();
       if (testCase.id === "zavorthhub") {
-        await expectBrowser(activePane.locator(".chat-thread .chat-zavorthhub-card")).toHaveAttribute(
+        await expectBrowser(activePane.locator(".chat-thread .chat-hub-card")).toHaveAttribute(
           "aria-busy",
           "false",
         );
@@ -185,7 +185,7 @@ suite.define(() => {
         }
         if (testCase.id === "zavorthhub") {
           // Compare settled catalog content, not the transient loading card.
-          await expectBrowser(activePane.locator(".chat-zavorthhub-card")).toHaveAttribute(
+          await expectBrowser(activePane.locator(".chat-hub-card")).toHaveAttribute(
             "aria-busy",
             "false",
           );

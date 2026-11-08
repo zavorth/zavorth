@@ -210,7 +210,7 @@ export function parsePublicationJobs(values: unknown[], runId: string, attempt: 
 export const PUBLICATION_CHILDREN = {
   zavorthNpm: { workflow: ".github/workflows/zavorth-npm-release.yml", surface: "coreNpm" },
   pluginNpm: { workflow: ".github/workflows/plugin-npm-release.yml", surface: "pluginNpm" },
-  pluginZavorthHub: { workflow: ".github/workflows/plugin-zavorthhub-release.yml", surface: "zavorthHub" },
+  pluginZavorthHub: { workflow: ".github/workflows/plugin-hub-release.yml", surface: "zavorthHub" },
   pluginZavorthHubBootstrap: {
     workflow: ".github/workflows/plugin-zavorthhub-new.yml",
     surface: "zavorthHub",

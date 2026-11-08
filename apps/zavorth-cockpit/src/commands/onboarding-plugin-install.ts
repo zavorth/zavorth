@@ -20,8 +20,8 @@ import {
   prepareManagedPluginArtifactConsentHandler,
   type PluginCapabilityConsentHandler,
 } from "../plugins/capability-consent.js";
-import { isUnavailableZavorthHubTarget } from "../plugins/zavorthhub-error-codes.js";
-import { buildZavorthHubPluginInstallRecordFields } from "../plugins/zavorthhub-install-records.js";
+import { isUnavailableZavorthHubTarget } from "../plugins/hub-error-codes.js";
+import { buildZavorthHubPluginInstallRecordFields } from "../plugins/hub-install-records.js";
 import { enableExplicitlySelectedPluginInConfig } from "../plugins/enable.js";
 import {
   installWithSourceFallback,

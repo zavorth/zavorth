@@ -1,5 +1,5 @@
 import { isRecord as isJsonObject } from "@zavorth/normalization-core/record-coerce";
-import { ZavorthHubSourceError } from "./zavorthhub-source-artifact.js";
+import { ZavorthHubSourceError } from "./hub-source-artifact.js";
 
 export function parseTemplateManifestSummary(value: unknown): {
   name?: string;

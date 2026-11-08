@@ -260,7 +260,7 @@ sweep_superseded_children() {
 }
 
 require_zavorthhub_dispatch_available() {
-  local workflow_ref="$1" workflow="${2:-plugin-zavorthhub-release.yml}"
+  local workflow_ref="$1" workflow="${2:-plugin-hub-release.yml}"
   local run run_id title branch
   sweep_superseded_children "$workflow" || return 1
   while IFS= read -r run; do
@@ -355,7 +355,7 @@ dispatch_workflow_at_ref() {
   # only after the whole batch leave partially dispatched children unowned.
   if [[ -n "${GITHUB_ENV:-}" ]]; then
     case "$workflow" in
-      plugin-zavorthhub-release.yml) echo "RELEASE_ZAVORTHHUB_RUN_ID=${run_id}" >> "$GITHUB_ENV" ;;
+      plugin-hub-release.yml) echo "RELEASE_ZAVORTHHUB_RUN_ID=${run_id}" >> "$GITHUB_ENV" ;;
       plugin-zavorthhub-new.yml) echo "RELEASE_ZAVORTHHUB_BOOTSTRAP_RUN_ID=${run_id}" >> "$GITHUB_ENV" ;;
     esac
   fi

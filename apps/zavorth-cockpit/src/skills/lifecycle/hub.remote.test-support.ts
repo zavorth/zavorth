@@ -48,7 +48,7 @@ export function registerRemoteZavorthHubTests(getWorkspaceDir: () => string) {
     });
   it("installs and reuses a host skill without reading or writing Gateway tracking", async () => {
     const host = await tempDirs.make("zavorth-zavorthhub-host-");
-    const source = await tempDirs.make("zavorth-zavorthhub-source-");
+    const source = await tempDirs.make("zavorth-hub-source-");
     const integrity = `sha256-${Buffer.from("a".repeat(64), "hex").toString("base64")}`;
     await write(getWorkspaceDir(), ".zavorthhub/lock.json", "stale Gateway copy");
     await write(source, "SKILL.md", "# Host skill\n");

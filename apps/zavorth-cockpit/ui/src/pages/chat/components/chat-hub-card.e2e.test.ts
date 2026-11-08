@@ -54,18 +54,18 @@ describeControlUiE2e("Chat plugin installation status", () => {
     });
     try {
       await page.goto(server.baseUrl + "chat");
-      const cards = page.locator("zavorth-chat-zavorthhub-card");
-      await expect.poll(() => cards.locator(".chat-zavorthhub-card__install").count()).toBe(2);
-      await expect.poll(() => cards.locator(".chat-zavorthhub-card__dismiss").count()).toBe(2);
+      const cards = page.locator("zavorth-chat-hub-card");
+      await expect.poll(() => cards.locator(".chat-hub-card__install").count()).toBe(2);
+      await expect.poll(() => cards.locator(".chat-hub-card__dismiss").count()).toBe(2);
       const mounted = await cards.first().elementHandle();
       const connects = (await gateway.getRequests("connect")).length;
       await captureScreenshot(page, "chat-plugin-cards-before.png", "viewport");
       await gateway.setMethodResponse("plugins.catalog.get", details(true));
       await gateway.setMethodResponse("plugins.uiDescriptors", enabledWorkboardCapabilities());
       await gateway.emitGatewayEvent("plugins.changed", { generation: 1 });
-      await expect.poll(() => cards.locator(".chat-zavorthhub-card__installed").count()).toBe(2);
-      expect(await cards.locator(".chat-zavorthhub-card__install").count()).toBe(0);
-      expect(await cards.locator(".chat-zavorthhub-card__dismiss").count()).toBe(0);
+      await expect.poll(() => cards.locator(".chat-hub-card__installed").count()).toBe(2);
+      expect(await cards.locator(".chat-hub-card__install").count()).toBe(0);
+      expect(await cards.locator(".chat-hub-card__dismiss").count()).toBe(0);
       expect(await mounted!.evaluate((element) => element.isConnected)).toBe(true);
       expect(await gateway.getRequests("connect")).toHaveLength(connects);
       expect(await gateway.getRequests("gateway.restart.request")).toHaveLength(0);

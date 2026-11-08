@@ -3,13 +3,13 @@
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { validateZavorthHubTransactions } from "./zavorthhub-parent-authorization.mjs";
+import { validateZavorthHubTransactions } from "./hub-parent-authorization.mjs";
 import { stripLeadingPackageManagerSeparator } from "./lib/arg-utils.runtime.mjs";
 import { readBoundedResponseText } from "./lib/bounded-response.mjs";
 import {
   classifyZavorthHubPublication,
   isZavorthHubPublishAttemptId,
-} from "./lib/zavorthhub-publication-state.mjs";
+} from "./lib/hub-publication-state.mjs";
 import { isDirectRunUrl } from "./lib/direct-run.mjs";
 
 const PACKAGE_PATTERN = /^@zavorth\/[a-z0-9][a-z0-9._-]*$/u;
@@ -100,7 +100,7 @@ export function createZavorthHubRecoveryManifest(transactionsInput, recordsInput
   }
   return {
     schemaVersion: 1,
-    kind: "zavorth-zavorthhub-recovery-manifest",
+    kind: "zavorth-hub-recovery-manifest",
     identity: transactions.identity,
     packages,
   };
@@ -111,7 +111,7 @@ export function validateZavorthHubRecoveryManifest(manifest) {
     !manifest ||
     typeof manifest !== "object" ||
     manifest.schemaVersion !== 1 ||
-    manifest.kind !== "zavorth-zavorthhub-recovery-manifest" ||
+    manifest.kind !== "zavorth-hub-recovery-manifest" ||
     !Array.isArray(manifest.packages)
   ) {
     throw new Error("Invalid ZavorthHub recovery manifest.");
@@ -455,7 +455,7 @@ async function main() {
     options: {
       version: { type: "string" },
       reason: { type: "string" },
-      "zavorthhub-source": { type: "string" },
+      "hub-source": { type: "string" },
       transactions: { type: "string" },
       manifest: { type: "string" },
       "run-json": { type: "string" },
@@ -532,11 +532,11 @@ async function main() {
     !VERSION_PATTERN.test(values.version) ||
     !reason ||
     reason.length > 500 ||
-    !values["zavorthhub-source"] ||
+    !values["hub-source"] ||
     !positionals.length
   ) {
     throw new Error(
-      "Usage: node scripts/plugin-zavorthhub-recovery.mjs --version <version> --reason <reason> --zavorthhub-source <checkout> <publish-json>...",
+      "Usage: node scripts/plugin-hub-recovery.mjs --version <version> --reason <reason> --hub-source <checkout> <publish-json>...",
     );
   }
   const names = new Set();
@@ -566,7 +566,7 @@ async function main() {
       commands.push(
         formatZavorthHubRecoveryCommand({
           attemptId: record.attemptId,
-          zavorthhubSource: resolve(values["zavorthhub-source"]),
+          zavorthhubSource: resolve(values["hub-source"]),
           registry: values.registry,
           reason,
         }),
@@ -586,7 +586,7 @@ if (process.argv[1] && isDirectRunUrl(realpathSync(process.argv[1]), import.meta
     await main();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error("[plugin-zavorthhub-recovery] FAILED (exit 1)");
+    console.error("[plugin-hub-recovery] FAILED (exit 1)");
     process.exitCode = 1;
   }
 }

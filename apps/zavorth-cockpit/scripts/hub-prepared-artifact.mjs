@@ -16,7 +16,7 @@ import {
   ZAVORTHHUB_CHILD_WORKFLOW,
   readPackedZavorthHubTransaction,
   resolvePackedZavorthHubArtifactDir,
-} from "./zavorthhub-parent-authorization.mjs";
+} from "./hub-parent-authorization.mjs";
 import {
   downloadExactActionsArtifactArchive,
   inspectActionsArtifactZipWithPolicy,
@@ -25,8 +25,8 @@ import {
   validateActionsArtifactProducerJob,
 } from "./lib/actions-artifact-archive.mjs";
 import { readBoundedResponseText } from "./lib/bounded-response.mjs";
-import { resolveZavorthZavorthHubPackageFamily } from "./lib/zavorthhub-package-family.mjs";
-import { classifyZavorthHubPublication } from "./lib/zavorthhub-publication-state.mjs";
+import { resolveZavorthZavorthHubPackageFamily } from "./lib/hub-package-family.mjs";
+import { classifyZavorthHubPublication } from "./lib/hub-publication-state.mjs";
 import { isRecord } from "./lib/record-shared.mjs";
 import { runReleaseToolingGh, verifyReleaseToolingIdentity } from "./release-tooling-identity.mjs";
 
@@ -159,7 +159,7 @@ function orderedSelection(matrix) {
 }
 function preparedPackageArtifactName(entry, producer) {
   const packageName = entry.packageName.slice(1).replace("/", "-");
-  return `zavorthhub-package-${packageName}-${entry.version}-${producer.runId}-${producer.runAttempt}`;
+  return `hub-package-${packageName}-${entry.version}-${producer.runId}-${producer.runAttempt}`;
 }
 export function preparedZavorthHubArtifactName(candidateSha, producer) {
   matches(candidateSha, SHA, "Prepared ZavorthHub candidate SHA");
@@ -315,7 +315,7 @@ export function isPreparedZavorthHubTrustedPublisher(publisher) {
   return (
     publisher?.provider === "github-actions" &&
     publisher?.repository === REPOSITORY &&
-    publisher?.workflowFilename === "plugin-zavorthhub-release.yml" &&
+    publisher?.workflowFilename === "plugin-hub-release.yml" &&
     publisher?.environment == null
   );
 }
@@ -663,7 +663,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     await main();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error("[zavorthhub-prepared-artifact] FAILED (exit 1)");
+    console.error("[hub-prepared-artifact] FAILED (exit 1)");
     process.exitCode = 1;
   }
 }

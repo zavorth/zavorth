@@ -8,7 +8,7 @@ import { registerSkillsBrowserEnglish } from "../../i18n/locales/en-skills-brows
 import { formatUiError } from "../../lib/format-error.ts";
 import { isPhoneLayout } from "../../lib/phone-layout.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import type { ZavorthHubSearchResult } from "../../lib/skills/zavorthhub-search.ts";
+import type { ZavorthHubSearchResult } from "../../lib/skills/hub-search.ts";
 import { PluginCatalogGrid } from "../plugins/catalog-grid.tsx";
 import { PluginCardSummary } from "../plugins/plugin-card.tsx";
 import { SkillStateStatus, verdictForSkill } from "./skill-status.tsx";

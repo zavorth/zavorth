@@ -11,7 +11,7 @@ import type {
   fetchZavorthHubPackageArtifact,
   ZavorthHubPackageArtifactSummary,
   ZavorthHubResolvedArtifact,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 import { readTemplateManifestFile } from "./reader.js";
 import type { TemplateReadResult } from "./types.js";
 

@@ -272,7 +272,7 @@ verify_packed_identity() {
     exit 2
   fi
 
-  node "${repo_root}/scripts/lib/zavorthhub-bootstrap-artifact.mjs" verify-packed \
+  node "${repo_root}/scripts/lib/hub-bootstrap-artifact.mjs" verify-packed \
     --path "${zavorthpack_path}" \
     --expected-sha256 "${expected_sha}" \
     --expected-size "${expected_size}" \

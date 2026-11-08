@@ -143,7 +143,7 @@ export function createInstanceResourceFixture(
             ? await import("./control-ui-tooltip-resource-fixture.ts")
             : family === "ci-pairs"
               ? await import("./control-ui-ci-resource-fixture.ts")
-              : await import("./control-ui-zavorthhub-resource-fixture.tsx");
+              : await import("./control-ui-hub-resource-fixture.tsx");
         delegate = await module.createInstanceConsumers(context);
       }
       return delegate.setup();

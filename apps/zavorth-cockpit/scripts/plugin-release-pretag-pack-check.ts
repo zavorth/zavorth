@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { hasUnjoinedWork, runManagedCommand } from "./lib/managed-child-process.mts";
-import { collectZavorthHubPublishablePluginPackages } from "./lib/plugin-zavorthhub-release.ts";
+import { collectZavorthHubPublishablePluginPackages } from "./lib/plugin-hub-release.ts";
 import { collectPublishablePluginPackages } from "./lib/plugin-npm-release.ts";
 
 const DEFAULT_ZAVORTHHUB_CLI_PACKAGE = "zavorthhub@0.23.3";

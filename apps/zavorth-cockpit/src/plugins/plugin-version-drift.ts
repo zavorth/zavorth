@@ -3,7 +3,7 @@ import type { PluginInstallRecord } from "../config/types.plugins.js";
 import {
   fetchZavorthHubPackageDetail,
   resolveLatestVersionFromPackage,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import {
   parseRegistryNpmSpec,

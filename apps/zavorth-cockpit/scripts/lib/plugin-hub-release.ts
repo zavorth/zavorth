@@ -4,11 +4,11 @@ import { truncateUtf16Safe } from "../../packages/normalization-core/src/utf16-s
 import { retryZavorthHubRead } from "../../src/infra/zavorthhub-retry.js";
 import { runTasksWithConcurrency } from "../../src/utils/run-with-concurrency.js";
 import { readBoundedResponseText } from "./bounded-response.mjs";
-import { resolveZavorthZavorthHubPackageFamily } from "./zavorthhub-package-family.mjs";
+import { resolveZavorthZavorthHubPackageFamily } from "./hub-package-family.mjs";
 import {
   classifyZavorthHubPublication,
   type ZavorthHubPublicationState,
-} from "./zavorthhub-publication-state.mjs";
+} from "./hub-publication-state.mjs";
 import {
   assertPluginReleaseDependencyFreshness,
   collectChangedPathsFromGitRange,
@@ -90,9 +90,9 @@ const ZAVORTHHUB_ERROR_BODY_MAX_CHARS = 400;
 // allowing independent package state reads to leave the core publish critical path quickly.
 const ZAVORTHHUB_RELEASE_PLAN_CONCURRENCY = 8;
 const ZAVORTH_PLUGIN_ZAVORTHHUB_REPOSITORY = "zavorth/zavorth";
-const ZAVORTH_PLUGIN_ZAVORTHHUB_WORKFLOW_FILENAME = "plugin-zavorthhub-release.yml";
+const ZAVORTH_PLUGIN_ZAVORTHHUB_WORKFLOW_FILENAME = "plugin-hub-release.yml";
 const ZAVORTHHUB_RELEASE_AUTHORITY_PATHS = [
-  ".github/workflows/plugin-zavorthhub-release.yml",
+  ".github/workflows/plugin-hub-release.yml",
   ".github/actions/setup-node-env",
   "scripts/lib/bounded-command.mjs",
   "scripts/lib/bounded-command.mts",
@@ -101,15 +101,15 @@ const ZAVORTHHUB_RELEASE_AUTHORITY_PATHS = [
   "scripts/lib/tsx-cli-shim.mjs",
   "scripts/lib/bounded-response.mjs",
   "scripts/lib/plugin-npm-release.ts",
-  "scripts/lib/plugin-zavorthhub-release.ts",
-  "scripts/lib/zavorthhub-package-family.mjs",
-  "scripts/lib/zavorthhub-publication-state.mjs",
-  "scripts/plugin-zavorthhub-recovery.mjs",
+  "scripts/lib/plugin-hub-release.ts",
+  "scripts/lib/hub-package-family.mjs",
+  "scripts/lib/hub-publication-state.mjs",
+  "scripts/plugin-hub-recovery.mjs",
   "scripts/zavorth-npm-release-check.ts",
-  "scripts/zavorthhub-prepared-artifact.mjs",
+  "scripts/hub-prepared-artifact.mjs",
   "scripts/plugin-zavorthhub-publish.sh",
-  "scripts/plugin-zavorthhub-release-check.ts",
-  "scripts/plugin-zavorthhub-release-plan.ts",
+  "scripts/plugin-hub-release-check.ts",
+  "scripts/plugin-hub-release-plan.ts",
 ] as const;
 
 function getRegistryBaseUrl(explicit?: string) {
@@ -245,7 +245,7 @@ function formatZavorthHubPackageArtifactName(
     .replace(/^@/u, "")
     .replace(/[^A-Za-z0-9_.-]+/gu, "-")
     .replace(/^-+|-+$/gu, "");
-  return `zavorthhub-package-${safeName}-${plugin.version}`;
+  return `hub-package-${safeName}-${plugin.version}`;
 }
 
 export function collectZavorthHubPublishablePluginPackages(

@@ -2482,7 +2482,7 @@ async function main() {
     : await collectPluginPlanWithRetry("scripts/plugin-npm-release-plan.ts", options);
   const pluginZavorthHubPlan = publicationAdmission
     ? publicationAdmission.observations.plans.zavorthhub
-    : await collectPluginPlanWithRetry("scripts/plugin-zavorthhub-release-plan.ts", options);
+    : await collectPluginPlanWithRetry("scripts/plugin-hub-release-plan.ts", options);
   validateFullManifest(fullManifest, {
     targetSha,
     releaseProfile: options.releaseProfile,

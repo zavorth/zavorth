@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { ControlUiSessionPullRequest } from "../../../src/gateway/control-ui-contract.js";
 import type { ControlUiSurfaceProps } from "../../../src/plugin-sdk/control-ui.js";
-import type { ZavorthHubRecommendation } from "../../../src/shared/zavorthhub-recommendations.js";
+import type { ZavorthHubRecommendation } from "../../../src/shared/hub-recommendations.js";
 import type { ApplicationGateway } from "../app/gateway.ts";
 import type { CodexPetProps } from "../components/codex-pet-contract.ts";
 import type { MascotMood } from "../components/mascot-pose.ts";
@@ -124,7 +124,7 @@ declare module "@solidjs/web" {
       "zavorth-message-reaction-picker": HTMLAttributes<HTMLElement> & {
         compact?: boolean;
       };
-      "zavorth-chat-zavorthhub-card": HTMLAttributes<HTMLElement> & {
+      "zavorth-chat-hub-card": HTMLAttributes<HTMLElement> & {
         "prop:recommendation"?: ZavorthHubRecommendation;
         "prop:agentId"?: string;
       };

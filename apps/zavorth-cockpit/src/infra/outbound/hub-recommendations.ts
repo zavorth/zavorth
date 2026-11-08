@@ -10,7 +10,7 @@ import { listManagedPlugins } from "../../plugins/management-service.js";
 import {
   ZAVORTHHUB_RECOMMENDATION_LIMIT,
   type ZavorthHubRecommendation,
-} from "../../shared/zavorthhub-recommendations.js";
+} from "../../shared/hub-recommendations.js";
 import { prepareWorkspaceSkillStatus } from "../../skills/discovery/status.js";
 import { resolveZavorthHubBaseUrl, resolveZavorthHubImageUrl } from "../zavorthhub-client.js";
 import { fetchZavorthHubPluginCatalog } from "../zavorthhub-plugin-catalog.js";

@@ -7,7 +7,7 @@ const loadI18n = useLazyEnglishTest();
 it("keeps ZavorthHub labels eager without loading plugin management copy", async () => {
   const { manager } = await loadI18n();
   await manager.setLocale("de");
-  await import("../pages/chat/components/chat-zavorthhub-card.tsx");
+  await import("../pages/chat/components/chat-hub-card.tsx");
   expect(manager.t("pluginsPage.official")).toBe("Official");
   expect(manager.t("pluginsPage.install")).toBe("Install");
   expect(manager.t("pluginsPage.installed")).toBe("Installed");

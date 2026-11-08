@@ -375,7 +375,7 @@ export function observeReleaseGitHubState(input: {
   for (const workflow of [
     "zavorth-release-publish.yml",
     "plugin-npm-release.yml",
-    "plugin-zavorthhub-release.yml",
+    "plugin-hub-release.yml",
     "plugin-zavorthhub-new.yml",
   ]) {
     const runs = new Map<number, Run>();

@@ -18,7 +18,7 @@ import { fetchZavorthHubSkillDetail } from "../../infra/zavorthhub-skills.js";
 import { formatErrorMessage } from "../../infra/errors.js";
 import { registerZavorthHubCatalogIconUrls } from "../../plugins/catalog-icon-registry.js";
 import { updateSkillConfigEntry } from "../../skills/config/mutations.js";
-import { parseRequestedZavorthHubSkillRef } from "../../skills/lifecycle/zavorthhub-store.js";
+import { parseRequestedZavorthHubSkillRef } from "../../skills/lifecycle/hub-store.js";
 import {
   searchSkillsFromZavorthHub,
   updateSkillsFromZavorthHub,
@@ -27,7 +27,7 @@ import { prepareWorkspaceSkillEntries } from "../../skills/loading/workspace-ski
 import {
   collectZavorthHubVerdictTargets,
   fetchZavorthSkillSecurityVerdicts,
-} from "../../skills/security/zavorthhub-verdicts.js";
+} from "../../skills/security/hub-verdicts.js";
 import { respondError } from "./response.js";
 import { skillsFilesHandlers } from "./skills-files.js";
 import { skillsWorkshopHandlers } from "./skills-workshop.js";

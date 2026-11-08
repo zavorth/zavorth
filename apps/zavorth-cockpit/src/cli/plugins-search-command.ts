@@ -1,7 +1,7 @@
 import { normalizeOptionalString } from "@zavorth/normalization-core/string-coerce";
 import { terminalText } from "../../packages/terminal-core/src/safe-text.js";
 import { theme } from "../../packages/terminal-core/src/theme.js";
-import type { ZavorthHubPackageSearchResult } from "../infra/zavorthhub-packages.js";
+import type { ZavorthHubPackageSearchResult } from "../infra/hub-packages.js";
 import { formatErrorMessage } from "../infra/errors.js";
 import { searchInstallablePluginPackages } from "../plugins/catalog-search.js";
 import { isBareNpmPackageName } from "../plugins/install-source-spec.js";

@@ -18,7 +18,7 @@ import {
 import { runReleaseToolingGh, verifyReleaseToolingIdentity } from "./release-tooling-identity.mjs";
 
 export const ZAVORTHHUB_PARENT_WORKFLOW = ".github/workflows/zavorth-release-publish.yml";
-export const ZAVORTHHUB_CHILD_WORKFLOW = ".github/workflows/plugin-zavorthhub-release.yml";
+export const ZAVORTHHUB_CHILD_WORKFLOW = ".github/workflows/plugin-hub-release.yml";
 export const ZAVORTHHUB_TRANSACTIONS_JOB = "Seal ZavorthHub package transactions";
 const REPOSITORY = "zavorth/zavorth";
 const SHA = /^[a-f0-9]{40}$/u;
@@ -237,7 +237,7 @@ export function zavorthHubTransactionsArtifactName(identity) {
 }
 export function zavorthHubParentArtifactName(identity) {
   validateZavorthHubIdentity(identity);
-  return `zavorth-zavorthhub-parent-authorization-v2-${identity.parentRunId}-${identity.parentRunAttempt}-${identity.runId}-${identity.runAttempt}`;
+  return `zavorth-hub-parent-authorization-v2-${identity.parentRunId}-${identity.parentRunAttempt}-${identity.runId}-${identity.runAttempt}`;
 }
 function rejectAlphaTransactions(transactions) {
   if (transactions.packages.some((entry) => entry.version.includes("-alpha."))) {
@@ -260,7 +260,7 @@ function parentAuthorizationRecord(transactions, authorizationRoute) {
   }
   const receipt = {
     version: 2,
-    kind: "zavorth-zavorthhub-parent-authorization",
+    kind: "zavorth-hub-parent-authorization",
     repository: i.parentRepository,
     workflow: i.parentWorkflow,
     runId: i.parentRunId,
@@ -330,7 +330,7 @@ function resolveAuthorizedZavorthHubChild(env, parentRunId, parentRunAttempt, ru
       authorizedChildRunAttempt: pattern(explicitRunAttempt, ID, "Recovered ZavorthHub run attempt"),
     };
   }
-  const prefix = `zavorth-zavorthhub-parent-authorization-v2-${parentRunId}-${parentRunAttempt}-`;
+  const prefix = `zavorth-hub-parent-authorization-v2-${parentRunId}-${parentRunAttempt}-`;
   const candidates = listRunArtifactNames(parentRunId, runGhJson).filter((name) =>
     name.startsWith(prefix),
   );
@@ -368,7 +368,7 @@ export function createZavorthHubRecoveryApproval(env, runGhJson = api) {
   );
   const receipt = {
     version: 2,
-    kind: "zavorth-zavorthhub-recovery-approval",
+    kind: "zavorth-hub-recovery-approval",
     repository: env.GITHUB_REPOSITORY,
     workflow: ZAVORTHHUB_CHILD_WORKFLOW,
     runId: pattern(env.GITHUB_RUN_ID, ID, "Recovery run id"),

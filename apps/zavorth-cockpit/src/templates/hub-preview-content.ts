@@ -1,8 +1,8 @@
 import type { ZavorthHubFetchOptions } from "../infra/zavorthhub-client.js";
 import { fetchZavorthHubSkillCard } from "../infra/zavorthhub-skills.js";
 import { root as fsSafeRoot } from "../infra/fs-safe.js";
-import { parseRequestedZavorthHubSkillRef } from "../skills/lifecycle/zavorthhub-store.js";
-import { ZavorthHubSourceError, type ResolvedZavorthHubSource } from "./zavorthhub-source-artifact.js";
+import { parseRequestedZavorthHubSkillRef } from "../skills/lifecycle/hub-store.js";
+import { ZavorthHubSourceError, type ResolvedZavorthHubSource } from "./hub-source-artifact.js";
 import { digestTemplateBytes } from "./digest.js";
 import { MAX_MANAGED_FILE_BYTES } from "./source-limits.js";
 

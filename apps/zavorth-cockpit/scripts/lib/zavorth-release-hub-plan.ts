@@ -1,9 +1,9 @@
 import { resolve } from "node:path";
-import { resolvePreparedZavorthHubMatrix } from "../zavorthhub-prepared-artifact.mjs";
+import { resolvePreparedZavorthHubMatrix } from "../hub-prepared-artifact.mjs";
 import {
   collectPluginZavorthHubReleasePlan,
   type PublishablePluginPackage,
-} from "./plugin-zavorthhub-release.ts";
+} from "./plugin-hub-release.ts";
 import {
   parsePluginReleaseSelection,
   parsePluginReleaseSelectionMode,
@@ -16,7 +16,7 @@ type ZavorthHubPlanPackage = Pick<PublishablePluginPackage, "packageName">;
 type ZavorthHubDispatchInputs = Record<string, string>;
 
 type ZavorthHubDispatchTarget = {
-  workflow: "plugin-zavorthhub-release.yml" | "plugin-zavorthhub-new.yml";
+  workflow: "plugin-hub-release.yml" | "plugin-zavorthhub-new.yml";
   ref: string;
   shouldDispatch: boolean;
   packages: string[];
@@ -270,7 +270,7 @@ export async function buildZavorthReleaseZavorthHubPlan(
     kind: "normal" | "bootstrap",
     packages: readonly string[],
   ): ZavorthHubDispatchTarget => ({
-    workflow: kind === "normal" ? "plugin-zavorthhub-release.yml" : "plugin-zavorthhub-new.yml",
+    workflow: kind === "normal" ? "plugin-hub-release.yml" : "plugin-zavorthhub-new.yml",
     ref: bootstrapWorkflowRef,
     shouldDispatch: packages.length > 0,
     packages: [...packages],

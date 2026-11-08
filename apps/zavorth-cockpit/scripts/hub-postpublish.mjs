@@ -9,7 +9,7 @@ import {
   validateZavorthHubParentAuthorization,
   validateZavorthHubIdentity,
   validateZavorthHubWorkflowRun,
-} from "./zavorthhub-parent-authorization.mjs";
+} from "./hub-parent-authorization.mjs";
 import {
   downloadExactActionsArtifactArchive,
   inspectActionsArtifactZip,
@@ -18,14 +18,14 @@ import {
   validateActionsArtifactProducerJob,
 } from "./lib/actions-artifact-archive.mjs";
 import { readBoundedResponseText } from "./lib/bounded-response.mjs";
-import { waitForZavorthHubPublicVersion } from "./lib/zavorthhub-publication-state.mjs";
-import { validateZavorthHubRecoveryManifest } from "./plugin-zavorthhub-recovery.mjs";
+import { waitForZavorthHubPublicVersion } from "./lib/hub-publication-state.mjs";
+import { validateZavorthHubRecoveryManifest } from "./plugin-hub-recovery.mjs";
 import { verifyReleaseToolingIdentity } from "./release-tooling-identity.mjs";
 import { verifyPublishedZavorthHubPackage } from "./verify-zavorthhub-published-artifact.mjs";
 
 const REPOSITORY = "zavorth/zavorth";
 const PARENT_WORKFLOW = ".github/workflows/zavorth-release-publish.yml";
-const CHILD_WORKFLOW = ".github/workflows/plugin-zavorthhub-release.yml";
+const CHILD_WORKFLOW = ".github/workflows/plugin-hub-release.yml";
 const MAX_RECEIPT_BYTES = 64 * 1024;
 const DISPATCH_JOBS = new Set(["Publish plugins, then Zavorth", "record_docker_only_scope"]);
 const DISPATCH_UPLOAD_STEP = "Upload exact release child dispatch record";
@@ -464,7 +464,7 @@ export async function verifyZavorthHubPostpublish({
   }
   positiveId(dispatch.normalZavorthHubRunId, "dispatched child run");
   positiveId(dispatch.normalZavorthHubRunAttempt, "dispatched child attempt");
-  const prefix = `zavorth-zavorthhub-parent-authorization-v2-${runId}-${dispatchRunAttempt}-`;
+  const prefix = `zavorth-hub-parent-authorization-v2-${runId}-${dispatchRunAttempt}-`;
   const receipts = artifacts.filter((artifact) => artifact.name?.startsWith(prefix));
   if (receipts.length !== 1) {
     throw new Error("Expected exactly one ZavorthHub parent authorization artifact for this attempt.");
@@ -552,7 +552,7 @@ export async function verifyZavorthHubPostpublish({
   const childArtifacts = await listRunArtifacts(child.id, context);
   let originalManifest = recoveryManifest;
   if (!originalManifest) {
-    const manifestName = `zavorth-zavorthhub-recovery-manifest-${child.id}-${child.run_attempt}`;
+    const manifestName = `zavorth-hub-recovery-manifest-${child.id}-${child.run_attempt}`;
     const manifests = childArtifacts.filter((artifact) => artifact.name === manifestName);
     if (
       manifests.length > 1 ||
@@ -778,7 +778,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
         process.env.PARENT_STATE_POLICY ?? (parent ? "sealed-producer" : "completed-success"),
       verifierSha: process.env.VERIFIER_SHA,
       token: process.env.GH_TOKEN,
-      outputDir: join(process.env.RUNNER_TEMP, "zavorthhub-postpublish"),
+      outputDir: join(process.env.RUNNER_TEMP, "hub-postpublish"),
       verifyPublication: process.env.VERIFY_PUBLICATION !== "false",
       recoveryManifest: process.env.RECOVERY_MANIFEST
         ? JSON.parse(await readFile(process.env.RECOVERY_MANIFEST, "utf8"))
@@ -786,7 +786,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     });
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error("[zavorthhub-postpublish] FAILED (exit 1)");
+    console.error("[hub-postpublish] FAILED (exit 1)");
     process.exitCode = 1;
   }
 }

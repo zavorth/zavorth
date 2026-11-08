@@ -273,7 +273,7 @@
     "src/shared/assistant-error-format.test.ts": "20ad690d2a75d378f44f2e05b53e9124901ed5a2d9ea93abe42699fe59661e5f",
     "src/shared/chat-content.test.ts": "f12b2204b073bf5cfa1e7dfbb4da698a3dcd07bb6f49da667da48596a6eafc9e",
     "src/shared/chat-envelope.test.ts": "4f3dae7e65f29f29061a00e6c5b046e123d51631cbc14d16f6e60f173270a429",
-    "src/shared/zavorthhub-recommendations.test.ts": "a96b8c956a03c5131598948ccc46bbf5a45eec99333bfd1c04a9c3819d529cc0",
+    "src/shared/hub-recommendations.test.ts": "a96b8c956a03c5131598948ccc46bbf5a45eec99333bfd1c04a9c3819d529cc0",
     "src/shared/device-auth.test.ts": "936b9cf2909590a4c456590526428e74f2cc879edc94379138de493723f92b11",
     "src/shared/device-bootstrap-profile.test.ts": "d87c86cb03e05abc27d39f7ac62037e341de6f216ba5b4d1860ca7647e321993",
     "src/shared/device-pairing-access.test.ts": "dc96b4272e726bd838c1ace4b734a818de07f86e77a959c2cdc6cb967ccb15d0",

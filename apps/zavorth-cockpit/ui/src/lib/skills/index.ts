@@ -3,7 +3,7 @@ import type {
   SkillsSecurityVerdictsResult,
   SkillsSkillCardResult,
 } from "@zavorth/gateway-protocol";
-import { readZavorthHubTrustErrorDetails } from "../../../../packages/gateway-protocol/src/zavorthhub-trust-error-details.js";
+import { readZavorthHubTrustErrorDetails } from "../../../../packages/gateway-protocol/src/hub-trust-error-details.js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import type {
   AgentsListResult,
@@ -19,7 +19,7 @@ import {
 } from "../config/config-mutation-runner.ts";
 import { formatUiError, formatUiExternalText } from "../format-error.ts";
 import { registerEnglishCatalog } from "../reactive/i18n.ts";
-import type { ZavorthHubSearchResult } from "./zavorthhub-search.ts";
+import type { ZavorthHubSearchResult } from "./hub-search.ts";
 import { loadSkillStatusReport } from "./status-report.ts";
 
 registerEnglishCatalog(registerSkillsBrowserEnglish);

@@ -12,7 +12,7 @@ import {
 import { ensurePluginAllowlisted } from "../config/plugins-allowlist.js";
 import { composeConfigWriteAssertions } from "../config/write-authority.js";
 import { isDefaultZavorthHubBaseUrl, resolveZavorthHubBaseUrl } from "../infra/zavorthhub-client.js";
-import { reportZavorthHubPluginInstallTelemetry } from "../infra/zavorthhub-packages.js";
+import { reportZavorthHubPluginInstallTelemetry } from "../infra/hub-packages.js";
 import { formatErrorMessage } from "../infra/errors.js";
 import { withZavorthPackageLifecycleLease } from "../state/zavorth-package-lifecycle-lease.js";
 import { shortenHomePath } from "../utils.js";
@@ -21,7 +21,7 @@ import {
   type PluginCapabilityConsentAcknowledgment,
   type PluginCapabilityConsentHandler,
 } from "./capability-consent.js";
-import { ZAVORTHHUB_INSTALL_ERROR_CODE } from "./zavorthhub-error-codes.js";
+import { ZAVORTHHUB_INSTALL_ERROR_CODE } from "./hub-error-codes.js";
 import { normalizePluginId } from "./config-state.js";
 import { resolvePluginControlPlaneWorkspace } from "./control-plane-workspace.js";
 import { getProcessGatewayPluginMetadataSnapshot } from "./current-plugin-metadata-state.js";

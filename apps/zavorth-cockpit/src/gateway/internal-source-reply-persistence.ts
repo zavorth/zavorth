@@ -23,7 +23,7 @@ import {
   readAssistantDisplayContent,
   retainAssistantModelContent,
 } from "../shared/assistant-display-content.js";
-import { readZavorthHubRecommendations } from "../shared/zavorthhub-recommendations.js";
+import { readZavorthHubRecommendations } from "../shared/hub-recommendations.js";
 import { createKeyedFifoLeaseRegistry } from "../shared/keyed-fifo-lease.js";
 import {
   attachManagedOutgoingMediaToMessage,

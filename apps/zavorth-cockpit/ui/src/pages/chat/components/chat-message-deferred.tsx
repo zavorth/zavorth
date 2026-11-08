@@ -13,7 +13,7 @@ const Attachment = lazy(() => import("./chat-message-attachments-solid.tsx"), {
   export: "MessageAttachment",
 });
 const Preview = lazy(() => import("./widget-card-view.tsx"), { export: "ToolPreview" });
-const Recommendation = lazy(() => import("./chat-zavorthhub-card.tsx"), {
+const Recommendation = lazy(() => import("./chat-hub-card.tsx"), {
   export: "ChatZavorthHubCard",
 });
 
@@ -88,7 +88,7 @@ export function ToolPreview(
 }
 
 export function ChatZavorthHubCard(
-  props: Parameters<typeof import("./chat-zavorthhub-card.tsx").ChatZavorthHubCard>[0],
+  props: Parameters<typeof import("./chat-hub-card.tsx").ChatZavorthHubCard>[0],
 ) {
   return (
     <ChatLazyBoundary>

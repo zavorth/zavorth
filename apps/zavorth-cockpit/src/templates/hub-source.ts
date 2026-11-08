@@ -12,7 +12,7 @@ import {
   resolveZavorthHubImageUrl,
   type ZavorthHubFetchOptions,
 } from "../infra/zavorthhub-client.js";
-import { checkZavorthHubPackageTrust } from "../infra/zavorthhub-install-trust.js";
+import { checkZavorthHubPackageTrust } from "../infra/hub-install-trust.js";
 import {
   fetchZavorthHubPackageArtifact,
   fetchZavorthHubPackageDetail,
@@ -22,13 +22,13 @@ import {
   searchZavorthHubPackages,
   type ZavorthHubPackageDetail,
   type ZavorthHubPackageListItem,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 import { withExtractedArchiveRoot } from "../infra/install-flow.js";
-import { parseTemplateManifestSummary } from "./zavorthhub-manifest-summary.js";
+import { parseTemplateManifestSummary } from "./hub-manifest-summary.js";
 import {
   readZavorthHubCatalogPreview,
   type ZavorthHubTemplateCatalogPreview,
-} from "./zavorthhub-preview-content.js";
+} from "./hub-preview-content.js";
 import {
   ZAVORTHHUB_TIMEOUT_MS,
   assertZavorthHubDownloadIntegrity,
@@ -38,10 +38,10 @@ import {
   persistExtractedSource,
   readVerifiedArtifactSource,
   type ResolvedZavorthHubSource,
-} from "./zavorthhub-source-artifact.js";
+} from "./hub-source-artifact.js";
 import { isCanonicalZavorthHubPackageName, isExactSemVer } from "./schema-portability.js";
 
-export type { ZavorthHubTemplateCatalogPreview } from "./zavorthhub-preview-content.js";
+export type { ZavorthHubTemplateCatalogPreview } from "./hub-preview-content.js";
 export { ZavorthHubSourceError };
 
 const CATALOG_PAGE_SIZE = 100;

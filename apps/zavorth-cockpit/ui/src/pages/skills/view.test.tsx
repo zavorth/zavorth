@@ -5,7 +5,7 @@ import { createDeferred as createDeferredRead, createSignal } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDeferred } from "../../../../test/helpers/promise.ts";
 import type { SkillStatusReport } from "../../api/types.ts";
-import type { ZavorthHubSearchResult } from "../../lib/skills/zavorthhub-search.ts";
+import type { ZavorthHubSearchResult } from "../../lib/skills/hub-search.ts";
 import {
   zavorthhubVerdictKey,
   type ZavorthHubSkillDetail,
@@ -565,7 +565,7 @@ describe("renderSkills", () => {
         }),
         searchResult({ installRef: "@awspace/pdf", summary: "Native PDF integration", icon }),
       ],
-      zavorthhubIconUrls: { [icon]: "blob:zavorthhub-search-icon" },
+      zavorthhubIconUrls: { [icon]: "blob:hub-search-icon" },
       onZavorthHubDetailOpen,
       onZavorthHubInstall,
     });
@@ -583,7 +583,7 @@ describe("renderSkills", () => {
     expect(native.querySelector("h2")?.textContent).toBe("Pdf");
     expect(native.querySelector(".plugin-card-author")?.textContent).toBe("@awspace/pdf");
     expect(native.textContent).toContain("Native PDF integration");
-    expect(native.querySelector<HTMLImageElement>("img")?.src).toBe("blob:zavorthhub-search-icon");
+    expect(native.querySelector<HTMLImageElement>("img")?.src).toBe("blob:hub-search-icon");
     // The row is the only place left to say the source was never scanned.
     expect(rows[0]!.textContent).toContain("Not scanned by ZavorthHub");
 

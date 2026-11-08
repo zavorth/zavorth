@@ -8,7 +8,7 @@ import type {
   ZavorthHubTemplateCatalogEntry,
   ZavorthHubTemplateCatalogPreview,
   ZavorthHubTemplateCatalogOverview,
-} from "../../../../src/templates/zavorthhub-source.js";
+} from "../../../../src/templates/hub-source.js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 
 export type TemplateCatalogEntry = ZavorthHubTemplateCatalogEntry;

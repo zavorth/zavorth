@@ -7,7 +7,7 @@ import {
   resolveZavorthReleaseCohortVersion,
 } from "../infra/npm-registry-spec.js";
 import { selectNpmChannelVersion, type UpdateChannel } from "../infra/update-channels.js";
-import { ZAVORTHHUB_INSTALL_ERROR_CODE, isUnavailableZavorthHubTarget } from "./zavorthhub-error-codes.js";
+import { ZAVORTHHUB_INSTALL_ERROR_CODE, isUnavailableZavorthHubTarget } from "./hub-error-codes.js";
 import { isUnavailableNpmTarget, PLUGIN_INSTALL_ERROR_CODE } from "./install-types.js";
 import type { PluginPackageInstall } from "./package-manifest.types.js";
 

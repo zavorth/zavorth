@@ -1,11 +1,11 @@
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
 import type { ZavorthConfig } from "../config/types.zavorth.js";
 import type { PluginInstallRecord } from "../config/types.plugins.js";
-import type { ZavorthHubTrustErrorCode } from "../infra/zavorthhub-install-trust.js";
+import type { ZavorthHubTrustErrorCode } from "../infra/hub-install-trust.js";
 import {
   fetchZavorthHubPackageDetail,
   resolveLatestVersionFromPackage,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 import { parseZavorthHubPluginSpec } from "../infra/zavorthhub-spec.js";
 import { unscopedPackageName } from "../infra/install-safe-path.js";
 import type { NpmSpecResolution } from "../infra/install-source-utils.js";

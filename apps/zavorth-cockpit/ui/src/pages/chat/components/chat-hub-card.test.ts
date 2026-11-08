@@ -2,7 +2,7 @@
 
 import { createComponent, createSignal } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import type { ZavorthHubRecommendation } from "../../../../../src/shared/zavorthhub-recommendations.js";
+import type { ZavorthHubRecommendation } from "../../../../../src/shared/hub-recommendations.js";
 import { createDeferred as deferred } from "../../../../../test/helpers/promise.js";
 import { i18n } from "../../../i18n/index.ts";
 import { normalizeMessage } from "../../../lib/chat/message-normalizer.ts";
@@ -17,8 +17,8 @@ import {
   createContext,
   createGateway,
 } from "../../plugins/plugins-page.test-support.ts";
-import { subscribeZavorthHubCardUpdates } from "./chat-zavorthhub-card-updates.ts";
-import { ChatZavorthHubCard } from "./chat-zavorthhub-card.tsx";
+import { subscribeZavorthHubCardUpdates } from "./chat-hub-card-updates.ts";
+import { ChatZavorthHubCard } from "./chat-hub-card.tsx";
 
 const iconFetch = vi.hoisted(() => ({ catalog: vi.fn(), plugin: vi.fn() }));
 vi.mock("../../plugins/icon-loader.ts", () => ({
@@ -48,7 +48,7 @@ const skillRecommendation: ZavorthHubRecommendation = {
 };
 
 function part(card: ParentNode, name: string) {
-  return card.querySelector<HTMLElement>(`.chat-zavorthhub-card__${name}`);
+  return card.querySelector<HTMLElement>(`.chat-hub-card__${name}`);
 }
 
 function expectPublisher(card: ParentNode, name: string) {
@@ -94,7 +94,7 @@ function mount(
       }),
     { wrapper: provider.wrapper },
   );
-  const card = mounted.container.querySelector<HTMLElement>("zavorth-chat-zavorthhub-card")!;
+  const card = mounted.container.querySelector<HTMLElement>("zavorth-chat-hub-card")!;
   return { card, context, request, harness, client, unmount: mounted.unmount, setRecommendation };
 }
 
@@ -387,7 +387,7 @@ describe("ZavorthHub chat recommendations", () => {
     expect(image.hidden).toBe(false);
     expect(iconFetch.catalog).toHaveBeenCalledOnce();
     part(card, "dismiss")!.click();
-    await vi.waitFor(() => expect(card.querySelector(".chat-zavorthhub-card")).toBeNull());
+    await vi.waitFor(() => expect(card.querySelector(".chat-hub-card")).toBeNull());
   });
 
   it.each(["before", "after"] as const)(
@@ -595,7 +595,7 @@ describe("ZavorthHub chat recommendations", () => {
       await vi.waitFor(() =>
         expect(
           card.querySelector(
-            installed ? ".chat-zavorthhub-card__installed" : ".chat-zavorthhub-card__install",
+            installed ? ".chat-hub-card__installed" : ".chat-hub-card__install",
           ),
         ).not.toBeNull(),
       );

@@ -8,7 +8,7 @@ import { tracePluginLifecyclePhaseAsync } from "../plugins/plugin-lifecycle-trac
 import type { RuntimeEnv } from "../runtime.js";
 import { resolveUserPath } from "../utils.js";
 import { formatCliCommand } from "./command-format.js";
-import { NON_ZAVORTHHUB_INSTALL_FORCE_FLAG } from "./non-zavorthhub-install-acknowledgement.js";
+import { NON_ZAVORTHHUB_INSTALL_FORCE_FLAG } from "./non-hub-install-acknowledgement.js";
 
 export type RunPluginInstallCommandParams = {
   raw: string;

@@ -19,7 +19,7 @@ import {
   type StatelessTemplateAddOptions,
 } from "./add-stateless.js";
 import { TemplateAddMutationError } from "./add.js";
-import { withResolvedZavorthHubSource, type ZavorthHubCoordinate } from "./zavorthhub-source.js";
+import { withResolvedZavorthHubSource, type ZavorthHubCoordinate } from "./hub-source.js";
 import type { TemplateCronGateway, PersistedTemplateCronRef } from "./cron.js";
 import { digestTemplateValue } from "./digest.js";
 import {

@@ -3,7 +3,7 @@ import type { Command } from "commander";
 import { theme } from "../../packages/terminal-core/src/theme.js";
 import { listAgentIds } from "../agents/agent-scope.js";
 import { captureRuntimeConfigAsyncReader } from "../config/config.js";
-import { ZAVORTHHUB_TRUST_ERROR_CODE } from "../infra/zavorthhub-install-trust.js";
+import { ZAVORTHHUB_TRUST_ERROR_CODE } from "../infra/hub-install-trust.js";
 import {
   ZAVORTHHUB_SKILLS_SH_REF_PREFIX,
   fetchZavorthHubSkillCard,
@@ -24,7 +24,7 @@ import {
   isSkillSourceInstallSpec,
 } from "../skills/lifecycle/source-install.js";
 import { CONFIG_DIR } from "../utils.js";
-import { resolveZavorthHubInstallConfirmation } from "./zavorthhub-install-confirmation.js";
+import { resolveZavorthHubInstallConfirmation } from "./hub-install-confirmation.js";
 import { resolveOptionFromCommand, runCommandWithRuntime } from "./cli-utils.js";
 import { formatCliJsonFailure } from "./failure-output.js";
 import { canFallbackToImplicitLocalGateway } from "./gateway-rpc.js";

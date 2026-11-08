@@ -17,11 +17,11 @@ import {
   type PluginCapabilityConsentAcknowledgment,
   type PluginCapabilityConsentHandler,
 } from "./capability-consent.js";
-import { isUnavailableZavorthHubTarget } from "./zavorthhub-error-codes.js";
+import { isUnavailableZavorthHubTarget } from "./hub-error-codes.js";
 import {
   buildZavorthHubPluginInstallRecordFields,
   type ZavorthHubPluginInstallRecordFields,
-} from "./zavorthhub-install-records.js";
+} from "./hub-install-records.js";
 import { installPluginFromZavorthHub } from "./zavorthhub.js";
 import { installPluginFromGitSpec } from "./git-install.js";
 import {

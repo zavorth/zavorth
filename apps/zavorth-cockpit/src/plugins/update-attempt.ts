@@ -1,8 +1,8 @@
 import type { ZavorthConfig } from "../config/types.zavorth.js";
-import type { ZavorthHubTrustErrorCode } from "../infra/zavorthhub-install-trust.js";
+import type { ZavorthHubTrustErrorCode } from "../infra/hub-install-trust.js";
 import { isPackageVersionDowngrade } from "../infra/package-update-utils.js";
 import type { UpdateChannel } from "../infra/update-channels.js";
-import { ZAVORTHHUB_INSTALL_ERROR_CODE, isUnavailableZavorthHubTarget } from "./zavorthhub-error-codes.js";
+import { ZAVORTHHUB_INSTALL_ERROR_CODE, isUnavailableZavorthHubTarget } from "./hub-error-codes.js";
 import { installPluginFromZavorthHub } from "./zavorthhub.js";
 import { installPluginFromGitSpec } from "./git-install.js";
 import { installWithChannelFallback, installWithSourceFallback } from "./install-channel-specs.js";

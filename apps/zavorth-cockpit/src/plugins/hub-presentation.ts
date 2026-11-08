@@ -5,7 +5,7 @@ import { encodeZavorthHubPackagePath, formatZavorthHubReleaseLabel } from "../in
 import type {
   ZavorthHubPackageCompatibility,
   ZavorthHubPackageDetail,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 import type { PluginInstallLogger as BasePluginInstallLogger } from "./install-types.js";
 
 export type PluginInstallLogger = BasePluginInstallLogger & {

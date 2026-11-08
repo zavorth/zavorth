@@ -5,14 +5,14 @@ import path from "node:path";
 import { sha256Hex } from "../../infra/crypto-digest.js";
 import { formatErrorMessage, isErrno } from "../../infra/errors.js";
 import { createSubsystemLogger } from "../../logging/subsystem.js";
-import { resolveZavorthHubSkillStatusLinkSync } from "./zavorthhub-status.js";
+import { resolveZavorthHubSkillStatusLinkSync } from "./hub-status.js";
 import {
   describeZavorthHubSkillRefMismatch,
   formatZavorthHubSkillRef,
   parseRequestedZavorthHubSkillRef,
   untrackZavorthHubSkill,
   resolveWorkspaceZavorthHubSkills,
-} from "./zavorthhub-store.js";
+} from "./hub-store.js";
 import { resolveWorkspaceSkillInstallDir } from "./install-paths.js";
 import {
   dispatchCommittedSkillChangeBestEffort,

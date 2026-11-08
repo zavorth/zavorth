@@ -3,7 +3,6 @@ import { ZAVORTH_TRANSCRIPT_ARTIFACT_PROVIDER } from "../../packages/agent-core/
 import { MODEL_FALLBACK_NOTICE_KIND } from "./model-fallback-notice.js";
 
 export { ZAVORTH_TRANSCRIPT_ARTIFACT_PROVIDER } from "../../packages/agent-core/src/harness/session/transcript-model.js";
-export const ZAVORTH_TRANSCRIPT_ARTIFACT_PROVIDER = ZAVORTH_TRANSCRIPT_ARTIFACT_PROVIDER;
 
 export const ZAVORTH_TRANSCRIPT_ARTIFACT_API = "zavorth-transcript" as const;
 export const ZAVORTH_DELIVERY_MIRROR_MODEL = "delivery-mirror" as const;

@@ -44,9 +44,9 @@ import {
 } from "../plugins/plugin-lifecycle-lease.js";
 import { defaultRuntime, type RuntimeEnv } from "../runtime.js";
 import { displayPath } from "../utils.js";
-import { resolveZavorthHubInstallConfirmation } from "./zavorthhub-install-confirmation.js";
+import { resolveZavorthHubInstallConfirmation } from "./hub-install-confirmation.js";
 import { resolveInstallPolicyWarningAcknowledgementCliOptions } from "./install-policy-warning-acknowledgement.js";
-import { confirmNonZavorthHubInstall } from "./non-zavorthhub-install-acknowledgement.js";
+import { confirmNonZavorthHubInstall } from "./non-hub-install-acknowledgement.js";
 import { resolvePluginCapabilityConsentCliOptions } from "./plugin-capability-consent.js";
 import {
   createPluginInstallLogger,

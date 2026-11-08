@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { ZavorthHubDownloadabilitySchema, ZavorthHubSelectedReleaseSchema } from "./zavorthhub-listing.js";
+import { ZavorthHubDownloadabilitySchema, ZavorthHubSelectedReleaseSchema } from "./hub-listing.js";
 import { closedObject } from "./closed-object.js";
 import { NonEmptyString } from "./primitives.js";
 

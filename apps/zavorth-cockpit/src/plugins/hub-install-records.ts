@@ -5,7 +5,7 @@ import type {
   ZavorthHubPackageArtifactSummary,
   ZavorthHubPackageChannel,
   ZavorthHubPackageZavorthPackSummary,
-} from "../infra/zavorthhub-packages.js";
+} from "../infra/hub-packages.js";
 
 /** Install record fields captured for ZavorthHub plugin installs. */
 export type ZavorthHubPluginInstallRecordFields = {
