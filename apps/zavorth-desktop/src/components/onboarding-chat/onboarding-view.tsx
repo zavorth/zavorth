@@ -411,17 +411,17 @@ function LedBorderBeam({ active }: { active: boolean }) {
         height="calc(100% - 1.5px)"
         rx="11.25"
         fill="none"
-        stroke="url(#zavorth-led-beam)"
-        strokeWidth="1.5"
+        stroke="url(#zavorth-neon-beam)"
+        strokeWidth="1.75"
         pathLength="100"
-        strokeDasharray="22 78"
-        className="zavorth-led-stroke"
+        strokeDasharray="24 76"
+        className="zavorth-neon-stroke"
       />
       <defs>
-        <linearGradient id="zavorth-led-beam" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="60%" stopColor="#ffffff" stopOpacity="0.4" />
-          <stop offset="88%" stopColor="#ffffff" stopOpacity="0.9" />
+        <linearGradient id="zavorth-neon-beam" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#00E88F" stopOpacity="0" />
+          <stop offset="45%" stopColor="#00E88F" stopOpacity="0.5" />
+          <stop offset="85%" stopColor="#34D399" stopOpacity="0.9" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
         </linearGradient>
       </defs>
@@ -710,7 +710,7 @@ export function OnboardingView() {
   return (
     <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden transition-all duration-300 bg-[#04060b]/75 backdrop-blur-3xl zavorth-onboarding-shell">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap');
 
         .zavorth-onboarding-shell {
           font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif;
@@ -738,7 +738,7 @@ export function OnboardingView() {
             background-position: 0% 50%;
           }
         }
-        @keyframes zavorth-led-travel {
+        @keyframes zavorth-neon-travel {
           0% {
             stroke-dashoffset: 100;
           }
@@ -747,9 +747,9 @@ export function OnboardingView() {
           }
         }
         .zavorth-luxury-shimmer {
-          font-family: 'Syne', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
-          font-weight: 700;
-          letter-spacing: 0.08em;
+          font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-weight: 900;
+          letter-spacing: 0.14em;
           background: linear-gradient(
             110deg,
             #A7F3D0 0%,
@@ -765,9 +765,9 @@ export function OnboardingView() {
           animation: zavorth-emerald-flow 6s ease-in-out infinite;
           filter: drop-shadow(0 0 16px rgba(0, 232, 143, 0.45));
         }
-        .zavorth-led-stroke {
-          animation: zavorth-led-travel 3.2s linear infinite;
-          filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+        .zavorth-neon-stroke {
+          animation: zavorth-neon-travel 3s linear infinite;
+          filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 8px #00E88F) drop-shadow(0 0 16px rgba(0, 232, 143, 0.75));
         }
       `}</style>
 
@@ -804,7 +804,7 @@ export function OnboardingView() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold tracking-[0.08em] text-[22px] sm:text-[23px] uppercase select-none zavorth-luxury-shimmer">
+                  <span className="font-black tracking-[0.14em] text-[22px] sm:text-[24px] uppercase select-none zavorth-luxury-shimmer">
                     ZAVORTH
                   </span>
                 </div>
@@ -828,8 +828,8 @@ export function OnboardingView() {
                       className={cn(
                         'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
-                          ? 'border-white/25 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.2)]'
-                          : 'border-white/[0.08] bg-white/[0.03] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:border-white/[0.16] hover:shadow-[0_8px_24px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.18)]'
+                          ? 'border-emerald-400/40 bg-white/[0.08] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                          : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
                       )}
                       data-testid="onboarding-continue-btn"
                       onClick={() => handleSelectProvider(featuredProvider)}
@@ -867,8 +867,8 @@ export function OnboardingView() {
                       className={cn(
                         'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
-                          ? 'border-white/25 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.2)]'
-                          : 'border-white/[0.06] bg-white/[0.025] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.055] hover:border-white/[0.14] hover:shadow-[0_8px_20px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.15)]'
+                          ? 'border-emerald-400/40 bg-white/[0.08] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                          : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
                       )}
                       key={provider.id}
                       onClick={() => handleSelectProvider(provider)}
@@ -944,8 +944,8 @@ export function OnboardingView() {
                         className={cn(
                           'group relative flex w-full items-center justify-between gap-3.5 rounded-xl p-2 px-3 text-left transition-all duration-150 cursor-pointer border overflow-hidden',
                           isFocused
-                            ? 'border-white/25 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.2)]'
-                            : 'bg-white/[0.025] border-white/[0.06] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.055] hover:border-white/[0.14] hover:shadow-[0_8px_20px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.15)]'
+                            ? 'border-emerald-400/40 bg-white/[0.08] shadow-[0_0_24px_-2px_rgba(0,232,143,0.22),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                            : 'border-transparent bg-transparent shadow-none hover:bg-white/[0.035]'
                         )}
                         key={provider.id}
                         onClick={() => handleSelectProvider(provider)}
