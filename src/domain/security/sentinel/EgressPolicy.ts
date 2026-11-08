@@ -69,10 +69,24 @@ export type EgressEnforcementMode = 'observe' | 'enforce';
  * be held accountable: a persona that exceeds its declared domains repeatedly
  * is a different fact from one host nothing declared.
  */
+/**
+ * Graduated response, applied per identity and persisting across requests.
+ *
+ * The counters are module-level, not a parameter default: a `Map` created per
+ * policy would reset on the first request, so every refusal would look like a
+ * first refusal and the gate would never escalate - the exact failure this
+ * design exists to prevent, reintroduced by a default argument.
+ */
+let refusalCounters = new Map<string, number>();
+
+/** Drops the accumulated refusals. Intended for unit suites and operator resets. */
+export function resetEgressRefusalCounters(): void {
+  refusalCounters = new Map();
+}
+
 function graduatedGate(
   inner: AgentEgressPolicy,
   level: EgressEnforcementLevel,
-  counters: Map<string, number> = new Map(),
 ): AgentEgressPolicy {
   return {
     decide: (identity, target) => {
@@ -83,9 +97,9 @@ function graduatedGate(
       const response = graduatedEgressResponse({
         decision,
         level,
-        recentRefusals: counters.get(key) ?? 0,
+        recentRefusals: refusalCounters.get(key) ?? 0,
       });
-      counters.set(key, response.nextRefusals);
+      refusalCounters.set(key, response.nextRefusals);
 
       if (response.action === 'block') return { allowed: false, reason: response.explanation };
       return { allowed: true, reason: response.explanation };

@@ -48,6 +48,8 @@ import {
   resolveEgressEnforcementMode,
   sentinelEgressEvidenceSink,
 } from './sentinelEgressBoundary.js';
+import { runCorrelationSweep } from '../domain/security/sentinel/SentinelCorrelationSweep.js';
+import { SentinelViolationLedger } from '../domain/security/sentinel/SentinelViolationLedger.js';
 import { installAgentEgressGate } from '../domain/security/sentinel/SentinelEgressGate.js';
 import type {
   BootstrapFoundation,
@@ -102,6 +104,13 @@ export async function initializeBootstrapFoundation(
     capabilityLifecycleService: coreServices.capabilityLifecycleService,
     skillCuratorPlaneService: coreServices.skillCuratorPlaneService,
     logRepo,
+    // The correlation sweep, on the same tick as the other maintenance. It
+    // was a pure function nobody called, so the system could see a burst and
+    // say nothing; running it here is what makes the finding real rather than
+    // merely possible.
+    onMaintenanceTick: () => {
+      runCorrelationSweep({ ledger: SentinelViolationLedger.getInstance() });
+    },
   });
   const {
     runtimeProfileService,
