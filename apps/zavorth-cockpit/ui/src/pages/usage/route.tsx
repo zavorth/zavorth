@@ -5,35 +5,44 @@ import type { ApplicationContext } from "../../app/context.ts";
 import { ShellLayoutBoundary } from "../../app/shell-layout-traits-solid.tsx";
 import type { UsageRouteData } from "./types.ts";
 
-export const page = definePage({
-  ...routePageSpec("usage"),
-  loader: (
-    context: Pick<ApplicationContext, "gateway" | "agentSelection">,
-    options: RouteLoaderOptions,
-  ) => {
-    const gateway = context.gateway;
-    const snapshot = {
-      gateway,
-      gatewaySnapshot: gateway.snapshot,
-      agentId: context.agentSelection.state.scopeId,
-      date: new Date(),
-    };
-    return import("./route-loader.ts").then(({ loadUsageRouteData }) =>
-      loadUsageRouteData(context, options, snapshot),
-    );
-  },
-  component: () =>
-    import("./usage-page.tsx").then((module) => ({
-      renderSolid: (props: SolidRouteProps<UsageRouteData>) => (
-        <ShellLayoutBoundary
-          traits={{
-            settingsPage: true,
-            settingsWide: true,
-            settingsWorkspace: true,
-          }}
-        >
-          <module.UsagePage routeData={props.data} />
-        </ShellLayoutBoundary>
-      ),
-    })),
-});
+/**
+ * Sovereign factory delivering usage metrics telemetry route definition.
+ */
+class SovereignUsageRouteEngine {
+  public static buildPageDefinition() {
+    return definePage({
+      ...routePageSpec("usage"),
+      loader: (
+        context: Pick<ApplicationContext, "gateway" | "agentSelection">,
+        options: RouteLoaderOptions,
+      ) => {
+        const activeGateway = context.gateway;
+        const telemetrySnapshot = {
+          gateway: activeGateway,
+          gatewaySnapshot: activeGateway.snapshot,
+          agentId: context.agentSelection.state.scopeId,
+          date: new Date(),
+        };
+        return import("./route-loader.ts").then(({ loadUsageRouteData }) =>
+          loadUsageRouteData(context, options, telemetrySnapshot),
+        );
+      },
+      component: () =>
+        import("./usage-page.tsx").then(({ UsagePage }) => ({
+          renderSolid: (routeProps: SolidRouteProps<UsageRouteData>) => (
+            <ShellLayoutBoundary
+              traits={{
+                settingsPage: true,
+                settingsWide: true,
+                settingsWorkspace: true,
+              }}
+            >
+              <UsagePage routeData={routeProps.data} />
+            </ShellLayoutBoundary>
+          ),
+        })),
+    });
+  }
+}
+
+export const page = SovereignUsageRouteEngine.buildPageDefinition();
