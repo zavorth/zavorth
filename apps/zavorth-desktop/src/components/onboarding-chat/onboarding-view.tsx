@@ -44,18 +44,18 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'ollama',
     name: 'Ollama',
-    tagline: 'Llama, DeepSeek e Qwen rodando no seu próprio hardware com privacidade 100% offline.',
+    tagline: '',
     category: 'local',
     brandColor: '#00D1FF',
     defaultUrl: 'http://localhost:11434',
     defaultModel: 'llama3.3',
     docsUrl: 'https://ollama.ai'
   },
-  // 2. Frontier Cloud Models
+  // 2. Frontier Cloud & Local Workhorses
   {
     id: 'anthropic',
     name: 'Anthropic Claude',
-    tagline: 'Modelos de alta performance para raciocínio profundo, autonomia e desenvolvimento.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#D97706',
     docsUrl: 'https://console.anthropic.com/settings/keys',
@@ -64,7 +64,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'openai',
     name: 'OpenAI GPT',
-    tagline: 'Modelos GPT-4o e raciocínio avançado da série o com execução de ferramentas.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#10A37F',
     docsUrl: 'https://platform.openai.com/api-keys',
@@ -73,7 +73,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'gemini',
     name: 'Google Gemini',
-    tagline: 'Modelos multimodais de alta performance com janela de contexto estendida.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#4285F4',
     docsUrl: 'https://aistudio.google.com/app/apikey',
@@ -82,7 +82,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'deepseek',
     name: 'DeepSeek',
-    tagline: 'DeepSeek-V3 e arquitetura de raciocínio R1 de alto desempenho.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#4D6BFE',
     docsUrl: 'https://platform.deepseek.com/api_keys',
@@ -91,7 +91,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'groq',
     name: 'Groq Cloud',
-    tagline: 'Inferência ultra-rápida acelerada por hardware LPU.',
+    tagline: '',
     category: 'silicon',
     brandColor: '#F55036',
     docsUrl: 'https://console.groq.com/keys',
@@ -100,7 +100,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'xai',
     name: 'xAI Grok',
-    tagline: 'Modelos Grok com raciocínio analítico e computação avançada.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#FFFFFF',
     docsUrl: 'https://console.x.ai',
@@ -109,7 +109,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'openrouter',
     name: 'OpenRouter',
-    tagline: 'Hub unificado com centenas de modelos e roteamento de baixa latência.',
+    tagline: '',
     category: 'aggregator',
     brandColor: '#F97316',
     docsUrl: 'https://openrouter.ai/keys',
@@ -118,18 +118,18 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'custom-endpoint',
     name: 'Servidor OpenAI Compatível / Custom',
-    tagline: 'Conecte qualquer gateway compatível: vLLM, LM Studio, Jan, llama.cpp ou proxy corporativo.',
+    tagline: '',
     category: 'custom',
     brandColor: '#10B981',
     defaultUrl: 'http://localhost:8000/v1',
     defaultModel: 'default-model'
   },
 
-  // 3. Extended Catalog
+  // 3. Extended Multi-Engine Catalog
   {
     id: 'mistral',
     name: 'Mistral AI',
-    tagline: 'Mistral Large e Codestral para inteligência e código com precisão.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#FF7000',
     docsUrl: 'https://console.mistral.ai/api-keys/',
@@ -138,7 +138,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'perplexity',
     name: 'Perplexity AI',
-    tagline: 'Sonar Reasoning com busca em tempo real e citações verificadas.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#20808D',
     docsUrl: 'https://www.perplexity.ai/settings/api',
@@ -147,7 +147,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'cerebras',
     name: 'Cerebras Inference',
-    tagline: 'Processamento acelerado com altíssimo rendimento de tokens por segundo.',
+    tagline: '',
     category: 'silicon',
     brandColor: '#FF4F00',
     docsUrl: 'https://cloud.cerebras.ai',
@@ -156,7 +156,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'sambanova',
     name: 'SambaNova Systems',
-    tagline: 'Aceleração de modelos de raciocínio de alta precisão.',
+    tagline: '',
     category: 'silicon',
     brandColor: '#E11D48',
     docsUrl: 'https://cloud.sambanova.ai/apis',
@@ -165,7 +165,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'together',
     name: 'Together AI',
-    tagline: 'Acesso em nuvem para modelos abertos e dedicados.',
+    tagline: '',
     category: 'aggregator',
     brandColor: '#0F6FFF',
     docsUrl: 'https://api.together.xyz/settings/api-keys',
@@ -174,7 +174,7 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'fireworks',
     name: 'Fireworks AI',
-    tagline: 'Inferência veloz otimizada para streaming instantâneo.',
+    tagline: '',
     category: 'aggregator',
     brandColor: '#7B2EF2',
     docsUrl: 'https://fireworks.ai/api-keys',
@@ -183,38 +183,215 @@ export const CANONICAL_PROVIDERS: ProviderItem[] = [
   {
     id: 'cohere',
     name: 'Cohere',
-    tagline: 'Modelos empresariais Command R+ otimizados para RAG e recuperação.',
+    tagline: '',
     category: 'cloud',
     brandColor: '#39594D',
     docsUrl: 'https://dashboard.cohere.com/api-keys',
     envKey: 'COHERE_API_KEY'
   },
   {
+    id: 'qwen',
+    name: 'Alibaba Cloud DashScope (Qwen)',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#FF6A00',
+    docsUrl: 'https://modelstudio.console.alibabacloud.com/',
+    envKey: 'DASHSCOPE_API_KEY'
+  },
+  {
+    id: 'kimi',
+    name: 'Moonshot Kimi',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#000000',
+    docsUrl: 'https://platform.moonshot.cn/console/api-keys',
+    envKey: 'KIMI_API_KEY'
+  },
+  {
+    id: 'minimax',
+    name: 'MiniMax',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#EA580C',
+    docsUrl: 'https://api.minimax.chat/',
+    envKey: 'MINIMAX_API_KEY'
+  },
+  {
+    id: 'zhipu',
+    name: 'Zhipu GLM / Z.AI',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#1E40AF',
+    docsUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
+    envKey: 'ZHIPU_API_KEY'
+  },
+  {
+    id: 'baichuan',
+    name: 'Baichuan AI',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#FF3B30',
+    docsUrl: 'https://platform.baichuan-ai.com/console/apikey',
+    envKey: 'BAICHUAN_API_KEY'
+  },
+  {
+    id: 'nvidia',
+    name: 'NVIDIA NIM',
+    tagline: '',
+    category: 'silicon',
+    brandColor: '#76B900',
+    docsUrl: 'https://build.nvidia.com/',
+    envKey: 'NVIDIA_API_KEY'
+  },
+  {
+    id: 'huggingface',
+    name: 'Hugging Face Inference',
+    tagline: '',
+    category: 'aggregator',
+    brandColor: '#FFD21E',
+    docsUrl: 'https://huggingface.co/settings/tokens',
+    envKey: 'HUGGINGFACE_API_KEY'
+  },
+  {
+    id: 'github-models',
+    name: 'GitHub Models',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#FFFFFF',
+    docsUrl: 'https://github.com/marketplace/models',
+    envKey: 'GITHUB_TOKEN'
+  },
+  {
+    id: 'azure',
+    name: 'Azure OpenAI',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#0078D4',
+    docsUrl: 'https://portal.azure.com/',
+    envKey: 'AZURE_OPENAI_API_KEY'
+  },
+  {
+    id: 'aws',
+    name: 'AWS Bedrock',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#FF9900',
+    docsUrl: 'https://aws.amazon.com/bedrock/',
+    envKey: 'AWS_ACCESS_KEY_ID'
+  },
+  {
+    id: 'vertex',
+    name: 'Google Vertex AI',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#4285F4',
+    docsUrl: 'https://cloud.google.com/vertex-ai',
+    envKey: 'GOOGLE_APPLICATION_CREDENTIALS'
+  },
+  {
+    id: 'cloudflare',
+    name: 'Cloudflare Workers AI',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#F38020',
+    docsUrl: 'https://dash.cloudflare.com/',
+    envKey: 'CLOUDFLARE_API_KEY'
+  },
+  {
+    id: 'portkey',
+    name: 'Portkey AI Gateway',
+    tagline: '',
+    category: 'aggregator',
+    brandColor: '#4F46E5',
+    docsUrl: 'https://app.portkey.ai/',
+    envKey: 'PORTKEY_API_KEY'
+  },
+  {
+    id: 'litellm',
+    name: 'liteLLM Proxy',
+    tagline: '',
+    category: 'aggregator',
+    brandColor: '#10B981',
+    defaultUrl: 'http://localhost:4000/v1',
+    docsUrl: 'https://docs.litellm.ai/',
+    envKey: 'LITELLM_API_KEY'
+  },
+  {
+    id: 'vercel-ai-gateway',
+    name: 'Vercel AI Gateway',
+    tagline: '',
+    category: 'aggregator',
+    brandColor: '#000000',
+    docsUrl: 'https://vercel.com/docs/ai',
+    envKey: 'VERCEL_AI_KEY'
+  },
+  {
     id: 'lm-studio',
     name: 'LM Studio',
-    tagline: 'Interface visual local compatível com a API OpenAI em localhost:1234.',
+    tagline: '',
     category: 'local',
     brandColor: '#A855F7',
     defaultUrl: 'http://localhost:1234/v1',
-    defaultModel: 'local-model'
+    defaultModel: 'local-model',
+    docsUrl: 'https://lmstudio.ai'
   },
   {
     id: 'vllm',
     name: 'vLLM Engine',
-    tagline: 'Motor de inferência de altíssimo rendimento com gerenciamento PagedAttention.',
+    tagline: '',
     category: 'local',
     brandColor: '#3B82F6',
     defaultUrl: 'http://localhost:8000/v1',
-    defaultModel: 'meta-llama/Llama-3.1-8B-Instruct'
+    defaultModel: 'meta-llama/Llama-3.1-8B-Instruct',
+    docsUrl: 'https://vllm.ai'
   },
   {
     id: 'jan',
     name: 'Jan Engine',
-    tagline: 'Runtime de IA open source local com execução 100% privada.',
+    tagline: '',
     category: 'local',
     brandColor: '#10B981',
     defaultUrl: 'http://localhost:1337/v1',
-    defaultModel: 'llama-3.2-3b-instruct'
+    defaultModel: 'llama-3.2-3b-instruct',
+    docsUrl: 'https://jan.ai'
+  },
+  {
+    id: 'llamacpp',
+    name: 'llama.cpp Server',
+    tagline: '',
+    category: 'local',
+    brandColor: '#E11D48',
+    defaultUrl: 'http://localhost:8080/v1',
+    defaultModel: 'default-model',
+    docsUrl: 'https://github.com/ggerganov/llama.cpp'
+  },
+  {
+    id: 'gpt4all',
+    name: 'GPT4All Engine',
+    tagline: '',
+    category: 'local',
+    brandColor: '#14B8A6',
+    defaultUrl: 'http://localhost:4891/v1',
+    defaultModel: 'default-model',
+    docsUrl: 'https://gpt4all.io'
+  },
+  {
+    id: 'arcee',
+    name: 'Arcee AI',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#8B5CF6',
+    docsUrl: 'https://arcee.ai/',
+    envKey: 'ARCEE_API_KEY'
+  },
+  {
+    id: 'opencode',
+    name: 'OpenCode',
+    tagline: '',
+    category: 'cloud',
+    brandColor: '#06B6D4',
+    docsUrl: 'https://opencode.ai/',
+    envKey: 'OPENCODE_API_KEY'
   }
 ]
 
@@ -549,22 +726,23 @@ export function OnboardingView() {
           }
         }
         .zavorth-luxury-shimmer {
-          font-family: 'Collapse', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Inter, Roboto, sans-serif;
-          letter-spacing: 0.12em;
+          font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", Inter, system-ui, sans-serif;
+          font-weight: 800;
+          letter-spacing: -0.025em;
           background: linear-gradient(
             115deg,
             #ffffff 0%,
-            #a7f3d0 22%,
-            #00e88f 42%,
-            #10b981 60%,
-            #ffffff 82%
+            #ffffff 45%,
+            #00e88f 70%,
+            #10b981 85%,
+            #ffffff 100%
           );
           background-size: 250% 100%;
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
           animation: zavorth-luxury-shimmer 4.8s ease-in-out infinite;
-          filter: drop-shadow(0 0 14px rgba(0, 232, 143, 0.35));
+          filter: drop-shadow(0 0 16px rgba(0, 232, 143, 0.35));
         }
         .zavorth-led-stroke {
           animation: zavorth-led-travel 3.2s linear infinite;
@@ -589,7 +767,7 @@ export function OnboardingView() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold tracking-[0.12em] text-[22px] sm:text-[24px] uppercase select-none zavorth-luxury-shimmer">
+                  <span className="font-extrabold tracking-tight text-[23px] sm:text-[25px] uppercase select-none zavorth-luxury-shimmer">
                     ZAVORTH
                   </span>
                 </div>
@@ -602,7 +780,7 @@ export function OnboardingView() {
             {/* Providers Directory View */}
             {!showAllProviders ? (
               /* Curated Primary List */
-              <div className="max-h-[56vh] overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-[56vh] overflow-y-auto space-y-1.5 pr-1">
                 {/* Recommended Provider: Ollama */}
                 {(() => {
                   const BrandIcon = getProviderBrandIcon(featuredProvider.id)
@@ -611,7 +789,7 @@ export function OnboardingView() {
                   return (
                     <RowButton
                       className={cn(
-                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-3',
+                        'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
                           ? 'border-white/20 bg-white/[0.06] shadow-[0_0_24px_rgba(255,255,255,0.06)]'
                           : 'border-white/[0.08] bg-white/[0.035] hover:bg-white/[0.055] hover:border-white/[0.14]'
@@ -622,21 +800,18 @@ export function OnboardingView() {
                     >
                       <LedBorderBeam active={isFocused} />
                       <div className="relative z-10 flex w-full items-center justify-between gap-3.5">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-3">
-                            <div className="flex size-6 items-center justify-center shrink-0 text-cyan-400">
-                              <BrandIcon className="size-5 shrink-0" />
-                            </div>
-                            <span className="text-[13px] font-semibold text-white/95">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="flex size-6 items-center justify-center shrink-0 text-cyan-400">
+                            <BrandIcon className="size-5 shrink-0" />
+                          </div>
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span className="text-[13px] font-semibold text-white/95 truncate">
                               {featuredProvider.name}
                             </span>
-                            <span className="text-[11px] font-medium text-emerald-400 tracking-tight flex items-center gap-1">
+                            <span className="text-[11px] font-medium text-emerald-400 tracking-tight shrink-0">
                               • Recomendado (On-Device)
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-white/50 leading-relaxed pl-9">
-                            {featuredProvider.tagline}
-                          </p>
                         </div>
                         <ChevronRight className="size-3.5 shrink-0 text-white/35 transition-transform group-hover:translate-x-0.5" />
                       </div>
@@ -671,14 +846,9 @@ export function OnboardingView() {
                           >
                             <BrandIcon className="size-5 shrink-0" />
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <span className="text-[13px] font-semibold text-white/90 group-hover:text-white transition-colors">
-                              {provider.name}
-                            </span>
-                            <p className="text-xs text-white/45 group-hover:text-white/65 line-clamp-1 leading-snug mt-0.5 transition-colors">
-                              {provider.tagline}
-                            </p>
-                          </div>
+                          <span className="text-[13px] font-semibold text-white/90 group-hover:text-white transition-colors truncate">
+                            {provider.name}
+                          </span>
                         </div>
                         <ChevronRight className="size-3.5 shrink-0 text-white/25 transition-all duration-150 group-hover:text-white/70 group-hover:translate-x-0.5" />
                       </div>
@@ -752,14 +922,9 @@ export function OnboardingView() {
                           >
                             <BrandIcon className="size-5 shrink-0" />
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <span className="text-[13px] font-medium text-white/90 group-hover:text-white transition-colors">
-                              {provider.name}
-                            </span>
-                            <p className="text-[11px] text-white/40 group-hover:text-white/60 line-clamp-1 leading-tight mt-0.5 transition-colors">
-                              {provider.tagline}
-                            </p>
-                          </div>
+                          <span className="text-[13px] font-medium text-white/90 group-hover:text-white transition-colors truncate">
+                            {provider.name}
+                          </span>
                         </div>
                         <ChevronRight className="relative z-10 size-3.5 shrink-0 text-white/25 transition-all duration-150 group-hover:text-white/70 group-hover:translate-x-0.5" />
                       </RowButton>
@@ -1143,33 +1308,39 @@ export function OnboardingView() {
         {viewState === 'ready' && (() => {
           const ReadyBrandIcon = getProviderBrandIcon(selectedProvider.id)
           return (
-            <div className="py-7 text-center space-y-5 animate-in fade-in-50 duration-200">
-              {/* Minimalist Frosted Glass Checkmark */}
-              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-white/[0.03] border border-emerald-500/30 shadow-[0_0_24px_rgba(0,223,143,0.18)] backdrop-blur-md">
-                <Check className="size-6 text-emerald-400 drop-shadow-[0_0_8px_rgba(0,223,143,0.5)]" />
+            <div className="py-8 text-center space-y-6 animate-in fade-in-50 duration-200">
+              {/* Brand Icon Hero with Ambient Glow (No checkmark-in-a-box) */}
+              <div className="mx-auto flex size-14 items-center justify-center">
+                <div
+                  className="flex size-12 items-center justify-center transition-transform hover:scale-105"
+                  style={{
+                    color: selectedProvider.brandColor,
+                    filter: `drop-shadow(0 0 16px ${selectedProvider.brandColor}55)`
+                  }}
+                >
+                  <ReadyBrandIcon className="size-10 shrink-0" />
+                </div>
               </div>
 
-              <div className="space-y-1">
-                <h2 className="text-lg font-semibold tracking-tight text-white/95">
-                  Agente Zavorth Conectado
+              <div className="space-y-1.5">
+                <h2 className="text-xl font-bold tracking-tight text-white">
+                  Agente Conectado
                 </h2>
                 <p className="text-xs text-white/50 max-w-sm mx-auto leading-relaxed">
-                  Seu motor de raciocínio principal foi registrado com sucesso e está pronto para o fluxo de trabalho.
+                  {selectedProvider.name} configurado com sucesso e pronto para operações.
                 </p>
               </div>
 
-              {/* Selected Provider Pill with Modern Status Chip */}
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.035] border border-white/[0.08] backdrop-blur-sm">
+              {/* Selected Provider Clean Minimalist Pill (No green dots, no amateur 'CONECTADO' badge) */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md">
                 <div
-                  className="flex size-4.5 items-center justify-center shrink-0"
+                  className="flex size-4 items-center justify-center shrink-0"
                   style={{ color: selectedProvider.brandColor }}
                 >
-                  <ReadyBrandIcon className="size-4 shrink-0" />
+                  <ReadyBrandIcon className="size-3.5 shrink-0" />
                 </div>
-                <span className="text-xs font-semibold text-white/90">{selectedProvider.name}</span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
-                  <span className="size-1 rounded-full bg-emerald-400 animate-pulse" />
-                  Conectado
+                <span className="text-xs font-medium text-white/85">
+                  {selectedProvider.name}
                 </span>
               </div>
 
@@ -1177,7 +1348,7 @@ export function OnboardingView() {
               <div className="pt-2">
                 <button
                   type="button"
-                  className="group relative inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-medium text-xs tracking-wide text-black bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_20px_rgba(0,223,143,0.25)] hover:shadow-[0_0_28px_rgba(0,223,143,0.45)] transition-all duration-200 cursor-pointer"
+                  className="group relative inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-xs tracking-wide text-black bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_20px_rgba(0,223,143,0.25)] hover:shadow-[0_0_28px_rgba(0,223,143,0.45)] transition-all duration-200 cursor-pointer"
                   data-testid="onboarding-launch-btn"
                   onClick={handleDismiss}
                 >

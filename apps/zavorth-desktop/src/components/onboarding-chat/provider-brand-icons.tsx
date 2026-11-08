@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from 'react'
-import { Cpu, Database, Server } from '@/lib/icons'
+import { Bot, Cloud, Cpu, Database } from '@/lib/icons'
 
 // 1. Official Ollama Sovereign On-Device Llama Icon (viewBox 0 0 40 40)
 export function OllamaOfficialIcon(props: SVGProps<SVGSVGElement>) {
@@ -194,6 +194,7 @@ export function getProviderBrandIcon(id: string): ComponentType<SVGProps<SVGSVGE
     case 'cerebras':
       return CerebrasOfficialIcon
     case 'together':
+    case 'fireworks':
       return TogetherOfficialIcon
     case 'cohere':
       return CohereOfficialIcon
@@ -202,7 +203,31 @@ export function getProviderBrandIcon(id: string): ComponentType<SVGProps<SVGSVGE
     case 'lm-studio':
     case 'vllm':
     case 'jan':
+    case 'qwen':
+    case 'dashscope':
+    case 'kimi':
+    case 'minimax':
+    case 'zhipu':
+    case 'baichuan':
       return Database
+    case 'github-models':
+    case 'portkey':
+    case 'litellm':
+    case 'vercel-ai-gateway':
+      return OpenRouterOfficialIcon
+    case 'azure':
+    case 'aws':
+    case 'vertex':
+    case 'cloudflare':
+    case 'huggingface':
+    case 'arcee':
+    case 'opencode':
+      return Cloud
+    case 'sambanova':
+    case 'nvidia':
+    case 'llamacpp':
+    case 'gpt4all':
+      return Cpu
     default:
       return Cpu
   }
