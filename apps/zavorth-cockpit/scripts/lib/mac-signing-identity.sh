@@ -1,6 +1,6 @@
 #!/bin/bash
 # Shared by app and distribution packaging so both sign with one selected identity.
-ELEVATION_IDENTITY="Developer ID Application: OpenClaw Foundation (FWJYW4S8P8)"
+ELEVATION_IDENTITY="Developer ID Application: Zavorth Foundation (FWJYW4S8P8)"
 
 select_identity() {
   local preferred available first identity_type
@@ -29,7 +29,7 @@ select_identity() {
 
 resolve_mac_signing_identity() {
   local IDENTITY="${SIGN_IDENTITY:-}"
-  if [[ "${OPENCLAW_MAC_SIGNING_VARIANT:-standard}" == "elevation-host" && -z "$IDENTITY" ]]; then
+  if [[ "${ZAVORTH_MAC_SIGNING_VARIANT:-standard}" == "elevation-host" && -z "$IDENTITY" ]]; then
     IDENTITY="$ELEVATION_IDENTITY"
   fi
   if [ -z "$IDENTITY" ]; then

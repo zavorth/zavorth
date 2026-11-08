@@ -1013,7 +1013,7 @@ describe("Models provider login", () => {
       expect(container.querySelector("[data-models-login-search]")).toBeNull();
       // Discovery can replace the picker before its custom-element update finishes.
       await modal.updateComplete;
-      expect(document.openClawModalLayers?.has(modal)).toBe(false);
+      expect(document.zavorthModalLayers?.has(modal)).toBe(false);
     },
   );
 });

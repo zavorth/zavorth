@@ -18,7 +18,7 @@ import type {
 } from "../infra/sqlite-worker-operation-admission.js";
 import { runPluginSharedStateWork } from "../plugins/plugin-shared-state-admission.js";
 import { isArtifactPreservingStateRead } from "../state/artifact-preserving-state-reads.js";
-import { openClawStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
 import { executeExistingZavorthStateRead } from "../state/zavorth-state-db-readonly.js";
 import { resolveZavorthStateSqlitePath } from "../state/zavorth-state-db.paths.js";
 import { captureZavorthStateWorkerContext } from "../state/zavorth-state-worker-context.js";
@@ -178,7 +178,7 @@ async function executeAdmitted<Key extends keyof PluginStateWorkerOperations>(
         typedCommand.type === "pluginState.clearRuntimeHealth")
     ) {
       const terminalFailure =
-        openClawStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(databasePath);
+        zavorthStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(databasePath);
       if (terminalFailure) {
         throw terminalFailure;
       }

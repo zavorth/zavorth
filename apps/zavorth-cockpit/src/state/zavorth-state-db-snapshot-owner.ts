@@ -38,7 +38,7 @@ function createZavorthStateSnapshotOwnerRegistry() {
   };
 }
 
-export const openClawStateSnapshotOwners = resolveGlobalSingleton(
+export const zavorthStateSnapshotOwners = resolveGlobalSingleton(
   Symbol.for("zavorth.stateSnapshotOwners"),
   createZavorthStateSnapshotOwnerRegistry,
 );

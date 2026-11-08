@@ -1151,9 +1151,9 @@ install_zavorth_from_git() {
 
   emit_json step name zavorth status start method git repo "$repo_url"
   if [[ -e "$repo_dir/.git" ]]; then
-    log "Installing Openclaw from git checkout: ${repo_dir}"
+    log "Installing Zavorth from git checkout: ${repo_dir}"
   else
-    log "Installing Openclaw from GitHub (${repo_url})..."
+    log "Installing Zavorth from GitHub (${repo_url})..."
   fi
 
   emit_json step name git-tools status start

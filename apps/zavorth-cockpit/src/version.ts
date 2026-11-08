@@ -157,8 +157,8 @@ function resolveVersionFromRuntimeSources(params: {
 }): string {
   const preferredCandidates =
     params.preference === "env-first"
-      ? [params.env["OPENCLAW_VERSION"], params.runtimeVersion]
-      : [params.runtimeVersion, params.env["OPENCLAW_VERSION"]];
+      ? [params.env["ZAVORTH_VERSION"], params.runtimeVersion]
+      : [params.runtimeVersion, params.env["ZAVORTH_VERSION"]];
   return (
     firstNonEmpty(...preferredCandidates, params.env["npm_package_version"]) ?? params.fallback
   );
@@ -203,7 +203,7 @@ export function resolveRuntimeServiceBuiltAt(): string | null {
 export function resolveCompatibilityHostVersion(
   env: RuntimeVersionEnv = process.env as RuntimeVersionEnv,
 ): string {
-  const explicitCompatibilityVersion = firstNonEmpty(env.OPENCLAW_COMPATIBILITY_HOST_VERSION);
+  const explicitCompatibilityVersion = firstNonEmpty(env.ZAVORTH_COMPATIBILITY_HOST_VERSION);
   if (explicitCompatibilityVersion) {
     return explicitCompatibilityVersion;
   }
@@ -220,5 +220,5 @@ export function resolveCompatibilityHostVersion(
 // - Dev/npm builds: package.json.
 export const VERSION = resolveBinaryVersion({
   moduleUrl: import.meta.url,
-  bundledVersion: process.env.OPENCLAW_BUNDLED_VERSION,
+  bundledVersion: process.env.ZAVORTH_BUNDLED_VERSION,
 });

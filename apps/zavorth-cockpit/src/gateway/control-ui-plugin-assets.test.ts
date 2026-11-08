@@ -386,7 +386,7 @@ it.each([
       async () => {
         activateFixture();
         const entry = (await listControlUiPluginCatalog()).plugins[0]!;
-        const assetPath = `${basePath}/__openclaw__/plugins/control-ui/native-ui/`;
+        const assetPath = `${basePath}/__zavorth__/plugins/control-ui/native-ui/`;
         expect(entry.entryUrl).toBe(`${assetPath}${entry.revision}/index.js`);
         expect(entry.styles).toEqual([`${assetPath}${entry.revision}/theme.css`]);
         const server = assetServer(basePath, auth);
@@ -472,7 +472,7 @@ it("limits native asset HTTP cookies to direct loopback origins", async () => {
           expect(response.res.statusCode, JSON.stringify(scenario)).toBe(200);
           expectCookie(
             response,
-            "/zavorth/__openclaw__/plugins/control-ui/native-ui/",
+            "/zavorth/__zavorth__/plugins/control-ui/native-ui/",
             scenario.secure,
           );
         } finally {
@@ -531,7 +531,7 @@ it("keeps native asset cookies Secure for each independently present forwarded h
 it("keeps iframe grants Secure when native HTTP grants are allowed", () => {
   const basePath = "/zavorth";
   const response = createResponse();
-  const nativePath = `${basePath}/__openclaw__/plugins/control-ui/native-ui/`;
+  const nativePath = `${basePath}/__zavorth__/plugins/control-ui/native-ui/`;
   const framePath = `${basePath}/plugin-frame/`;
   const request = createRequest({
     path: `${basePath}/control-ui-config.json`,
@@ -979,13 +979,13 @@ it("removes the ID plugin catalog, grants and routes immediately when its Labs s
   await withConfig(async () => {
     const fixture = activateFixture();
     fixture.record.id = "zavorth-id-access";
-    setRuntimeConfigSnapshot({ gateway: { openclawId: { enabled: true } } });
+    setRuntimeConfigSnapshot({ gateway: { zavorthId: { enabled: true } } });
     const entry = (await listControlUiPluginCatalog()).plugins[0]!;
     expect(entry.pluginId).toBe("zavorth-id-access");
     const server = assetServer("", AUTH_NONE);
     await expectStatus(fetchAsset(server, entry.entryUrl), 200);
-    for (const openclawId of [undefined, { enabled: false }]) {
-      setRuntimeConfigSnapshot({ gateway: { openclawId } });
+    for (const zavorthId of [undefined, { enabled: false }]) {
+      setRuntimeConfigSnapshot({ gateway: { zavorthId } });
       const catalog = await listControlUiPluginCatalog();
       expect(catalog.plugins).toEqual([]);
       expect(catalog.diagnostics).toEqual([]);

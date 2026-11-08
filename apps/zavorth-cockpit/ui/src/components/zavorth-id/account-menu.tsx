@@ -4,14 +4,14 @@ import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { registerZavorthIdEnglish } from "../../i18n/locales/en-zavorth-id.ts";
 import { copyToClipboard } from "../../lib/clipboard.ts";
 import {
-  openClawIdAccount,
+  zavorthIdAccount,
   signInWithZavorthId,
   signOutOfZavorthId,
 } from "../../lib/zavorth-id/account.ts";
 import { signOutOfRemoteZavorthId } from "../../lib/zavorth-id/remote-sign-out.ts";
 import type { ZavorthIdStatusResult } from "../../lib/zavorth-id/types.ts";
 import {
-  openClawIdErrorToast,
+  zavorthIdErrorToast,
   type ZavorthIdErrorContext,
 } from "../../lib/zavorth-id/ui-error.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
@@ -31,7 +31,7 @@ const SIGN_OUT = `${VALUE_PREFIX}sign-out`;
 const COPY_LINK = `${VALUE_PREFIX}copy-link`;
 
 /** Derives the compact account header without ever displaying an account ID. */
-export function openClawIdMenuIdentity(status: ZavorthIdStatusResult) {
+export function zavorthIdMenuIdentity(status: ZavorthIdStatusResult) {
   const identity = status.connection;
   if (status.channel === "tunnel") {
     if (identity?.kind === "member") {
@@ -58,7 +58,7 @@ export function openClawIdMenuIdentity(status: ZavorthIdStatusResult) {
       detail: email ? `${email} · ${t("zavorthId.ownerRole")}` : t("zavorthId.ownerRole"),
     };
   }
-  if (openClawIdAccount()) {
+  if (zavorthIdAccount()) {
     // Browser storage never supplies the displayed profile; only this RPC does.
     const email = identity?.kind === "local" ? identity.accountEmail : null;
     const name = identity?.kind === "local" ? identity.accountName : null;
@@ -109,11 +109,11 @@ function makeReachableBlocker(status: ZavorthIdStatusResult): string | undefined
 }
 
 /** Status and actions for the single Zavorth ID section; Access lives in Pages. */
-export function openClawIdMenuEntries(status: ZavorthIdStatusResult | null): MenuEntry[] {
+export function zavorthIdMenuEntries(status: ZavorthIdStatusResult | null): MenuEntry[] {
   if (!status || status.status.state === "off") {
     return [];
   }
-  if (status.channel !== "tunnel" && !openClawIdAccount()) {
+  if (status.channel !== "tunnel" && !zavorthIdAccount()) {
     const blocker =
       status.channel !== "local_operator"
         ? t("zavorthId.signInLocalOnly")
@@ -164,7 +164,7 @@ export function openClawIdMenuEntries(status: ZavorthIdStatusResult | null): Men
             })
           : null;
     entries.push(statusRow("encrypted", t("zavorthId.encryptedConnection"), "lock", detail));
-  } else if (status.link.linked && status.link.hostname && openClawIdAccount()) {
+  } else if (status.link.linked && status.link.hostname && zavorthIdAccount()) {
     entries.push(
       statusRow(
         "reachable",
@@ -186,7 +186,7 @@ export function openClawIdMenuEntries(status: ZavorthIdStatusResult | null): Men
       }),
     );
   }
-  if (status.owner && status.link.linked && (status.channel === "tunnel" || openClawIdAccount())) {
+  if (status.owner && status.link.linked && (status.channel === "tunnel" || zavorthIdAccount())) {
     entries.push(
       renderSidebarMenuAction(DEVICES, t("zavorthId.yourDevices"), "monitor", {
         details: <span class="sidebar-zavorth-id__count">{status.ownerDeviceCount ?? 0}</span>,
@@ -197,14 +197,14 @@ export function openClawIdMenuEntries(status: ZavorthIdStatusResult | null): Men
 }
 
 /** Sign-out follows Settings; remote sessions use the loader's actual mechanism. */
-export function openClawIdSignOutEntries(status: ZavorthIdStatusResult | null): MenuEntry[] {
+export function zavorthIdSignOutEntries(status: ZavorthIdStatusResult | null): MenuEntry[] {
   if (!status || status.status.state === "off") {
     return [];
   }
   const available =
     status.channel === "tunnel"
       ? Boolean(navigator.serviceWorker?.controller)
-      : status.channel === "local_operator" && Boolean(openClawIdAccount());
+      : status.channel === "local_operator" && Boolean(zavorthIdAccount());
   return available
     ? [renderSidebarMenuAction(SIGN_OUT, t("zavorthId.signOut"), "arrowRight")]
     : [];
@@ -215,7 +215,7 @@ function openDialog(open: () => Promise<unknown>, context: ZavorthIdErrorContext
   open().catch((error: unknown) =>
     showToast({
       severity: "error",
-      message: openClawIdErrorToast(error, context),
+      message: zavorthIdErrorToast(error, context),
       durationMs: 12_000,
     }),
   );
@@ -227,7 +227,7 @@ function startMakeReachable(client: GatewayBrowserClient, loaderDomain: string) 
     (await import("./make-reachable-dialog.tsx")).showMakeReachableDialog({
       client,
       loaderDomain,
-      signedIn: openClawIdAccount(),
+      signedIn: zavorthIdAccount(),
     }),
   );
 }
@@ -302,7 +302,7 @@ export function selectZavorthIdMenuValue(
       (error: unknown) =>
         showToast({
           severity: "error",
-          message: openClawIdErrorToast(error, "signIn"),
+          message: zavorthIdErrorToast(error, "signIn"),
           durationMs: 12_000,
         }),
     );

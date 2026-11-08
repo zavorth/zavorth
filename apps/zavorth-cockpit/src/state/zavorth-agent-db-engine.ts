@@ -47,7 +47,7 @@ import {
   AGENT_VECTOR_SEARCH_SCHEMA_VERSION,
   AGENT_WRITE_LAYOUT_SCHEMA_VERSION,
   AGENT_TRAJECTORY_STORAGE_SCHEMA_VERSION,
-  OPENCLAW_AGENT_SCHEMA_VERSION,
+  ZAVORTH_AGENT_SCHEMA_VERSION,
 } from "./zavorth-agent-db-contract.js";
 import { assertAgentDatabaseMaintenanceAuthority } from "./zavorth-agent-db-maintenance-authority.js";
 import {
@@ -131,7 +131,7 @@ const agentPostgresV28Sql = withLegacyAgentPostgresIndexes(agentPostgresV29Sql);
 
 export const agentEngineSchema: StoreSchema = {
   id: "agent",
-  version: OPENCLAW_AGENT_SCHEMA_VERSION,
+  version: ZAVORTH_AGENT_SCHEMA_VERSION,
   sqlite: "",
   postgres: agentPostgresSql,
   postgresVectorDecoderVersion: 2,
@@ -155,7 +155,7 @@ export const agentEngineSchema: StoreSchema = {
       fromSchema: { postgres: agentPostgresV28Sql },
       schema: { postgres: agentPostgresV29Sql },
       sql: `${AGENT_INDEX_RETIREMENT_SQL}
-        ALTER FUNCTION openclaw_transcript_navigation_check(text)
+        ALTER FUNCTION zavorth_transcript_navigation_check(text)
           STRICT SET search_path = pg_catalog;
         UPDATE schema_meta
         SET schema_version = ${AGENT_INDEX_RETIREMENT_SCHEMA_VERSION},
@@ -392,7 +392,7 @@ function admitAgentPostgres(
     db.prepare(`INSERT INTO schema_meta
       (meta_key, role, schema_version, agent_id, app_version, created_at, updated_at)
       VALUES ('primary', 'agent', ?, ?, ?, ?, ?)`).run(
-      OPENCLAW_AGENT_SCHEMA_VERSION,
+      ZAVORTH_AGENT_SCHEMA_VERSION,
       agentId,
       VERSION,
       now,
@@ -401,7 +401,7 @@ function admitAgentPostgres(
     publishAgentSchemaMetadata(db, {
       agentId,
       role: "agent",
-      schemaVersion: OPENCLAW_AGENT_SCHEMA_VERSION,
+      schemaVersion: ZAVORTH_AGENT_SCHEMA_VERSION,
     });
   }
   const metadata = readExistingAgentSchemaMeta(db);
@@ -435,9 +435,9 @@ export function openAgentEngineStore(
   const inspectSqlite = () => {
     const facts = getAdmittedSqliteSchemaFacts(anchor) ?? captureSqliteSchemaFacts(anchor);
     return {
-      hasEngineAnchor: facts.tables.has("openclaw_engine_anchor"),
+      hasEngineAnchor: facts.tables.has("zavorth_engine_anchor"),
       hasExistingData: [...facts.tables, ...facts.views, ...facts.triggers.keys()].some(
-        (name) => name !== "openclaw_engine_anchor" && !name.startsWith("sqlite_"),
+        (name) => name !== "zavorth_engine_anchor" && !name.startsWith("sqlite_"),
       ),
     };
   };

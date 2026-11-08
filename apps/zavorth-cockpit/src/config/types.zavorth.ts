@@ -88,10 +88,10 @@ export type ZavorthConfigInput = Omit<ZavorthConfig, "models"> & {
   models?: ModelsConfigInput;
 };
 
-declare const openClawConfigStateBrand: unique symbol;
+declare const zavorthConfigStateBrand: unique symbol;
 
 type BrandedConfigState<TState extends string> = ZavorthConfig & {
-  readonly [openClawConfigStateBrand]?: TState;
+  readonly [zavorthConfigStateBrand]?: TState;
 };
 
 /** Source config after includes/env substitution, before runtime defaults. */

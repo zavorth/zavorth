@@ -8,7 +8,7 @@ export {
   estimateContextTokens,
   estimateTokens,
   generateSummary,
-  openClawAgentCoreRuntime,
+  zavorthAgentCoreRuntime,
   prepareCompaction,
   shouldCompact,
   BRANCH_SUMMARY_PREFIX,

@@ -137,7 +137,7 @@ type ZavorthNpmPostpublishVerifyArgs =
       version: "";
     };
 
-export function openClawNpmPostpublishVerifyUsage(): string {
+export function zavorthNpmPostpublishVerifyUsage(): string {
   return "Usage: node --import tsx scripts/zavorth-npm-postpublish-verify.ts <version>";
 }
 
@@ -150,7 +150,7 @@ export function parseZavorthNpmPostpublishVerifyArgs(
     return { help: true, version: "" };
   }
   if (!version) {
-    throw new Error(openClawNpmPostpublishVerifyUsage());
+    throw new Error(zavorthNpmPostpublishVerifyUsage());
   }
   if (version.startsWith("-")) {
     throw new Error(`Unknown zavorth npm postpublish verifier option: ${version}`);
@@ -1437,7 +1437,7 @@ function verifyScenario(
 async function main(argv = process.argv.slice(2)): Promise<void> {
   const args = parseZavorthNpmPostpublishVerifyArgs(argv);
   if (args.help) {
-    console.log(openClawNpmPostpublishVerifyUsage());
+    console.log(zavorthNpmPostpublishVerifyUsage());
     return;
   }
 

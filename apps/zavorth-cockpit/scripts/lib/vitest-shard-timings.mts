@@ -4,8 +4,8 @@ import path from "node:path";
 import { isRecord } from "../../packages/normalization-core/src/record-coerce.ts";
 import { resolveShardTimingKey, type VitestShardTimingSpec } from "./vitest-shard-metadata.mts";
 
-const TIMINGS_FILE_ENV_KEY = "OPENCLAW_TEST_PROJECTS_TIMINGS_PATH";
-const TIMINGS_DISABLE_ENV_KEY = "OPENCLAW_TEST_PROJECTS_TIMINGS";
+const TIMINGS_FILE_ENV_KEY = "ZAVORTH_TEST_PROJECTS_TIMINGS_PATH";
+const TIMINGS_DISABLE_ENV_KEY = "ZAVORTH_TEST_PROJECTS_TIMINGS";
 
 function shouldUseShardTimings(env: NodeJS.ProcessEnv = process.env): boolean {
   return env[TIMINGS_DISABLE_ENV_KEY] !== "0";

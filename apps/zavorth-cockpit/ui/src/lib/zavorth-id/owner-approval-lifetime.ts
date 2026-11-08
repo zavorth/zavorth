@@ -1,7 +1,7 @@
 // One local SAS reader per live Gateway connection; no menu-open dependency or refresh timer.
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import type { ApplicationGateway } from "../../app/gateway.ts";
-import { openClawIdAccount, subscribeZavorthIdAccount } from "./account.ts";
+import { zavorthIdAccount, subscribeZavorthIdAccount } from "./account.ts";
 import { subscribeOwnerDeviceKey } from "./device-key.ts";
 import { createOwnerApproval, type OwnerApproval } from "./owner-approval.ts";
 import { thisOwnerDevice } from "./owner-devices.ts";
@@ -20,7 +20,7 @@ export function bindOwnerApproval(
   onRequest: (client: GatewayBrowserClient) => void,
 ) {
   let client: GatewayBrowserClient | null = null;
-  let account = openClawIdAccount();
+  let account = zavorthIdAccount();
   let generation = 0;
   let disposed = false;
   const stop = () => {

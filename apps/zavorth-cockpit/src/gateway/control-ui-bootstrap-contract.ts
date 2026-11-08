@@ -8,7 +8,7 @@ export function matchesControlUiBootstrapConfigPath(pathname: string, basePath: 
   // The default SPA infers this namespace before it receives its bootstrap config.
   return (
     pathname === `${basePath}${CONTROL_UI_BOOTSTRAP_CONFIG_PATH}` ||
-    (basePath === "" && pathname === `/__openclaw__${CONTROL_UI_BOOTSTRAP_CONFIG_PATH}`)
+    (basePath === "" && pathname === `/__zavorth__${CONTROL_UI_BOOTSTRAP_CONFIG_PATH}`)
   );
 }
 
@@ -86,7 +86,7 @@ export type ControlUiBootstrapConfig = {
   /** Whether experimental speech-bubble presentation is available. */
   chatBubblesEnabled?: boolean;
   /** Explicit Labs opt-in; absence leaves every Zavorth ID surface inert. */
-  openclawIdEnabled?: boolean;
+  zavorthIdEnabled?: boolean;
   /** Whether optional composer prediction inference is enabled. */
   composerPredictionsEnabled?: boolean;
   seamColor?: string;

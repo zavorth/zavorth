@@ -530,7 +530,7 @@ export async function withSessionStoreReaderInWorker<T>(
   } = {},
 ): Promise<T> {
   const env = cloneEnvWithPlatformSemantics(input.env ?? process.env);
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   const agentId = input.agentId === undefined ? undefined : normalizeAgentId(input.agentId);
   const storePath = input.storePath;
   const preparedSource = input.preparedSource && { ...input.preparedSource };

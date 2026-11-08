@@ -374,7 +374,7 @@ describe("real HTTP authentication to canonical thread app delivery", () => {
     for (const route of [
       entry,
       entry + "&probe=1",
-      basePath + "/__openclaw__/assistant-media?source=missing.png",
+      basePath + "/__zavorth__/assistant-media?source=missing.png",
     ]) {
       const protectedResponse = await request(route);
       expect(protectedResponse.status).toBe(401);

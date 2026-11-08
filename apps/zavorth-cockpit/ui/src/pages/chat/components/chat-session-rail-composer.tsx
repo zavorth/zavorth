@@ -162,7 +162,7 @@ export function SessionRailComposer(props: {
         event.preventDefault();
         submit();
       }}
-      onOpenclaw-composer-dismiss-invocations={() => emojiMenu.dismiss(textarea ?? null)}
+      onZavorth-composer-dismiss-invocations={() => emojiMenu.dismiss(textarea ?? null)}
     >
       <EmojiMenu args={[emojiMenu, paneId(), textarea ?? null]} />
       <ChatAttachmentInputs

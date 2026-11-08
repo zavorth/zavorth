@@ -11,9 +11,9 @@ const mediaBody = "ticketed control ui media\n";
 const authorized = { headers: { Authorization: `Bearer ${auth.token}` } };
 
 test("serves local assistant media through scoped tickets over the gateway HTTP route", async () => {
-  const stateDir = process.env.OPENCLAW_STATE_DIR;
+  const stateDir = process.env.ZAVORTH_STATE_DIR;
   if (!stateDir) {
-    throw new Error("OPENCLAW_STATE_DIR is required for gateway e2e media fixtures");
+    throw new Error("ZAVORTH_STATE_DIR is required for gateway e2e media fixtures");
   }
   testState.gatewayAuth = { ...auth };
   const mediaDir = path.join(stateDir, "media", "control-ui-assistant-media-e2e");
@@ -26,7 +26,7 @@ test("serves local assistant media through scoped tickets over the gateway HTTP 
   const filePath = await write("测试 ticketed (final).txt", mediaBody);
   await withGatewayServer(
     async ({ port }) => {
-      const route = `http://127.0.0.1:${port}/__openclaw__/assistant-media`;
+      const route = `http://127.0.0.1:${port}/__zavorth__/assistant-media`;
       const url = (params: Record<string, string>) => `${route}?${new URLSearchParams(params)}`;
       const metadata = await readHttp(url({ meta: "1", source: filePath }), authorized);
       expect(metadata.status).toBe(200);

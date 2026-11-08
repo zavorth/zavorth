@@ -3,7 +3,7 @@
 // capacity with PR CI and does not pause or cancel unrelated workflows.
 import { readFileSync } from "node:fs";
 
-export const RELEASE_PRIORITY_VARIABLE = "OPENCLAW_RELEASE_PRIORITY_RUN";
+export const RELEASE_PRIORITY_VARIABLE = "ZAVORTH_RELEASE_PRIORITY_RUN";
 const RELEASE_PRIORITY_RECORD_KIND = "zavorth.frv-release-priority";
 const CI_GATE_JOB = "zavorth/ci-gate";
 // Workflows retained for restoring runs deferred by the former variable gate.

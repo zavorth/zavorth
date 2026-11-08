@@ -36,9 +36,9 @@ it.each([false, true])(
       pluginId: "review",
       name: "Review",
       revision: "one",
-      entryUrl: "/control/__openclaw__/plugins/control-ui/review/one/index.js",
-      styles: ["/control/__openclaw__/plugins/control-ui/review/one/index.css"],
-      imports: ["/control/__openclaw__/plugins/control-ui/review/one/chunk.js"],
+      entryUrl: "/control/__zavorth__/plugins/control-ui/review/one/index.js",
+      styles: ["/control/__zavorth__/plugins/control-ui/review/one/index.css"],
+      imports: ["/control/__zavorth__/plugins/control-ui/review/one/chunk.js"],
     };
     const catalog = vi.spyOn(pluginAssets, "listControlUiPluginCatalog");
     if (catalogFails) {
@@ -119,7 +119,7 @@ it.each(
     fs.writeFileSync(path.join(root, "index.html"), "<html><head></head><body></body></html>");
     const config: ZavorthConfig = {
       agents: { entries: { main: { identity: { name: "Private owner profile" } } } },
-      gateway: { openclawId: { enabled } },
+      gateway: { zavorthId: { enabled } },
     };
     const req = new IncomingMessage(new Socket());
     req.url = `${basePath}/zavorth-id/callback`;

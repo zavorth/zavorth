@@ -308,7 +308,7 @@ function pickTagline(options: BannerOptions): string {
   return expectDefined(pool[index], "pool entry at index");
 }
 
-const LOBSTER_ARTS: readonly string[] = [
+const ZAVORTH_ARTS: readonly string[] = [
   ["  (\\/)  (\\/)", "   \\_\\  /_/", "    ( o.o )", "    /|__|\\"].join("\n"),
   ["     o   o", "     )   (", "  ~~~~~~~~~~~"].join("\n"),
 ] as const;
@@ -356,7 +356,7 @@ function resolveCodexArt(options: BannerOptions): string | null {
   }
   return theme.accentDim(
     expectDefined(
-      LOBSTER_ARTS[(codexDayHash(now) >>> 8) % LOBSTER_ARTS.length],
+      ZAVORTH_ARTS[(codexDayHash(now) >>> 8) % ZAVORTH_ARTS.length],
       "codex arts entry at (codex day hash(now) >>> 8) % codex arts.length",
     ),
   );

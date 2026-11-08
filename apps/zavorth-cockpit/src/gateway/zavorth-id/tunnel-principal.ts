@@ -46,7 +46,7 @@ const sourceFields = {
 };
 
 /** Durable sources require the claw/root/listing identity; a bare peer is not recovery evidence. */
-export const openClawIdRecoveryPrincipalSchema = z.discriminatedUnion("kind", [
+export const zavorthIdRecoveryPrincipalSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("owner"), ...sourceFields }),
   z.strictObject({
     kind: z.literal("member"),
@@ -174,7 +174,7 @@ export function isSameZavorthIdTunnelPrincipal(
 }
 
 /** The trusted-proxy user of a member; owners act as the Gateway owner and carry none. */
-export function openclawIdTunnelUser(principal: ZavorthIdTunnelPrincipal): string | undefined {
+export function zavorthIdTunnelUser(principal: ZavorthIdTunnelPrincipal): string | undefined {
   return principal.kind === "member" ? `zavorth-id:${principal.accountId}` : undefined;
 }
 
@@ -196,7 +196,7 @@ const VIEWER_POLICY: GatewayOperatorRoleDefinition = Object.freeze({
  * The operator role policy that caps a tunnel principal's scopes, or undefined
  * for owner devices, which keep full owner authority.
  */
-export function openclawIdTunnelRolePolicy(
+export function zavorthIdTunnelRolePolicy(
   principal: ZavorthIdTunnelPrincipal | undefined,
 ): GatewayOperatorRoleDefinition | undefined {
   if (principal?.kind !== "member") {

@@ -82,8 +82,8 @@ export function createAdmittedRunOperatorAuthority(
   const readRoleFacts = source.readCurrentRoleFacts;
   const authority = Object.freeze({
     profileId: source.profileId,
-    openclawIdPrincipal: source.openclawIdPrincipal
-      ? freezeJsonSnapshot(structuredClone(source.openclawIdPrincipal))
+    zavorthIdPrincipal: source.zavorthIdPrincipal
+      ? freezeJsonSnapshot(structuredClone(source.zavorthIdPrincipal))
       : undefined,
     recoverySnapshot: source.recoverySnapshot
       ? freezeJsonSnapshot(structuredClone(source.recoverySnapshot))

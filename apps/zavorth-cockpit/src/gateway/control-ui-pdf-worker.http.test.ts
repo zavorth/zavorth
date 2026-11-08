@@ -71,7 +71,7 @@ describe.each([
   afterAll(async () => {
     await server.close().finally(() => dirs.cleanup());
   });
-  it.each(["", "/__openclaw__"])(
+  it.each(["", "/__zavorth__"])(
     "scopes GET, HEAD and 304 to the fixed worker at %j",
     async (namespace) => {
       const url = server.origin + basePath + namespace + "/pdf-preview-worker.js?v=fixture";
@@ -135,7 +135,7 @@ it("keeps an absent fixed worker a 404 without a creator policy or SPA document"
   const root = dirs.make("zavorth-missing-pdf-worker-");
   const server = await startControlUiFixture({ root: { kind: "bundled", path: root } });
   try {
-    for (const pathname of ["/pdf-preview-worker.js", "/__openclaw__/pdf-preview-worker.js"]) {
+    for (const pathname of ["/pdf-preview-worker.js", "/__zavorth__/pdf-preview-worker.js"]) {
       const response = await readHttp(server.origin + pathname);
       expect(response.status).toBe(404);
       expect(response.headers).toHaveProperty(

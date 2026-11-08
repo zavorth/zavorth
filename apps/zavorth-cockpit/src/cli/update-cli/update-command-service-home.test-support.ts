@@ -1,14 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { expect, vi } from "vitest";
-import * as openClawTmp from "../../infra/tmp-zavorth-dir.js";
+import * as zavorthTmp from "../../infra/tmp-zavorth-dir.js";
 import { resolveManagedUpdateLeaseDatabasePath } from "../../infra/update-managed-service-handoff-lease.js";
 import { withTestDir } from "../../test-helpers/temp-dir.js";
 import { withEnvAsync } from "../../test-utils/env.js";
 
 export async function withServiceHome(run: (home: string) => Promise<void>): Promise<void> {
   await withTestDir({ prefix: "zavorth-update-service-" }, async (home) => {
-    const temporary = vi.spyOn(openClawTmp, "resolvePreferredZavorthTmpDir").mockReturnValue(home);
+    const temporary = vi.spyOn(zavorthTmp, "resolvePreferredZavorthTmpDir").mockReturnValue(home);
     try {
       const databasePath = resolveManagedUpdateLeaseDatabasePath();
       expect(databasePath).toBe(path.join(home, "managed-update-handoffs.sqlite"));

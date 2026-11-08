@@ -147,10 +147,10 @@ type CallGatewayBaseOptions = Pick<GatewayClientOptions, "caps"> &
     configPath?: string;
     /**
      * Explicit local gateway port for command-line overrides such as `gateway health --port`.
-     * Bypasses OPENCLAW_GATEWAY_URL and OPENCLAW_GATEWAY_PORT for this call only.
+     * Bypasses ZAVORTH_GATEWAY_URL and ZAVORTH_GATEWAY_PORT for this call only.
      */
     localPortOverride?: number;
-    /** Keep a caller-supplied config target authoritative over OPENCLAW_GATEWAY_URL. */
+    /** Keep a caller-supplied config target authoritative over ZAVORTH_GATEWAY_URL. */
     ignoreEnvUrlOverride?: boolean;
     /**
      * Service-derived probe target (e.g. custom bind host or Tailnet address).
@@ -409,8 +409,8 @@ function resolveGatewayCallTimeout(timeoutValue: unknown): {
   safeTimerTimeoutMs: number;
 } {
   const hasEnvHandshakeTimeout =
-    Boolean(process.env.OPENCLAW_HANDSHAKE_TIMEOUT_MS) ||
-    Boolean(isVitestRuntimeEnv() && process.env.OPENCLAW_TEST_HANDSHAKE_TIMEOUT_MS);
+    Boolean(process.env.ZAVORTH_HANDSHAKE_TIMEOUT_MS) ||
+    Boolean(isVitestRuntimeEnv() && process.env.ZAVORTH_TEST_HANDSHAKE_TIMEOUT_MS);
   const resolvedHandshakeTimeoutMs = hasEnvHandshakeTimeout
     ? resolvePreauthHandshakeTimeoutMs()
     : undefined;

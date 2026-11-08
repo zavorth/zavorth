@@ -13,7 +13,7 @@ export function createControlUiDevGateway(
     url = new URL(target.trim());
   } catch {
     throw new Error(
-      "OPENCLAW_UI_DEV_GATEWAY_URL must be an absolute HTTP(S) or WS(S) Gateway URL.",
+      "ZAVORTH_UI_DEV_GATEWAY_URL must be an absolute HTTP(S) or WS(S) Gateway URL.",
     );
   }
   if (
@@ -24,13 +24,13 @@ export function createControlUiDevGateway(
     url.hash
   ) {
     throw new Error(
-      "OPENCLAW_UI_DEV_GATEWAY_URL must not contain credentials, a query, or a fragment.",
+      "ZAVORTH_UI_DEV_GATEWAY_URL must not contain credentials, a query, or a fragment.",
     );
   }
   url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:";
   const gatewayUrl = url.href.replace(/\/$/u, "");
   // A retired page cannot send credentials to a replacement upstream on the same Vite port.
-  const proxyPath = `/__openclaw_dev_gateway__/${encodeURIComponent(gatewayUrl)}`;
+  const proxyPath = `/__zavorth_dev_gateway__/${encodeURIComponent(gatewayUrl)}`;
   url.protocol = url.protocol === "wss:" ? "https:" : "http:";
   return {
     gateway: { gatewayUrl, proxyPath },

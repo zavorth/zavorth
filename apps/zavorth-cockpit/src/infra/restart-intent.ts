@@ -21,7 +21,7 @@ import { runExistingZavorthStateWriteTransaction } from "../state/zavorth-state-
 import { withExistingZavorthStateDatabaseCurrentReadOnly } from "../state/zavorth-state-db-readonly.js";
 import type { DB as ZavorthStateKyselyDatabase } from "../state/zavorth-state-db.generated.js";
 import { resolveZavorthStateSqlitePath } from "../state/zavorth-state-db.paths.js";
-import { OPENCLAW_STATE_SCHEMA_SQL } from "../state/zavorth-state-schema.js";
+import { ZAVORTH_STATE_SCHEMA_SQL } from "../state/zavorth-state-schema.js";
 import { prepareZavorthStateReadSource } from "../state/zavorth-state-worker-context.js";
 import { runZavorthStateWorkerOperation } from "../state/zavorth-state-worker-store.js";
 import { sleep } from "../utils/sleep.js";
@@ -55,7 +55,7 @@ export { normalizeRestartIntentReason } from "./restart-intent-payload.js";
 export type { GatewayRestartIntent } from "./restart-lifecycle.types.js";
 
 const GATEWAY_RESTART_INTENT_KEY = "gateway-restart";
-const schema = extractSqliteTableSchema(OPENCLAW_STATE_SCHEMA_SQL, "gateway_restart_intent", {
+const schema = extractSqliteTableSchema(ZAVORTH_STATE_SCHEMA_SQL, "gateway_restart_intent", {
   errorMessage: "Gateway restart intent schema markers are missing",
 });
 
@@ -360,8 +360,8 @@ export function writeGatewayServiceRestartIntentSync(opts: {
           supervisor?.kind === opts.service.kind &&
           supervisor.name !== null &&
           (supervisor.kind === "systemd"
-            ? resolveSystemdServiceName({ OPENCLAW_SYSTEMD_UNIT: supervisor.name }) ===
-              resolveSystemdServiceName({ OPENCLAW_SYSTEMD_UNIT: opts.service.name })
+            ? resolveSystemdServiceName({ ZAVORTH_SYSTEMD_UNIT: supervisor.name }) ===
+              resolveSystemdServiceName({ ZAVORTH_SYSTEMD_UNIT: opts.service.name })
             : supervisor.name === opts.service.name)
         ) {
           return owner.pid;

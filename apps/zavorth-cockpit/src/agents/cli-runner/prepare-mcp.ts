@@ -78,7 +78,7 @@ export async function prepareCliMcpToolProjection(
   },
 ) {
   const requestedToolsAllow =
-    options.runtimeToolsAllowPolicy ?? params.cliToolAvailability?.openClaw;
+    options.runtimeToolsAllowPolicy ?? params.cliToolAvailability?.zavorth;
   const context =
     requestedToolsAllow !== undefined
       ? { ...options.context, toolsAllow: [...requestedToolsAllow] }
@@ -151,7 +151,7 @@ export function prepareCliMcpGrant(
 ) {
   const exclusiveTools = run.cliToolAvailability !== undefined || options.promptBuildRestrictsTools;
   const toolsAllow =
-    run.cliToolAvailability?.openClaw ??
+    run.cliToolAvailability?.zavorth ??
     (exclusiveTools || options.hostOwnedTools !== undefined
       ? options.tools.map((tool) => tool.name)
       : undefined);

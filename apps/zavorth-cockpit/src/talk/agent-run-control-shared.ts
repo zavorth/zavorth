@@ -21,7 +21,7 @@ export type RealtimeVoiceAgentControlProviderResult = {
 };
 
 /** Stable provider-facing tool name for active-run voice control. */
-export const REALTIME_VOICE_AGENT_CONTROL_TOOL_NAME = "openclaw_agent_control";
+export const REALTIME_VOICE_AGENT_CONTROL_TOOL_NAME = "zavorth_agent_control";
 
 export const REALTIME_VOICE_AGENT_CONTROL_TOOL: RealtimeVoiceTool = {
   type: "function",

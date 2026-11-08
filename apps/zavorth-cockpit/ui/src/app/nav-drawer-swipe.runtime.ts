@@ -55,7 +55,7 @@ export class NavDrawerSwipeOwner {
       !this.host.navDrawerOpen &&
       !this.host.onboardingMode &&
       !this.host.initialConnectionPending &&
-      !document.openClawModalLayers?.size
+      !document.zavorthModalLayers?.size
     );
   }
 

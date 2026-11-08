@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { readSqliteSourceContentVersionSync } from "../infra/sqlite-snapshot-source.js";
 import { getZavorthDatabaseMaintenanceScope } from "./zavorth-state-db-async-lifecycle.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import { isExistingZavorthStateSchema } from "./zavorth-state-db-schema-policy.js";
 import { existingPathOrUndefined } from "./zavorth-state-db.paths.js";
 
@@ -14,7 +14,7 @@ export function readAdmittedStateContentVersion(
 ): string | undefined {
   const assertCurrent = () => {
     getZavorthDatabaseMaintenanceScope()?.assertReadAdmission();
-    openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+    zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
   };
   assertCurrent();
   if (existingPathOrUndefined(pathname) === undefined) {

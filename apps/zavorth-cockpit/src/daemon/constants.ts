@@ -6,22 +6,22 @@ const GATEWAY_SYSTEMD_SERVICE_NAME = "zavorth-gateway";
 const GATEWAY_WINDOWS_TASK_NAME = "Zavorth Gateway";
 export const GATEWAY_SERVICE_MARKER = "zavorth";
 export const GATEWAY_SERVICE_KIND = "gateway";
-export const GATEWAY_SERVICE_RUNTIME_PID_ENV = "OPENCLAW_GATEWAY_SERVICE_PID";
+export const GATEWAY_SERVICE_RUNTIME_PID_ENV = "ZAVORTH_GATEWAY_SERVICE_PID";
 export const GATEWAY_SERVICE_SELECTOR_ENV_KEYS = [
-  "OPENCLAW_STATE_DIR",
-  "OPENCLAW_CONFIG_PATH",
-  "OPENCLAW_PROFILE",
-  "OPENCLAW_GATEWAY_PORT",
-  "OPENCLAW_LAUNCHD_LABEL",
-  "OPENCLAW_SYSTEMD_UNIT",
-  "OPENCLAW_WINDOWS_TASK_NAME",
+  "ZAVORTH_STATE_DIR",
+  "ZAVORTH_CONFIG_PATH",
+  "ZAVORTH_PROFILE",
+  "ZAVORTH_GATEWAY_PORT",
+  "ZAVORTH_LAUNCHD_LABEL",
+  "ZAVORTH_SYSTEMD_UNIT",
+  "ZAVORTH_WINDOWS_TASK_NAME",
 ] as const;
 
 export function isGatewayServiceEnv(env: Record<string, string | undefined>): boolean {
-  if (env.OPENCLAW_SERVICE_MARKER?.trim() !== GATEWAY_SERVICE_MARKER) {
+  if (env.ZAVORTH_SERVICE_MARKER?.trim() !== GATEWAY_SERVICE_MARKER) {
     return false;
   }
-  const serviceKind = env.OPENCLAW_SERVICE_KIND?.trim();
+  const serviceKind = env.ZAVORTH_SERVICE_KIND?.trim();
   return !serviceKind || serviceKind === GATEWAY_SERVICE_KIND;
 }
 
@@ -89,7 +89,7 @@ export function normalizeWindowsTaskIdentity(value: string): string {
 }
 
 type GatewayNativeServiceIdentityConflict = {
-  envKey: "OPENCLAW_LAUNCHD_LABEL" | "OPENCLAW_SYSTEMD_UNIT" | "OPENCLAW_WINDOWS_TASK_NAME";
+  envKey: "ZAVORTH_LAUNCHD_LABEL" | "ZAVORTH_SYSTEMD_UNIT" | "ZAVORTH_WINDOWS_TASK_NAME";
   expected: string;
 };
 
@@ -97,26 +97,26 @@ export function resolveGatewayNativeServiceIdentityConflict(
   env: Record<string, string | undefined>,
   platform: NodeJS.Platform = process.platform,
 ): GatewayNativeServiceIdentityConflict | null {
-  const profile = normalizeGatewayProfile(env.OPENCLAW_PROFILE);
+  const profile = normalizeGatewayProfile(env.ZAVORTH_PROFILE);
   if (!profile) {
     return null;
   }
 
   if (platform === "darwin") {
-    const envKey = "OPENCLAW_LAUNCHD_LABEL";
+    const envKey = "ZAVORTH_LAUNCHD_LABEL";
     const actual = env[envKey]?.trim();
     const expected = resolveGatewayLaunchAgentLabel(profile);
     return actual && actual !== expected ? { envKey, expected } : null;
   }
   if (platform === "linux") {
-    const envKey = "OPENCLAW_SYSTEMD_UNIT";
+    const envKey = "ZAVORTH_SYSTEMD_UNIT";
     const actual = env[envKey]?.trim();
     const normalizedActual = actual?.endsWith(".service") ? actual : actual && `${actual}.service`;
     const expected = `${resolveGatewaySystemdServiceName(profile)}.service`;
     return normalizedActual && normalizedActual !== expected ? { envKey, expected } : null;
   }
   if (platform === "win32") {
-    const envKey = "OPENCLAW_WINDOWS_TASK_NAME";
+    const envKey = "ZAVORTH_WINDOWS_TASK_NAME";
     const actual = env[envKey]?.trim();
     const expected = resolveGatewayWindowsTaskName(profile);
     return actual && normalizeWindowsTaskIdentity(actual) !== normalizeWindowsTaskIdentity(expected)
@@ -135,7 +135,7 @@ export function resolveGatewayServiceDescription(params: {
   env: Record<string, string | undefined>;
   description?: string;
 }): string {
-  return params.description ?? formatGatewayServiceDescription(params.env.OPENCLAW_PROFILE);
+  return params.description ?? formatGatewayServiceDescription(params.env.ZAVORTH_PROFILE);
 }
 
 export function resolveNodeLaunchAgentLabel(profile?: string): string {
@@ -159,17 +159,17 @@ export function resolveNodeWindowsTaskName(profile?: string): string {
 export function resolveNodeServiceIdentityEnvironment(
   env: Record<string, string | undefined> = {},
 ): Record<string, string | undefined> {
-  const profile = env.OPENCLAW_PROFILE;
+  const profile = env.ZAVORTH_PROFILE;
   return {
-    OPENCLAW_PROFILE: profile,
-    OPENCLAW_LAUNCHD_LABEL: resolveNodeLaunchAgentLabel(profile),
-    OPENCLAW_SYSTEMD_UNIT: resolveNodeSystemdServiceName(profile),
-    OPENCLAW_WINDOWS_TASK_NAME: resolveNodeWindowsTaskName(profile),
-    OPENCLAW_WINDOWS_TASK_HIDDEN_LAUNCHER: "1",
-    OPENCLAW_TASK_SCRIPT_NAME: NODE_WINDOWS_TASK_SCRIPT_NAME,
+    ZAVORTH_PROFILE: profile,
+    ZAVORTH_LAUNCHD_LABEL: resolveNodeLaunchAgentLabel(profile),
+    ZAVORTH_SYSTEMD_UNIT: resolveNodeSystemdServiceName(profile),
+    ZAVORTH_WINDOWS_TASK_NAME: resolveNodeWindowsTaskName(profile),
+    ZAVORTH_WINDOWS_TASK_HIDDEN_LAUNCHER: "1",
+    ZAVORTH_TASK_SCRIPT_NAME: NODE_WINDOWS_TASK_SCRIPT_NAME,
     // launchd writes every node's supervisor logs to one ~/Library/Logs/zavorth.
-    OPENCLAW_LOG_PREFIX: `node${resolveGatewayProfileSuffix(profile)}`,
-    OPENCLAW_SERVICE_MARKER: NODE_SERVICE_MARKER,
-    OPENCLAW_SERVICE_KIND: NODE_SERVICE_KIND,
+    ZAVORTH_LOG_PREFIX: `node${resolveGatewayProfileSuffix(profile)}`,
+    ZAVORTH_SERVICE_MARKER: NODE_SERVICE_MARKER,
+    ZAVORTH_SERVICE_KIND: NODE_SERVICE_KIND,
   };
 }

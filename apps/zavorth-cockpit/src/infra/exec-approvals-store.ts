@@ -297,7 +297,7 @@ export async function readExecApprovalsPolicyReadOnlyAsync(
   const stateDbPath = resolveDatabasePath(options);
   const owner = {
     path: stateDbPath,
-    env: { OPENCLAW_STATE_DIR: resolveZavorthStateDirForDatabasePath(stateDbPath) },
+    env: { ZAVORTH_STATE_DIR: resolveZavorthStateDirForDatabasePath(stateDbPath) },
   };
   try {
     assertNoPendingLegacyExecApprovals({ env: owner.env });
@@ -509,7 +509,7 @@ function enqueueExecAuthorization(
       owner.maintenanceScope !== context.maintenanceScope ||
       owner.existingSchemaPath !== context.existingSchemaPath ||
       owner.gatewayServiceInstallation !== context.gatewayServiceInstallation ||
-      owner.environment.OPENCLAW_SUPERVISOR_MODE !== context.environment.OPENCLAW_SUPERVISOR_MODE
+      owner.environment.ZAVORTH_SUPERVISOR_MODE !== context.environment.ZAVORTH_SUPERVISOR_MODE
     ) {
       batch = undefined;
     }

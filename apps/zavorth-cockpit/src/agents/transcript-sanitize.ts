@@ -289,7 +289,7 @@ const OPENAI_REASONING_REPLAY_METADATA_KEYS = new Set([
   "sessionHash",
   "authProfileHash",
 ]);
-const OPENAI_REASONING_REPLAY_METADATA_KEY = "__openclaw_replay";
+const OPENAI_REASONING_REPLAY_METADATA_KEY = "__zavorth_replay";
 
 function sanitizeOpenAIReasoningReplayMetadata(
   value: unknown,
@@ -483,7 +483,7 @@ function sanitizeTranscriptStructuredValue(
       (isOpenAIResponsesRoute(currentAssistantRoute) ||
         isCustomProviderRoute(currentAssistantRoute)) &&
       source.type === "thinking" &&
-      key === "openclawReasoningReplay"
+      key === "zavorthReasoningReplay"
     ) {
       sanitizedField = sanitizeOpenAIReasoningReplayMetadata(item, currentAssistantRoute);
     }

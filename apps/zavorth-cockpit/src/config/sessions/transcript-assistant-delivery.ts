@@ -15,11 +15,11 @@ export { projectAssistantTranscriptText } from "./transcript-assistant-delivery-
 type AssistantDirectiveMessage = {
   content?: unknown;
   display?: boolean;
-  openclawDelivery?: unknown;
+  zavorthDelivery?: unknown;
   role?: unknown;
 };
 
-type AssistantDeliveryFacts = NonNullable<AssistantMessage["openclawDelivery"]>;
+type AssistantDeliveryFacts = NonNullable<AssistantMessage["zavorthDelivery"]>;
 
 /** Turn-owned display preparation; source text precedes transcript-only hook rewrites. */
 export type PrepareAssistantTranscriptMessage = (
@@ -35,8 +35,8 @@ export function recordAssistantManagedMediaUrls<T extends AssistantDirectiveMess
   const mediaUrls = Array.from(new Set(urls?.map((url) => url.trim()).filter(Boolean) ?? []));
   if (message.role === "assistant" && mediaUrls.length > 0) {
     Object.assign(message, {
-      openclawDelivery: {
-        ...(isRecord(message.openclawDelivery) ? message.openclawDelivery : {}),
+      zavorthDelivery: {
+        ...(isRecord(message.zavorthDelivery) ? message.zavorthDelivery : {}),
         mediaUrls,
       },
     });
@@ -60,7 +60,7 @@ function mergeTtsFacts(
 /** Strips final-answer directives in place so live state and persisted bytes stay identical. */
 // TRANSITIONAL(marker-retirement): once the visibleReplies default flips and the
 // model stops emitting inline markers, this projection parses nothing and the
-// whole applier (plus its parser imports) can be deleted; openclawDelivery facts
+// whole applier (plus its parser imports) can be deleted; zavorthDelivery facts
 // then come exclusively from structured message-tool sends and managed-media rewrites.
 export function applyAssistantDeliveryDirectives<T extends AssistantDirectiveMessage>(
   message: T,
@@ -111,14 +111,14 @@ export function applyAssistantDeliveryDirectives<T extends AssistantDirectiveMes
     Object.assign(message, { display: true });
   }
   if (facts) {
-    const currentFacts = isRecord(message.openclawDelivery) ? message.openclawDelivery : undefined;
+    const currentFacts = isRecord(message.zavorthDelivery) ? message.zavorthDelivery : undefined;
     const mergedFacts = { ...currentFacts, ...facts };
     if (facts.replyToId) {
       delete mergedFacts.replyToCurrent;
     } else if (facts.replyToCurrent) {
       delete mergedFacts.replyToId;
     }
-    Object.assign(message, { openclawDelivery: mergedFacts });
+    Object.assign(message, { zavorthDelivery: mergedFacts });
   }
   return recordAssistantManagedMediaUrls(message, options?.managedMediaUrls);
 }

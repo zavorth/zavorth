@@ -10,14 +10,14 @@ import { sameSessionTranscriptStorePath } from "./transcript-store-identity.js";
 type StorageEnvironment = Readonly<SqliteWorkerStateContext["environment"]>;
 
 const storageEnvironmentKeys = new Set([
-  "OPENCLAW_STATE_DIR",
-  "OPENCLAW_SUPERVISOR_MODE",
-  "OPENCLAW_HOME",
+  "ZAVORTH_STATE_DIR",
+  "ZAVORTH_SUPERVISOR_MODE",
+  "ZAVORTH_HOME",
   "HOME",
   "USERPROFILE",
   "PREFIX",
   "ANDROID_DATA",
-  "OPENCLAW_TEST_FAST",
+  "ZAVORTH_TEST_FAST",
   "VITEST",
   "VITEST_POOL_ID",
   "VITEST_WORKER_ID",
@@ -44,8 +44,8 @@ export function captureSessionTranscriptStorageEnvironment(
     ),
   );
   return {
-    OPENCLAW_STATE_DIR: resolveStateDir(env),
-    ...(isGatewayExternallySupervised(env) ? { OPENCLAW_SUPERVISOR_MODE: "external" } : {}),
+    ZAVORTH_STATE_DIR: resolveStateDir(env),
+    ...(isGatewayExternallySupervised(env) ? { ZAVORTH_SUPERVISOR_MODE: "external" } : {}),
   };
 }
 
@@ -66,8 +66,8 @@ export function sameSessionTranscriptStorageEnvironment(
   right: Readonly<NodeJS.ProcessEnv> | undefined,
 ): boolean {
   return (
-    left?.OPENCLAW_STATE_DIR === right?.OPENCLAW_STATE_DIR &&
-    left?.OPENCLAW_SUPERVISOR_MODE === right?.OPENCLAW_SUPERVISOR_MODE
+    left?.ZAVORTH_STATE_DIR === right?.ZAVORTH_STATE_DIR &&
+    left?.ZAVORTH_SUPERVISOR_MODE === right?.ZAVORTH_SUPERVISOR_MODE
   );
 }
 

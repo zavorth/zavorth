@@ -11,9 +11,9 @@ export function formatCliCommand(
   command: string,
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const rawContainer = env.OPENCLAW_CONTAINER_HINT?.trim();
+  const rawContainer = env.ZAVORTH_CONTAINER_HINT?.trim();
   const container = rawContainer && CONTAINER_HINT_RE.test(rawContainer) ? rawContainer : undefined;
-  const profile = normalizeProfileName(env.OPENCLAW_PROFILE);
+  const profile = normalizeProfileName(env.ZAVORTH_PROFILE);
   if (!container && !profile) {
     return command;
   }

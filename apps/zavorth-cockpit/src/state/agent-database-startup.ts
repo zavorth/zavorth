@@ -52,7 +52,7 @@ import { readAgentDeletionJournalStatusInWorker } from "./agent-deletion-journal
 import {
   AGENT_DATABASE_PREFLIGHT_CONCURRENCY,
   AGENT_DATABASE_PREPARATION_CONCURRENCY,
-  OPENCLAW_AGENT_SCHEMA_VERSION,
+  ZAVORTH_AGENT_SCHEMA_VERSION,
 } from "./zavorth-agent-db-contract.js";
 import {
   createZavorthAgentDatabasePathMatcher,
@@ -139,7 +139,7 @@ class AgentDatabaseStartupAdmission {
         if (
           !this.stopped &&
           this.preparedSchemaHeaders === prepared &&
-          version === OPENCLAW_AGENT_SCHEMA_VERSION
+          version === ZAVORTH_AGENT_SCHEMA_VERSION
         ) {
           prepared.headers.set(pathname, { version, writerAppVersion, agentSchemaMeta });
         }

@@ -21,7 +21,7 @@ import {
 } from "../state/zavorth-agent-db-registry-listing.js";
 import { createZavorthAgentDatabasePathMatcher } from "../state/zavorth-agent-db.paths.js";
 import {
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
   registerZavorthStateDatabaseAsyncResource,
 } from "../state/zavorth-state-db-cache.js";
 import { sessionStoreRoutingConfig } from "./session-utils-store-candidates.js";
@@ -145,7 +145,7 @@ export async function prepareGatewaySessionStoreReadSourcesAsync(
   if (!memo) {
     memo = {
       registry,
-      registryIdentity: openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(
+      registryIdentity: zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(
         registryOptions.path,
       )?.key,
       current: true,

@@ -3,10 +3,10 @@ import { createSignal, For, Show } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { registerZavorthIdDialogsEnglish } from "../../i18n/locales/en-zavorth-id-dialogs.ts";
 import { registerZavorthIdEnglish } from "../../i18n/locales/en-zavorth-id.ts";
-import { openClawIdFeatureSignal } from "../../lib/zavorth-id/feature-lifetime.ts";
+import { zavorthIdFeatureSignal } from "../../lib/zavorth-id/feature-lifetime.ts";
 import { ownerApprovalFor } from "../../lib/zavorth-id/owner-approval-lifetime.ts";
 import type { OwnerApproval, OwnerApprovalRequest } from "../../lib/zavorth-id/owner-approval.ts";
-import { openClawIdUiError } from "../../lib/zavorth-id/ui-error.ts";
+import { zavorthIdUiError } from "../../lib/zavorth-id/ui-error.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { projectOwner } from "../../lib/reactive/projection.ts";
 import { withPromiseModalHost } from "../promise-modal-host.ts";
@@ -49,7 +49,7 @@ function ApprovalRow(props: { request: OwnerApprovalRequest; owner: OwnerApprova
       <Show when={props.request.error}>
         {(message) => (
           <div class="callout danger" role="alert">
-            <ZavorthIdErrorMessage error={openClawIdUiError(message(), "approval")} />
+            <ZavorthIdErrorMessage error={zavorthIdUiError(message(), "approval")} />
           </div>
         )}
       </Show>
@@ -86,7 +86,7 @@ function ApprovalRow(props: { request: OwnerApprovalRequest; owner: OwnerApprova
 export function showOwnerApprovalDialog(params: { client: GatewayBrowserClient }): Promise<void> {
   const owner = ownerApprovalFor(params.client);
   // Closes when the feature turns off.
-  const lifetime = { signal: openClawIdFeatureSignal(), value: undefined };
+  const lifetime = { signal: zavorthIdFeatureSignal(), value: undefined };
   return withPromiseModalHost<void>(lifetime, (modal) => {
     modal.render(() => {
       const projection = owner ? projectOwner(owner, (value) => value.read()) : null;
@@ -103,7 +103,7 @@ export function showOwnerApprovalDialog(params: { client: GatewayBrowserClient }
             <Show when={projection?.read().error}>
               {(message) => (
                 <div class="callout danger" role="alert">
-                  <ZavorthIdErrorMessage error={openClawIdUiError(message(), "approval")} />
+                  <ZavorthIdErrorMessage error={zavorthIdUiError(message(), "approval")} />
                   <button type="button" class="btn" onClick={() => owner?.retry()}>
                     {t("common.retry")}
                   </button>

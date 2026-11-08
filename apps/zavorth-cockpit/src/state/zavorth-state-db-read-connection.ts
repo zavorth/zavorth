@@ -31,7 +31,7 @@ import {
 } from "../infra/sqlite-worker-identity.js";
 import { runInDetachedAsyncContext } from "../shared/detached-async-context.js";
 import { observeZavorthDatabaseMaintenanceResource } from "./zavorth-state-db-async-lifecycle.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import {
   ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
   type ZavorthStateDatabase,
@@ -563,7 +563,7 @@ function openStateReadConnectionResult(
       }
       closing = true;
       // A failed close remains owned for retry, including private snapshot handles.
-      const errors = openClawStateDatabaseCache.closeZavorthStateDatabaseHandle(database);
+      const errors = zavorthStateDatabaseCache.closeZavorthStateDatabaseHandle(database);
       if (errors.length === 1 && errors[0] instanceof SnapshotCleanupIncompleteError) {
         return false;
       }

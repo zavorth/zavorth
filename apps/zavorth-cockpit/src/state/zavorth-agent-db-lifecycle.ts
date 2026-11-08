@@ -48,7 +48,7 @@ import {
 } from "./zavorth-state-db-async-lifecycle.js";
 
 const agentDbLog = createSubsystemLogger("state/agent-db");
-const OPENCLAW_AGENT_DB_SLOW_OPEN_MS = 1_000;
+const ZAVORTH_AGENT_DB_SLOW_OPEN_MS = 1_000;
 // Native and transformed SDK graphs must share the complete owner lifecycle;
 // sharing only handles would split borrow pins, failure latches, and cleanup.
 type AgentDatabaseLifecycle = typeof agentDatabaseBorrowers & {
@@ -180,7 +180,7 @@ export function startAgentDatabaseOpenTiming(
       });
     }
     // Registration is the final checkpoint; intermediate phases never emit a partial summary.
-    if (phase === "registration" && elapsedMs >= OPENCLAW_AGENT_DB_SLOW_OPEN_MS) {
+    if (phase === "registration" && elapsedMs >= ZAVORTH_AGENT_DB_SLOW_OPEN_MS) {
       agentDbLog.warn("slow Zavorth agent database open", {
         agentId,
         elapsedMs,
@@ -191,7 +191,7 @@ export function startAgentDatabaseOpenTiming(
         admissionMode,
         phaseDurationsMs,
         ...diagnostics,
-        thresholdMs: OPENCLAW_AGENT_DB_SLOW_OPEN_MS,
+        thresholdMs: ZAVORTH_AGENT_DB_SLOW_OPEN_MS,
       });
     }
   };

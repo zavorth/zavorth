@@ -47,7 +47,7 @@ export function createFrozenTargetSource(root, sha) {
     throw new Error("frozen source reads require Git 2.45 or newer (no lazy fetch)");
   }
   if (textDecoder.decode(git("rev-parse", "--verify", "HEAD")).trim() !== sha) {
-    throw new Error("selected source checkout does not match OPENCLAW_SELECTED_SHA");
+    throw new Error("selected source checkout does not match ZAVORTH_SELECTED_SHA");
   }
   const readObject = (oid, type) => {
     const content = git("cat-file", type, oid);

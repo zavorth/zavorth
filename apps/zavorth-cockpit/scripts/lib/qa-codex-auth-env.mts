@@ -4,7 +4,7 @@ import {
   type CodexCliApiKeyCredential,
 } from "../../src/agents/cli-credentials.ts";
 
-export const OPENCLAW_QA_CODEX_API_KEY_HANDOFF = "OPENCLAW_QA_CODEX_API_KEY_HANDOFF";
+export const ZAVORTH_QA_CODEX_API_KEY_HANDOFF = "ZAVORTH_QA_CODEX_API_KEY_HANDOFF";
 
 export type ReadQaCodexApiKey = (options?: {
   codexHome?: string;
@@ -14,8 +14,8 @@ export type ReadQaCodexApiKey = (options?: {
 const PORTABLE_QA_OPENAI_AUTH_ENV_KEYS = [
   "CODEX_API_KEY",
   "OPENAI_API_KEY",
-  "OPENCLAW_LIVE_CODEX_API_KEY",
-  "OPENCLAW_LIVE_OPENAI_KEY",
+  "ZAVORTH_LIVE_CODEX_API_KEY",
+  "ZAVORTH_LIVE_OPENAI_KEY",
 ] as const;
 
 function selectsLiveFrontierQaSuite(args: readonly string[]): boolean {
@@ -49,5 +49,5 @@ export function resolveQaCodexApiKeyEnvPatch(params: {
     ...(codexHome ? { codexHome } : {}),
     allowKeychainPrompt: false,
   });
-  return credential ? { [OPENCLAW_QA_CODEX_API_KEY_HANDOFF]: credential.key } : undefined;
+  return credential ? { [ZAVORTH_QA_CODEX_API_KEY_HANDOFF]: credential.key } : undefined;
 }

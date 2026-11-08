@@ -56,7 +56,7 @@ const constructs: readonly Construct[] = [
   ],
   ["temp-schema", "design", /\b(?:create\s+(?:temp|temporary)\b|temp\s*\.)/giu],
   ["rowid", "design", /\b(?:rowid|_rowid_)\b/giu],
-  ["custom-function", "design", /\bopenclaw_\w+\s*\(/giu],
+  ["custom-function", "design", /\bzavorth_\w+\s*\(/giu],
   ["glob", "design", /\bglob\b/giu],
   ["indexed-by", "design", /\bindexed\s+by\b/giu],
   ["attach", "design", /\battach\b/giu],

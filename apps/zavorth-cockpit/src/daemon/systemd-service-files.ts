@@ -56,26 +56,26 @@ export function resolveSystemdUnitPathForName(env: GatewayServiceEnv, name: stri
 }
 
 export function resolveSystemdServiceName(env: GatewayServiceEnv): string {
-  const override = env.OPENCLAW_SYSTEMD_UNIT?.trim();
+  const override = env.ZAVORTH_SYSTEMD_UNIT?.trim();
   if (override) {
     return override.endsWith(".service") ? override.slice(0, -".service".length) : override;
   }
-  return resolveGatewaySystemdServiceName(env.OPENCLAW_PROFILE);
+  return resolveGatewaySystemdServiceName(env.ZAVORTH_PROFILE);
 }
 
 /**
  * Unit-base names to probe for an installed gateway (or node/custom) service.
  *
- * When OPENCLAW_SYSTEMD_UNIT is set, only that explicit identity is used so
+ * When ZAVORTH_SYSTEMD_UNIT is set, only that explicit identity is used so
  * Node (`zavorth-node`) and operator-custom units keep working. Without an
  * override, use gateway profile candidates (current + legacy zavorth-<profile>).
  */
 export function resolveInstalledSystemdServiceNameCandidates(env: GatewayServiceEnv): string[] {
-  const override = env.OPENCLAW_SYSTEMD_UNIT?.trim();
+  const override = env.ZAVORTH_SYSTEMD_UNIT?.trim();
   if (override) {
     return [override.endsWith(".service") ? override.slice(0, -".service".length) : override];
   }
-  return resolveGatewaySystemdServiceNameCandidates(env.OPENCLAW_PROFILE);
+  return resolveGatewaySystemdServiceNameCandidates(env.ZAVORTH_PROFILE);
 }
 
 export function resolveSystemdUnitPath(env: GatewayServiceEnv): string {
@@ -703,7 +703,7 @@ export function resolveSystemdEnvironmentFilePath(params: {
   stateDir: string;
   environment?: GatewayServiceEnv;
 }): string {
-  const serviceKind = params.environment?.OPENCLAW_SERVICE_KIND?.trim();
+  const serviceKind = params.environment?.ZAVORTH_SERVICE_KIND?.trim();
   const filename =
     serviceKind === "node" ? SYSTEMD_NODE_DOTENV_FILENAME : SYSTEMD_GATEWAY_DOTENV_FILENAME;
   return path.join(params.stateDir, filename);
@@ -713,12 +713,12 @@ export function resolveLegacyNodeSystemdEnvironmentFilePath(params: {
   stateDir: string;
   environment?: GatewayServiceEnv;
 }): string | null {
-  if (params.environment?.OPENCLAW_SERVICE_KIND?.trim() !== "node") {
+  if (params.environment?.ZAVORTH_SERVICE_KIND?.trim() !== "node") {
     return null;
   }
   return path.join(params.stateDir, SYSTEMD_GATEWAY_DOTENV_FILENAME);
 }
 
 export function isNodeSystemdEnvironment(env: GatewayServiceEnv): boolean {
-  return env.OPENCLAW_SERVICE_KIND?.trim() === "node";
+  return env.ZAVORTH_SERVICE_KIND?.trim() === "node";
 }

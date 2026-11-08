@@ -14,7 +14,7 @@ import {
 } from "../../src/infra/database-engine/sqlite-memory-search-fragments.js";
 import { loadSqliteVecExtension } from "../../src/infra/database-engine/sqlite-vec.js";
 import { extractSqliteTableSchema } from "../../src/infra/sqlite-schema-sql.js";
-import { OPENCLAW_AGENT_SCHEMA_VERSION } from "../../src/state/zavorth-agent-db-contract.js";
+import { ZAVORTH_AGENT_SCHEMA_VERSION } from "../../src/state/zavorth-agent-db-contract.js";
 import {
   AGENT_PROGRESS_CARD_SCHEMA_SQL,
   AGENT_V14_ADDITIVE_SCHEMA_SQL,
@@ -25,7 +25,7 @@ import {
   LEGACY_PARTICIPANTS_SCHEMA,
   RETIRED_AGENT_STATE_LEASE_SCHEMA_SQL,
 } from "../../src/state/zavorth-agent-schema-history.js";
-import { OPENCLAW_AGENT_SCHEMA_SQL } from "../../src/state/zavorth-agent-schema.js";
+import { ZAVORTH_AGENT_SCHEMA_SQL } from "../../src/state/zavorth-agent-schema.js";
 import { withLegacyAgentStorageSchema } from "../../src/state/zavorth-agent-storage-schema.js";
 import { DEPLOYED_FTS_ROWS_SCHEMA } from "../../src/state/zavorth-agent-transcript-fts-schema-source.js";
 import {
@@ -40,7 +40,7 @@ import {
   getZavorthStateRuntimeSchema,
   getZavorthStatePredecessorSchema,
 } from "../../src/state/zavorth-state-schema-runtime.js";
-import { OPENCLAW_STATE_SCHEMA_SQL } from "../../src/state/zavorth-state-schema.js";
+import { ZAVORTH_STATE_SCHEMA_SQL } from "../../src/state/zavorth-state-schema.js";
 
 export type SqliteSchemaInput = {
   id: string;
@@ -56,11 +56,11 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
   const add = (id: string, store: SqliteSchemaInput["store"], sql: string) => {
     inputs.push({ id, store, sql });
   };
-  add("state", "state", OPENCLAW_STATE_SCHEMA_SQL);
+  add("state", "state", ZAVORTH_STATE_SCHEMA_SQL);
   for (const version of [39, 38, 37, 36, 35, 31, 27, 26]) {
     add(`state-before-v${version}`, "state", getZavorthStatePredecessorSchema(version - 1));
   }
-  add("agent", "agent", OPENCLAW_AGENT_SCHEMA_SQL);
+  add("agent", "agent", ZAVORTH_AGENT_SCHEMA_SQL);
   add("daemon-runtime-pins-v1", "daemon", DAEMON_RUNTIME_PIN_SCHEMA_SQL);
   add("client-credentials-v1", "client", CLIENT_CREDENTIAL_SCHEMA_SQL);
 
@@ -159,7 +159,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
     add(
       `state-table-${table}`,
       "state",
-      extractSqliteTableSchema(OPENCLAW_STATE_SCHEMA_SQL, table),
+      extractSqliteTableSchema(ZAVORTH_STATE_SCHEMA_SQL, table),
     );
   }
 
@@ -196,7 +196,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
       "state",
       tables
         .map((table) =>
-          extractSqliteTableSchema(OPENCLAW_STATE_SCHEMA_SQL, table, { endMarker: ") STRICT;" }),
+          extractSqliteTableSchema(ZAVORTH_STATE_SCHEMA_SQL, table, { endMarker: ") STRICT;" }),
         )
         .join("\n"),
     );
@@ -215,7 +215,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
   add("state-retired-commitments-shipped", "state", SHIPPED_RETIRED_COMMITMENTS_SCHEMA_SQL);
 
   // Pre-v8 stores are supported without legacy session tables. Equal targets share one input.
-  for (let version = 1; version <= OPENCLAW_AGENT_SCHEMA_VERSION; version += 1) {
+  for (let version = 1; version <= ZAVORTH_AGENT_SCHEMA_VERSION; version += 1) {
     add(`agent-version-${version}`, "agent", getZavorthAgentMigrationSchema(version));
   }
   for (const [id, sql] of [
@@ -230,7 +230,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
     [
       "agent-legacy-transcript-events",
       extractSqliteTableSchema(
-        withLegacyAgentStorageSchema(OPENCLAW_AGENT_SCHEMA_SQL),
+        withLegacyAgentStorageSchema(ZAVORTH_AGENT_SCHEMA_SQL),
         "transcript_events",
       ),
     ],

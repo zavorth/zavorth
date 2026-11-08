@@ -1,11 +1,11 @@
-const nativeModeKey = "OPENCLAW_FS_SAFE_NATIVE_MODE";
-const legacyModeKeys = ["FS_SAFE_PYTHON_MODE", "OPENCLAW_FS_SAFE_PYTHON_MODE"] as const;
+const nativeModeKey = "ZAVORTH_FS_SAFE_NATIVE_MODE";
+const legacyModeKeys = ["FS_SAFE_PYTHON_MODE", "ZAVORTH_FS_SAFE_PYTHON_MODE"] as const;
 const legacyKeys = [
   ...legacyModeKeys,
   "FS_SAFE_PYTHON",
-  "OPENCLAW_FS_SAFE_PYTHON",
-  "OPENCLAW_PINNED_PYTHON",
-  "OPENCLAW_PINNED_WRITE_PYTHON",
+  "ZAVORTH_FS_SAFE_PYTHON",
+  "ZAVORTH_PINNED_PYTHON",
+  "ZAVORTH_PINNED_WRITE_PYTHON",
 ] as const;
 
 type NativeModeFallback = {
@@ -64,7 +64,7 @@ export function normalizeFsSafeNativeEnv(env: NodeJS.ProcessEnv = process.env): 
     warned = true;
     process.emitWarning(
       `${configured.join(", ")} is deprecated. Zavorth maps legacy mode values to native ` +
-        "mode only when neither FS_SAFE_NATIVE_MODE nor OPENCLAW_FS_SAFE_NATIVE_MODE selects " +
+        "mode only when neither FS_SAFE_NATIVE_MODE nor ZAVORTH_FS_SAFE_NATIVE_MODE selects " +
         "a mode. Replace Python mode variables with native mode variables; interpreter " +
         "path settings are ignored.",
       { code: "FS_SAFE_PYTHON_DEPRECATED", type: "DeprecationWarning" },

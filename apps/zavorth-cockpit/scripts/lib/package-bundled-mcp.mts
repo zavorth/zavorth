@@ -24,7 +24,7 @@ function mcpFileHashes(hashes: {
     ["build/src/TextSnapshot.js", hashes.snapshot],
     ["build/src/McpPage.js", hashes.page],
     ["build/src/third_party/index.js", hashes.thirdParty],
-    ["build/src/OPENCLAW_PATCH_NOTICE.md", hashes.patchNotice],
+    ["build/src/ZAVORTH_PATCH_NOTICE.md", hashes.patchNotice],
   ]);
 }
 

@@ -256,10 +256,10 @@ export function createStandaloneMetadataAdapter({
       return { filename, rootDir: canonicalRoot };
     } catch { return; }
   };
-  globalThis.__openclawStandaloneIsEmbeddedModule = (filename) => get(imageFiles, filename) !== undefined;
-  globalThis.__openclawStandaloneImageStat = stat;
-  globalThis.__openclawStandaloneImageLstat = (filename) => stat(filename, true);
-  globalThis.__openclawStandaloneImageExists = (filename) => {
+  globalThis.__zavorthStandaloneIsEmbeddedModule = (filename) => get(imageFiles, filename) !== undefined;
+  globalThis.__zavorthStandaloneImageStat = stat;
+  globalThis.__zavorthStandaloneImageLstat = (filename) => stat(filename, true);
+  globalThis.__zavorthStandaloneImageExists = (filename) => {
     if (get(imageFiles, filename) !== undefined || get(imageDirectories, filename) !== undefined) return true;
     const entry = relative(filename);
     // Source-only module aliases are absent from standalone artifacts.
@@ -268,20 +268,20 @@ export function createStandaloneMetadataAdapter({
         /^extensions\\/[^/]+\\/[^/]+\\.(?:[cm]?ts|[cm]?js)$/.test(entry)) return false;
     return undefined;
   };
-  globalThis.__openclawStandaloneImageRealpath = (filename) => {
+  globalThis.__zavorthStandaloneImageRealpath = (filename) => {
     if (get(imageDirectories, filename) !== undefined) return canonicalDirectory(filename);
     if (get(imageFiles, filename) === undefined) return;
     const parent = canonicalDirectory(path.dirname(filename));
     return parent && path.join(parent, path.basename(filename));
   };
-  globalThis.__openclawStandaloneSqliteWorkerModule = (sourceUrl) => {
+  globalThis.__zavorthStandaloneSqliteWorkerModule = (sourceUrl) => {
     if (sourceUrl?.protocol !== "file:" || sourceUrl.search || sourceUrl.hash) return;
     const modulePath = path.resolve(fileURLToPath(sourceUrl));
     if (get(imageFiles, modulePath) === undefined) return;
     // The executable owns this module's identity; disk aliases cannot replace its code.
     return { modulePath, moduleUrl: pathToFileURL(modulePath).href };
   };
-  globalThis.__openclawStandaloneImageDirectory = (directory, read) => {
+  globalThis.__zavorthStandaloneImageDirectory = (directory, read) => {
     const children = get(imageDirectories, directory);
     let existing;
     try { existing = read(); }
@@ -298,21 +298,21 @@ export function createStandaloneMetadataAdapter({
       isFIFO: () => false, isSocket: () => false,
     }))];
   };
-  globalThis.__openclawStandaloneImageCheck = (params) => {
+  globalThis.__zavorthStandaloneImageCheck = (params) => {
     const selected = scope(params);
     return selected && { ok: true, path: selected.filename, rootRealPath: selected.rootDir, exists: true };
   };
-  globalThis.__openclawStandaloneModuleOpen = (params) =>
-    globalThis.__openclawStandaloneImageCheck({ rootDir: params.rootPath,
+  globalThis.__zavorthStandaloneModuleOpen = (params) =>
+    globalThis.__zavorthStandaloneImageCheck({ rootDir: params.rootPath,
       rootRealPath: params.rootRealPath,
       relativePath: path.relative(params.rootPath, params.filePath ?? params.absolutePath) });
-  globalThis.__openclawStandaloneHookEntry = (params) => {
+  globalThis.__zavorthStandaloneHookEntry = (params) => {
     if (params.source !== "zavorth-bundled" ||
         !/^dist(?:-runtime)?\\/bundled\\/[^/]+\\/(?:handler|index)\\.[cm]?js$/.test(relative(params.absolutePath))) return;
     const selected = scope({ rootDir: params.rootPath, relativePath: path.relative(params.rootPath, params.absolutePath) });
     return selected && { ok: true, path: selected.filename };
   };
-  globalThis.__openclawStandaloneImageRead = (params) => {
+  globalThis.__zavorthStandaloneImageRead = (params) => {
     const selected = scope(params);
     const fact = selected && get(doctor, selected.filename);
     if (!fact) return;
@@ -320,7 +320,7 @@ export function createStandaloneMetadataAdapter({
     return { ok: true, path: selected.filename, rootRealPath: selected.rootDir, contents,
       hash: fact.hash, signature: { size: contents.length, mtimeMs: 0, ctimeMs: 0 } };
   };
-  globalThis.__openclawStandaloneDoctorHash = (filename) => get(doctor, filename)?.hash;
+  globalThis.__zavorthStandaloneDoctorHash = (filename) => get(doctor, filename)?.hash;
 })();\n`;
   return {
     bootstrap,
@@ -386,7 +386,7 @@ export function createStandaloneMetadataAdapter({
           edits.push([
             node.init.start,
             node.init.end,
-            `((manifest) => manifest === undefined ? ${slice(node.init)} : ${slice(node.init.callee.object)}.dirname(manifest))(globalThis.__openclawStandaloneNativeResolve(${join}(${current}, "package.json"), ${slice(node.init.arguments[2].argument)}.join("/") + "/package.json"))`,
+            `((manifest) => manifest === undefined ? ${slice(node.init)} : ${slice(node.init.callee.object)}.dirname(manifest))(globalThis.__zavorthStandaloneNativeResolve(${join}(${current}, "package.json"), ${slice(node.init.arguments[2].argument)}.join("/") + "/package.json"))`,
           ]);
           adaptedOwners.add(owner);
         }
@@ -408,7 +408,7 @@ export function createStandaloneMetadataAdapter({
             }
             let fact;
             if (isModuleOpen) {
-              fact = `globalThis.__openclawStandaloneModuleOpen(${slice(options)})`;
+              fact = `globalThis.__zavorthStandaloneModuleOpen(${slice(options)})`;
             } else {
               const absolute = options.properties.find(
                 (property) => property.key?.name === "absolutePath",
@@ -421,7 +421,7 @@ export function createStandaloneMetadataAdapter({
               if (!source) {
                 throw new Error(`Unsupported standalone hook owner: ${ownerName}`);
               }
-              fact = `globalThis.__openclawStandaloneHookEntry({ ...${slice(options)}, source: ${source} })`;
+              fact = `globalThis.__zavorthStandaloneHookEntry({ ...${slice(options)}, source: ${source} })`;
               if (isHookDiscovery) {
                 fact += "?.path";
               }
@@ -478,7 +478,7 @@ export function createStandaloneMetadataAdapter({
             edits.push([
               node.start,
               node.end,
-              `(globalThis.__openclawStandaloneImageExists(${slice(node.arguments[0])}) ?? ${slice(node)})`,
+              `(globalThis.__zavorthStandaloneImageExists(${slice(node.arguments[0])}) ?? ${slice(node)})`,
             ]);
           }
         }
@@ -489,14 +489,14 @@ export function createStandaloneMetadataAdapter({
             edits.push([
               node.body.start + 1,
               node.body.start + 1,
-              `\nconst __imageFact = globalThis.__openclawStandalone${hook}(${parameter});\nif (__imageFact !== undefined) return __imageFact;\n`,
+              `\nconst __imageFact = globalThis.__zavorthStandalone${hook}(${parameter});\nif (__imageFact !== undefined) return __imageFact;\n`,
             ]);
           }
           if (node.id?.name === "resolveSqliteWorkerModuleUrl") {
             edits.push([
               node.body.start + 1,
               node.body.start + 1,
-              `\nconst __imageModule = globalThis.__openclawStandaloneSqliteWorkerModule(${parameter});\nif (__imageModule !== undefined) return __imageModule;\n`,
+              `\nconst __imageModule = globalThis.__zavorthStandaloneSqliteWorkerModule(${parameter});\nif (__imageModule !== undefined) return __imageModule;\n`,
             ]);
             adaptedOwners.add(node);
           }
@@ -574,7 +574,7 @@ export function createStandaloneMetadataAdapter({
             edits.push([
               cachedReturn.end,
               cachedReturn.end,
-              `\nconst __imageFile = globalThis.__openclawStandaloneImageRead(${parameter});\nif (__imageFile !== undefined) {\n${cacheRoot.name} = ${slice(bind)}(${slice(root.init.arguments[0])}, __imageFile.rootRealPath);\n${cacheRoot.name}.files.set(${slice(cacheRead.arguments[0])}, __imageFile);\nreturn ${slice(returned.argument.callee)}(__imageFile, ${slice(returned.argument.arguments[1])});\n}\n`,
+              `\nconst __imageFile = globalThis.__zavorthStandaloneImageRead(${parameter});\nif (__imageFile !== undefined) {\n${cacheRoot.name} = ${slice(bind)}(${slice(root.init.arguments[0])}, __imageFile.rootRealPath);\n${cacheRoot.name}.files.set(${slice(cacheRead.arguments[0])}, __imageFile);\nreturn ${slice(returned.argument.callee)}(__imageFile, ${slice(returned.argument.arguments[1])});\n}\n`,
             ]);
             adaptedOwners.add(node);
           }
@@ -591,7 +591,7 @@ export function createStandaloneMetadataAdapter({
           edits.push([
             node.start,
             node.end,
-            `globalThis.__openclawStandaloneImageDirectory(${slice(node.arguments[0])}, () => ${slice(node)})`,
+            `globalThis.__zavorthStandaloneImageDirectory(${slice(node.arguments[0])}, () => ${slice(node)})`,
           ]);
         }
         if (
@@ -608,7 +608,7 @@ export function createStandaloneMetadataAdapter({
           edits.push([
             node.start,
             node.end,
-            `(globalThis.__openclawStandaloneImageExists(${slice(node.arguments[0])}) ?? ${slice(node)})`,
+            `(globalThis.__zavorthStandaloneImageExists(${slice(node.arguments[0])}) ?? ${slice(node)})`,
           ]);
         }
         if (
@@ -624,7 +624,7 @@ export function createStandaloneMetadataAdapter({
           edits.push([
             node.start,
             node.end,
-            `(globalThis.__openclawStandaloneImageRealpath(${slice(node.arguments[0])}) ?? ${slice(node)})`,
+            `(globalThis.__zavorthStandaloneImageRealpath(${slice(node.arguments[0])}) ?? ${slice(node)})`,
           ]);
           if (owner?.id?.name === "resolveZavorthCliEntryPath") {
             adaptedOwners.add(owner);
@@ -642,7 +642,7 @@ export function createStandaloneMetadataAdapter({
           edits.push([
             node.start,
             node.end,
-            `(globalThis.__openclawStandaloneImageRealpath(${slice(node.arguments[0])}) ?? ${slice(node)})`,
+            `(globalThis.__zavorthStandaloneImageRealpath(${slice(node.arguments[0])}) ?? ${slice(node)})`,
           ]);
           adaptedOwners.add(owner);
         }
@@ -661,7 +661,7 @@ export function createStandaloneMetadataAdapter({
               edits.push([
                 check.start,
                 check.end,
-                `(globalThis.__openclawStandaloneImageExists(${slice(check.arguments[0])}) ?? ${slice(check)})`,
+                `(globalThis.__zavorthStandaloneImageExists(${slice(check.arguments[0])}) ?? ${slice(check)})`,
               ]);
             }
           });
@@ -694,7 +694,7 @@ export function createStandaloneMetadataAdapter({
           edits.push([
             targetDeclaration.end,
             targetDeclaration.end,
-            `\nconst __imageProjected = globalThis.__openclawStandaloneImageRealpath(${targetDeclaration.declarations[0].id.name});\nif (__imageProjected !== undefined) return __imageProjected;\n`,
+            `\nconst __imageProjected = globalThis.__zavorthStandaloneImageRealpath(${targetDeclaration.declarations[0].id.name});\nif (__imageProjected !== undefined) return __imageProjected;\n`,
           ]);
           adaptedOwners.add(node);
         }
@@ -728,7 +728,7 @@ export function createStandaloneMetadataAdapter({
           edits.push([
             declaration.start,
             declaration.start,
-            `const __imageHash = globalThis.__openclawStandaloneDoctorHash(${node.params[0].name});\nif (__imageHash !== undefined) return __imageHash === ${node.params[1].name};\n`,
+            `const __imageHash = globalThis.__zavorthStandaloneDoctorHash(${node.params[0].name});\nif (__imageHash !== undefined) return __imageHash === ${node.params[1].name};\n`,
           ]);
           adaptedOwners.add(node);
         }

@@ -7,7 +7,7 @@ import { assertUpdateRecoveryDirectoryAdmission } from "../../infra/update-run-r
 import { captureCompletedUpdateRun } from "../../infra/update-run-terminal-record.js";
 import { isUpdateRunVerificationConfirmed } from "../../infra/update-run-verification.js";
 import type { UpdateRunResult } from "../../infra/update-runner-types.js";
-import { openClawStateDatabaseCache } from "../../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../../state/zavorth-state-db-cache.js";
 import { resolveZavorthStateSqlitePath } from "../../state/zavorth-state-db.paths.js";
 import type { FinishUpdateParams } from "./update-command-finish-types.js";
 
@@ -104,7 +104,7 @@ export function readUpdateCommandTerminalRecord(
     throw new Error("Update terminal publication lost its captured outcome.");
   }
   assertExistingDatabaseIdentity(captured.path, captured.identity);
-  openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
+  zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
     captured.path,
     run.env,
   );

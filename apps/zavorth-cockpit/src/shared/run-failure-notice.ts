@@ -19,7 +19,7 @@ export function readRunFailureCause(value: unknown): RunFailureCause | undefined
 }
 
 export function readRunFailureNotice(message: unknown): RunFailureNotice | undefined {
-  const notice = asOptionalRecord(asOptionalRecord(message)?.openclawRunError);
+  const notice = asOptionalRecord(asOptionalRecord(message)?.zavorthRunError);
   if (
     typeof notice?.runId !== "string" ||
     !notice.runId.trim() ||

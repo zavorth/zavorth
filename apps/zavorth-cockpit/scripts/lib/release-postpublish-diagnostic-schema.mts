@@ -48,7 +48,7 @@ export const diagnosticStageNames = [
   "pluginNpmRun",
   "pluginClawHubRun",
   "pluginClawHubBootstrap",
-  "openclawNpm",
+  "zavorthNpm",
   "npmTelegram",
   "evidence",
   "binding",
@@ -57,7 +57,7 @@ export const diagnosticStageNames = [
 
 export const diagnosticChildNames = [
   "fullReleaseValidation",
-  "openclawNpm",
+  "zavorthNpm",
   "pluginNpm",
   "pluginClawHub",
   "pluginClawHubBootstrap",

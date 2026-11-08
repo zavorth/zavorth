@@ -48,8 +48,8 @@ function containerEnv(runtime: IsolatedVitestRuntime) {
     ? CONTAINER_ENV
     : {
         ...CONTAINER_ENV,
-        OPENCLAW_VITEST_RUNTIME: "bun",
-        OPENCLAW_BUN_PATH: BUN_TARGET,
+        ZAVORTH_VITEST_RUNTIME: "bun",
+        ZAVORTH_BUN_PATH: BUN_TARGET,
       };
 }
 

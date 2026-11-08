@@ -19,9 +19,9 @@ if (
 } else {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    NODE_OPTIONS: process.env.OPENCLAW_MANAGED_NODE_OPTIONS ?? "",
+    NODE_OPTIONS: process.env.ZAVORTH_MANAGED_NODE_OPTIONS ?? "",
   };
-  delete env.OPENCLAW_MANAGED_NODE_OPTIONS;
+  delete env.ZAVORTH_MANAGED_NODE_OPTIONS;
   // The outer cgroup owner owns descendants and resource receipts, including OOM.
   // Keep both processes in the outer group: it owns signal delivery and grace.
   const child = spawn(bin, args, { env, stdio: "inherit", shell: shell === "true" });

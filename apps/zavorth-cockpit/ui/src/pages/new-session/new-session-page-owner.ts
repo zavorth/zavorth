@@ -216,7 +216,7 @@ export class NewSessionPageOwner {
         this.routeOwnerKey() === owner &&
         // A later interaction owns focus even if this draft is still mounted.
         (document.activeElement === previousFocus || document.activeElement === document.body) &&
-        !document.openClawModalLayers?.size
+        !document.zavorthModalLayers?.size
       ) {
         this.submission.composerTextarea.getTextarea()?.focus({ preventScroll: true });
       }

@@ -107,7 +107,7 @@ type ControlUiRequestOptions = Partial<GatewayHttpRequestAuthOptions> & {
   onUnavailableDocument?: () => boolean;
 };
 
-const CONTROL_UI_NAMESPACE_PREFIX = "/__openclaw__/";
+const CONTROL_UI_NAMESPACE_PREFIX = "/__zavorth__/";
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.setHeader("Cache-Control", "no-cache");

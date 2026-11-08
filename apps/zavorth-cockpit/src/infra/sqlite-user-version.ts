@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { compareReleaseVersions } from "../../scripts/lib/release-version.mjs";
-import { OPENCLAW_DATABASE_SCHEMA_DOCS_URL } from "../state/zavorth-state-db-contract.js";
+import { ZAVORTH_DATABASE_SCHEMA_DOCS_URL } from "../state/zavorth-state-db-contract.js";
 import { resolveRuntimeServiceCommit, VERSION } from "../version.js";
 import { executeWithCachedStatement } from "./kysely-sync-cache-state.js";
 import { resolveZavorthPackageRootSync } from "./zavorth-root.js";
@@ -95,6 +95,6 @@ export function createNewerSqliteSchemaVersionError(
       (newerWriter
         ? `Use the newer install that supports schema ${schemaVersion} or newer, or run zavorth update to update this Gateway service before restarting. To use an older build, restore your pre-update backup created with zavorth backup create.\n`
         : `Use a build that supports schema ${schemaVersion} or newer with this state directory. To use an older build, restore your pre-update backup created with zavorth backup create.\n`) +
-      `See ${OPENCLAW_DATABASE_SCHEMA_DOCS_URL}.`,
+      `See ${ZAVORTH_DATABASE_SCHEMA_DOCS_URL}.`,
   );
 }

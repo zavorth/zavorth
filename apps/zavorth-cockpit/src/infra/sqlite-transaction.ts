@@ -371,12 +371,12 @@ function runSqliteTransactionSync<T>(
   if (db.isTransaction) {
     // SQLite targets the most recent matching savepoint. Reusing its name keeps
     // nested native/SDK calls correct without module-local depth or counters.
-    db.exec("SAVEPOINT openclaw_tx_nested");
+    db.exec("SAVEPOINT zavorth_tx_nested");
     try {
       const result = runSqliteReadOperationSync(db, operation);
       assertSyncTransactionResult(result);
       assertTransactionUsable(db);
-      db.exec("RELEASE SAVEPOINT openclaw_tx_nested");
+      db.exec("RELEASE SAVEPOINT zavorth_tx_nested");
       return result;
     } catch (error) {
       const failure = db[abortedTransactionSymbol];
@@ -384,8 +384,8 @@ function runSqliteTransactionSync<T>(
         throw failure.error;
       }
       try {
-        db.exec("ROLLBACK TO SAVEPOINT openclaw_tx_nested");
-        db.exec("RELEASE SAVEPOINT openclaw_tx_nested");
+        db.exec("ROLLBACK TO SAVEPOINT zavorth_tx_nested");
+        db.exec("RELEASE SAVEPOINT zavorth_tx_nested");
       } catch {
         // SQLITE_FULL and RAISE(ROLLBACK) can remove the entire transaction,
         // including its savepoints. Never let a caught failure autocommit later.

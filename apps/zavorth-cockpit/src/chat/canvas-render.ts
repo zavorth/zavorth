@@ -179,7 +179,7 @@ function previewFromShortcode(attrs: Record<string, string>): CanvasPreview | un
       render: "url",
       url:
         url ??
-        `/__openclaw__/canvas/documents/${encodeURIComponent(expectDefined(ref, "canvas reference"))}/index.html`,
+        `/__zavorth__/canvas/documents/${encodeURIComponent(expectDefined(ref, "canvas reference"))}/index.html`,
       ...(ref ? { viewId: ref } : {}),
       ...(title ? { title } : {}),
       ...(preferredHeight ? { preferredHeight } : {}),

@@ -485,8 +485,8 @@ export async function preparePrebuiltAiPackage(
   signal?: AbortSignal,
 ): Promise<number> {
   const selected =
-    env.OPENCLAW_E2E_SKIP_BUILD !== "1" &&
-    env.OPENCLAW_E2E_USE_PREBUILT_DIST === "1" &&
+    env.ZAVORTH_E2E_SKIP_BUILD !== "1" &&
+    env.ZAVORTH_E2E_USE_PREBUILT_DIST === "1" &&
     selections.some(({ configs, includePatterns, matchesFile }) => {
       const included = includePatterns
         ? includePatterns.some((pattern) => path.matchesGlob(aiPackageConsumer.file, pattern))
@@ -519,7 +519,7 @@ export async function preparePrebuiltAiPackage(
       bin: process.execPath,
       args: ["--import", "tsx", "scripts/tsdown-build.mts", "--config", "tsdown.ai.config.ts"],
       cwd,
-      env: { ...env, OPENCLAW_RUN_NODE_SKIP_DTS_BUILD: "0" },
+      env: { ...env, ZAVORTH_RUN_NODE_SKIP_DTS_BUILD: "0" },
       signal,
     });
     if (code !== 0) {
@@ -538,7 +538,7 @@ export async function prepareVitestRuntime(
   await ensureKyselyTypes();
   const controlUi =
     !isE2eBuildSkipped(env) &&
-    env.OPENCLAW_UI_E2E_SKIP_REAL_GATEWAY !== "1" &&
+    env.ZAVORTH_UI_E2E_SKIP_REAL_GATEWAY !== "1" &&
     selections.some(
       ({ configs, includePatterns, matchesFile }) =>
         configs?.includes(CONTROL_UI_E2E_CONFIG) &&
@@ -560,7 +560,7 @@ export async function prepareVitestRuntime(
         ...(controlUi ? ["--require-current-head"] : []),
       ],
       cwd,
-      env: { ...env, ...(mode === "private-qa" ? { OPENCLAW_BUILD_PRIVATE_QA: "1" } : {}) },
+      env: { ...env, ...(mode === "private-qa" ? { ZAVORTH_BUILD_PRIVATE_QA: "1" } : {}) },
       signal: options.signal,
     });
     if (code !== 0) {
@@ -576,11 +576,11 @@ export async function prepareVitestControlUi(
   signal?: AbortSignal,
 ): Promise<number> {
   if (
-    env.OPENCLAW_E2E_SKIP_BUILD === "1" ||
+    env.ZAVORTH_E2E_SKIP_BUILD === "1" ||
     !selections.some(({ configs, includePatterns, matchesFile }) =>
       [
         ...doctorUiConsumers,
-        ...(isE2eBuildSkipped(env) || env.OPENCLAW_UI_E2E_SKIP_REAL_GATEWAY === "1"
+        ...(isE2eBuildSkipped(env) || env.ZAVORTH_UI_E2E_SKIP_REAL_GATEWAY === "1"
           ? []
           : uiE2eRealGatewayTestFiles.map((file) => ({
               file,
@@ -623,7 +623,7 @@ export async function prepareVitestControlUi(
     bin: process.execPath,
     args: ["scripts/ui.js", "build"],
     cwd,
-    env: { ...env, ...(buildId ? { OPENCLAW_CONTROL_UI_BUILD_ID: buildId } : {}) },
+    env: { ...env, ...(buildId ? { ZAVORTH_CONTROL_UI_BUILD_ID: buildId } : {}) },
     signal,
   });
   if (code !== 0) {
@@ -637,7 +637,7 @@ export async function prepareVitestControlUi(
 }
 
 function isE2eBuildSkipped(env: NodeJS.ProcessEnv) {
-  return env.OPENCLAW_E2E_SKIP_BUILD === "1" || env.OPENCLAW_E2E_USE_PREBUILT_DIST === "1";
+  return env.ZAVORTH_E2E_SKIP_BUILD === "1" || env.ZAVORTH_E2E_USE_PREBUILT_DIST === "1";
 }
 
 export async function prepareE2eVitestRuntime(env: NodeJS.ProcessEnv) {
@@ -651,7 +651,7 @@ export async function prepareE2eVitestRuntime(env: NodeJS.ProcessEnv) {
     env,
   );
   // Only successful preparation may tell readers to reuse this shared generation.
-  return { OPENCLAW_E2E_USE_PREBUILT_DIST: "1" };
+  return { ZAVORTH_E2E_USE_PREBUILT_DIST: "1" };
 }
 
 function runE2eSetupCommand(args: string[], env: NodeJS.ProcessEnv): Promise<number> {
@@ -855,7 +855,7 @@ export function resolveVitestCliEntry({
       const wrappedError: NodeJS.ErrnoException = new Error(
         resolveMissingVitestDependencyMessage(baseDir, fsImpl),
       );
-      wrappedError.code = "OPENCLAW_MISSING_VITEST";
+      wrappedError.code = "ZAVORTH_MISSING_VITEST";
       throw wrappedError;
     }
     throw error;

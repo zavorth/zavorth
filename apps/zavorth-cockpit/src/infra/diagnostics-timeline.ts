@@ -16,7 +16,7 @@ import { getActiveDiagnosticTraceContext } from "./diagnostic-trace-context.js";
 import { isTruthyEnvValue } from "./env.js";
 import { runWithMainThreadTask } from "./main-thread-stall.js";
 
-const OPENCLAW_DIAGNOSTICS_TIMELINE_SCHEMA_VERSION = "zavorth.diagnostics.v1";
+const ZAVORTH_DIAGNOSTICS_TIMELINE_SCHEMA_VERSION = "zavorth.diagnostics.v1";
 const MAX_PENDING_TIMELINE_BYTES = 64 * 1024;
 
 type DiagnosticsTimelineEventType =
@@ -289,14 +289,14 @@ export function flushDiagnosticsTimeline(): void {
 /** Returns true when diagnostics flags and a JSONL output path both allow timeline writes. */
 export function isDiagnosticsTimelineEnabled(options: DiagnosticsTimelineOptions = {}): boolean {
   const { config, env = process.env } = options;
-  const path = env.OPENCLAW_DIAGNOSTICS_TIMELINE_PATH;
+  const path = env.ZAVORTH_DIAGNOSTICS_TIMELINE_PATH;
   if (typeof path !== "string" || path.trim().length === 0) {
     return false;
   }
   return (
     isDiagnosticFlagEnabled("timeline", config, env) ||
     isDiagnosticFlagEnabled("diagnostics.timeline", config, env) ||
-    isTruthyEnvValue(env.OPENCLAW_DIAGNOSTICS)
+    isTruthyEnvValue(env.ZAVORTH_DIAGNOSTICS)
   );
 }
 
@@ -332,12 +332,12 @@ function normalizeAttributes(
 function serializeTimelineEvent(event: DiagnosticsTimelineEvent, env: NodeJS.ProcessEnv): string {
   const attributes = normalizeAttributes(event.attributes);
   const normalized = {
-    schemaVersion: OPENCLAW_DIAGNOSTICS_TIMELINE_SCHEMA_VERSION,
+    schemaVersion: ZAVORTH_DIAGNOSTICS_TIMELINE_SCHEMA_VERSION,
     type: event.type,
     timestamp: event.timestamp ?? new Date().toISOString(),
     name: event.name,
-    ...(env.OPENCLAW_DIAGNOSTICS_RUN_ID ? { runId: env.OPENCLAW_DIAGNOSTICS_RUN_ID } : {}),
-    ...(env.OPENCLAW_DIAGNOSTICS_ENV ? { envName: env.OPENCLAW_DIAGNOSTICS_ENV } : {}),
+    ...(env.ZAVORTH_DIAGNOSTICS_RUN_ID ? { runId: env.ZAVORTH_DIAGNOSTICS_RUN_ID } : {}),
+    ...(env.ZAVORTH_DIAGNOSTICS_ENV ? { envName: env.ZAVORTH_DIAGNOSTICS_ENV } : {}),
     pid: process.pid,
     ...(event.runId ? { runId: event.runId } : {}),
     ...(event.envName ? { envName: event.envName } : {}),
@@ -374,7 +374,7 @@ export function emitDiagnosticsTimelineEvent(
   if (!isDiagnosticsTimelineEnabled(options)) {
     return;
   }
-  const path = env.OPENCLAW_DIAGNOSTICS_TIMELINE_PATH?.trim();
+  const path = env.ZAVORTH_DIAGNOSTICS_TIMELINE_PATH?.trim();
   if (!path) {
     return;
   }

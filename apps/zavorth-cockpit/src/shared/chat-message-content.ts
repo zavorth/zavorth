@@ -197,7 +197,7 @@ export function extractAssistantTranscriptSourceText(message: unknown): string |
 export function readTerminalSourceReplyDeliveryMirror(
   message: unknown,
 ): { sourceTurnId: string; toolCallId?: string } | undefined {
-  const delivery = asOptionalObjectRecord(asOptionalObjectRecord(message)?.openclawDeliveryMirror);
+  const delivery = asOptionalObjectRecord(asOptionalObjectRecord(message)?.zavorthDeliveryMirror);
   if (!delivery) {
     return undefined;
   }
@@ -223,7 +223,7 @@ export function isSilentAssistantTranscriptMessage(message: unknown): boolean {
     record.display === true ||
     readTerminalSourceReplyDeliveryMirror(message) ||
     hasPersistedMedia(message) ||
-    hasNonEmptyStringArray(asOptionalRecord(record.openclawDelivery)?.mediaUrls)
+    hasNonEmptyStringArray(asOptionalRecord(record.zavorthDelivery)?.mediaUrls)
   ) {
     return false;
   }

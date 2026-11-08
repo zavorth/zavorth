@@ -387,14 +387,14 @@ async function deliver(
           ...(isPatch
             ? {}
             : {
-                __openclaw: {
+                __zavorth: {
                   toolOutput: { source: "provider-response", modelInput: "unverified" },
                 },
               }),
         },
       ],
       timestamp: Date.now(),
-      __openclaw: { id: "heavy-result", seq: 2, runId, runTerminal: true },
+      __zavorth: { id: "heavy-result", seq: 2, runId, runTerminal: true },
     };
     if (isDenseTool(fixture) || fixture.id === "large-input") {
       await gateway.setMethodResponse("chat.message.get", { ok: true, message });
@@ -962,7 +962,7 @@ export const heavyContentScenarios: InteractionScenario[] = heavyContentFixtures
                 role: "assistant",
                 content: [{ type: "text", text }],
                 timestamp: Date.now(),
-                __openclaw: { id: "heavy-retirement-result", seq: 1 },
+                __zavorth: { id: "heavy-retirement-result", seq: 1 },
               };
               await gateway.setMethodResponse("chat.history", {
                 sessionId: session.sessionId,
@@ -1430,7 +1430,7 @@ const denseShared = {
   resourceOnly: true,
   setup: async (page: Page) => {
     await setupHeavyContentPage(page);
-    await page.route("**/__openclaw__/assistant-media?*", async (route) => {
+    await page.route("**/__zavorth__/assistant-media?*", async (route) => {
       const url = new URL(route.request().url());
       if (url.searchParams.get("source") !== denseMediaSource) {
         await route.fallback();
@@ -1475,7 +1475,7 @@ async function openDenseAttachment(page: Page, gateway: MockGatewayControls) {
           },
         },
       ],
-      __openclaw: { id: "heavy-dense-document" },
+      __zavorth: { id: "heavy-dense-document" },
       timestamp: Date.now(),
     },
   });

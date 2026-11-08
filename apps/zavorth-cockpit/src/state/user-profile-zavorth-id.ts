@@ -14,7 +14,7 @@ export async function readZavorthIdUserProfiles(
   }
   const reply = await executeExistingZavorthStateRead(
     options,
-    { type: "userProfiles.openClawId.read", input: { accountIds: [...accountIds] } },
+    { type: "userProfiles.zavorthId.read", input: { accountIds: [...accountIds] } },
     { current: true },
   );
   return reply?.profiles ?? {};

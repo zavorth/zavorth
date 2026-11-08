@@ -28,7 +28,7 @@ vi.mock("../mcp-app-view.tsx", async () => {
   return {
     McpAppView: (
       props: Parameters<typeof import("../mcp-app-view.tsx").McpAppView>[0] & {
-        "onOpenclaw-mcp-app-view-expired"?: (event: Event) => void;
+        "onZavorth-mcp-app-view-expired"?: (event: Event) => void;
       },
     ) => {
       if (mcpLoad.fail) {
@@ -43,8 +43,8 @@ vi.mock("../mcp-app-view.tsx", async () => {
           prop:fillContainer={props.fillContainer}
           prop:surface={props.surface}
           title={props.title}
-          onOpenclaw-mcp-app-view-expired={(event: Event) =>
-            props["onOpenclaw-mcp-app-view-expired"]?.(event)
+          onZavorth-mcp-app-view-expired={(event: Event) =>
+            props["onZavorth-mcp-app-view-expired"]?.(event)
           }
         />
       );

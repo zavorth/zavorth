@@ -3,7 +3,7 @@ import type { Overlay, OverlayOptions } from "./overlay-types.ts";
 
 declare global {
   interface Document {
-    openClawModalLayers?: Set<HTMLElement>;
+    zavorthModalLayers?: Set<HTMLElement>;
   }
 }
 
@@ -35,7 +35,7 @@ export function registerModalSurface(surface: HTMLElement): () => void {
 }
 
 export function hasModalSurface(doc: Document): boolean {
-  if (doc.openClawModalLayers?.size) {
+  if (doc.zavorthModalLayers?.size) {
     return true;
   }
   for (const surface of modalSurfaces) {

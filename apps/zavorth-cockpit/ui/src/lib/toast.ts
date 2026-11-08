@@ -67,7 +67,7 @@ export function resolveToastAnchorRect(anchor: Element | undefined) {
 }
 
 function activeModalToastLayer() {
-  const owner = [...(document.openClawModalLayers ?? [])]
+  const owner = [...(document.zavorthModalLayers ?? [])]
     .findLast((candidate) => candidate.isConnected)
     ?.closest("zavorth-modal-dialog");
   const container = owner?.getOverlayContainer();

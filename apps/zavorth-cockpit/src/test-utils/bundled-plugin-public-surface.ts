@@ -8,7 +8,7 @@ import { findBundledPluginMetadataById } from "../plugins/bundled-plugin-metadat
 import { resolveBundledPluginSourcePublicSurfacePath } from "../plugins/public-surface-runtime.js";
 import { resolveLoaderPackageRoot } from "../plugins/sdk-alias.js";
 
-const OPENCLAW_PACKAGE_ROOT =
+const ZAVORTH_PACKAGE_ROOT =
   resolveLoaderPackageRoot({
     modulePath: fileURLToPath(import.meta.url),
     moduleUrl: import.meta.url,
@@ -40,9 +40,9 @@ function findBundledPluginMetadataFast(
   }
   const rawRoots = [
     resolveBundledPluginsDir(),
-    path.resolve(OPENCLAW_PACKAGE_ROOT, "extensions"),
-    path.resolve(OPENCLAW_PACKAGE_ROOT, "dist-runtime", "extensions"),
-    path.resolve(OPENCLAW_PACKAGE_ROOT, "dist", "extensions"),
+    path.resolve(ZAVORTH_PACKAGE_ROOT, "extensions"),
+    path.resolve(ZAVORTH_PACKAGE_ROOT, "dist-runtime", "extensions"),
+    path.resolve(ZAVORTH_PACKAGE_ROOT, "dist", "extensions"),
   ].filter((entry): entry is string => Boolean(entry));
   const roots = uniqueStrings(rawRoots);
 
@@ -85,7 +85,7 @@ export function resolveBundledPluginPublicModulePath(params: {
   artifactBasename: string;
 }): string {
   const metadata = findBundledPluginMetadata(params.pluginId);
-  const sourceRoot = path.resolve(OPENCLAW_PACKAGE_ROOT, "extensions");
+  const sourceRoot = path.resolve(ZAVORTH_PACKAGE_ROOT, "extensions");
   const sourcePath = resolveBundledPluginSourcePublicSurfacePath({
     sourceRoot,
     dirName: metadata.dirName,

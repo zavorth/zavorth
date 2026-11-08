@@ -41,7 +41,7 @@ type ZavorthNpmPrepublishVerifyArgs =
       tarballPath: "";
     };
 
-export function openClawNpmPrepublishVerifyUsage(): string {
+export function zavorthNpmPrepublishVerifyUsage(): string {
   return "Usage: node --import tsx scripts/zavorth-npm-prepublish-verify.ts <tarball.tgz> [expected-version] [dependency.tgz ...]";
 }
 
@@ -54,7 +54,7 @@ export function parseZavorthNpmPrepublishVerifyArgs(
     return { dependencyTarballPaths: [], help: true, tarballPath: "" };
   }
   if (!tarballPath) {
-    throw new Error(openClawNpmPrepublishVerifyUsage());
+    throw new Error(zavorthNpmPrepublishVerifyUsage());
   }
   if (tarballPath.startsWith("-")) {
     throw new Error(`Unknown zavorth npm prepublish verifier option: ${tarballPath}`);
@@ -115,7 +115,7 @@ function readPackedPackageJson(tarballPath: string): PackedPackageJson {
 function main(argv = process.argv.slice(2)): void {
   const args = parseZavorthNpmPrepublishVerifyArgs(argv);
   if (args.help) {
-    console.log(openClawNpmPrepublishVerifyUsage());
+    console.log(zavorthNpmPrepublishVerifyUsage());
     return;
   }
 

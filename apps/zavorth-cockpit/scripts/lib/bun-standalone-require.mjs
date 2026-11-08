@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 
-const BUILTIN_MARKER = "__OPENCLAW_STANDALONE_BUILTIN_REQUIRES__";
+const BUILTIN_MARKER = "__ZAVORTH_STANDALONE_BUILTIN_REQUIRES__";
 
 /**
  * Capture native filename selection without resolving image-owned JavaScript at runtime.
@@ -59,7 +59,7 @@ export function createStandaloneRequireAdapter({ runtimeRoot, embeddedPaths, plu
           "}",
       };
     },
-    bootstrap: `globalThis.__openclawStandaloneCreateRequire = (() => {
+    bootstrap: `globalThis.__zavorthStandaloneCreateRequire = (() => {
   const resolutions = ${JSON.stringify(resolutions)};
   const builtinRequires = ${JSON.stringify(BUILTIN_MARKER)};
   return (create, ...args) => {
@@ -80,11 +80,11 @@ export function createStandaloneRequireAdapter({ runtimeRoot, embeddedPaths, plu
     const resolve = new Proxy(require.resolve, {
       get(target, property, receiver) {
         if (property === "paths") return (specifier) =>
-          globalThis.__openclawStandaloneNativeResolvePaths(parent, specifier) ?? target.paths(specifier);
+          globalThis.__zavorthStandaloneNativeResolvePaths(parent, specifier) ?? target.paths(specifier);
         return Reflect.get(target, property, receiver);
       },
       apply(target, receiver, [specifier, ...rest]) {
-        return (rest[0] === undefined ? globalThis.__openclawStandaloneNativeResolve(parent, specifier) ?? imageFilename(specifier) : undefined)
+        return (rest[0] === undefined ? globalThis.__zavorthStandaloneNativeResolve(parent, specifier) ?? imageFilename(specifier) : undefined)
           ?? Reflect.apply(target, receiver, [specifier, ...rest]);
       }
     });
@@ -95,7 +95,7 @@ export function createStandaloneRequireAdapter({ runtimeRoot, embeddedPaths, plu
       apply(target, receiver, [specifier, ...rest]) {
         if (typeof specifier !== "string") return Reflect.apply(target, receiver, [specifier, ...rest]);
         if (Object.hasOwn(builtinRequires, specifier)) return builtinRequires[specifier]();
-        const resolved = globalThis.__openclawStandaloneNativeResolve(parent, specifier);
+        const resolved = globalThis.__zavorthStandaloneNativeResolve(parent, specifier);
         // Admitted native addons keep their physical paths and use the native loader.
         if (resolved?.endsWith(".node")) {
           if (require.cache[resolved]) return require.cache[resolved].exports;
@@ -127,7 +127,7 @@ ${
     return runtime ??= createRequire(path.join(root, "package.json"))(${JSON.stringify(pluginLoader.specifier)});
   };
 })();
-globalThis.openclawStandaloneLoadJitiFactory = () => loadStandalonePluginRuntime().createJiti;\n`
+globalThis.zavorthStandaloneLoadJitiFactory = () => loadStandalonePluginRuntime().createJiti;\n`
     : ""
 }`,
   };
@@ -136,14 +136,14 @@ globalThis.openclawStandaloneLoadJitiFactory = () => loadStandalonePluginRuntime
 /** Transfer compiled exports to interpreted plugins without reading virtual source files. */
 export function createStandaloneExternalModuleBootstrap() {
   return `const imageNamespace = "zavorth-image";
-globalThis.__openclawStandaloneExternalModulePath = (filename) => {
+globalThis.__zavorthStandaloneExternalModulePath = (filename) => {
   // The compiled require adapter already passes image paths to the native loader.
   if (filename.startsWith("/$bunfs/")) return undefined;
   const entry = embedded(filename);
   if (entry) ensureImageExports();
   return entry ? imageNamespace + ":" + entry : undefined;
 };
-globalThis.__openclawStandaloneExternalModuleResolution = (filename) => {
+globalThis.__zavorthStandaloneExternalModuleResolution = (filename) => {
   const entry = embedded(filename);
   if (entry) ensureImageExports();
   return { path: entry ?? filename, namespace: entry ? imageNamespace : "file" };
@@ -155,7 +155,7 @@ function ensureImageExports() {
   if (imageExportsRegistered) return;
   Bun.plugin({ name: "zavorth-image-exports", setup(build) {
     build.onLoad({ filter: /.*/, namespace: imageNamespace }, ({ path: filename }) => {
-      requireImageModule ??= globalThis.__openclawStandaloneCreateRequire(createRequire, path.join(root, "package.json"));
+      requireImageModule ??= globalThis.__zavorthStandaloneCreateRequire(createRequire, path.join(root, "package.json"));
       const loaded = requireImageModule(filename);
       if (commonJsEntries.has(filename)) {
         return { exports: { ...loaded, __esModule: true, default: loaded }, loader: "object" };
@@ -182,7 +182,7 @@ if (isMainThread) Bun.plugin({ name: "zavorth-embedded-modules", setup(build) {
     let target;
     try {
       resolving = true;
-      target = globalThis.__openclawStandaloneNativeResolve(importer || path.join(root, "zavorth.mjs"), specifier)
+      target = globalThis.__zavorthStandaloneNativeResolve(importer || path.join(root, "zavorth.mjs"), specifier)
         ?? (specifier.startsWith("file:") ? fileURLToPath(specifier)
         : path.isAbsolute(specifier) ? specifier
         : (() => {
@@ -191,7 +191,7 @@ if (isMainThread) Bun.plugin({ name: "zavorth-embedded-modules", setup(build) {
         })());
     } catch { return; } finally { resolving = false; }
     const entry = embedded(target);
-    if (entry) return globalThis.__openclawStandaloneExternalModuleResolution(entry);
+    if (entry) return globalThis.__zavorthStandaloneExternalModuleResolution(entry);
   });
 }});`;
 }

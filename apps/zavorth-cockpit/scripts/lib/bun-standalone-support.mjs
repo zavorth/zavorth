@@ -102,7 +102,7 @@ export function describeStandaloneNativeModules({ runtimeRoot, resources, sqlite
   );
 }
 
-export const STANDALONE_BUILD_MARKER = "__OPENCLAW_STANDALONE_BUILD_INFO__";
+export const STANDALONE_BUILD_MARKER = "__ZAVORTH_STANDALONE_BUILD_INFO__";
 
 /**
  * Flavor stamps are the sole intentional difference in the staged module graph.
@@ -325,8 +325,8 @@ export async function compileStandaloneArtifacts({
       }
       if (artifact.flavor === "support") {
         const bootstrap = `import { fileURLToPath } from "node:url";
-globalThis.__openclawStandaloneBuildInfo = Object.freeze(${JSON.stringify(buildInfo)});
-${sqlite.path ? `if (!process.env.OPENCLAW_SQLITE_LIBRARY?.trim()) { process.env.OPENCLAW_SQLITE_LIBRARY = fileURLToPath(new URL(${JSON.stringify("./runtime/" + sqlite.path)}, import.meta.url)); }` : ""}
+globalThis.__zavorthStandaloneBuildInfo = Object.freeze(${JSON.stringify(buildInfo)});
+${sqlite.path ? `if (!process.env.ZAVORTH_SQLITE_LIBRARY?.trim()) { process.env.ZAVORTH_SQLITE_LIBRARY = fileURLToPath(new URL(${JSON.stringify("./runtime/" + sqlite.path)}, import.meta.url)); }` : ""}
 `;
         fs.writeFileSync(path.join(artifact.outputRoot, "debug/bootstrap.mjs"), bootstrap);
         const entry = `import "./bootstrap.mjs";

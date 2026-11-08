@@ -66,8 +66,8 @@ suite.define(() => {
   it("opens the same Zavorth conversation from Home and the palette", async () => {
     await suite.withPage(contextOptions, async ({ page }) => {
       const { panel } = await openHome(page, custodianScenario);
-      const openClawTab = panel.getByRole("button", { name: "Ask Zavorth", exact: true });
-      await openClawTab.click();
+      const zavorthTab = panel.getByRole("button", { name: "Ask Zavorth", exact: true });
+      await zavorthTab.click();
       await panel.getByText("Channel repaired.").waitFor();
 
       await panel.getByRole("button", { name: "Close assistant sidebar", exact: true }).click();

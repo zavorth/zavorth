@@ -254,7 +254,7 @@ export type ControlUiMutationAudit = ReturnType<
 
 declare global {
   interface Window {
-    openclawMutationAudit?: ReturnType<typeof createControlUiMutationAudit>;
+    zavorthMutationAudit?: ReturnType<typeof createControlUiMutationAudit>;
   }
 }
 

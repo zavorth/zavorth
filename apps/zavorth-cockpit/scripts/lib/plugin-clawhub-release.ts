@@ -89,8 +89,8 @@ const CLAWHUB_ERROR_BODY_MAX_CHARS = 400;
 // All-publishable releases query dozens of packages. Bound registry pressure while
 // allowing independent package state reads to leave the core publish critical path quickly.
 const CLAWHUB_RELEASE_PLAN_CONCURRENCY = 8;
-const OPENCLAW_PLUGIN_CLAWHUB_REPOSITORY = "zavorth/zavorth";
-const OPENCLAW_PLUGIN_CLAWHUB_WORKFLOW_FILENAME = "plugin-clawhub-release.yml";
+const ZAVORTH_PLUGIN_CLAWHUB_REPOSITORY = "zavorth/zavorth";
+const ZAVORTH_PLUGIN_CLAWHUB_WORKFLOW_FILENAME = "plugin-clawhub-release.yml";
 const CLAWHUB_RELEASE_AUTHORITY_PATHS = [
   ".github/workflows/plugin-clawhub-release.yml",
   ".github/actions/setup-node-env",
@@ -528,8 +528,8 @@ export async function observeClawHubPackage(
     alreadyPublished: publication.state === "published",
     hasTrustedPublisher:
       trustedPublisher !== null &&
-      trustedPublisher.repository === OPENCLAW_PLUGIN_CLAWHUB_REPOSITORY &&
-      trustedPublisher.workflowFilename === OPENCLAW_PLUGIN_CLAWHUB_WORKFLOW_FILENAME &&
+      trustedPublisher.repository === ZAVORTH_PLUGIN_CLAWHUB_REPOSITORY &&
+      trustedPublisher.workflowFilename === ZAVORTH_PLUGIN_CLAWHUB_WORKFLOW_FILENAME &&
       trustedPublisher.environment === null,
     trustedPublisher,
   };

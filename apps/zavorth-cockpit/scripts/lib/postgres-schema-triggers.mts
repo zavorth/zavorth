@@ -52,7 +52,7 @@ function parseTrigger(item: Item, data: Catalog): TriggerDefinition {
     columns: watched?.split(/,\s*/) ?? [],
     condition,
     body: body!,
-    functionName: `openclaw_${table}_trigger`,
+    functionName: `zavorth_${table}_trigger`,
   };
 }
 

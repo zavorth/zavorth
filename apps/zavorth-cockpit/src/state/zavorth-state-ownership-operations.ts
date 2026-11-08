@@ -19,7 +19,7 @@ import {
 } from "../infra/sqlite-lifecycle-errors.js";
 import { runSqliteImmediateTransactionSync } from "../infra/sqlite-transaction.js";
 import { configureSqliteWalMaintenance, type SqliteWalMaintenance } from "../infra/sqlite-wal.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import { ZAVORTH_SQLITE_BUSY_TIMEOUT_MS } from "./zavorth-state-db-contract.js";
 import { assertZavorthStateDatabaseForMaintenance } from "./zavorth-state-db-maintenance.js";
 import type { DB as ZavorthStateKyselyDatabase } from "./zavorth-state-db.generated.js";
@@ -107,7 +107,7 @@ function repairMalformedOwnershipClaim(
   managerId: string,
 ): ZavorthExternalStateOwnership {
   assertStateDatabaseAccessAllowed(databasePath);
-  const existing = openClawStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(databasePath);
+  const existing = zavorthStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(databasePath);
   const database = existing?.db ?? openNodeSqliteDatabase(databasePath);
   if (isPostgresSqlConnection(database)) {
     requireNativeDatabaseFile("postgres", "repair");

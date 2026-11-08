@@ -15,7 +15,7 @@ const isBunBinary =
 
 function getPackageDir(): string {
   // Allow override via environment variable (useful for Nix/Guix where store paths tokenize poorly)
-  const envDir = process.env.OPENCLAW_PACKAGE_DIR;
+  const envDir = process.env.ZAVORTH_PACKAGE_DIR;
   if (envDir) {
     if (envDir === "~") {
       return homedir();
@@ -48,7 +48,7 @@ export function getDocsPath(): string {
 }
 
 interface PackageJson {
-  openclawConfig?: {
+  zavorthConfig?: {
     name?: string;
     configDir?: string;
   };
@@ -59,5 +59,5 @@ const pkg: PackageJson = workerVersion
   ? {}
   : (JSON.parse(readFileSync(join(getPackageDir(), "package.json"), "utf-8")) as PackageJson); // SAFETY: The package owns this metadata contract.
 
-export const APP_NAME: string = pkg.openclawConfig?.name || "zavorth";
-export const CONFIG_DIR_NAME: string = pkg.openclawConfig?.configDir || ".zavorth";
+export const APP_NAME: string = pkg.zavorthConfig?.name || "zavorth";
+export const CONFIG_DIR_NAME: string = pkg.zavorthConfig?.configDir || ".zavorth";

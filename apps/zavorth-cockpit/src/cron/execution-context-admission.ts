@@ -370,7 +370,7 @@ export async function admitScheduledOccurrence(
             ? run.operatorAuthority !== undefined &&
                 (job.operatorSource?.source.kind === "gateway"
                   ? operatorScopeSatisfied("operator.admin", run.operatorAuthority.scopes)
-                  : run.operatorAuthority.openclawIdPrincipal?.kind !== "member")
+                  : run.operatorAuthority.zavorthIdPrincipal?.kind !== "member")
             : requesterOwner?.owner,
         );
         result = buildScheduledExecutionContext(job, facts);

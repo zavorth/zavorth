@@ -8,5 +8,5 @@ export function isCodexDay(now: Date): boolean {
   return codexDayHash(now) % 16 === 3;
 }
 
-export const lobsterDayHash = codexDayHash;
-export const isLobsterDay = isCodexDay;
+export const zavorthDayHash = codexDayHash;
+export const isZavorthDay = isCodexDay;

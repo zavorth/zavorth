@@ -7,7 +7,7 @@ import type { ControlUiBootstrapConfig } from "./control-ui-bootstrap-contract.j
 export function resolveControlUiBootstrapPresentation(config: ZavorthConfig | undefined) {
   const configReadOnly = resolveIsConfigReadOnly();
   return {
-    ...(isZavorthIdEnabled(config?.gateway?.openclawId) ? { openclawIdEnabled: true } : {}),
+    ...(isZavorthIdEnabled(config?.gateway?.zavorthId) ? { zavorthIdEnabled: true } : {}),
     embedSandbox: config?.gateway?.controlUi?.embedSandbox ?? "scripts",
     allowExternalEmbedUrls: config?.gateway?.controlUi?.allowExternalEmbedUrls === true,
     automaticallyFetchFavicons: config?.gateway?.controlUi?.automaticallyFetchFavicons !== false,
@@ -15,7 +15,7 @@ export function resolveControlUiBootstrapPresentation(config: ZavorthConfig | un
     environment: config?.gateway?.controlUi?.environment,
     configReadOnly,
     configReadOnlyNotice: configReadOnly
-      ? process.env.OPENCLAW_CONFIG_READONLY_NOTICE?.trim() || undefined
+      ? process.env.ZAVORTH_CONFIG_READONLY_NOTICE?.trim() || undefined
       : undefined,
     chatBubblesEnabled: config?.gateway?.controlUi?.experimental?.chatBubbles === true,
     composerPredictionsEnabled:

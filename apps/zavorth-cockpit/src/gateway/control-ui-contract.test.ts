@@ -23,7 +23,7 @@ describe("Control UI resource route contract", () => {
   });
 
   it("preserves scoped plugin IDs and artwork components", () => {
-    const pathname = "/control/__openclaw__/plugin-theme-art/%40scope%2Fpack/neon/hat/beret";
+    const pathname = "/control/__zavorth__/plugin-theme-art/%40scope%2Fpack/neon/hat/beret";
     const segments = ["neon", "hat", "beret"];
     expect(buildPath("pluginThemeArt", "/control", "@scope/pack", segments)).toBe(pathname);
     expect(parsePath("pluginThemeArt", pathname, "/control")).toEqual({
@@ -36,7 +36,7 @@ describe("Control UI resource route contract", () => {
   });
 
   it.each(["", "agent/main", "%zz"])("claims malformed workspace icon suffix %j", (suffix) => {
-    expect(parsePath("workspaceIcon", `/__openclaw__/workspace-icon/${suffix}`)).toEqual(
+    expect(parsePath("workspaceIcon", `/__zavorth__/workspace-icon/${suffix}`)).toEqual(
       matched(null),
     );
   });

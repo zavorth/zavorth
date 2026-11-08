@@ -98,7 +98,7 @@ export function readMessageWorkContext(
   if (entry?.role !== "user") {
     return undefined;
   }
-  const attached = asOptionalRecord(asOptionalRecord(entry["__openclaw"])?.workContext);
+  const attached = asOptionalRecord(asOptionalRecord(entry["__zavorth"])?.workContext);
   const snapshot = readChatWorkContext(attached?.snapshot);
   return snapshot
     ? { snapshot, ...(typeof attached?.text === "string" ? { text: attached.text } : {}) }
@@ -117,8 +117,8 @@ export function projectChatWorkContextForDisplay(message: unknown): unknown {
   // duplicate that could bypass truncation or restore a redacted display field.
   const entry: Record<string, unknown> = {
     ...original,
-    __openclaw: {
-      ...asOptionalRecord(original["__openclaw"]),
+    __zavorth: {
+      ...asOptionalRecord(original["__zavorth"]),
       workContext: { snapshot: attached.snapshot },
     },
   };

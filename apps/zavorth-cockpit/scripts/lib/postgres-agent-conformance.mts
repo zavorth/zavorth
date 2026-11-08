@@ -401,7 +401,7 @@ export async function checkAgentPostgresBehavior(client: Client): Promise<void> 
     const navigationCalls = async () =>
       (
         await client.query<{ calls: number }>(
-          "SELECT coalesce(sum(calls), 0)::integer AS calls FROM pg_stat_xact_user_functions WHERE funcid = 'openclaw_transcript_navigation_check(text)'::regprocedure",
+          "SELECT coalesce(sum(calls), 0)::integer AS calls FROM pg_stat_xact_user_functions WHERE funcid = 'zavorth_transcript_navigation_check(text)'::regprocedure",
         )
       ).rows[0]!.calls;
     await execute(navigationSql, [++seq, null]);

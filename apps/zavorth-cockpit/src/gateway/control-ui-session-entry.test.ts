@@ -168,7 +168,7 @@ describe("protected canonical session handoff", () => {
 
   it.each([
     ["dashboard=expanded", "dashboard=expanded"],
-    ["draft=Follow+up&dashboard=expanded&openclaw_mount_recovery=1791731984160", "draft=second"],
+    ["draft=Follow+up&dashboard=expanded&zavorth_mount_recovery=1791731984160", "draft=second"],
   ])("preserves %s through the app handoff, rejecting duplicates", async (query, duplicate) => {
     const path = `${canonical}?${query}`;
     const opened = await request(entryUrl(path, "/control"));
@@ -177,9 +177,9 @@ describe("protected canonical session handoff", () => {
   });
 
   it.each([
-    "__openclawSessionFacePreference=1",
-    "__openclawSessionKey=agent%3Aother%3Adashboard%3A11111111-2222-3333-4444-555555555555",
-    "__openclawSessionKey=agent%3Amain%3Adashboard%3A11111111-2222-3333-4444-555555555555&__openclawComposerFocus=1",
+    "__zavorthSessionFacePreference=1",
+    "__zavorthSessionKey=agent%3Aother%3Adashboard%3A11111111-2222-3333-4444-555555555555",
+    "__zavorthSessionKey=agent%3Amain%3Adashboard%3A11111111-2222-3333-4444-555555555555&__zavorthComposerFocus=1",
   ])("preserves navigation hints %s without changing the authenticated target", async (query) => {
     const path = `${canonical}?${query}`;
     const opened = await request(entryUrl(path, "/control"));
@@ -245,22 +245,22 @@ describe("protected canonical session handoff", () => {
     "//evil.test/chat/main",
     "/control/settings",
     "/chat/main/topic",
-    "/control/chat/main/topic?openclaw_mount_recovery=1&token=secret",
-    "/control/chat/main/topic?openclaw_mount_recovery=1&openclaw_mount_recovery=2",
-    "/control/chat/main/topic?openclaw_mount_recovery=invalid",
-    "/control/chat/main?__openclawSessionFacePreference=1&__openclawSessionFacePreference=1",
-    "/control/chat/main?__openclawSessionKey=first&__openclawSessionKey=second",
-    "/control/chat/main?__openclawSessionKey=",
-    "/control/chat/main?__openclawSessionKey=+%20",
-    "/control/chat/main?__openclawSessionKey=agent%3Amain%3Aa%00",
-    "/control/chat/main?__openclawSessionKey=agent%3Amain%3Aa%7F",
-    "/control/chat/main?__openclawSessionKey=agent%3Amain%3Aa&unknown=value",
-    "/control/chat/main?__openclawComposerFocus=1&__openclawComposerFocus=1",
-    "/control/chat/main?__openclawComposerFocus=0",
-    "/control/chat/main?__openclawComposerFocus=",
-    "/control/chat/main?__openclawSessionFacePreference=0",
-    "/control/chat/main?__openclawSessionFacePreference=",
-    "/control/chat/main?__openclawSessionFacePreference=1&token=secret",
+    "/control/chat/main/topic?zavorth_mount_recovery=1&token=secret",
+    "/control/chat/main/topic?zavorth_mount_recovery=1&zavorth_mount_recovery=2",
+    "/control/chat/main/topic?zavorth_mount_recovery=invalid",
+    "/control/chat/main?__zavorthSessionFacePreference=1&__zavorthSessionFacePreference=1",
+    "/control/chat/main?__zavorthSessionKey=first&__zavorthSessionKey=second",
+    "/control/chat/main?__zavorthSessionKey=",
+    "/control/chat/main?__zavorthSessionKey=+%20",
+    "/control/chat/main?__zavorthSessionKey=agent%3Amain%3Aa%00",
+    "/control/chat/main?__zavorthSessionKey=agent%3Amain%3Aa%7F",
+    "/control/chat/main?__zavorthSessionKey=agent%3Amain%3Aa&unknown=value",
+    "/control/chat/main?__zavorthComposerFocus=1&__zavorthComposerFocus=1",
+    "/control/chat/main?__zavorthComposerFocus=0",
+    "/control/chat/main?__zavorthComposerFocus=",
+    "/control/chat/main?__zavorthSessionFacePreference=0",
+    "/control/chat/main?__zavorthSessionFacePreference=",
+    "/control/chat/main?__zavorthSessionFacePreference=1&token=secret",
     `${canonical}?dashboard=other`,
     "/control/chat/main/../settings",
     "/control/chat/main\\topic",

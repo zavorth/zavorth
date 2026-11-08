@@ -130,12 +130,12 @@ const HISTORICAL_PUBLISH_TOOLING = new Set([
 ]);
 const HISTORICAL_PUBLISH_STEPS = {
   Publish: {
-    job: "publish_openclaw_npm",
+    job: "publish_zavorth_npm",
     number: 20,
     sha256: "284d8130bb9335e54a825f0e93a4dee546ab8fcbdc54552873cd0b8c2b095275",
   },
   "Verify full release validation evidence": {
-    job: "publish_openclaw_npm",
+    job: "publish_zavorth_npm",
     number: 9,
     sha256: "231a75271a4d9dbdc3471be10352db212546f1aa0b6f0cb28409a079c18d6a35",
   },
@@ -451,7 +451,7 @@ async function verifyNpm(evidence, manifest, run, fullRef, directory) {
     });
     if (pkg.name === "zavorth") {
       requireValue(
-        integrity === evidence.openclawNpmIntegrity && tarball === evidence.openclawNpmTarball,
+        integrity === evidence.zavorthNpmIntegrity && tarball === evidence.zavorthNpmTarball,
         "npm postpublish integrity mismatch.",
       );
     }
@@ -581,7 +581,7 @@ export async function verifyStablePublishRecovery({ evidence, manifest, sourceSh
   const npmJob = requireRecoveryJob(
     inventory(`actions/runs/${npmId}/attempts/${npm.run_attempt}/jobs`, "jobs"),
     npm,
-    "publish_openclaw_npm",
+    "publish_zavorth_npm",
   );
   const npmLog = attemptLogs(npm);
   const npmInputs = readRecoveryStepInputs(npmLog, npmJob, "Publish");

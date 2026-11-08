@@ -13,7 +13,7 @@ export async function resolveCiExtensionLintSelection(
   const fullReasons: string[] = [];
   const relevantFiles: string[] = [];
   if (forceFull) {
-    fullReasons.push("OPENCLAW_CI_EXTENSION_LINT_FULL");
+    fullReasons.push("ZAVORTH_CI_EXTENSION_LINT_FULL");
   }
   for (const file of [...new Set(changedFiles)].toSorted()) {
     if (path.isAbsolute(file) || file.split("/").some((part) => part === ".." || !part)) {

@@ -64,7 +64,7 @@ docker_e2e_docker_cmd() {
 }
 
 docker_e2e_docker_run_cmd() {
-  docker_e2e_docker_with_timeout "${DOCKER_COMMAND_TIMEOUT:-${OPENCLAW_DOCKER_E2E_RUN_TIMEOUT:-3600s}}" "$@"
+  docker_e2e_docker_with_timeout "${DOCKER_COMMAND_TIMEOUT:-${ZAVORTH_DOCKER_E2E_RUN_TIMEOUT:-3600s}}" "$@"
 }
 
 docker_e2e_docker_with_timeout() {
@@ -116,7 +116,7 @@ docker_e2e_settle_container_cidfile() {
 }
 
 docker_e2e_resource_limits_disabled() {
-  case "${OPENCLAW_DOCKER_E2E_DISABLE_RESOURCE_LIMITS:-}" in
+  case "${ZAVORTH_DOCKER_E2E_DISABLE_RESOURCE_LIMITS:-}" in
     1 | true | TRUE | yes | YES | on | ON)
       return 0
       ;;
@@ -134,7 +134,7 @@ docker_e2e_resource_value_disabled() {
 }
 
 docker_e2e_detect_available_cpus() {
-  local available="${1:-${OPENCLAW_DOCKER_E2E_AVAILABLE_CPUS:-}}"
+  local available="${1:-${ZAVORTH_DOCKER_E2E_AVAILABLE_CPUS:-}}"
   if [ -n "$available" ]; then
     printf '%s\n' "$available"
     return 0
@@ -180,7 +180,7 @@ docker_e2e_run_arg_present() {
 
 docker_e2e_resolve_pids_limit() {
   local pids_limit="$1"
-  local env_name="${2:-OPENCLAW_DOCKER_E2E_PIDS_LIMIT}"
+  local env_name="${2:-ZAVORTH_DOCKER_E2E_PIDS_LIMIT}"
   if [[ ! "$pids_limit" =~ ^[0-9]+$ ]] || (( 10#$pids_limit < 1 )); then
     echo "invalid $env_name: $pids_limit" >&2
     return 2
@@ -195,9 +195,9 @@ docker_e2e_docker_run_resource_args() {
     return 0
   fi
 
-  local memory="${OPENCLAW_DOCKER_E2E_MEMORY:-8g}"
-  local cpus="${OPENCLAW_DOCKER_E2E_CPUS:-16}"
-  local pids_limit="${OPENCLAW_DOCKER_E2E_PIDS_LIMIT:-2048}"
+  local memory="${ZAVORTH_DOCKER_E2E_MEMORY:-8g}"
+  local cpus="${ZAVORTH_DOCKER_E2E_CPUS:-16}"
+  local pids_limit="${ZAVORTH_DOCKER_E2E_PIDS_LIMIT:-2048}"
   cpus="$(docker_e2e_resolve_cpus "$cpus")"
 
   if ! docker_e2e_resource_value_disabled "$memory" && ! docker_e2e_run_arg_present --memory "$@"; then
@@ -245,10 +245,10 @@ docker_e2e_run_env_present() {
 # update check and drowns real operators in the telemetry aggregates. Callers
 # that exercise update behavior pass their own value and keep it.
 docker_e2e_append_update_check_suppression() {
-  if docker_e2e_run_env_present OPENCLAW_NO_AUTO_UPDATE "$@"; then
+  if docker_e2e_run_env_present ZAVORTH_NO_AUTO_UPDATE "$@"; then
     return 0
   fi
-  DOCKER_E2E_RUN_RESOURCE_ARGS+=(-e OPENCLAW_NO_AUTO_UPDATE=1)
+  DOCKER_E2E_RUN_RESOURCE_ARGS+=(-e ZAVORTH_NO_AUTO_UPDATE=1)
 }
 
 docker_e2e_container_running() {
@@ -266,7 +266,7 @@ docker_e2e_wait_for_proof() {
   local container_name="$1"
   local attempts="$2"
   for _ in $(seq 1 "$attempts"); do
-    if docker exec "$container_name" test -f /tmp/openclaw-proof-ready; then
+    if docker exec "$container_name" test -f /tmp/zavorth-proof-ready; then
       return 0
     fi
     if [ "$(docker inspect --format '{{.State.Running}}' "$container_name")" != "true" ]; then

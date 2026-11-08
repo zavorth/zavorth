@@ -1652,7 +1652,7 @@ function publicationSelectionForChecklist(
   const selection = {
     route: options.npmDistTag === "extended-stable" ? "extended-stable" : options.publicationRoute,
     npmDistTag: options.npmDistTag,
-    publishOpenclawNpm: true,
+    publishZavorthNpm: true,
     pluginPublishScope: options.pluginPublishScope,
     plugins: parsePluginReleaseSelection(options.plugins),
     ...(options.windowsNodeTag
@@ -2572,7 +2572,7 @@ async function main() {
         options.publishWorkflowRef || npmPreflightSource?.workflowRef || options.workflowRef,
       releaseProfile: "from-validation",
       publicationRoute: publicationSelection.route === "prepared" ? "prepared" : "normal",
-      publishOpenclawNpm: true,
+      publishZavorthNpm: true,
       zavorthNpmResumeRunId: "",
       pluginSdkApiAcknowledgement: options.pluginSdkApiAcknowledgement,
       windowsNodeTag: options.windowsNodeTag,

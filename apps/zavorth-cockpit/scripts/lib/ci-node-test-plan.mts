@@ -263,7 +263,7 @@ export function hasCompleteStartupCorpusCoverage(
         (group) =>
           group.configs.length === 1 &&
           group.configs[0] === "test/vitest/vitest.runtime-config.config.ts" &&
-          Object.keys(group.env ?? {}).every((key) => key === "OPENCLAW_VITEST_MAX_WORKERS") &&
+          Object.keys(group.env ?? {}).every((key) => key === "ZAVORTH_VITEST_MAX_WORKERS") &&
           group.includePatterns?.includes(file),
       ),
     )
@@ -298,7 +298,7 @@ export const SOURCE_CHANNEL_TEST_POLICY = {
   config: "test/vitest/vitest.channels.config.ts",
   env: {
     NODE_OPTIONS: "--max-old-space-size=8192",
-    OPENCLAW_VITEST_MAX_WORKERS: "1",
+    ZAVORTH_VITEST_MAX_WORKERS: "1",
   },
 } as const;
 
@@ -312,13 +312,13 @@ const EXCLUDED_PROJECT_CONFIGS = new Set([
 const GATEWAY_STARTUP_CORE_RUNNER = DEFAULT_NODE_TEST_RUNNER;
 // Fail the known warm-cache startup stall at its existing scoped deadline.
 const GATEWAY_STARTUP_HEALTH_RUNTIME_ENV = {
-  OPENCLAW_VITEST_NO_OUTPUT_TIMEOUT_MS: "60000",
+  ZAVORTH_VITEST_NO_OUTPUT_TIMEOUT_MS: "60000",
 };
 // The first embedded-agent file owns 157 serial tests and can stay quiet for
 // more than five minutes on a cold GitHub-hosted fork runner. Keep the outer
 // watchdog above the scoped 600-second hook budget so it cannot preempt Vitest.
 const AGENTS_EMBEDDED_AGENT_ENV = {
-  OPENCLAW_VITEST_NO_OUTPUT_TIMEOUT_MS: "660000",
+  ZAVORTH_VITEST_NO_OUTPUT_TIMEOUT_MS: "660000",
 };
 const COMPACT_EMBEDDED_GROUP_NAMES = [
   COMPACT_EMBEDDED_BASE_GROUP_NAME,
@@ -727,7 +727,7 @@ function isParallelCompactGroup(group: NodeTestShardGroup): boolean {
 // and hit worker-startup timeouts under contention before serialization.
 const PINNED_WORKER_COMPACT_GROUP_RE =
   /^core-tooling(?:-\d+(?:-hosted-\d+)?|-isolated)$|^core-runtime-tui-pty$|^core-runtime-infra-process$|^core-runtime-config$|^core-runtime-media-ui-(?:\d+|support)$|^agentic-cli(?:-process)?$|^agentic-gateway-(?:core-\d+|methods)$/u;
-const PINNED_COMPACT_GROUP_ENV = { OPENCLAW_VITEST_MAX_WORKERS: "2" };
+const PINNED_COMPACT_GROUP_ENV = { ZAVORTH_VITEST_MAX_WORKERS: "2" };
 const MEASURED_GATEWAY_ISOLATED_GROUP_RE = /^agentic-gateway-server-isolated(?:-hosted-\d+)?$/u;
 const MEASURED_GATEWAY_METHODS_GROUP_RE = /^agentic-gateway-methods(?:-hosted-\d+)?$/u;
 const MEASURED_CLI_GROUP_RE = /^agentic-cli(?:-hosted-\d+)?$/u;
@@ -766,7 +766,7 @@ function readSerialAutoReplySplitSeconds(
   if (!isAutoReplyReplyGroup(group) || !group.includePatterns?.length) {
     return undefined;
   }
-  const { OPENCLAW_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
+  const { ZAVORTH_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
   const legacy = createCompactSplitTimingGeneration({
     configs: group.configs,
     env,
@@ -818,7 +818,7 @@ function readSerialAgentsCoreSeconds(
   if (!isParallelAgentsCoreGroup(group)) {
     return undefined;
   }
-  const { OPENCLAW_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
+  const { ZAVORTH_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
   const complete = group.includePatterns?.length
     ? readCompleteSplitGenerationSeconds(
         readCompactGroupTimings(profile),
@@ -887,7 +887,7 @@ function estimateLegacyGatewayServerSeconds(
   profile: "blacksmith" | "github",
   hint: number | undefined,
 ): number | undefined {
-  const { OPENCLAW_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
+  const { ZAVORTH_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
   const generation = createCompactSplitTimingGeneration({
     configs: group.configs,
     env,
@@ -955,7 +955,7 @@ function applyCompactGroupWorkerPins(
     return {
       ...timedGroup,
       timing_key: `${compactGroupTimingKey(timedGroup)}#workers-4`,
-      env: { ...timedGroup.env, OPENCLAW_VITEST_MAX_WORKERS: "4" },
+      env: { ...timedGroup.env, ZAVORTH_VITEST_MAX_WORKERS: "4" },
       minTotalMemoryBytes: 28 * 1024 ** 3,
       fallbackMaxWorkers: 2,
     };
@@ -966,7 +966,7 @@ function applyCompactGroupWorkerPins(
       ...(MEASURED_GATEWAY_ISOLATED_GROUP_RE.test(timedGroup.shard_name)
         ? {
             // Leave cold Gateway startup room within the existing test deadlines.
-            env: { ...timedGroup.env, OPENCLAW_VITEST_MAX_WORKERS: "2" },
+            env: { ...timedGroup.env, ZAVORTH_VITEST_MAX_WORKERS: "2" },
             minTotalMemoryBytes: 28 * 1024 ** 3,
           }
         : {}),
@@ -1052,8 +1052,8 @@ function estimateParallelToolingSeconds(
   const workers = Math.min(
     files.length,
     Number(
-      group.env?.OPENCLAW_VITEST_MAX_WORKERS ??
-        PINNED_COMPACT_GROUP_ENV.OPENCLAW_VITEST_MAX_WORKERS,
+      group.env?.ZAVORTH_VITEST_MAX_WORKERS ??
+        PINNED_COMPACT_GROUP_ENV.ZAVORTH_VITEST_MAX_WORKERS,
     ),
   );
   const fallbackTimings =
@@ -1601,11 +1601,11 @@ export function createUiRealGatewayTestShards(
   const optInEnabled = new Map([
     [
       resolveUiTypeScriptPath("ui/src/e2e/deepseek-search.real-gateway.e2e.test.ts"),
-      env.OPENCLAW_DEEPSEEK_UI_LIVE === "1",
+      env.ZAVORTH_DEEPSEEK_UI_LIVE === "1",
     ],
     [
       resolveUiTypeScriptPath("ui/src/e2e/chat-steer-deferred-custody.real-gateway.e2e.test.ts"),
-      Boolean(env.OPENCLAW_STEER_CUSTODY_PROOF),
+      Boolean(env.ZAVORTH_STEER_CUSTODY_PROOF),
     ],
   ]);
   // Cold Gateway files use the observed roughly 30s file cost until two CI samples exist.
@@ -2320,8 +2320,8 @@ const TUI_PTY_NODE_TEST_SHARD: NodeTestSplitShard = {
   shardName: "core-runtime-tui-pty",
   configs: ["test/vitest/vitest.tui-pty.config.ts"],
   env: {
-    OPENCLAW_TUI_PTY_INCLUDE_LOCAL: "1",
-    OPENCLAW_TUI_PTY_USE_BUILT_CLI: "1",
+    ZAVORTH_TUI_PTY_INCLUDE_LOCAL: "1",
+    ZAVORTH_TUI_PTY_USE_BUILT_CLI: "1",
   },
   requiresDist: true,
   runner: "blacksmith-4vcpu-ubuntu-2404",
@@ -2864,7 +2864,7 @@ export function createVitestCacheWarmGroups(
   // Preserve the package root and aliases used by checks-ui in either backend.
   const uiGroup = {
     configs: ["ui/vitest.config.ts"],
-    env: { OPENCLAW_VITEST_MAX_WORKERS: "1" },
+    env: { ZAVORTH_VITEST_MAX_WORKERS: "1" },
     includePatterns: [
       "ui/src/components/app-sidebar.catalog.test.ts",
       "ui/src/components/app-sidebar.interactions.test.ts",
@@ -3117,7 +3117,7 @@ function applyNativeSoloTimings(
       job.pretestBuildMode !== undefined ||
       Object.entries(job.env ?? {}).some(
         ([key, value]) =>
-          key !== "OPENCLAW_VITEST_MAX_WORKERS" ||
+          key !== "ZAVORTH_VITEST_MAX_WORKERS" ||
           value !== String(NATIVE_SOLO_TIMING_PROFILE.maxWorkers),
       )
     ) {
@@ -3346,8 +3346,8 @@ function packHostedReleaseShards(shards: NodeTestShard[]): NodeTestShard[] {
           // full-release two-worker ceiling for each separate test process.
           env: {
             ...shard.env,
-            OPENCLAW_VITEST_MAX_WORKERS: String(
-              Math.min(2, Number(shard.env?.OPENCLAW_VITEST_MAX_WORKERS ?? 2)),
+            ZAVORTH_VITEST_MAX_WORKERS: String(
+              Math.min(2, Number(shard.env?.ZAVORTH_VITEST_MAX_WORKERS ?? 2)),
             ),
           },
           pretestBuildMode: shard.pretestBuildMode,
@@ -3899,7 +3899,7 @@ function splitOversizedCompactGroup(
       : undefined;
   // The isolated cohort inherited its old two-worker cap from the job, not its descriptor.
   if (previousWorkerEnv && MEASURED_GATEWAY_ISOLATED_GROUP_RE.test(group.shard_name)) {
-    delete previousWorkerEnv.OPENCLAW_VITEST_MAX_WORKERS;
+    delete previousWorkerEnv.ZAVORTH_VITEST_MAX_WORKERS;
   }
   const previousWorkerGeneration = previousWorkerEnv
     ? createCompactSplitTimingGeneration({
@@ -3914,7 +3914,7 @@ function splitOversizedCompactGroup(
     previousWorkerEnv && MEASURED_GATEWAY_ISOLATED_GROUP_RE.test(group.shard_name)
       ? createCompactSplitTimingGeneration({
           configs: group.configs,
-          env: { ...group.env, OPENCLAW_VITEST_MAX_WORKERS: "8" },
+          env: { ...group.env, ZAVORTH_VITEST_MAX_WORKERS: "8" },
           parentShardName: splitTimingParent,
           stripes,
         })
@@ -4035,7 +4035,7 @@ function splitOversizedCompactGroup(
     runnerBackend === "github" ? "github" : "blacksmith",
   );
   if (isParallelAgentsCoreGroup(group)) {
-    const { OPENCLAW_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
+    const { ZAVORTH_VITEST_MAX_WORKERS: _workers, ...env } = group.env ?? {};
     const legacy = createCompactSplitTimingGeneration({
       configs: group.configs,
       env,
@@ -4078,8 +4078,8 @@ function splitOversizedCompactGroup(
         !child.pretestBuildMode &&
         patterns.length > 1 &&
         isRuntimePlacementIncludePatterns(patterns) &&
-        (child.env?.OPENCLAW_VITEST_MAX_WORKERS === "2" ||
-          (child.env?.OPENCLAW_VITEST_MAX_WORKERS === undefined &&
+        (child.env?.ZAVORTH_VITEST_MAX_WORKERS === "2" ||
+          (child.env?.ZAVORTH_VITEST_MAX_WORKERS === undefined &&
             patterns.every((file) => STORAGE_MODULE_WORK_SECONDS.has(file)) &&
             fileWorkFloor >= childFloor))
       ) {
@@ -4305,7 +4305,7 @@ export function createSelectedNodeTestShardBundles(
     const matches = canonicalGroups.filter(
       (group) =>
         group.configs.includes(configs.get(target)!) &&
-        group.env?.OPENCLAW_NODE_TEST_VITEST_ARGS_JSON === undefined &&
+        group.env?.ZAVORTH_NODE_TEST_VITEST_ARGS_JSON === undefined &&
         (!group.includePatterns || group.includePatterns.includes(target)),
     );
     if (matches.length !== 1) {
@@ -4439,11 +4439,11 @@ export function normalizeSingletonNodeTestJob<
     // No sibling can overlap this child. Explicit group
     // limits survive projection; unpinned groups still need the two-worker ceiling.
     job.planConcurrency = 1;
-    if (job.groups[0]?.env?.OPENCLAW_VITEST_MAX_WORKERS === undefined) {
+    if (job.groups[0]?.env?.ZAVORTH_VITEST_MAX_WORKERS === undefined) {
       job.env = {
         ...job.env,
-        OPENCLAW_VITEST_MAX_WORKERS: String(
-          Math.min(2, Number(job.env?.OPENCLAW_VITEST_MAX_WORKERS ?? 2)),
+        ZAVORTH_VITEST_MAX_WORKERS: String(
+          Math.min(2, Number(job.env?.ZAVORTH_VITEST_MAX_WORKERS ?? 2)),
         ),
       };
     }
@@ -4588,15 +4588,15 @@ export function packCompactNodeTestJobsToCapacity(
   const boundedWorkers = (job: CompactNodeTestShard) =>
     !job.requiresDist &&
     !job.pretestBuildMode &&
-    Object.keys(job.env ?? {}).every((key) => key === "OPENCLAW_VITEST_MAX_WORKERS") &&
-    Number(job.env?.OPENCLAW_VITEST_MAX_WORKERS ?? 2) <= 2 &&
+    Object.keys(job.env ?? {}).every((key) => key === "ZAVORTH_VITEST_MAX_WORKERS") &&
+    Number(job.env?.ZAVORTH_VITEST_MAX_WORKERS ?? 2) <= 2 &&
     job.groups.every(
       (group) =>
         !group.requiresDist &&
         !group.pretestBuildMode &&
         Number(
-          group.env?.OPENCLAW_VITEST_MAX_WORKERS ??
-            job.env?.OPENCLAW_VITEST_MAX_WORKERS ??
+          group.env?.ZAVORTH_VITEST_MAX_WORKERS ??
+            job.env?.ZAVORTH_VITEST_MAX_WORKERS ??
             (job.runner === EXTRA_LARGE_NODE_TEST_RUNNER && job.planConcurrency === 1 ? 8 : 2),
         ) <= 2 &&
         (isParallelCompactGroup(group) || isParallelToolingGroup(group)),
@@ -4676,9 +4676,9 @@ function routeRunsOnJobs(
     if (
       job.requiresDist ||
       job.pretestBuildMode ||
-      (job.env?.OPENCLAW_VITEST_MAX_WORKERS !== undefined &&
-        job.env.OPENCLAW_VITEST_MAX_WORKERS !== "2") ||
-      Object.keys(job.env ?? {}).some((key) => key !== "OPENCLAW_VITEST_MAX_WORKERS")
+      (job.env?.ZAVORTH_VITEST_MAX_WORKERS !== undefined &&
+        job.env.ZAVORTH_VITEST_MAX_WORKERS !== "2") ||
+      Object.keys(job.env ?? {}).some((key) => key !== "ZAVORTH_VITEST_MAX_WORKERS")
     ) {
       return [job];
     }
@@ -4693,10 +4693,10 @@ function routeRunsOnJobs(
         group.configs[0] !== "test/vitest/vitest.cron.config.ts" ||
         !group.includePatterns?.length ||
         group.includePatterns.some((file) => !file.startsWith("src/cron/")) ||
-        (group.env?.OPENCLAW_VITEST_MAX_WORKERS !== undefined &&
-          group.env.OPENCLAW_VITEST_MAX_WORKERS !== "2") ||
-        (group.env?.OPENCLAW_VITEST_MAX_WORKERS === undefined &&
-          job.env?.OPENCLAW_VITEST_MAX_WORKERS === undefined &&
+        (group.env?.ZAVORTH_VITEST_MAX_WORKERS !== undefined &&
+          group.env.ZAVORTH_VITEST_MAX_WORKERS !== "2") ||
+        (group.env?.ZAVORTH_VITEST_MAX_WORKERS === undefined &&
+          job.env?.ZAVORTH_VITEST_MAX_WORKERS === undefined &&
           job.planConcurrency !== 2)
       ) {
         return true;
@@ -5007,7 +5007,7 @@ function createCompactNodeTestShardBundles(
                 seconds,
                 Math.min(
                   options.runnerBackend === "github" ? 2 : 8,
-                  readPositiveEnvInt("OPENCLAW_VITEST_MAX_WORKERS", group.env ?? {}, 8),
+                  readPositiveEnvInt("ZAVORTH_VITEST_MAX_WORKERS", group.env ?? {}, 8),
                 ),
                 options.runnerBackend,
               ).seconds,
@@ -5411,7 +5411,7 @@ function createCompactNodeTestShardBundles(
         if (
           job.groups.some(
             (group) =>
-              group.env?.OPENCLAW_VITEST_MAX_WORKERS === undefined &&
+              group.env?.ZAVORTH_VITEST_MAX_WORKERS === undefined &&
               !isParallelCommandsGroup(group) &&
               !isRuntimePlacementIncludePatterns(group.includePatterns),
           )
@@ -5421,7 +5421,7 @@ function createCompactNodeTestShardBundles(
         // Preserve the executed allowance and its prepared timing identity.
         // Re-keying an equivalent cap would break a complete parent generation.
         return job.groups.map((group) =>
-          group.env?.OPENCLAW_VITEST_MAX_WORKERS !== undefined || isParallelCommandsGroup(group)
+          group.env?.ZAVORTH_VITEST_MAX_WORKERS !== undefined || isParallelCommandsGroup(group)
             ? group
             : Object.assign({}, group, { env: { ...group.env, ...PINNED_COMPACT_GROUP_ENV } }),
         );
@@ -5432,14 +5432,14 @@ function createCompactNodeTestShardBundles(
 
   for (const job of compactJobs) {
     if (
-      job.env?.OPENCLAW_VITEST_MAX_WORKERS !== "2" ||
+      job.env?.ZAVORTH_VITEST_MAX_WORKERS !== "2" ||
       !job.groups.some((group) => usesMeasuredCompactWorkers(group, options.runnerBackend))
     ) {
       continue;
     }
     // Finish placement before moving the job cap onto every unproven sibling,
     // including donated runtime groups. Measured groups retain their own worker limits.
-    const { OPENCLAW_VITEST_MAX_WORKERS: _workers, ...env } = job.env;
+    const { ZAVORTH_VITEST_MAX_WORKERS: _workers, ...env } = job.env;
     job.env = Object.keys(env).length > 0 ? env : undefined;
     job.groups = job.groups.map((group) =>
       usesMeasuredCompactWorkers(group, options.runnerBackend)
@@ -5447,8 +5447,8 @@ function createCompactNodeTestShardBundles(
         : Object.assign({}, group, {
             env: {
               ...group.env,
-              OPENCLAW_VITEST_MAX_WORKERS: String(
-                Math.min(2, Number(group.env?.OPENCLAW_VITEST_MAX_WORKERS ?? 2)),
+              ZAVORTH_VITEST_MAX_WORKERS: String(
+                Math.min(2, Number(group.env?.ZAVORTH_VITEST_MAX_WORKERS ?? 2)),
               ),
             },
           }),
@@ -5529,7 +5529,7 @@ function createCompactNodeTestShardBundles(
     const workers =
       job.runner === EXTRA_LARGE_NODE_TEST_RUNNER &&
       job.planConcurrency === 1 &&
-      job.env?.OPENCLAW_VITEST_MAX_WORKERS === undefined &&
+      job.env?.ZAVORTH_VITEST_MAX_WORKERS === undefined &&
       options.runnerBackend !== "github"
         ? 8
         : 2;
@@ -5544,7 +5544,7 @@ function createCompactNodeTestShardBundles(
         previousSeconds,
         Math.min(
           workers,
-          readPositiveEnvInt("OPENCLAW_VITEST_MAX_WORKERS", group.env ?? {}, workers),
+          readPositiveEnvInt("ZAVORTH_VITEST_MAX_WORKERS", group.env ?? {}, workers),
         ),
         options.runnerBackend,
       );

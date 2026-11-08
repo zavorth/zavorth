@@ -52,7 +52,7 @@ const workspaceSourceAliases = [
 function includeUiTests(patterns: string[], env = process.env): string[] {
   const selected = intersectIncludePatterns(
     patterns.map((pattern) => path.posix.normalize(`ui/${pattern}`)),
-    loadPatternListFromEnv("OPENCLAW_VITEST_INCLUDE_FILE", env),
+    loadPatternListFromEnv("ZAVORTH_VITEST_INCLUDE_FILE", env),
     matchesVitestGlob,
   );
   return selected ? selected.map((pattern) => path.posix.relative("ui", pattern)) : patterns;
@@ -166,7 +166,7 @@ export function createUiBrowserVitestConfig(
   );
   const mockRegistryInclude =
     browser === "chromium" ? includeUiTests(mockRegistryBrowserTests, env) : [];
-  const runtimeFiles = loadPatternListFromEnv("OPENCLAW_VITEST_POST_SHARD_INCLUDE_FILE", env);
+  const runtimeFiles = loadPatternListFromEnv("ZAVORTH_VITEST_POST_SHARD_INCLUDE_FILE", env);
   const excludesBrowserFiles =
     runtimeFiles !== null &&
     filterFilesByPatterns(
@@ -300,7 +300,7 @@ function createUiTestSequencerPlugin(): Plugin {
         sequence?.shuffle === true ||
         (typeof sequence?.shuffle === "object" && sequence.shuffle.files);
       if (shuffleFiles) {
-        partitionedShuffle = Boolean(process.env.OPENCLAW_VITEST_POST_SHARD_INCLUDE_FILE);
+        partitionedShuffle = Boolean(process.env.ZAVORTH_VITEST_POST_SHARD_INCLUDE_FILE);
         return undefined;
       }
       return { test: { sequence: { sequencer: UiRuntimePartitionSequencer } } };
@@ -426,7 +426,7 @@ export default defineConfig({
         },
       },
       { ...createUiBrowserVitestConfig(), extends: false },
-      ...(process.env.OPENCLAW_UI_WEBKIT === "1"
+      ...(process.env.ZAVORTH_UI_WEBKIT === "1"
         ? [{ ...createUiBrowserVitestConfig(process.env, "webkit"), extends: false }]
         : []),
       {

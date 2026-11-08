@@ -446,7 +446,7 @@ export function NewSessionComposer(props: {
             "agent-chat__input--dictating": options().dictationActive,
           },
         ]}
-        onOpenclaw-composer-dismiss-invocations={() => {
+        onZavorth-composer-dismiss-invocations={() => {
           textarea.mentionMenu.close();
           textarea.emojiMenu.dismiss(textarea.getTextarea());
           options().onChange();

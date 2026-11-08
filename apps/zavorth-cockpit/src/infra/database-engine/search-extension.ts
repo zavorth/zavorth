@@ -105,10 +105,10 @@ export function admitStoreSearchExtension(
     );
     if (!Object.keys(base.searchExtensions ?? {}).length) {
       // sqlite-allow-raw: Engine-owned metadata is outside the application catalog seal.
-      db.exec("ALTER TABLE openclaw_schema_meta ADD COLUMN IF NOT EXISTS search_extensions TEXT");
+      db.exec("ALTER TABLE zavorth_schema_meta ADD COLUMN IF NOT EXISTS search_extensions TEXT");
     }
     // sqlite-allow-raw: Persist only the admitted owner's definitions, in the same DDL transaction.
-    db.prepare("UPDATE openclaw_schema_meta SET search_extensions = ? WHERE store = ?").run(
+    db.prepare("UPDATE zavorth_schema_meta SET search_extensions = ? WHERE store = ?").run(
       JSON.stringify(next.searchExtensions),
       base.id,
     );

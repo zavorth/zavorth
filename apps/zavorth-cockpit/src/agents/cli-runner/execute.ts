@@ -133,7 +133,7 @@ export async function executePreparedCliRun(
 
   const attemptPrompt = cliSessionIdToUse
     ? params.prompt
-    : (context.openClawHistoryPrompt ?? params.prompt);
+    : (context.zavorthHistoryPrompt ?? params.prompt);
   // Recovery reuses preparation. Only the same native resume receives this handoff.
   const resumeContext =
     useResume &&
@@ -449,7 +449,7 @@ export async function executePreparedCliRun(
           // not exist on the node, and auto-approval must not cross that boundary.
           toolAvailability:
             params.cliToolAvailability && nodePlacement
-              ? { native: params.cliToolAvailability.native, openClaw: [] }
+              ? { native: params.cliToolAvailability.native, zavorth: [] }
               : params.cliToolAvailability,
           hostOwnedTools: context.hostOwnedTools,
           useResume,

@@ -24,7 +24,7 @@ import {
   getStateRuntimeSchemaAdmission,
   getStateSchemaVersionAdmission,
 } from "./zavorth-state-db-admission.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import {
   ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
   type ZavorthStateDatabaseOptions,
@@ -231,7 +231,7 @@ export function withZavorthStateStartupCheckpointConnection<T>(
       if (getStateRuntimeSchemaAdmission(db) || checkpointAdmission.get(db)) {
         admitSqliteSchema(db);
       }
-      openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+      zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
       assertZavorthStateWriteAllowed({ database: db, databasePath: pathname, env });
       ownershipAdmitted = true;
       ensureZavorthStatePermissions(pathname, env);

@@ -28,7 +28,7 @@ export async function measureNewSession(
   try {
     await page.evaluate(
       ({ held, viewerId, tokenDelayMs, worker }) => {
-        const gateway = (window as MockGatewayWindow).openclawControlUiE2eGateway!;
+        const gateway = (window as MockGatewayWindow).zavorthControlUiE2eGateway!;
         gateway.setMethodResponse("chat.history", { messages: [] });
         gateway.setMethodResponse("chat.startup", { messages: [] });
         const state = {
@@ -227,11 +227,11 @@ export async function measureNewSession(
       throw error;
     }
     await page.evaluate((original) => {
-      (window as MockGatewayWindow).openclawControlUiE2eGateway!.setMethodResponse(
+      (window as MockGatewayWindow).zavorthControlUiE2eGateway!.setMethodResponse(
         "chat.startup",
         original,
       );
-      (window as MockGatewayWindow).openclawControlUiE2eGateway!.setMethodResponse(
+      (window as MockGatewayWindow).zavorthControlUiE2eGateway!.setMethodResponse(
         "chat.history",
         original,
       );

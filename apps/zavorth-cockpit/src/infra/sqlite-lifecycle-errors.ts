@@ -12,7 +12,7 @@ export class ZavorthStateOwnershipMetadataError extends ZavorthStateOwnershipErr
   ) {
     super(
       `Zavorth shared state ownership metadata is invalid at ${databasePath}: ${message}. ` +
-        "Repair it with OPENCLAW_SUPERVISOR_MODE=external zavorth database ownership claim --manager <manager-id>.",
+        "Repair it with ZAVORTH_SUPERVISOR_MODE=external zavorth database ownership claim --manager <manager-id>.",
     );
     this.name = "ZavorthStateOwnershipMetadataError";
   }
@@ -25,7 +25,7 @@ export class ZavorthStateExternalOwnershipError extends ZavorthStateOwnershipErr
   ) {
     super(
       `Zavorth shared state database ${databasePath} is externally supervised by ${managerId}. ` +
-        "Use that external supervisor with OPENCLAW_SUPERVISOR_MODE=external for writable operations.",
+        "Use that external supervisor with ZAVORTH_SUPERVISOR_MODE=external for writable operations.",
     );
     this.name = "ZavorthStateExternalOwnershipError";
   }

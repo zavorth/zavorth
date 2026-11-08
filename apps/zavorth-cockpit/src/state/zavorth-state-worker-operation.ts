@@ -8,7 +8,7 @@ import {
   runSqliteWorkerStoreOperation,
 } from "../infra/sqlite-worker-store.js";
 import { StateDatabaseReadAdmissionInvalidatedError } from "./zavorth-state-db-async-lifecycle.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import {
   getExistingZavorthStateSchemaPath,
   isExistingZavorthStateSchema,
@@ -21,7 +21,7 @@ import type { Store } from "./zavorth-state-worker-store.types.js";
 export function assertZavorthStateWorkerActorPath(
   actor: ReturnType<typeof getSqliteWorkerActorIdentity>,
 ): void {
-  const identity = openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(
+  const identity = zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(
     actor.databasePath,
   );
   if (identity?.key !== actor.key) {

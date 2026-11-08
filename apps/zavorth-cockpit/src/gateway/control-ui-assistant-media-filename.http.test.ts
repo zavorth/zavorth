@@ -38,7 +38,7 @@ describe("inbound attachment download filenames", () => {
       const { res } = makeMockHttpResponse();
       const handled = await handleControlUiAssistantMediaRequest(
         {
-          url: `/__openclaw__/assistant-media?${params}`,
+          url: `/__zavorth__/assistant-media?${params}`,
           method: "GET",
           headers: {},
           headersDistinct: {},

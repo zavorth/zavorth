@@ -1,5 +1,5 @@
 /** Display markers are never credential material. Match whole values, not substrings. */
-export const REDACTED_SENTINEL = "__OPENCLAW_REDACTED__";
+export const REDACTED_SENTINEL = "__ZAVORTH_REDACTED__";
 
 const REDACTED_SECRET_VALUES = new Set([
   REDACTED_SENTINEL,

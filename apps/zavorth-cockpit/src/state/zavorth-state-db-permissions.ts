@@ -7,8 +7,8 @@ import { resolveSqliteDatabaseFilePaths } from "../infra/sqlite-files.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { resolveZavorthStateSqlitePath } from "./zavorth-state-db.paths.js";
 
-const OPENCLAW_STATE_DIR_MODE = 0o700;
-const OPENCLAW_STATE_FILE_MODE = 0o600;
+const ZAVORTH_STATE_DIR_MODE = 0o700;
+const ZAVORTH_STATE_FILE_MODE = 0o600;
 
 const stateDbLog = createSubsystemLogger("state/db");
 
@@ -58,16 +58,16 @@ export function ensureZavorthStatePermissions(
   }
   const dirExisted = existsSync(dir);
   if (options.createDirectory) {
-    mkdirSync(dir, { recursive: true, mode: OPENCLAW_STATE_DIR_MODE });
+    mkdirSync(dir, { recursive: true, mode: ZAVORTH_STATE_DIR_MODE });
   }
   // Default state contains credentials-adjacent metadata; custom existing dirs keep caller modes.
   if (isDefaultStateDatabase || !dirExisted) {
-    bestEffortChmodSync(dir, OPENCLAW_STATE_DIR_MODE);
+    bestEffortChmodSync(dir, ZAVORTH_STATE_DIR_MODE);
   }
   for (const candidate of resolveSqliteDatabaseFilePaths(pathname)) {
     if (existsSync(candidate)) {
       try {
-        bestEffortChmodSync(candidate, OPENCLAW_STATE_FILE_MODE);
+        bestEffortChmodSync(candidate, ZAVORTH_STATE_FILE_MODE);
       } catch (error) {
         // SQLite removes -wal/-shm at checkpoint or close, so a concurrent opener
         // can delete a sidecar between this check and the chmod. A vanished sidecar

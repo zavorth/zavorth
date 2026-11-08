@@ -81,7 +81,7 @@ export function resolveClawHubBaseUrl(
   env: NodeJS.ProcessEnv = process.env,
 ): string {
   const envValue =
-    normalizeOptionalString(env.OPENCLAW_CLAWHUB_URL) ||
+    normalizeOptionalString(env.ZAVORTH_CLAWHUB_URL) ||
     normalizeOptionalString(env.CLAWHUB_URL) ||
     DEFAULT_CLAWHUB_URL;
   const value = (normalizeOptionalString(baseUrl) || envValue).replace(/\/+$/, "");

@@ -525,7 +525,7 @@ export function readSessionTranscriptBoundedActiveContextCore(
                 eb(dependencyField("$.message.role"), "=", "assistant"),
                 eb(dependencyField("$.message.provider"), "=", "zavorth"),
                 eb(dependencyField("$.message.model"), "=", "automation-result"),
-                eb(dependencyField("$.message.openclawModelPlacement"), "=", "pending"),
+                eb(dependencyField("$.message.zavorthModelPlacement"), "=", "pending"),
               ]),
               eb.and([
                 eb(dependencyField("$.type"), "=", "custom"),

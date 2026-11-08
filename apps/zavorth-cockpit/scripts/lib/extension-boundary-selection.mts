@@ -157,10 +157,10 @@ export function resolveExtensionBoundarySelection(
   if (env.GITHUB_EVENT_NAME !== "pull_request") {
     return fullSelection(extensionIds, "full check outside pull_request");
   }
-  if (["1", "true", "full"].includes(env.OPENCLAW_CI_EXTENSION_BOUNDARY_FULL?.trim() ?? "")) {
-    return fullSelection(extensionIds, "OPENCLAW_CI_EXTENSION_BOUNDARY_FULL kill switch");
+  if (["1", "true", "full"].includes(env.ZAVORTH_CI_EXTENSION_BOUNDARY_FULL?.trim() ?? "")) {
+    return fullSelection(extensionIds, "ZAVORTH_CI_EXTENSION_BOUNDARY_FULL kill switch");
   }
-  const revision = env.OPENCLAW_CI_EXTENSION_BOUNDARY_BASE ?? "";
+  const revision = env.ZAVORTH_CI_EXTENSION_BOUNDARY_BASE ?? "";
   if (!/^[a-f0-9]{40}$/u.test(revision)) {
     return fullSelection(extensionIds, "missing pinned PR comparison base");
   }

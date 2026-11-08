@@ -312,10 +312,10 @@ export async function validateTemplateProject(
     return { ok: false, root, diagnostics: template.diagnostics };
   }
   const excludedSource = [
-    ...(template.snapshot.openClawProfile
+    ...(template.snapshot.zavorthProfile
       ? [
           {
-            path: template.snapshot.openClawProfile.sourcePath,
+            path: template.snapshot.zavorthProfile.sourcePath,
             diagnosticPath: "$.metadata.zavorth.config",
           },
         ]
@@ -380,7 +380,7 @@ export async function validateTemplateProject(
     "CLAW.md",
     ...(license ? ["LICENSE"] : []),
     ...(template.packageBootstrap ? ["BOOTSTRAP.md"] : []),
-    ...(template.snapshot.openClawProfile ? [template.snapshot.openClawProfile.sourcePath] : []),
+    ...(template.snapshot.zavorthProfile ? [template.snapshot.zavorthProfile.sourcePath] : []),
     ...template.snapshot.workspaceSources.map((source) => source.sourcePath),
   ];
   const portableSelectedPaths = new Map<string, string>();

@@ -76,7 +76,7 @@ const memoryAction: AgentToolActionDescriptor = Object.freeze({
   family: "data",
   operation: "memory",
 });
-const openclawAction: AgentToolActionDescriptor = Object.freeze({
+const zavorthAction: AgentToolActionDescriptor = Object.freeze({
   family: "tool",
   operation: "zavorth",
 });
@@ -134,7 +134,7 @@ export function bindAssembledAgentToolActionDescriptor(tool: AnyAgentTool): void
   }
   const kind = getPluginToolMeta(tool)?.kind;
   const memory = kind === "memory" || (Array.isArray(kind) && kind.includes("memory"));
-  bindAgentToolActionDescriptor(tool, memory ? memoryAction : openclawAction);
+  bindAgentToolActionDescriptor(tool, memory ? memoryAction : zavorthAction);
 }
 
 /**

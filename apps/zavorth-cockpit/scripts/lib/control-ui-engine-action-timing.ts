@@ -119,7 +119,7 @@ export function createEngineActionTiming(trace: boolean) {
     start() {
       startMs = performance.now();
       mark("run:start", startMs);
-      window.openclawEngineMarkGatewayInput = () => {
+      window.zavorthEngineMarkGatewayInput = () => {
         const now = performance.now();
         firstInputMs ??= now;
         inputSource ??= "gateway";
@@ -148,7 +148,7 @@ export function createEngineActionTiming(trace: boolean) {
         document.removeEventListener(type, input, true);
       }
       document.removeEventListener("focusin", focus, true);
-      delete window.openclawEngineMarkGatewayInput;
+      delete window.zavorthEngineMarkGatewayInput;
       mark("run:end", scenarioEndMs);
       if (firstCommitMs !== undefined) {
         mark("commit:first", firstCommitMs);
@@ -205,6 +205,6 @@ export type EngineActionTiming = ReturnType<ReturnType<typeof createEngineAction
 declare global {
   interface Window {
     /** Harness-only boundary, called immediately before a deferred Gateway response. */
-    openclawEngineMarkGatewayInput?: () => void;
+    zavorthEngineMarkGatewayInput?: () => void;
   }
 }

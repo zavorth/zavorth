@@ -4,7 +4,7 @@ import { runPluginSharedStateWork } from "../plugins/plugin-shared-state-admissi
 import {
   getZavorthStateDatabaseTerminalFailureAsync,
   recordZavorthStateDatabaseOpenFailure,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
 } from "./zavorth-state-db-cache.js";
 import { findZavorthStateDatabaseFailure } from "./zavorth-state-db-failure.js";
 import type { ZavorthDatabaseMaintenanceScope } from "./zavorth-state-maintenance-context.js";
@@ -124,7 +124,7 @@ export async function runZavorthStateWorkerOperation<T>(
         const failure = findZavorthStateDatabaseFailure(hydrated, context.admission.databasePath);
         if (
           failure &&
-          !openClawStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(
+          !zavorthStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(
             context.admission.databasePath,
           )
         ) {

@@ -19,7 +19,7 @@ import {
   assertSupportedAgentSchemaVersion,
   readExistingAgentSchemaMeta,
 } from "./zavorth-agent-db-schema-read.js";
-import { OPENCLAW_SQLITE_BUSY_TIMEOUT_MS } from "./zavorth-state-db-contract.js";
+import { ZAVORTH_SQLITE_BUSY_TIMEOUT_MS } from "./zavorth-state-db-contract.js";
 
 /** Read a database's durable role and agent owner without mutating it. */
 export function inspectZavorthAgentDatabaseOwner(
@@ -55,10 +55,10 @@ export function inspectZavorthAgentDatabaseOwner(
     }
     db = agentEngineInput()
       ? openNodeSqliteDatabase(resolveExistingSqliteFileUri(pathname), {
-          timeout: OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
+          timeout: ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
         })
       : openSqliteReadOnlyDatabase(pathname, { readOnly: true });
-    setSqliteBusyTimeout(db, OPENCLAW_SQLITE_BUSY_TIMEOUT_MS);
+    setSqliteBusyTimeout(db, ZAVORTH_SQLITE_BUSY_TIMEOUT_MS);
     if (agentEngineInput()) {
       engine = openAgentEngineStore(db, undefined, pathname, true);
     } else if (options?.revalidateSchema) {

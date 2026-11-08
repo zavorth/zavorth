@@ -67,7 +67,7 @@ export function installControlUiMediaObserver(): void {
     const url = new URL(input instanceof Request ? input.url : input, location.href);
     let attempt: MediaFetchAttempt | undefined;
     if (
-      /\/(?:__openclaw__\/(?:assistant-media|link-favicon)|api\/users\/[^/]+\/avatar)/u.test(
+      /\/(?:__zavorth__\/(?:assistant-media|link-favicon)|api\/users\/[^/]+\/avatar)/u.test(
         url.pathname,
       )
     ) {

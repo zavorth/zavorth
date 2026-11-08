@@ -24,7 +24,7 @@ import {
 } from "../plugin-state/plugin-state-worker-contract.js";
 import { isTemplateAddStateCommand } from "../templates/add-state-worker-contract.js";
 import {
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
   retainZavorthStateDatabase,
 } from "./zavorth-state-db-cache.js";
 import type { ZavorthStateDatabase } from "./zavorth-state-db-contract.js";
@@ -142,7 +142,7 @@ function createSharedStateWorkerBackend(
   const retainCachedDatabase = () => {
     // Existing-only operations can acquire their first writable handle through a native owner.
     if (!nativeDatabase) {
-      const database = openClawStateDatabaseCache.getCachedZavorthStateDatabase(
+      const database = zavorthStateDatabaseCache.getCachedZavorthStateDatabase(
         context.databasePath,
       );
       if (database) {
@@ -164,7 +164,7 @@ function createSharedStateWorkerBackend(
     // The cache lookup also enforces current schema and terminal-failure admission.
     if (
       !nativeDatabase.db.isOpen ||
-      openClawStateDatabaseCache.getCachedZavorthStateDatabase(nativeDatabase.path) !==
+      zavorthStateDatabaseCache.getCachedZavorthStateDatabase(nativeDatabase.path) !==
         nativeDatabase
     ) {
       throw new Error("Shared-state worker lost its retained native database");

@@ -29,7 +29,7 @@ import type { ClientVoiceRunBinding } from "./client-voice-session-store.js";
 /** Voice metadata stays bound to its admitted physical store across provider and queue waits. */
 export function captureClientVoiceSessionSourceOptions(agentId: string) {
   const env = cloneEnvWithPlatformSemantics(process.env);
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   const path = resolveZavorthAgentSqlitePath({ agentId, env });
   return { agentId, env, path };
 }

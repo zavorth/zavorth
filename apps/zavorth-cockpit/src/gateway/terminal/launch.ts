@@ -216,7 +216,7 @@ export function buildTerminalEnv(
     env.COLORTERM = "truecolor";
   }
   // Lets shells and prompts detect that they are inside an Zavorth terminal.
-  env.OPENCLAW_TERMINAL = "1";
+  env.ZAVORTH_TERMINAL = "1";
   return env;
 }
 

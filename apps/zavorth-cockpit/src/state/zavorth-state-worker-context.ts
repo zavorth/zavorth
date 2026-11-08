@@ -5,7 +5,7 @@ import { resolveStateDir } from "../config/state-dir.js";
 import { isStateDatabaseReadAdmissionInvalidatedError } from "./zavorth-state-db-async-lifecycle.js";
 import {
   captureZavorthStateDatabaseReadAdmission,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
 } from "./zavorth-state-db-cache.js";
 import { resolveZavorthStateSqlitePath } from "./zavorth-state-db.paths.js";
 import {
@@ -26,7 +26,7 @@ export function captureZavorthStateReadContext(
   return captureZavorthStateReadContextWithAdmission(
     pathname,
     captureZavorthStateDatabaseReadAdmission,
-    openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity,
+    zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity,
   );
 }
 
@@ -37,14 +37,14 @@ export function captureZavorthStateReadWorkerContext(
   return captureZavorthStateReadWorkerContextWithAdmission(
     options,
     captureZavorthStateDatabaseReadAdmission,
-    openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity,
+    zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity,
   );
 }
 
 /** Resident readers retain their source and schema policy without re-admitting each publication. */
 export function prepareZavorthStateReadSource(input: { path: string; env?: NodeJS.ProcessEnv }) {
   const env = cloneEnvWithPlatformSemantics(input.env ?? process.env);
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   const options = { path: path.resolve(input.path), env };
   const inSourceContext = AsyncLocalStorage.snapshot();
   const original = captureZavorthStateReadContext(options.path);
@@ -106,6 +106,6 @@ export function captureZavorthStateWorkerContext(
   return captureZavorthStateWorkerContextWithAdmission(
     options,
     captureZavorthStateDatabaseReadAdmission,
-    openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity,
+    zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity,
   );
 }

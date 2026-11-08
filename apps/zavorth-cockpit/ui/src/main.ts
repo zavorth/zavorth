@@ -5,12 +5,12 @@ import { unsupportedControlUiBrowser } from "./app/boot-capabilities.ts";
 import { prepareApplicationStartup } from "./app/bootstrap-connection.ts";
 import { initializeControlUiDocumentHead } from "./app/control-ui-document-head.ts";
 import { startEarlyApplicationGateway } from "./app/early-gateway.ts";
-import { openClawIdDocumentConfig } from "./app/zavorth-id-document.ts";
+import { zavorthIdDocumentConfig } from "./app/zavorth-id-document.ts";
 import { ZAVORTH_ID_CALLBACK_PATH } from "./lib/zavorth-id/callback-contract.ts";
 
 // The Zavorth ID sign-in popup returns to the SPA document; it only hands the
 // code back to the tab that opened it and never starts the application.
-const zavorthIdDocument = openClawIdDocumentConfig();
+const zavorthIdDocument = zavorthIdDocumentConfig();
 if (
   zavorthIdDocument &&
   window.location.pathname.replace(/\/+$/, "") ===

@@ -74,14 +74,14 @@ function resolveHomeDisplayPrefix(): { home: string; prefix: string } | undefine
   if (!home) {
     return undefined;
   }
-  const explicitHome = normalizeHomeDirValue(process.env.OPENCLAW_HOME);
+  const explicitHome = normalizeHomeDirValue(process.env.ZAVORTH_HOME);
   if (explicitHome) {
-    return { home, prefix: "$OPENCLAW_HOME" };
+    return { home, prefix: "$ZAVORTH_HOME" };
   }
   return { home, prefix: "~" };
 }
 
-/** Replaces the leading home directory in a path with `~` or `$OPENCLAW_HOME`. */
+/** Replaces the leading home directory in a path with `~` or `$ZAVORTH_HOME`. */
 export function shortenHomePath(input: string): string {
   const display = resolveHomeDisplayPrefix();
   if (!display) {

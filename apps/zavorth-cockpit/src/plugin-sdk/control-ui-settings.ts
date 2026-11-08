@@ -47,7 +47,7 @@ export type ControlUiSettingsComponents = {
   ) => ControlUiComponentHandle<StatusProps>;
   mountValue: (container: HTMLElement, props: ValueProps) => ControlUiComponentHandle<ValueProps>;
   mountNavigation: (container: HTMLElement, props: NavProps) => ControlUiComponentHandle<NavProps>;
-  mountLobster: (container: HTMLElement, props: PetProps) => ControlUiComponentHandle<PetProps>;
+  mountZavorth: (container: HTMLElement, props: PetProps) => ControlUiComponentHandle<PetProps>;
 };
 
 export type ControlUiSettingsContext = {

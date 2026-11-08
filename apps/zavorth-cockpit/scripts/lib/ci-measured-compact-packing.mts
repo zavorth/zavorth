@@ -124,7 +124,7 @@ function serialTwoWorkerJob(
     !job.requiresDist &&
     (!job.pretestBuildMode || allowBuild) &&
     Object.entries(job.env ?? {}).every(
-      ([key, value]) => key === "OPENCLAW_VITEST_MAX_WORKERS" && value === "2",
+      ([key, value]) => key === "ZAVORTH_VITEST_MAX_WORKERS" && value === "2",
     ) &&
     job.groups.every(
       (group) =>
@@ -171,7 +171,7 @@ function isNumberedToolingGroup(group: NodeTestShardGroup): boolean {
     group.configs[0] === "test/vitest/vitest.tooling.config.ts" &&
     Boolean(group.includePatterns?.length) &&
     Object.entries(group.env ?? {}).every(
-      ([key, value]) => key === "OPENCLAW_VITEST_MAX_WORKERS" && value === "2",
+      ([key, value]) => key === "ZAVORTH_VITEST_MAX_WORKERS" && value === "2",
     )
   );
 }
@@ -215,7 +215,7 @@ export function rebalanceMeasuredSerialJobs(
               group.configs.length === 1 &&
               group.configs[0] === pair.config &&
               Object.entries(group.env ?? {}).every(
-                ([name, value]) => name === "OPENCLAW_VITEST_MAX_WORKERS" && value === "2",
+                ([name, value]) => name === "ZAVORTH_VITEST_MAX_WORKERS" && value === "2",
               ),
           ),
         )[0],
@@ -352,7 +352,7 @@ export function rebalanceMeasuredSerialJobs(
       .map(({ jobs: originals, seconds }) =>
         Object.assign({}, originals[0]!, {
           groups: originals.flatMap((job) => job.groups),
-          env: { ...originals[0]!.env, OPENCLAW_VITEST_MAX_WORKERS: "2" },
+          env: { ...originals[0]!.env, ZAVORTH_VITEST_MAX_WORKERS: "2" },
           predictedSeconds: Math.ceil(seconds),
         }),
       );

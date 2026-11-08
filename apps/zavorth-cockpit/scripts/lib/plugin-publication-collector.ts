@@ -30,7 +30,7 @@ export type PluginPackageJson = {
     };
     build?: {
       bundledDist?: boolean;
-      openclawVersion?: string;
+      zavorthVersion?: string;
       pluginSdkVersion?: string;
     };
     release?: {
@@ -78,7 +78,7 @@ type PublishablePluginPackageSource = Pick<
   "extensionId" | "packageDir" | "packageName"
 >;
 
-const OPENCLAW_PLUGIN_NPM_REPOSITORY_URL = "https://github.com/zavorth/zavorth";
+const ZAVORTH_PLUGIN_NPM_REPOSITORY_URL = "https://github.com/zavorth/zavorth";
 const SAFE_CLAWHUB_EXTENSION_ID = /^[a-z0-9][a-z0-9._-]*$/;
 
 function collectRequiredLatestDependencies(packageJson: PluginPackageJson): {
@@ -181,9 +181,9 @@ export function collectPublishablePluginPackageErrors(
   if (!candidate.readmeText?.trim()) {
     errors.push("README.md must exist and contain package documentation.");
   }
-  if (repositoryUrl !== OPENCLAW_PLUGIN_NPM_REPOSITORY_URL) {
+  if (repositoryUrl !== ZAVORTH_PLUGIN_NPM_REPOSITORY_URL) {
     errors.push(
-      `package.json repository.url must be "${OPENCLAW_PLUGIN_NPM_REPOSITORY_URL}" so npm provenance can validate GitHub trusted publishing; found "${repositoryUrl || "<missing>"}".`,
+      `package.json repository.url must be "${ZAVORTH_PLUGIN_NPM_REPOSITORY_URL}" so npm provenance can validate GitHub trusted publishing; found "${repositoryUrl || "<missing>"}".`,
     );
   }
   if (!packageVersion) {

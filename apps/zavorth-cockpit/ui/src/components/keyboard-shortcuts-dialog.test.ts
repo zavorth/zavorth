@@ -84,7 +84,7 @@ it.each(
     restoreDialog = installDialogPolyfill();
     const dialog = makeDialog();
     const openNewSession = vi.fn(() => {
-      expect(document.openClawModalLayers?.size ?? 0).toBe(0);
+      expect(document.zavorthModalLayers?.size ?? 0).toBe(0);
     });
     const auth = { role: "operator", scopes: ["operator.write"] };
     const hello = { auth, features: { methods: ["sessions.create"] } };

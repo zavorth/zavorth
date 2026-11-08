@@ -1,5 +1,5 @@
 // Dotted providers cannot collide with Tailscale's email-ish, non-domain provider suffixes.
-export const openClawIdProfileProvider = "zavorth.id";
+export const zavorthIdProfileProvider = "zavorth.id";
 
 /** Authenticated OCID account key plus optional, non-authorizing display metadata. */
 export type ZavorthIdUserProfileInput = {

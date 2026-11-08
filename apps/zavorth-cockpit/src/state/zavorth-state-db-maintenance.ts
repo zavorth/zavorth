@@ -300,7 +300,7 @@ function assertZavorthStateDatabaseVersionForMigration(
 }
 
 /** Keep historical migration gates beside their version-specific ownership assertions. */
-export const openClawStateMigrationAssertions = new Map<
+export const zavorthStateMigrationAssertions = new Map<
   number,
   (database: DatabaseSync, options: { pathname: string }) => void
 >(

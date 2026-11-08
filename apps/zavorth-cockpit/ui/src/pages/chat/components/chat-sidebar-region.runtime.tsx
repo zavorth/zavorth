@@ -165,7 +165,7 @@ function Region(props: RegionProps, host: RegionElement) {
       surface.closest(".sidebar-region") !== props.elements?.shell ||
       !surface.matches('[data-region="side"], [data-region-header="side"]') ||
       surface.closest('[hidden], [inert], [aria-hidden="true"]') ||
-      document.openClawModalLayers?.size ||
+      document.zavorthModalLayers?.size ||
       [...registryFor(document).members.keys()].some(
         ({ surface: modal }) =>
           modal instanceof HTMLDialogElement && modal.open && modal.isConnected,

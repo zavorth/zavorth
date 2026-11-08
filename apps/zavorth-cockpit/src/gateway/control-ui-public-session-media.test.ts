@@ -45,7 +45,7 @@ const gates: ReturnType<typeof createControlUiPublicSessionRequestGate>[] = [];
 function message(data = png.toString("base64")) {
   return {
     role: "user",
-    __openclaw: { id: "entry-1" },
+    __zavorth: { id: "entry-1" },
     content: [{ type: "image", data, mimeType: "image/png", fileName: "diagram.png" }],
   };
 }
@@ -86,7 +86,7 @@ async function request(
 }
 
 function storedMedia(media: unknown[]) {
-  return { role: "user", __openclaw: { id: "entry-1", media } };
+  return { role: "user", __zavorth: { id: "entry-1", media } };
 }
 
 beforeEach(() => {
@@ -251,7 +251,7 @@ describe("public session media", () => {
       { ...message(), display: false },
       { ...message(), role: "custom" },
       { ...message(), content: [{ type: "text", text: "private tool result" }] },
-      { ...message(), __openclaw: { id: "different-entry" } },
+      { ...message(), __zavorth: { id: "different-entry" } },
     ]) {
       readMessage.mockResolvedValue(value);
       const response = await request();
@@ -284,7 +284,7 @@ describe("public session media", () => {
       collectPublicSessionAttachments({
         role: "toolResult",
         content: [{ type: "attachment", attachment: { kind: "document", name: "private.log" } }],
-        __openclaw: { media: [{ kind: "document", fileName: "private.pdf" }] },
+        __zavorth: { media: [{ kind: "document", fileName: "private.pdf" }] },
       }),
     ).toEqual([]);
   });
@@ -297,7 +297,7 @@ describe("public session media", () => {
           null,
           { type: "attachment", attachment: { kind: "document", label: "generated.pdf" } },
         ],
-        __openclaw: {
+        __zavorth: {
           id: "entry-2",
           media: [
             null,

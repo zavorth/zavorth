@@ -98,7 +98,7 @@ export function toolingDependencyOptions(checkout, consumer, { tsx = false } = {
       delete gitEnv[key];
     }
     const git = (cwd, args) =>
-      spawnSync(process.env.OPENCLAW_PR_GIT || "git", ["-C", cwd, ...args], {
+      spawnSync(process.env.ZAVORTH_PR_GIT || "git", ["-C", cwd, ...args], {
         env: gitEnv,
         encoding: "utf8",
         timeout: 10_000,
@@ -109,7 +109,7 @@ export function toolingDependencyOptions(checkout, consumer, { tsx = false } = {
       throw new Error("Cannot find the canonical checkout.");
     }
     const canonical = realpathSync(dirname(common.stdout.trim()));
-    let requested = process.env.OPENCLAW_PR_TOOLING_ROOT;
+    let requested = process.env.ZAVORTH_PR_TOOLING_ROOT;
     if (!requested) {
       const config = git(canonical, ["config", "--path", "--get", "zavorth.pr.toolingRoot"]);
       if (config.status !== 0 && config.status !== 1) {
@@ -154,7 +154,7 @@ export function toolingDependencyOptions(checkout, consumer, { tsx = false } = {
     }
   } catch (error) {
     throw new Error(
-      `Cannot resolve tooling dependencies at ${root}. ${error.message} Install dependencies in this checkout or set OPENCLAW_PR_TOOLING_ROOT to an installed checkout of this repository.`,
+      `Cannot resolve tooling dependencies at ${root}. ${error.message} Install dependencies in this checkout or set ZAVORTH_PR_TOOLING_ROOT to an installed checkout of this repository.`,
       { cause: error },
     );
   }

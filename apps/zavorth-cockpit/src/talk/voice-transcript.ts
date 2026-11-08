@@ -30,7 +30,7 @@ export function buildPersistedVoiceMessage(params: {
     provider: params.provider,
     model: "realtime-voice",
     stopReason: "stop",
-    ...(params.providerOwned ? { __openclaw: { voiceTranscript: "provider-owned" } } : {}),
+    ...(params.providerOwned ? { __zavorth: { voiceTranscript: "provider-owned" } } : {}),
     timestamp: params.timestamp,
     provenance,
   };

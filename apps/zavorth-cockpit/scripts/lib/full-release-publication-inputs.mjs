@@ -67,7 +67,7 @@ export function normalizePublicationIntent(purpose, selectionJson = "") {
     [
       "route",
       "npmDistTag",
-      "publishOpenclawNpm",
+      "publishZavorthNpm",
       "pluginPublishScope",
       "plugins",
       "windowsNodeTag",
@@ -81,7 +81,7 @@ export function normalizePublicationIntent(purpose, selectionJson = "") {
   if (
     !["normal", "prepared", "extended-stable"].includes(selected.route) ||
     !["beta", "latest", "extended-stable"].includes(selected.npmDistTag) ||
-    typeof selected.publishOpenclawNpm !== "boolean" ||
+    typeof selected.publishZavorthNpm !== "boolean" ||
     !["selected", "all-publishable"].includes(selected.pluginPublishScope) ||
     !Array.isArray(selected.plugins) ||
     selected.plugins.length > 256 ||
@@ -93,7 +93,7 @@ export function normalizePublicationIntent(purpose, selectionJson = "") {
   if ((selected.pluginPublishScope === "selected") !== plugins.length > 0) {
     throw new Error("selected publication requires names; all-publishable must omit names");
   }
-  if (selected.publishOpenclawNpm && selected.pluginPublishScope !== "all-publishable") {
+  if (selected.publishZavorthNpm && selected.pluginPublishScope !== "all-publishable") {
     throw new Error("core publication requires all-publishable plugins");
   }
   if ((selected.route === "extended-stable") !== (selected.npmDistTag === "extended-stable")) {
@@ -101,7 +101,7 @@ export function normalizePublicationIntent(purpose, selectionJson = "") {
   }
   if (
     ["prepared", "extended-stable"].includes(selected.route) &&
-    (selected.pluginPublishScope !== "all-publishable" || !selected.publishOpenclawNpm)
+    (selected.pluginPublishScope !== "all-publishable" || !selected.publishZavorthNpm)
   ) {
     throw new Error("prepared and extended-stable require the complete core/plugin publication");
   }
@@ -144,7 +144,7 @@ export function normalizePublicationIntent(purpose, selectionJson = "") {
     publicationSelection: {
       route: selected.route,
       npmDistTag: selected.npmDistTag,
-      publishOpenclawNpm: selected.publishOpenclawNpm,
+      publishZavorthNpm: selected.publishZavorthNpm,
       pluginPublishScope: selected.pluginPublishScope,
       plugins,
       ...windows,

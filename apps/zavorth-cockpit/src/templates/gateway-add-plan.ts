@@ -94,7 +94,7 @@ export async function buildGatewayTemplateAddPlan(
     manifest: source.manifest,
     templateMarkdownBody: source.templateMarkdownBody,
     packageBootstrap: source.packageBootstrap,
-    openClawProfile: source.openClawProfile,
+    zavorthProfile: source.zavorthProfile,
     source: source.source,
     diagnostics: source.diagnostics,
     context: {

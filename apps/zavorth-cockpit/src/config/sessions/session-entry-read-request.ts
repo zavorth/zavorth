@@ -63,10 +63,10 @@ export function captureSessionEntryReadScope(input: SessionEntryReadScope) {
   const env = cloneEnvWithPlatformSemantics(
     input.env ??
       (memoryPath
-        ? { ...process.env, OPENCLAW_STATE_DIR: path.resolve(memoryPath, "../../../..") }
+        ? { ...process.env, ZAVORTH_STATE_DIR: path.resolve(memoryPath, "../../../..") }
         : process.env),
   );
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   const scope = {
     ...input,
     env,

@@ -103,7 +103,7 @@ export function createMemorySessionCapabilityStore(
               sessionActor: captured.binding,
               storePath: resolveIncognitoZavorthAgentSqlitePath({
                 agentId,
-                env: { OPENCLAW_STATE_DIR: path.resolve(captured.path, "../../../..") },
+                env: { ZAVORTH_STATE_DIR: path.resolve(captured.path, "../../../..") },
               }),
             },
             captured.authority,

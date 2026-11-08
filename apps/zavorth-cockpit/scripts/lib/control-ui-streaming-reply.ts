@@ -399,7 +399,7 @@ function installStreamingReplyProbe() {
   Reflect.set(window, "__streamingReply", {
     prepare(input: { streams: Stream[]; growingTool: boolean }) {
       if (input.growingTool) {
-        const gateway = Reflect.get(window, "openclawControlUiE2eGateway");
+        const gateway = Reflect.get(window, "zavorthControlUiE2eGateway");
         for (const stream of input.streams) {
           gateway.emit("session.tool", {
             ...stream,
@@ -468,7 +468,7 @@ function installStreamingReplyProbe() {
         }
       }
       requestAnimationFrame(frame);
-      const gateway = Reflect.get(window, "openclawControlUiE2eGateway");
+      const gateway = Reflect.get(window, "zavorthControlUiE2eGateway");
       let mixedSequence = 0;
       const emitActivity = (
         owner: Stream,
@@ -536,7 +536,7 @@ function installStreamingReplyProbe() {
                       },
                     ],
                     timestamp: 1_800_000_400_000 + mixedSequence,
-                    __openclaw: { id: messageId, seq: 401, runId: stream.runId },
+                    __zavorth: { id: messageId, seq: 401, runId: stream.runId },
                   },
                 });
               }

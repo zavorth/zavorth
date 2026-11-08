@@ -8,9 +8,9 @@ import type { ZavorthIdStatusResult } from "../../lib/zavorth-id/types.ts";
 import { showConfirmDialog } from "../confirm-dialog.ts";
 import type { MenuItem } from "../solid/menu.tsx";
 import {
-  openClawIdMenuEntries,
-  openClawIdMenuIdentity,
-  openClawIdSignOutEntries,
+  zavorthIdMenuEntries,
+  zavorthIdMenuIdentity,
+  zavorthIdSignOutEntries,
   selectZavorthIdMenuValue,
 } from "./account-menu.tsx";
 
@@ -38,7 +38,7 @@ function status(overrides: Partial<ZavorthIdStatusResult> = {}): ZavorthIdStatus
 // Read the exact rendered content in the same owned scope as the sidebar memo.
 function menu(current: ZavorthIdStatusResult | null) {
   return createRoot((dispose) => {
-    const entries = [...openClawIdMenuEntries(current), ...openClawIdSignOutEntries(current)];
+    const entries = [...zavorthIdMenuEntries(current), ...zavorthIdSignOutEntries(current)];
     const rows = entries.filter((entry): entry is MenuItem => !("kind" in entry));
     const text = entries
       .map((entry) => ("content" in entry ? (entry.content as HTMLElement)?.textContent : ""))
@@ -98,7 +98,7 @@ describe("approved Zavorth ID account menu", () => {
 
   it("local signed-out shows only the sign-in button and keeps the local identity", () => {
     const current = status({ link: linked });
-    expect(openClawIdMenuIdentity(current)).toEqual({
+    expect(zavorthIdMenuIdentity(current)).toEqual({
       name: "Local access",
       detail: "This computer",
     });
@@ -128,7 +128,7 @@ describe("approved Zavorth ID account menu", () => {
         accountName: account.name,
       },
     });
-    expect(openClawIdMenuIdentity(current)).toEqual({
+    expect(zavorthIdMenuIdentity(current)).toEqual({
       name: "Owner",
       detail: "owner@example.test · Owner",
     });
@@ -156,7 +156,7 @@ describe("approved Zavorth ID account menu", () => {
           invitedBy: { name: "Owner", email: "owner@example.test" },
         },
       });
-      expect(openClawIdMenuIdentity(current)).toEqual({
+      expect(zavorthIdMenuIdentity(current)).toEqual({
         name: "member@example.test",
         detail: `${role === "viewer" ? "Viewer" : "Operator"} on studio`,
       });
@@ -180,13 +180,13 @@ describe("approved Zavorth ID account menu", () => {
         displayName: null,
       },
     });
-    expect(openClawIdMenuIdentity(current).name).toBe("Zavorth ID account");
+    expect(zavorthIdMenuIdentity(current).name).toBe("Zavorth ID account");
     expect(menu(current).text).not.toContain("Invited by");
   });
 
   it("does not claim Owner when tunnel identity is unavailable", () => {
     const current = status({ channel: "tunnel", owner: false, connection: { kind: "none" } });
-    expect(openClawIdMenuIdentity(current)).toEqual({
+    expect(zavorthIdMenuIdentity(current)).toEqual({
       name: "Zavorth ID account",
       detail: "End-to-end encrypted",
     });
@@ -199,7 +199,7 @@ describe("approved Zavorth ID account menu", () => {
       link: linked,
       connection: { kind: "owner", deviceLabel: null, ownerAccountId: account.sub },
     });
-    expect(openClawIdMenuIdentity(current)).toEqual({
+    expect(zavorthIdMenuIdentity(current)).toEqual({
       name: "Zavorth ID account",
       detail: "Owner",
     });
@@ -215,7 +215,7 @@ describe("approved Zavorth ID account menu", () => {
         connection: { kind: "local", accountEmail: account.email, accountName: account.name },
       });
       await signIn(current);
-      expect(openClawIdMenuIdentity(current).detail).toBe("owner@example.test · Local access");
+      expect(zavorthIdMenuIdentity(current).detail).toBe("owner@example.test · Local access");
       expect(menu(current).labels).toEqual([
         "Copy claw link",
         "Your devices",
@@ -232,7 +232,7 @@ describe("approved Zavorth ID account menu", () => {
     const current = status();
     const request = await signIn(current);
     expect(menu(current).labels).toEqual(["Turn on remote access", "Sign out of Zavorth ID"]);
-    expect(openClawIdMenuIdentity(current).name).toBe("Zavorth ID account");
+    expect(zavorthIdMenuIdentity(current).name).toBe("Zavorth ID account");
     expect(request).toHaveBeenLastCalledWith("zavorthId.authority", {
       action: "account_complete",
       state: "s1",

@@ -10,7 +10,7 @@ import {
   installSqliteDatabaseAdmissions,
   type SqliteDatabaseAdmissions,
 } from "../infra/sqlite-database-admission.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import { ZAVORTH_STATE_SCHEMA_VERSION } from "./zavorth-state-db-contract.js";
 import {
   openZavorthStateReadConnection,
@@ -210,7 +210,7 @@ if (parentPort) {
     port.postMessage({ error: error instanceof Error ? error.stack : String(error) });
   } finally {
     try {
-      openClawStateDatabaseCache.closeZavorthStateDatabaseForTest();
+      zavorthStateDatabaseCache.closeZavorthStateDatabaseForTest();
     } finally {
       port.close();
     }

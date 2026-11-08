@@ -15,6 +15,6 @@ export function startZavorthIdFeatureLifetime(): () => void {
 }
 
 /** The running lifetime's signal; an aborted one while the feature is off. */
-export function openClawIdFeatureSignal(): AbortSignal {
+export function zavorthIdFeatureSignal(): AbortSignal {
   return current?.signal ?? AbortSignal.abort();
 }

@@ -716,7 +716,7 @@ describe.skipIf(!hasPopoverApi)("sidebar intrinsic rows", () => {
     "registers the signed-out native button: %s",
     async (key) => {
       await import("../styles/sidebar-menus.css");
-      const { openClawIdMenuEntries } = await import("./zavorth-id/account-menu.tsx");
+      const { zavorthIdMenuEntries } = await import("./zavorth-id/account-menu.tsx");
       const { page, userEvent } = await import("vitest/browser");
       const selected = vi.fn();
       const host = mountMenu({
@@ -724,7 +724,7 @@ describe.skipIf(!hasPopoverApi)("sidebar intrinsic rows", () => {
         label: "Account menu",
         panelClass: "sidebar-customize-menu",
         items: [
-          ...openClawIdMenuEntries({
+          ...zavorthIdMenuEntries({
             status: { state: "on" },
             link: { linked: false },
             channel: "local_operator",

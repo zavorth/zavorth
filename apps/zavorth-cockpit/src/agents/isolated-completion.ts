@@ -331,7 +331,7 @@ async function runIsolatedCompletionOwned(
                   assertCurrent: request.assertCurrent,
                   mapOperatorAuthorizationError: request.mapOperatorAuthorizationError,
                   executionMode: "side-question",
-                  cliToolAvailability: { native: [], openClaw: [] },
+                  cliToolAvailability: { native: [], zavorth: [] },
                   disableTools: true,
                   disableCliLiveSession: true,
                   cleanupCliLiveSessionOnRunEnd: true,

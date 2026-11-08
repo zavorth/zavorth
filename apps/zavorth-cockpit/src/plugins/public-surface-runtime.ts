@@ -210,7 +210,7 @@ export function resolveRetainedDoctorPath(params: {
 }
 
 function resolveExplicitEnvBundledPluginsDir(env: NodeJS.ProcessEnv): string | undefined {
-  const envOverride = env.OPENCLAW_BUNDLED_PLUGINS_DIR?.trim();
+  const envOverride = env.ZAVORTH_BUNDLED_PLUGINS_DIR?.trim();
   if (!envOverride) {
     return undefined;
   }

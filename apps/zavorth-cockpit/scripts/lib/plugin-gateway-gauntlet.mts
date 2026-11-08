@@ -29,7 +29,7 @@ type QaThresholds = {
 };
 const MANIFEST_NAMES = ["zavorth.plugin.json", "zavorth.plugin.json5"];
 const ANSI_PATTERN = new RegExp(String.raw`\u001B\[[0-9;]*m`, "gu");
-const QA_SUMMARY_MAX_BYTES_ENV = "OPENCLAW_PLUGIN_GATEWAY_GAUNTLET_QA_SUMMARY_MAX_BYTES";
+const QA_SUMMARY_MAX_BYTES_ENV = "ZAVORTH_PLUGIN_GATEWAY_GAUNTLET_QA_SUMMARY_MAX_BYTES";
 const DEFAULT_QA_SUMMARY_MAX_BYTES = 2 * 1024 * 1024;
 
 function readPluginManifest(manifestPath: string) {
@@ -431,13 +431,13 @@ function buildGauntletPrebuildEnv(
   return {
     ...env,
     PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: env.PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN ?? "false",
-    ...(options.skipDeclarationBuild ? { OPENCLAW_RUN_NODE_SKIP_DTS_BUILD: "1" } : {}),
+    ...(options.skipDeclarationBuild ? { ZAVORTH_RUN_NODE_SKIP_DTS_BUILD: "1" } : {}),
     ...(options.includePrivateQa
-      ? { OPENCLAW_BUILD_PRIVATE_QA: "1", OPENCLAW_ENABLE_PRIVATE_QA_CLI: "1" }
+      ? { ZAVORTH_BUILD_PRIVATE_QA: "1", ZAVORTH_ENABLE_PRIVATE_QA_CLI: "1" }
       : {}),
     ...(buildIds.size > 0
       ? {
-          OPENCLAW_BUNDLED_PLUGIN_BUILD_IDS: [...buildIds]
+          ZAVORTH_BUNDLED_PLUGIN_BUILD_IDS: [...buildIds]
             .toSorted((left, right) => left.localeCompare(right))
             .join(","),
         }

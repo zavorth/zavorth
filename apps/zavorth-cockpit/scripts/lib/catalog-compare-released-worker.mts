@@ -61,10 +61,10 @@ function assertSandboxed(sandbox: string): string {
     }
     return value;
   };
-  for (const name of ["HOME", "OPENCLAW_HOME", "OPENCLAW_STATE_DIR"]) {
+  for (const name of ["HOME", "ZAVORTH_HOME", "ZAVORTH_STATE_DIR"]) {
     insideSandbox(name);
   }
-  return insideSandbox("OPENCLAW_CONFIG_PATH");
+  return insideSandbox("ZAVORTH_CONFIG_PATH");
 }
 
 // Released chunk names are hashed and export aliases minified; function

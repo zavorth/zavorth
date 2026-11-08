@@ -35,7 +35,7 @@ export function resolveRequiredHomeDir(
     return path.resolve(resolved);
   }
   throw new Error(
-    "Unable to resolve an Zavorth home: set OPENCLAW_HOME, HOME, or USERPROFILE, or run from an existing directory.",
+    "Unable to resolve an Zavorth home: set ZAVORTH_HOME, HOME, or USERPROFILE, or run from an existing directory.",
   );
 }
 
@@ -116,7 +116,7 @@ export function resolveUserPath(
   return resolveHomeRelativePath(input, { env, homedir });
 }
 
-/** Resolves a user-supplied path against the OS home, ignoring OPENCLAW_HOME. */
+/** Resolves a user-supplied path against the OS home, ignoring ZAVORTH_HOME. */
 export function resolveOsHomeRelativePath(input: string, opts?: HomePathOptions): string {
   return resolvePathWithHome(input, opts, resolveRequiredOsHomeDir);
 }

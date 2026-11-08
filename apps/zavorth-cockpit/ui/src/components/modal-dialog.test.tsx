@@ -72,11 +72,11 @@ it.each(["initial", "reopened"])("rejects disconnected %s layers", async (state)
   }
   await commit(modal);
   expect(modal.open).toBe(true);
-  expect(document.openClawModalLayers?.has(modal)).not.toBe(true);
+  expect(document.zavorthModalLayers?.has(modal)).not.toBe(true);
   container.append(modal);
   const { dialog } = await getRenderedModalDialog(container);
   expect(dialog.open).toBe(true);
-  expect(document.openClawModalLayers?.has(modal)).toBe(true);
+  expect(document.zavorthModalLayers?.has(modal)).toBe(true);
 });
 
 it("occludes native tabs through nesting, closing animations, and removal", async () => {

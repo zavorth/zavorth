@@ -87,7 +87,7 @@ export function installControlUiResourceCounts() {
     listenerCallbackTypes: { window: {}, document: {}, mediaQuery: {}, fontFaceSet: {} },
     mediaQueries: 0,
   };
-  Object.defineProperty(window, "openclawResourceCounts", {
+  Object.defineProperty(window, "zavorthResourceCounts", {
     value: () => structuredClone(counts),
     configurable: true,
   });
@@ -409,7 +409,7 @@ export function installControlUiResourceCounts() {
 export async function readControlUiResourceCounts(page: import("playwright").Page) {
   return page.evaluate(() => {
     // SAFETY: The matching init script installs this document-scoped reader before navigation.
-    const read = Reflect.get(window, "openclawResourceCounts") as () => ControlUiResourceCounts;
+    const read = Reflect.get(window, "zavorthResourceCounts") as () => ControlUiResourceCounts;
     return read();
   });
 }

@@ -14,7 +14,7 @@ import { acquireGatewayOwnerLease } from "../../infra/gateway-owner-lease.js";
 import { acquireGatewayStateOwner } from "../../infra/gateway-state-owner.js";
 import { prepareGatewayRestartIntentConsumption } from "../../infra/restart-intent.js";
 import * as processAncestry from "../../infra/restart-stale-pids.js";
-import * as openClawTmp from "../../infra/tmp-zavorth-dir.js";
+import * as zavorthTmp from "../../infra/tmp-zavorth-dir.js";
 import { getUpdateRun } from "../../infra/update-run-ledger.js";
 import type { UpdateRunResult } from "../../infra/update-runner-types.js";
 import { CommandProcessCleanupError } from "../../process/exec-result.js";
@@ -111,7 +111,7 @@ export async function createServiceActivationFixture() {
   const root = await fs.realpath(
     await fs.mkdtemp(path.join(os.tmpdir(), "zavorth-update-activation-")),
   );
-  vi.spyOn(openClawTmp, "resolvePreferredZavorthTmpDir").mockReturnValue(root);
+  vi.spyOn(zavorthTmp, "resolvePreferredZavorthTmpDir").mockReturnValue(root);
   // Native service transport is simulated; process ancestry and namespaces belong to the host.
   const inspectHostAncestry = processAncestry.inspectSelfAndAncestorPidsSync;
   vi.spyOn(processAncestry, "inspectSelfAndAncestorPidsSync").mockImplementation((...args) =>

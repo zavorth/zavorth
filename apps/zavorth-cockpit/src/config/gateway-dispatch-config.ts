@@ -9,8 +9,8 @@ import { setConfigResolutionFacts } from "./resolution-facts.js";
 import type { ZavorthConfig } from "./types.zavorth.js";
 
 const GATEWAY_DISPATCH_SHELL_ENV_EXPECTED_KEYS = [
-  "OPENCLAW_GATEWAY_TOKEN",
-  "OPENCLAW_GATEWAY_PASSWORD",
+  "ZAVORTH_GATEWAY_TOKEN",
+  "ZAVORTH_GATEWAY_PASSWORD",
 ] as const;
 
 const GATEWAY_DISPATCH_TOP_LEVEL_KEYS = [

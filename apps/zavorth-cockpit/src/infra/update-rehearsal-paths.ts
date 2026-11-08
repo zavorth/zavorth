@@ -15,34 +15,34 @@ export function buildUpdateRehearsalPathEnv(root: string): NodeJS.ProcessEnv {
     XDG_CACHE_HOME: path.join(root, "cache"),
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_STATE_HOME: path.join(root, "state"),
-    OPENCLAW_HOME: root,
-    OPENCLAW_STATE_DIR: root,
-    OPENCLAW_CONFIG_PATH: path.join(root, "zavorth.json"),
-    OPENCLAW_WORKSPACE_DIR: path.join(root, "workspace"),
-    OPENCLAW_SKIP_CHANNELS: "1",
-    OPENCLAW_SKIP_PROVIDERS: "1",
-    OPENCLAW_SKIP_CRON: "1",
-    OPENCLAW_SKIP_GMAIL_WATCHER: "1",
-    OPENCLAW_SKIP_CANVAS_HOST: "1",
-    OPENCLAW_SKIP_BROWSER_CONTROL_SERVER: "1",
-    OPENCLAW_SKIP_STARTUP_MODEL_PREWARM: "1",
-    OPENCLAW_NO_AUTO_UPDATE: "1",
+    ZAVORTH_HOME: root,
+    ZAVORTH_STATE_DIR: root,
+    ZAVORTH_CONFIG_PATH: path.join(root, "zavorth.json"),
+    ZAVORTH_WORKSPACE_DIR: path.join(root, "workspace"),
+    ZAVORTH_SKIP_CHANNELS: "1",
+    ZAVORTH_SKIP_PROVIDERS: "1",
+    ZAVORTH_SKIP_CRON: "1",
+    ZAVORTH_SKIP_GMAIL_WATCHER: "1",
+    ZAVORTH_SKIP_CANVAS_HOST: "1",
+    ZAVORTH_SKIP_BROWSER_CONTROL_SERVER: "1",
+    ZAVORTH_SKIP_STARTUP_MODEL_PREWARM: "1",
+    ZAVORTH_NO_AUTO_UPDATE: "1",
     NODE_DISABLE_COMPILE_CACHE: "1",
   };
 }
 
 /** Recognize the complete 9.3+ driver contract; update-in-progress alone is also used by live Doctor. */
 export function resolveUpdateRehearsalRoot(env: NodeJS.ProcessEnv): string | undefined {
-  const root = env.OPENCLAW_STATE_DIR;
+  const root = env.ZAVORTH_STATE_DIR;
   if (
     !root ||
     !path.isAbsolute(root) ||
-    !["0", "1"].includes(env.OPENCLAW_UPDATE_IN_PROGRESS ?? "") ||
+    !["0", "1"].includes(env.ZAVORTH_UPDATE_IN_PROGRESS ?? "") ||
     Object.entries(buildUpdateRehearsalPathEnv(root)).some(([key, value]) => env[key] !== value) ||
-    env.OPENCLAW_SERVICE_REPAIR_POLICY !== "external" ||
-    env.OPENCLAW_UPDATE_PARENT_ALLOWS_GATEWAY_SERVICE_REPAIR !== "0" ||
-    env.OPENCLAW_UPDATE_PARENT_ALLOWS_GATEWAY_ACTIVATION !== "0" ||
-    Boolean(env.OPENCLAW_COMPATIBILITY_HOST_VERSION)
+    env.ZAVORTH_SERVICE_REPAIR_POLICY !== "external" ||
+    env.ZAVORTH_UPDATE_PARENT_ALLOWS_GATEWAY_SERVICE_REPAIR !== "0" ||
+    env.ZAVORTH_UPDATE_PARENT_ALLOWS_GATEWAY_ACTIVATION !== "0" ||
+    Boolean(env.ZAVORTH_COMPATIBILITY_HOST_VERSION)
   ) {
     return undefined;
   }

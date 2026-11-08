@@ -414,7 +414,7 @@ export class ShellChromeOwner {
       this.cancelPendingLazyAction();
       return;
     }
-    if (this.palette.handlePendingShortcut(event) || document.openClawModalLayers?.size) {
+    if (this.palette.handlePendingShortcut(event) || document.zavorthModalLayers?.size) {
       return;
     }
     if (host.navDrawerOpen && isMobileNavLayout()) {
@@ -585,7 +585,7 @@ export class ShellChromeOwner {
       overlaySnapshot?.devicePairSetupOpen ||
       (host.elements.approvalOverlay?.isConnected &&
         host.elements.approvalOverlay.dialogOpen === true) ||
-      document.openClawModalLayers?.size ||
+      document.zavorthModalLayers?.size ||
       registryFor(document).stack.at(-1)?.open
     ) {
       return true;

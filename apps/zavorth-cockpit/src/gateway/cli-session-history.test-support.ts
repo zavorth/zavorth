@@ -45,7 +45,7 @@ export function mergeImportedChatHistoryMessages(
         row.local_seq === null ? index.message(row.id) : params.localMessages[row.local_seq - 1];
       const record = asOptionalRecord(message);
       return record
-        ? { ...record, ...(row.metadata ? { __openclaw: JSON.parse(row.metadata) } : {}) }
+        ? { ...record, ...(row.metadata ? { __zavorth: JSON.parse(row.metadata) } : {}) }
         : message;
     });
   } finally {
@@ -80,7 +80,7 @@ export function user(content: unknown, timestamp?: number, meta?: Record<string,
     role: "user",
     content,
     ...(timestamp === undefined ? {} : { timestamp }),
-    ...(meta ? { __openclaw: meta } : {}),
+    ...(meta ? { __zavorth: meta } : {}),
   };
 }
 

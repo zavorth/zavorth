@@ -881,7 +881,7 @@ export function preparePluginLoaderAliases(
       isProduction: process.env.NODE_ENV === "production",
       pluginSdkResolution: params.pluginSdkResolution,
     }),
-    includePrivateQa: process.env.OPENCLAW_ENABLE_PRIVATE_QA_CLI === "1",
+    includePrivateQa: process.env.ZAVORTH_ENABLE_PRIVATE_QA_CLI === "1",
     trustedPrivateOwners: ownerPackageRoot
       ? listTrustedPrivatePluginSdkOwnerKeys({ packageRoot: ownerPackageRoot, modulePath })
       : [],

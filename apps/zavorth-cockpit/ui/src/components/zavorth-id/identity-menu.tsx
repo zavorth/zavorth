@@ -7,9 +7,9 @@ import {
   type SidebarIdentityMenuParams,
 } from "../app-sidebar-identity-menu.tsx";
 import {
-  openClawIdMenuEntries,
-  openClawIdMenuIdentity,
-  openClawIdSignOutEntries,
+  zavorthIdMenuEntries,
+  zavorthIdMenuIdentity,
+  zavorthIdSignOutEntries,
   selectZavorthIdMenuValue,
 } from "./account-menu.tsx";
 
@@ -34,9 +34,9 @@ export function ZavorthIdIdentityMenu(props: SidebarIdentityMenuParams) {
       return undefined;
     }
     return {
-      identity: openClawIdMenuIdentity(current),
-      entries: openClawIdMenuEntries(current),
-      signOut: openClawIdSignOutEntries(current),
+      identity: zavorthIdMenuIdentity(current),
+      entries: zavorthIdMenuEntries(current),
+      signOut: zavorthIdSignOutEntries(current),
       onSelect: (value: string) =>
         selectZavorthIdMenuValue(value, {
           status: status(),

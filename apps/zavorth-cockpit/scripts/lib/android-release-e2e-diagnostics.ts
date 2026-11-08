@@ -70,11 +70,11 @@ export function androidReleaseNativeFacts(text: string) {
     instrumentationFailed: /INSTRUMENTATION_FAILED/u.test(text),
     OKsingle: /OK \(1 test\)/u.test(text),
     phaseReady: {
-      initial: /OPENCLAW_ANDROID_PHASE_READY initial(?:\r?\n|$)/u.test(text),
-      relaunch: /OPENCLAW_ANDROID_PHASE_READY relaunch(?:\r?\n|$)/u.test(text),
-      "phone-restart": /OPENCLAW_ANDROID_PHASE_READY phone-restart(?:\r?\n|$)/u.test(text),
-      "long-reply": /OPENCLAW_ANDROID_PHASE_READY long-reply(?:\r?\n|$)/u.test(text),
-      reader: /OPENCLAW_ANDROID_PHASE_READY reader(?:\r?\n|$)/u.test(text),
+      initial: /ZAVORTH_ANDROID_PHASE_READY initial(?:\r?\n|$)/u.test(text),
+      relaunch: /ZAVORTH_ANDROID_PHASE_READY relaunch(?:\r?\n|$)/u.test(text),
+      "phone-restart": /ZAVORTH_ANDROID_PHASE_READY phone-restart(?:\r?\n|$)/u.test(text),
+      "long-reply": /ZAVORTH_ANDROID_PHASE_READY long-reply(?:\r?\n|$)/u.test(text),
+      reader: /ZAVORTH_ANDROID_PHASE_READY reader(?:\r?\n|$)/u.test(text),
     },
     class:
       classes.find((name) => new RegExp(`\\.${name}(?=[:\\s]|$)`, "u").test(text)) ?? "unknown",

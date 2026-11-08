@@ -3,7 +3,7 @@ import type { ApplicationGateway } from "../../app/gateway.ts";
 import { registerZavorthIdEnglish } from "../../i18n/locales/en-zavorth-id.ts";
 import { registerEnglishCatalog, t } from "../reactive/i18n.ts";
 import { showToast } from "../toast.ts";
-import { openClawIdErrorToast } from "./ui-error.ts";
+import { zavorthIdErrorToast } from "./ui-error.ts";
 
 /** Installs notification delivery without mounting approval dialogs or retaining any owner keys. */
 export function bindOwnerApprovalNotifications(gateway: ApplicationGateway) {
@@ -35,7 +35,7 @@ export function bindOwnerApprovalNotifications(gateway: ApplicationGateway) {
               .catch((error: unknown) =>
                 showToast({
                   severity: "error",
-                  message: openClawIdErrorToast(error, "open"),
+                  message: zavorthIdErrorToast(error, "open"),
                 }),
               );
           },
@@ -44,7 +44,7 @@ export function bindOwnerApprovalNotifications(gateway: ApplicationGateway) {
     })
     .catch((error: unknown) => {
       if (!disposed) {
-        showToast({ severity: "error", message: openClawIdErrorToast(error, "open") });
+        showToast({ severity: "error", message: zavorthIdErrorToast(error, "open") });
       }
     });
   return () => {

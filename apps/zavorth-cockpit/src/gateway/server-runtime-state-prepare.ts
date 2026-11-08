@@ -22,7 +22,7 @@ import {
   canIsolateAgentDatabase,
   listAgentDatabaseAdmissionRefusals,
 } from "../state/agent-database-admission.js";
-import { openClawStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
 import { resolveDatabasePath } from "../state/zavorth-state-db.paths.js";
 import { createGatewayAuthRateLimiter } from "./auth-rate-limit.js";
 import { resolveGatewayAuth } from "./auth.js";
@@ -483,7 +483,7 @@ export async function prepareGatewayKernelState(params: {
     ...startupCheckerDeps,
     getEventLoopHealth: readinessEventLoopHealth.snapshot,
     getStateDatabaseFailure: () =>
-      openClawStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(resolveDatabasePath()),
+      zavorthStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(resolveDatabasePath()),
     getAgentDatabaseAdmissionRefusals: () => {
       const cfg = getRuntimeConfig();
       return listAgentDatabaseAdmissionRefusals().filter(

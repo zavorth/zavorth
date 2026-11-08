@@ -6,7 +6,7 @@ import { cronLoadedJobCount, interactionScenarios } from "./control-ui-interacti
 import { createNoopOwnerScenarios } from "./control-ui-noop-owner-scenarios.ts";
 import { createNoopPushScenarios } from "./control-ui-noop-push-scenarios.ts";
 
-const providerArtworkPath = "/__openclaw__/provider-icon/example";
+const providerArtworkPath = "/__zavorth__/provider-icon/example";
 const providerPicker = ".model-providers__defaults zavorth-select-picker";
 const providerArtworkRequests = new WeakMap<Page, { count: number }>();
 
@@ -44,11 +44,11 @@ function installProviderArtworkProbe(pathname: string) {
     }
     originalRevoke(url);
   };
-  window.openclawProviderArtworkProbe = () => ({ ...counts, liveUrls: urls.size });
+  window.zavorthProviderArtworkProbe = () => ({ ...counts, liveUrls: urls.size });
 }
 
 async function providerArtworkCounts(page: Page) {
-  const counts = await page.evaluate(() => window.openclawProviderArtworkProbe!());
+  const counts = await page.evaluate(() => window.zavorthProviderArtworkProbe!());
   return { requests: providerArtworkRequests.get(page)!.count, ...counts };
 }
 
@@ -177,7 +177,7 @@ function createProviderArtworkScenario(): EngineScenario {
 
 declare global {
   interface Window {
-    openclawProviderArtworkProbe?: () => {
+    zavorthProviderArtworkProbe?: () => {
       blobs: number;
       objectUrls: number;
       revokedUrls: number;

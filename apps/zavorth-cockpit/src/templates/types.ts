@@ -84,7 +84,7 @@ type TemplateProfileSourceSnapshot = TemplateSourceFileSnapshot & {
 
 type TemplateSourceSnapshot = {
   manifest: TemplateSourceFileSnapshot;
-  openClawProfile?: TemplateProfileSourceSnapshot;
+  zavorthProfile?: TemplateProfileSourceSnapshot;
   workspaceSources: TemplateWorkspaceSourceSnapshot[];
   packageBootstrap?: TemplateWorkspaceSourceSnapshot;
 };
@@ -95,7 +95,7 @@ export type TemplateReadResult =
       manifest: TemplateManifest;
       templateMarkdownBody?: Buffer;
       packageBootstrap?: TemplateWorkspaceSourceSnapshot;
-      openClawProfile?: TemplateZavorthProfile;
+      zavorthProfile?: TemplateZavorthProfile;
       source: TemplateSourceIdentity;
       snapshot: TemplateSourceSnapshot;
       diagnostics: TemplateDiagnostic[];

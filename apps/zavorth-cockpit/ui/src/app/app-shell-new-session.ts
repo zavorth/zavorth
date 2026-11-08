@@ -21,7 +21,7 @@ export function openShellNewSession(
   if (
     host.onboardingMode ||
     (source === "shortcut" &&
-      (document.openClawModalLayers?.size ||
+      (document.zavorthModalLayers?.size ||
         host.navDrawerElement?.getAttribute("aria-modal") === "true"))
   ) {
     return false;

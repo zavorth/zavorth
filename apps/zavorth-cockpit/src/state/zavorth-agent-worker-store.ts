@@ -213,7 +213,7 @@ async function createZavorthAgentSqliteWorkerStore<Operations extends SqliteWork
   worker: AgentWorkerPublicationOptions,
 ): Promise<ZavorthAgentSqliteWorkerStoreV2<Operations>> {
   const env = cloneEnvWithPlatformSemantics(inputOptions.env ?? process.env);
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   const options = {
     ...inputOptions,
     agentId: normalizeAgentId(inputOptions.agentId),

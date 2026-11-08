@@ -245,7 +245,7 @@ const png = Buffer.from(
   "base64",
 );
 export function dockAsset(id: DockScenarioId, pathname: string) {
-  return id.startsWith("browser-") && pathname === "/__openclaw__/assistant-media"
+  return id.startsWith("browser-") && pathname === "/__zavorth__/assistant-media"
     ? { body: png, contentType: "image/png" }
     : undefined;
 }
@@ -322,7 +322,7 @@ async function routeReady(page: Page, routeId: string) {
   await waitForControlUiGatewayReady(page, 30_000);
   await page.waitForFunction(
     (id) => {
-      const view = window.openclawControlUi?.snapshot();
+      const view = window.zavorthControlUi?.snapshot();
       return (
         view?.routeReady &&
         view.route?.status === "success" &&
@@ -384,8 +384,8 @@ async function coldReady(page: Page, id: DockScenarioId) {
     await page.getByText("Browser fixture history is ready.", { exact: true }).waitFor();
     await page.waitForFunction(
       (key) =>
-        window.openclawControlUi?.snapshot().sessionKey === key &&
-        (window as MockGatewayWindow).openclawControlUiE2eGateway
+        window.zavorthControlUi?.snapshot().sessionKey === key &&
+        (window as MockGatewayWindow).zavorthControlUiE2eGateway
           ?.findRequests()
           .some((request) => {
             const params = request.params as {
@@ -413,7 +413,7 @@ async function coldReady(page: Page, id: DockScenarioId) {
   await page.waitForFunction(
     ({ method, keys }) => {
       const requests =
-        (window as MockGatewayWindow).openclawControlUiE2eGateway?.findRequests(method) ?? [];
+        (window as MockGatewayWindow).zavorthControlUiE2eGateway?.findRequests(method) ?? [];
       return requests.some((request) =>
         keys.every((key) =>
           (request.params as { sessionKeys?: string[] })?.sessionKeys?.includes(key),
@@ -424,7 +424,7 @@ async function coldReady(page: Page, id: DockScenarioId) {
   );
   await page.evaluate(
     ({ event, payload }) =>
-      (window as MockGatewayWindow).openclawControlUiE2eGateway!.emit(event, payload),
+      (window as MockGatewayWindow).zavorthControlUiE2eGateway!.emit(event, payload),
     { event: pullRequestsEvent, payload: activitySnapshot },
   );
   const link = draftLink(page);
@@ -701,7 +701,7 @@ export async function captureDockScenario(api: CaptureApi) {
       ms: performance.now(),
       timeOrigin: performance.timeOrigin,
       url: location.href,
-      rpc: (window as MockGatewayWindow).openclawControlUiE2eGateway?.findRequests() ?? [],
+      rpc: (window as MockGatewayWindow).zavorthControlUiE2eGateway?.findRequests() ?? [],
       resources: performance.getEntriesByType("resource").map((item) => {
         const resource = item as PerformanceResourceTiming;
         return {
@@ -818,7 +818,7 @@ export async function captureDockScenario(api: CaptureApi) {
       assert(
         opened.data.resources.some(
           (resource) =>
-            new URL(resource.url).pathname === "/__openclaw__/assistant-media" &&
+            new URL(resource.url).pathname === "/__zavorth__/assistant-media" &&
             new URL(resource.url).searchParams.get("source") === "/proof/selected.png",
         ),
       );

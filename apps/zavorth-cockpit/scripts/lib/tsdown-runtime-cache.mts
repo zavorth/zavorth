@@ -15,14 +15,14 @@ import {
 } from "./build-artifact-cache.mts";
 import { BUNDLED_PLUGIN_BUILD_ENV_NAMES } from "./bundled-plugin-build-entries.mjs";
 
-export const TSDOWN_CACHE_PENDING_ENV = "OPENCLAW_TSDOWN_CACHE_PENDING";
-export const TSDOWN_CACHE_GROUPS_ENV = "OPENCLAW_TSDOWN_CACHE_GROUPS";
+export const TSDOWN_CACHE_PENDING_ENV = "ZAVORTH_TSDOWN_CACHE_PENDING";
+export const TSDOWN_CACHE_GROUPS_ENV = "ZAVORTH_TSDOWN_CACHE_GROUPS";
 type PendingCache = { step: BuildCacheStep; state: BuildCacheState };
 
 /** Only the wrapper's validated, runtime-only invocations may restore build outputs. */
 export function cacheTsdownRuntimeConfigs(configs: UserConfig[]): UserConfig[] {
   const pendingRoot = process.env[TSDOWN_CACHE_PENDING_ENV];
-  if (!pendingRoot || process.env.OPENCLAW_RUN_NODE_SKIP_DTS_BUILD !== "1") {
+  if (!pendingRoot || process.env.ZAVORTH_RUN_NODE_SKIP_DTS_BUILD !== "1") {
     return configs;
   }
   const rootDir = process.cwd();

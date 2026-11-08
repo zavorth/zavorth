@@ -1,5 +1,5 @@
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
-import { openClawIdRecoveryPrincipalSchema } from "../gateway/zavorth-id/tunnel-principal.js";
+import { zavorthIdRecoveryPrincipalSchema } from "../gateway/zavorth-id/tunnel-principal.js";
 import type { ZavorthIdTunnelPrincipal } from "../gateway/zavorth-id/tunnel-principal.js";
 import type { GatewayAccessGrantRef } from "../plugins/gateway-access-policy.types.js";
 
@@ -97,7 +97,7 @@ export function parseCronStreamSandboxTarget(value: unknown): CronStreamSandboxT
     const principal =
       input.zavorthIdPrincipal === undefined
         ? undefined
-        : openClawIdRecoveryPrincipalSchema.safeParse(input.zavorthIdPrincipal);
+        : zavorthIdRecoveryPrincipalSchema.safeParse(input.zavorthIdPrincipal);
     if (principal && !principal.success) {
       return undefined;
     }

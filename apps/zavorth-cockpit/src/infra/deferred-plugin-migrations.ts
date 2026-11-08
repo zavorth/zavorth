@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
 import { z } from "zod";
 import { createSubsystemLogger } from "../logging/subsystem.js";
-import { openClawStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
 import { ZAVORTH_SQLITE_BUSY_TIMEOUT_MS } from "../state/zavorth-state-db-contract.js";
 import { runExistingZavorthStateWriteTransaction } from "../state/zavorth-state-db-existing-write.js";
 import {
@@ -419,7 +419,7 @@ export function withDeferredPluginMigrationsCurrent<T>(
   }
   const databasePath = resolveZavorthStateSqlitePath(params.env);
   const pluginCohort = cohortMigrationBinding(captureCohortMigrationContext(params.env));
-  const existing = openClawStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(databasePath);
+  const existing = zavorthStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(databasePath);
   if (expectedPending.length === 0 && !existing) {
     if (!existsSync(databasePath)) {
       return withStateDatabaseSchemaMaintenance({ databasePath }, () =>

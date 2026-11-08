@@ -13,7 +13,7 @@ import {
   ZavorthAgentDatabaseLeaseActiveError,
   readAgentDatabaseLeases,
 } from "./zavorth-agent-db-lease.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import type {
   ZavorthStateDatabaseOptions,
   ZavorthStateSchemaReadAdmission,
@@ -40,8 +40,8 @@ export async function readActiveZavorthAgentDatabaseLeasesReadOnly(
     throw error;
   }
   // Doctor must inspect a restored database before clearing its quarantine receipt.
-  const cached = openClawStateDatabaseCache.isZavorthStateDatabaseOpen(pathname)
-    ? openClawStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(pathname)
+  const cached = zavorthStateDatabaseCache.isZavorthStateDatabaseOpen(pathname)
+    ? zavorthStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(pathname)
     : undefined;
   if (!cached) {
     const prepared =

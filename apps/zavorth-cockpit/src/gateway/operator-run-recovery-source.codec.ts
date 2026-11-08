@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GatewayOperatorRoleDefinitionSchema } from "../config/zod-schema.gateway.js";
 import { freezeJsonSnapshot } from "../shared/immutable-data.js";
 import { userChannelAuthorizationReferenceSchema } from "../state/user-channel-authorization-reference.js";
-import { openClawIdRecoveryPrincipalSchema } from "./zavorth-id/tunnel-principal.js";
+import { zavorthIdRecoveryPrincipalSchema } from "./zavorth-id/tunnel-principal.js";
 
 const MAX_RECOVERY_SOURCE_BYTES = 65_536;
 const boundedString = z.string().min(1).max(4096);
@@ -12,7 +12,7 @@ const refs = z.strictObject({
 });
 const handshakeRecoverySnapshotSchema = z.strictObject({
   profileId: boundedString,
-  openclawIdPrincipal: openClawIdRecoveryPrincipalSchema.optional(),
+  zavorthIdPrincipal: zavorthIdRecoveryPrincipalSchema.optional(),
   scopes: z.array(boundedString).max(64),
   assignedRole: boundedString.nullable(),
   githubLogin: boundedString.nullable(),

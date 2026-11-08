@@ -64,7 +64,7 @@ type NodeModulesLinkOptions = Pick<RepoToolOptions, "cwd" | "fileExists"> & {
 
 /** Return whether local check safeguards are enabled for an environment. */
 export function isLocalCheckEnabled(env: Env) {
-  const raw = env.OPENCLAW_LOCAL_CHECK?.trim().toLowerCase();
+  const raw = env.ZAVORTH_LOCAL_CHECK?.trim().toLowerCase();
   return raw !== "0" && raw !== "false";
 }
 
@@ -101,7 +101,7 @@ export function resolveLocalCheckEnv(env: Env = process.env) {
 
   return {
     ...env,
-    OPENCLAW_LOCAL_CHECK: "1",
+    ZAVORTH_LOCAL_CHECK: "1",
   };
 }
 
@@ -172,7 +172,7 @@ export function createDeclarationInputBoundary(cwd: string) {
 
 /**
  * Select tsrs by default, retaining tsgo for unsupported platforms and Go profiling.
- * OPENCLAW_TYPECHECKER=tsgo forces the tsgo fallback (full release validation
+ * ZAVORTH_TYPECHECKER=tsgo forces the tsgo fallback (full release validation
  * uses it to re-check the release with tsgo).
  */
 export function resolveTypeCheckTool(
@@ -181,23 +181,23 @@ export function resolveTypeCheckTool(
   env: NodeJS.ProcessEnv = process.env,
   args: readonly string[] = [],
 ) {
-  const requested = env.OPENCLAW_TYPECHECKER?.trim() || undefined;
+  const requested = env.ZAVORTH_TYPECHECKER?.trim() || undefined;
   const supportsTsrs = TSRS_PLATFORMS.has(`${platform}-${arch}`);
   const goProfiling = hasFlag(args, "--pprofDir");
   if (requested !== undefined && requested !== "tsrs" && requested !== "tsgo") {
-    throw new Error(`OPENCLAW_TYPECHECKER must be tsrs or tsgo; got ${JSON.stringify(requested)}.`);
+    throw new Error(`ZAVORTH_TYPECHECKER must be tsrs or tsgo; got ${JSON.stringify(requested)}.`);
   }
   if (requested === "tsgo" || (requested === undefined && (!supportsTsrs || goProfiling))) {
     return "tsgo";
   }
   if (!supportsTsrs) {
     throw new Error(
-      `tsrs has no binary for ${platform}-${arch}; unset OPENCLAW_TYPECHECKER to use tsgo.`,
+      `tsrs has no binary for ${platform}-${arch}; unset ZAVORTH_TYPECHECKER to use tsgo.`,
     );
   }
   if (goProfiling) {
     throw new Error(
-      "tsrs does not support --pprofDir; set OPENCLAW_TYPECHECKER=tsgo or unset it for Go profiling.",
+      "tsrs does not support --pprofDir; set ZAVORTH_TYPECHECKER=tsgo or unset it for Go profiling.",
     );
   }
   return "tsrs";
@@ -321,7 +321,7 @@ export function applyLocalTsgoPolicy(args: string[], env: Env, hostResources: Re
     insertBeforeSeparator(
       nextArgs,
       "--tsBuildInfoFile",
-      nextEnv.OPENCLAW_TSGO_BUILD_INFO_FILE ?? DEFAULT_LOCAL_TSGO_BUILD_INFO_FILE,
+      nextEnv.ZAVORTH_TSGO_BUILD_INFO_FILE ?? DEFAULT_LOCAL_TSGO_BUILD_INFO_FILE,
     );
   }
 
@@ -334,8 +334,8 @@ export function applyLocalTsgoPolicy(args: string[], env: Env, hostResources: Re
     insertBeforeSeparator(nextArgs, "--checkers", "1");
     applyThrottledGoRuntimeEnv(nextEnv, resolvedHostResources);
   }
-  if (localCheckEnabled && nextEnv.OPENCLAW_TSGO_PPROF_DIR && !hasFlag(nextArgs, "--pprofDir")) {
-    insertBeforeSeparator(nextArgs, "--pprofDir", nextEnv.OPENCLAW_TSGO_PPROF_DIR);
+  if (localCheckEnabled && nextEnv.ZAVORTH_TSGO_PPROF_DIR && !hasFlag(nextArgs, "--pprofDir")) {
+    insertBeforeSeparator(nextArgs, "--pprofDir", nextEnv.ZAVORTH_TSGO_PPROF_DIR);
   }
 
   return { env: nextEnv, args: nextArgs };
@@ -369,8 +369,8 @@ export function applyLocalOxlintPolicy(args: string[], env: Env, hostResources: 
     isCiLikeEnv(nextEnv) &&
     !isLocalCheckEnabled(nextEnv) &&
     isConstrainedCiCheckHost(hostResources) &&
-    nextEnv.OPENCLAW_OXLINT_BATCH_CONCURRENCY === "1" &&
-    nextEnv.OPENCLAW_OXLINT_BOUNDED_SHARD_ARGS === JSON.stringify(args) &&
+    nextEnv.ZAVORTH_OXLINT_BATCH_CONCURRENCY === "1" &&
+    nextEnv.ZAVORTH_OXLINT_BOUNDED_SHARD_ARGS === JSON.stringify(args) &&
     hostResources.platform === "linux" &&
     hostResources.logicalCpuCount >= 4 &&
     hostResources.memoryCapacityBytes != null &&
@@ -459,7 +459,7 @@ function insertBeforeSeparator(args: string[], ...items: [string, ...string[]]) 
 }
 
 function readLocalCheckMode(env: Env, defaultMode: LocalCheckMode) {
-  const raw = env.OPENCLAW_LOCAL_CHECK_MODE?.trim().toLowerCase();
+  const raw = env.ZAVORTH_LOCAL_CHECK_MODE?.trim().toLowerCase();
   if (raw === "throttled" || raw === "low-memory") {
     return "throttled";
   }

@@ -72,7 +72,7 @@ export async function preflightInstalledSourceArtifacts(env: NodeJS.ProcessEnv) 
   if (
     env.sourceRuntimePrepared === "true" ||
     env.sourceRuntimePrepared === "false" ||
-    env.OPENCLAW_UPDATE_IN_PROGRESS !== "1" ||
+    env.ZAVORTH_UPDATE_IN_PROGRESS !== "1" ||
     !cacheRoot ||
     !path.isAbsolute(cacheRoot) ||
     path.basename(cacheRoot) !== "build-all-cache" ||

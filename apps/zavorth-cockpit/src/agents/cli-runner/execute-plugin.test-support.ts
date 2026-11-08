@@ -53,7 +53,7 @@ export async function createExecution(
     timeoutMs: options.timeoutMs ?? 5_000,
     sessionEntry: options.sessionEntry,
     ...(options.nativeTools
-      ? { cliToolAvailability: { native: options.nativeTools, openClaw: [] } }
+      ? { cliToolAvailability: { native: options.nativeTools, zavorth: [] } }
       : {}),
     systemPrompt: "  Follow host policy.  ",
     backend: {

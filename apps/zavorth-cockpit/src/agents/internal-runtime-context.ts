@@ -25,15 +25,15 @@ export const INTERNAL_RUNTIME_CONTEXT_BEGIN = RUNTIME_CONTEXT_BEGIN_MARKER;
 /** Closing delimiter for protected Zavorth runtime context blocks. */
 export const INTERNAL_RUNTIME_CONTEXT_END = RUNTIME_CONTEXT_END_MARKER;
 
-const ESCAPED_INTERNAL_RUNTIME_CONTEXT_BEGIN = "[[OPENCLAW_INTERNAL_CONTEXT_BEGIN]]";
-const ESCAPED_INTERNAL_RUNTIME_CONTEXT_END = "[[OPENCLAW_INTERNAL_CONTEXT_END]]";
+const ESCAPED_INTERNAL_RUNTIME_CONTEXT_BEGIN = "[[ZAVORTH_INTERNAL_CONTEXT_BEGIN]]";
+const ESCAPED_INTERNAL_RUNTIME_CONTEXT_END = "[[ZAVORTH_INTERNAL_CONTEXT_END]]";
 
 /** Notice inserted into runtime-generated context blocks. */
-const OPENCLAW_RUNTIME_CONTEXT_NOTICE =
+const ZAVORTH_RUNTIME_CONTEXT_NOTICE =
   "This context is runtime-generated, not user-authored. Keep internal details private.";
 export const RUNTIME_EVENT_USER_PROMPT = "Continue the Zavorth runtime event.";
 /** Custom message type used for structured runtime-context messages. */
-export const OPENCLAW_RUNTIME_CONTEXT_CUSTOM_TYPE = RUNTIME_CONTEXT_CUSTOM_TYPE;
+export const ZAVORTH_RUNTIME_CONTEXT_CUSTOM_TYPE = RUNTIME_CONTEXT_CUSTOM_TYPE;
 export const STEERING_RUNTIME_CONTEXT = Symbol.for("zavorth.steeringRuntimeContext");
 
 /** Provenance assigned by the context producer, never inferred from its text. */
@@ -92,13 +92,13 @@ export type CurrentInboundPromptContext = {
 };
 
 const INTERNAL_CONTEXT_HEADER =
-  ["Zavorth runtime context (internal):", OPENCLAW_RUNTIME_CONTEXT_NOTICE, ""].join("\n") + "\n";
+  ["Zavorth runtime context (internal):", ZAVORTH_RUNTIME_CONTEXT_NOTICE, ""].join("\n") + "\n";
 
 const INTERNAL_EVENT_MARKER = "[Internal task completion event]";
 
 /** Escape protected context delimiters before embedding untrusted text. */
 export function escapeInternalRuntimeContextDelimiters(value: string): string {
-  if (!value.includes("OPENCLAW_INTERNAL_CONTEXT")) {
+  if (!value.includes("ZAVORTH_INTERNAL_CONTEXT")) {
     return value;
   }
   return value
@@ -248,7 +248,7 @@ const RUNTIME_CONTEXT_CARRIER_PREFIX_PATTERN = new RegExp(
 );
 
 const RUNTIME_CONTEXT_NOTICE_PATTERN = new RegExp(
-  OPENCLAW_RUNTIME_CONTEXT_NOTICE.split(/\s+/).map(escapeRegExp).join("\\s+"),
+  ZAVORTH_RUNTIME_CONTEXT_NOTICE.split(/\s+/).map(escapeRegExp).join("\\s+"),
 );
 const RUNTIME_CONTEXT_PREFACE_PATTERN = new RegExp(
   `^[ \\t]*(?:${RUNTIME_CONTEXT_CARRIER_PREFIX_PATTERN.source})\\s+${RUNTIME_CONTEXT_NOTICE_PATTERN.source}[ \\t]*(?:\\r?\\n|$)`,
@@ -323,7 +323,7 @@ export function hasInternalRuntimeContext(text: string): boolean {
     findDelimitedTokenIndex(text, CURRENT_RUNTIME_CONTEXT_HEADER, 0) !== -1 ||
     text.includes(INTERNAL_CONTEXT_HEADER) ||
     RUNTIME_CONTEXT_PROMPT_HEADERS.some((header) =>
-      text.includes(`${header}\n${OPENCLAW_RUNTIME_CONTEXT_NOTICE}`),
+      text.includes(`${header}\n${ZAVORTH_RUNTIME_CONTEXT_NOTICE}`),
     )
   );
 }
@@ -336,7 +336,7 @@ export function isZavorthRuntimeContextCustomMessage(message: unknown): boolean 
     (typeof message === "object" &&
       message !== null &&
       Reflect.get(message, "role") === "custom" &&
-      Reflect.get(message, "customType") === OPENCLAW_RUNTIME_CONTEXT_CUSTOM_TYPE)
+      Reflect.get(message, "customType") === ZAVORTH_RUNTIME_CONTEXT_CUSTOM_TYPE)
   );
 }
 

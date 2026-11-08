@@ -476,7 +476,7 @@ export async function buildPreparedCompactionRuntime(
     const nativeCommandGuidanceLines = listRegisteredPluginAgentPromptGuidance({
       surface: promptSurface,
     });
-    const openClawReferences = await resolveZavorthReferencePaths({
+    const zavorthReferences = await resolveZavorthReferencePaths({
       sandbox,
       workspaceDir: effectiveWorkspace,
       argv1: process.argv[1],
@@ -533,8 +533,8 @@ export async function buildPreparedCompactionRuntime(
         ownerNumbers: params.ownerNumbers,
         reasoningTagHint,
         skillsPrompt: promptPolicyRestricted ? undefined : skillsPrompt,
-        docsPath: openClawReferences.docsPath ?? undefined,
-        sourcePath: openClawReferences.sourcePath ?? undefined,
+        docsPath: zavorthReferences.docsPath ?? undefined,
+        sourcePath: zavorthReferences.sourcePath ?? undefined,
         promptMode,
         promptSurface,
         sourceReplyDeliveryMode: params.sourceReplyDeliveryMode,

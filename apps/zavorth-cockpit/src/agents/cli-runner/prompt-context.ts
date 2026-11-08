@@ -321,7 +321,7 @@ export async function prepareCliPromptSources(params: {
   skipSkills: boolean;
   moduleUrl: string;
 }): Promise<{
-  openClawReferences: Awaited<
+  zavorthReferences: Awaited<
     ReturnType<typeof import("../docs-path.js").resolveZavorthReferencePaths>
   >;
   preparedSkills: Awaited<ReturnType<typeof resolveCliSkillsPrompt>>;
@@ -334,7 +334,7 @@ export async function prepareCliPromptSources(params: {
         run.abortSignal?.throwIfAborted();
         run.preparedRunAdmission?.assertSourceCurrent();
       };
-  const [openClawReferences, preparedSkills] = await settleCurrentReadPreparations([
+  const [zavorthReferences, preparedSkills] = await settleCurrentReadPreparations([
     params.skipTurnPreparation
       ? { docsPath: null, sourcePath: null }
       : import("../docs-path.js").then(({ resolveZavorthReferencePaths }) =>
@@ -358,5 +358,5 @@ export async function prepareCliPromptSources(params: {
         }),
   ] as const);
   assertCurrent();
-  return { openClawReferences, preparedSkills };
+  return { zavorthReferences, preparedSkills };
 }

@@ -4,7 +4,7 @@ import { fstatSync, writeSync } from "node:fs";
 import { Socket } from "node:net";
 import { isMainThread } from "node:worker_threads";
 
-const HANDOFF_ENV = "OPENCLAW_MANAGED_CLEANUP_PARENT";
+const HANDOFF_ENV = "ZAVORTH_MANAGED_CLEANUP_PARENT";
 const MAX_FRAME_BYTES = 1024;
 type Parent = { fd: number; pid: number; token: string };
 

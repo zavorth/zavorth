@@ -4,7 +4,7 @@ import { isMainThread } from "node:worker_threads";
 import { GATEWAY_PROFILE_CHANNEL, type GatewayBenchCommand } from "./gateway-bench-profile.ts";
 
 type WorkCount = { calls: number; bytes: number };
-const output = process.env.OPENCLAW_BENCH_TRANSPORT_COUNTS_PATH;
+const output = process.env.ZAVORTH_BENCH_TRANSPORT_COUNTS_PATH;
 
 // This instrumentation allocates stacks; run it separately from timing and heap profiles.
 if (isMainThread && output) {

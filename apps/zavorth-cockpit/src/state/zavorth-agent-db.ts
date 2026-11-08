@@ -131,11 +131,11 @@ import {
 } from "./zavorth-quarantine-store.js";
 import { getZavorthDatabaseMaintenanceScope } from "./zavorth-state-db-async-lifecycle.js";
 import type { ZavorthStateDatabaseOptions } from "./zavorth-state-db-contract.js";
-import { OPENCLAW_SQLITE_BUSY_TIMEOUT_MS } from "./zavorth-state-db.js";
+import { ZAVORTH_SQLITE_BUSY_TIMEOUT_MS } from "./zavorth-state-db.js";
 import { resolveZavorthStateSqlitePath } from "./zavorth-state-db.paths.js";
 
 export {
-  OPENCLAW_AGENT_SCHEMA_VERSION,
+  ZAVORTH_AGENT_SCHEMA_VERSION,
   type ZavorthAgentDatabase,
   type ZavorthAgentDatabaseOptions,
 } from "./zavorth-agent-db-contract.js";
@@ -253,9 +253,9 @@ function* openZavorthAgentDatabaseSteps(
   // Lease release must retain its original state owner after ambient env changes.
   const leaseEnvironment = {
     ...(options.env ?? process.env),
-    OPENCLAW_STATE_DIR: resolveStateDir(options.env ?? process.env),
+    ZAVORTH_STATE_DIR: resolveStateDir(options.env ?? process.env),
     ...(isGatewayExternallySupervised(options.env ?? process.env)
-      ? { OPENCLAW_SUPERVISOR_MODE: "external" }
+      ? { ZAVORTH_SUPERVISOR_MODE: "external" }
       : {}),
   };
   if (
@@ -345,7 +345,7 @@ function* openZavorthAgentDatabaseSteps(
     // Trusted borrowers may enable them only when both the runtime and permissions allow it.
     const db = openNodeSqliteDatabase(
       repairAdmission?.expectedIdentity ? resolveExistingSqliteFileUri(pathname) : pathname,
-      { allowExtension, timeout: engineInput ? undefined : OPENCLAW_SQLITE_BUSY_TIMEOUT_MS },
+      { allowExtension, timeout: engineInput ? undefined : ZAVORTH_SQLITE_BUSY_TIMEOUT_MS },
     );
     openedDb = db;
     let selected: EngineConnection = db;
@@ -491,10 +491,10 @@ function* openZavorthAgentDatabaseSteps(
         assertCanonicalAgentPersistenceVersion(db, pathname);
         finishPhase("validation");
         configureSqlitePreSchemaPragmas(db, {
-          busyTimeoutMs: OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
+          busyTimeoutMs: ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
         });
         walMaintenance = configureSqliteConnectionPragmas(db, {
-          busyTimeoutMs: OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
+          busyTimeoutMs: ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
           // Native workers already checkpoint on maintenance ticks, outside foreground commits.
           autoCheckpointPages: 0,
           databaseLabel: `zavorth-agent:${agentId}`,

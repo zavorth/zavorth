@@ -116,7 +116,7 @@ import { fileURLToPath } from "node:url";
 const target = new URL(${target}, import.meta.url).href;
 const root = fileURLToPath(new URL("../", import.meta.url));
 const worker = ${JSON.stringify(worker)};
-const updating = process.env.OPENCLAW_UPDATE_IN_PROGRESS === "1" && process.env.OPENCLAW_CONFIG_READ_CHILD !== "1";
+const updating = process.env.ZAVORTH_UPDATE_IN_PROGRESS === "1" && process.env.ZAVORTH_CONFIG_READ_CHILD !== "1";
 const runtime = updating ? undefined : await import(target);
 const spawnOptions = {
     cwd: root,
@@ -127,14 +127,14 @@ const spawnOptions = {
     maxBuffer: 16 * 1024 * 1024,
 };
 function childEnv(operation, args, options) {
-  if (process.env.OPENCLAW_CONFIG_READ_CHILD === "1") {
+  if (process.env.ZAVORTH_CONFIG_READ_CHILD === "1") {
     const error = new Error("A config reader child cannot launch another reader.");
     error.code = "candidate-config-read-recursion";
     console.warn("[update:warning:" + error.code + "] " + error.message);
     throw error;
   }
   const selected = options?.env ?? (operation === "readCurrentConfigForPolicyCheck" ? args[0]?.env : undefined) ?? process.env;
-  return { ...selected, NODE_DISABLE_COMPILE_CACHE: "1", OPENCLAW_CONFIG_READ_CHILD: "1" };
+  return { ...selected, NODE_DISABLE_COMPILE_CACHE: "1", ZAVORTH_CONFIG_READ_CHILD: "1" };
 }
 function input(operation, args, options, factory) {
   // A rollback replaces the alias too; never retain the removed candidate's hashed target.

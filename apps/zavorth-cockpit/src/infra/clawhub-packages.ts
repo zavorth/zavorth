@@ -156,7 +156,7 @@ type ClawHubTemplateManifestSummary = {
   agent: { id: string; name?: string; description?: string };
   workspace: { bootstrapFiles: string[]; fileCount: number };
   packages: { skillCount: number; pluginCount: number };
-  profiles?: { count: number; hasOpenClaw: boolean };
+  profiles?: { count: number; hasZavorth: boolean };
   extensions?: { count: number };
   mcpServerCount: number;
   cronJobCount: number;

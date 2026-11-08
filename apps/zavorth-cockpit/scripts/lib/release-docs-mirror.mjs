@@ -85,7 +85,7 @@ function docsUrl(href, source) {
 // source prose and Markdown syntax are otherwise retained instead of reserialized.
 function holdInlineCode(line) {
   const held = [];
-  let prefix = "OPENCLAWMIRRORLITERAL";
+  let prefix = "ZAVORTHMIRRORLITERAL";
   while (line.includes(prefix)) {
     prefix += "X";
   }

@@ -45,7 +45,7 @@ async function compileVitestWorkerArtifacts(
 ): Promise<void> {
   const started = performance.now();
   const reportPhase = (phase: string) => {
-    if (process.env.OPENCLAW_VITEST_PRINT_IMPORT_BREAKDOWN === "1") {
+    if (process.env.ZAVORTH_VITEST_PRINT_IMPORT_BREAKDOWN === "1") {
       console.error(`[vitest-workers] ${phase} after ${Math.round(performance.now() - started)}ms`);
     }
   };

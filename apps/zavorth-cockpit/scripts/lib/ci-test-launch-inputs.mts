@@ -84,7 +84,7 @@ export function writeCiTestLaunchInputs(options: {
   } catch {
     fallbackReasons.push(source ? "comparison-unavailable" : "source-unavailable");
   }
-  const includes = ["OPENCLAW_VITEST_INCLUDE_FILE", "OPENCLAW_VITEST_POST_SHARD_INCLUDE_FILE"].map(
+  const includes = ["ZAVORTH_VITEST_INCLUDE_FILE", "ZAVORTH_VITEST_POST_SHARD_INCLUDE_FILE"].map(
     (key) => {
       try {
         return env[key] ? hash(readBounded(env[key])) : null;

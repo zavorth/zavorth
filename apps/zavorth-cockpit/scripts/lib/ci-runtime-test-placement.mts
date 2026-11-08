@@ -37,7 +37,7 @@ export function rebalanceRuntimeTestJobs(
       // An inherited job allowance could increase on a different host.
       if (
         group.pretestBuildMode !== "runtime" ||
-        group.env?.OPENCLAW_VITEST_MAX_WORKERS === undefined
+        group.env?.ZAVORTH_VITEST_MAX_WORKERS === undefined
       ) {
         continue;
       }

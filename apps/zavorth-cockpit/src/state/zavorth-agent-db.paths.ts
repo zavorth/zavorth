@@ -77,7 +77,7 @@ export function resolveExplicitIncognitoAgentSqliteTarget(
   const agentId = normalizeAgentId(
     options.agentId ?? path.basename(path.dirname(path.dirname(resolved))),
   );
-  const env = options.env ?? { OPENCLAW_STATE_DIR: path.resolve(resolved, "../../../..") };
+  const env = options.env ?? { ZAVORTH_STATE_DIR: path.resolve(resolved, "../../../..") };
   if (!isIncognitoZavorthAgentSqlitePath(resolved, { agentId, env })) {
     throw new Error("Explicit incognito database target does not match its agent and state root");
   }

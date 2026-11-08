@@ -32,7 +32,7 @@ function clampTtl(value: number | undefined) {
   return clampWithDefault(value, DEFAULT_JOB_TTL_MS, MIN_JOB_TTL_MS, MAX_JOB_TTL_MS);
 }
 
-const defaultJobTtlMs = clampTtl(readEnvInt("OPENCLAW_BASH_JOB_TTL_MS", "PI_BASH_JOB_TTL_MS"));
+const defaultJobTtlMs = clampTtl(readEnvInt("ZAVORTH_BASH_JOB_TTL_MS", "PI_BASH_JOB_TTL_MS"));
 
 /** Resolves the retention duration captured by one admitted exec process. */
 export function resolveProcessCleanupMs(value?: number): number {

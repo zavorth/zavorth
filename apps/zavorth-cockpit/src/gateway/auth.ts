@@ -29,15 +29,15 @@ import {
   isTrustedProxyAddress,
 } from "./net.js";
 import {
-  openclawIdTunnelUser,
+  zavorthIdTunnelUser,
   resolveZavorthIdTunnelPrincipal,
   type ZavorthIdTunnelPrincipal,
 } from "./zavorth-id/tunnel-principal.js";
 import { checkBrowserOrigin, type BrowserOriginPolicy } from "./origin-check.js";
 import { withSerializedRateLimitAttempt } from "./rate-limit-attempt-serialization.js";
 export { resolveGatewayAuth, type ResolvedGatewayAuth } from "./auth-resolve.js";
-const LEGACY_OPENCLAW_ENV_NOTE =
-  " Legacy CLAWDBOT_* and MOLTBOT_* environment variables are ignored; use OPENCLAW_* names.";
+const LEGACY_ZAVORTH_ENV_NOTE =
+  " Legacy CLAWDBOT_* and MOLTBOT_* environment variables are ignored; use ZAVORTH_* names.";
 
 export type GatewayAuthResult = {
   ok: boolean;
@@ -54,7 +54,7 @@ export type GatewayAuthResult = {
   /** Full verified Tailscale identity; present only after header + WhoIs agreement. */
   tailscaleIdentity?: VerifiedTailscaleIngressIdentity;
   /** Admitted Zavorth ID tunnel device behind a `trusted-proxy` result; never from headers. */
-  openclawId?: ZavorthIdTunnelPrincipal;
+  zavorthId?: ZavorthIdTunnelPrincipal;
   reason?: string;
   rateLimited?: boolean;
   /** Milliseconds the client should wait before retrying (when rate-limited). */
@@ -155,7 +155,7 @@ export function assertGatewayAuthConfigured(
       return;
     }
     throw new Error(
-      `gateway auth mode is token, but no token was configured (set gateway.auth.token or OPENCLAW_GATEWAY_TOKEN).${LEGACY_OPENCLAW_ENV_NOTE}`,
+      `gateway auth mode is token, but no token was configured (set gateway.auth.token or ZAVORTH_GATEWAY_TOKEN).${LEGACY_ZAVORTH_ENV_NOTE}`,
     );
   }
   if (auth.mode === "password" && !auth.password) {
@@ -164,11 +164,11 @@ export function assertGatewayAuthConfigured(
       typeof rawAuthConfig.password !== "string" // pragma: allowlist secret
     ) {
       throw new Error(
-        "gateway auth mode is password, but gateway.auth.password contains a provider reference object instead of a resolved string — bootstrap secrets (gateway.auth.password) must be plaintext strings or set via the OPENCLAW_GATEWAY_PASSWORD environment variable because the secrets provider system has not initialised yet at gateway startup", // pragma: allowlist secret
+        "gateway auth mode is password, but gateway.auth.password contains a provider reference object instead of a resolved string — bootstrap secrets (gateway.auth.password) must be plaintext strings or set via the ZAVORTH_GATEWAY_PASSWORD environment variable because the secrets provider system has not initialised yet at gateway startup", // pragma: allowlist secret
       );
     }
     throw new Error(
-      `gateway auth mode is password, but no password was configured.${LEGACY_OPENCLAW_ENV_NOTE}`,
+      `gateway auth mode is password, but no password was configured.${LEGACY_ZAVORTH_ENV_NOTE}`,
     );
   }
   if (auth.mode === "trusted-proxy") {
@@ -184,7 +184,7 @@ export function assertGatewayAuthConfigured(
     }
     if (auth.token) {
       throw new Error(
-        "gateway auth mode is trusted-proxy, but a shared token is also configured; remove gateway.auth.token / OPENCLAW_GATEWAY_TOKEN because trusted-proxy and token auth are mutually exclusive",
+        "gateway auth mode is trusted-proxy, but a shared token is also configured; remove gateway.auth.token / ZAVORTH_GATEWAY_TOKEN because trusted-proxy and token auth are mutually exclusive",
       );
     }
   }
@@ -596,10 +596,10 @@ async function authorizeGatewayConnectCore(
 async function authorizeZavorthIdTunnel(peerKey: string): Promise<GatewayAuthResult> {
   const principal = await resolveZavorthIdTunnelPrincipal(peerKey);
   if (!principal) {
-    return { ok: false, reason: "openclaw_id_not_admitted" };
+    return { ok: false, reason: "zavorth_id_not_admitted" };
   }
-  const user = openclawIdTunnelUser(principal);
-  return { ok: true, method: "trusted-proxy", ...(user ? { user } : {}), openclawId: principal };
+  const user = zavorthIdTunnelUser(principal);
+  return { ok: true, method: "trusted-proxy", ...(user ? { user } : {}), zavorthId: principal };
 }
 
 /** Authorize an HTTP gateway request with Tailscale forwarded-header auth disabled. */

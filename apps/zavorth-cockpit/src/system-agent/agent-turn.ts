@@ -160,7 +160,7 @@ function resolveSystemAgentCliBackend(
 
 function resolveSystemAgentCliToolAvailability(
   backend: ResolvedCliBackend | null,
-): { native: []; openClaw: string[] } | undefined {
+): { native: []; zavorth: string[] } | undefined {
   if (backend?.nativeToolMode === "none") {
     return undefined;
   }
@@ -169,7 +169,7 @@ function resolveSystemAgentCliToolAvailability(
     ((backend.toolAvailabilityEnforcement === "execution-args" && backend.resolveExecutionArgs) ||
       (backend.toolAvailabilityEnforcement === "prepare-execution" && backend.prepareExecution))
   ) {
-    return { native: [], openClaw: [SYSTEM_AGENT_TOOL_NAME] };
+    return { native: [], zavorth: [SYSTEM_AGENT_TOOL_NAME] };
   }
   const backendId = backend?.id ?? "unknown";
   throw new Error(`CLI backend ${backendId} cannot enforce Zavorth's exact tool availability`);

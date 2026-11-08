@@ -6,8 +6,8 @@ import type {
 
 export type ZavorthStateWorkerContext = Omit<SqliteWorkerStateContext, "environment"> & {
   environment: {
-    OPENCLAW_STATE_DIR: string;
-    OPENCLAW_SUPERVISOR_MODE?: "external";
+    ZAVORTH_STATE_DIR: string;
+    ZAVORTH_SUPERVISOR_MODE?: "external";
   };
   admission: ZavorthStateDatabaseReadAdmission;
   /** Committed facts outlive a caller's schema borrow, but never the captured database generation. */

@@ -55,14 +55,14 @@ function captureToolConstructionScope(
       env[key] = path.resolve(cwd, value);
     }
   }
-  const explicitHome = normalizeHomeDirValue(env.OPENCLAW_HOME);
+  const explicitHome = normalizeHomeDirValue(env.ZAVORTH_HOME);
   if (explicitHome && !/^~(?:[\\/]|$)/u.test(explicitHome)) {
-    env.OPENCLAW_HOME = path.resolve(cwd, explicitHome);
+    env.ZAVORTH_HOME = path.resolve(cwd, explicitHome);
   }
-  env.OPENCLAW_HOME = resolveRequiredHomeDir(env);
-  const stateDir = env.OPENCLAW_STATE_DIR?.trim();
+  env.ZAVORTH_HOME = resolveRequiredHomeDir(env);
+  const stateDir = env.ZAVORTH_STATE_DIR?.trim();
   if (stateDir && !/^~(?:[\\/]|$)/u.test(stateDir)) {
-    env.OPENCLAW_STATE_DIR = path.resolve(cwd, stateDir);
+    env.ZAVORTH_STATE_DIR = path.resolve(cwd, stateDir);
   }
   Object.assign(env, captureSessionTranscriptStorageEnvironment(env));
   const capturedConfig = config ? captureRuntimeConfig(config) : undefined;

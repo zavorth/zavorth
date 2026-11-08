@@ -4,11 +4,11 @@ import { isMainThread } from "node:worker_threads";
 
 // Admission happens before the Gateway can create descendants. Worker isolates
 // inherit this preload but must not move their containing process again.
-if (isMainThread && process.ppid === Number(process.env.OPENCLAW_BENCH_PARENT_PID)) {
-  writeFileSync(`${process.env.OPENCLAW_BENCH_CGROUP}/cgroup.procs`, String(process.pid));
+if (isMainThread && process.ppid === Number(process.env.ZAVORTH_BENCH_PARENT_PID)) {
+  writeFileSync(`${process.env.ZAVORTH_BENCH_CGROUP}/cgroup.procs`, String(process.pid));
   const record = (data) =>
     appendFileSync(
-      process.env.OPENCLAW_BENCH_WORKERS,
+      process.env.ZAVORTH_BENCH_WORKERS,
       `${JSON.stringify({ atNs: String(process.hrtime.bigint()), epochMs: performance.timeOrigin + performance.now(), pid: process.pid, ...data })}\n`,
     );
   record({ event: "runtime", execPath: process.execPath, versions: process.versions });

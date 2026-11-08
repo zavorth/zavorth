@@ -71,7 +71,7 @@ export async function prepareCliLoopbackBundleMcp(params: {
   if (Object.keys(loaded.mcpServers).length === 0) {
     return undefined;
   }
-  const toolsAllow = params.runtimeToolsAllow ?? run.cliToolAvailability?.openClaw;
+  const toolsAllow = params.runtimeToolsAllow ?? run.cliToolAvailability?.zavorth;
   const enabled = shouldCreateBundleMcpRuntimeForAttempt({
     toolsEnabled: true,
     disableTools: run.disableTools,

@@ -224,7 +224,7 @@ function readMedia(
     handleControlUiAssistantMediaRequest,
     {
       ...params,
-      url: `/__openclaw__/assistant-media?source=${encodeURIComponent(source)}&${query}`,
+      url: `/__zavorth__/assistant-media?source=${encodeURIComponent(source)}&${query}`,
     },
     { ...params, auth: params.auth ?? tokenAuth },
   );
@@ -437,7 +437,7 @@ it.each([
 
 it("serves a bounded inbound photo preview without replacing its original", async () => {
   const state = testTempDirs.make("inbound-preview-");
-  await withEnvAsync({ OPENCLAW_STATE_DIR: state }, async () => {
+  await withEnvAsync({ ZAVORTH_STATE_DIR: state }, async () => {
     const bytes = createNoisyPngBuffer(600, 300);
     const photoPath = await writeFile(state, "media/inbound/photo.png", bytes);
     const modified = new Date("2025-01-01T00:00:00.000Z");
@@ -952,7 +952,7 @@ it("sets least-privilege route-bound cookies for multiple external plugin tabs",
   expect(new Set(cookieNames).size).toBe(2);
   expect(
     cookieNames.every((name) =>
-      /^__openclaw_plugin_tab_auth_[0-9a-f]{16}_[0-9a-f]{64}$/.test(name),
+      /^__zavorth_plugin_tab_auth_[0-9a-f]{16}_[0-9a-f]{64}$/.test(name),
     ),
   ).toBe(true);
   expect(cookies.map(String)).toEqual([
@@ -1279,7 +1279,7 @@ it("rejects symlinked SPA fallback index.html outside control-ui root", async ()
 it("serves public root assets under the internal namespace", async () => {
   const tmp = await createControlUiRoot();
   await fs.writeFile(path.join(tmp, "favicon.svg"), "<svg/>");
-  const reply = await runControlUiRequest(tmp, "/__openclaw__/favicon.svg");
+  const reply = await runControlUiRequest(tmp, "/__zavorth__/favicon.svg");
   expectStatus(reply);
   expect(reply.headers).toMatchObject({ "Content-Type": "image/svg+xml" });
   expect(reply.text).toBe("<svg/>");

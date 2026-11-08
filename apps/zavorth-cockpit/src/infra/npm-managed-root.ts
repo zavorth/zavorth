@@ -854,7 +854,7 @@ async function readManagedNpmRootZavorthHostState(
   return managedPackageStat?.isSymbolicLink() ? "linked-active-host" : "managed-active-host";
 }
 
-function openClawLockEntries(
+function zavorthLockEntries(
   lockfile: ManagedNpmRootLockfile,
 ): Array<[Record<string, unknown>, string]> {
   const entries: Array<[unknown, string]> = [];
@@ -871,7 +871,7 @@ async function managedNpmRootLockfileHasZavorthPeer(npmRoot: string): Promise<bo
   const lockPath = path.join(npmRoot, "package-lock.json");
   try {
     const parsed = JSON.parse(await fs.readFile(lockPath, "utf8")) as ManagedNpmRootLockfile;
-    return openClawLockEntries(parsed).some(([record, key]) => key in record);
+    return zavorthLockEntries(parsed).some(([record, key]) => key in record);
   } catch (err) {
     return ignoreMissingPath(err) ?? false;
   }
@@ -897,7 +897,7 @@ async function scrubManagedNpmRootZavorthPeer(params: {
   try {
     const parsed = JSON.parse(await fs.readFile(lockPath, "utf8")) as ManagedNpmRootLockfile;
     let lockChanged = false;
-    for (const [record, key] of openClawLockEntries(parsed)) {
+    for (const [record, key] of zavorthLockEntries(parsed)) {
       if (key in record) {
         delete record[key];
         lockChanged = true;

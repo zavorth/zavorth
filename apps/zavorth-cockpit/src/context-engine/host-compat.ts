@@ -20,7 +20,7 @@ export function supportsContextEngineDurableTurnAdvancement(engine: ContextEngin
   );
 }
 
-export const OPENCLAW_EMBEDDED_CONTEXT_ENGINE_HOST = {
+export const ZAVORTH_EMBEDDED_CONTEXT_ENGINE_HOST = {
   id: "zavorth-embedded",
   label: "Zavorth embedded runner",
   capabilities: [

@@ -77,7 +77,7 @@ export async function buildTemplateAddPlan(params: {
   manifest: TemplateManifest;
   templateMarkdownBody?: Buffer;
   packageBootstrap?: TemplateWorkspaceSourceSnapshot;
-  openClawProfile?: TemplateZavorthProfile;
+  zavorthProfile?: TemplateZavorthProfile;
   source: TemplateSourceIdentity;
   diagnostics?: TemplateDiagnostic[];
   context?: TemplateAddPlanContext;
@@ -124,8 +124,8 @@ export async function buildTemplateAddPlan(params: {
   }
   const existingAgentIds = new Set(context.existingAgentIds ?? []);
   const agentBlocked = existingAgentIds.has(finalId);
-  const openClawAgentSettings = params.openClawProfile?.agent ?? {};
-  const { heartbeat: _heartbeat, ...agentSettings } = openClawAgentSettings;
+  const zavorthAgentSettings = params.zavorthProfile?.agent ?? {};
+  const { heartbeat: _heartbeat, ...agentSettings } = zavorthAgentSettings;
   const persistedZavorthAgentSettings = materializeTemplateToolProfile(agentSettings);
   const agentConfig: TemplateAddPlan["agent"]["config"] = templateOwnedAgentConfig({
     ...params.manifest.agent,
@@ -151,7 +151,7 @@ export async function buildTemplateAddPlan(params: {
     details: { ...agentConfig, expectedState: "absent" },
     blocked: agentBlocked || !AGENT_ID_PATTERN.test(finalId),
   });
-  const agentCapability = templateAgentCapabilityChange(finalId, openClawAgentSettings);
+  const agentCapability = templateAgentCapabilityChange(finalId, zavorthAgentSettings);
   if (agentCapability) {
     capabilityChanges.push(agentCapability);
   }
@@ -502,14 +502,14 @@ export async function buildTemplateAddPlan(params: {
   }
 
   const extensionPlan = await planTemplateExtensions({
-    extensions: params.openClawProfile?.extensions ?? [],
+    extensions: params.zavorthProfile?.extensions ?? [],
     workspace,
     packagePreflight: context.packagePreflight,
   });
   const extensions = extensionPlan.extensions;
   const extensionCollisions = findTemplateExtensionPackageCollisions({
     packages: params.manifest.packages,
-    extensions: params.openClawProfile?.extensions ?? [],
+    extensions: params.zavorthProfile?.extensions ?? [],
   });
   const collisionIndexes = new Set(extensionCollisions.map(({ index }) => index));
   blockers.push(...extensionCollisions.map(({ diagnostic }) => diagnostic));
@@ -583,7 +583,7 @@ export async function buildTemplateAddPlan(params: {
 
   planTemplatePortableAutomation({
     actions,
-    heartbeat: openClawAgentSettings.heartbeat,
+    heartbeat: zavorthAgentSettings.heartbeat,
     content: pendingWorkspaceFiles.find((pending) => pending.action.id === "HEARTBEAT.md")?.content,
     config: context.config ?? {},
     agentId: finalId,

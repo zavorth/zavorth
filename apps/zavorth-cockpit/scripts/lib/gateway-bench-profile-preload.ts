@@ -66,17 +66,17 @@ if (isMainThread) {
   if (!process.send) {
     throw new Error("Gateway profiling requires the benchmark IPC channel");
   }
-  if (process.env.OPENCLAW_BENCH_DISABLE_INLINING === "1") {
+  if (process.env.ZAVORTH_BENCH_DISABLE_INLINING === "1") {
     v8.setFlagsFromString("--no-turbo-inlining --no-maglev-inlining");
   }
-  const broadcastTiming = process.env.OPENCLAW_BENCH_BROADCAST_TIMING === "1";
-  const workerAttribution = process.env.OPENCLAW_BENCH_WORKER_ATTRIBUTION === "1";
+  const broadcastTiming = process.env.ZAVORTH_BENCH_BROADCAST_TIMING === "1";
+  const workerAttribution = process.env.ZAVORTH_BENCH_WORKER_ATTRIBUTION === "1";
   const workerAttributionSourceHooks = new Set<string>();
-  const sessionProjectionCounts = process.env.OPENCLAW_BENCH_SESSION_PROJECTION_COUNTS === "1";
-  const sessionProjectionSource = process.env.OPENCLAW_BENCH_SESSION_PROJECTION_SOURCE;
-  const historySource = process.env.OPENCLAW_BENCH_HISTORY_SOURCE;
-  const retainToolContext = process.env.OPENCLAW_BENCH_RETAIN_TOOL_CONTEXT === "1";
-  const toolExecutionSource = process.env.OPENCLAW_BENCH_TOOL_EXECUTION_SOURCE;
+  const sessionProjectionCounts = process.env.ZAVORTH_BENCH_SESSION_PROJECTION_COUNTS === "1";
+  const sessionProjectionSource = process.env.ZAVORTH_BENCH_SESSION_PROJECTION_SOURCE;
+  const historySource = process.env.ZAVORTH_BENCH_HISTORY_SOURCE;
+  const retainToolContext = process.env.ZAVORTH_BENCH_RETAIN_TOOL_CONTEXT === "1";
+  const toolExecutionSource = process.env.ZAVORTH_BENCH_TOOL_EXECUTION_SOURCE;
   let broadcastTimingInstalled = false;
   let sessionProjectionCountsInstalled = false;
   if (
@@ -308,7 +308,7 @@ ${source}`;
   }
   // Import after installing source observers; an eager import bypasses the load hook.
   const { getWorkerMessageMetrics } = await import("../../src/infra/worker-message-metrics.ts");
-  if (process.env.OPENCLAW_BENCH_FIRST_TEXT === "1") {
+  if (process.env.ZAVORTH_BENCH_FIRST_TEXT === "1") {
     const { onAgentEvent } = await import("../../src/infra/agent-events.js");
     onAgentEvent((event) => {
       if (event.stream === "assistant" && (event.data.delta || event.data.text)) {
@@ -340,7 +340,7 @@ ${source}`;
   });
   let inspectorConnected = false;
   const traceGc =
-    process.env.OPENCLAW_BENCH_TRACE_GC === "1" || process.execArgv.includes("--trace-gc-nvp");
+    process.env.ZAVORTH_BENCH_TRACE_GC === "1" || process.execArgv.includes("--trace-gc-nvp");
   if (traceGc) {
     // Enable tracing here: Worker rejects this flag when inherited through execArgv.
     v8.setFlagsFromString("--trace-gc-nvp");

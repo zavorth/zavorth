@@ -350,7 +350,7 @@ async function prepareCliRunContextWithinReadFence(
       ...params,
       cliToolAvailability: {
         native: params.cliToolAvailability.native,
-        openClaw: params.cliToolAvailability.openClaw.filter((name) => name === "skill_library"),
+        zavorth: params.cliToolAvailability.zavorth.filter((name) => name === "skill_library"),
       },
     };
   }
@@ -628,7 +628,7 @@ async function prepareCliRunContextWithinReadFence(
     resolvedContextWindowInfo.tokens > modelContextTokens
       ? { tokens: modelContextTokens, source: "model" as const }
       : resolvedContextWindowInfo;
-  let openClawHistoryMessages: unknown[] | undefined;
+  let zavorthHistoryMessages: unknown[] | undefined;
   const promptBuildHookContext = {
     runId: params.runId,
     agentId: sessionAgentId,
@@ -649,7 +649,7 @@ async function prepareCliRunContextWithinReadFence(
       promptBuildHookResult = await resolvePromptBuildHookResult({
         config: runConfig,
         prompt: params.prompt,
-        messages: (openClawHistoryMessages ??= await loadCliSessionHistoryMessages(params)),
+        messages: (zavorthHistoryMessages ??= await loadCliSessionHistoryMessages(params)),
         hookCtx: promptBuildHookContext,
         hookRunner: promptBuildHookRunner,
       });
@@ -836,7 +836,7 @@ async function prepareCliRunContextWithinReadFence(
       ...params,
       cliToolAvailability: {
         native: params.cliToolAvailability?.native ?? [], // empty or operator-managed
-        openClaw: hookFilteredProjectedTools.map((tool) => tool.name),
+        zavorth: hookFilteredProjectedTools.map((tool) => tool.name),
       },
     };
   }
@@ -849,7 +849,7 @@ async function prepareCliRunContextWithinReadFence(
   }
   const projectedTools = applyEmbeddedAttemptToolsAllow(
     hookFilteredProjectedTools,
-    params.cliToolAvailability?.openClaw,
+    params.cliToolAvailability?.zavorth,
   );
   // Mirror the embedded runner's bootstrap routing for backends that transport
   // Zavorth's system prompt, using the final native or mediated file access.
@@ -923,7 +923,7 @@ async function prepareCliRunContextWithinReadFence(
       return await promptBuildHookRunner.runAuthorizedPromptBuild(
         {
           prompt: params.prompt,
-          messages: (openClawHistoryMessages ??= await loadCliSessionHistoryMessages(params)),
+          messages: (zavorthHistoryMessages ??= await loadCliSessionHistoryMessages(params)),
         },
         promptBuildHookContext,
         {
@@ -1395,7 +1395,7 @@ async function prepareCliRunContextWithinReadFence(
         `cli session reset: provider=${params.provider} reason=${invalidatedReason}`,
       );
     }
-    const { openClawReferences, preparedSkills } = await prepareCliPromptSources({
+    const { zavorthReferences, preparedSkills } = await prepareCliPromptSources({
       run: params,
       workspaceDir,
       cwd,
@@ -1435,8 +1435,8 @@ async function prepareCliRunContextWithinReadFence(
             customInlineButtonHint,
             messageToolHints,
             ownerNumbers: params.ownerNumbers,
-            docsPath: openClawReferences.docsPath ?? undefined,
-            sourcePath: openClawReferences.sourcePath ?? undefined,
+            docsPath: zavorthReferences.docsPath ?? undefined,
+            sourcePath: zavorthReferences.sourcePath ?? undefined,
             skillsPrompt: preparedSkills.prompt,
             tools: promptTools,
             contextFiles,
@@ -1456,7 +1456,7 @@ async function prepareCliRunContextWithinReadFence(
           modelDisplay,
           agentId: sessionAgentId,
           systemPrompt: builtSystemPrompt,
-          openClawMcpToolNames: systemAgentMcpConfig
+          zavorthMcpToolNames: systemAgentMcpConfig
             ? ["zavorth"]
             : bundleMcpEnabled
               ? projectedTools.map((tool) => tool.name)
@@ -1570,7 +1570,7 @@ async function prepareCliRunContextWithinReadFence(
     // Fresh native sessions receive only account-owned history via stdin.
     const shouldPrepareZavorthHistoryPrompt =
       !skipsTurnPreparation && (!reusableCliSessionId || allowRawTranscriptReseed);
-    const openClawHistoryPrompt = shouldPrepareZavorthHistoryPrompt
+    const zavorthHistoryPrompt = shouldPrepareZavorthHistoryPrompt
       ? buildCliSessionHistoryPrompt({
           messages: sessionPromptContext?.reseedMessages ?? [],
           prompt: historyPromptCurrentTurn,
@@ -1765,7 +1765,7 @@ async function prepareCliRunContextWithinReadFence(
       ...(promptContext ? { promptContext } : {}),
       ...(promptForHooks !== undefined ? { promptForHooks } : {}),
       ...(nodeSkillWorkshop ? { nodeSkillWorkshop } : {}),
-      ...(openClawHistoryPrompt ? { openClawHistoryPrompt } : {}),
+      ...(zavorthHistoryPrompt ? { zavorthHistoryPrompt } : {}),
     });
   } catch (err) {
     // Keep caller authority alive until the composed preparation cleanup settles.

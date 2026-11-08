@@ -17,14 +17,14 @@ export function resolveNewStateDir(homedir: () => string = resolveRequiredHomeDi
 
 /**
  * State directory for mutable data (sessions, logs, caches).
- * Can be overridden via OPENCLAW_STATE_DIR.
+ * Can be overridden via ZAVORTH_STATE_DIR.
  * Default: ~/.zavorth, or ~/.zavorth-<profile> for a named profile.
  */
 export function resolveStateDir(
   env: NodeJS.ProcessEnv = process.env,
   homedir: () => string = os.homedir,
 ): string {
-  const override = env.OPENCLAW_STATE_DIR?.trim();
+  const override = env.ZAVORTH_STATE_DIR?.trim();
   // Startup pins this absolute override. Other forms still observe home, cwd,
   // and the updater's invocation base; Windows rooted paths can depend on a drive cwd.
   if (override && process.platform !== "win32" && path.isAbsolute(override)) {
@@ -47,7 +47,7 @@ export function resolveStateDirFromHome(
   env: NodeJS.ProcessEnv,
   effectiveHomedir: () => string,
 ): string {
-  const profile = normalizeProfileName(env.OPENCLAW_PROFILE);
+  const profile = normalizeProfileName(env.ZAVORTH_PROFILE);
   return profile
     ? resolveProfileStateDir(profile, env, effectiveHomedir)
     : resolveNewStateDir(effectiveHomedir);

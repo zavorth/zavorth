@@ -80,8 +80,8 @@ export async function resolveGatewayProbeSurfaceAuth(params: {
     const remotePassword = remoteToken.value
       ? { value: undefined, secretRefConfigured: false }
       : await resolveCredential("gateway.remote.password");
-    const envToken = trimToUndefined(env.OPENCLAW_GATEWAY_TOKEN);
-    const envPassword = trimToUndefined(env.OPENCLAW_GATEWAY_PASSWORD);
+    const envToken = trimToUndefined(env.ZAVORTH_GATEWAY_TOKEN);
+    const envPassword = trimToUndefined(env.ZAVORTH_GATEWAY_PASSWORD);
     const hasConfiguredAuth = Boolean(remoteToken.value || remotePassword.value);
     // A failed remote ref may retain a healthy configured sibling, never an
     // ambient credential that would hide the operator's selected secret owner.
@@ -99,8 +99,8 @@ export async function resolveGatewayProbeSurfaceAuth(params: {
     return {};
   }
 
-  const envToken = trimToUndefined(env.OPENCLAW_GATEWAY_TOKEN);
-  const envPassword = trimToUndefined(env.OPENCLAW_GATEWAY_PASSWORD);
+  const envToken = trimToUndefined(env.ZAVORTH_GATEWAY_TOKEN);
+  const envPassword = trimToUndefined(env.ZAVORTH_GATEWAY_PASSWORD);
 
   if (authMode === "token" || authMode === "password") {
     const credential = await resolveCredential(`gateway.auth.${authMode}`);
@@ -179,10 +179,10 @@ export async function resolveGatewayInteractiveSurfaceAuth(params: {
   }
   const envToken = params.suppressEnvAuthFallback
     ? undefined
-    : trimToUndefined(env.OPENCLAW_GATEWAY_TOKEN);
+    : trimToUndefined(env.ZAVORTH_GATEWAY_TOKEN);
   const envPassword = params.suppressEnvAuthFallback
     ? undefined
-    : trimToUndefined(env.OPENCLAW_GATEWAY_PASSWORD);
+    : trimToUndefined(env.ZAVORTH_GATEWAY_PASSWORD);
 
   if (params.surface === "remote") {
     const remoteToken = explicitToken

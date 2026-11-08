@@ -116,8 +116,8 @@ export async function buildTemplateProject(projectPath: string, outputPath: stri
       assertValidatedBytes("BOOTSTRAP.md", bootstrap, project.template.packageBootstrap);
       files.set("BOOTSTRAP.md", bootstrap);
     }
-    if (project.template.openClawProfile) {
-      const profileSnapshot = project.template.snapshot.openClawProfile;
+    if (project.template.zavorthProfile) {
+      const profileSnapshot = project.template.snapshot.zavorthProfile;
       if (!profileSnapshot) {
         throw new TemplateProjectError(
           "project_invalid",

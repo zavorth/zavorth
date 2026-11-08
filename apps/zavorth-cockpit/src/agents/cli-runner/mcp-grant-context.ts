@@ -170,7 +170,7 @@ export function buildCliMcpGrantContext(params: {
     params.run.messageChannel ?? params.run.messageProvider,
   );
   const currentChannelId = normalizeOptionalString(params.run.currentChannelId);
-  const grantedToolsAllow = params.run.cliToolAvailability?.openClaw;
+  const grantedToolsAllow = params.run.cliToolAvailability?.zavorth;
   const delegationCapability = readCliMcpDelegationCapability(params.run);
   // Trusted message-only completions stay restricted even when source routing
   // is missing; the message tool must fail closed instead of widening authority.

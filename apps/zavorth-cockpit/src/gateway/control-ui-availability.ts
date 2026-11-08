@@ -2,8 +2,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { getRuntimeConfigSnapshot } from "../config/runtime-snapshot.js";
 import { escapeHtml } from "../shared/html-escape.js";
-import { openClawMascotStyles, renderZavorthMascot } from "../shared/zavorth-mascot.js";
-import { openClawWordmarkSvg, openClawWordmarkTextSvg } from "../shared/zavorth-wordmark.js";
+import { zavorthMascotStyles, renderZavorthMascot } from "../shared/zavorth-mascot.js";
+import { zavorthWordmarkSvg, zavorthWordmarkTextSvg } from "../shared/zavorth-wordmark.js";
 import {
   applyControlUiSecurityHeaders,
   buildControlUiCspHeader,
@@ -63,7 +63,7 @@ const recoveryScript = `(() => {
     const target = event.target;
     const empty = target === document.body || (target instanceof Element && target.hasAttribute("data-window-drag"));
     if (event.button !== 0 || event.defaultPrevented || !empty) return;
-    const drag = window.webkit?.messageHandlers?.openclawWindowDrag;
+    const drag = window.webkit?.messageHandlers?.zavorthWindowDrag;
     if (!drag) return;
     try { drag.postMessage({ type: "window-drag" }); event.preventDefault(); } catch {}
   });
@@ -81,7 +81,7 @@ function railIcon(body: string): string {
 
 // The sidebar header carries the full lockup; the phone header carries only the text, since the
 // page's own mascot stands right below it. The sidebar's aria-hidden covers its label.
-const SIDEBAR_WORDMARK_SVG = openClawWordmarkSvg
+const SIDEBAR_WORDMARK_SVG = zavorthWordmarkSvg
   .replace('class="wordmark" role="img" aria-label="Zavorth"', 'class="side-brand"')
   .replaceAll("zavorth-wordmark-shell", "zavorth-sidebar-shell");
 
@@ -100,7 +100,7 @@ const SHELL_SIDEBAR = `<aside class="sidebar" aria-hidden="true" data-window-dra
 
 // The page only ever waits, so the mascot's own motion is its busy indicator.
 const MASCOT = renderZavorthMascot("zavorth-mascot-shell");
-const MASCOT_STYLES = openClawMascotStyles({
+const MASCOT_STYLES = zavorthMascotStyles({
   busy: ".mascot",
   error: ".mascot[data-pose=error]",
   phone:
@@ -147,7 +147,7 @@ p{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:21px;text-wrap:pr
 ${MASCOT_STYLES}
 </style></head><body>
 <div class="shell" data-window-drag>${SHELL_SIDEBAR}
-<div class="content" data-window-drag><header class="topbar" data-window-drag>${openClawWordmarkTextSvg}</header>
+<div class="content" data-window-drag><header class="topbar" data-window-drag>${zavorthWordmarkTextSvg}</header>
 <main id="zavorth-maintenance" data-window-drag><div class="body" data-window-drag>
 <h1>${MASCOT}${escapeHtml(title)}</h1>
 <p role="status" aria-live="polite">Hang on while the Gateway gets ready.</p>
@@ -177,7 +177,7 @@ function serveControlUiUnavailableDocument(
     !sessionEntry &&
     (!(route.kind === "redirect" || (route.kind === "serve" && route.spaFallback)) ||
       !req.headers.accept?.includes("text/html") ||
-      relative.startsWith("/__openclaw__/") ||
+      relative.startsWith("/__zavorth__/") ||
       isControlUiStaticAssetExtension(path.extname(relative).toLowerCase()))
   ) {
     return false;
@@ -249,7 +249,7 @@ export async function serveControlUiStartupRequest(
   if (
     canServeControlUiDuringStartup(req) &&
     (route.kind === "redirect" || route.kind === "serve") &&
-    !url.pathname.slice(basePath.length).startsWith("/__openclaw__/") &&
+    !url.pathname.slice(basePath.length).startsWith("/__zavorth__/") &&
     (root?.kind === "bundled" || root?.kind === "resolved")
   ) {
     const { handleControlUiHttpRequest } = await import("./control-ui.js");

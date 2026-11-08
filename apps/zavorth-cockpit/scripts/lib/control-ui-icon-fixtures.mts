@@ -8,7 +8,7 @@ import { createNativeTypeScriptParser, type NativeTypeScriptSource } from "./nat
 import { getPropertyNameText, unwrapExpression } from "./ts-guard-utils.mts";
 
 export type IconFixture = { file: string; line: number; html: string };
-const dynamic = "openclaw_unresolved_expression";
+const dynamic = "zavorth_unresolved_expression";
 const htmlVoidTags = new Set([
   "area",
   "base",

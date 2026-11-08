@@ -11,7 +11,7 @@ import {
   type StatementSigner,
 } from "../../../../packages/zavorth-id-protocol/src/index.ts";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
-import { openClawIdAccount } from "./account.ts";
+import { zavorthIdAccount } from "./account.ts";
 import { loadMailboxPeerSigner, loadOwnerDeviceSigner } from "./device-key.ts";
 import type { ZavorthIdPeopleLink } from "./types.ts";
 
@@ -40,7 +40,7 @@ export async function createDeviceMail(client: GatewayBrowserClient, signal: Abo
     throw new Error("This browser does not hold an active owner device key.");
   }
   const mail = signedDeviceMail(client, clawId, signer, own.cert, signal);
-  const account = openClawIdAccount();
+  const account = zavorthIdAccount();
   if (!account) {
     throw new Error("Sign in with Zavorth ID to approve another device.");
   }
@@ -73,7 +73,7 @@ function signedDeviceMail(
   return {
     async call<T>(operation: DeviceMailOperation, payload?: unknown, after = "0"): Promise<T> {
       signal.throwIfAborted();
-      const account = openClawIdAccount();
+      const account = zavorthIdAccount();
       if (!account) {
         throw new Error("Zavorth ID sign-in expired. Sign in again to continue.");
       }

@@ -220,7 +220,7 @@ describe("anonymous published session reader", () => {
         return {
           kind: "canvas",
           presentation: { target: "assistant_message" },
-          view: { id, url: `/__openclaw__/canvas/documents/${id}/index.html` },
+          view: { id, url: `/__zavorth__/canvas/documents/${id}/index.html` },
         };
       };
       await seed([
@@ -397,7 +397,7 @@ describe("anonymous published session reader", () => {
           {
             role: "assistant",
             content: [{ type: "text", text: "Model caption" }, image, call],
-            openclawDisplayContent: [{ type: "text", text: "Displayed caption" }, image],
+            zavorthDisplayContent: [{ type: "text", text: "Displayed caption" }, image],
           },
           "Newest",
         ]);
@@ -408,7 +408,7 @@ describe("anonymous published session reader", () => {
         expect(page?.messages).toHaveLength(1);
         expect(page?.messages[0]).toMatchObject({
           content: [{ text: "Model caption" }, { type, omitted: true }, call],
-          openclawDisplayContent: [{ text: "Displayed caption" }, { type, omitted: true }],
+          zavorthDisplayContent: [{ text: "Displayed caption" }, { type, omitted: true }],
         });
         expect(JSON.stringify(page?.messages).length).toBeLessThan(1024 * 1024);
         expect(collectPublicSessionAttachments(page?.messages[0])).toEqual([

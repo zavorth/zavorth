@@ -2,19 +2,19 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { NavDrawerSwipeOwner } from "./nav-drawer-swipe.runtime.ts";
 vi.mock("./mobile-nav-layout.ts", () => ({ isMobileNavLayout: () => true }));
-const previousLayers = document.openClawModalLayers;
+const previousLayers = document.zavorthModalLayers;
 let owner: NavDrawerSwipeOwner | undefined;
 let host: HTMLElement | undefined;
 afterEach(() => {
   owner?.disconnect();
   host?.remove();
-  document.openClawModalLayers = previousLayers;
+  document.zavorthModalLayers = previousLayers;
 });
 
 it.each(["none", "before", "during", "connecting"])(
   "opens the drawer only when navigation is available (%s)",
   (modal) => {
-    document.openClawModalLayers = new Set();
+    document.zavorthModalLayers = new Set();
     const element = document.createElement("div");
     host = element;
     element.innerHTML =
@@ -45,11 +45,11 @@ it.each(["none", "before", "during", "connecting"])(
       element.querySelector("video")!.dispatchEvent(event);
     };
     if (modal === "before") {
-      document.openClawModalLayers.add(document.createElement("div"));
+      document.zavorthModalLayers.add(document.createElement("div"));
     }
     touch("touchstart", 100);
     if (modal === "during") {
-      document.openClawModalLayers.add(document.createElement("div"));
+      document.zavorthModalLayers.add(document.createElement("div"));
     }
     touch("touchmove", 200);
     touch("touchend", 200);

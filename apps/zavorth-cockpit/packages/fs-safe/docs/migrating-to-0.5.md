@@ -40,16 +40,16 @@ configureFsSafeNative({ mode: "auto" });
 ```
 
 Replace `FS_SAFE_PYTHON_MODE` with `FS_SAFE_NATIVE_MODE`, or
-`OPENCLAW_FS_SAFE_PYTHON_MODE` with `OPENCLAW_FS_SAFE_NATIVE_MODE`. Remove
-`pythonPath`, `FS_SAFE_PYTHON`, `OPENCLAW_FS_SAFE_PYTHON`,
-`OPENCLAW_PINNED_PYTHON`, and `OPENCLAW_PINNED_WRITE_PYTHON`; prebuilt native
+`ZAVORTH_FS_SAFE_PYTHON_MODE` with `ZAVORTH_FS_SAFE_NATIVE_MODE`. Remove
+`pythonPath`, `FS_SAFE_PYTHON`, `ZAVORTH_FS_SAFE_PYTHON`,
+`ZAVORTH_PINNED_PYTHON`, and `ZAVORTH_PINNED_WRITE_PYTHON`; prebuilt native
 binaries need no interpreter. Preserve the mode value: `require` stays `require`,
 `off` stays `off`, and `auto` stays `auto`. Since 0.23.0 the bridge is removed;
 current builds reject leftover Python-mode variables with a migration error
 unless a valid native policy explicitly overrides them. Versions 0.23.0–0.26.6
 silently ignored them, so migrate before upgrading to those versions too.
 Programmatic native configuration wins, followed by
-`FS_SAFE_NATIVE_MODE`, `OPENCLAW_FS_SAFE_NATIVE_MODE`, and the default `auto`.
+`FS_SAFE_NATIVE_MODE`, `ZAVORTH_FS_SAFE_NATIVE_MODE`, and the default `auto`.
 
 Choose the production mode deliberately:
 

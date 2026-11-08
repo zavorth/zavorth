@@ -118,7 +118,7 @@ export function projectCatalogItemForDisplay(
         ...(typeof item.isError === "boolean"
           ? { isError: item.isError }
           : {
-              __openclaw: {
+              __zavorth: {
                 toolOutput: { source: "execution", modelInput: "unverified", outcome: "unknown" },
               },
             }),
@@ -146,7 +146,7 @@ export function projectCatalogItemForDisplay(
     role: item.type === "userMessage" ? "user" : "assistant",
     ...(typeof item.phase === "string" ? { phase: item.phase } : {}),
     ...(item.activity !== undefined ? { activity: [item.activity] } : {}),
-    __openclaw: { catalogSource: true, ...(catalogTruncated ? { catalogTruncated: true } : {}) },
+    __zavorth: { catalogSource: true, ...(catalogTruncated ? { catalogTruncated: true } : {}) },
     content,
   };
 }
@@ -165,7 +165,7 @@ function unwrapImportFrame(text: string): string {
 /** View only. Canonical imported text, including its trust frame, is never rewritten. */
 export function projectPreservedCatalogMessageForDisplay(message: unknown): unknown[] {
   const record = asOptionalRecord(message);
-  const metadata = asOptionalRecord(record?.["__openclaw"]);
+  const metadata = asOptionalRecord(record?.["__zavorth"]);
   const facts = asOptionalRecord(metadata?.catalogDisplay);
   if (!record || !metadata || !facts || typeof facts.type !== "string") {
     return [message];
@@ -195,7 +195,7 @@ export function projectPreservedCatalogMessageForDisplay(message: unknown): unkn
         {
           ...envelope,
           ...projected,
-          __openclaw: { ...retainedMetadata, ...asOptionalRecord(projected["__openclaw"]) },
+          __zavorth: { ...retainedMetadata, ...asOptionalRecord(projected["__zavorth"]) },
         },
       ]
     : [];
@@ -211,8 +211,8 @@ export function projectImportedMessageForDisplay(message: unknown): unknown {
   if (!record || (record.role !== "user" && record.role !== "assistant")) {
     return message;
   }
-  const metadata = asOptionalRecord(record["__openclaw"]);
-  // History reads project the persisted key into __openclaw; inline events can
+  const metadata = asOptionalRecord(record["__zavorth"]);
+  // History reads project the persisted key into __zavorth; inline events can
   // still carry it at the top level. Both originate at the catalog importer.
   const importKey = metadata?.idempotencyKey ?? record.idempotencyKey;
   if (typeof importKey !== "string" || !/^[^:\s]+-catalog:/u.test(importKey)) {

@@ -227,7 +227,7 @@ export function captureSqliteReadOnlyWorkerLaunch(
     env: {
       ...resolveNodeCompileCacheEnv(env),
       // Auth readers pin this default explicitly; equivalent roots share one child.
-      OPENCLAW_STATE_DIR: resolveStateDir(env),
+      ZAVORTH_STATE_DIR: resolveStateDir(env),
     },
     cwd: tryProcessCwd() ?? tmpdir(),
     transport: broker ? { kind: "broker", owner: broker } : { kind: "native" },

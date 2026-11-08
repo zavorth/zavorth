@@ -36,7 +36,7 @@ export async function runLinuxMemoryCommand(
   options.signal?.throwIfAborted();
   const env = { ...(options.env ?? process.env) };
   // The trusted launcher verifies kernel limits before restoring workload preloads.
-  env.OPENCLAW_MANAGED_NODE_OPTIONS = env.NODE_OPTIONS ?? "";
+  env.ZAVORTH_MANAGED_NODE_OPTIONS = env.NODE_OPTIONS ?? "";
   delete env.NODE_OPTIONS;
   const cleanupScope = async (failure: unknown) => {
     // Inner cleanup has finished its grace period. A stop-client timeout does not

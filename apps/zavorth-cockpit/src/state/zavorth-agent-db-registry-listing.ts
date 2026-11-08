@@ -22,7 +22,7 @@ import type { SqliteWorkerOperationSettlement } from "../infra/sqlite-worker-ope
 import { sessionChanges, type SessionRowChange } from "../sessions/session-row-changes.js";
 import { resolveGlobalSingleton } from "../shared/global-singleton.js";
 import {
-  OPENCLAW_AGENT_SCHEMA_VERSION,
+  ZAVORTH_AGENT_SCHEMA_VERSION,
   type AgentDatabaseRegistryChange,
   type ZavorthAgentDatabaseRegistryReadResult,
   type ZavorthAgentDatabaseRegistrationCommit,
@@ -64,7 +64,7 @@ function registeredPathKey(source: {
   schemaVersion?: number;
 }): SqliteDatabaseAdmissionKey<boolean> {
   return {
-    name: `agent.registry:${JSON.stringify([source.agentId, path.resolve(source.path), source.identity, source.schemaVersion ?? OPENCLAW_AGENT_SCHEMA_VERSION])}`,
+    name: `agent.registry:${JSON.stringify([source.agentId, path.resolve(source.path), source.identity, source.schemaVersion ?? ZAVORTH_AGENT_SCHEMA_VERSION])}`,
     read: (value) => (typeof value === "boolean" ? value : undefined),
   };
 }
@@ -187,7 +187,7 @@ function captureRegistryMutation(
         path: path.resolve(source.path),
         physicalPath: identity.canonicalPath,
         identity: identity.key,
-        schemaVersion: source.schemaVersion ?? OPENCLAW_AGENT_SCHEMA_VERSION,
+        schemaVersion: source.schemaVersion ?? ZAVORTH_AGENT_SCHEMA_VERSION,
       });
     }
     return { kind, sources: captured };
@@ -409,7 +409,7 @@ function cloneRegisteredAgentDatabases(
   const cloned = entries.map((entry) => ({ ...entry }));
   return options.includeIncompatibleSchemaVersions
     ? cloned
-    : cloned.filter((entry) => entry.schemaVersion === OPENCLAW_AGENT_SCHEMA_VERSION);
+    : cloned.filter((entry) => entry.schemaVersion === ZAVORTH_AGENT_SCHEMA_VERSION);
 }
 
 function hasUnavailableMissingSqlitePath(pathname: string): boolean {
@@ -488,7 +488,7 @@ export function readRegisteredAgentDatabases(
     }
     return options.includeIncompatibleSchemaVersions
       ? entries
-      : entries.filter((entry) => entry.schemaVersion === OPENCLAW_AGENT_SCHEMA_VERSION);
+      : entries.filter((entry) => entry.schemaVersion === ZAVORTH_AGENT_SCHEMA_VERSION);
   };
   return artifactPreserving
     ? withExistingZavorthStateDatabaseArtifactPreservingReadOnlyAsync(read, options).then(finish)
@@ -619,7 +619,7 @@ export function prepareZavorthAgentDatabaseRegistrySnapshotRead(
 } {
   try {
     const env = cloneEnvWithPlatformSemantics(inputOptions.env ?? process.env);
-    env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+    env.ZAVORTH_STATE_DIR = resolveStateDir(env);
     const options = {
       ...inputOptions,
       env,

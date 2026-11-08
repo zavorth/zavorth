@@ -11,7 +11,7 @@ import {
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { registerZavorthIdDialogsEnglish } from "../../i18n/locales/en-zavorth-id-dialogs.ts";
 import { registerZavorthIdEnglish } from "../../i18n/locales/en-zavorth-id.ts";
-import { openClawIdFeatureSignal } from "../../lib/zavorth-id/feature-lifetime.ts";
+import { zavorthIdFeatureSignal } from "../../lib/zavorth-id/feature-lifetime.ts";
 import {
   approverOf,
   devicesApprovedBy,
@@ -23,7 +23,7 @@ import type {
   ZavorthIdOwnerDevice,
   ZavorthIdPeopleLink,
 } from "../../lib/zavorth-id/types.ts";
-import { openClawIdUiError, type ZavorthIdUiError } from "../../lib/zavorth-id/ui-error.ts";
+import { zavorthIdUiError, type ZavorthIdUiError } from "../../lib/zavorth-id/ui-error.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { withPromiseModalHost } from "../promise-modal-host.ts";
 import { ZavorthIdErrorMessage } from "./error-message.tsx";
@@ -129,7 +129,7 @@ function DeviceRow(props: {
  */
 export function showOwnerDevicesDialog(params: { client: GatewayBrowserClient }): Promise<void> {
   // Closes when the feature turns off.
-  const lifetime = { signal: openClawIdFeatureSignal(), value: undefined };
+  const lifetime = { signal: zavorthIdFeatureSignal(), value: undefined };
   return withPromiseModalHost<void>(lifetime, (modal) => {
     modal.render(() => {
       const [link, setLink] = createSignal<Link | null>(null);
@@ -149,7 +149,7 @@ export function showOwnerDevicesDialog(params: { client: GatewayBrowserClient })
           setOwnerFp(await ownerFingerprint(next));
           setLink(next);
         } catch (failure) {
-          setError(openClawIdUiError(failure, "devices"));
+          setError(zavorthIdUiError(failure, "devices"));
         }
       };
       const revoke = async (device: ZavorthIdOwnerDevice) => {
@@ -163,7 +163,7 @@ export function showOwnerDevicesDialog(params: { client: GatewayBrowserClient })
           const statement = await signOwnerDeviceRevocation(current, device);
           await params.client.request("zavorthId.authority", { action: "submit", statement });
         } catch (failure) {
-          setError(openClawIdUiError(failure, "remove"));
+          setError(zavorthIdUiError(failure, "remove"));
         } finally {
           setBusy(false);
           await refresh();

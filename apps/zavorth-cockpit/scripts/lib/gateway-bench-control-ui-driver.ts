@@ -258,7 +258,7 @@ async function connectClient(options: ControlUiDriverSetup, index: number) {
     index,
     async turn() {
       const requestId = `bench-${index}-${ordinal++}`;
-      const token = `OPENCLAW_E2E_CONTROLUI_${index}_${ordinal}`;
+      const token = `ZAVORTH_E2E_CONTROLUI_${index}_${ordinal}`;
       const row = correlation.register({
         clientIndex: index,
         requestId,

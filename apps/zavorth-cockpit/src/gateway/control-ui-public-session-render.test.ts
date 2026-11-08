@@ -12,7 +12,7 @@ function message(role: string, content: unknown, fields: Record<string, unknown>
   return { role, content, ...fields };
 }
 function media(role: string, id: string, content: unknown[]) {
-  return message(role, content, { __openclaw: { id } });
+  return message(role, content, { __zavorth: { id } });
 }
 const text = (value: string, phase?: string) => ({
   type: "text",
@@ -56,7 +56,7 @@ describe("public session document", () => {
       preferredHeight: 600,
       sandbox: "scripts",
     },
-    view: { id: "cv_timeline", url: "/__openclaw__/canvas/documents/cv_timeline/index.html" },
+    view: { id: "cv_timeline", url: "/__zavorth__/canvas/documents/cv_timeline/index.html" },
   };
   const widgetReceipt = message("toolResult", [], {
     toolName: "show_widget",
@@ -121,7 +121,7 @@ describe("public session document", () => {
         nestedReceipt,
         message(
           "assistant",
-          '[embed url="/__openclaw__/canvas/documents/cv_timeline/index.html" /]',
+          '[embed url="/__zavorth__/canvas/documents/cv_timeline/index.html" /]',
         ),
       ],
       widgetOptions,
@@ -158,11 +158,11 @@ describe("public session document", () => {
           [
             'Watch [embed url="https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42" title="A & B" /] now.',
             '[embed url="https://example.test/page"]ignored body[/embed]',
-            '[embed url="/__openclaw__/canvas/game/index.html" title="Private" /]',
+            '[embed url="/__zavorth__/canvas/game/index.html" title="Private" /]',
             '[embed url="javascript:alert(1)" /][embed url="https://user:pw@example.test/" /]',
           ].join("\n\n"),
         ),
-        message("assistant", '[embed url="/__openclaw__/canvas/" /]'),
+        message("assistant", '[embed url="/__zavorth__/canvas/" /]'),
       ],
       widgetOptions,
     );
@@ -204,7 +204,7 @@ describe("public session document", () => {
     expect(fragment(messages).querySelector("iframe")).toBeNull();
   });
   it("adds only a protected login handoff, including unavailable conversations", () => {
-    const entryUrl = "/control/__openclaw__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Ftopic";
+    const entryUrl = "/control/__zavorth__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Ftopic";
     const html = render([], { entryUrl });
     expect(html).toContain(`href="${entryUrl}"`);
     expect(html).toContain("Log in");
@@ -224,7 +224,7 @@ describe("public session document", () => {
     expect(unavailable).not.toContain('http-equiv="refresh"');
   });
   it("keeps access-check decorations inert and provides status and recovery", () => {
-    const entryUrl = "/control/__openclaw__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Ftopic";
+    const entryUrl = "/control/__zavorth__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Ftopic";
     const pending = fragment([], {
       entryUrl,
       title: "Conversation unavailable",
@@ -286,7 +286,7 @@ describe("public session document", () => {
           ],
           {
             provenance: { kind: "external_user" },
-            __openclaw: { senderIdentity: "private sender identity" },
+            __zavorth: { senderIdentity: "private sender identity" },
           },
         ),
         assistant([
@@ -298,7 +298,7 @@ describe("public session document", () => {
         ]),
         message(
           "user",
-          `<<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>\nprivate runtime context\n<<<END_OPENCLAW_INTERNAL_CONTEXT>>>\nVisible user request ${token}`,
+          `<<<BEGIN_ZAVORTH_INTERNAL_CONTEXT>>>\nprivate runtime context\n<<<END_ZAVORTH_INTERNAL_CONTEXT>>>\nVisible user request ${token}`,
         ),
         assistant(`Visible response ${token} ${operatorSecret}`),
       ],
@@ -313,7 +313,7 @@ describe("public session document", () => {
     expect(html).toContain("<p>no_r</p>");
     expect(html).toContain("<p>NO_R</p>");
     expect(html).not.toMatch(
-      /private|Private|OPENCLAW_INTERNAL_CONTEXT|hidden user input|internal handoff|unknown source|NO_REPLY|HEARTBEAT_OK|heartbeat poll/,
+      /private|Private|ZAVORTH_INTERNAL_CONTEXT|hidden user input|internal handoff|unknown source|NO_REPLY|HEARTBEAT_OK|heartbeat poll/,
     );
     expect(html).toContain("Visible user request");
     expect(html).toContain("Visible response");

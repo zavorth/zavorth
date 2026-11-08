@@ -229,7 +229,7 @@ function selectionVitestArgs(selection: TestSelection): string[] | undefined {
   let args: unknown = selection.vitestArgs;
   if (!args) {
     try {
-      const encoded = selection.env?.OPENCLAW_NODE_TEST_VITEST_ARGS_JSON;
+      const encoded = selection.env?.ZAVORTH_NODE_TEST_VITEST_ARGS_JSON;
       args = typeof encoded === "string" && encoded.trim() ? JSON.parse(encoded) : [];
     } catch {
       return undefined;
@@ -285,10 +285,10 @@ function supportsUiRuntime(args: string[]): boolean {
 export function resolveCiTestRuntimePolicy(
   env: NodeJS.ProcessEnv = process.env,
 ): CiTestRuntimePolicy {
-  const policy = env.OPENCLAW_CI_TEST_RUNTIME_POLICY?.trim() || "node";
+  const policy = env.ZAVORTH_CI_TEST_RUNTIME_POLICY?.trim() || "node";
   if (policy !== "node" && policy !== "bun-all" && policy !== "dual-all") {
     throw new Error(
-      `Invalid OPENCLAW_CI_TEST_RUNTIME_POLICY: ${policy}; expected node, bun-all, or dual-all`,
+      `Invalid ZAVORTH_CI_TEST_RUNTIME_POLICY: ${policy}; expected node, bun-all, or dual-all`,
     );
   }
   return policy;
@@ -323,8 +323,8 @@ function resolveAllRuntimeSelections(
   };
   const includes = selection.includePatterns?.length
     ? selection.includePatterns
-    : patterns("OPENCLAW_VITEST_INCLUDE_FILE");
-  const postIncludes = patterns("OPENCLAW_VITEST_POST_SHARD_INCLUDE_FILE");
+    : patterns("ZAVORTH_VITEST_INCLUDE_FILE");
+  const postIncludes = patterns("ZAVORTH_VITEST_POST_SHARD_INCLUDE_FILE");
   const ownerConfigs =
     !ui && supportsArgs && !includes && !exactTargets
       ? configs.flatMap(
@@ -419,7 +419,7 @@ function resolveAllRuntimeSelections(
   }
   // Preserve the native engine's exact source/setup/helper hash qualification.
   if (
-    !selection.env?.OPENCLAW_VITEST_INCLUDE_FILE &&
+    !selection.env?.ZAVORTH_VITEST_INCLUDE_FILE &&
     !postIncludes &&
     args?.length === 0 &&
     (exactTargets || (configs.length === 1 && configs[0] === unitFastConfig))
@@ -517,9 +517,9 @@ export function ciTestShardRequiresBun(
             ...shard.env,
             ...group.env,
             // The runner replaces inherited project parallelism before applying group overrides.
-            OPENCLAW_TEST_PROJECTS_PARALLEL:
-              typeof group.env?.OPENCLAW_TEST_PROJECTS_PARALLEL === "string"
-                ? group.env.OPENCLAW_TEST_PROJECTS_PARALLEL
+            ZAVORTH_TEST_PROJECTS_PARALLEL:
+              typeof group.env?.ZAVORTH_TEST_PROJECTS_PARALLEL === "string"
+                ? group.env.ZAVORTH_TEST_PROJECTS_PARALLEL
                 : "1",
           },
         }))

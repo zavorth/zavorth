@@ -38,7 +38,7 @@ type PluginViewProperties = {
 declare module "@solidjs/web" {
   namespace JSX {
     interface EventHandlersElement<T> {
-      "onOpenclaw-composer-dismiss-invocations"?: EventHandlerUnion<T, CustomEvent>;
+      "onZavorth-composer-dismiss-invocations"?: EventHandlerUnion<T, CustomEvent>;
     }
     interface ExplicitProperties {
       messageActions: MessageActionDetails | null | undefined;

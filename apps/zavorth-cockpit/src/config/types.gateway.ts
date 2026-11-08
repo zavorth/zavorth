@@ -13,7 +13,7 @@ export type GatewayBindMode = NonNullable<GatewayConfigInput["bind"]>;
 export type GatewayTlsConfig = NonNullable<GatewayConfigInput["tls"]>;
 
 /** Experimental Zavorth ID remote access settings (Labs). */
-export type GatewayZavorthIdConfig = NonNullable<GatewayConfigInput["openclawId"]>;
+export type GatewayZavorthIdConfig = NonNullable<GatewayConfigInput["zavorthId"]>;
 
 export type DiscoveryConfig = NonNullable<z.input<typeof ZavorthSchemaShape.discovery>>;
 export type MdnsDiscoveryConfig = NonNullable<DiscoveryConfig["mdns"]>;

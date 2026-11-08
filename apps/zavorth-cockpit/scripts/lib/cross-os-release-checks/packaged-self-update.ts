@@ -24,7 +24,7 @@ import {
   runDashboardSmoke,
   runModelsSet,
   runOnboard,
-  runOpenClaw,
+  runZavorth,
   startGateway,
   waitForGateway,
 } from "./runtime.ts";
@@ -55,7 +55,7 @@ export async function runPackagedSelfUpdateTransition(
     args: string[],
     options: { check?: boolean; env?: NodeJS.ProcessEnv; timeoutMs?: number } = {},
   ) =>
-    runOpenClaw({
+    runZavorth({
       lane,
       env,
       args,

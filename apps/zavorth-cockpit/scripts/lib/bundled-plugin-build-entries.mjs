@@ -13,9 +13,9 @@ import { collectRootPackageExcludedExtensionDirs } from "./root-package-bundled-
 export { collectRootPackageExcludedExtensionDirs };
 
 const TOP_LEVEL_PUBLIC_SURFACE_EXTENSIONS = new Set([".ts", ".js", ".mts", ".cts", ".mjs", ".cjs"]);
-const BUNDLED_PLUGIN_BUILD_IDS_ENV = "OPENCLAW_BUNDLED_PLUGIN_BUILD_IDS";
+const BUNDLED_PLUGIN_BUILD_IDS_ENV = "ZAVORTH_BUNDLED_PLUGIN_BUILD_IDS";
 /** @internal Shared repository-script contract. */
-export const DOCKER_SELECTED_PLUGIN_BUILD_IDS_ENV = "OPENCLAW_INTERNAL_DOCKER_BUILD_PLUGIN_IDS";
+export const DOCKER_SELECTED_PLUGIN_BUILD_IDS_ENV = "ZAVORTH_INTERNAL_DOCKER_BUILD_PLUGIN_IDS";
 // Declaration caches must distinguish every selector that changes this entry graph.
 export const BUNDLED_PLUGIN_BUILD_ENV_NAMES = [
   BUNDLED_PLUGIN_BUILD_IDS_ENV,
@@ -373,7 +373,7 @@ export function collectSourceCheckoutPluginBuildEntries(params = {}) {
   })
     .filter(({ id }) =>
       NON_PACKAGED_BUNDLED_PLUGIN_DIRS.has(id)
-        ? env.OPENCLAW_BUILD_PRIVATE_QA === "1"
+        ? env.ZAVORTH_BUILD_PRIVATE_QA === "1"
         : !dockerSelected || !excluded.has(id) || dockerSelected.has(id),
     )
     .map((entry) => {

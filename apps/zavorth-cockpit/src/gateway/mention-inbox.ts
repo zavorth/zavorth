@@ -24,7 +24,7 @@ import {
 import { AsyncWorkScope } from "../shared/async-work-scope.js";
 import { runInDetachedAsyncContext } from "../shared/detached-async-context.js";
 import {
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
   registerZavorthStateDatabaseAsyncResource,
 } from "../state/zavorth-state-db-cache.js";
 import { captureZavorthStateWorkerContext } from "../state/zavorth-state-worker-context.js";
@@ -726,7 +726,7 @@ export function createMentionInbox(params: MentionInboxOptions): MentionInbox {
       const captured = structuredClone(input);
       const record = () => void recordCommittedInputAsync(captured);
       // Legacy callers may still submit inside a transaction. Rollback must not enqueue a mention.
-      const database = openClawStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(
+      const database = zavorthStateDatabaseCache.getZavorthStateDatabaseIfOpenAtPath(
         context.admission.identity.canonicalPath,
       );
       if (!database || !deferSqlitePostCommitPublication(database.db, record)) {

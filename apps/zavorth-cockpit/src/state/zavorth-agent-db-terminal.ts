@@ -5,7 +5,7 @@ import { assertSqliteIntegrityInWorker } from "../infra/sqlite-integrity-worker.
 import { readSqliteInspectionBudget } from "../infra/sqlite-readonly-worker.js";
 import { readGlobalSingleton } from "../shared/global-singleton.js";
 import type { agentDatabaseLifecycle } from "./zavorth-agent-db-lifecycle.js";
-import { OPENCLAW_SQLITE_BUSY_TIMEOUT_MS } from "./zavorth-state-db-contract.js";
+import { ZAVORTH_SQLITE_BUSY_TIMEOUT_MS } from "./zavorth-state-db-contract.js";
 
 function terminalLatch() {
   // SAFETY: This key is registered only by the agent database lifecycle owner with its terminal latch.
@@ -54,7 +54,7 @@ export async function revalidateAgentDatabaseTerminalOpenAsync(
   const latch = terminalLatch();
   const failure = latch?.peek(pathname);
   if (latch && failure?.name === "SqliteIntegrityError") {
-    await assertSqliteIntegrityInWorker(pathname, OPENCLAW_SQLITE_BUSY_TIMEOUT_MS, signal);
+    await assertSqliteIntegrityInWorker(pathname, ZAVORTH_SQLITE_BUSY_TIMEOUT_MS, signal);
     assertCurrent?.();
     if (latch.peek(pathname) === failure) {
       latch.clear(pathname);

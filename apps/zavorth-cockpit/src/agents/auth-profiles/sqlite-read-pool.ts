@@ -18,8 +18,8 @@ import { admitSqliteSchema } from "../../infra/sqlite-schema-facts.js";
 import { readSqliteUserVersion } from "../../infra/sqlite-user-version.js";
 import { runInDetachedAsyncContext } from "../../shared/detached-async-context.js";
 import { isArtifactPreservingStateRead } from "../../state/artifact-preserving-state-reads.js";
-import { OPENCLAW_AGENT_SCHEMA_VERSION } from "../../state/zavorth-agent-db-contract.js";
-import { OPENCLAW_SQLITE_BUSY_TIMEOUT_MS } from "../../state/zavorth-state-db-contract.js";
+import { ZAVORTH_AGENT_SCHEMA_VERSION } from "../../state/zavorth-agent-db-contract.js";
+import { ZAVORTH_SQLITE_BUSY_TIMEOUT_MS } from "../../state/zavorth-state-db-contract.js";
 
 export type AuthProfileReadDatabaseOpener = (
   pathname: string,
@@ -133,7 +133,7 @@ export function acquireAuthProfileReadDatabase(
     return { status: "missing" };
   }
   const inspection = isArtifactPreservingStateRead("agent", resolvedPath);
-  if (!inspection && schema && schema.userVersion > OPENCLAW_AGENT_SCHEMA_VERSION) {
+  if (!inspection && schema && schema.userVersion > ZAVORTH_AGENT_SCHEMA_VERSION) {
     closeAuthProfileReadDatabase(resolvedPath);
     return { status: "unreadable" };
   }
@@ -161,7 +161,7 @@ export function acquireAuthProfileReadDatabase(
   let db: DatabaseSync;
   try {
     db = openReadOnlyDatabase(resolvedPath, {
-      timeout: OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
+      timeout: ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
     });
   } catch {
     return isMissingDatabasePath(resolvedPath) ? { status: "missing" } : { status: "unreadable" };
@@ -177,12 +177,12 @@ export function acquireAuthProfileReadDatabase(
   try {
     enableNodeSqliteKyselyStatementCache(db);
     if (inspection) {
-      readable = readSqliteUserVersion(db) <= OPENCLAW_AGENT_SCHEMA_VERSION;
+      readable = readSqliteUserVersion(db) <= ZAVORTH_AGENT_SCHEMA_VERSION;
     } else if (schema) {
       readable = true;
     } else {
       admitSqliteSchema(db, (version) => {
-        if (version > OPENCLAW_AGENT_SCHEMA_VERSION) {
+        if (version > ZAVORTH_AGENT_SCHEMA_VERSION) {
           throw new Error("Auth profile database uses a newer agent schema");
         }
       });

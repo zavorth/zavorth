@@ -518,7 +518,7 @@ export function createReleaseRunner(
         result = { stdout: "", stderr: "release command deadline exceeded", exitCode: 1 };
       }
       if (attempt + 1 < attempts) {
-        let backoff = durationFromEnv("OPENCLAW_RELEASE_STABLE_BACKOFF_MS", 2000) * 2 ** attempt;
+        let backoff = durationFromEnv("ZAVORTH_RELEASE_STABLE_BACKOFF_MS", 2000) * 2 ** attempt;
         if (deadline !== undefined) {
           backoff = Math.min(backoff, Math.max(0, deadline - Date.now()));
         }
@@ -623,7 +623,7 @@ export async function pollRelease<T>(
     if (remaining <= 0) {
       break;
     }
-    await delay(Math.min(durationFromEnv("OPENCLAW_RELEASE_STABLE_POLL_MS", 30000), remaining));
+    await delay(Math.min(durationFromEnv("ZAVORTH_RELEASE_STABLE_POLL_MS", 30000), remaining));
   } while (Date.now() < deadline);
   throw new ReleaseRefusal(
     `Timed out waiting for ${options.label}`,

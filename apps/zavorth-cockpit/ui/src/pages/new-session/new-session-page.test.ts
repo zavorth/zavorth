@@ -213,13 +213,13 @@ describe("new session draft route ownership", () => {
       other.focus();
       await settle(page);
       expect(document.activeElement).toBe(other);
-      (document.openClawModalLayers ??= new Set()).add(other);
+      (document.zavorthModalLayers ??= new Set()).add(other);
       other.focus();
       page.focusComposer();
       await settle(page);
       expect(document.activeElement).toBe(other);
     } finally {
-      document.openClawModalLayers?.delete(other);
+      document.zavorthModalLayers?.delete(other);
       other.remove();
     }
   });

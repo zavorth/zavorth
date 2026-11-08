@@ -13,7 +13,7 @@ import {
   type SqliteDatabaseAdmissions,
 } from "../infra/sqlite-database-admission.js";
 import { admitSqliteSchema } from "../infra/sqlite-schema-facts.js";
-import { openClawStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
 import { ensureStatePostgresFragment } from "../state/zavorth-state-db-engine.js";
 import {
   openZavorthStateDatabase,
@@ -66,7 +66,7 @@ if (parentPort) {
   const port = parentPort;
   using cleanup = new DisposableStack();
   cleanup.defer(() => port.close());
-  cleanup.defer(() => openClawStateDatabaseCache.closeZavorthStateDatabaseForTest());
+  cleanup.defer(() => zavorthStateDatabaseCache.closeZavorthStateDatabaseForTest());
   try {
     installSqliteDatabaseAdmissions(input.admissions);
     const options = { path: input.path };

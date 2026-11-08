@@ -17,10 +17,10 @@ import { parseBooleanValue } from "../utils/boolean.js";
  * vulnerable under memory pressure (#70404). Raise children to 1000 through a
  * shell that execs the command, or after native spawn when argv0 must be retained.
  * Raising a same-user child's score needs no CAP_SYS_RESOURCE.
- * OPENCLAW_CHILD_OOM_SCORE_ADJ=0 (also false/no/off) opts out per child or process.
+ * ZAVORTH_CHILD_OOM_SCORE_ADJ=0 (also false/no/off) opts out per child or process.
  */
 
-const CHILD_OOM_SCORE_ADJ_ENV_KEY = "OPENCLAW_CHILD_OOM_SCORE_ADJ";
+const CHILD_OOM_SCORE_ADJ_ENV_KEY = "ZAVORTH_CHILD_OOM_SCORE_ADJ";
 const OOM_SCORE_WRAP_SHELL = "/bin/sh";
 const OOM_SCORE_WRAP_SCRIPT = 'echo 1000 > /proc/self/oom_score_adj 2>/dev/null; exec "$0" "$@"';
 

@@ -29,7 +29,7 @@ vi.mock("./device-key.ts", () => ({
 }));
 // mock-isolation: the signed-in account and device key come from fixtures instead of browser storage.
 vi.mock("./account.ts", () => ({
-  openClawIdAccount: () => ({ sub: "owner", idToken: "test-account-token" }),
+  zavorthIdAccount: () => ({ sub: "owner", idToken: "test-account-token" }),
 }));
 let owner: OwnerApproval;
 beforeEach(() => {

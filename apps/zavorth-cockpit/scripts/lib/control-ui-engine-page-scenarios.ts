@@ -115,8 +115,8 @@ type TerminalOutputSnapshot = {
 };
 declare global {
   interface Window {
-    openclawEngineTerminalSelectionAtMs: number;
-    openclawEngineTerminalOutput: {
+    zavorthEngineTerminalSelectionAtMs: number;
+    zavorthEngineTerminalOutput: {
       reset: () => void;
       read: () => TerminalOutputSnapshot | null;
     };
@@ -172,7 +172,7 @@ function installTerminalOutputProbe() {
     };
     requestAnimationFrame(sample);
   };
-  window.openclawEngineTerminalOutput = {
+  window.zavorthEngineTerminalOutput = {
     reset: () => entries.clear(),
     read: () => {
       for (const [canvas, entry] of entries) {
@@ -191,8 +191,8 @@ function installTerminalOutputProbe() {
 }
 
 async function waitForTerminalOutput(page: Page) {
-  await page.waitForFunction(() => window.openclawEngineTerminalOutput.read() !== null);
-  const output = await page.evaluate(() => window.openclawEngineTerminalOutput.read());
+  await page.waitForFunction(() => window.zavorthEngineTerminalOutput.read() !== null);
+  const output = await page.evaluate(() => window.zavorthEngineTerminalOutput.read());
   assert(output, "Expected the mock banner drawn in a visible terminal canvas");
   return output;
 }
@@ -1141,8 +1141,8 @@ function unchangedPush(
         event === "config.changed" ? (await gateway.getRequests("agents.list")).length : null;
       await page.evaluate(
         ({ event: eventName, payload: eventPayload }) => {
-          window.openclawEngineMarkGatewayInput?.();
-          (window as MockGatewayWindow).openclawControlUiE2eGateway!.emit(eventName, eventPayload);
+          window.zavorthEngineMarkGatewayInput?.();
+          (window as MockGatewayWindow).zavorthControlUiE2eGateway!.emit(eventName, eventPayload);
         },
         { event, payload },
       );
@@ -1716,7 +1716,7 @@ function createPageFixture(
 async function navigate(page: Page, id: RouteId, search = "") {
   await page.evaluate(
     ({ id: routeId, pathname, search: routeSearch }) =>
-      window.openclawControlUi!.navigate(routeId, { pathname, search: routeSearch }),
+      window.zavorthControlUi!.navigate(routeId, { pathname, search: routeSearch }),
     { id, pathname: pathForRoute(id), search },
   );
 }
@@ -1814,7 +1814,7 @@ async function measureVisit(page: Page, id: RouteId, definition: PageDefinition)
         let completeFrames = 0;
         let readyMs: number | undefined;
         const probe = () => {
-          const snapshot = window.openclawControlUi?.snapshot();
+          const snapshot = window.zavorthControlUi?.snapshot();
           const route = snapshot?.route;
           const visible = [...document.querySelectorAll(selector)].some((target) =>
             target.checkVisibility(),
@@ -1889,7 +1889,7 @@ async function measureVisit(page: Page, id: RouteId, definition: PageDefinition)
             requestAnimationFrame(probe);
           }
         };
-        window.openclawControlUi!.navigate(routeId, { pathname, search: routeSearch });
+        window.zavorthControlUi!.navigate(routeId, { pathname, search: routeSearch });
         requestAnimationFrame(probe);
       }),
     {
@@ -1910,7 +1910,7 @@ function installColdPageReadiness(options: { routeId: RouteId; selector: string 
   Reflect.set(window, "__engineColdPageReadiness", timing);
   let readyFrames = 0;
   const probe = () => {
-    const snapshot = window.openclawControlUi?.snapshot();
+    const snapshot = window.zavorthControlUi?.snapshot();
     const route = snapshot?.route;
     const visible = [...document.querySelectorAll(options.selector)].some((target) =>
       target.checkVisibility(),
@@ -2156,7 +2156,7 @@ export function createEnginePageScenarios(
       const setupSelectionTiming = async (page: Page) => {
         await outputCommon.setup(page);
         await page.addInitScript((selector) => {
-          window.openclawEngineTerminalSelectionAtMs = 0;
+          window.zavorthEngineTerminalSelectionAtMs = 0;
           document.addEventListener(
             "click",
             (event) => {
@@ -2165,7 +2165,7 @@ export function createEnginePageScenarios(
                 event.target instanceof Element &&
                 event.target.closest(selector)
               ) {
-                window.openclawEngineTerminalSelectionAtMs = performance.now();
+                window.zavorthEngineTerminalSelectionAtMs = performance.now();
               }
             },
             { capture: true, passive: true },
@@ -2173,7 +2173,7 @@ export function createEnginePageScenarios(
         }, firstCreateDefinition.ready);
       };
       const outputEvidence = async (page: Page, target: PageDefinition) => {
-        await page.evaluate(() => window.openclawEngineTerminalOutput.reset());
+        await page.evaluate(() => window.zavorthEngineTerminalOutput.reset());
         const timing = await measureVisit(page, "terminal", target);
         // Generic Terminal opens its first shell behind the Sessions picker.
         // Select that shell; the + action would create a second one instead.
@@ -2184,7 +2184,7 @@ export function createEnginePageScenarios(
         assert(output.visibleAtMs >= timing.startedAtMs);
         const pickerSelectedAtMs = target.pathname
           ? null
-          : await page.evaluate(() => window.openclawEngineTerminalSelectionAtMs);
+          : await page.evaluate(() => window.zavorthEngineTerminalSelectionAtMs);
         if (pickerSelectedAtMs !== null) {
           assert(
             pickerSelectedAtMs >= timing.startedAtMs && pickerSelectedAtMs <= output.visibleAtMs,

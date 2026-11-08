@@ -277,12 +277,12 @@ export function createGatewayBenchEnv(
     TMPDIR: process.env.TMPDIR,
     USER: process.env.USER ?? "zavorth-bench",
     npm_config_update_notifier: "false",
-    OPENCLAW_CONFIG_PATH: configPath,
-    ...(options.restartTrace ? { OPENCLAW_GATEWAY_RESTART_TRACE: "1" } : {}),
-    ...(options.startupTrace !== false ? { OPENCLAW_GATEWAY_STARTUP_TRACE: "1" } : {}),
-    OPENCLAW_HOME: root,
-    OPENCLAW_NO_RESPAWN: "1",
-    OPENCLAW_STATE_DIR: path.join(root, "state"),
+    ZAVORTH_CONFIG_PATH: configPath,
+    ...(options.restartTrace ? { ZAVORTH_GATEWAY_RESTART_TRACE: "1" } : {}),
+    ...(options.startupTrace !== false ? { ZAVORTH_GATEWAY_STARTUP_TRACE: "1" } : {}),
+    ZAVORTH_HOME: root,
+    ZAVORTH_NO_RESPAWN: "1",
+    ZAVORTH_STATE_DIR: path.join(root, "state"),
     ...options.caseEnv,
   };
 }

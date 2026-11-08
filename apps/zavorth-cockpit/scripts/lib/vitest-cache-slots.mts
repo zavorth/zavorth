@@ -21,7 +21,7 @@ function configCacheKey(config: string, cwd = process.cwd()) {
 
 export function resolveVitestCacheRoot(env: NodeJS.ProcessEnv, cwd = process.cwd()) {
   return (
-    env.OPENCLAW_VITEST_FS_MODULE_CACHE_ROOT?.trim() ||
+    env.ZAVORTH_VITEST_FS_MODULE_CACHE_ROOT?.trim() ||
     resolveVitestFsModuleCacheRoot(findRepoRoot(cwd) ?? cwd)
   );
 }
@@ -63,7 +63,7 @@ export function createVitestCacheSlots(platform = process.platform) {
       cacheAssignment: { ...spec.cacheAssignment, leased: true },
       env: {
         ...spec.env,
-        OPENCLAW_VITEST_FS_MODULE_CACHE_PATH: path.join(
+        ZAVORTH_VITEST_FS_MODULE_CACHE_PATH: path.join(
           spec.cacheAssignment.root,
           "slots",
           configKey,

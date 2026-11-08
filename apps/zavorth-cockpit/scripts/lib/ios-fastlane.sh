@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # BASH_SOURCE may be relative, so resolve it before callers change directories.
-_OPENCLAW_IOS_FASTLANE_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+_ZAVORTH_IOS_FASTLANE_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
 parse_ios_release_args() {
   local mode="$1"
@@ -63,7 +63,7 @@ parse_ios_release_args() {
 
 run_ios_fastlane() {
   local gemfile=""
-  gemfile="${_OPENCLAW_IOS_FASTLANE_REPO_ROOT}/apps/ios/Gemfile"
+  gemfile="${_ZAVORTH_IOS_FASTLANE_REPO_ROOT}/apps/ios/Gemfile"
 
   local setup_hint=""
   setup_hint="Install Ruby 4.0.7, then run: cd apps/ios && gem install bundler -v 4.0.23 && bundle _4.0.23_ install"

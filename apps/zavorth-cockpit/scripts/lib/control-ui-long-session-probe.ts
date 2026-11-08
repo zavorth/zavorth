@@ -582,7 +582,7 @@ export async function probeLongSession(options: {
       await page.mouse.wheel(0, -1_000_000);
       const request = await page.waitForFunction(
         ({ key, cursor }) => {
-          const gateway: ControlUiMockGateway = Reflect.get(window, "openclawControlUiE2eGateway");
+          const gateway: ControlUiMockGateway = Reflect.get(window, "zavorthControlUiE2eGateway");
           return gateway.findRequests("chat.history", { sessionKey: key, cursor })[0];
         },
         { key: sessionKey, cursor: expectedPage.cursor },
@@ -627,7 +627,7 @@ export async function probeLongSession(options: {
             ({ key, cursor }) => {
               const gateway: ControlUiMockGateway = Reflect.get(
                 window,
-                "openclawControlUiE2eGateway",
+                "zavorthControlUiE2eGateway",
               );
               gateway.resolveDeferred("chat.history", undefined, {
                 match: { sessionKey: key, cursor },
@@ -676,7 +676,7 @@ export async function probeLongSession(options: {
     await pane.locator(".chat-history-sentinel").waitFor({ state: "detached" });
     const cursors = await page.evaluate(
       ({ key, deltaCursor }) => {
-        const gateway: ControlUiMockGateway = Reflect.get(window, "openclawControlUiE2eGateway");
+        const gateway: ControlUiMockGateway = Reflect.get(window, "zavorthControlUiE2eGateway");
         return gateway
           .findRequests("chat.history", { sessionKey: key })
           .map((request) => Reflect.get(request.params ?? {}, "cursor"))

@@ -339,8 +339,8 @@ export type RemainingFixture = ReturnType<
 
 /** Runs inside the browser; state belongs to the synthetic transport, never the renderer. */
 export function installRemainingPluginMock(fixture: RemainingFixture) {
-  const gateway = (window as Window & { openclawControlUiE2eGateway?: ControlUiMockGateway })
-    .openclawControlUiE2eGateway;
+  const gateway = (window as Window & { zavorthControlUiE2eGateway?: ControlUiMockGateway })
+    .zavorthControlUiE2eGateway;
   if (!gateway) {
     throw new Error("Missing synthetic Gateway");
   }

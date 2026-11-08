@@ -71,13 +71,13 @@ const ENV_KEYS = [
   "HOMEDRIVE",
   "HOMEPATH",
   ...GATEWAY_STARTUP_MUTATED_ENV_KEYS,
-  "OPENCLAW_HOME",
-  "OPENCLAW_STATE_DIR",
-  "OPENCLAW_CONFIG_PATH",
-  "OPENCLAW_AGENT_DIR",
-  "OPENCLAW_SERVICE_REPAIR_POLICY",
-  "OPENCLAW_DISABLE_BUNDLED_PLUGINS",
-  "OPENCLAW_BUNDLED_PLUGINS_DIR",
+  "ZAVORTH_HOME",
+  "ZAVORTH_STATE_DIR",
+  "ZAVORTH_CONFIG_PATH",
+  "ZAVORTH_AGENT_DIR",
+  "ZAVORTH_SERVICE_REPAIR_POLICY",
+  "ZAVORTH_DISABLE_BUNDLED_PLUGINS",
+  "ZAVORTH_BUNDLED_PLUGINS_DIR",
 ] as const;
 
 function resetConfigRuntimeStateForTest(): void {
@@ -212,7 +212,7 @@ function scenarioConfig(options: ZavorthTestStateOptions): Record<string, unknow
 function scenarioEnv(options: ZavorthTestStateOptions): Record<string, string | undefined> {
   if ((options.scenario ?? "empty") === "external-service") {
     return {
-      OPENCLAW_SERVICE_REPAIR_POLICY: "external",
+      ZAVORTH_SERVICE_REPAIR_POLICY: "external",
     };
   }
   return {};
@@ -231,14 +231,14 @@ function buildEnvVars(params: {
   const agentDirEnv =
     params.agentEnv === "main"
       ? {
-          OPENCLAW_AGENT_DIR: params.agentDir,
+          ZAVORTH_AGENT_DIR: params.agentDir,
         }
       : {
-          OPENCLAW_AGENT_DIR: undefined,
+          ZAVORTH_AGENT_DIR: undefined,
         };
   const envVars: Record<string, string | undefined> = {
-    OPENCLAW_STATE_DIR: params.stateDir,
-    OPENCLAW_CONFIG_PATH: params.configPath,
+    ZAVORTH_STATE_DIR: params.stateDir,
+    ZAVORTH_CONFIG_PATH: params.configPath,
     ...agentDirEnv,
     PI_CODING_AGENT_DIR: undefined,
     ...params.scenarioEnv,
@@ -248,7 +248,7 @@ function buildEnvVars(params: {
     Object.assign(envVars, {
       HOME: params.home,
       USERPROFILE: params.home,
-      OPENCLAW_HOME: params.home,
+      ZAVORTH_HOME: params.home,
       ...resolveWindowsHomeEnv(params.home),
     });
   }

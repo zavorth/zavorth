@@ -30,7 +30,7 @@ import { isUpdateRunAdmissionReadCommand } from "../infra/update-run-admission.t
 import {
   borrowZavorthStateDatabaseForAsyncRead,
   retainZavorthStateDatabaseForIndependentRead,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
   registerZavorthStateDatabaseAsyncResource,
 } from "./zavorth-state-db-cache.js";
 import { canReadWarmNativeSourceIndependently } from "./zavorth-state-db-readonly-reuse.js";
@@ -147,7 +147,7 @@ export function startZavorthStateReadOperation(
       signal.throwIfAborted();
       context.maintenanceScope?.assertAdmission();
       context.admission.assertCurrent();
-      openClawStateDatabaseCache.assertZavorthStateDatabaseOpenAllowed(pathname, "cached-read");
+      zavorthStateDatabaseCache.assertZavorthStateDatabaseOpenAllowed(pathname, "cached-read");
     },
   };
 

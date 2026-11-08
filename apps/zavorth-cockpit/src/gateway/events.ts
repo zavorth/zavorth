@@ -6,7 +6,7 @@ import { roleScopesAllow } from "../shared/operator-scope-compat.js";
 import { READ_SCOPE } from "./operator-scopes.js";
 
 /** Owner-only invalidation; readers fetch fresh authorized People state. */
-export const GATEWAY_EVENT_ID_PEOPLE_CHANGED = "openclawId.people.changed" as const;
+export const GATEWAY_EVENT_ID_PEOPLE_CHANGED = "zavorthId.people.changed" as const;
 
 export const GATEWAY_EVENT_DEVICE_PAIR_CHANGED = "device.pair.changed" as const;
 

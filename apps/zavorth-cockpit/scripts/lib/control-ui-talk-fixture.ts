@@ -219,7 +219,7 @@ type TalkBenchProof = {
 declare global {
   interface Window {
     /** Installed before navigation by this benchmark's browser fixture. */
-    openclawTalkBench: TalkBenchProof;
+    zavorthTalkBench: TalkBenchProof;
   }
 }
 /** Real Web Audio signal; provider data-channel messages use the existing E2E contract. */
@@ -275,7 +275,7 @@ export async function installTalkPerfFixture(
       };
       const silentPcm100ms = transport === "gateway-relay" ? btoa("\0".repeat(4_800)) : "";
       const sendRelay = (payload: Record<string, unknown>) => {
-        const gateway = (window as MockGatewayWindow).openclawControlUiE2eGateway!;
+        const gateway = (window as MockGatewayWindow).zavorthControlUiE2eGateway!;
         gateway.emit("talk.event", { relaySessionId: "relay-bench", ...payload });
       };
       let previousTranscriptId: string | null = null;
@@ -751,7 +751,7 @@ export async function installTalkPerfFixture(
           finishResponding();
         },
       };
-      window.openclawTalkBench = proof;
+      window.zavorthTalkBench = proof;
       if (transport === "gateway-relay") {
         const outputRecords = new WeakMap<AudioBufferSourceNode, PcmOutputRecord>();
         // Observe before the production property callback; preserve the native node and callback.
@@ -1016,9 +1016,9 @@ export async function saveTalkFailure(page: Page, prefix: string, error: unknown
       visibility: document.visibilityState,
       documentHidden: document.hidden,
       documentFocused: document.hasFocus(),
-      nativeAudio: window.openclawTalkBench?.readNativeAudioState(),
-      pcm: window.openclawTalkBench?.readPcm(),
-      cleanup: window.openclawTalkBench?.readPcmCleanup(),
+      nativeAudio: window.zavorthTalkBench?.readNativeAudioState(),
+      pcm: window.zavorthTalkBench?.readPcm(),
+      cleanup: window.zavorthTalkBench?.readPcmCleanup(),
       activity: [...document.querySelectorAll(".agent-chat__voice-activity")].map((element) => ({
         status: element.getAttribute("data-status"),
         level: element.getAttribute("data-level"),

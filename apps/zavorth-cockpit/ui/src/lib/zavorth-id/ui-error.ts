@@ -79,7 +79,7 @@ function errorCode(error: unknown): string | undefined {
 }
 
 /** Translate known Zavorth ID refusals without guessing a cause from backend prose. */
-export function openClawIdUiError(
+export function zavorthIdUiError(
   error: unknown,
   context: ZavorthIdErrorContext = "setup",
 ): ZavorthIdUiError {
@@ -141,8 +141,8 @@ export function openClawIdUiError(
 }
 
 /** Build rich toast content with diagnostics collapsed until explicitly opened. */
-export function openClawIdErrorToast(error: unknown, context: ZavorthIdErrorContext): HTMLElement {
-  const value = openClawIdUiError(error, context);
+export function zavorthIdErrorToast(error: unknown, context: ZavorthIdErrorContext): HTMLElement {
+  const value = zavorthIdUiError(error, context);
   const content = document.createElement("div");
   const message = document.createElement("div");
   message.textContent = value.message;

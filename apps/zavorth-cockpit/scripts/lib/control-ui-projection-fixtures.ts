@@ -51,7 +51,7 @@ export async function prepareProjectionFixture(
       }
       // Match the page's module URLs; origin-root aliases create a second module graph.
       await import(new URL(descriptor.entry, document.baseURI).href);
-      const fixture = window.openclawProjectionFixture;
+      const fixture = window.zavorthProjectionFixture;
       if (!fixture) {
         throw new Error("Projection benchmark entry did not install its fixture");
       }
@@ -63,20 +63,20 @@ export async function prepareProjectionFixture(
 
 export async function runProjectionFixture(page: Page) {
   return page.evaluate(() => {
-    if (!window.openclawProjectionFixture) {
+    if (!window.zavorthProjectionFixture) {
       throw new Error("Projection fixture is unavailable");
     }
-    return window.openclawProjectionFixture.run();
+    return window.zavorthProjectionFixture.run();
   });
 }
 export async function finishProjectionFixture(page: Page) {
   return page.evaluate(() => {
-    if (!window.openclawProjectionFixture) {
+    if (!window.zavorthProjectionFixture) {
       throw new Error("Projection fixture is unavailable");
     }
-    return window.openclawProjectionFixture.finish();
+    return window.zavorthProjectionFixture.finish();
   });
 }
 export async function disposeProjectionFixture(page: Page) {
-  await page.evaluate(() => window.openclawProjectionFixture?.dispose());
+  await page.evaluate(() => window.zavorthProjectionFixture?.dispose());
 }

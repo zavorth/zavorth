@@ -360,7 +360,7 @@ export function validateFullReleaseValidationEvidence({
       const selection = sourceAdmission.publicationSelection;
       if (
         Object.keys(expectedCoreNpmPublication).join(",") !== "npmDistTag" ||
-        selection?.publishOpenclawNpm !== true ||
+        selection?.publishZavorthNpm !== true ||
         selection.npmDistTag !== expectedCoreNpmPublication.npmDistTag ||
         !sourceAdmission.projection?.packages.some(
           (entry) =>
@@ -733,7 +733,7 @@ async function main() {
                     ? "extended-stable"
                     : "normal",
                 npmDistTag: process.env.RELEASE_NPM_DIST_TAG,
-                publishOpenclawNpm: process.env.PUBLISH_ZAVORTH_NPM === "true",
+                publishZavorthNpm: process.env.PUBLISH_ZAVORTH_NPM === "true",
                 pluginPublishScope: process.env.PLUGIN_PUBLISH_SCOPE,
                 plugins: (process.env.RELEASE_PLUGINS ?? "").split(/[\s,]+/u).filter(Boolean),
                 ...(process.env.WINDOWS_NODE_TAG

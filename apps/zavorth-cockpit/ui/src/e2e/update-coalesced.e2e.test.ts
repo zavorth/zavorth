@@ -249,7 +249,7 @@ suite.define(() => {
       await context.addInitScript(() => {
         const messages: unknown[] = [];
         Object.assign(window, {
-          openClawUpdateMessages: messages,
+          zavorthUpdateMessages: messages,
           webkit: {
             messageHandlers: {
               zavorthUpdate: { postMessage: (message: unknown) => messages.push(message) },
@@ -295,7 +295,7 @@ suite.define(() => {
         expect(
           await page.evaluate(
             () =>
-              (window as unknown as { openClawUpdateMessages: unknown[] }).openClawUpdateMessages,
+              (window as unknown as { zavorthUpdateMessages: unknown[] }).zavorthUpdateMessages,
           ),
         ).toEqual([{ type: "start-update" }]);
         expect(await gateway.getRequests("update.run")).toHaveLength(0);

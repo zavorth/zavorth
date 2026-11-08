@@ -8,7 +8,7 @@ import {
 } from "../../../state/zavorth-state-db-async-lifecycle.js";
 import {
   captureZavorthStateDatabaseReadAdmission,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
 } from "../../../state/zavorth-state-db-cache.js";
 import {
   executeExistingZavorthStateRead,
@@ -142,7 +142,7 @@ export function selectSubagentCacheStateForRead<T extends SubagentRunReadRecord>
         state.sourceIdentity === context.admission.identity.key)
     : !identity ||
       identity ===
-        openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(
+        zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(
           resolveZavorthStateSqlitePath(),
         );
   return matches ? state : {};

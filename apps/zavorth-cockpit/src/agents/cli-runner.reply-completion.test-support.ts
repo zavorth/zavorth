@@ -269,7 +269,7 @@ export function registerCliReplyCompletionTests({
         runId: "run-delivered-interruption",
       });
       context.reusableCliSession = { mode: "reuse", sessionId: "retained-cli-session" };
-      context.openClawHistoryPrompt = "Earlier conversation history";
+      context.zavorthHistoryPrompt = "Earlier conversation history";
       const binding = { sessionId: "retained-cli-session", resumeCheckpointId: "prior-answer" };
       const entry: SessionEntry = {
         sessionId: "s1",

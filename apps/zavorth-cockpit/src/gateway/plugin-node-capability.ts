@@ -16,7 +16,7 @@ import {
 } from "./server/ws-policy-close.js";
 
 /** Path marker used to scope plugin-hosted node URLs with one-time capabilities. */
-export const PLUGIN_NODE_CAPABILITY_PATH_PREFIX = "/__openclaw__/cap";
+export const PLUGIN_NODE_CAPABILITY_PATH_PREFIX = "/__zavorth__/cap";
 const PLUGIN_NODE_CAPABILITY_QUERY_PARAM = "oc_cap";
 export const DEFAULT_PLUGIN_NODE_CAPABILITY_TTL_MS = 10 * 60_000;
 

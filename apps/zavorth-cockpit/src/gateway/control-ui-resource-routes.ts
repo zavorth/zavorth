@@ -4,7 +4,7 @@ import {
   CONTROL_UI_USER_AVATAR_PATH_SUFFIX,
 } from "./control-ui-user-avatar-route.js";
 
-const CONTROL_UI_ASSISTANT_MEDIA_PREFIX = "/__openclaw__/assistant-media";
+const CONTROL_UI_ASSISTANT_MEDIA_PREFIX = "/__zavorth__/assistant-media";
 
 export function resolveAssistantMediaRoutePath(basePath?: string): string {
   const normalizedBasePath =
@@ -14,18 +14,18 @@ export function resolveAssistantMediaRoutePath(basePath?: string): string {
 
 const CONTROL_UI_RESOURCE_ROUTES = {
   agentAvatar: { prefix: "/avatar", suffix: "" },
-  catalogIcon: { prefix: "/__openclaw__/catalog-icon", suffix: "" },
-  channelAvatar: { prefix: "/__openclaw__/channel-avatar", suffix: "" },
-  linkFavicon: { prefix: "/__openclaw__/link-favicon", suffix: "" },
-  pluginIcon: { prefix: "/__openclaw__/plugin-icon", suffix: "" },
-  providerIcon: { prefix: "/__openclaw__/provider-icon", suffix: "" },
-  pluginActivityIcon: { prefix: "/__openclaw__/plugin-activity-icon", suffix: "" },
-  pluginThemeArt: { prefix: "/__openclaw__/plugin-theme-art", suffix: "" },
+  catalogIcon: { prefix: "/__zavorth__/catalog-icon", suffix: "" },
+  channelAvatar: { prefix: "/__zavorth__/channel-avatar", suffix: "" },
+  linkFavicon: { prefix: "/__zavorth__/link-favicon", suffix: "" },
+  pluginIcon: { prefix: "/__zavorth__/plugin-icon", suffix: "" },
+  providerIcon: { prefix: "/__zavorth__/provider-icon", suffix: "" },
+  pluginActivityIcon: { prefix: "/__zavorth__/plugin-activity-icon", suffix: "" },
+  pluginThemeArt: { prefix: "/__zavorth__/plugin-theme-art", suffix: "" },
   userAvatar: {
     prefix: CONTROL_UI_USER_AVATAR_PATH_PREFIX.slice(0, -1),
     suffix: CONTROL_UI_USER_AVATAR_PATH_SUFFIX,
   },
-  workspaceIcon: { prefix: "/__openclaw__/workspace-icon", suffix: "" },
+  workspaceIcon: { prefix: "/__zavorth__/workspace-icon", suffix: "" },
 } as const;
 
 export type ControlUiResourceRoute = keyof typeof CONTROL_UI_RESOURCE_ROUTES;

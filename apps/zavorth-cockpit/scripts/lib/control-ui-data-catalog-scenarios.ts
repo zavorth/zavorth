@@ -668,9 +668,9 @@ function pluginsRefreshScenario(roundTripMs: 0 | 100): InteractionScenario {
       });
       await waitSyntheticResponse(roundTripMs);
       await page.evaluate(() => {
-        window.openclawEngineMarkGatewayInput?.();
+        window.zavorthEngineMarkGatewayInput?.();
         // SAFETY: The scenario installs the typed mock Gateway before navigation.
-        (window as MockGatewayWindow).openclawControlUiE2eGateway!.resolveDeferred("plugins.list");
+        (window as MockGatewayWindow).zavorthControlUiE2eGateway!.resolveDeferred("plugins.list");
       });
       await page
         .locator('[data-plugin-id="data-plugin-0000"] .settings-row__title')
@@ -1112,7 +1112,7 @@ export const dataCatalogScenarios: readonly InteractionScenario[] = [
       }));
       await page.evaluate(
         (pathname) => {
-          window.openclawControlUi!.navigate("agents", { pathname });
+          window.zavorthControlUi!.navigate("agents", { pathname });
         },
         pathForAgentPanel("main", "overview"),
       );

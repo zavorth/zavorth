@@ -51,12 +51,12 @@ export function controlUiPluginDistributionsPlugin(repoRoot: string, inputs: Set
       if (
         serving ||
         this.meta.watchMode ||
-        process.env.OPENCLAW_CONTROL_UI_PREPARED_SETTINGS_ROOT !== repoRoot
+        process.env.ZAVORTH_CONTROL_UI_PREPARED_SETTINGS_ROOT !== repoRoot
       ) {
         await prepareControlUiSettings(repoRoot);
       }
       const directory = path.join(repoRoot, "dist/extensions");
-      const required = process.env.OPENCLAW_CONTROL_UI_REQUIRE_PLUGIN_DISTRIBUTIONS === "1";
+      const required = process.env.ZAVORTH_CONTROL_UI_REQUIRE_PLUGIN_DISTRIBUTIONS === "1";
       const promised = required
         ? collectSourceCheckoutPluginBuildEntries({ cwd: repoRoot })
             .filter((entry) => {

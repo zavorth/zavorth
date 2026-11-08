@@ -239,7 +239,7 @@ export function buildPersistedUserTurnMessage(params: UserTurnInput): PersistedU
   const text = params.text ?? "";
   // Keep stored content bare: normalizeMessagesForLlmBoundary stamps current and
   // historical turns alike from their own timestamp (#3658).
-  const openClawMeta = buildPersistedUserTurnMetadata(params, normalizedMedia);
+  const zavorthMeta = buildPersistedUserTurnMetadata(params, normalizedMedia);
   const message: PersistedUserTurnMessage = {
     role: "user",
     ...(params.display === false ? { display: false } : {}),
@@ -247,7 +247,7 @@ export function buildPersistedUserTurnMessage(params: UserTurnInput): PersistedU
     content: text,
     timestamp: params.timestamp ?? Date.now(),
     ...(params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : {}),
-    ...(Object.keys(openClawMeta).length > 0 ? { __zavorth: openClawMeta } : {}),
+    ...(Object.keys(zavorthMeta).length > 0 ? { __zavorth: zavorthMeta } : {}),
   };
   return applyInputProvenanceToUserMessage(message, params.provenance);
 }

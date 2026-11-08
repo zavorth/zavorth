@@ -76,7 +76,7 @@ const owners = resolveGlobalSingleton(
 
 function ownershipRefused(): never {
   throw new ZavorthStateLeaseError("State lease worker ownership was refused", {
-    code: "OPENCLAW_STATE_LEASE_LOST",
+    code: "ZAVORTH_STATE_LEASE_LOST",
   });
 }
 
@@ -257,7 +257,7 @@ export function createZavorthStateLeaseWorkerOwner(params: {
     }
     if (closed) {
       throw new ZavorthStateLeaseError("State lease worker admission is closed", {
-        code: "OPENCLAW_STATE_LEASE_LOST",
+        code: "ZAVORTH_STATE_LEASE_LOST",
       });
     }
     params.assertCurrent(purpose);
@@ -427,7 +427,7 @@ export function withZavorthStateLeaseWorkerAdmission<T>(
   if (!owner) {
     throw new ZavorthStateLeaseError(
       "State lease worker operation requires its original live lease context",
-      { code: "OPENCLAW_STATE_LEASE_LOST" },
+      { code: "ZAVORTH_STATE_LEASE_LOST" },
     );
   }
   return owner.run(databasePath, operation, "write", authority);

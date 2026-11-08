@@ -28,7 +28,7 @@ import { resolvePluginRoutePathContext } from "./server/plugins-http/path-contex
 // Cookies are hostname-scoped, never port-scoped. The suffix prevents trusted
 // same-host Gateways from overwriting one another; it does not isolate them.
 // Do not cohost mutually untrusted services on the Gateway's cookie hostname.
-const CONTROL_UI_PLUGIN_AUTH_COOKIE_PREFIX = `__openclaw_plugin_tab_auth_${randomBytes(8).toString("hex")}`;
+const CONTROL_UI_PLUGIN_AUTH_COOKIE_PREFIX = `__zavorth_plugin_tab_auth_${randomBytes(8).toString("hex")}`;
 const CONTROL_UI_PLUGIN_AUTH_COOKIE_SCOPE = "plugin-tab";
 const controlUiPluginAuthCookieSecret = randomBytes(32);
 const ingressCookieGenerations = new WeakMap<

@@ -116,11 +116,11 @@ export async function startCrossOsPackageRegistry(
     {
       env: {
         ...process.env,
-        OPENCLAW_NPM_REGISTRY_BIND_HOST: "127.0.0.1",
-        OPENCLAW_NPM_REGISTRY_DIST_TAGS: resolveCrossOsRegistryDistTags(packages),
-        OPENCLAW_NPM_REGISTRY_PORT: "0",
-        OPENCLAW_NPM_REGISTRY_MERGE_UPSTREAM: "1",
-        OPENCLAW_NPM_REGISTRY_UPSTREAM: options.upstreamRegistry ?? "https://registry.npmjs.org",
+        ZAVORTH_NPM_REGISTRY_BIND_HOST: "127.0.0.1",
+        ZAVORTH_NPM_REGISTRY_DIST_TAGS: resolveCrossOsRegistryDistTags(packages),
+        ZAVORTH_NPM_REGISTRY_PORT: "0",
+        ZAVORTH_NPM_REGISTRY_MERGE_UPSTREAM: "1",
+        ZAVORTH_NPM_REGISTRY_UPSTREAM: options.upstreamRegistry ?? "https://registry.npmjs.org",
       },
       stdio: ["ignore", log, log],
       detached: process.platform !== "win32",

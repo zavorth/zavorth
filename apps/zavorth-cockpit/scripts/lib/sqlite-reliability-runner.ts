@@ -117,9 +117,9 @@ function setupStressTable(databasePath: string): void {
     database.exec("PRAGMA journal_mode = WAL;");
     database.exec("PRAGMA busy_timeout = 30000;");
     database.exec(STRESS_TABLE_SQL);
-    database.exec("DROP TABLE IF EXISTS openclaw_reliability_compaction_bloat;");
-    database.prepare("DELETE FROM openclaw_reliability_entries").run();
-    database.prepare("DELETE FROM openclaw_reliability_sentinel").run();
+    database.exec("DROP TABLE IF EXISTS zavorth_reliability_compaction_bloat;");
+    database.prepare("DELETE FROM zavorth_reliability_entries").run();
+    database.prepare("DELETE FROM zavorth_reliability_sentinel").run();
   });
 }
 
@@ -167,7 +167,7 @@ function readReliabilityState(database: DatabaseSync, rowsPerBatch: number): Rel
   const partial = database
     .prepare(
       `SELECT batch, COUNT(*) AS row_count
-         FROM openclaw_reliability_entries
+         FROM zavorth_reliability_entries
         GROUP BY batch
        HAVING COUNT(*) <> ?
         LIMIT 1`,
@@ -185,7 +185,7 @@ function readReliabilityState(database: DatabaseSync, rowsPerBatch: number): Rel
   const entries = database
     .prepare(
       `SELECT batch, ordinal, payload
-         FROM openclaw_reliability_entries
+         FROM zavorth_reliability_entries
         ORDER BY batch, ordinal`,
     )
     .iterate() as Iterable<{ batch?: unknown; ordinal?: unknown; payload?: unknown }>;
@@ -234,7 +234,7 @@ function verifyRestoredDatabase(params: {
         });
       }
       const sentinel = database
-        .prepare("SELECT payload FROM openclaw_reliability_sentinel WHERE id = 1")
+        .prepare("SELECT payload FROM zavorth_reliability_sentinel WHERE id = 1")
         .get() as { payload?: unknown } | undefined;
       if (sentinel?.payload !== COMMITTED_WAL_SENTINEL) {
         throw new Error("committed WAL sentinel is missing after restore");
@@ -242,7 +242,7 @@ function verifyRestoredDatabase(params: {
       const state = readReliabilityState(database, params.rowsPerBatch);
       if (params.uncommittedBatch !== null) {
         const held = database
-          .prepare("SELECT COUNT(*) AS rows FROM openclaw_reliability_entries WHERE batch = ?")
+          .prepare("SELECT COUNT(*) AS rows FROM zavorth_reliability_entries WHERE batch = ?")
           .get(params.uncommittedBatch) as { rows?: unknown };
         if (Number(held.rows) !== 0) {
           throw new Error(
@@ -272,8 +272,8 @@ function writeCompactionBloatRange(
     database.exec("PRAGMA busy_timeout = 30000;");
     if (reset) {
       database.exec(`
-        DROP TABLE IF EXISTS openclaw_reliability_compaction_bloat;
-        CREATE TABLE openclaw_reliability_compaction_bloat (
+        DROP TABLE IF EXISTS zavorth_reliability_compaction_bloat;
+        CREATE TABLE zavorth_reliability_compaction_bloat (
           id INTEGER PRIMARY KEY,
           payload TEXT NOT NULL
         );
@@ -281,7 +281,7 @@ function writeCompactionBloatRange(
     }
     database.exec("BEGIN IMMEDIATE;");
     const insert = database.prepare(
-      "INSERT INTO openclaw_reliability_compaction_bloat (id, payload) VALUES (?, ?)",
+      "INSERT INTO zavorth_reliability_compaction_bloat (id, payload) VALUES (?, ?)",
     );
     try {
       for (let id = firstId; id <= lastId; id += 1) {
@@ -306,7 +306,7 @@ function readCompactionPayload(databasePath: string): CompactionPayloadProof {
            COUNT(*) AS rows,
            COALESCE(SUM(id), 0) AS id_sum,
            COALESCE(SUM(length(payload)), 0) AS bytes
-         FROM openclaw_reliability_compaction_bloat`,
+         FROM zavorth_reliability_compaction_bloat`,
         )
         .get() as { bytes?: unknown; id_sum?: unknown; rows?: unknown };
       return {
@@ -322,10 +322,10 @@ function readCompactionPayload(databasePath: string): CompactionPayloadProof {
 function deleteCompactionBloat(databasePath: string, retainThroughId?: number): void {
   withReliabilityDatabase(databasePath, (database) => {
     if (retainThroughId === undefined) {
-      database.exec("DELETE FROM openclaw_reliability_compaction_bloat;");
+      database.exec("DELETE FROM zavorth_reliability_compaction_bloat;");
     } else {
       database
-        .prepare("DELETE FROM openclaw_reliability_compaction_bloat WHERE id > ?")
+        .prepare("DELETE FROM zavorth_reliability_compaction_bloat WHERE id > ?")
         .run(retainThroughId);
     }
     database.exec("PRAGMA wal_checkpoint(TRUNCATE);");
@@ -635,7 +635,7 @@ export async function runReliabilityStress(options: CliOptions) {
   const syncedRepository = path.join(runScratch, "synced-snapshots");
   const validationRoot = path.join(runScratch, "snapshot-validation");
   const restoreRoot = path.join(runScratch, "restored");
-  const env = { ...process.env, OPENCLAW_STATE_DIR: stateDir };
+  const env = { ...process.env, ZAVORTH_STATE_DIR: stateDir };
   const started = nowMs();
   let writer: WriterHandle | undefined;
   try {

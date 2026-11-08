@@ -50,7 +50,7 @@ function projectChatHistoryMediaReference(value: unknown): string | undefined {
     return undefined;
   }
   const reference = value.trim();
-  if (/^\/(?:api\/chat\/media\/outgoing|media|__openclaw__)\//u.test(reference)) {
+  if (/^\/(?:api\/chat\/media\/outgoing|media|__zavorth__)\//u.test(reference)) {
     return reference.split(/[?#]/u, 1)[0];
   }
   try {
@@ -242,7 +242,7 @@ export function sanitizeChatHistoryContentBlock(
     changed ||= res.truncated;
     truncated ||= res.truncated;
   }
-  for (const field of ["thinkingSignature", "openclawReasoningReplay"]) {
+  for (const field of ["thinkingSignature", "zavorthReasoningReplay"]) {
     if (field in entry) {
       delete entry[field];
       changed = true;
@@ -435,24 +435,24 @@ export function sanitizeChatHistoryMessage(
     changed = true;
   }
   let truncated = false;
-  if ("providerReplay" in entry || "openclawResponsesInputReplay" in entry) {
+  if ("providerReplay" in entry || "zavorthResponsesInputReplay" in entry) {
     delete entry.providerReplay;
-    delete entry.openclawResponsesInputReplay;
+    delete entry.zavorthResponsesInputReplay;
     changed = true;
   }
-  const openClawMeta = readRecord(entry["__openclaw"]);
+  const zavorthMeta = readRecord(entry["__zavorth"]);
   if (
-    openClawMeta &&
-    ("upstreamUserText" in openClawMeta ||
-      "modelPromptProjection" in openClawMeta ||
-      "sessionSendDelivery" in openClawMeta ||
-      "requesterOrigin" in openClawMeta ||
-      "chatInputRecovery" in openClawMeta ||
-      "media" in openClawMeta)
+    zavorthMeta &&
+    ("upstreamUserText" in zavorthMeta ||
+      "modelPromptProjection" in zavorthMeta ||
+      "sessionSendDelivery" in zavorthMeta ||
+      "requesterOrigin" in zavorthMeta ||
+      "chatInputRecovery" in zavorthMeta ||
+      "media" in zavorthMeta)
   ) {
     // Codex retains the decorated upstream prompt for transcript reconstruction.
     // It is not display data and can otherwise evict the visible row from history.
-    const projectedMeta = { ...openClawMeta };
+    const projectedMeta = { ...zavorthMeta };
     delete projectedMeta.upstreamUserText;
     // Captured model input is private replay state, not part of the display transcript.
     delete projectedMeta.modelPromptProjection;
@@ -480,9 +480,9 @@ export function sanitizeChatHistoryMessage(
       }
     }
     if (Object.keys(projectedMeta).length > 0) {
-      entry["__openclaw"] = projectedMeta;
+      entry["__zavorth"] = projectedMeta;
     } else {
-      delete entry["__openclaw"];
+      delete entry["__zavorth"];
     }
     changed = true;
   }
@@ -567,7 +567,7 @@ export function sanitizeChatHistoryMessage(
     entry.content = projectText(entry.content);
   } else if (Array.isArray(entry.content)) {
     const content = entry.content;
-    const commentary = readRecord(entry.openclawStreamFallback)?.source === "segment";
+    const commentary = readRecord(entry.zavorthStreamFallback)?.source === "segment";
     let remainingText = maxChars;
     let updated: unknown[] | undefined;
     for (let index = 0; index < content.length; index++) {
@@ -639,8 +639,8 @@ export function sanitizeChatHistoryMessage(
     // chat.history consumer can tell a bounded preview from the full row and
     // fetch it via chat.message.get. An upstream "oversized" transcript
     // marker already explains the truncation; never overwrite its reason.
-    const meta = readRecord(entry["__openclaw"]);
-    entry["__openclaw"] = {
+    const meta = readRecord(entry["__zavorth"]);
+    entry["__zavorth"] = {
       ...meta,
       truncated: true,
       reason: typeof meta?.reason === "string" ? meta.reason : "display-cap",

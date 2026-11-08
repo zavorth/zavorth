@@ -20,7 +20,7 @@ import {
 import { ZAVORTH_STATE_SCHEMA_VERSION } from "./zavorth-state-db-contract.js";
 import {
   assertZavorthStateDatabaseForMaintenance,
-  openClawStateMigrationAssertions,
+  zavorthStateMigrationAssertions,
 } from "./zavorth-state-db-maintenance.js";
 import { normalizeZavorthStateSchemaReadError } from "./zavorth-state-db-schema-migration-required.js";
 import { assertCanonicalStateSchemaShape } from "./zavorth-state-db-schema-repair.js";
@@ -134,7 +134,7 @@ export function inspectStateDatabaseSchema(
           );
         }
       } else {
-        openClawStateMigrationAssertions.get(migrationVersion)?.(database, { pathname });
+        zavorthStateMigrationAssertions.get(migrationVersion)?.(database, { pathname });
       }
     } else if (
       !cleanClose &&

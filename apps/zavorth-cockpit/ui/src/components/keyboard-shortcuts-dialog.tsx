@@ -148,7 +148,7 @@ export const KeyboardShortcutsDialog = defineSolidBridge<DialogProps, DialogMeth
     };
     const handleKeydown = async (event: KeyboardEvent) => {
       const modal = event.currentTarget;
-      const layers = document.openClawModalLayers;
+      const layers = document.zavorthModalLayers;
       if (
         event.defaultPrevented ||
         event.repeat ||

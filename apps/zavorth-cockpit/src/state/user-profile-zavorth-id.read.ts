@@ -4,7 +4,7 @@ import type { EngineConnection } from "../infra/sql-connection.js";
 import { runSqliteReadSnapshotSync } from "../infra/sqlite-transaction.js";
 import { tableExists } from "./zavorth-state-db-schema-helpers.js";
 import {
-  openClawIdProfileProvider,
+  zavorthIdProfileProvider,
   type ZavorthIdUserProfiles,
 } from "./user-profile-zavorth-id.types.js";
 import { userProfilesDb } from "./user-profiles-internal.js";
@@ -46,7 +46,7 @@ export function readZavorthIdUserProfilesInDatabase(
       kysely
         .selectFrom("user_profile_identities")
         .select(["subject", "profile_id", "verified_email_json"])
-        .where("provider", "=", openClawIdProfileProvider)
+        .where("provider", "=", zavorthIdProfileProvider)
         .where("subject", "in", [...new Set(accountIds)]),
     ).rows;
     if (!identities.length) {
@@ -88,9 +88,9 @@ export function readZavorthIdUserProfilesInDatabase(
   });
 }
 
-export const openClawIdUserProfileReadOperations = {
-  "userProfiles.openClawId.read": ({ accountIds }: { accountIds: readonly string[] }, db) => ({
-    type: "userProfiles.openClawId.read" as const,
+export const zavorthIdUserProfileReadOperations = {
+  "userProfiles.zavorthId.read": ({ accountIds }: { accountIds: readonly string[] }, db) => ({
+    type: "userProfiles.zavorthId.read" as const,
     profiles: readZavorthIdUserProfilesInDatabase(db, accountIds),
   }),
 } satisfies WorkerOperationHandlers<EngineConnection>;

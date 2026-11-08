@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 
 # BASH_SOURCE may be relative, so resolve it before callers change directories.
-_OPENCLAW_ANDROID_FASTLANE_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+_ZAVORTH_ANDROID_FASTLANE_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
 run_android_fastlane() {
   local gemfile=""
-  gemfile="${_OPENCLAW_ANDROID_FASTLANE_REPO_ROOT}/apps/android/Gemfile"
+  gemfile="${_ZAVORTH_ANDROID_FASTLANE_REPO_ROOT}/apps/android/Gemfile"
 
   local setup_hint=""
   setup_hint="Install Ruby 4.0.7, then run: cd apps/android && gem install bundler -v 4.0.23 && bundle _4.0.23_ install"

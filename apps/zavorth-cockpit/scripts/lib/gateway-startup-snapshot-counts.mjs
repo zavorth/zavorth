@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import { threadId } from "node:worker_threads";
 
-const output = process.env.OPENCLAW_BENCH_SNAPSHOT_COUNTS;
+const output = process.env.ZAVORTH_BENCH_SNAPSHOT_COUNTS;
 if (output) {
   const append = fs.appendFileSync;
   append(output, `${JSON.stringify({ kind: "observer", pid: process.pid, threadId })}\n`);

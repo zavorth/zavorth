@@ -33,7 +33,7 @@ import { captureGatewayProcess, registerActiveChildProcessTree, runCommand } fro
 import { logLanePhase } from "./reporting.ts";
 import { formatError, sleep } from "./shared.ts";
 
-export async function runOpenClaw(params: {
+export async function runZavorth(params: {
   lane: LaneState;
   args: string[];
   env: NodeJS.ProcessEnv;
@@ -51,7 +51,7 @@ export async function runOpenClaw(params: {
 }
 
 export async function runOnboard(params: LaneCommandParams & { providerConfig: ProviderConfig }) {
-  await runOpenClaw({
+  await runZavorth({
     lane: params.lane,
     env: params.env,
     args: buildReleaseOnboardArgs({
@@ -159,7 +159,7 @@ export async function startGateway(params: LaneCommandParams): Promise<GatewayHa
 export async function waitForGateway(params: GatewayReadinessParams) {
   await waitForReleaseGateway(
     params,
-    (args, timeoutMs) => runOpenClaw({ ...params, args, timeoutMs, check: false }),
+    (args, timeoutMs) => runZavorth({ ...params, args, timeoutMs, check: false }),
     (logPath) => startGateway({ lane: params.lane, env: params.env, logPath }),
     true,
   );
@@ -167,7 +167,7 @@ export async function waitForGateway(params: GatewayReadinessParams) {
 
 export async function runModelsSet(params: LaneCommandParams & { providerConfig: ProviderConfig }) {
   for (const args of buildReleaseModelConfigCommands(params.providerConfig)) {
-    await runOpenClaw({
+    await runZavorth({
       lane: params.lane,
       env: params.env,
       args,
@@ -181,7 +181,7 @@ export async function runAgentTurn(
   params: LaneCommandParams & { label: string },
 ): Promise<CommandResult> {
   return runReleaseAgentTurn(params, (args, timeoutMs) =>
-    runOpenClaw({
+    runZavorth({
       lane: params.lane,
       env: params.env,
       args,

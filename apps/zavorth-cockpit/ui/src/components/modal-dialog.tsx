@@ -68,7 +68,7 @@ const scrollLocks = new WeakMap<Document, Set<HTMLElement>>();
 
 function setModalLayer(host: HTMLElement, open: boolean) {
   const doc = host.ownerDocument;
-  const layers = (doc.openClawModalLayers ??= new Set<HTMLElement>());
+  const layers = (doc.zavorthModalLayers ??= new Set<HTMLElement>());
   const wasOpen = layers.size > 0;
   layers.delete(host);
   if (open) {

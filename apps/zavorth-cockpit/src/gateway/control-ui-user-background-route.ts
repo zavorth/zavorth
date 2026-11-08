@@ -1,7 +1,7 @@
 import { isBackgroundAssetId } from "../../packages/gateway-protocol/src/schema/background-preferences.js";
 import { normalizeControlUiBasePath } from "./control-ui-shared.js";
 
-const PREFIX = "/__openclaw__/users/background/";
+const PREFIX = "/__zavorth__/users/background/";
 export function buildControlUiUserBackgroundPath(
   assetId: string,
   basePath?: string | null,

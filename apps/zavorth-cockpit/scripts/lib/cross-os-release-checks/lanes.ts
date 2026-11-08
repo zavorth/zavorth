@@ -86,7 +86,7 @@ import {
   runDashboardSmoke,
   runModelsSet,
   runOnboard,
-  runOpenClaw,
+  runZavorth,
   startGateway,
   waitForGateway,
 } from "./runtime.ts";
@@ -261,7 +261,7 @@ export async function runUpgradeLane(
     );
     const runUpdate = () =>
       withNpmDiagnostics(lane.homeDir, updateLogPath, updateEnv, () =>
-        runOpenClaw({
+        runZavorth({
           lane,
           env: updateEnv,
           args: updateArgs,
@@ -366,7 +366,7 @@ export async function runUpgradeLane(
       })
     ) {
       await runTimedLanePhase(lane, "update-status", () =>
-        runOpenClaw({
+        runZavorth({
           lane,
           env: updateEnv,
           args: ["update", "status", "--json"],
@@ -765,7 +765,7 @@ export async function runDevUpdateSuite(
       args: ["update", "--channel", "dev", "--yes", "--json"],
       env: {
         ...buildRealUpdateEnv(env),
-        OPENCLAW_UPDATE_DEV_TARGET_REF: verificationRef,
+        ZAVORTH_UPDATE_DEV_TARGET_REF: verificationRef,
       },
       cwd: lane.homeDir,
       logPath: join(params.logsDir, "dev-update.log"),
@@ -943,11 +943,11 @@ function buildLaneEnv(
     USERPROFILE: lane.homeDir,
     APPDATA: lane.appDataDir,
     LOCALAPPDATA: join(lane.homeDir, "AppData", "Local"),
-    OPENCLAW_HOME: lane.homeDir,
-    OPENCLAW_STATE_DIR: lane.stateDir,
-    OPENCLAW_CONFIG_PATH: join(lane.stateDir, "zavorth.json"),
-    OPENCLAW_DISABLE_BONJOUR: "1",
-    OPENCLAW_DISABLE_BUNDLED_PLUGIN_POSTINSTALL: "1",
+    ZAVORTH_HOME: lane.homeDir,
+    ZAVORTH_STATE_DIR: lane.stateDir,
+    ZAVORTH_CONFIG_PATH: join(lane.stateDir, "zavorth.json"),
+    ZAVORTH_DISABLE_BONJOUR: "1",
+    ZAVORTH_DISABLE_BUNDLED_PLUGIN_POSTINSTALL: "1",
     NPM_CONFIG_PREFIX: lane.prefixDir,
     PATH: `${binDirForPrefix(lane.prefixDir)}${process.platform === "win32" ? ";" : ":"}${process.env.PATH ?? ""}`,
     [providerMeta.secretEnv]: providerSecretValue,
@@ -982,12 +982,12 @@ function buildInstallerEnv(
     USERPROFILE: lane.homeDir,
     APPDATA: lane.appDataDir,
     LOCALAPPDATA: localAppData,
-    OPENCLAW_HOME: lane.homeDir,
-    OPENCLAW_STATE_DIR: lane.stateDir,
-    OPENCLAW_CONFIG_PATH: join(lane.stateDir, "zavorth.json"),
-    OPENCLAW_DISABLE_BONJOUR: "1",
-    OPENCLAW_NO_ONBOARD: "1",
-    OPENCLAW_NO_PROMPT: "1",
+    ZAVORTH_HOME: lane.homeDir,
+    ZAVORTH_STATE_DIR: lane.stateDir,
+    ZAVORTH_CONFIG_PATH: join(lane.stateDir, "zavorth.json"),
+    ZAVORTH_DISABLE_BONJOUR: "1",
+    ZAVORTH_NO_ONBOARD: "1",
+    ZAVORTH_NO_PROMPT: "1",
     CI: "1",
     NODE_OPTIONS: "--max-old-space-size=8192",
     [providerMeta.secretEnv]: providerSecretValue,
@@ -1013,14 +1013,14 @@ export function resolveManagedGatewayInstallerEnv(params: {
     LOCALAPPDATA: hostEnv.LOCALAPPDATA,
   };
   const isolatedIdentityKeys = new Set([
-    "OPENCLAW_HOME",
-    "OPENCLAW_PROFILE",
-    "OPENCLAW_STATE_DIR",
-    "OPENCLAW_CONFIG_PATH",
-    "OPENCLAW_WINDOWS_TASK_NAME",
-    "OPENCLAW_TASK_SCRIPT_NAME",
-    "OPENCLAW_TASK_SCRIPT",
-    "OPENCLAW_SERVICE_KIND",
+    "ZAVORTH_HOME",
+    "ZAVORTH_PROFILE",
+    "ZAVORTH_STATE_DIR",
+    "ZAVORTH_CONFIG_PATH",
+    "ZAVORTH_WINDOWS_TASK_NAME",
+    "ZAVORTH_TASK_SCRIPT_NAME",
+    "ZAVORTH_TASK_SCRIPT",
+    "ZAVORTH_SERVICE_KIND",
   ]);
   // Windows environment keys are case-insensitive. Remove every casing variant
   // so the installed CLI cannot inherit the isolated lane identity.

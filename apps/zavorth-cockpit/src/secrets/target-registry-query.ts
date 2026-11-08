@@ -53,7 +53,7 @@ function indexSecretTargets(
 
 function compileSecretTargetRegistryState(registry: SecretTargetRegistryEntry[]) {
   const compiledSecretTargetRegistry = registry.map(compileTargetRegistryEntry);
-  const openClawCompiledSecretTargets = compiledSecretTargetRegistry.filter(
+  const zavorthCompiledSecretTargets = compiledSecretTargetRegistry.filter(
     (entry) => entry.configFile === "zavorth.json",
   );
   const authProfilesCompiledSecretTargets = compiledSecretTargetRegistry.filter(
@@ -63,8 +63,8 @@ function compileSecretTargetRegistryState(registry: SecretTargetRegistryEntry[])
     authProfilesCompiledSecretTargets,
     compiledSecretTargetRegistry,
     knownTargetIds: new Set(compiledSecretTargetRegistry.map((entry) => entry.id)),
-    openClawCompiledSecretTargets,
-    openClawTargetsById: indexSecretTargets(openClawCompiledSecretTargets, "id"),
+    zavorthCompiledSecretTargets,
+    zavorthTargetsById: indexSecretTargets(zavorthCompiledSecretTargets, "id"),
     targetsByType: indexSecretTargets(compiledSecretTargetRegistry, "targetType"),
   };
 }
@@ -159,7 +159,7 @@ function getPluginOwnedConfigPathEntries(
   // Any channel, including a bundled ID, can have additional external manifest owners.
   // Preserve the direct contract's precedence; a miss needs broader discovery.
   return broaderDiscovery
-    ? getCompiledSecretTargetRegistryState().openClawCompiledSecretTargets.filter(
+    ? getCompiledSecretTargetRegistryState().zavorthCompiledSecretTargets.filter(
         (entry) =>
           entry.pathTokens[0]?.kind === "literal" && entry.pathTokens[0].value === "channels",
       )
@@ -308,7 +308,7 @@ export function listSecretTargetRegistryEntries(options?: {
   const configPath = options?.configPath;
   const entries = configPath
     ? [
-        ...getCompiledCoreSecretTargetRegistryState().openClawCompiledSecretTargets,
+        ...getCompiledCoreSecretTargetRegistryState().zavorthCompiledSecretTargets,
         ...getPluginOwnedConfigPathEntries(configPath, true),
       ]
     : getCompiledSecretTargetRegistryState().compiledSecretTargetRegistry;
@@ -465,7 +465,7 @@ export function resolveConfigSecretTargetByPath(
   const candidate = { pathSegments, pathTokens };
   const coreTarget = resolvePlanTargetAgainstEntries(
     candidate,
-    getCompiledCoreSecretTargetRegistryState().openClawCompiledSecretTargets,
+    getCompiledCoreSecretTargetRegistryState().zavorthCompiledSecretTargets,
   );
   if (coreTarget) {
     return coreTarget;
@@ -509,9 +509,9 @@ export function discoverConfigSecretTargetsByIds(
       ? getConfiguredChannelZavorthTargets(config, env)
       : null;
   const configuredEntries = canUseCoreTargets
-    ? coreState.openClawCompiledSecretTargets
+    ? coreState.zavorthCompiledSecretTargets
     : configuredChannelEntries
-      ? [...coreState.openClawCompiledSecretTargets, ...configuredChannelEntries]
+      ? [...coreState.zavorthCompiledSecretTargets, ...configuredChannelEntries]
       : null;
   const configuredEntriesById = configuredEntries
     ? indexSecretTargets(configuredEntries, "id")
@@ -526,8 +526,8 @@ export function discoverConfigSecretTargetsByIds(
     : getConfiguredSecretTargetRegistryState(config, env, options.manifestRegistry);
   const discoveryEntries = resolveDiscoveryEntries({
     allowedTargetIds,
-    defaultEntries: registryState?.openClawCompiledSecretTargets ?? configuredEntries ?? [],
-    entriesById: registryState?.openClawTargetsById ?? configuredEntriesById ?? new Map(),
+    defaultEntries: registryState?.zavorthCompiledSecretTargets ?? configuredEntries ?? [],
+    entriesById: registryState?.zavorthTargetsById ?? configuredEntriesById ?? new Map(),
   });
   return discoverSecretTargetsFromEntries(config, discoveryEntries);
 }

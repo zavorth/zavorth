@@ -4,7 +4,7 @@ import { sqliteReaderDatabasePathKey } from "../infra/sqlite-reader-lifecycle.js
 import { onSqliteWalCheckpoint } from "../infra/sqlite-wal-checkpoint.js";
 import { observeSqliteWalPeriodicWork } from "../infra/sqlite-wal-scheduler.test-support.js";
 import type { SqliteWorkerPreparedBackend } from "../infra/sqlite-worker-contract.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import type { ZavorthStateWorkerOperations } from "./zavorth-state-worker-contract.js";
 import { createSqliteWorkerBackend as createSharedStateBackend } from "./zavorth-state.worker.js";
 
@@ -31,7 +31,7 @@ export function createSqliteWorkerBackend(
   } finally {
     scheduled.restore();
   }
-  const database = openClawStateDatabaseCache.getCachedZavorthStateDatabase(context.databasePath);
+  const database = zavorthStateDatabaseCache.getCachedZavorthStateDatabase(context.databasePath);
   if (!database) {
     throw new Error("Shared-state fixture did not retain its native database");
   }

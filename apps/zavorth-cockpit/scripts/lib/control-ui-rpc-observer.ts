@@ -29,8 +29,8 @@ export type ControlUiRpcRecord = {
 
 declare global {
   interface Window {
-    openclawRpcPayloads?: ControlUiRpcRecord[];
-    openclawRpcPhase?: string;
+    zavorthRpcPayloads?: ControlUiRpcRecord[];
+    zavorthRpcPhase?: string;
   }
 }
 
@@ -44,12 +44,12 @@ declare global {
  * timed: the Control UI protocol uses text frames and addEventListener.
  */
 export function installControlUiRpcObserver() {
-  if (window.openclawRpcPayloads) {
+  if (window.zavorthRpcPayloads) {
     return;
   }
   const records: ControlUiRpcRecord[] = [];
-  window.openclawRpcPayloads = records;
-  window.openclawRpcPhase ??= "cold-boot";
+  window.zavorthRpcPayloads = records;
+  window.zavorthRpcPhase ??= "cold-boot";
   const OriginalWebSocket = window.WebSocket;
   const originalParse = JSON.parse;
   const encoder = new TextEncoder();
@@ -137,7 +137,7 @@ export function installControlUiRpcObserver() {
         const record: ControlUiRpcRecord = {
           direction: frame.type === "res" ? "response" : "event",
           socketId: this.socketId,
-          phase: window.openclawRpcPhase ?? "cold-boot",
+          phase: window.zavorthRpcPhase ?? "cold-boot",
           atMs,
           id,
           method: request?.method,
@@ -171,7 +171,7 @@ export function installControlUiRpcObserver() {
       const record: ControlUiRpcRecord = {
         direction: "request",
         socketId: this.socketId,
-        phase: window.openclawRpcPhase ?? "cold-boot",
+        phase: window.zavorthRpcPhase ?? "cold-boot",
         atMs: performance.now(),
         id: typeof frame.id === "string" ? frame.id : undefined,
         method: typeof frame.method === "string" ? frame.method : undefined,

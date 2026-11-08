@@ -7,7 +7,7 @@ import { moduleResolve } from "import-meta-resolve";
 import { createStandaloneLexicalBindings } from "./bun-standalone-bindings.mjs";
 import { standaloneDataExpression, standaloneLookupExpression } from "./bun-standalone-data.mjs";
 
-const TABLE_MARKER = "__OPENCLAW_STANDALONE_NATIVE_TABLE__";
+const TABLE_MARKER = "__ZAVORTH_STANDALONE_NATIVE_TABLE__";
 const NATIVE_LIBRARY = /\.(?:dylib|dll|so(?:\.\d+)*)$/;
 const NATIVE_ADDON = /\.node$/;
 const RESOURCE = /\.wasm$/;
@@ -735,7 +735,7 @@ export function createStandaloneNativeAdapter({
   const bootstrap = `import { createRequire as __standaloneNativeCreateRequire } from "node:module";
 (() => {
   const table = ${JSON.stringify(TABLE_MARKER)};
-  globalThis.__openclawStandaloneNativePath = (relative) => path.join(root, relative);
+  globalThis.__zavorthStandaloneNativePath = (relative) => path.join(root, relative);
   const original = (filename) => {
     const absolute = filename.startsWith("file:") ? fileURLToPath(filename) : filename;
     const key = path.relative(root, absolute).split(path.sep).join("/");
@@ -746,8 +746,8 @@ export function createStandaloneNativeAdapter({
     }
     return absolute;
   };
-  globalThis.__openclawStandaloneOriginalPath = original;
-  globalThis.__openclawStandaloneNativeResolve = (parent, specifier) => {
+  globalThis.__zavorthStandaloneOriginalPath = original;
+  globalThis.__zavorthStandaloneNativeResolve = (parent, specifier) => {
     if (typeof specifier !== "string" || specifier.startsWith("node:") || specifier.startsWith("bun:")) return undefined;
     const from = original(parent);
     const parentKey = path.relative(root, from);
@@ -771,7 +771,7 @@ export function createStandaloneNativeAdapter({
     return table.files[key] ? path.join(root, table.files[key])
       : table.embedded(key) ? path.join(root, key) : undefined;
   };
-  globalThis.__openclawStandaloneNativeResolvePaths = (parent, specifier) => {
+  globalThis.__zavorthStandaloneNativeResolvePaths = (parent, specifier) => {
     if (typeof specifier !== "string" || specifier.startsWith(".") || path.isAbsolute(specifier)) return undefined;
     const from = original(parent);
     const key = path.relative(root, from).split(path.sep).join("/");
@@ -789,13 +789,13 @@ export function createStandaloneNativeAdapter({
   const requireFrom = (parent) => {
     let require = requires.get(parent);
     if (!require) {
-      require = globalThis.__openclawStandaloneCreateRequire(__standaloneNativeCreateRequire, parent);
+      require = globalThis.__zavorthStandaloneCreateRequire(__standaloneNativeCreateRequire, parent);
       requires.set(parent, require);
     }
     return require;
   };
-  globalThis.__openclawStandaloneNativeRequire = (parent, specifier) => requireFrom(parent)(specifier);
-  globalThis.__openclawStandaloneNativeRequire.resolve = (parent, ...args) => requireFrom(parent).resolve(...args);
+  globalThis.__zavorthStandaloneNativeRequire = (parent, specifier) => requireFrom(parent)(specifier);
+  globalThis.__zavorthStandaloneNativeRequire.resolve = (parent, ...args) => requireFrom(parent).resolve(...args);
 })();\n`;
 
   return {
@@ -879,13 +879,13 @@ export function createStandaloneNativeAdapter({
         }
       };
       const destination = `${owner.destination}/${slash(path.relative(owner.directory, filename))}`;
-      const physical = `(globalThis.__openclawStandaloneRootUrl + ${JSON.stringify(destination)})`;
+      const physical = `(globalThis.__zavorthStandaloneRootUrl + ${JSON.stringify(destination)})`;
       // Preserve lazy factory evaluation while pinning constant conditional-export edges.
       const rootUrl = pathToFileURL(runtimeRoot + path.sep).href;
       const edits = [...moduleResolutions].map(([node, target]) => [
         node.start,
         node.end,
-        `new URL(${JSON.stringify(pathToFileURL(target).href.slice(rootUrl.length))}, globalThis.__openclawStandaloneRootUrl)`,
+        `new URL(${JSON.stringify(pathToFileURL(target).href.slice(rootUrl.length))}, globalThis.__zavorthStandaloneRootUrl)`,
       ]);
       function visit(node, parent, key) {
         if (!node || typeof node !== "object") {
@@ -911,7 +911,7 @@ export function createStandaloneNativeAdapter({
             edits.push([
               node.start,
               node.end,
-              `globalThis.__openclawStandaloneNativePath(${JSON.stringify(suffix)})`,
+              `globalThis.__zavorthStandaloneNativePath(${JSON.stringify(suffix)})`,
             ]);
             return;
           }
@@ -928,7 +928,7 @@ export function createStandaloneNativeAdapter({
           edits.push([
             node.start,
             node.end,
-            `${parent?.type === "Property" && parent.shorthand ? `${node.name}: ` : ""}globalThis.__openclawStandaloneNativePath(${JSON.stringify(suffix)})`,
+            `${parent?.type === "Property" && parent.shorthand ? `${node.name}: ` : ""}globalThis.__zavorthStandaloneNativePath(${JSON.stringify(suffix)})`,
           ]);
           return;
         }
@@ -947,7 +947,7 @@ export function createStandaloneNativeAdapter({
           edits.push([
             node.callee.start,
             node.callee.end,
-            `globalThis.__openclawStandaloneNativeRequire${requireResolve ? ".resolve" : ""}.bind(null, ${physical})`,
+            `globalThis.__zavorthStandaloneNativeRequire${requireResolve ? ".resolve" : ""}.bind(null, ${physical})`,
           ]);
         }
         for (const [childKey, value] of Object.entries(node)) {

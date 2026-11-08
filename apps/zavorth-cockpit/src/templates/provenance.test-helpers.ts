@@ -21,7 +21,7 @@ export async function makeProvenancePlan(
   manifestValue: unknown,
   options: {
     workspace?: string;
-    openClawProfile?: TemplateZavorthProfile;
+    zavorthProfile?: TemplateZavorthProfile;
     packageBootstrap?: TemplateWorkspaceSourceSnapshot;
     packagePreflight?: NonNullable<
       Parameters<typeof buildTemplateAddPlan>[0]["context"]
@@ -44,7 +44,7 @@ export async function makeProvenancePlan(
   };
   const plan = await buildTemplateAddPlan({
     manifest: parsed.manifest,
-    openClawProfile: options.openClawProfile,
+    zavorthProfile: options.zavorthProfile,
     packageBootstrap: options.packageBootstrap,
     source,
     context: {

@@ -204,7 +204,7 @@ async function runStateLeaseOwnerInScope<T>(
       expiryObservation: expiryObservation?.buffer,
       assertCurrent(purpose) {
         if (disposed) {
-          throw leaseError("OPENCLAW_STATE_LEASE_LOST", "State lease owner is closed");
+          throw leaseError("ZAVORTH_STATE_LEASE_LOST", "State lease owner is closed");
         }
         if (purpose === "release") {
           if (phase !== "draining" || !heartbeatStopped) {

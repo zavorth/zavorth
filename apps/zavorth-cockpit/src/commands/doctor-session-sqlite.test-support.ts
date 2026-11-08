@@ -281,7 +281,7 @@ export function useDoctorSessionSqliteTestFixture() {
     });
     const manifest: SessionSqliteMigrationManifest = {
       manifestVersion: version,
-      openClawVersion: "test",
+      zavorthVersion: "test",
       runId: `historical-v${version}`,
       startedAt: "2026-08-30T00:00:00.000Z",
       completedAt: "2026-08-30T00:00:01.000Z",

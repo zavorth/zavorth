@@ -38,7 +38,7 @@ export async function checkLintParity(
   oxlint: { status: number; stdout: string },
   maxBytes: number,
 ) {
-  const bun = resolveDevTool("lint", { ...env, CI: "", OPENCLAW_LINT_TOOL: "bun" });
+  const bun = resolveDevTool("lint", { ...env, CI: "", ZAVORTH_LINT_TOOL: "bun" });
   let stdout = "";
   let bytes = 0;
   const status = await runManagedCommand({

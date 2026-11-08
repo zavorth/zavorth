@@ -10,7 +10,7 @@ import {
   announceOwnerDeviceKey,
   ensureOwnerDeviceSigner,
 } from "../../lib/zavorth-id/device-key.ts";
-import { openClawIdFeatureSignal } from "../../lib/zavorth-id/feature-lifetime.ts";
+import { zavorthIdFeatureSignal } from "../../lib/zavorth-id/feature-lifetime.ts";
 import type { RecoveryKitDetails } from "../../lib/zavorth-id/kit-export.ts";
 import {
   LINK_STEPS,
@@ -25,7 +25,7 @@ import type {
   ZavorthIdSignedIn,
   ZavorthIdStatusResult,
 } from "../../lib/zavorth-id/types.ts";
-import { openClawIdUiError, type ZavorthIdUiError } from "../../lib/zavorth-id/ui-error.ts";
+import { zavorthIdUiError, type ZavorthIdUiError } from "../../lib/zavorth-id/ui-error.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { withPromiseModalHost } from "../promise-modal-host.ts";
 import { Icon } from "../solid/icon.tsx";
@@ -73,7 +73,7 @@ async function readRelayOnline(client: GatewayBrowserClient): Promise<boolean> {
 // Publication codes distinguish temporary outages from setup and security refusals.
 function publicationError(publication: ZavorthIdPublication | null): ZavorthIdUiError {
   if (publication?.state === "failed") {
-    const mapped = openClawIdUiError(publication, "setup");
+    const mapped = zavorthIdUiError(publication, "setup");
     if (publication.retryable === true) {
       return { ...mapped, message: `${mapped.message} ${t("zavorthId.setupRetrying")}` };
     }
@@ -129,7 +129,7 @@ export function showMakeReachableDialog(params: {
 }): Promise<boolean> {
   const ceremony = createZavorthIdCeremony();
   // Closes when the feature turns off; the kit's secrets are dropped however it closes.
-  const lifetime = { signal: openClawIdFeatureSignal(), value: false };
+  const lifetime = { signal: zavorthIdFeatureSignal(), value: false };
   return withPromiseModalHost<boolean>(lifetime, (modal) => {
     modal.render(() => {
       const [step, setStep] = createSignal<Step>({ kind: "name" });
@@ -162,7 +162,7 @@ export function showMakeReachableDialog(params: {
             }),
           );
         } catch (error) {
-          setNameError(openClawIdUiError(error, "setup"));
+          setNameError(zavorthIdUiError(error, "setup"));
         }
       };
       // Fills the link code from the signed-in account, then checks the default name.
@@ -176,7 +176,7 @@ export function showMakeReachableDialog(params: {
           // Solid writes settle later; check the acquired code, not the stale signal.
           await checkName(code);
         } catch (error) {
-          setCodeError(openClawIdUiError(error, "linkCode"));
+          setCodeError(zavorthIdUiError(error, "linkCode"));
         }
       };
       // The account is fixed for this dialog; prefill once it has rendered.
@@ -205,7 +205,7 @@ export function showMakeReachableDialog(params: {
             setStep({ kind: "ownerKey", preparation });
           }
         } catch (error) {
-          setNameError(openClawIdUiError(error, "setup"));
+          setNameError(zavorthIdUiError(error, "setup"));
         } finally {
           prepareRunning = false;
           setPreparing(false);
@@ -227,7 +227,7 @@ export function showMakeReachableDialog(params: {
             details: { kit, hostname: preparation.hostname, owner, createdAt: new Date() },
           });
         } catch (error) {
-          setStep({ kind: "error", message: openClawIdUiError(error, "setup") });
+          setStep({ kind: "error", message: zavorthIdUiError(error, "setup") });
         }
       };
       const [linkStates, setLinkStates] = createSignal<Record<LinkStep, LinkStepState>>(
@@ -273,7 +273,7 @@ export function showMakeReachableDialog(params: {
           setStep({ kind: "done", hostname: preparation.hostname, publication });
         } catch (error) {
           ceremony.discard();
-          setStep({ kind: "error", message: openClawIdUiError(error, "setup") });
+          setStep({ kind: "error", message: zavorthIdUiError(error, "setup") });
         }
       };
       const cancel = (event: Event) => {

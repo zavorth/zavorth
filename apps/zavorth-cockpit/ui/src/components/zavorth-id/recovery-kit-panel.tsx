@@ -7,7 +7,7 @@ import {
   printRecoveryKit,
   type RecoveryKitDetails,
 } from "../../lib/zavorth-id/kit-export.ts";
-import { openClawIdUiError, type ZavorthIdUiError } from "../../lib/zavorth-id/ui-error.ts";
+import { zavorthIdUiError, type ZavorthIdUiError } from "../../lib/zavorth-id/ui-error.ts";
 import { t } from "../../lib/reactive/i18n.ts";
 import { CopyButton } from "../solid/copy-button.tsx";
 import { SettingsToggleRow } from "../solid/settings-ui.tsx";
@@ -31,7 +31,7 @@ export function RecoveryKitPanel(props: {
         setNote({ message: t("zavorthId.kitActionUnavailable"), detail: "" });
       }
     } catch (error) {
-      setNote(openClawIdUiError(error, "saveKit"));
+      setNote(zavorthIdUiError(error, "saveKit"));
     }
   };
   return (

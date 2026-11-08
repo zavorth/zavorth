@@ -349,7 +349,7 @@ function resolveAuthorizedClawHubChild(env, parentRunId, parentRunAttempt, runGh
   return { authorizedChildRunId: child[1], authorizedChildRunAttempt: child[2] };
 }
 
-// Mirrors zavorth/clawhub convex/lib/openClawPublishAuthorization.ts RECOVERY_RECEIPT_KEYS /
+// Mirrors zavorth/clawhub convex/lib/zavorthPublishAuthorization.ts RECOVERY_RECEIPT_KEYS /
 // parseRecoveryReceipt / validateRecoveryReceipt: version 2, a human actor, the authorized
 // original child attempt, and an exact receipt within the verifier's 8 KiB file bound.
 export function createClawHubRecoveryApproval(env, runGhJson = api) {

@@ -191,7 +191,7 @@ export async function prepareWorkboardResourceFixture(
 async function snapshot(page: Page) {
   return page.evaluate(() => {
     // SAFETY: The runner installs this known native-counter reader before navigation when enabled.
-    const reader = Reflect.get(window, "openclawResourceCounts") as
+    const reader = Reflect.get(window, "zavorthResourceCounts") as
       | (() => ControlUiResourceCounts)
       | undefined;
     const resources = reader?.();
@@ -658,7 +658,7 @@ export async function exerciseWorkboardResourceFixture(
     await page.locator(".workboard-page-title > span").click();
     try {
       await page.waitForFunction((expected) => {
-        const read = Reflect.get(window, "openclawResourceCounts");
+        const read = Reflect.get(window, "zavorthResourceCounts");
         if (typeof read !== "function") {
           throw new Error("Native resource probe disappeared");
         }

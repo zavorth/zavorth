@@ -9,8 +9,8 @@ export function classifySessionMessageOrigin(
   turnOrigin: MemoryOriginClass,
 ): MemoryOriginClass {
   if (message.role === "assistant") {
-    const openClawMetadata = asOptionalRecord(message["__zavorth"]);
-    if (openClawMetadata?.turnTainted === true) {
+    const zavorthMetadata = asOptionalRecord(message["__zavorth"]);
+    if (zavorthMetadata?.turnTainted === true) {
       return "untrusted";
     }
     return turnOrigin === "owner" ? "agent" : turnOrigin;

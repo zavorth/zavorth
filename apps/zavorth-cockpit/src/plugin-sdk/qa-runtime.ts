@@ -73,7 +73,7 @@ export async function visitQaSqliteTranscriptEvents(
 
 /** Release only this QA root's parent stores before its files are removed. */
 export async function closeQaRuntimeStores(tempRoot: string): Promise<void> {
-  const [auth, { closeZavorthAgentDatabasesAsync }, state, { openClawStateDatabaseCache }, paths] =
+  const [auth, { closeZavorthAgentDatabasesAsync }, state, { zavorthStateDatabaseCache }, paths] =
     await Promise.all([
       import("../agents/auth-profiles/sqlite.js"),
       import("../state/zavorth-agent-db.js"),
@@ -90,7 +90,7 @@ export async function closeQaRuntimeStores(tempRoot: string): Promise<void> {
   });
   // Packaged auth can hand this tree to a different UID before Gateway startup.
   // Close only admitted parent state, never discover a child-private database.
-  if (openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(statePath)) {
+  if (zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(statePath)) {
     await state.closeZavorthStateDatabaseByPathAsync(statePath);
   }
 }

@@ -39,7 +39,7 @@ export class UiRuntimePartitionSequencer extends BaseSequencer {
   }
 
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-    const included = loadPatternListFromEnv("OPENCLAW_VITEST_POST_SHARD_INCLUDE_FILE");
+    const included = loadPatternListFromEnv("ZAVORTH_VITEST_POST_SHARD_INCLUDE_FILE");
     const selected = included && new Set(included);
     // Native shard() must see the complete inventory before runtime membership
     // narrows it; filtering discovery would move unrelated files between CI rows.

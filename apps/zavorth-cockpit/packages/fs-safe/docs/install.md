@@ -67,7 +67,7 @@ and the broader diagnostic suite.
 
 ## TypeScript
 
-Types ship with the package — no `@types/openclaw__fs-safe` needed. The `exports` map in `package.json` provides typed entries for every subpath:
+Types ship with the package — no `@types/zavorth__fs-safe` needed. The `exports` map in `package.json` provides typed entries for every subpath:
 
 ```ts
 import { root, FsSafeError } from "@zavorth/fs-safe";

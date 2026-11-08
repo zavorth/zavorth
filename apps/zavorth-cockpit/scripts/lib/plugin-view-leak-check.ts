@@ -168,8 +168,8 @@ export async function runPluginViewLeakCheck(options: {
       elements: window.document.getElementsByTagName("*").length,
       timeOrigin: performance.timeOrigin,
       fixtureRequests:
-        (window as Window & { openclawControlUiE2eGateway?: ControlUiMockGateway })
-          .openclawControlUiE2eGateway?.requests.length ?? 0,
+        (window as Window & { zavorthControlUiE2eGateway?: ControlUiMockGateway })
+          .zavorthControlUiE2eGateway?.requests.length ?? 0,
     }));
     if (document.timeOrigin !== timeOrigin) {
       throw new Error(
@@ -215,8 +215,8 @@ export async function runPluginViewLeakCheck(options: {
     // Preserve all primary samples, then test the fixture's intentional history
     // separately so its retained request records are not attributed to the view.
     const releasedRequests = await page.evaluate(() => {
-      const gateway = (window as Window & { openclawControlUiE2eGateway?: ControlUiMockGateway })
-        .openclawControlUiE2eGateway;
+      const gateway = (window as Window & { zavorthControlUiE2eGateway?: ControlUiMockGateway })
+        .zavorthControlUiE2eGateway;
       if (!gateway) {
         throw new Error("Leak check requires the synthetic Gateway fixture");
       }

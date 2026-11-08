@@ -373,7 +373,7 @@ export async function resolveGatewayScopedTools(
     wrapBeforeToolCallHook: false,
     agentAccountId: params.accountId,
   });
-  const openClawToolOptions: Parameters<typeof createZavorthToolsAsync>[0] = {
+  const zavorthToolOptions: Parameters<typeof createZavorthToolsAsync>[0] = {
     ...commonToolOptions(),
     computerExecutionId: params.admittedRunContext?.operationalRunInstance.instanceId,
     sessionPortalTarget,
@@ -450,7 +450,7 @@ export async function resolveGatewayScopedTools(
     inheritedToolPolicySource: requesterPolicies.inheritedToolPolicySource,
     delegatedToolPolicyUnavailable: Boolean(requesterPolicies.delegatedToolPolicy),
   };
-  const openClawTools = await createZavorthToolsAsync(openClawToolOptions, { assertCurrent });
+  const zavorthTools = await createZavorthToolsAsync(zavorthToolOptions, { assertCurrent });
   assertCurrent();
   const execDefaults =
     nodeExecSurface || mediatedToolNames.size > 0
@@ -539,8 +539,8 @@ export async function resolveGatewayScopedTools(
   // CLI backends already own their local shell. This extra surface is deliberately
   // fixed to node so it cannot become a second path to Gateway-local execution.
   const baseTools = nodeExecSurface
-    ? openClawTools.filter((tool) => tool.name.trim().toLowerCase() !== "exec")
-    : openClawTools;
+    ? zavorthTools.filter((tool) => tool.name.trim().toLowerCase() !== "exec")
+    : zavorthTools;
   const toolsWithMediatedCoding = [
     // Once a name is server-minted as mediated, only the canonical coding
     // factory may supply it. A policy-filtered tool must not fall back to a
@@ -676,7 +676,7 @@ export async function resolveGatewayScopedTools(
         ),
         {
           swarmCollector: Boolean(swarmCollectorContext),
-          structuredOutputTool: openClawTools.find((tool) => tool.name === "structured_output"),
+          structuredOutputTool: zavorthTools.find((tool) => tool.name === "structured_output"),
         },
       ),
       params.cfg,

@@ -339,7 +339,7 @@ async function runPreparedCliAgentOwned(
       const reseedReceipt = buildCliReseedReceipt({
         runParams: params,
         output,
-        usedHistoryPrompt: context.openClawHistoryPrompt !== undefined,
+        usedHistoryPrompt: context.zavorthHistoryPrompt !== undefined,
         userTurnHandled,
       });
       await params.persistStoppedFirstCliSession(
@@ -491,7 +491,7 @@ async function runPreparedCliAgentOwned(
       lastAssistant,
       sourceReplyWasDelivered: sourceReplyMirror.delivered,
       usedHistoryPrompt:
-        cliSessionIdToUse === undefined && context.openClawHistoryPrompt !== undefined,
+        cliSessionIdToUse === undefined && context.zavorthHistoryPrompt !== undefined,
     };
   };
 

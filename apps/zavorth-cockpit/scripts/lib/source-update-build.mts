@@ -35,8 +35,8 @@ export async function runLegacySourceUpdateBuild(
   build: (env: NodeJS.ProcessEnv) => Promise<SourceUpdateBuildResult>,
 ): Promise<number | undefined> {
   const env = { ...process.env };
-  const restartCommand = env.OPENCLAW_UPDATE_RESTART_CMD ?? "zavorth gateway restart";
-  if (profile !== "full" || env.OPENCLAW_UPDATE_IN_PROGRESS !== "1" || !restartCommand.trim()) {
+  const restartCommand = env.ZAVORTH_UPDATE_RESTART_CMD ?? "zavorth gateway restart";
+  if (profile !== "full" || env.ZAVORTH_UPDATE_IN_PROGRESS !== "1" || !restartCommand.trim()) {
     return undefined;
   }
   const root = fs.realpathSync(process.cwd());

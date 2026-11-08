@@ -5,17 +5,17 @@ import { parseControlUiSessionPath } from "@zavorth/session-url-contract/parse";
 const RETURN_PATH_QUERY_VALIDATORS = new Map<string, (value: string) => boolean>([
   ["dashboard", (value) => value === "expanded"],
   ["draft", () => true],
-  ["openclaw_mount_recovery", (value) => /^[0-9]+$/u.test(value)],
-  ["__openclawSessionFacePreference", (value) => value === "1"],
-  ["__openclawComposerFocus", (value) => value === "1"],
+  ["zavorth_mount_recovery", (value) => /^[0-9]+$/u.test(value)],
+  ["__zavorthSessionFacePreference", (value) => value === "1"],
+  ["__zavorthComposerFocus", (value) => value === "1"],
   [
-    "__openclawSessionKey",
+    "__zavorthSessionKey",
     (value) => Boolean(value.trim()) && !containsAsciiControlCharacter(value),
   ],
 ]);
 
 export function controlUiSessionEntryPath(basePath: string): string {
-  return `${basePath}/__openclaw__/session-entry`;
+  return `${basePath}/__zavorth__/session-entry`;
 }
 
 /** Return paths are local chat documents, never URLs, API paths, or credential carriers. */

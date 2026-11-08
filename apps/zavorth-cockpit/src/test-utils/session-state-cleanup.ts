@@ -58,7 +58,7 @@ export async function cleanupSessionStateForTest(
   // Retire pathname observations before removal can recycle an inode into the next fixture.
   closeZavorthAgentDatabasesForTest(rootPath);
   await closeZavorthStateDatabaseByPathAsync(
-    resolveZavorthStateSqlitePath({ ...process.env, OPENCLAW_STATE_DIR: options.stateDir }),
+    resolveZavorthStateSqlitePath({ ...process.env, ZAVORTH_STATE_DIR: options.stateDir }),
   );
   // Physical admissions outlive native handles; retire them before fixture removal.
   const admittedRoot = resolveDatabasePathKey(rootPath);

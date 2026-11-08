@@ -211,7 +211,7 @@ export default class VitestResourceReporter implements Reporter {
       })),
     });
     this.diagnosticPath = undefined;
-    const diagnosticParent = process.env.OPENCLAW_UI_E2E_DIAGNOSTIC_DIR?.trim();
+    const diagnosticParent = process.env.ZAVORTH_UI_E2E_DIAGNOSTIC_DIR?.trim();
     if (diagnosticParent) {
       try {
         mkdirSync(diagnosticParent, { recursive: true });

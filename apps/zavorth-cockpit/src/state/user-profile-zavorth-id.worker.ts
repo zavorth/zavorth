@@ -10,7 +10,7 @@ import {
   type UserProfileMutationOptions,
 } from "./user-profile-mutation.js";
 import {
-  openClawIdProfileProvider,
+  zavorthIdProfileProvider,
   type ZavorthIdProfileDisplayMetadata,
   type ZavorthIdUserProfileInput,
 } from "./user-profile-zavorth-id.types.js";
@@ -53,7 +53,7 @@ export function ensureZavorthIdUserProfile(
         kysely
           .selectFrom("user_profile_identities")
           .select(["profile_id", "verified_email_json"])
-          .where("provider", "=", openClawIdProfileProvider)
+          .where("provider", "=", zavorthIdProfileProvider)
           .where("subject", "=", input.accountId),
       );
       const now = Date.now();
@@ -70,7 +70,7 @@ export function ensureZavorthIdUserProfile(
         executeSqliteQuerySync(
           db,
           kysely.insertInto("user_profile_identities").values({
-            provider: openClawIdProfileProvider,
+            provider: zavorthIdProfileProvider,
             subject: input.accountId,
             profile_id: profile.id,
             canonical_login: null,
@@ -88,7 +88,7 @@ export function ensureZavorthIdUserProfile(
           kysely
             .updateTable("user_profile_identities")
             .set({ verified_email_json: metadata })
-            .where("provider", "=", openClawIdProfileProvider)
+            .where("provider", "=", zavorthIdProfileProvider)
             .where("subject", "=", input.accountId),
         );
       }

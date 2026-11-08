@@ -249,7 +249,7 @@ function scenarioConfig(scenario: string, options: TestStateOptions = {}) {
 function scenarioEnv(scenario: string): Record<string, string> {
   if (scenario === "external-service") {
     return {
-      OPENCLAW_SERVICE_REPAIR_POLICY: "external",
+      ZAVORTH_SERVICE_REPAIR_POLICY: "external",
     };
   }
   return {};
@@ -271,9 +271,9 @@ function renderConfigWrite(configPathExpression: string, config: unknown) {
   }
   const json = JSON.stringify(config, null, 2);
   return [
-    `cat > ${configPathExpression} <<'OPENCLAW_TEST_STATE_JSON'`,
+    `cat > ${configPathExpression} <<'ZAVORTH_TEST_STATE_JSON'`,
     json,
-    "OPENCLAW_TEST_STATE_JSON",
+    "ZAVORTH_TEST_STATE_JSON",
   ].join("\n");
 }
 
@@ -289,9 +289,9 @@ async function createState(options: TestStateOptions = {}) {
   const env = {
     HOME: home,
     USERPROFILE: home,
-    OPENCLAW_HOME: home,
-    OPENCLAW_STATE_DIR: stateDir,
-    OPENCLAW_CONFIG_PATH: configPath,
+    ZAVORTH_HOME: home,
+    ZAVORTH_STATE_DIR: stateDir,
+    ZAVORTH_CONFIG_PATH: configPath,
     ...scenarioEnv(scenario),
   };
   await fs.mkdir(stateDir, { recursive: true });
@@ -320,24 +320,24 @@ function renderShellSnippet(options: TestStateOptions = {}) {
   const env = scenarioEnv(scenario);
   const homeTemplate = `zavorth-${label}-${scenario}-home.XXXXXX`;
   const lines = [
-    'OPENCLAW_TEST_STATE_TMP_ROOT="${OPENCLAW_TEST_STATE_TMPDIR:-${TMPDIR:-/tmp}}"',
-    'OPENCLAW_TEST_STATE_TMP_ROOT="${OPENCLAW_TEST_STATE_TMP_ROOT%/}"',
-    '[ -n "$OPENCLAW_TEST_STATE_TMP_ROOT" ] || OPENCLAW_TEST_STATE_TMP_ROOT="/tmp"',
-    "export OPENCLAW_TEST_STATE_TMP_ROOT",
-    'mkdir -p "$OPENCLAW_TEST_STATE_TMP_ROOT"',
-    `OPENCLAW_TEST_STATE_HOME="$(mktemp -d "$OPENCLAW_TEST_STATE_TMP_ROOT/${homeTemplate}")"`,
-    'export HOME="$OPENCLAW_TEST_STATE_HOME"',
-    'export USERPROFILE="$OPENCLAW_TEST_STATE_HOME"',
-    'export OPENCLAW_HOME="$OPENCLAW_TEST_STATE_HOME"',
-    'export OPENCLAW_STATE_DIR="$OPENCLAW_TEST_STATE_HOME/.zavorth"',
-    'export OPENCLAW_CONFIG_PATH="$OPENCLAW_STATE_DIR/zavorth.json"',
-    'export OPENCLAW_TEST_WORKSPACE_DIR="$OPENCLAW_TEST_STATE_HOME/workspace"',
-    'mkdir -p "$OPENCLAW_STATE_DIR" "$OPENCLAW_TEST_WORKSPACE_DIR"',
+    'ZAVORTH_TEST_STATE_TMP_ROOT="${ZAVORTH_TEST_STATE_TMPDIR:-${TMPDIR:-/tmp}}"',
+    'ZAVORTH_TEST_STATE_TMP_ROOT="${ZAVORTH_TEST_STATE_TMP_ROOT%/}"',
+    '[ -n "$ZAVORTH_TEST_STATE_TMP_ROOT" ] || ZAVORTH_TEST_STATE_TMP_ROOT="/tmp"',
+    "export ZAVORTH_TEST_STATE_TMP_ROOT",
+    'mkdir -p "$ZAVORTH_TEST_STATE_TMP_ROOT"',
+    `ZAVORTH_TEST_STATE_HOME="$(mktemp -d "$ZAVORTH_TEST_STATE_TMP_ROOT/${homeTemplate}")"`,
+    'export HOME="$ZAVORTH_TEST_STATE_HOME"',
+    'export USERPROFILE="$ZAVORTH_TEST_STATE_HOME"',
+    'export ZAVORTH_HOME="$ZAVORTH_TEST_STATE_HOME"',
+    'export ZAVORTH_STATE_DIR="$ZAVORTH_TEST_STATE_HOME/.zavorth"',
+    'export ZAVORTH_CONFIG_PATH="$ZAVORTH_STATE_DIR/zavorth.json"',
+    'export ZAVORTH_TEST_WORKSPACE_DIR="$ZAVORTH_TEST_STATE_HOME/workspace"',
+    'mkdir -p "$ZAVORTH_STATE_DIR" "$ZAVORTH_TEST_WORKSPACE_DIR"',
   ];
   for (const [key, value] of Object.entries(env)) {
     lines.push(`export ${key}=${shellQuote(value)}`);
   }
-  const configWrite = renderConfigWrite('"$OPENCLAW_CONFIG_PATH"', config);
+  const configWrite = renderConfigWrite('"$ZAVORTH_CONFIG_PATH"', config);
   if (configWrite) {
     lines.push(configWrite);
   }
@@ -355,7 +355,7 @@ function renderShellFunction() {
       list: Object.entries(entries).map(([id, agent]) => Object.assign({ id }, agent)),
     },
   };
-  return `openclaw_test_state_create() {
+  return `zavorth_test_state_create() {
   local raw_label="\${1:-state}"
   local label="$raw_label"
   local scenario="\${2:-empty}"
@@ -368,44 +368,44 @@ function renderShellFunction() {
   esac
   case "$raw_label" in
     /*)
-      OPENCLAW_TEST_STATE_HOME="$raw_label"
-      mkdir -p "$OPENCLAW_TEST_STATE_HOME"
+      ZAVORTH_TEST_STATE_HOME="$raw_label"
+      mkdir -p "$ZAVORTH_TEST_STATE_HOME"
       ;;
     *)
       label="$(printf "%s" "$label" | tr -cs "A-Za-z0-9_.-" "-" | sed -e "s/^-*//" -e "s/-*$//")"
       [ -n "$label" ] || label="state"
-      local tmp_root="\${OPENCLAW_TEST_STATE_TMPDIR:-\${TMPDIR:-/tmp}}"
+      local tmp_root="\${ZAVORTH_TEST_STATE_TMPDIR:-\${TMPDIR:-/tmp}}"
       tmp_root="\${tmp_root%/}"
       [ -n "$tmp_root" ] || tmp_root="/tmp"
       mkdir -p "$tmp_root"
-      OPENCLAW_TEST_STATE_HOME="$(mktemp -d "$tmp_root/zavorth-$label-$scenario-home.XXXXXX")"
+      ZAVORTH_TEST_STATE_HOME="$(mktemp -d "$tmp_root/zavorth-$label-$scenario-home.XXXXXX")"
       ;;
   esac
-  export HOME="$OPENCLAW_TEST_STATE_HOME"
-  export USERPROFILE="$OPENCLAW_TEST_STATE_HOME"
-  export OPENCLAW_HOME="$OPENCLAW_TEST_STATE_HOME"
-  export OPENCLAW_STATE_DIR="$OPENCLAW_TEST_STATE_HOME/.zavorth"
-  export OPENCLAW_CONFIG_PATH="$OPENCLAW_STATE_DIR/zavorth.json"
-  export OPENCLAW_TEST_WORKSPACE_DIR="$OPENCLAW_TEST_STATE_HOME/workspace"
-  unset OPENCLAW_AGENT_DIR
-  unset OPENCLAW_SERVICE_REPAIR_POLICY
-  mkdir -p "$OPENCLAW_STATE_DIR" "$OPENCLAW_TEST_WORKSPACE_DIR"
+  export HOME="$ZAVORTH_TEST_STATE_HOME"
+  export USERPROFILE="$ZAVORTH_TEST_STATE_HOME"
+  export ZAVORTH_HOME="$ZAVORTH_TEST_STATE_HOME"
+  export ZAVORTH_STATE_DIR="$ZAVORTH_TEST_STATE_HOME/.zavorth"
+  export ZAVORTH_CONFIG_PATH="$ZAVORTH_STATE_DIR/zavorth.json"
+  export ZAVORTH_TEST_WORKSPACE_DIR="$ZAVORTH_TEST_STATE_HOME/workspace"
+  unset ZAVORTH_AGENT_DIR
+  unset ZAVORTH_SERVICE_REPAIR_POLICY
+  mkdir -p "$ZAVORTH_STATE_DIR" "$ZAVORTH_TEST_WORKSPACE_DIR"
   case "$scenario" in
     minimal)
-      ${renderConfigWrite('"$OPENCLAW_CONFIG_PATH"', scenarioConfig("minimal"))}
+      ${renderConfigWrite('"$ZAVORTH_CONFIG_PATH"', scenarioConfig("minimal"))}
       ;;
     update-stable)
-      ${renderConfigWrite('"$OPENCLAW_CONFIG_PATH"', scenarioConfig("update-stable"))}
+      ${renderConfigWrite('"$ZAVORTH_CONFIG_PATH"', scenarioConfig("update-stable"))}
       ;;
     upgrade-survivor)
-      ${renderConfigWrite('"$OPENCLAW_CONFIG_PATH"', legacySurvivor)}
+      ${renderConfigWrite('"$ZAVORTH_CONFIG_PATH"', legacySurvivor)}
       ;;
     gateway-loopback)
-      ${renderConfigWrite('"$OPENCLAW_CONFIG_PATH"', scenarioConfig("gateway-loopback"))}
+      ${renderConfigWrite('"$ZAVORTH_CONFIG_PATH"', scenarioConfig("gateway-loopback"))}
       ;;
     external-service)
-      export OPENCLAW_SERVICE_REPAIR_POLICY="external"
-      ${renderConfigWrite('"$OPENCLAW_CONFIG_PATH"', scenarioConfig("external-service"))}
+      export ZAVORTH_SERVICE_REPAIR_POLICY="external"
+      ${renderConfigWrite('"$ZAVORTH_CONFIG_PATH"', scenarioConfig("external-service"))}
       ;;
   esac
 }

@@ -5,7 +5,7 @@ export function resolveNodeCompilerArgs(env: NodeJS.ProcessEnv = process.env): s
   // Node 24 can join a Sparkplug compiler at process.exit while that compiler
   // waits for main-thread GC. Keep baseline compilation on the main thread.
   return [
-    ...(parsePermissiveBooleanToken(env.OPENCLAW_VITEST_ENABLE_MAGLEV) === true
+    ...(parsePermissiveBooleanToken(env.ZAVORTH_VITEST_ENABLE_MAGLEV) === true
       ? []
       : ["--no-maglev"]),
     "--no-concurrent-sparkplug",

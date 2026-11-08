@@ -193,7 +193,7 @@ export const GatewayConfigSchema = z
       })
       .optional(),
     /** Experimental Zavorth ID remote access (Labs); inert unless enabled. */
-    openclawId: GatewayZavorthIdConfigSchema.optional(),
+    zavorthId: GatewayZavorthIdConfigSchema.optional(),
     github: GatewayGitHubEndpointSchema.optional(),
     repositoryIntegration: z.string().trim().min(1).optional(),
     projects: z
@@ -273,7 +273,7 @@ export const GatewayConfigSchema = z
           .optional(),
         /**
          * DANGEROUS: Allow hosted embeds to load absolute external http(s) URLs.
-         * Default off; prefer hosted /__openclaw__/canvas content.
+         * Default off; prefer hosted /__zavorth__/canvas content.
          */
         allowExternalEmbedUrls: z.boolean().optional(),
         /** Fetch public-site favicons through the Gateway for Control UI links (default true). */

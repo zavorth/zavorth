@@ -113,7 +113,7 @@ export function createChangedExtensionConfigShards(
     }
     return chunks.map((includePatterns) => {
       const env = canOverlapTelegramSingletonProcesses(config, includePatterns)
-        ? { OPENCLAW_VITEST_MAX_WORKERS: "2", OPENCLAW_TEST_PROJECTS_PARALLEL: "2" }
+        ? { ZAVORTH_VITEST_MAX_WORKERS: "2", ZAVORTH_TEST_PROJECTS_PARALLEL: "2" }
         : undefined;
       return {
         config,

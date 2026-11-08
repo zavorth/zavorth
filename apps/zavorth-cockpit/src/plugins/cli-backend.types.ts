@@ -133,7 +133,7 @@ export type CliBackendToolAvailability = {
   /** Read-only native discovery of the already-authorized catalog; grants no execution authority. */
   discovery?: readonly string[];
   /** Canonical Zavorth tool names served through the host-isolated transport. */
-  openClaw: readonly string[];
+  zavorth: readonly string[];
 };
 
 /** Native action a plugin-owned runtime asks the admitted host run to authorize. */
@@ -478,7 +478,7 @@ type CliBackendPluginBase = {
     agentId?: string;
     systemPrompt: string;
     /** Short IDs of Zavorth MCP tools exposed to this invocation after policy filtering. */
-    openClawMcpToolNames?: readonly string[];
+    zavorthMcpToolNames?: readonly string[];
   }) => string | null | undefined;
   /**
    * Backend-owned bidirectional text replacements.

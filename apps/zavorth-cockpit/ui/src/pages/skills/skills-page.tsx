@@ -466,7 +466,7 @@ export function SkillsPage(props: SkillsPageProps) {
       data.skillsReport = null;
     }
     if (route.clawhubRef && route.clawhubRef !== data.clawhubDetailRef) {
-      openClawHubDetail(route.clawhubRef);
+      zavorthHubDetail(route.clawhubRef);
     }
   }
 
@@ -547,7 +547,7 @@ export function SkillsPage(props: SkillsPageProps) {
     });
   }
 
-  function openClawHubDetail(ref: string) {
+  function zavorthHubDetail(ref: string) {
     const client = data.client;
     const epoch = gateway.readEpoch();
     const agentId = data.skillsAgentId;
@@ -699,7 +699,7 @@ export function SkillsPage(props: SkillsPageProps) {
             }
             onDetailTabChange={changeDetailTab}
             onClawHubQueryChange={changeClawHubQuery}
-            onClawHubDetailOpen={openClawHubDetail}
+            onClawHubDetailOpen={zavorthHubDetail}
             onClawHubDetailClose={closeDetail}
             onClawHubInstall={(ref, version) => {
               if (!canInstallFromClawHub()) {

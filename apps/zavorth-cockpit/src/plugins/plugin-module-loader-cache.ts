@@ -137,8 +137,8 @@ function createJitiImportCachePlugin(babel: {
           if (calls.length === 0) {
             return;
           }
-          const cache = program.scope.generateUidIdentifier("openclawJitiImports");
-          const load = program.scope.generateUidIdentifier("openclawJitiImport");
+          const cache = program.scope.generateUidIdentifier("zavorthJitiImports");
+          const load = program.scope.generateUidIdentifier("zavorthJitiImport");
           for (const call of calls) {
             call.replaceWith(
               babel.types.callExpression(babel.types.identifier(load.name), call.node.arguments),

@@ -4,7 +4,7 @@ import { isCiLikeEnv } from "./vitest-local-scheduling.mts";
 export function useVitestWorkerCache(env: NodeJS.ProcessEnv, execArgv: string[] = []) {
   return (
     !process.versions.bun &&
-    (!isCiLikeEnv(env) || env.OPENCLAW_VITEST_WORKER_CACHE === "1") &&
+    (!isCiLikeEnv(env) || env.ZAVORTH_VITEST_WORKER_CACHE === "1") &&
     !env.NODE_PATH &&
     !env.NAPI_RS_NATIVE_LIBRARY_PATH &&
     !env.NAPI_RS_WASI_FLAVOR &&

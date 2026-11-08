@@ -65,7 +65,7 @@ export async function prepareEmbeddedRunAuthPlan(params: {
   const usesOpenAIAuthRouting = params.provider === OPENAI_PROVIDER_ID;
   const initialHarness = params.getAgentHarness();
   const initialPluginHarnessOwnsTransport = initialHarness.id !== "zavorth";
-  const openClawNativeCodexResponsesNeedsAuthBootstrap =
+  const zavorthNativeCodexResponsesNeedsAuthBootstrap =
     !initialPluginHarnessOwnsTransport &&
     usesOpenAIAuthRouting &&
     params.getEffectiveModel().api === "openai-chatgpt-responses";
@@ -80,7 +80,7 @@ export async function prepareEmbeddedRunAuthPlan(params: {
     });
   let externalCliAuthScope = initialPluginHarnessOwnsTransport
     ? { ignoreAutoPreferredProfile: false }
-    : openClawNativeCodexResponsesNeedsAuthBootstrap
+    : zavorthNativeCodexResponsesNeedsAuthBootstrap
       ? {
           providerIds: [OPENAI_PROVIDER_ID],
           ignoreAutoPreferredProfile: false,

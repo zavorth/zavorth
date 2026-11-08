@@ -212,7 +212,7 @@ function receiverCaptureSource(contents, parse) {
     receiverPrograms
       .map(
         (name) =>
-          `globalThis.__openclawCaptureStaticFunction(${JSON.stringify(name)}, ${callee}, ${name}, ["require"]);`,
+          `globalThis.__zavorthCaptureStaticFunction(${JSON.stringify(name)}, ${callee}, ${name}, ["require"]);`,
       )
       .join("\n")
   );
@@ -315,7 +315,7 @@ export async function createStandaloneCodegenAdapter({
     entryPath,
     `import fs from "node:fs";
 const records = new Map();
-globalThis.__openclawCaptureStaticFunction = (signature, compile, ...args) => {
+globalThis.__zavorthCaptureStaticFunction = (signature, compile, ...args) => {
   const [code, params = [], options] = args;
   if (typeof code !== "string" || options !== undefined) throw new Error("Unsupported static program options");
   const record = { signature, code, params };
@@ -356,7 +356,7 @@ fs.writeFileSync(${JSON.stringify(resultPath)}, JSON.stringify([...records.value
               const callee = contents.slice(node.callee.start, node.callee.end);
               contents =
                 contents.slice(0, node.callee.start) +
-                `globalThis.__openclawCaptureStaticFunction.bind(null, ${JSON.stringify(signature)}, ${callee})` +
+                `globalThis.__zavorthCaptureStaticFunction.bind(null, ${JSON.stringify(signature)}, ${callee})` +
                 contents.slice(node.callee.end);
             }
             return { contents, loader: "js", resolveDir: path.dirname(filename) };
@@ -380,9 +380,9 @@ fs.writeFileSync(${JSON.stringify(resultPath)}, JSON.stringify([...records.value
       PATH: process.env.PATH,
       HOME: path.join(stateRoot, "home"),
       TMPDIR: path.join(stateRoot, "tmp"),
-      OPENCLAW_STATE_DIR: stateRoot,
-      OPENCLAW_CONFIG_PATH: configPath,
-      OPENCLAW_NO_RESPAWN: "1",
+      ZAVORTH_STATE_DIR: stateRoot,
+      ZAVORTH_CONFIG_PATH: configPath,
+      ZAVORTH_NO_RESPAWN: "1",
       NODE_DISABLE_COMPILE_CACHE: "1",
     },
     encoding: "utf8",
@@ -488,7 +488,7 @@ export function createStandaloneCodegenTransform({ programs, parse, aot = false,
         }
         const exported = bindings.get(signature);
         if (!imports.has(exported)) {
-          let local = `__openclawStandaloneFixed_${exported}`;
+          let local = `__zavorthStandaloneFixed_${exported}`;
           while (originalContents.includes(local)) {
             local += "_";
           }

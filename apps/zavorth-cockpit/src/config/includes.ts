@@ -75,7 +75,7 @@ export function resolveConfigIncludeWritePath(params: {
 /**
  * Whether an include target canonically resolves inside the config directory.
  * Write eligibility must use the canonical form: a symlink beneath the config
- * directory can point at an external OPENCLAW_INCLUDE_ROOTS file that reads
+ * directory can point at an external ZAVORTH_INCLUDE_ROOTS file that reads
  * accept but the guarded include writer rejects.
  */
 export function isInternalIncludeWriteTarget(params: {
@@ -138,7 +138,7 @@ type IncludeBoundary = {
 type ResolveConfigIncludesOptions = {
   /**
    * Additional directories outside the config directory that `$include` paths
-   * may resolve into. Typically populated from `OPENCLAW_INCLUDE_ROOTS`.
+   * may resolve into. Typically populated from `ZAVORTH_INCLUDE_ROOTS`.
    * Each entry must be an absolute path; symlinks are resolved before the
    * containment check, consistent with the config-directory boundary check.
    */
@@ -429,7 +429,7 @@ class IncludeProcessor {
 
     // SECURITY: Reject paths outside the config directory and any caller-allowed
     // roots (CWE-22: Path Traversal). Allowed roots come from
-    // OPENCLAW_INCLUDE_ROOTS and let operators opt into shared include trees
+    // ZAVORTH_INCLUDE_ROOTS and let operators opt into shared include trees
     // without weakening the default lock-down.
     const lexicalMatch = this.findContainingRoot(normalized, "rootDir");
     if (!lexicalMatch) {

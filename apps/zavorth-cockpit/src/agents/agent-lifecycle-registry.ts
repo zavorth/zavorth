@@ -40,7 +40,7 @@ import { prepareZavorthAgentDatabaseRegistryRemoval } from "../state/zavorth-age
 import { invalidateZavorthAgentDatabaseValidationsForAgent } from "../state/zavorth-agent-db-validation-cache.js";
 import { isStateDatabaseReadAdmissionInvalidatedError } from "../state/zavorth-state-db-async-lifecycle.js";
 import {
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
   prepareZavorthStateCachedRead,
 } from "../state/zavorth-state-db-cache.js";
 import type { ZavorthStateDatabaseOptions } from "../state/zavorth-state-db-contract.js";
@@ -535,7 +535,7 @@ export function isAgentDeletionBlocked(
     return Boolean(readAgentDeletionJournalInDatabase({ db: database }, agentId, "runtime"));
   }
   const statePath = resolveZavorthStateReadPath(options);
-  const opened = openClawStateDatabaseCache.getCachedZavorthStateDatabase(statePath, {
+  const opened = zavorthStateDatabaseCache.getCachedZavorthStateDatabase(statePath, {
     readOnly: true,
   });
   // Native writers publish transaction-local facts before their committed receipt exists.

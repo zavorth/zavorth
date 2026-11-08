@@ -262,7 +262,7 @@ export async function captureRetention(
   let clearedFixtureRequests = 0;
   if (!options.preserveFixtureRequests) {
     const requests = await cdp.send("Runtime.evaluate", {
-      expression: `(() => { const requests = window.openclawControlUiE2eGateway.requests; const count = requests.length; requests.length = 0; return count; })()`,
+      expression: `(() => { const requests = window.zavorthControlUiE2eGateway.requests; const count = requests.length; requests.length = 0; return count; })()`,
       returnByValue: true,
     });
     if (requests.exceptionDetails) {

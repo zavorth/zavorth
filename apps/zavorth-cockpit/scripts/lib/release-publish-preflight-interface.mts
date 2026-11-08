@@ -13,8 +13,8 @@ export type ReleasePublishPreflightOptions = {
   workflowRef: string;
   workflowSha?: string;
   releaseProfile?: string;
-  publishOpenclawNpm?: boolean;
-  openclawNpmResumeRunId?: string;
+  publishZavorthNpm?: boolean;
+  zavorthNpmResumeRunId?: string;
   pluginSdkApiAcknowledgement?: string;
   windowsNodeTag?: string;
   windowsNodeInstallerDigests?: string;
@@ -46,15 +46,15 @@ export function buildReleasePublishDispatchCommand(
     plugin_publish_scope: options.pluginPublishScope,
     plugins: options.plugins,
     release_profile: options.releaseProfile ?? "from-validation",
-    publish_openclaw_npm: String(options.publishOpenclawNpm !== false),
-    openclaw_npm_resume_run_id: resume,
+    publish_zavorth_npm: String(options.publishZavorthNpm !== false),
+    zavorth_npm_resume_run_id: resume,
     plugin_sdk_api_acknowledgement: options.pluginSdkApiAcknowledgement,
     windows_node_tag: options.windowsNodeTag,
     windows_node_installer_digests: options.windowsNodeInstallerDigests,
     npm_telegram_run_id: options.npmTelegramRunId,
     // Stable policy: GitHub goes Latest right after npm verification, before Docker.
     finalize_release_before_docker:
-      options.publishOpenclawNpm !== false &&
+      options.publishZavorthNpm !== false &&
       isStableLatestPublication(options.tag, options.npmDistTag)
         ? "true"
         : undefined,
@@ -156,8 +156,8 @@ export function parsePublishPreflightArgs(argv: string[]) {
     workflowRef: value("workflow-ref"),
     workflowSha: value("workflow-sha") || undefined,
     releaseProfile: value("release-profile", "from-validation"),
-    publishOpenclawNpm: value("publish-zavorth-npm", "true") === "true",
-    openclawNpmResumeRunId: value("zavorth-npm-resume-run-id"),
+    publishZavorthNpm: value("publish-zavorth-npm", "true") === "true",
+    zavorthNpmResumeRunId: value("zavorth-npm-resume-run-id"),
     pluginSdkApiAcknowledgement: value("plugin-sdk-api-acknowledgement"),
     windowsNodeTag: value("windows-node-tag"),
     windowsNodeInstallerDigests: value("windows-node-installer-digests"),

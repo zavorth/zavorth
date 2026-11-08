@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { openClawIdDocumentConfig } from "./zavorth-id-document.ts";
+import { zavorthIdDocumentConfig } from "./zavorth-id-document.ts";
 
 const enabled = "data-zavorth-id-enabled";
 const base = "data-zavorth-control-ui-base-path";
@@ -17,12 +17,12 @@ it.each([null, "false", "true", "TRUE", "1"])(
     if (value !== null) {
       document.documentElement.setAttribute(enabled, value);
     }
-    expect(openClawIdDocumentConfig()).toEqual(value === "true" ? { basePath: "/claw" } : null);
+    expect(zavorthIdDocumentConfig()).toEqual(value === "true" ? { basePath: "/claw" } : null);
     expect(fetch).not.toHaveBeenCalled();
   },
 );
 
 it("requires the serving Gateway's base path even when opted in", () => {
   document.documentElement.setAttribute(enabled, "true");
-  expect(openClawIdDocumentConfig()).toBeNull();
+  expect(zavorthIdDocumentConfig()).toBeNull();
 });

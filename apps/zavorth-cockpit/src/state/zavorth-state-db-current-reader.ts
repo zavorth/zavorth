@@ -16,7 +16,7 @@ import {
 } from "./zavorth-state-db-async-lifecycle.js";
 import {
   captureZavorthStateDatabaseReadAdmission,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
   registerZavorthStateDatabaseAsyncResource,
   requireZavorthStateDatabaseIdentity,
   retainZavorthStateDatabaseForIndependentRead,
@@ -70,7 +70,7 @@ export function createZavorthStateCurrentWarmReader<T>(
         throw new Error("Current shared-state reader cannot change its database before cleanup");
       }
       if (!bound) {
-        const native = openClawStateDatabaseCache.getCachedZavorthStateDatabase(pathname, {
+        const native = zavorthStateDatabaseCache.getCachedZavorthStateDatabase(pathname, {
           readOnly: true,
         });
         const liveSource = allowsMaintenanceLiveAuthorityReads(scope, pathname);
@@ -130,7 +130,7 @@ export function createZavorthStateCurrentWarmReader<T>(
           }
           retained?.assertCurrent();
           assertExistingDatabaseIdentity(pathname, identity.key);
-          openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
+          zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
             pathname,
             options.env ?? process.env,
           );

@@ -57,7 +57,7 @@ function copyWithExecCommand(text: string, overlaySurface?: HTMLElement): boolea
   textarea.style.opacity = "0";
   // Keep temporary selection inside the initiating overlay so it does not dismiss.
   // Outside an active modal the document is inert, so its selection cannot be copied.
-  const layers = [...(document.openClawModalLayers ?? [])].filter((modal) => modal.isConnected);
+  const layers = [...(document.zavorthModalLayers ?? [])].filter((modal) => modal.isConnected);
   const container = overlaySurface ?? resolveTransientContainer(layers.toReversed(), document);
   if (!container) {
     return false;

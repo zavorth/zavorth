@@ -4,8 +4,8 @@ import path from "node:path";
 
 // Leave headroom below the per-environment-string limit on Linux.
 const MAX_CHANGED_PATHS_BYTES = 32 * 1024;
-const OXLINT_CHANGED_BASE_ENV = "OPENCLAW_OXLINT_CHANGED_BASE";
-const OXLINT_TRUSTED_POLICY_REF_ENV = "OPENCLAW_OXLINT_TRUSTED_POLICY_REF";
+const OXLINT_CHANGED_BASE_ENV = "ZAVORTH_OXLINT_CHANGED_BASE";
+const OXLINT_TRUSTED_POLICY_REF_ENV = "ZAVORTH_OXLINT_TRUSTED_POLICY_REF";
 
 export function isOxlintCommand(command: { args: string[]; bin?: string }) {
   return command.bin === "node"
@@ -111,19 +111,19 @@ export function createChangedOxlintEnv(
     Buffer.byteLength(serialized) <= MAX_CHANGED_PATHS_BYTES;
   return {
     ...env,
-    OPENCLAW_OXLINT_CHANGED_PATHS: scopeEnabled ? serialized : undefined,
+    ZAVORTH_OXLINT_CHANGED_PATHS: scopeEnabled ? serialized : undefined,
     [OXLINT_CHANGED_BASE_ENV]: scopeEnabled ? effectiveContext.base : undefined,
   };
 }
 
 export function resolveUntouchedOxlintExclusions(configPath: string, env: NodeJS.ProcessEnv) {
-  const serialized = env.OPENCLAW_OXLINT_CHANGED_PATHS;
+  const serialized = env.ZAVORTH_OXLINT_CHANGED_PATHS;
   if (!serialized || Buffer.byteLength(serialized) > MAX_CHANGED_PATHS_BYTES) {
     return undefined;
   }
   const paths: unknown = JSON.parse(serialized);
   if (!Array.isArray(paths) || !paths.every((file): file is string => typeof file === "string")) {
-    throw new Error("OPENCLAW_OXLINT_CHANGED_PATHS must contain a JSON array of changed paths");
+    throw new Error("ZAVORTH_OXLINT_CHANGED_PATHS must contain a JSON array of changed paths");
   }
   if (paths.length === 0) {
     return undefined;

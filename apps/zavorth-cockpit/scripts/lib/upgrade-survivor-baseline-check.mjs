@@ -32,9 +32,9 @@ function probeBaseline(baseline) {
       npm_config_userconfig: npmrc,
       npm_config_globalconfig: path.join(root, "global-npmrc"),
       npm_config_registry: "https://registry.npmjs.org",
-      OPENCLAW_STATE_DIR: path.join(root, "state"),
-      OPENCLAW_CONFIG_PATH: config,
-      OPENCLAW_NO_AUTO_UPDATE: "1",
+      ZAVORTH_STATE_DIR: path.join(root, "state"),
+      ZAVORTH_CONFIG_PATH: config,
+      ZAVORTH_NO_AUTO_UPDATE: "1",
     };
     const cli = path.join(prefix, "bin", "zavorth");
     for (const [command, args, timeout] of [

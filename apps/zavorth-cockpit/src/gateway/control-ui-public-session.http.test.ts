@@ -224,7 +224,7 @@ describe("anonymous public session HTTP boundary", () => {
       expect(reader).not.toHaveBeenCalled();
 
       const privateApi = await send(server, {
-        path: `${basePath}/__openclaw__/assistant-media?source=missing.png`,
+        path: `${basePath}/__zavorth__/assistant-media?source=missing.png`,
       });
       expect(privateApi.res.statusCode).toBe(401);
       reader.mockResolvedValueOnce({

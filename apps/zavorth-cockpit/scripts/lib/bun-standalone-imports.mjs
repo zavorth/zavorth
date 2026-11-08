@@ -1,10 +1,10 @@
 import path from "node:path";
 import { createStandaloneLexicalBindings } from "./bun-standalone-bindings.mjs";
 
-const unrenderedModuleUrlMarker = "OPENCLAW_UNRENDERED_MODULE_URL:";
+const unrenderedModuleUrlMarker = "ZAVORTH_UNRENDERED_MODULE_URL:";
 
 export function createUnrenderedModuleUrlBootstrap() {
-  return `globalThis.__openclawStandaloneUnrenderedModuleUrl = (marker) => { throw new Error(marker); };`;
+  return `globalThis.__zavorthStandaloneUnrenderedModuleUrl = (marker) => { throw new Error(marker); };`;
 }
 
 export function assertNoUnrenderedModuleUrls(contents, filename) {
@@ -102,7 +102,7 @@ export function rewriteStandaloneImports({
   let bindings;
   const pending = [{ node: ast, owner: undefined, parent: undefined, key: undefined }];
   const edits = [];
-  const physicalUrl = `(globalThis.__openclawStandaloneRootUrl + ${JSON.stringify(relative)})`;
+  const physicalUrl = `(globalThis.__zavorthStandaloneRootUrl + ${JSON.stringify(relative)})`;
   let moduleUrlExpression;
   // Most modules need no emitted URL metadata. Resolve only actual import.meta syntax.
   const importMetaUrl = () => {
@@ -111,10 +111,10 @@ export function rewriteStandaloneImports({
       if (resolved === null) {
         // The original URL read was pure. Keep it removable until the bundler
         // proves it is unused; any surviving marker rejects the build.
-        moduleUrlExpression = `/* @__PURE__ */ globalThis.__openclawStandaloneUnrenderedModuleUrl(${JSON.stringify(unrenderedModuleUrlMarker + relative)})`;
+        moduleUrlExpression = `/* @__PURE__ */ globalThis.__zavorthStandaloneUnrenderedModuleUrl(${JSON.stringify(unrenderedModuleUrlMarker + relative)})`;
       } else {
         const moduleUrl = resolved ?? physicalFilename;
-        moduleUrlExpression = `(globalThis.__openclawStandaloneRootUrl + ${JSON.stringify(path.relative(runtimeRoot, moduleUrl).split(path.sep).join("/"))})`;
+        moduleUrlExpression = `(globalThis.__zavorthStandaloneRootUrl + ${JSON.stringify(path.relative(runtimeRoot, moduleUrl).split(path.sep).join("/"))})`;
       }
     }
     return moduleUrlExpression;
@@ -157,7 +157,7 @@ export function rewriteStandaloneImports({
       edits.push([
         node.start,
         node.end,
-        `${parent?.type === "Property" && parent.shorthand ? `${node.name}: ` : ""}globalThis.__openclawStandaloneNativePath(${JSON.stringify(suffix)})`,
+        `${parent?.type === "Property" && parent.shorthand ? `${node.name}: ` : ""}globalThis.__zavorthStandaloneNativePath(${JSON.stringify(suffix)})`,
       ]);
       continue;
     }
@@ -173,8 +173,8 @@ export function rewriteStandaloneImports({
       // CJS aliases bypass Bun's public hook. Map the loader handoff while
       // admission and SDK discovery continue to use physical filenames.
       const wrapper = preserveTypes
-        ? `((resolve: NonNullable<(${resolverOwnerType(node.left.object)})["_resolveFilename"]>) => function (this: ThisParameterType<typeof resolve>, ...args: Parameters<typeof resolve>): ReturnType<typeof resolve> { const target = resolve.apply(this, args); return globalThis.__openclawStandaloneExternalModulePath(target) ?? target; })(`
-        : "((resolve) => function (...args) { const target = resolve.apply(this, args); return globalThis.__openclawStandaloneExternalModulePath(target) ?? target; })(";
+        ? `((resolve: NonNullable<(${resolverOwnerType(node.left.object)})["_resolveFilename"]>) => function (this: ThisParameterType<typeof resolve>, ...args: Parameters<typeof resolve>): ReturnType<typeof resolve> { const target = resolve.apply(this, args); return globalThis.__zavorthStandaloneExternalModulePath(target) ?? target; })(`
+        : "((resolve) => function (...args) { const target = resolve.apply(this, args); return globalThis.__zavorthStandaloneExternalModulePath(target) ?? target; })(";
       edits.push([node.right.start, node.right.start, wrapper]);
       edits.push([node.right.end, node.right.end, ")"]);
     }
@@ -194,7 +194,7 @@ export function rewriteStandaloneImports({
         edits.push([
           node.start,
           node.end,
-          `globalThis.__openclawStandaloneExternalModuleResolution(${contents.slice(target.value.start, target.value.end)})`,
+          `globalThis.__zavorthStandaloneExternalModuleResolution(${contents.slice(target.value.start, target.value.end)})`,
         ]);
         pluginResolvers.delete(owner);
       }
@@ -213,7 +213,7 @@ export function rewriteStandaloneImports({
         edits.push([
           node.start,
           node.end,
-          `globalThis.__openclawStandaloneResolve.bind(null, ${importMetaUrl()})`,
+          `globalThis.__zavorthStandaloneResolve.bind(null, ${importMetaUrl()})`,
         ]);
         continue;
       }
@@ -227,7 +227,7 @@ export function rewriteStandaloneImports({
       edits.push([
         node.start,
         node.source.start,
-        `globalThis.__openclawStandaloneImport(${physicalUrl}, `,
+        `globalThis.__zavorthStandaloneImport(${physicalUrl}, `,
       ]);
       if (preserveTypes) {
         // The thunk preserves TypeScript's original import result type. The loader
@@ -274,7 +274,7 @@ export function rewriteStandaloneImports({
       edits.push([
         node.callee.start,
         node.callee.end,
-        `globalThis.__openclawStandaloneCreateRequire.bind(null, ${name})`,
+        `globalThis.__zavorthStandaloneCreateRequire.bind(null, ${name})`,
       ]);
     }
     for (const [childKey, value] of Object.entries(node)) {

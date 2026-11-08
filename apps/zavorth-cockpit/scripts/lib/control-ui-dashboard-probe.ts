@@ -203,7 +203,7 @@ export function installWidgetReadiness() {
     const connect = rpcs.find((rpc) => rpc.method === "connect");
     const boardFetches = performance
       .getEntriesByType("resource")
-      .filter((entry) => new URL(entry.name).pathname.startsWith("/__openclaw__/board/"))
+      .filter((entry) => new URL(entry.name).pathname.startsWith("/__zavorth__/board/"))
       .map((entry) => ({ startMs: entry.startTime, endMs: entry.startTime + entry.duration }));
     return {
       measurement:

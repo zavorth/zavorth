@@ -493,11 +493,11 @@ export async function readTemplateManifestFile(
     manifest: parsed.manifest,
     ...(hasMarkdownBody ? { templateMarkdownBody: manifestResult.body } : {}),
     ...(packageBootstrap ? { packageBootstrap } : {}),
-    ...(profile.profile ? { openClawProfile: profile.profile } : {}),
+    ...(profile.profile ? { zavorthProfile: profile.profile } : {}),
     source,
     snapshot: {
       manifest: manifestSnapshot,
-      ...(profileSnapshot ? { openClawProfile: profileSnapshot } : {}),
+      ...(profileSnapshot ? { zavorthProfile: profileSnapshot } : {}),
       workspaceSources,
       ...(packageBootstrap ? { packageBootstrap } : {}),
     },

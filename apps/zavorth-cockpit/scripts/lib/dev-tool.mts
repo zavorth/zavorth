@@ -8,7 +8,7 @@ export function resolveDevTool(
   deps = { resolvePinnedBun, notice: console.error },
 ) {
   const fallback = kind === "format" ? "oxfmt" : "oxlint";
-  const name = kind === "format" ? "OPENCLAW_FORMAT_TOOL" : "OPENCLAW_LINT_TOOL";
+  const name = kind === "format" ? "ZAVORTH_FORMAT_TOOL" : "ZAVORTH_LINT_TOOL";
   const override = env[name]?.trim();
   if (override && override !== "bun" && override !== fallback) {
     throw new Error(`${name} must be bun or ${fallback}`);

@@ -138,8 +138,8 @@ describe("canonical anonymous HTTP entry", () => {
       fallbackAgentId: "main",
       basePath: "/control",
     });
-    expect(target.options.search).toContain("__openclawSessionKey=");
-    expect(target.options.search).toContain("__openclawComposerFocus=1");
+    expect(target.options.search).toContain("__zavorthSessionKey=");
+    expect(target.options.search).toContain("__zavorthComposerFocus=1");
     const instance = server();
     const response = await sendRequest(instance, {
       path: target.options.pathname + (target.options.search ?? ""),
@@ -152,7 +152,7 @@ describe("canonical anonymous HTTP entry", () => {
     expect(reader).not.toHaveBeenCalled();
 
     const returnPath = target.options.pathname + (target.options.search ?? "");
-    const entry = `/control/__openclaw__/session-entry?${new URLSearchParams({ path: returnPath })}`;
+    const entry = `/control/__zavorth__/session-entry?${new URLSearchParams({ path: returnPath })}`;
     expect((await request(instance, entry + "&probe=1")).res.statusCode).toBe(401);
     const app = await request(instance, entry);
     expect(app.res.statusCode).toBe(200);
@@ -186,7 +186,7 @@ describe("canonical anonymous HTTP entry", () => {
     expect(privateChat.res.statusCode).toBe(404);
     expect(privateChat.getBody()).toContain('data-gateway-path="/control"');
     expect(privateChat.getBody()).not.toContain("Published answer");
-    const entry = `/control/__openclaw__/session-entry?${new URLSearchParams({ path: requestPath })}`;
+    const entry = `/control/__zavorth__/session-entry?${new URLSearchParams({ path: requestPath })}`;
     expect((await request(instance, `${entry}&probe=1`)).res.statusCode).toBe(401);
     const app = await request(instance, entry);
     expect(app.res.statusCode).toBe(200);
@@ -211,7 +211,7 @@ describe("canonical anonymous HTTP entry", () => {
     expect(privateChat.res.statusCode).toBe(404);
     expect(privateChat.getBody()).toContain('data-gateway-path="/control"');
     expect(privateChat.getBody()).not.toContain("Published answer");
-    const entry = `/control/__openclaw__/session-entry?${new URLSearchParams({ path: recoveryPath })}`;
+    const entry = `/control/__zavorth__/session-entry?${new URLSearchParams({ path: recoveryPath })}`;
     expect((await request(instance, `${entry}&probe=1`)).res.statusCode).toBe(401);
     const app = await request(instance, entry);
     expect(app.res.statusCode).toBe(200);
@@ -248,7 +248,7 @@ describe("canonical anonymous HTTP entry", () => {
       expect(response.res.statusCode).toBe(404);
       expect(response.getBody()).toContain('data-gateway-path="/control"');
       expect(response.getBody()).not.toContain("<zavorth-app>");
-      const entry = `/control/__openclaw__/session-entry?path=${encodeURIComponent(route)}`;
+      const entry = `/control/__zavorth__/session-entry?path=${encodeURIComponent(route)}`;
       expect((await request(instance, `${entry}&probe=1`)).res.statusCode).toBe(401);
       const app = await request(instance, entry);
       expect(app.res.statusCode).toBe(200);
@@ -286,7 +286,7 @@ describe("canonical anonymous HTTP entry", () => {
       'name="twitter:image:alt" content="Public launch notes · Zavorth public session"',
     );
     expect(response.getBody()).toContain(
-      "/__openclaw__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Flaunch-",
+      "/__zavorth__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Flaunch-",
     );
     expect(response.getBody()).not.toMatch(
       /zavorth-app|new WebSocket|sessions.list|bootstrap-config/,

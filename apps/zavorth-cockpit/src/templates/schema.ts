@@ -118,7 +118,7 @@ const agentSchema = z
   })
   .strict();
 
-const openClawExtensionSchema = z
+const zavorthExtensionSchema = z
   .object({
     id: agentId,
     kind: z.literal("plugin"),
@@ -129,7 +129,7 @@ const openClawExtensionSchema = z
   })
   .strict();
 
-const openClawProfileSchema = z
+const zavorthProfileSchema = z
   .object({
     schemaVersion: z.literal(1),
     agent: z
@@ -294,7 +294,7 @@ const openClawProfileSchema = z
           .optional(),
       })
       .strict(),
-    extensions: z.array(openClawExtensionSchema).optional().default([]),
+    extensions: z.array(zavorthExtensionSchema).optional().default([]),
   })
   .strict()
   .superRefine((profile, ctx) => {
@@ -616,7 +616,7 @@ const manifestSchema = z
     });
   });
 
-export type TemplateZavorthExtension = z.output<typeof openClawExtensionSchema>;
+export type TemplateZavorthExtension = z.output<typeof zavorthExtensionSchema>;
 export type TemplateZavorthProfile = {
   schemaVersion: 1;
   agent: TemplateZavorthAgentSettings;
@@ -667,7 +667,7 @@ export function parseTemplateZavorthProfile(value: unknown):
       diagnostics: TemplateDiagnostic[];
     }
   | { ok: false; diagnostics: TemplateDiagnostic[] } {
-  const parsed = openClawProfileSchema.safeParse(value);
+  const parsed = zavorthProfileSchema.safeParse(value);
   if (!parsed.success) {
     return { ok: false, diagnostics: diagnosticsFromZodError(parsed.error) };
   }

@@ -143,7 +143,7 @@ export type RunCliAgentParams = Pick<
   cliToolAvailability?: {
     native: string[];
     discovery?: readonly string[];
-    openClaw: string[];
+    zavorth: string[];
   };
   /** Caller-owned authority for credential use; cancellation alone is not authorization. */
   assertCurrent?: SessionSourceAssertion;
@@ -259,7 +259,7 @@ export type PreparedCliRunContext = {
   >;
   /** Host-held, policy-selected skill_library tool for the paired-node "workshop" slot. */
   nodeSkillWorkshop?: import("../tools/common.js").AnyAgentTool;
-  openClawHistoryPrompt?: string;
+  zavorthHistoryPrompt?: string;
   /** Only the exact resumed native session may receive these newly committed conversation rows. */
   resumeContext?: string;
   transcriptCursor?: CliSessionBinding["transcriptCursor"];

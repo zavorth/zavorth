@@ -339,7 +339,7 @@ export function resolveRuntimeAuthSharedOwnerPath(
   // Resolve forward from captured cold facts and the known producer's storage
   // location; never open the cold scope or infer ownership from directory ancestry.
   return location === "state-db"
-    ? resolveZavorthStateSqlitePath({ OPENCLAW_STATE_DIR: snapshot.scope.stateDir })
+    ? resolveZavorthStateSqlitePath({ ZAVORTH_STATE_DIR: snapshot.scope.stateDir })
     : path.join(snapshot.scope.sharedMainDir, "zavorth-agent.sqlite");
 }
 

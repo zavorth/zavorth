@@ -42,6 +42,6 @@ export function normalizeMessageClientSources(value: unknown): MessageClientSour
 }
 
 export function readMessageClientSources(message: unknown): MessageClientSource[] {
-  const metadata = asOptionalRecord(asOptionalRecord(message)?.["__openclaw"]);
+  const metadata = asOptionalRecord(asOptionalRecord(message)?.["__zavorth"]);
   return normalizeMessageClientSources(asOptionalRecord(metadata?.transport)?.clients);
 }

@@ -49,7 +49,7 @@ export async function runWatchdog(kind, timeoutValue, [command, ...args]) {
   ]);
   const killGraceMs = Number.parseInt(
     process.env[
-      docker ? "OPENCLAW_DOCKER_TIMEOUT_KILL_GRACE_MS" : "OPENCLAW_E2E_TIMEOUT_KILL_GRACE_MS"
+      docker ? "ZAVORTH_DOCKER_TIMEOUT_KILL_GRACE_MS" : "ZAVORTH_E2E_TIMEOUT_KILL_GRACE_MS"
     ] || "30000",
     10,
   );

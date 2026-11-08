@@ -130,14 +130,14 @@ export const PUBLISHED_INSTALLER_BASE_URL = "https://zavorth.ai";
 const SUPPORTED_MODES = new Set<CrossOsMode>(["fresh", "upgrade", "both"]);
 
 export const CROSS_OS_AGENT_TURN_TIMEOUT_SECONDS = parsePositiveIntegerEnv(
-  "OPENCLAW_CROSS_OS_AGENT_TURN_TIMEOUT_SECONDS",
+  "ZAVORTH_CROSS_OS_AGENT_TURN_TIMEOUT_SECONDS",
   600,
 );
 export const CROSS_OS_COMMAND_CAPTURE_TAIL_BYTES = 16 * 1024 * 1024;
 export const CROSS_OS_AGENT_LOG_FALLBACK_TAIL_BYTES = 2 * 1024 * 1024;
 export const CROSS_OS_NPM_DEBUG_LOG_TAIL_BYTES = 256 * 1024;
 export const CROSS_OS_PROCESS_TREE_KILL_AFTER_MS = parsePositiveIntegerEnv(
-  "OPENCLAW_CROSS_OS_PROCESS_TREE_KILL_AFTER_MS",
+  "ZAVORTH_CROSS_OS_PROCESS_TREE_KILL_AFTER_MS",
   15_000,
 );
 
@@ -172,8 +172,8 @@ export function resolveProviderConfig(provider: string, env = process.env): Prov
     return null;
   }
   const config: ProviderConfig = providerConfig[provider as ProviderId];
-  const providerEnvKey = `OPENCLAW_CROSS_OS_${provider.toUpperCase().replace(/[^A-Z0-9]+/gu, "_")}_MODEL`;
-  const model = env[providerEnvKey]?.trim() || env.OPENCLAW_CROSS_OS_MODEL?.trim() || config.model;
+  const providerEnvKey = `ZAVORTH_CROSS_OS_${provider.toUpperCase().replace(/[^A-Z0-9]+/gu, "_")}_MODEL`;
+  const model = env[providerEnvKey]?.trim() || env.ZAVORTH_CROSS_OS_MODEL?.trim() || config.model;
   return { ...config, model };
 }
 
@@ -222,7 +222,7 @@ export function* buildReleaseModelConfigCommands(providerMeta: ProviderConfig) {
 export const CROSS_OS_DASHBOARD_SMOKE_TIMEOUT_MS = 120_000;
 export const CROSS_OS_DASHBOARD_FETCH_TIMEOUT_MS = 10_000;
 export const CROSS_OS_DISCORD_FETCH_TIMEOUT_MS = parsePositiveIntegerEnv(
-  "OPENCLAW_CROSS_OS_DISCORD_FETCH_TIMEOUT_MS",
+  "ZAVORTH_CROSS_OS_DISCORD_FETCH_TIMEOUT_MS",
   10_000,
 );
 export const CROSS_OS_FETCH_BODY_MAX_CHARS = 1024 * 1024;
@@ -238,7 +238,7 @@ export function managedGatewayStartupCommandTimeoutMs(platform = process.platfor
 }
 const CROSS_OS_RELEASE_SMOKE_TOOLS_PROFILE = "minimal";
 export const CROSS_OS_COMMAND_HEARTBEAT_SECONDS = parsePositiveIntegerEnv(
-  "OPENCLAW_CROSS_OS_COMMAND_HEARTBEAT_SECONDS",
+  "ZAVORTH_CROSS_OS_COMMAND_HEARTBEAT_SECONDS",
   60,
 );
 
@@ -426,15 +426,15 @@ export function readRunnerOverrideEnv(env = process.env) {
   return {
     varUbuntuRunner: preferNonEmptyEnv(
       env.VAR_UBUNTU_RUNNER,
-      env.OPENCLAW_RELEASE_CHECKS_UBUNTU_RUNNER,
+      env.ZAVORTH_RELEASE_CHECKS_UBUNTU_RUNNER,
     ),
     varWindowsRunner: preferNonEmptyEnv(
       env.VAR_WINDOWS_RUNNER,
-      env.OPENCLAW_RELEASE_CHECKS_WINDOWS_RUNNER,
+      env.ZAVORTH_RELEASE_CHECKS_WINDOWS_RUNNER,
     ),
     varMacosRunner: preferNonEmptyEnv(
       env.VAR_MACOS_RUNNER,
-      env.OPENCLAW_RELEASE_CHECKS_MACOS_RUNNER,
+      env.ZAVORTH_RELEASE_CHECKS_MACOS_RUNNER,
     ),
   };
 }
@@ -481,10 +481,10 @@ export function shouldRunMainChannelDevUpdate(ref: string) {
 export function buildRealUpdateEnv(env: NodeJS.ProcessEnv) {
   const updateEnv: NodeJS.ProcessEnv = {
     ...env,
-    OPENCLAW_ALLOW_OLDER_BINARY_DESTRUCTIVE_ACTIONS: "1",
+    ZAVORTH_ALLOW_OLDER_BINARY_DESTRUCTIVE_ACTIONS: "1",
     NODE_DISABLE_COMPILE_CACHE: "1",
   };
-  delete updateEnv.OPENCLAW_DISABLE_BUNDLED_PLUGIN_POSTINSTALL;
+  delete updateEnv.ZAVORTH_DISABLE_BUNDLED_PLUGIN_POSTINSTALL;
   delete updateEnv.NODE_COMPILE_CACHE;
   return updateEnv;
 }
@@ -508,7 +508,7 @@ function buildPackagedUpgradeUpdateEnv(
 ) {
   const updateEnv = buildRealUpdateEnv(env);
   if (usesExtendedStableRegistryRoute(baselineVersion, candidateVersion)) {
-    updateEnv.OPENCLAW_UPDATE_PACKAGE_SPEC = "zavorth";
+    updateEnv.ZAVORTH_UPDATE_PACKAGE_SPEC = "zavorth";
     // The shipped updater requires the bare package name to admit the loopback
     // registry. Select its candidate tag only for the update process so a
     // baseline specified as zavorth@latest still installs the published tag.

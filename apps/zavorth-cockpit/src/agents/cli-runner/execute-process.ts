@@ -328,7 +328,7 @@ export async function executeCliProcess(params: {
         ...(params.promptContext ? { promptContext: params.promptContext } : {}),
         useResume: params.useResume,
         forceNewSession:
-          params.cliSessionIdToUse === undefined && context.openClawHistoryPrompt !== undefined,
+          params.cliSessionIdToUse === undefined && context.zavorthHistoryPrompt !== undefined,
         sessionId: params.resolvedSessionId,
         noOutputTimeoutMs: params.noOutputTimeoutMs,
         consumeStdout: (chunk) => {
@@ -589,7 +589,7 @@ export async function executeCliProcess(params: {
         retryable &&
         Boolean(params.cliSessionIdToUse) &&
         Boolean(params.resolvedSessionId) &&
-        Boolean(context.openClawHistoryPrompt) &&
+        Boolean(context.zavorthHistoryPrompt) &&
         Boolean(runParams.sessionKey) &&
         runParams.timeoutMs - (performance.now() - context.startedMonotonicMs) > 0;
       if (runParams.sessionKey && params.events.emitLiveEvents && !deferNotice) {

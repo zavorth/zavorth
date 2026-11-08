@@ -58,7 +58,7 @@ export function resolvePinnedBun(
   overrides: Partial<PinnedBunDeps> = {},
 ): PinnedBunResult {
   const deps = { ...defaults, ...overrides };
-  const override = env.OPENCLAW_BUN_PATH?.trim();
+  const override = env.ZAVORTH_BUN_PATH?.trim();
   if (override) {
     const command = path.resolve(override);
     try {
@@ -69,7 +69,7 @@ export function resolvePinnedBun(
     } catch {
       // An explicit override never silently selects a different Bun installation.
     }
-    return { reason: `OPENCLAW_BUN_PATH is not executable: ${command}` };
+    return { reason: `ZAVORTH_BUN_PATH is not executable: ${command}` };
   }
   if (isCiEnvironment(env)) {
     return { command: "bun" };
@@ -154,11 +154,11 @@ export function requirePinnedBun(
   const deps = { ...defaults, ...overrides };
   const result = resolvePinnedBun(env, overrides);
   const ciJob = isCiEnvironment(env)
-    ? `CI job ${env.GITHUB_JOB || env.OPENCLAW_VITEST_SHARD_NAME || "unknown"}: `
+    ? `CI job ${env.GITHUB_JOB || env.ZAVORTH_VITEST_SHARD_NAME || "unknown"}: `
     : "";
   const recovery = ciJob
     ? "Run .github/actions/setup-test-bun before tests."
-    : "Set OPENCLAW_BUN_PATH to an executable or OPENCLAW_VITEST_RUNTIME=node.";
+    : "Set ZAVORTH_BUN_PATH to an executable or ZAVORTH_VITEST_RUNTIME=node.";
   if (!result.command) {
     throw new Error(`[zavorth] ${ciJob}Bun fork unavailable (${result.reason}). ${recovery}`);
   }

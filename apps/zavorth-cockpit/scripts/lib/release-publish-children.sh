@@ -2,9 +2,9 @@
 # Shared owner for trusted release child dispatch, approval, and completion.
 set -euo pipefail
 
-openclaw_npm_expected_workflow_ref="${GITHUB_REF}"
-openclaw_npm_expected_workflow_sha="${PARENT_WORKFLOW_SHA}"
-openclaw_npm_run_attempt=""
+zavorth_npm_expected_workflow_ref="${GITHUB_REF}"
+zavorth_npm_expected_workflow_sha="${PARENT_WORKFLOW_SHA}"
+zavorth_npm_run_attempt=""
 
 if [[ "${RELEASE_TAG:-}" == *-alpha.* || "${RELEASE_NPM_DIST_TAG:-}" == alpha || "${GITHUB_REF}" == *tideclaw/alpha/* ]]; then
   echo "Alpha releases are retired; use a beta prerelease." >&2
@@ -38,7 +38,7 @@ record_postpublish_diagnostics() {
   CHILD_PLUGIN_NPM_RUN_ID="${plugin_npm_run_id:-${CHILD_PLUGIN_NPM_RUN_ID:-}}" \
     CHILD_PLUGIN_CLAWHUB_RUN_ID="${plugin_clawhub_run_id:-${CHILD_PLUGIN_CLAWHUB_RUN_ID:-}}" \
     CHILD_PLUGIN_CLAWHUB_BOOTSTRAP_RUN_ID="${plugin_clawhub_bootstrap_run_id:-${CHILD_PLUGIN_CLAWHUB_BOOTSTRAP_RUN_ID:-}}" \
-    CHILD_OPENCLAW_NPM_RUN_ID="${openclaw_npm_run_id:-${CHILD_OPENCLAW_NPM_RUN_ID:-}}" \
+    CHILD_ZAVORTH_NPM_RUN_ID="${zavorth_npm_run_id:-${CHILD_ZAVORTH_NPM_RUN_ID:-}}" \
     node --import "${GITHUB_WORKSPACE}/.release-harness/scripts/tsx.mjs" \
       "${GITHUB_WORKSPACE}/.release-harness/scripts/lib/release-beta-verifier.ts" "$1" \
     || echo "Warning: postpublish diagnostics unavailable; primary result unchanged." >&2
@@ -47,7 +47,7 @@ record_postpublish_diagnostics() {
 print_release_resume_command() {
   local inputs_json command
   inputs_json="$(jq -ce '.inputs | select(type == "object")' "$GITHUB_EVENT_PATH")" || return 1
-  printf -v command 'printf %%s %q | gh workflow run openclaw-release-publish.yml --repo %q --ref %q --json' \
+  printf -v command 'printf %%s %q | gh workflow run zavorth-release-publish.yml --repo %q --ref %q --json' \
     "$inputs_json" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
   printf 'Release recovery command:\n%s\n' "$command"
   {
@@ -154,7 +154,7 @@ release_child_has_no_active_jobs() {
 
 cleanup_waiting_npm_children() {
   local run_id run_json failed=0
-  for run_id in "${CHILD_PLUGIN_NPM_RUN_ID:-}" "${CHILD_OPENCLAW_NPM_RUN_ID:-}"; do
+  for run_id in "${CHILD_PLUGIN_NPM_RUN_ID:-}" "${CHILD_ZAVORTH_NPM_RUN_ID:-}"; do
     [[ -n "$run_id" ]] || continue
     run_json="$(gh_read api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}")" || { failed=1; continue; }
     [[ "$(jq -r '.status' <<< "$run_json")" != completed ]] || continue
@@ -177,7 +177,7 @@ sweep_superseded_children() {
     # Plugin npm titles carry no parent tuple. Reclaim them only while no other
     # publish parent is live, so a waiting child's owner is necessarily terminal.
     for run_state in requested action_required waiting pending queued in_progress; do
-      runs="$(gh_read run list --repo "$GITHUB_REPOSITORY" --workflow openclaw-release-publish.yml \
+      runs="$(gh_read run list --repo "$GITHUB_REPOSITORY" --workflow zavorth-release-publish.yml \
         --status "$run_state" --limit 1000 --json databaseId)" || return 1
       if jq -e --arg id "$GITHUB_RUN_ID" 'length >= 1000 or any(.[]; (.databaseId | tostring) != $id)' <<< "$runs" >/dev/null; then
         echo "Another publish parent is live; leaving waiting plugin npm children to it." >&2
@@ -225,7 +225,7 @@ sweep_superseded_children() {
         jq -e --arg repo "$GITHUB_REPOSITORY" --arg id "$parent_id" --argjson attempt "$parent_attempt" \
           --arg current "$GITHUB_RUN_ID" --argjson current_attempt "$GITHUB_RUN_ATTEMPT" '
           (.id | tostring) == $id and .repository.full_name == $repo and .head_repository.full_name == $repo and
-          .event == "workflow_dispatch" and (.path | split("@")[0]) == ".github/workflows/openclaw-release-publish.yml" and
+          .event == "workflow_dispatch" and (.path | split("@")[0]) == ".github/workflows/zavorth-release-publish.yml" and
           (if $id == $current then .run_attempt == $current_attempt and $attempt < $current_attempt
            else .run_attempt == $attempt and .status == "completed" and
              (.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") end)
@@ -243,7 +243,7 @@ sweep_superseded_children() {
           echo "- ${hint}" >> "$GITHUB_STEP_SUMMARY"
           # Only core npm has a per-run publish slot and a live-parent check
           # immediately before publication; the plugin slots remain occupied.
-          if [[ "$workflow" != openclaw-npm-release.yml ]]; then
+          if [[ "$workflow" != zavorth-npm-release.yml ]]; then
             echo "Publisher slot for ${workflow} remains occupied; refusing before child dispatch." >&2
             return 1
           fi
@@ -498,7 +498,7 @@ wait_for_run() {
     # Only this notification is optional; publication and admission failures still block.
     failed_json="$(jq -c --arg workflow "$workflow" '
       [.[] | select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped")
-        | select(($workflow == "openclaw-npm-release.yml" and
+        | select(($workflow == "zavorth-npm-release.yml" and
           .name == "Notify Windows of published Gateway packages" and
           (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled")) | not)]
     ' <<< "${jobs_json}")" || return 1
@@ -596,7 +596,7 @@ wait_for_run_background() {
 guard_existing_public_release() {
   local release_json release_body release_body_file
 
-  if [[ "${PUBLISH_OPENCLAW_NPM}" != "true" ]]; then
+  if [[ "${PUBLISH_ZAVORTH_NPM}" != "true" ]]; then
     return 0
   fi
   if ! release_json="$(gh_read release view "${RELEASE_TAG}" --repo "$GITHUB_REPOSITORY" --json isDraft,body 2>/dev/null)"; then
@@ -624,17 +624,17 @@ guard_existing_public_release() {
   echo "- GitHub release: resuming canonical public page; evidence will be verified and completed" >> "$GITHUB_STEP_SUMMARY"
 }
 
-resolve_openclaw_npm_publish_state() {
+resolve_zavorth_npm_publish_state() {
   local artifact_name manifest_dir manifest_path manifest_sha manifest_tarball_sha published_sha published_tarball_path published_tarball_url release_version
   local resume_state resume_url provenance_path published_sha512
 
-  openclaw_npm_already_published="false"
-  if [[ "${PUBLISH_OPENCLAW_NPM}" != "true" ]]; then
+  zavorth_npm_already_published="false"
+  if [[ "${PUBLISH_ZAVORTH_NPM}" != "true" ]]; then
     return 0
   fi
 
   release_version="${RELEASE_TAG#v}"
-  if ! npm view "openclaw@${release_version}" version >/dev/null 2>&1; then
+  if ! npm view "zavorth@${release_version}" version >/dev/null 2>&1; then
     return 0
   fi
 
@@ -642,8 +642,8 @@ resolve_openclaw_npm_publish_state() {
   # that far. Resume is only safe when the registry serves the exact
   # tarball this tag's preflight built; the same version from any
   # other artifact is immutable on npm and needs a correction tag.
-  artifact_name="${PREFLIGHT_ARTIFACT_NAME:-openclaw-npm-preflight-${RELEASE_TAG}}"
-  manifest_dir="${RUNNER_TEMP}/openclaw-npm-resume-preflight"
+  artifact_name="${PREFLIGHT_ARTIFACT_NAME:-zavorth-npm-preflight-${RELEASE_TAG}}"
+  manifest_dir="${RUNNER_TEMP}/zavorth-npm-resume-preflight"
   rm -rf "${manifest_dir}"
   mkdir -p "${manifest_dir}"
   gh run download "${PREFLIGHT_ARTIFACT_RUN_ID}" \
@@ -654,10 +654,10 @@ resolve_openclaw_npm_publish_state() {
   manifest_sha="$(jq -er '.releaseSha' "${manifest_path}")"
   manifest_tarball_sha="$(jq -er '.tarballSha256' "${manifest_path}")"
   if [[ "${manifest_sha}" != "${TARGET_SHA}" ]]; then
-    echo "openclaw@${release_version} is already on npm but preflight ${PREFLIGHT_ARTIFACT_RUN_ID} was built from ${manifest_sha}, not ${TARGET_SHA}; refusing to resume." >&2
+    echo "zavorth@${release_version} is already on npm but preflight ${PREFLIGHT_ARTIFACT_RUN_ID} was built from ${manifest_sha}, not ${TARGET_SHA}; refusing to resume." >&2
     exit 1
   fi
-  published_tarball_url="$(npm view "openclaw@${release_version}" dist.tarball)"
+  published_tarball_url="$(npm view "zavorth@${release_version}" dist.tarball)"
   published_tarball_path="${manifest_dir}/published.tgz"
   # Keep registry identity verification bounded if a connected
   # tarball endpoint stops transferring during a release resume.
@@ -670,7 +670,7 @@ resolve_openclaw_npm_publish_state() {
   published_sha="$(sha256sum "${published_tarball_path}" | awk '{print $1}')"
   if [[ "${published_sha}" != "${manifest_tarball_sha}" ]]; then
     {
-      echo "openclaw@${release_version} is already published on npm but its tarball does not match this tag's preflight artifact."
+      echo "zavorth@${release_version} is already published on npm but its tarball does not match this tag's preflight artifact."
       echo "Published sha256: ${published_sha}"
       echo "Preflight tarballSha256: ${manifest_tarball_sha}"
       echo "Cut a correction tag instead of resuming this publish."
@@ -680,32 +680,32 @@ resolve_openclaw_npm_publish_state() {
 
   provenance_path="${manifest_dir}/npm-provenance.json"
   curl -fsSL --connect-timeout 10 --max-time 60 --max-filesize 4194304 \
-    "https://registry.npmjs.org/-/npm/v1/attestations/openclaw@${release_version}" \
+    "https://registry.npmjs.org/-/npm/v1/attestations/zavorth@${release_version}" \
     -o "${provenance_path}"
   published_sha512="$(sha512sum "${published_tarball_path}" | awk '{print $1}')"
-  resume_state="$(node --import "${GITHUB_WORKSPACE}/.release-harness/scripts/tsx.mjs" "${GITHUB_WORKSPACE}/.release-harness/scripts/openclaw-npm-resume-run.mts" \
+  resume_state="$(node --import "${GITHUB_WORKSPACE}/.release-harness/scripts/tsx.mjs" "${GITHUB_WORKSPACE}/.release-harness/scripts/zavorth-npm-resume-run.mts" \
     --repo "${GITHUB_REPOSITORY}" \
-    --run-id "${OPENCLAW_NPM_RESUME_RUN_ID}" \
+    --run-id "${ZAVORTH_NPM_RESUME_RUN_ID}" \
     --version "${release_version}" \
     --tarball-sha512 "${published_sha512}" \
     --provenance-file "${provenance_path}")"
-  OPENCLAW_NPM_RESUME_RUN_ID="$(printf '%s' "${resume_state}" | jq -er '.runId')"
-  echo "openclaw_npm_resume_run_id=${OPENCLAW_NPM_RESUME_RUN_ID}" >> "$GITHUB_OUTPUT"
-  openclaw_npm_run_attempt="$(printf '%s' "${resume_state}" | jq -er '.runAttempt')"
-  echo "openclaw_npm_resume_run_attempt=${openclaw_npm_run_attempt}" >> "$GITHUB_OUTPUT"
+  ZAVORTH_NPM_RESUME_RUN_ID="$(printf '%s' "${resume_state}" | jq -er '.runId')"
+  echo "zavorth_npm_resume_run_id=${ZAVORTH_NPM_RESUME_RUN_ID}" >> "$GITHUB_OUTPUT"
+  zavorth_npm_run_attempt="$(printf '%s' "${resume_state}" | jq -er '.runAttempt')"
+  echo "zavorth_npm_resume_run_attempt=${zavorth_npm_run_attempt}" >> "$GITHUB_OUTPUT"
   resume_url="$(printf '%s' "${resume_state}" | jq -er '.url')"
-  openclaw_npm_expected_workflow_ref="$(printf '%s' "${resume_state}" | jq -er '.workflowRef')"
-  openclaw_npm_expected_workflow_sha="$(printf '%s' "${resume_state}" | jq -er '.workflowSha')"
+  zavorth_npm_expected_workflow_ref="$(printf '%s' "${resume_state}" | jq -er '.workflowRef')"
+  zavorth_npm_expected_workflow_sha="$(printf '%s' "${resume_state}" | jq -er '.workflowSha')"
 
-  openclaw_npm_already_published="true"
-  echo "openclaw@${release_version} is already published on npm with this tag's preflight tarball; resuming from ${resume_url}."
+  zavorth_npm_already_published="true"
+  echo "zavorth@${release_version} is already published on npm with this tag's preflight tarball; resuming from ${resume_url}."
 }
 
 resolve_clawhub_release_plan() {
   clawhub_plan_path="${CLAWHUB_PLAN_PATH}"
   test -s "${clawhub_plan_path}"
 
-  echo "Resolved OpenClaw release ClawHub dispatch plan:"
+  echo "Resolved Zavorth release ClawHub dispatch plan:"
   cat "${clawhub_plan_path}"
 
   clawhub_workflow_ref="$(jq -r '.clawHubWorkflowRef' "${clawhub_plan_path}")"
@@ -749,7 +749,7 @@ write_clawhub_runtime_state() {
     force_skip_clawhub=true
   fi
   node --import "${GITHUB_WORKSPACE}/.release-harness/scripts/tsx.mjs" \
-    "${GITHUB_WORKSPACE}/.release-harness/scripts/openclaw-release-clawhub-runtime-state.ts" \
+    "${GITHUB_WORKSPACE}/.release-harness/scripts/zavorth-release-clawhub-runtime-state.ts" \
     --repository "${GITHUB_REPOSITORY}" \
     --wait-for-clawhub "${WAIT_FOR_CLAWHUB}" \
     --force-skip-clawhub "${force_skip_clawhub}" \
@@ -826,7 +826,7 @@ canonical_release_body_matches() {
 }
 
 assert_initial_release_body() {
-  if [[ "$1" == *'<!-- openclaw-release-publication:docs-v1 -->'* ]]; then
+  if [[ "$1" == *'<!-- zavorth-release-publication:docs-v1 -->'* ]]; then
     echo "Release body belongs to post-docs publication; the initial publisher cannot overwrite it." >&2
     return 1
   fi
@@ -836,7 +836,7 @@ create_or_update_github_release() {
   local existing_body existing_body_file existing_state release_version title latest_arg prerelease_arg
   verify_release_tag_target
   release_version="${RELEASE_TAG#v}"
-  title="openclaw ${release_version}"
+  title="zavorth ${release_version}"
 
   prerelease_arg="--prerelease=false"
   latest_arg="--latest=false"
@@ -885,39 +885,39 @@ create_or_update_github_release() {
 verify_android_release_asset_contract() {
   local actual_android_assets actual_digest expected_android_assets expected_digest expected_hash release_json verify_dir
   local -a required_assets=(
-    "OpenClaw-Android.apk"
-    "OpenClaw-Android-SHA256SUMS.txt"
+    "Zavorth-Android.apk"
+    "Zavorth-Android-SHA256SUMS.txt"
   )
 
   release_json="$(gh_read release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json assets,url)" || return 1
   expected_android_assets="$(printf '%s\n' "${required_assets[@]}" | jq -R . | jq -sc 'sort')"
   actual_android_assets="$(printf '%s' "${release_json}" | jq -c '
-    [.assets[]? | select(.name | startswith("OpenClaw-Android")) | .name] | sort
+    [.assets[]? | select(.name | startswith("Zavorth-Android")) | .name] | sort
   ')"
   if [[ "${actual_android_assets}" != "${expected_android_assets}" ]]; then
     echo "Stable release Android asset names do not match the canonical contract." >&2
     return 1
   fi
 
-  verify_dir="${RUNNER_TEMP}/openclaw-android-release-contract"
+  verify_dir="${RUNNER_TEMP}/zavorth-android-release-contract"
   rm -rf "${verify_dir}"
   mkdir -p "${verify_dir}"
   gh release download "${RELEASE_TAG}" \
     --repo "${GITHUB_REPOSITORY}" \
-    --pattern "OpenClaw-Android.apk" \
-    --pattern "OpenClaw-Android-SHA256SUMS.txt" \
+    --pattern "Zavorth-Android.apk" \
+    --pattern "Zavorth-Android-SHA256SUMS.txt" \
     --dir "${verify_dir}" || return 1
   (
     cd "${verify_dir}"
-    sha256sum --strict --check OpenClaw-Android-SHA256SUMS.txt
+    sha256sum --strict --check Zavorth-Android-SHA256SUMS.txt
   ) || return 1
-  expected_hash="$(awk '$2 == "OpenClaw-Android.apk" { print $1 }' "${verify_dir}/OpenClaw-Android-SHA256SUMS.txt")"
+  expected_hash="$(awk '$2 == "Zavorth-Android.apk" { print $1 }' "${verify_dir}/Zavorth-Android-SHA256SUMS.txt")"
   if [[ ! "${expected_hash}" =~ ^[a-f0-9]{64}$ ]]; then
     echo "Android checksum manifest does not contain the canonical APK entry." >&2
     return 1
   fi
   expected_digest="sha256:${expected_hash}"
-  actual_digest="$(printf '%s' "${release_json}" | jq -r '.assets[]? | select(.name == "OpenClaw-Android.apk") | .digest // empty')"
+  actual_digest="$(printf '%s' "${release_json}" | jq -r '.assets[]? | select(.name == "Zavorth-Android.apk") | .digest // empty')"
   if [[ "${actual_digest}" != "${expected_digest}" ]]; then
     echo "Android release APK digest does not match its checksum manifest." >&2
     return 1
@@ -925,7 +925,7 @@ verify_android_release_asset_contract() {
   # Explicit guard: this function doubles as an `if` predicate, where
   # bash suppresses errexit, so a failed attestation must not fall
   # through to the summary echo.
-  gh attestation verify "${verify_dir}/OpenClaw-Android.apk" \
+  gh attestation verify "${verify_dir}/Zavorth-Android.apk" \
     --repo "${GITHUB_REPOSITORY}" \
     --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/android-release.yml" \
     --source-ref "refs/tags/${RELEASE_TAG}" \
@@ -1051,7 +1051,7 @@ promote_android_release_asset() {
   # publish run's verified APK promotion is reused instead of
   # re-running the Android child workflow.
   if verify_android_release_asset_contract >/dev/null 2>&1; then
-    android_release_note="- Android APK: previously published assets verified; https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/OpenClaw-Android.apk"
+    android_release_note="- Android APK: previously published assets verified; https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/Zavorth-Android.apk"
     echo "${android_release_note}" >> "${GITHUB_STEP_SUMMARY}"
     return 0
   fi
@@ -1072,10 +1072,10 @@ promote_android_release_asset() {
 upload_dependency_evidence_release_asset() {
   local release_version download_dir asset_path asset_name artifact_name
   release_version="${RELEASE_TAG#v}"
-  download_dir="${RUNNER_TEMP}/openclaw-release-dependency-evidence-asset"
-  asset_name="openclaw-${release_version}-dependency-evidence.zip"
+  download_dir="${RUNNER_TEMP}/zavorth-release-dependency-evidence-asset"
+  asset_name="zavorth-${release_version}-dependency-evidence.zip"
   asset_path="${RUNNER_TEMP}/${asset_name}"
-  artifact_name="${PREFLIGHT_ARTIFACT_NAME:-openclaw-npm-preflight-${RELEASE_TAG}}"
+  artifact_name="${PREFLIGHT_ARTIFACT_NAME:-zavorth-npm-preflight-${RELEASE_TAG}}"
 
   rm -rf "${download_dir}" "${asset_path}"
   mkdir -p "${download_dir}"
@@ -1085,7 +1085,7 @@ upload_dependency_evidence_release_asset() {
     --dir "${download_dir}"
 
   if [[ ! -d "${download_dir}/dependency-evidence" ]]; then
-    echo "Dependency evidence is missing from OpenClaw npm preflight artifact." >&2
+    echo "Dependency evidence is missing from Zavorth npm preflight artifact." >&2
     find "${download_dir}" -maxdepth 2 -type f -print >&2 || true
     exit 1
   fi
@@ -1111,7 +1111,7 @@ attach_or_verify_release_asset() {
   local source_path="$1"
   local asset_name="$2"
   local comparison_mode="${3:-exact}"
-  local existing_dir="${RUNNER_TEMP}/openclaw-release-existing-assets/${asset_name}"
+  local existing_dir="${RUNNER_TEMP}/zavorth-release-existing-assets/${asset_name}"
   local existing_path="${existing_dir}/${asset_name}"
 
   case "${comparison_mode}" in
@@ -1158,14 +1158,14 @@ upload_release_evidence_assets() {
   local release_version manifest_path evidence_path manifest_asset evidence_asset
   release_version="${RELEASE_TAG#v}"
   evidence_path="${POSTPUBLISH_EVIDENCE_DIR}/release-postpublish-evidence.json"
-  evidence_asset="openclaw-${release_version}-postpublish-evidence.json"
+  evidence_asset="zavorth-${release_version}-postpublish-evidence.json"
 
   if [[ "${RELEASE_EVIDENCE_MODE}" == "authorized-beta-focused-v1" ]]; then
     manifest_path="${FOCUSED_RELEASE_EVIDENCE_DIR}/evidence.json"
-    manifest_asset="openclaw-${release_version}-authorized-focused-evidence.json"
+    manifest_asset="zavorth-${release_version}-authorized-focused-evidence.json"
   else
     manifest_path="${FULL_RELEASE_VALIDATION_MANIFEST_DIR}/full-release-validation-manifest.json"
-    manifest_asset="openclaw-${release_version}-release-manifest.json"
+    manifest_asset="zavorth-${release_version}-release-manifest.json"
   fi
   if [[ ! -f "${manifest_path}" ]]; then
     echo "Release evidence is missing for mode ${RELEASE_EVIDENCE_MODE}: ${manifest_path}." >&2
@@ -1204,20 +1204,20 @@ wait_for_core_npm_visibility() {
   while true; do
     state="registry unavailable"
     if document="$(curl -fsSL --connect-timeout 10 --max-time 60 \
-      -H 'Accept: application/vnd.npm.install-v1+json' -H 'Cache-Control: no-cache' https://registry.npmjs.org/openclaw)"; then
+      -H 'Accept: application/vnd.npm.install-v1+json' -H 'Cache-Control: no-cache' https://registry.npmjs.org/zavorth)"; then
       state="$(jq -cr --arg version "$version" --arg selector "$selector" \
         '{versionVisible: (.versions[$version] != null), selectorVersion: (."dist-tags"[$selector] // null)}' <<< "$document" 2>/dev/null)" || state="invalid registry document"
       if jq -e --arg version "$version" '.versionVisible == true and .selectorVersion == $version' <<< "$state" >/dev/null 2>&1; then
-        echo "- npm registry: openclaw@${version} visible under ${selector} after $((SECONDS - started))s" >> "$GITHUB_STEP_SUMMARY"
+        echo "- npm registry: zavorth@${version} visible under ${selector} after $((SECONDS - started))s" >> "$GITHUB_STEP_SUMMARY"
         return 0
       fi
     fi
     if [[ "$state" != "$last_state" ]]; then
-      echo "Waiting for openclaw@${version} under ${selector}: ${state}" >&2
+      echo "Waiting for zavorth@${version} under ${selector}: ${state}" >&2
       last_state="$state"
     fi
     if (( SECONDS >= deadline )); then
-      echo "npm visibility deadline exhausted for openclaw@${version} under ${selector}: ${state}" >&2
+      echo "npm visibility deadline exhausted for zavorth@${version} under ${selector}: ${state}" >&2
       return 1
     fi
     sleep 15
@@ -1226,15 +1226,15 @@ wait_for_core_npm_visibility() {
 
 sync_npm_beta_floor() {
   [[ "${RELEASE_NPM_DIST_TAG}" == latest ]] || return 0
-  local repo="${RELEASE_LEDGER_REPOSITORY:-openclaw/releases}" response run_id run_url reason
+  local repo="${RELEASE_LEDGER_REPOSITORY:-zavorth/releases}" response run_id run_url reason
   local started=$SECONDS last_progress=$SECONDS last_status="" status
   local deadline=$((SECONDS + ${RELEASE_NPM_DIST_TAG_SYNC_TIMEOUT_SECONDS:-3000}))
-  local manual="run gh workflow run openclaw-npm-dist-tags.yml --repo ${RELEASE_LEDGER_REPOSITORY:-openclaw/releases} --ref main -f mode=sync_beta_to_stable before verification"
+  local manual="run gh workflow run zavorth-npm-dist-tags.yml --repo ${RELEASE_LEDGER_REPOSITORY:-zavorth/releases} --ref main -f mode=sync_beta_to_stable before verification"
   reason="release-ledger token unavailable"
   if [[ -n "${RELEASE_LEDGER_TOKEN:-}" ]]; then
     reason="release-ledger dispatch failed"
     if response="$(GH_TOKEN="$RELEASE_LEDGER_TOKEN" gh api --method POST \
-      -H 'X-GitHub-Api-Version: 2026-03-10' "repos/${repo}/actions/workflows/openclaw-npm-dist-tags.yml/dispatches" \
+      -H 'X-GitHub-Api-Version: 2026-03-10' "repos/${repo}/actions/workflows/zavorth-npm-dist-tags.yml/dispatches" \
       --input - <<< '{"ref":"main","inputs":{"mode":"sync_beta_to_stable"}}')" &&
       run_id="$(jq -er '.workflow_run_id | tostring | select(test("^[1-9][0-9]*$"))' <<< "$response")" &&
       run_url="$(jq -er '.html_url | strings | select(length > 0)' <<< "$response")"; then
@@ -1299,10 +1299,10 @@ verify_published_release() {
   )
   # Resumed publications retain the original publisher, whose tooling identity
   # can differ from the current parent and plugin workflows.
-  if [[ -n "${openclaw_npm_run_id// }" ]]; then
-    verify_args+=(--openclaw-npm-run "${openclaw_npm_run_id}")
+  if [[ -n "${zavorth_npm_run_id// }" ]]; then
+    verify_args+=(--zavorth-npm-run "${zavorth_npm_run_id}")
   fi
-  clawhub_runtime_state_path="${RUNNER_TEMP}/openclaw-release-clawhub-runtime-state-verify.json"
+  clawhub_runtime_state_path="${RUNNER_TEMP}/zavorth-release-clawhub-runtime-state-verify.json"
   write_clawhub_runtime_state "${clawhub_runtime_state_path}"
   while IFS= read -r arg; do
     verify_args+=("${arg}")
@@ -1323,17 +1323,17 @@ verify_published_release() {
   fi
 
   verifier="release-verify-beta.ts"
-  if [[ "${PUBLISH_OPENCLAW_NPM}" == "true" ]]; then
+  if [[ "${PUBLISH_ZAVORTH_NPM}" == "true" ]]; then
     verifier="release-verify-publish.ts"
     verify_args+=(
       --postpublish-verifier
-      "${GITHUB_WORKSPACE}/.release-harness/scripts/openclaw-npm-postpublish-verify.ts"
+      "${GITHUB_WORKSPACE}/.release-harness/scripts/zavorth-npm-postpublish-verify.ts"
     )
   fi
 
-  OPENCLAW_NPM_EXPECTED_WORKFLOW_REF="${openclaw_npm_expected_workflow_ref}" \
-    OPENCLAW_NPM_EXPECTED_WORKFLOW_SHA="${openclaw_npm_expected_workflow_sha}" \
-    OPENCLAW_NPM_EXPECTED_RUN_ATTEMPT="${openclaw_npm_run_attempt}" \
+  ZAVORTH_NPM_EXPECTED_WORKFLOW_REF="${zavorth_npm_expected_workflow_ref}" \
+    ZAVORTH_NPM_EXPECTED_WORKFLOW_SHA="${zavorth_npm_expected_workflow_sha}" \
+    ZAVORTH_NPM_EXPECTED_RUN_ATTEMPT="${zavorth_npm_run_attempt}" \
     node --import "${GITHUB_WORKSPACE}/.release-harness/scripts/tsx.mjs" \
       "${GITHUB_WORKSPACE}/.release-harness/scripts/${verifier}" \
       "${verify_args[@]}"
@@ -1406,15 +1406,15 @@ append_release_proof_to_github_release() {
   notes_file="${RUNNER_TEMP}/release-notes-with-proof.md"
   metadata_file="${RUNNER_TEMP}/release-notes-with-proof.json"
   evidence_path="${POSTPUBLISH_EVIDENCE_DIR}/release-postpublish-evidence.json"
-  tarball="$(jq -er '.openclawNpmTarball | select(type == "string" and length > 0)' "${evidence_path}")"
-  integrity="$(jq -er '.openclawNpmIntegrity | select(type == "string" and length > 0)' "${evidence_path}")"
+  tarball="$(jq -er '.zavorthNpmTarball | select(type == "string" and length > 0)' "${evidence_path}")"
+  integrity="$(jq -er '.zavorthNpmIntegrity | select(type == "string" and length > 0)' "${evidence_path}")"
 
   if [[ -n "${NPM_TELEGRAM_RUN_ID// }" ]]; then
     telegram_line="- npm Telegram beta E2E: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${NPM_TELEGRAM_RUN_ID}"
   else
     telegram_line="- npm Telegram beta E2E: not supplied"
   fi
-  clawhub_runtime_state_path="${RUNNER_TEMP}/openclaw-release-clawhub-runtime-state-proof.json"
+  clawhub_runtime_state_path="${RUNNER_TEMP}/zavorth-release-clawhub-runtime-state-proof.json"
   write_clawhub_runtime_state "${clawhub_runtime_state_path}"
   clawhub_line="$(jq -r '.proofLines.normal' "${clawhub_runtime_state_path}")"
   clawhub_bootstrap_line="$(jq -r '.proofLines.bootstrap' "${clawhub_runtime_state_path}")"
@@ -1438,8 +1438,8 @@ append_release_proof_to_github_release() {
     RELEASE_VALIDATION_LABEL="${proof_label}" \
     RELEASE_VALIDATION_RUN_ID="${proof_run_id}" \
     PLUGIN_NPM_RUN_ID="${plugin_npm_run_id}" \
-    OPENCLAW_NPM_RUN_ID="${openclaw_npm_run_id}" \
-    OPENCLAW_NPM_RUN_ATTEMPT="${openclaw_npm_run_attempt}" \
+    ZAVORTH_NPM_RUN_ID="${zavorth_npm_run_id}" \
+    ZAVORTH_NPM_RUN_ATTEMPT="${zavorth_npm_run_attempt}" \
     CLAWHUB_LINE="${clawhub_line}" \
     CLAWHUB_BOOTSTRAP_LINE="${clawhub_bootstrap_line}" \
     TELEGRAM_LINE="${telegram_line}" \
@@ -1455,11 +1455,11 @@ if (!proofFile) {
 const section = [
   "### Release verification",
   "",
-  `- npm package: https://www.npmjs.com/package/openclaw/v/${process.env.RELEASE_VERSION}`,
+  `- npm package: https://www.npmjs.com/package/zavorth/v/${process.env.RELEASE_VERSION}`,
   `- registry tarball: ${process.env.RELEASE_TARBALL}`,
   `- integrity: \`${process.env.RELEASE_INTEGRITY}\``,
   `- release SHA: \`${process.env.RELEASE_SHA}\``,
-  `- full release CI report: https://github.com/openclaw/releases/blob/main/evidence/${process.env.RELEASE_VERSION}/release-evidence.md`,
+  `- full release CI report: https://github.com/zavorth/releases/blob/main/evidence/${process.env.RELEASE_VERSION}/release-evidence.md`,
   `- release publish: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.RELEASE_PUBLISH_RUN_ID}`,
   `- npm preflight: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.PREFLIGHT_ARTIFACT_RUN_ID}`,
   `- ${process.env.RELEASE_VALIDATION_LABEL}: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.RELEASE_VALIDATION_RUN_ID}`,
@@ -1467,9 +1467,9 @@ const section = [
   process.env.CLAWHUB_LINE,
   process.env.CLAWHUB_BOOTSTRAP_LINE,
   // Resumed publishes cite the original npm publisher.
-  ...(process.env.OPENCLAW_NPM_RUN_ID
+  ...(process.env.ZAVORTH_NPM_RUN_ID
     ? [
-        `- OpenClaw npm publish: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.OPENCLAW_NPM_RUN_ID}${process.env.OPENCLAW_NPM_RUN_ATTEMPT ? `/attempts/${process.env.OPENCLAW_NPM_RUN_ATTEMPT}` : ""}`,
+        `- Zavorth npm publish: https://github.com/${process.env.RELEASE_REPO}/actions/runs/${process.env.ZAVORTH_NPM_RUN_ID}${process.env.ZAVORTH_NPM_RUN_ATTEMPT ? `/attempts/${process.env.ZAVORTH_NPM_RUN_ATTEMPT}` : ""}`,
       ]
     : []),
   process.env.TELEGRAM_LINE,

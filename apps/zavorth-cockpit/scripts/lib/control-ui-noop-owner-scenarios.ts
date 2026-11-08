@@ -69,9 +69,9 @@ async function settle(page: Page) {
 async function releasePoll(page: Page, method: string | string[]) {
   await page.evaluate(
     (methods) => {
-      window.openclawEngineMarkGatewayInput?.();
+      window.zavorthEngineMarkGatewayInput?.();
       for (const pendingMethod of methods) {
-        (window as MockGatewayWindow).openclawControlUiE2eGateway!.resolveDeferred(pendingMethod);
+        (window as MockGatewayWindow).zavorthControlUiE2eGateway!.resolveDeferred(pendingMethod);
       }
     },
     typeof method === "string" ? [method] : method,
@@ -89,7 +89,7 @@ async function waitForPoll(
   // The usual request wait is 10s; some production timers intentionally run at 10–15s.
   await page.waitForFunction(
     ({ method: pollMethod, after: count, match: parameters }) =>
-      (window as MockGatewayWindow).openclawControlUiE2eGateway!.findRequests(
+      (window as MockGatewayWindow).zavorthControlUiE2eGateway!.findRequests(
         pollMethod,
         parameters,
       ).length > count,
@@ -251,8 +251,8 @@ export function createNoopOwnerScenarios(): readonly EngineScenario[] {
     run: async (page, gateway) => {
       const before = (await gateway.getRequests("question.get")).length;
       await page.evaluate((incomingQuestion) => {
-        window.openclawEngineMarkGatewayInput?.();
-        (window as MockGatewayWindow).openclawControlUiE2eGateway!.emit(
+        window.zavorthEngineMarkGatewayInput?.();
+        (window as MockGatewayWindow).zavorthControlUiE2eGateway!.emit(
           "question.requested",
           incomingQuestion,
         );
@@ -373,8 +373,8 @@ export function createNoopOwnerScenarios(): readonly EngineScenario[] {
       assert(request, "Missing deferred Activity list request");
       const payload = await activityList(request.params);
       await page.evaluate((response) => {
-        const transport = (window as MockGatewayWindow).openclawControlUiE2eGateway!;
-        window.openclawEngineMarkGatewayInput?.();
+        const transport = (window as MockGatewayWindow).zavorthControlUiE2eGateway!;
+        window.zavorthEngineMarkGatewayInput?.();
         transport.resolveDeferred("sessions.list", response, { match: { source: "activity" } });
       }, payload);
       await settle(page);
@@ -462,8 +462,8 @@ export function createNoopOwnerScenarios(): readonly EngineScenario[] {
               surface: targetSurface,
               text: updatedText,
             }) => {
-              window.openclawEngineMarkGatewayInput?.();
-              (window as MockGatewayWindow).openclawControlUiE2eGateway!.emit("sessions.changed", {
+              window.zavorthEngineMarkGatewayInput?.();
+              (window as MockGatewayWindow).zavorthControlUiE2eGateway!.emit("sessions.changed", {
                 agentId: "main",
                 reason: "patch",
                 session: {
@@ -617,7 +617,7 @@ export function createNoopOwnerScenarios(): readonly EngineScenario[] {
     },
     prepare: async (page) => {
       await waitForControlUiRoute(page, { routeId: "new-session" });
-      await page.evaluate(() => window.openclawControlUi!.navigate("cloud-workers"));
+      await page.evaluate(() => window.zavorthControlUi!.navigate("cloud-workers"));
       await waitForControlUiRoute(page, { routeId: "cloud-workers" });
       await page.waitForFunction(
         () => document.querySelectorAll(".cloud-environments__row").length === 30,
@@ -726,8 +726,8 @@ export function createNoopOwnerScenarios(): readonly EngineScenario[] {
         const configBefore = (await gateway.getRequests("config.get")).length;
         const rosterBefore = (await gateway.getRequests("agents.list")).length;
         await page.evaluate(() => {
-          window.openclawEngineMarkGatewayInput?.();
-          (window as MockGatewayWindow).openclawControlUiE2eGateway!.emit("config.changed", {});
+          window.zavorthEngineMarkGatewayInput?.();
+          (window as MockGatewayWindow).zavorthControlUiE2eGateway!.emit("config.changed", {});
         });
         await gateway.waitForRequest("config.get", { after: configBefore });
         await gateway.waitForRequest("agents.list", { after: rosterBefore });
@@ -818,9 +818,9 @@ export function createNoopOwnerScenarios(): readonly EngineScenario[] {
     run: async (page, gateway) => {
       const before = (await gateway.getRequests("workboard.cards.list")).length;
       await page.evaluate(() => {
-        window.openclawEngineMarkGatewayInput?.();
+        window.zavorthEngineMarkGatewayInput?.();
         // This is the revision accepted from the resource fixture's paginated list.
-        (window as MockGatewayWindow).openclawControlUiE2eGateway!.emit(
+        (window as MockGatewayWindow).zavorthControlUiE2eGateway!.emit(
           "plugin.workboard.changed",
           {
             epoch: "synthetic-workboard-resources",
@@ -848,8 +848,8 @@ export function createNoopOwnerScenarios(): readonly EngineScenario[] {
       await gateway.setMethodResponse("workboard.cards.list", responses["workboard.cards.list"]);
       const after = await gateway.deferNext("workboard.cards.list");
       await page.evaluate(() => {
-        window.openclawEngineMarkGatewayInput?.();
-        (window as MockGatewayWindow).openclawControlUiE2eGateway!.emit(
+        window.zavorthEngineMarkGatewayInput?.();
+        (window as MockGatewayWindow).zavorthControlUiE2eGateway!.emit(
           "plugin.workboard.changed",
           {
             epoch: "synthetic-workboard-resources",

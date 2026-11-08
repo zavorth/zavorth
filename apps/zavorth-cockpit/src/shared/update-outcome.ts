@@ -46,7 +46,7 @@ export function createRuntimeUpdateRecoverySteps(params: {
     {
       kind: "preserve-context",
       instruction:
-        "Use the same service account and keep the existing OPENCLAW_STATE_DIR and OPENCLAW_CONFIG_PATH overrides throughout recovery.",
+        "Use the same service account and keep the existing ZAVORTH_STATE_DIR and ZAVORTH_CONFIG_PATH overrides throughout recovery.",
     },
     ...(params.contextCommand
       ? [{ kind: "preserve-context" as const, command: params.contextCommand }]

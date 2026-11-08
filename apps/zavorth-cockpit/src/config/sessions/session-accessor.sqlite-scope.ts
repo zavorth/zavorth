@@ -333,7 +333,7 @@ export function withPreparedSqliteScope<T>(
 ): T | Promise<T> {
   signal?.throwIfAborted();
   const env = cloneEnvWithPlatformSemantics(scope.env ?? process.env);
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   const captured = { ...scope, env };
   if (!isMainThread) {
     return run(resolveSqliteScope(captured));
@@ -356,7 +356,7 @@ export function captureLifecycleDatabaseScope<T extends ResolvedSqliteReadScope>
   scope: T,
 ): T & { env: NodeJS.ProcessEnv; path: string } {
   const env = { ...(scope.env ?? process.env) };
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   return {
     ...scope,
     env,

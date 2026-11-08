@@ -78,7 +78,7 @@ export function RequiredSessionPlacement(props: {
           ? t("newSession.requiredWorkerUnavailable")
           : t(
               profile()?.inference === "worker"
-                ? "newSession.openClawWorker"
+                ? "newSession.zavorthWorker"
                 : "newSession.requiredWorker",
             )}
       <Loading on={completion()}>

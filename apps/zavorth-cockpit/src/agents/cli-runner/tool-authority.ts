@@ -121,7 +121,7 @@ export function captureCliRunToolAuthority(
           run.disableTools
             ? []
             : run.cliToolAvailability?.native.length === 0
-              ? run.cliToolAvailability.openClaw
+              ? run.cliToolAvailability.zavorth
               : undefined,
         ),
       });

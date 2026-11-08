@@ -274,51 +274,51 @@ import type { TurnStartParams } from ${JSON.stringify(generatedImport("v2/TurnSt
 import type { TurnSteerParams } from ${JSON.stringify(generatedImport("v2/TurnSteerParams.ts"))};
 import type { TurnSteerResponse } from ${JSON.stringify(generatedImport("v2/TurnSteerResponse.ts"))};
 
-declare const openClawAppsInstalledParams: CodexAppServerRequestParams<"app/installed">;
-const generatedAppsInstalledParams: AppsInstalledParams = openClawAppsInstalledParams;
-declare const openClawAppsListParams: CodexAppServerRequestParams<"app/list">;
-const generatedAppsListParams: AppsListParams = openClawAppsListParams;
-declare const openClawAppsReadParams: CodexAppServerRequestParams<"app/read">;
-const generatedAppsReadParams: AppsReadParams = openClawAppsReadParams;
-declare const openClawAppSummary: v2.AppSummary;
-const generatedAppSummary: AppSummary = openClawAppSummary;
-declare const openClawCommandExecParams: CodexAppServerRequestParams<"command/exec">;
-const generatedCommandExecParams: CommandExecParams = openClawCommandExecParams;
+declare const zavorthAppsInstalledParams: CodexAppServerRequestParams<"app/installed">;
+const generatedAppsInstalledParams: AppsInstalledParams = zavorthAppsInstalledParams;
+declare const zavorthAppsListParams: CodexAppServerRequestParams<"app/list">;
+const generatedAppsListParams: AppsListParams = zavorthAppsListParams;
+declare const zavorthAppsReadParams: CodexAppServerRequestParams<"app/read">;
+const generatedAppsReadParams: AppsReadParams = zavorthAppsReadParams;
+declare const zavorthAppSummary: v2.AppSummary;
+const generatedAppSummary: AppSummary = zavorthAppSummary;
+declare const zavorthCommandExecParams: CodexAppServerRequestParams<"command/exec">;
+const generatedCommandExecParams: CommandExecParams = zavorthCommandExecParams;
 declare const generatedNullableCommandExecParams: CommandExecParams;
-const openClawNullableCommandExecParams: CodexAppServerRequestParams<"command/exec"> =
+const zavorthNullableCommandExecParams: CodexAppServerRequestParams<"command/exec"> =
   generatedNullableCommandExecParams;
-declare const openClawConfigBatchWriteParams: CodexAppServerRequestParams<"config/batchWrite">;
-const generatedConfigBatchWriteParams: ConfigBatchWriteParams = openClawConfigBatchWriteParams;
-declare const openClawConfigEdit: CodexAppServerRequestParams<"config/batchWrite">["edits"][number];
-const generatedConfigEdit: ConfigEdit = openClawConfigEdit;
-declare const openClawConfigValueWriteParams: CodexAppServerRequestParams<"config/value/write">;
-const generatedConfigValueWriteParams: ConfigValueWriteParams = openClawConfigValueWriteParams;
-declare const openClawPluginInstalledParams: CodexAppServerRequestParams<"plugin/installed">;
-const generatedPluginInstalledParams: PluginInstalledParams = openClawPluginInstalledParams;
-declare const openClawPluginInstallParams: CodexAppServerRequestParams<"plugin/install">;
-const generatedPluginInstallParams: PluginInstallParams = openClawPluginInstallParams;
-declare const openClawPluginListParams: CodexAppServerRequestParams<"plugin/list">;
-const generatedPluginListParams: PluginListParams = openClawPluginListParams;
-declare const openClawPluginReadParams: CodexAppServerRequestParams<"plugin/read">;
-const generatedPluginReadParams: PluginReadParams = openClawPluginReadParams;
-declare const openClawDynamicToolSpec: CodexDynamicToolSpec;
-const generatedDynamicToolSpec: DynamicToolSpec = openClawDynamicToolSpec;
-declare const openClawTurnEnvironmentParams: CodexTurnEnvironmentParams;
-const generatedTurnEnvironmentParams: TurnEnvironmentParams = openClawTurnEnvironmentParams;
-declare const openClawThreadStartParams: CodexAppServerRequestParams<"thread/start">;
-const generatedThreadStartParams: ThreadStartParams = openClawThreadStartParams;
-declare const openClawThreadResumeParams: CodexAppServerRequestParams<"thread/resume">;
-const generatedThreadResumeParams: ThreadResumeParams = openClawThreadResumeParams;
-declare const openClawThreadForkParams: CodexAppServerRequestParams<"thread/fork">;
-const generatedThreadForkParams: ThreadForkParams = openClawThreadForkParams;
-declare const openClawThreadDeleteParams: CodexAppServerRequestParams<"thread/delete">;
-const generatedThreadDeleteParams: ThreadDeleteParams = openClawThreadDeleteParams;
-declare const openClawTurnInterruptParams: CodexAppServerRequestParams<"turn/interrupt">;
-const generatedTurnInterruptParams: TurnInterruptParams = openClawTurnInterruptParams;
-declare const openClawTurnStartParams: CodexAppServerRequestParams<"turn/start">;
-const generatedTurnStartParams: TurnStartParams = openClawTurnStartParams;
-declare const openClawTurnSteerParams: CodexAppServerRequestParams<"turn/steer">;
-const generatedTurnSteerParams: TurnSteerParams = openClawTurnSteerParams;
+declare const zavorthConfigBatchWriteParams: CodexAppServerRequestParams<"config/batchWrite">;
+const generatedConfigBatchWriteParams: ConfigBatchWriteParams = zavorthConfigBatchWriteParams;
+declare const zavorthConfigEdit: CodexAppServerRequestParams<"config/batchWrite">["edits"][number];
+const generatedConfigEdit: ConfigEdit = zavorthConfigEdit;
+declare const zavorthConfigValueWriteParams: CodexAppServerRequestParams<"config/value/write">;
+const generatedConfigValueWriteParams: ConfigValueWriteParams = zavorthConfigValueWriteParams;
+declare const zavorthPluginInstalledParams: CodexAppServerRequestParams<"plugin/installed">;
+const generatedPluginInstalledParams: PluginInstalledParams = zavorthPluginInstalledParams;
+declare const zavorthPluginInstallParams: CodexAppServerRequestParams<"plugin/install">;
+const generatedPluginInstallParams: PluginInstallParams = zavorthPluginInstallParams;
+declare const zavorthPluginListParams: CodexAppServerRequestParams<"plugin/list">;
+const generatedPluginListParams: PluginListParams = zavorthPluginListParams;
+declare const zavorthPluginReadParams: CodexAppServerRequestParams<"plugin/read">;
+const generatedPluginReadParams: PluginReadParams = zavorthPluginReadParams;
+declare const zavorthDynamicToolSpec: CodexDynamicToolSpec;
+const generatedDynamicToolSpec: DynamicToolSpec = zavorthDynamicToolSpec;
+declare const zavorthTurnEnvironmentParams: CodexTurnEnvironmentParams;
+const generatedTurnEnvironmentParams: TurnEnvironmentParams = zavorthTurnEnvironmentParams;
+declare const zavorthThreadStartParams: CodexAppServerRequestParams<"thread/start">;
+const generatedThreadStartParams: ThreadStartParams = zavorthThreadStartParams;
+declare const zavorthThreadResumeParams: CodexAppServerRequestParams<"thread/resume">;
+const generatedThreadResumeParams: ThreadResumeParams = zavorthThreadResumeParams;
+declare const zavorthThreadForkParams: CodexAppServerRequestParams<"thread/fork">;
+const generatedThreadForkParams: ThreadForkParams = zavorthThreadForkParams;
+declare const zavorthThreadDeleteParams: CodexAppServerRequestParams<"thread/delete">;
+const generatedThreadDeleteParams: ThreadDeleteParams = zavorthThreadDeleteParams;
+declare const zavorthTurnInterruptParams: CodexAppServerRequestParams<"turn/interrupt">;
+const generatedTurnInterruptParams: TurnInterruptParams = zavorthTurnInterruptParams;
+declare const zavorthTurnStartParams: CodexAppServerRequestParams<"turn/start">;
+const generatedTurnStartParams: TurnStartParams = zavorthTurnStartParams;
+declare const zavorthTurnSteerParams: CodexAppServerRequestParams<"turn/steer">;
+const generatedTurnSteerParams: TurnSteerParams = zavorthTurnSteerParams;
 // Method-map omissions must not silently weaken required wire fields to unknown.
 // @ts-expect-error Thread resume requires its target thread.
 const threadResumeWithoutThread: CodexAppServerRequestParams<"thread/resume"> = {};
@@ -326,94 +326,94 @@ const threadResumeWithoutThread: CodexAppServerRequestParams<"thread/resume"> = 
 const turnStartWithoutInput: CodexAppServerRequestParams<"turn/start"> = { threadId: "thread" };
 // @ts-expect-error Steering requires the active-turn precondition.
 const turnSteerWithoutExpectedTurn: CodexAppServerRequestParams<"turn/steer"> = { threadId: "thread", input: [] };
-declare const openClawMcpResourceReadParams: CodexAppServerRequestParams<"mcpServer/resource/read">;
-const generatedMcpResourceReadParams: McpResourceReadParams = openClawMcpResourceReadParams;
-declare const openClawConfigReadParams: CodexAppServerRequestParams<"config/read">;
-const generatedConfigReadParams: ConfigReadParams = openClawConfigReadParams;
+declare const zavorthMcpResourceReadParams: CodexAppServerRequestParams<"mcpServer/resource/read">;
+const generatedMcpResourceReadParams: McpResourceReadParams = zavorthMcpResourceReadParams;
+declare const zavorthConfigReadParams: CodexAppServerRequestParams<"config/read">;
+const generatedConfigReadParams: ConfigReadParams = zavorthConfigReadParams;
 
 declare const generatedAppsInstalledResponse: AppsInstalledResponse;
-const openClawAppsInstalledResponse: CodexAppServerRequestResult<"app/installed"> =
+const zavorthAppsInstalledResponse: CodexAppServerRequestResult<"app/installed"> =
   generatedAppsInstalledResponse;
 declare const generatedAppsListResponse: AppsListResponse;
-const openClawAppsListResponse: CodexAppServerRequestResult<"app/list"> =
+const zavorthAppsListResponse: CodexAppServerRequestResult<"app/list"> =
   generatedAppsListResponse;
 declare const generatedAppsReadResponse: AppsReadResponse;
-const openClawAppsReadResponse: CodexAppServerRequestResult<"app/read"> =
+const zavorthAppsReadResponse: CodexAppServerRequestResult<"app/read"> =
   generatedAppsReadResponse;
 declare const generatedAppSummaryResponse: AppSummary;
-const openClawAppSummaryResponse: v2.AppSummary = generatedAppSummaryResponse;
+const zavorthAppSummaryResponse: v2.AppSummary = generatedAppSummaryResponse;
 declare const generatedCommandExecResponse: CommandExecResponse;
-const openClawCommandExecResponse: CodexAppServerRequestResult<"command/exec"> =
+const zavorthCommandExecResponse: CodexAppServerRequestResult<"command/exec"> =
   generatedCommandExecResponse;
 declare const generatedConfigWriteResponse: ConfigWriteResponse;
-const openClawConfigBatchWriteResponse: CodexAppServerRequestResult<"config/batchWrite"> =
+const zavorthConfigBatchWriteResponse: CodexAppServerRequestResult<"config/batchWrite"> =
   generatedConfigWriteResponse;
-const openClawConfigValueWriteResponse: CodexAppServerRequestResult<"config/value/write"> =
+const zavorthConfigValueWriteResponse: CodexAppServerRequestResult<"config/value/write"> =
   generatedConfigWriteResponse;
 const generatedExactConfigBatchWriteResponse: ConfigWriteResponse =
-  openClawConfigBatchWriteResponse;
+  zavorthConfigBatchWriteResponse;
 const generatedExactConfigValueWriteResponse: ConfigWriteResponse =
-  openClawConfigValueWriteResponse;
+  zavorthConfigValueWriteResponse;
 declare const generatedPluginInstalledResponse: PluginInstalledResponse;
-const openClawPluginInstalledResponse: CodexAppServerRequestResult<"plugin/installed"> =
+const zavorthPluginInstalledResponse: CodexAppServerRequestResult<"plugin/installed"> =
   generatedPluginInstalledResponse;
 const generatedPluginInstalledMarketplaceLoadErrors: MarketplaceLoadErrorInfo[] =
-  openClawPluginInstalledResponse.marketplaceLoadErrors;
+  zavorthPluginInstalledResponse.marketplaceLoadErrors;
 type InstalledPluginResponseHasNoFeaturedCatalog =
   "featuredPluginIds" extends keyof v2.PluginInstalledResponse ? never : true;
 const installedPluginResponseHasNoFeaturedCatalog: InstalledPluginResponseHasNoFeaturedCatalog =
   true;
 declare const generatedPluginInstallResponse: PluginInstallResponse;
-const openClawPluginInstallResponse: CodexAppServerRequestResult<"plugin/install"> =
+const zavorthPluginInstallResponse: CodexAppServerRequestResult<"plugin/install"> =
   generatedPluginInstallResponse;
 declare const generatedPluginListResponse: PluginListResponse;
-const openClawPluginListResponse: CodexAppServerRequestResult<"plugin/list"> =
+const zavorthPluginListResponse: CodexAppServerRequestResult<"plugin/list"> =
   generatedPluginListResponse;
 const generatedPluginListMarketplaceLoadErrors: MarketplaceLoadErrorInfo[] =
-  openClawPluginListResponse.marketplaceLoadErrors;
-const generatedPluginListFeaturedPluginIds: string[] = openClawPluginListResponse.featuredPluginIds;
+  zavorthPluginListResponse.marketplaceLoadErrors;
+const generatedPluginListFeaturedPluginIds: string[] = zavorthPluginListResponse.featuredPluginIds;
 declare const generatedPluginReadResponse: PluginReadResponse;
-const openClawPluginReadResponse: CodexAppServerRequestResult<"plugin/read"> =
+const zavorthPluginReadResponse: CodexAppServerRequestResult<"plugin/read"> =
   generatedPluginReadResponse;
 declare const generatedDynamicToolCallParams: Omit<DynamicToolCallParams, "arguments">;
-const openClawDynamicToolCallParams: Omit<CodexDynamicToolCallParams, "arguments"> =
+const zavorthDynamicToolCallParams: Omit<CodexDynamicToolCallParams, "arguments"> =
   generatedDynamicToolCallParams;
 declare const generatedErrorNotification: ErrorNotification;
-const openClawErrorNotification: CodexErrorNotification = generatedErrorNotification;
+const zavorthErrorNotification: CodexErrorNotification = generatedErrorNotification;
 declare const generatedGetAccountResponse: GetAccountResponse;
-const openClawGetAccountResponse: CodexGetAccountResponse = generatedGetAccountResponse;
+const zavorthGetAccountResponse: CodexGetAccountResponse = generatedGetAccountResponse;
 declare const generatedModelListResponse: ModelListResponse;
-const openClawModelListResponse: CodexModelListResponse = generatedModelListResponse;
+const zavorthModelListResponse: CodexModelListResponse = generatedModelListResponse;
 declare const generatedMcpResourceReadResponse: McpResourceReadResponse;
-const openClawMcpResourceReadResponse: CodexAppServerRequestResult<"mcpServer/resource/read"> =
+const zavorthMcpResourceReadResponse: CodexAppServerRequestResult<"mcpServer/resource/read"> =
   generatedMcpResourceReadResponse;
 declare const generatedStrictReviewRequiredNotification: StrictReviewRequiredNotification;
 type ZavorthStrictReviewRequiredNotification = Extract<
   CodexServerNotification,
   { method: "autoApprovalReview/strictReviewRequired" }
 >;
-const openClawStrictReviewRequiredNotification: ZavorthStrictReviewRequiredNotification = {
+const zavorthStrictReviewRequiredNotification: ZavorthStrictReviewRequiredNotification = {
   method: "autoApprovalReview/strictReviewRequired",
   params: generatedStrictReviewRequiredNotification,
 };
 declare const generatedThreadDeleteResponse: ThreadDeleteResponse;
-const openClawThreadDeleteResponse: CodexAppServerRequestResult<"thread/delete"> =
+const zavorthThreadDeleteResponse: CodexAppServerRequestResult<"thread/delete"> =
   generatedThreadDeleteResponse;
 declare const generatedTurnSteerResponse: TurnSteerResponse;
-const openClawTurnSteerResponse: CodexAppServerRequestResult<"turn/steer"> =
+const zavorthTurnSteerResponse: CodexAppServerRequestResult<"turn/steer"> =
   generatedTurnSteerResponse;
-const generatedExactTurnSteerResponse: TurnSteerResponse = openClawTurnSteerResponse;
+const generatedExactTurnSteerResponse: TurnSteerResponse = zavorthTurnSteerResponse;
 
 // Thread and turn bodies are normalized behind checked-in JSON schemas. Their
 // raw generated shapes must not be confused with the projector-facing types.
 declare const generatedThreadForkResponse: Omit<ThreadForkResponse, "thread">;
-const openClawThreadForkResponse: Omit<CodexThreadForkResponse, "thread"> =
+const zavorthThreadForkResponse: Omit<CodexThreadForkResponse, "thread"> =
   generatedThreadForkResponse;
 declare const generatedThreadResumeResponse: Omit<ThreadResumeResponse, "thread">;
-const openClawThreadResumeResponse: Omit<CodexThreadResumeResponse, "thread"> =
+const zavorthThreadResumeResponse: Omit<CodexThreadResumeResponse, "thread"> =
   generatedThreadResumeResponse;
 declare const generatedThreadStartResponse: Omit<ThreadStartResponse, "thread">;
-const openClawThreadStartResponse: Omit<CodexThreadStartResponse, "thread"> =
+const zavorthThreadStartResponse: Omit<CodexThreadStartResponse, "thread"> =
   generatedThreadStartResponse;
 
 export {};

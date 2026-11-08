@@ -25,7 +25,7 @@ type StaticExtensionAssetParams = {
 export function shouldCopyStaticExtensionAssets(
   params: Pick<StaticExtensionAssetParams, "env"> = {},
 ) {
-  return (params.env ?? process.env).OPENCLAW_RUNTIME_POSTBUILD_STATIC_ASSETS !== "0";
+  return (params.env ?? process.env).ZAVORTH_RUNTIME_POSTBUILD_STATIC_ASSETS !== "0";
 }
 
 function toPosixPath(value: unknown) {

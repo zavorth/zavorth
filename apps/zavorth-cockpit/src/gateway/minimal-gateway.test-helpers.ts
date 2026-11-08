@@ -121,15 +121,15 @@ export async function startMinimalRealGateway(options: {
       signal: cancellation.signal,
       verifyCleanup: lifetime.verifyCleanup,
       config: { hooks: { enabled: false } },
-      env: { OPENCLAW_DISABLE_BUNDLED_PLUGINS: "1" },
+      env: { ZAVORTH_DISABLE_BUNDLED_PLUGINS: "1" },
     });
     instance = gateway;
     gateway.state.applyEnv();
     const requestLog = gateway.state.path("gateway-requests.jsonl");
     fs.writeFileSync(requestLog, "");
-    gateway.env.OPENCLAW_GATEWAY_PORT = String(gateway.port);
-    gateway.env.OPENCLAW_TEST_GATEWAY_TOKEN = gateway.gatewayToken;
-    gateway.env.OPENCLAW_TEST_GATEWAY_REQUEST_LOG = requestLog;
+    gateway.env.ZAVORTH_GATEWAY_PORT = String(gateway.port);
+    gateway.env.ZAVORTH_TEST_GATEWAY_TOKEN = gateway.gatewayToken;
+    gateway.env.ZAVORTH_TEST_GATEWAY_REQUEST_LOG = requestLog;
     const sessions = options.sessions;
     if (sessions?.length) {
       const { upsertSessionEntryCore } =

@@ -251,11 +251,11 @@ function buildCoreToolGroupMap() {
     list.push(tool.id);
     sectionToolMap.set(groupId, list);
   }
-  const openclawTools = CORE_TOOL_DEFINITIONS.filter((tool) => tool.includeInZavorthGroup).map(
+  const zavorthTools = CORE_TOOL_DEFINITIONS.filter((tool) => tool.includeInZavorthGroup).map(
     (tool) => tool.id,
   );
   return {
-    "group:zavorth": openclawTools,
+    "group:zavorth": zavorthTools,
     ...Object.fromEntries(sectionToolMap.entries()),
   };
 }

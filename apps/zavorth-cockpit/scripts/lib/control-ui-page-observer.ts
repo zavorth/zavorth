@@ -51,13 +51,13 @@ type PageObserver = {
 
 declare global {
   interface Window {
-    openclawPageBenchmarkObserver?: PageObserver;
+    zavorthPageBenchmarkObserver?: PageObserver;
   }
 }
 
 /** Serialized into the page; keep runtime dependencies inside this function. */
 function installPageObserverInBrowser() {
-  if (window.openclawPageBenchmarkObserver) {
+  if (window.zavorthPageBenchmarkObserver) {
     return;
   }
   type Shift = PerformanceEntry & {
@@ -89,7 +89,7 @@ function installPageObserverInBrowser() {
   let startedAt = 0;
   let endedAt: number | undefined;
   let elementsBefore = 0;
-  window.openclawPageBenchmarkObserver = {
+  window.zavorthPageBenchmarkObserver = {
     reset() {
       taskObserver?.takeRecords();
       shiftObserver?.takeRecords();
@@ -218,20 +218,20 @@ export async function installControlUiPageObserver(page: Page) {
 /** Call before engine measurement so the initial DOM census is outside its CPU interval. */
 export async function resetControlUiPageObserver(page: Page) {
   return page.evaluate(() => {
-    if (!window.openclawPageBenchmarkObserver) {
+    if (!window.zavorthPageBenchmarkObserver) {
       throw new Error("Control UI page observer was not installed");
     }
-    return window.openclawPageBenchmarkObserver.reset();
+    return window.zavorthPageBenchmarkObserver.reset();
   });
 }
 
 /** Freeze the browser-local boundary; collect records after engine measurement stops. */
 export async function finishControlUiPageObserver(page: Page) {
   return page.evaluate(() => {
-    if (!window.openclawPageBenchmarkObserver) {
+    if (!window.zavorthPageBenchmarkObserver) {
       throw new Error("Control UI page observer was not installed");
     }
-    return window.openclawPageBenchmarkObserver.finish();
+    return window.zavorthPageBenchmarkObserver.finish();
   });
 }
 
@@ -243,10 +243,10 @@ export async function readControlUiPageObserver(
 ): Promise<ControlUiPageObservation> {
   return page.evaluate(
     ({ start, ready, assetStart }) => {
-      if (!window.openclawPageBenchmarkObserver) {
+      if (!window.zavorthPageBenchmarkObserver) {
         throw new Error("Control UI page observer was not installed");
       }
-      return window.openclawPageBenchmarkObserver.read(start, ready, assetStart);
+      return window.zavorthPageBenchmarkObserver.read(start, ready, assetStart);
     },
     { start: actionStartedAt, ready: readyAt, assetStart: assetStartedAt },
   );

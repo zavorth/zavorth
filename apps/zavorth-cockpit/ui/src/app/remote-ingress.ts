@@ -1,4 +1,4 @@
-import { openClawIdDocumentConfig } from "./zavorth-id-document.ts";
+import { zavorthIdDocumentConfig } from "./zavorth-id-document.ts";
 
 /**
  * True when an embedding loader carries this document's Gateway traffic
@@ -9,7 +9,7 @@ export function hasEmbedderTransport(): boolean {
   return (
     typeof window !== "undefined" &&
     window["__zavorthTransport"] !== undefined &&
-    openClawIdDocumentConfig() !== null
+    zavorthIdDocumentConfig() !== null
   );
 }
 

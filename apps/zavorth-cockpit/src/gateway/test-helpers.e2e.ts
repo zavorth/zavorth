@@ -84,7 +84,7 @@ export async function connectGatewayClient(params: {
   const role = params.role ?? "operator";
   const scopes = params.scopes ?? (role === "node" ? [] : undefined);
   const platform = params.platform ?? process.platform;
-  const identityRoot = process.env.OPENCLAW_STATE_DIR ?? process.env.HOME ?? os.tmpdir();
+  const identityRoot = process.env.ZAVORTH_STATE_DIR ?? process.env.HOME ?? os.tmpdir();
   const deviceIdentity =
     params.deviceIdentity ??
     loadOrCreateDeviceIdentity({
@@ -322,13 +322,13 @@ export async function startGatewayWithClient(
 ) {
   const gatewayStartupEnv = captureEnv([
     ...GATEWAY_STARTUP_MUTATED_ENV_KEYS,
-    "OPENCLAW_CONFIG_PATH",
+    "ZAVORTH_CONFIG_PATH",
   ]);
   let server: Awaited<ReturnType<typeof startGatewayServer>> | undefined;
   let listener: Awaited<ReturnType<typeof reserveGatewayTestListener>> | undefined;
   try {
     await writeFile(params.configPath, `${JSON.stringify(params.cfg, null, 2)}\n`);
-    process.env.OPENCLAW_CONFIG_PATH = params.configPath;
+    process.env.ZAVORTH_CONFIG_PATH = params.configPath;
     clearRuntimeConfigSnapshot();
     clearConfigCache();
     clearSessionStoreCacheForTest();

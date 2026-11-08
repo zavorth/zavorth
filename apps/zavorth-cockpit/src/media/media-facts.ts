@@ -103,7 +103,7 @@ export function readPersistedMediaFacts(message: object): MediaFact[] | undefine
 }
 
 function readPersistedMediaFactInputs(message: object): Array<MediaFactInput | null> | undefined {
-  const metadata = asNonArrayRecord(asNonArrayRecord(message)["__openclaw"]);
+  const metadata = asNonArrayRecord(asNonArrayRecord(message)["__zavorth"]);
   return Array.isArray(metadata.media)
     ? (metadata.media as Array<MediaFactInput | null>)
     : undefined;
@@ -266,14 +266,14 @@ export function canonicalizePersistedUserMessageMedia<T extends object>(
   for (const key of PERSISTED_LEGACY_MEDIA_KEYS) {
     delete next[key];
   }
-  const zavorth = { ...asNonArrayRecord(record["__openclaw"]) };
+  const zavorth = { ...asNonArrayRecord(record["__zavorth"]) };
   if (media.length > 0 || canonical !== undefined || topLevelMedia !== undefined) {
     zavorth.media = media;
   }
   if (Object.keys(zavorth).length > 0) {
-    next["__openclaw"] = zavorth;
+    next["__zavorth"] = zavorth;
   } else {
-    delete next["__openclaw"];
+    delete next["__zavorth"];
   }
   return {
     changed: JSON.stringify(next) !== JSON.stringify(record),

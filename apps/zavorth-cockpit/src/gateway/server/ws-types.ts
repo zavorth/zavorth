@@ -21,16 +21,16 @@ import type { GatewayConnectionTransport } from "./connection-transport.js";
 
 export type { GatewayWsBrowserOrigin } from "./client-identity-types.js";
 
-export const GATEWAY_WS_CONNECTION_KIND_PROPERTY = "__openclawConnectionKind";
-export const GATEWAY_WS_PREAUTH_BUDGET_PROPERTY = "__openclawPreauthBudget";
+export const GATEWAY_WS_CONNECTION_KIND_PROPERTY = "__zavorthConnectionKind";
+export const GATEWAY_WS_PREAUTH_BUDGET_PROPERTY = "__zavorthPreauthBudget";
 type GatewayWsConnectionKind = "gateway" | "worker";
 export type GatewayIngressWebSocket = WebSocket & {
   [GATEWAY_WS_CONNECTION_KIND_PROPERTY]?: GatewayWsConnectionKind;
   [GATEWAY_WS_PREAUTH_BUDGET_PROPERTY]?: {
     release(clientIp: string | undefined): void;
   };
-  __openclawPreauthBudgetClaimed?: boolean;
-  __openclawPreauthBudgetKey?: string;
+  __zavorthPreauthBudgetClaimed?: boolean;
+  __zavorthPreauthBudgetKey?: string;
 };
 
 export type PresenceDeliverySnapshot = {
@@ -93,9 +93,9 @@ export type GatewayWsClient = PluginNodeCapabilityClient & {
     /** Handshake-attested direct-local transport; never accepted from wire params. */
     isLocalClient?: true;
     /** Device key W of a connection relayed by the Zavorth ID tunnel child; never from wire params. */
-    openclawIdPeerKey?: string;
+    zavorthIdPeerKey?: string;
     /** Original peer admission; every later grant checks the live membership owner. */
-    openclawIdPrincipal?: ZavorthIdTunnelPrincipal;
+    zavorthIdPrincipal?: ZavorthIdTunnelPrincipal;
     /** Authenticated Control UI operator ingress; never accepted from wire params. */
     authenticatedControlUi?: true;
     /** Authenticated Control UI admin admission; never accepted from wire params. */

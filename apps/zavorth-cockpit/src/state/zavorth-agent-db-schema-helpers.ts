@@ -54,7 +54,7 @@ import {
   AGENT_PROGRESS_CARD_SCHEMA_SQL,
 } from "./zavorth-agent-progress-card-schema.js";
 import { RETIRED_AGENT_STATE_LEASE_SCHEMA_SQL } from "./zavorth-agent-schema-history.js";
-import { OPENCLAW_AGENT_SCHEMA_SQL } from "./zavorth-agent-schema.js";
+import { ZAVORTH_AGENT_SCHEMA_SQL } from "./zavorth-agent-schema.js";
 import {
   AGENT_V14_ADDITIVE_SCHEMA_SQL,
   AGENT_V14_CORE_SCHEMA_SQL,
@@ -277,7 +277,7 @@ export function assertZavorthAgentCurrentRuntimeSchema(
   assertZavorthAgentSchemaContains(
     database,
     options.pathname,
-    OPENCLAW_AGENT_SCHEMA_SQL,
+    ZAVORTH_AGENT_SCHEMA_SQL,
     "current",
     false,
     readTable,
@@ -319,7 +319,7 @@ export function ensureSessionKeyContractSchemaInTransaction(db: DatabaseSync): v
     return;
   }
   db.exec(
-    extractSqliteTableSchema(OPENCLAW_AGENT_SCHEMA_SQL, "session_key_contract", {
+    extractSqliteTableSchema(ZAVORTH_AGENT_SCHEMA_SQL, "session_key_contract", {
       endMarker: "CREATE TABLE IF NOT EXISTS session_windows (",
       includeEndMarker: false,
       errorMessage: "Zavorth agent session-key contract schema markers are missing.",
@@ -333,7 +333,7 @@ export function ensureSessionReactionsSchemaInTransaction(db: DatabaseSync): voi
     return;
   }
   db.exec(
-    extractSqliteTableSchema(OPENCLAW_AGENT_SCHEMA_SQL, "session_reactions", {
+    extractSqliteTableSchema(ZAVORTH_AGENT_SCHEMA_SQL, "session_reactions", {
       endMarker: "CREATE TABLE IF NOT EXISTS board_tabs (",
       includeEndMarker: false,
       errorMessage: "Zavorth agent session-reactions schema markers are missing.",

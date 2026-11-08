@@ -68,7 +68,7 @@ export function recordDoctorMigrationBackups(
     manifest: {
       manifestVersion: 3,
       runId,
-      openClawVersion: VERSION,
+      zavorthVersion: VERSION,
       startedAt: new Date().toISOString(),
       targets,
     },

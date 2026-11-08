@@ -15,7 +15,7 @@ export function registerCliWatchdogNoticeTests(fixture: {
     sessionKey: string;
     runId: string;
     cliSessionId: string;
-    openClawHistoryPrompt: string;
+    zavorthHistoryPrompt: string;
   }) => PreparedCliRunContext;
   makeManagedRun: (overrides?: Partial<RunExit>) => ReturnType<typeof createManagedRun>;
   run: (context: PreparedCliRunContext) => Promise<EmbeddedAgentRunResult>;
@@ -46,7 +46,7 @@ export function registerCliWatchdogNoticeTests(fixture: {
         sessionKey: "agent:main:timeout-after-output",
         runId,
         cliSessionId: "stale-cli-session",
-        openClawHistoryPrompt: fixture.historyPrompt,
+        zavorthHistoryPrompt: fixture.historyPrompt,
       });
       context.params = {
         ...context.params,

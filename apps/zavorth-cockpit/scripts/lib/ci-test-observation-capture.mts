@@ -9,12 +9,12 @@ import { collectTestObservations, compactTestObservations } from "./ci-test-obse
 const MAX_BYTES = 8 * 1024 * 1024;
 const semanticEnv = [
   "NODE_OPTIONS",
-  "OPENCLAW_CI_TEST_RUNTIME_POLICY",
-  "OPENCLAW_VITEST_RUNTIME",
-  "OPENCLAW_VITEST_MAX_WORKERS",
-  "OPENCLAW_TEST_PROJECTS_PARALLEL",
-  "OPENCLAW_E2E_USE_PREBUILT_DIST",
-  "OPENCLAW_TEST_USE_BUILD",
+  "ZAVORTH_CI_TEST_RUNTIME_POLICY",
+  "ZAVORTH_VITEST_RUNTIME",
+  "ZAVORTH_VITEST_MAX_WORKERS",
+  "ZAVORTH_TEST_PROJECTS_PARALLEL",
+  "ZAVORTH_E2E_USE_PREBUILT_DIST",
+  "ZAVORTH_TEST_USE_BUILD",
 ];
 
 function readBounded(file: string) {
@@ -72,7 +72,7 @@ function graphInputs(root: string, configuration: GraphConfiguration, env: NodeJ
           ...semanticEnv,
           "CI",
           "GITHUB_ACTIONS",
-          "OPENCLAW_TEST_WORKERS",
+          "ZAVORTH_TEST_WORKERS",
           "NODE_ENV",
           "TZ",
           "LANG",
@@ -102,7 +102,7 @@ export function createCiTestObservationCapture(options: {
 }) {
   // Test code may change process.env; retain the invocation's original identity.
   const env = { ...(options.env ?? process.env) };
-  const directory = env.OPENCLAW_VITEST_OBSERVATION_DIR;
+  const directory = env.ZAVORTH_VITEST_OBSERVATION_DIR;
   if (!directory) {
     return undefined;
   }
@@ -156,8 +156,8 @@ export function createCiTestObservationCapture(options: {
             .toSorted()
             .map((file) => [path.relative(root, file), readBounded(file)]);
           const includes = [
-            "OPENCLAW_VITEST_INCLUDE_FILE",
-            "OPENCLAW_VITEST_POST_SHARD_INCLUDE_FILE",
+            "ZAVORTH_VITEST_INCLUDE_FILE",
+            "ZAVORTH_VITEST_POST_SHARD_INCLUDE_FILE",
           ].map((key) => [key, env[key] ? readBounded(env[key]) : null]);
           const context = {
             repository: env.GITHUB_REPOSITORY ?? "zavorth/zavorth",
@@ -224,7 +224,7 @@ export function createCiTestObservationCapture(options: {
             runId: env.GITHUB_RUN_ID ?? null,
             runAttempt: env.GITHUB_RUN_ATTEMPT ?? null,
             job: env.GITHUB_JOB ?? null,
-            shard: env.OPENCLAW_VITEST_SHARD_NAME ?? null,
+            shard: env.ZAVORTH_VITEST_SHARD_NAME ?? null,
             event: env.GITHUB_EVENT_NAME ?? null,
             startedAt,
             exportedAt: new Date().toISOString(),

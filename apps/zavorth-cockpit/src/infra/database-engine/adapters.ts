@@ -81,7 +81,7 @@ export const databaseEngineAdapters: {
         }
         db.exec(postgresSchemaSql(store.schema, store.namespace!));
         db.prepare(
-          "INSERT INTO openclaw_schema_meta (store, version, store_id) VALUES (?, ?, ?)",
+          "INSERT INTO zavorth_schema_meta (store, version, store_id) VALUES (?, ?, ?)",
         ).run(store.schema.id, store.schema.version, store.storeId!);
       },
       migrate: (store, from, db) => {
@@ -136,7 +136,7 @@ export const databaseEngineAdapters: {
             ),
           );
           db.exec(migration.sql);
-          db.prepare("UPDATE openclaw_schema_meta SET version = ? WHERE store = ?").run(
+          db.prepare("UPDATE zavorth_schema_meta SET version = ? WHERE store = ?").run(
             version,
             store.schema.id,
           );

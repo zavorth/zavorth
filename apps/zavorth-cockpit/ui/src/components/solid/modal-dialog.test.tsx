@@ -108,13 +108,13 @@ describe("Solid native modal policy", () => {
     expect(modalDialog(handle).getAttribute("aria-modal")).toBe("true");
     expect(modalDialog(handle).getAttribute("aria-label")).toBe("Confirm action");
     expect(modalDialog(handle).getAttribute("aria-description")).toBe("Review the operation");
-    expect(document.openClawModalLayers?.has(handle)).toBe(true);
+    expect(document.zavorthModalLayers?.has(handle)).toBe(true);
     setDescription("");
     setOpen(false);
     flush();
     expect(modalDialog(handle).hasAttribute("aria-description")).toBe(false);
     expect(modalDialog(handle).open).toBe(false);
-    expect(document.openClawModalLayers?.has(handle)).toBe(false);
+    expect(document.zavorthModalLayers?.has(handle)).toBe(false);
     setOpen(true);
     flush();
     expect(modalDialog(handle).open).toBe(true);
@@ -275,7 +275,7 @@ describe("Solid native modal policy", () => {
         expect(modalDialog(handle).dataset.phase).toBe("open");
         expect(modalDialog(handle).inert).toBe(false);
         expect(document.activeElement).toBe(active);
-        expect(document.openClawModalLayers?.has(handle)).toBe(true);
+        expect(document.zavorthModalLayers?.has(handle)).toBe(true);
       } finally {
         document.removeEventListener("modal-cancel", veto);
       }
@@ -315,7 +315,7 @@ describe("Solid native modal policy", () => {
       expect(inner.handle.open).toBe(false);
       expect(modalDialog(outer.handle).open).toBe(false);
       expect(modalDialog(inner.handle).open).toBe(false);
-      expect(document.openClawModalLayers?.size).toBe(0);
+      expect(document.zavorthModalLayers?.size).toBe(0);
       expect(document.activeElement).toBe(trigger);
       await completeFrames();
       expect(document.activeElement).toBe(trigger);
@@ -353,7 +353,7 @@ describe("Solid native modal policy", () => {
     expect(shown).not.toHaveBeenCalled();
     expect(dialog.open).toBe(false);
     expect(handle.querySelector(".zc-modal-dialog")).toBeNull();
-    expect(document.openClawModalLayers?.has(handle)).toBe(false);
+    expect(document.zavorthModalLayers?.has(handle)).toBe(false);
     expect(document.documentElement.classList.contains("zc-modal-scroll-lock")).toBe(false);
   });
 });

@@ -81,7 +81,7 @@ export function warmReloadProbe(
       if (!message || typeof message !== "object") {
         continue;
       }
-      const metadata = Reflect.get(message, "__openclaw");
+      const metadata = Reflect.get(message, "__zavorth");
       const id = metadata && typeof metadata === "object" ? Reflect.get(metadata, "id") : null;
       for (const witnessSource of ["saved", "live"] as const) {
         if (id !== witnesses[witnessSource].messageId) {

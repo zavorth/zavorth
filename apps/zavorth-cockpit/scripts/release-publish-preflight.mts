@@ -128,12 +128,12 @@ export async function runReleasePublishPreflight(
       }
       validateNpmPublishBoundary(options.tag.slice(1), options.npmDistTag);
       if (
-        options.publishOpenclawNpm !== false &&
+        options.publishZavorthNpm !== false &&
         options.pluginPublishScope !== "all-publishable"
       ) {
         throw new Error("Core npm publication requires plugin_publish_scope=all-publishable.");
       }
-      if (options.publishOpenclawNpm !== false && options.npmDistTag === "extended-stable") {
+      if (options.publishZavorthNpm !== false && options.npmDistTag === "extended-stable") {
         throw new Error(
           "Extended-stable core npm publication uses its canonical extended-stable workflow.",
         );
@@ -165,7 +165,7 @@ export async function runReleasePublishPreflight(
           throw new Error(`${key} must be a positive integer.`);
         }
       }
-      if (options.zavorthNpmResumeRunId && options.publishOpenclawNpm === false) {
+      if (options.zavorthNpmResumeRunId && options.publishZavorthNpm === false) {
         throw new Error("zavorth_npm_resume_run_id requires publish_zavorth_npm=true.");
       }
       if (Boolean(options.windowsNodeTag) !== Boolean(options.windowsNodeInstallerDigests)) {
@@ -251,7 +251,7 @@ export async function runReleasePublishPreflight(
       }
     },
   );
-  if (options.npmTelegramRunId && options.publishOpenclawNpm !== false) {
+  if (options.npmTelegramRunId && options.publishZavorthNpm !== false) {
     rows.push(
       inspectPublishPreflightTelegramEvidence({
         repo: options.repo,
@@ -278,7 +278,7 @@ export async function runReleasePublishPreflight(
   }
   const client = createPublishPreflightEvidenceClient(options.repo);
   const evidenceRequired =
-    options.publishOpenclawNpm !== false ||
+    options.publishZavorthNpm !== false ||
     options.pluginPublishScope === "all-publishable" ||
     Boolean(options.fullReleaseValidationRunId || options.preflightRunId);
   let manifest = context.manifest;
@@ -362,7 +362,7 @@ export async function runReleasePublishPreflight(
                       ? "extended-stable"
                       : "normal",
                 npmDistTag: options.npmDistTag,
-                publishOpenclawNpm: options.publishOpenclawNpm !== false,
+                publishZavorthNpm: options.publishZavorthNpm !== false,
                 pluginPublishScope: options.pluginPublishScope,
                 plugins: (options.plugins ?? "").split(/[\s,]+/u).filter(Boolean),
                 ...(options.windowsNodeTag
@@ -427,8 +427,8 @@ export async function runReleasePublishPreflight(
       }
       for (const consumer of [
         "publisher",
-        ...(options.publishOpenclawNpm === false ? [] : ["core-npm"]),
-        ...(!options.tag.includes("-beta.") && options.publishOpenclawNpm !== false
+        ...(options.publishZavorthNpm === false ? [] : ["core-npm"]),
+        ...(!options.tag.includes("-beta.") && options.publishZavorthNpm !== false
           ? ["stable-closeout"]
           : []),
       ] as const) {
@@ -458,7 +458,7 @@ export async function runReleasePublishPreflight(
             pluginPublishScope: options.pluginPublishScope,
             plugins: options.plugins,
           });
-          if (options.publishOpenclawNpm !== false && result.version !== options.tag.slice(1)) {
+          if (options.publishZavorthNpm !== false && result.version !== options.tag.slice(1)) {
             throw new Error(
               `Tagged package version ${result.version} does not match ${options.tag}.`,
             );
@@ -478,7 +478,7 @@ export async function runReleasePublishPreflight(
             npmDistTag: options.npmDistTag,
             plugins: inventory.npmPlugins,
             corePackages: inventory.corePackages,
-            publishOpenclawNpm: options.publishOpenclawNpm,
+            publishZavorthNpm: options.publishZavorthNpm,
             npmDecisions: sealedInputs?.npmDecisions,
           }),
       )
@@ -567,7 +567,7 @@ export async function runReleasePublishPreflight(
         )
       : undefined;
   if (sourceSha) {
-    if (options.publishOpenclawNpm !== false) {
+    if (options.publishZavorthNpm !== false) {
       await check(
         "github.release-admission",
         "Visible release metadata passed initial publication checks.",
@@ -593,7 +593,7 @@ export async function runReleasePublishPreflight(
     }
   }
   let resume = options.zavorthNpmResumeRunId ?? "";
-  if (corePublished && options.publishOpenclawNpm !== false && npmEvidence) {
+  if (corePublished && options.publishZavorthNpm !== false && npmEvidence) {
     const tarballSha512 = await check(
       "core-npm.immutable-bytes",
       "Published core tarball matches the prepared release bytes.",
@@ -636,7 +636,7 @@ export async function runReleasePublishPreflight(
       );
     }
   }
-  if (!options.tag.includes("-beta.") && options.publishOpenclawNpm !== false) {
+  if (!options.tag.includes("-beta.") && options.publishZavorthNpm !== false) {
     if (sourceSha) {
       rows.push(
         ...inspectStableCloseoutPreflight({

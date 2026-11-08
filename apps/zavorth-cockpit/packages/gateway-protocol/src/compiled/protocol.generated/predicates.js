@@ -1657,7 +1657,7 @@ var External = [
     /(^channels$|^providers$|^tools$|^contracts$|^hooks$|^mcpServers$|^cliCommands$|^cliBackends$|^skills$|^dangerousConfigFlags$)/u,
     /(^actionId$|^ref$|^version$|^integrity$|^riskWarning$|^reviewToken$)/u,
     /(^code$|^path$|^message$)/u,
-    /(^source$|^manifestJson$|^openClawProfileJson$)/u,
+    /(^source$|^manifestJson$|^zavorthProfileJson$)/u,
     /(^packageName$|^version$|^integrity$|^byteLength$)/u,
     /^sha256:[a-f0-9]{64}$/u,
     /(^coverage$|^current$|^desired$|^unresolved$)/u,
@@ -20621,9 +20621,9 @@ var External = [
     ) &&
     check_3086(value.source) &&
     check_6(value.manifestJson) &&
-    (value.openClawProfileJson === void 0 ||
-      !("openClawProfileJson" in value) ||
-      check_63(value.openClawProfileJson)),
+    (value.zavorthProfileJson === void 0 ||
+      !("zavorthProfileJson" in value) ||
+      check_63(value.zavorthProfileJson)),
   check_3086 = (value) =>
     typeof value == "object" &&
     value !== null &&

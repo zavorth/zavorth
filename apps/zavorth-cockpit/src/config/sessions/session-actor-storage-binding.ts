@@ -151,7 +151,7 @@ export function captureSessionActorStorageOwner(
     (selected?.agentId === agentId && !scope.env ? selected.path : undefined) ??
     resolveIncognitoZavorthAgentSqlitePath({
       agentId,
-      env: scope.env ?? (root ? { OPENCLAW_STATE_DIR: root } : undefined),
+      env: scope.env ?? (root ? { ZAVORTH_STATE_DIR: root } : undefined),
     });
   if (root && path.resolve(requestedPath, "../../../..") !== root) {
     throw new Error("Session storage owner belongs to another state root");

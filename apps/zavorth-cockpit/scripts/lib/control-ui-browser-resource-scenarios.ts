@@ -144,11 +144,11 @@ async function installSyntheticNativeBrowser(page: Page) {
     let unsupportedCalls = 0;
     function publish() {
       state = { ...state, revision: state.revision + 1 };
-      Reflect.set(window, "__OPENCLAW_NATIVE_BROWSER__", state);
+      Reflect.set(window, "__ZAVORTH_NATIVE_BROWSER__", state);
       window.dispatchEvent(new CustomEvent("zavorth:native-browser-state", { detail: state }));
     }
-    Reflect.set(window, "__OPENCLAW_NATIVE_BROWSER__", state);
-    Reflect.set(window, "__openclawSyntheticNativeBrowser", {
+    Reflect.set(window, "__ZAVORTH_NATIVE_BROWSER__", state);
+    Reflect.set(window, "__zavorthSyntheticNativeBrowser", {
       snapshot: () =>
         structuredClone({
           state,
@@ -164,7 +164,7 @@ async function installSyntheticNativeBrowser(page: Page) {
       configurable: true,
       value: {
         messageHandlers: {
-          openclawBrowser: {
+          zavorthBrowser: {
             async postMessage(message: NativeBrowserMessage) {
               if (message.type === "present") {
                 presentCalls++;
@@ -205,7 +205,7 @@ async function installSyntheticNativeBrowser(page: Page) {
 
 async function setupBrowserResources(page: Page) {
   await installSyntheticNativeBrowser(page);
-  await page.route("**/__openclaw__/assistant-media?*", async (route) => {
+  await page.route("**/__zavorth__/assistant-media?*", async (route) => {
     const path = new URL(route.request().url()).searchParams.get("source");
     if (path?.startsWith(mediaPrefix) && /^\d+\.png$/.test(path.slice(mediaPrefix.length))) {
       await route.fulfill({ contentType: "image/png", body: Buffer.from(screenshot, "base64") });
@@ -221,9 +221,9 @@ async function browserSnapshot(page: Page): Promise<InteractionEvidence> {
       // SAFETY: setup installs this transport before the app mounts; resource instrumentation is optional.
       const fixture = Reflect.get(
         window,
-        "__openclawSyntheticNativeBrowser",
+        "__zavorthSyntheticNativeBrowser",
       ) as NativeFixtureControls;
-      const resourceReader = Reflect.get(window, "openclawResourceCounts") as
+      const resourceReader = Reflect.get(window, "zavorthResourceCounts") as
         | (() => ControlUiResourceCounts)
         | undefined;
       const resource = resourceReader?.();
@@ -444,7 +444,7 @@ export function createBrowserResourceScenarios(
         await page.evaluate(() => {
           const fixture = Reflect.get(
             window,
-            "__openclawSyntheticNativeBrowser",
+            "__zavorthSyntheticNativeBrowser",
           ) as NativeFixtureControls;
           fixture.publish();
         });
@@ -504,7 +504,7 @@ export function createBrowserResourceScenarios(
         await page.waitForFunction(() => {
           const fixture = Reflect.get(
             window,
-            "__openclawSyntheticNativeBrowser",
+            "__zavorthSyntheticNativeBrowser",
           ) as NativeFixtureControls;
           const state = fixture.snapshot().state;
           return (
@@ -533,7 +533,7 @@ export function createBrowserResourceScenarios(
         await page.evaluate(() => {
           const fixture = Reflect.get(
             window,
-            "__openclawSyntheticNativeBrowser",
+            "__zavorthSyntheticNativeBrowser",
           ) as NativeFixtureControls;
           fixture.publish();
         });
@@ -584,7 +584,7 @@ async function assertNativeGeometry(page: Page) {
   await page.waitForFunction((paneSelector) => {
     const fixture = Reflect.get(
       window,
-      "__openclawSyntheticNativeBrowser",
+      "__zavorthSyntheticNativeBrowser",
     ) as NativeFixtureControls;
     const active = document.querySelector(
       `${paneSelector} zavorth-browser-panel[data-native-browser-scope]`,

@@ -15,7 +15,7 @@ export type ModelFallbackNotice = {
 /** Read only the bounded event fields used by the transcript divider. */
 export function readModelFallbackNotice(message: unknown): ModelFallbackNotice | undefined {
   const record = asOptionalRecord(message);
-  const marker = asOptionalRecord(record?.openclawDeliveryMirror);
+  const marker = asOptionalRecord(record?.zavorthDeliveryMirror);
   if (
     record?.role !== "assistant" ||
     marker?.kind !== MODEL_FALLBACK_NOTICE_KIND ||

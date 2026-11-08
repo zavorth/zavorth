@@ -701,7 +701,7 @@ async function main() {
       publicationSelection: {
         route: "prepared",
         npmDistTag: inputs.npm_dist_tag,
-        publishOpenclawNpm: true,
+        publishZavorthNpm: true,
         pluginPublishScope: "all-publishable",
         plugins: [],
         ...(inputs.windows_node_tag

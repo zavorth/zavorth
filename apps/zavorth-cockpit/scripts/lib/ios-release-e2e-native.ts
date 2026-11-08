@@ -36,9 +36,9 @@ import { hasUnjoinedWork, runManagedCommand } from "./managed-child-process.mjs"
 const DEVICE_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
 const CHAT_MARKERS = [
-  ["first", "OPENCLAW_E2E_FIRST"],
-  ["second", "OPENCLAW_E2E_SECOND"],
-  ["relaunch", "OPENCLAW_E2E_RELAUNCH"],
+  ["first", "ZAVORTH_E2E_FIRST"],
+  ["second", "ZAVORTH_E2E_SECOND"],
+  ["relaunch", "ZAVORTH_E2E_RELAUNCH"],
 ] as const;
 
 export async function createNativeDependencies(options: {
@@ -211,7 +211,7 @@ export async function createNativeDependencies(options: {
   if (!xcode) {
     throw new OperationError("xcode-version", "failed");
   }
-  const binary = process.env.OPENCLAW_CI_SIMSLIM_BINARY;
+  const binary = process.env.ZAVORTH_CI_SIMSLIM_BINARY;
   if (options.mode === "compare" && (!binary || !path.isAbsolute(binary))) {
     throw new OperationError("simslim-version", "not-found");
   }
@@ -816,7 +816,7 @@ export async function createNativeDependencies(options: {
                       "/bin/bash",
                       ["scripts/ios-simulator-prepare.sh", udid],
                       {
-                        env: { CI: "true", OPENCLAW_CI_SIMSLIM_BINARY: binary },
+                        env: { CI: "true", ZAVORTH_CI_SIMSLIM_BINARY: binary },
                         timeoutMs: 900_000,
                         signal: fixtureSignal,
                       },
@@ -904,8 +904,8 @@ export async function createNativeDependencies(options: {
                       test === IOS_RELEASE_TESTS[0]
                         ? testRunnerEnv(setupCode.trim())
                         : {
-                            TEST_RUNNER_OPENCLAW_IOS_LIVE_GATEWAY: "0",
-                            TEST_RUNNER_OPENCLAW_IOS_LIVE_SETUP_CODE: "",
+                            TEST_RUNNER_ZAVORTH_IOS_LIVE_GATEWAY: "0",
+                            TEST_RUNNER_ZAVORTH_IOS_LIVE_SETUP_CODE: "",
                           },
                     timeoutMs: 600_000,
                     signal: test === IOS_RELEASE_TESTS[0] ? fixtureSignal : options.signal,
@@ -997,7 +997,7 @@ export async function createNativeDependencies(options: {
                               }
                               const lastMarker = (text: string) =>
                                 [
-                                  ...text.matchAll(/\bOPENCLAW_E2E_[A-Z0-9]+(?:_[A-Z0-9]+)*\b/gu),
+                                  ...text.matchAll(/\bZAVORTH_E2E_[A-Z0-9]+(?:_[A-Z0-9]+)*\b/gu),
                                 ].at(-1)?.[0];
                               const markerStage = (marker: string | undefined) =>
                                 CHAT_MARKERS.find(([, prefix]) =>

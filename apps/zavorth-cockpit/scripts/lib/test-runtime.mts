@@ -3,10 +3,10 @@ import { isCiEnvironment, resolvePinnedBun } from "./pinned-bun.mts";
 let fallbackReported = false;
 
 export function resolveTestRuntime(env: NodeJS.ProcessEnv = process.env): "node" | "bun" {
-  const runtime = env.OPENCLAW_VITEST_RUNTIME?.trim();
+  const runtime = env.ZAVORTH_VITEST_RUNTIME?.trim();
   if (runtime) {
     if (runtime !== "node" && runtime !== "bun") {
-      throw new Error(`Invalid OPENCLAW_VITEST_RUNTIME: ${runtime}; expected node or bun`);
+      throw new Error(`Invalid ZAVORTH_VITEST_RUNTIME: ${runtime}; expected node or bun`);
     }
     return runtime;
   }
@@ -20,7 +20,7 @@ export function resolveTestRuntime(env: NodeJS.ProcessEnv = process.env): "node"
   if (!fallbackReported) {
     fallbackReported = true;
     console.error(
-      `[zavorth] Bun fork unavailable (${bun.reason}); using Node. Set OPENCLAW_VITEST_RUNTIME=node to silence.`,
+      `[zavorth] Bun fork unavailable (${bun.reason}); using Node. Set ZAVORTH_VITEST_RUNTIME=node to silence.`,
     );
   }
   return "node";

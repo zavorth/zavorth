@@ -145,7 +145,7 @@ async function emitBurst(page: Page, events: ToolEvent[] | JSHandle<ToolEvent[]>
   // One browser task models queued delivery, without one automation round trip per event.
   await page.evaluate((payloads) => {
     // SAFETY: installMockGateway owns this documented browser test surface.
-    const gateway = (window as MockGatewayWindow).openclawControlUiE2eGateway;
+    const gateway = (window as MockGatewayWindow).zavorthControlUiE2eGateway;
     if (!gateway) {
       throw new Error("Missing mock Gateway transport");
     }

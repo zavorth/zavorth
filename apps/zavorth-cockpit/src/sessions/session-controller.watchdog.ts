@@ -505,7 +505,7 @@ export function createSessionControllerWatchdog(params: {
                 : "Reply operation stalled"),
           ),
           {
-            code: "OPENCLAW_SESSION_WATCHDOG",
+            code: "ZAVORTH_SESSION_WATCHDOG",
             ...(result ? { assessment: result } : {}),
           },
         ),

@@ -143,7 +143,7 @@ export async function resolvePluginPrereleaseExtensionRuntime({
   test_runtime_policy: "node" | "bun-all" | "dual-all";
   requires_bun: boolean;
 }> {
-  const explicitPolicy = env.OPENCLAW_CI_TEST_RUNTIME_POLICY?.trim();
+  const explicitPolicy = env.ZAVORTH_CI_TEST_RUNTIME_POLICY?.trim();
   // Bounded static-planner copies need no test inventory for the event defaults.
   const policy = explicitPolicy
     ? (await import("./ci-test-runtime.mts")).resolveCiTestRuntimePolicy(env)

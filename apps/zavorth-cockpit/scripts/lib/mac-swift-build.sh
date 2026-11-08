@@ -12,7 +12,7 @@ bin_for_arch() {
 }
 
 mac_cli_bin_for_arch() {
-  echo "$(build_path_for_arch "$1")/$BUILD_CONFIG/openclaw-mac"
+  echo "$(build_path_for_arch "$1")/$BUILD_CONFIG/zavorth-mac"
 }
 
 helper_build_path_for_arch() {
@@ -358,7 +358,7 @@ create_verified_peekaboo_snapshot() {
   # -quiet suppresses failure stderr too; discard only routine stdout.
   hdiutil create -fs APFS -format UDRO \
     -srcfolder "$source_checkout" \
-    -volname OpenClawPeekabooSnapshot \
+    -volname ZavorthPeekabooSnapshot \
     "$PEEKABOO_SNAPSHOT_IMAGE" >/dev/null
   attach_peekaboo_snapshot
   snapshot_commit="$(compiled_peekaboo_commit "$PEEKABOO_SNAPSHOT_MOUNT" "$expected")" || return 1
@@ -518,7 +518,7 @@ build_swift_architecture() {
   # The reused scratch path still records local packages under the previous run's
   # package root. A full resolve (any resolve with Peekaboo edited, or a stale
   # originHash) drops pins it cannot reach and floats them, e.g. swift-cmark via
-  # OpenClawKit. Lock-file mode rebinds local packages, checks out exactly the
+  # ZavorthKit. Lock-file mode rebinds local packages, checks out exactly the
   # committed pins and returns an interrupted run's edited Peekaboo to its pin.
   run_with_locked_swift_packages swift package --scratch-path "$BUILD_PATH" resolve --force-resolved-versions
   echo "🔒 Freezing authenticated Peekaboo sources in a read-only snapshot [$arch]"
@@ -532,14 +532,14 @@ build_swift_architecture() {
   # The linker coalesces bodies and frame descriptors separately, so mixed targets can pair a
   # 128-byte body with a 112-byte descriptor. Compile every module for the app's minimum.
   local deployment_target
-  deployment_target="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$ROOT_DIR/apps/macos/Sources/OpenClaw/Resources/Info.plist")"
+  deployment_target="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$ROOT_DIR/apps/macos/Sources/Zavorth/Resources/Info.plist")"
   local target_flags=(-Xswiftc -target -Xswiftc "$arch-apple-macosx$deployment_target")
   echo "🔨 Building $PRODUCT ($BUILD_CONFIG) [$arch]"
   verify_snapshot_swift_lock
   swift build -c "$BUILD_CONFIG" --jobs "$SWIFT_BUILD_JOBS" --product "$PRODUCT" --build-path "$BUILD_PATH" --arch "$arch" "${target_flags[@]}" -Xlinker -rpath -Xlinker @executable_path/../Frameworks
   verify_snapshot_swift_lock
-  echo "🔨 Building openclaw-mac ($BUILD_CONFIG) [$arch]"
-  swift build -c "$BUILD_CONFIG" --jobs "$SWIFT_BUILD_JOBS" --product openclaw-mac --build-path "$BUILD_PATH" --arch "$arch" "${target_flags[@]}" -Xlinker -rpath -Xlinker @executable_path/../Frameworks
+  echo "🔨 Building zavorth-mac ($BUILD_CONFIG) [$arch]"
+  swift build -c "$BUILD_CONFIG" --jobs "$SWIFT_BUILD_JOBS" --product zavorth-mac --build-path "$BUILD_PATH" --arch "$arch" "${target_flags[@]}" -Xlinker -rpath -Xlinker @executable_path/../Frameworks
   verify_snapshot_swift_lock
   arch_peekaboo_commit="$(compiled_peekaboo_commit "$PEEKABOO_SNAPSHOT_MOUNT" "$PEEKABOO_LOCKED_SOURCE_COMMIT")"
   printf '%s\n' "$arch_peekaboo_commit" > "$SWIFT_WORK_ROOT/peekaboo-commit"
@@ -547,7 +547,7 @@ build_swift_architecture() {
   clear_peekaboo_edit "$BUILD_PATH"
   cd "$ROOT_DIR/apps/macos"
   if [[ "$SKIP_MLX_TTS" == "1" ]]; then
-    echo "🔇 Skipping $MLX_TTS_HELPER_PRODUCT (OPENCLAW_SKIP_MLX_TTS=1) — app will lack the local MLX voice helper [$arch]"
+    echo "🔇 Skipping $MLX_TTS_HELPER_PRODUCT (ZAVORTH_SKIP_MLX_TTS=1) — app will lack the local MLX voice helper [$arch]"
   else
     echo "🔨 Building $MLX_TTS_HELPER_PRODUCT ($BUILD_CONFIG) [$arch]"
     local helper_lock="$MLX_TTS_HELPER_ROOT/Package.resolved"
@@ -571,8 +571,8 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   PEEKABOO_LOCKED_SOURCE_COMMIT="$6"
   SKIP_MLX_TTS="$7"
   SWIFT_WORK_ROOT="$8"
-  PRODUCT=OpenClaw
-  MLX_TTS_HELPER_PRODUCT=openclaw-mlx-tts
+  PRODUCT=Zavorth
+  MLX_TTS_HELPER_PRODUCT=zavorth-mlx-tts
   BUILD_ROOT="$ROOT_DIR/apps/macos/.build"
   MLX_TTS_HELPER_BUILD_ROOT="$ROOT_DIR/apps/macos-mlx-tts/.build"
   BUILD_PATH="$(build_path_for_arch "$arch")"

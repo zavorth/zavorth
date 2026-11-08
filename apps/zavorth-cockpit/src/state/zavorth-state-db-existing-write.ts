@@ -29,10 +29,10 @@ import {
   adoptPeerPublishedStateSchemaVersion,
   createStateSchemaAdmission,
 } from "./zavorth-state-db-admission.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import {
-  OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
-  OPENCLAW_STATE_SCHEMA_VERSION,
+  ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
+  ZAVORTH_STATE_SCHEMA_VERSION,
   type ZavorthStateDatabaseOptions,
 } from "./zavorth-state-db-contract.js";
 import {
@@ -90,7 +90,7 @@ function assertExistingZavorthStateSchemaMetadata(
   }
   // Facts admitted before BEGIN can predate a peer's publication this transaction now sees.
   if (version >= 1 && adoptPeerPublishedStateSchemaVersion(db, metadata)) {
-    return OPENCLAW_STATE_SCHEMA_VERSION;
+    return ZAVORTH_STATE_SCHEMA_VERSION;
   }
   throw new Error("Existing-state schema metadata is inconsistent.");
 }
@@ -191,7 +191,7 @@ function createExistingZavorthStateWriter(
     }
   };
   assertSameFile();
-  openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+  zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
   if (isStatePostgres()) {
     return createExistingPostgresStateWriter(pathname, contract, assertSameFile);
   }
@@ -236,7 +236,7 @@ function createExistingZavorthStateWriter(
       assertSameFile();
       const existingSchema = isExistingZavorthStateSchema(pathname);
       const busyTimeoutMs =
-        currentOptions.busyTimeoutMs ?? contract.busyTimeoutMs ?? OPENCLAW_SQLITE_BUSY_TIMEOUT_MS;
+        currentOptions.busyTimeoutMs ?? contract.busyTimeoutMs ?? ZAVORTH_SQLITE_BUSY_TIMEOUT_MS;
       setSqliteBusyTimeout(db, busyTimeoutMs);
       admitStateSchemaFacts(db, pathname);
       const write = () =>

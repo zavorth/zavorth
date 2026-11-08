@@ -43,7 +43,7 @@ export async function verifyInstalledRuntimeImageInputs({
       throw new Error("Unsupported final-runtime COPY declaration");
     }
     for (const source of line.slice(prefix.length).split(/\s+/u).slice(0, -1)) {
-      const relative = source.replace("${OPENCLAW_BUNDLED_PLUGIN_DIR}", "extensions").slice(5);
+      const relative = source.replace("${ZAVORTH_BUNDLED_PLUGIN_DIR}", "extensions").slice(5);
       if (
         !source.startsWith("/app/") ||
         relative.includes("$") ||

@@ -553,7 +553,7 @@ suite.define(() => {
                   admin: gatewaySnapshot.hello?.auth?.scopes?.includes("operator.admin") ?? false,
                   pairingOpen: overlay.devicePairSetupOpen,
                   pairingPhase: overlay.devicePairSetupLifecycle.phase,
-                  modalLayers: document.openClawModalLayers?.size ?? 0,
+                  modalLayers: document.zavorthModalLayers?.size ?? 0,
                   hosts: Array.from(
                     document.querySelectorAll<ZavorthModalDialog>("zavorth-modal-dialog"),
                     (host) => ({

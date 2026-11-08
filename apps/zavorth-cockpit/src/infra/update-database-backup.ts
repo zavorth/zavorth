@@ -9,7 +9,7 @@ import { hasCommandProcessCleanupError } from "../process/exec-result.js";
 import { withArtifactPreservingStateReads } from "../state/artifact-preserving-state-reads.js";
 import {
   closeZavorthStateDatabaseByPathAsync,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
 } from "../state/zavorth-state-db-cache.js";
 import {
   getZavorthDatabaseMaintenanceScope,
@@ -647,7 +647,7 @@ export async function createUpdateDatabaseBackup({
       const custody =
         acquisition?.mode === "maintenance-owner" &&
         maintenanceOwnerHasSourceCustody(scope, shared) &&
-        !openClawStateDatabaseCache.isZavorthStateDatabaseOpen(shared);
+        !zavorthStateDatabaseCache.isZavorthStateDatabaseOpen(shared);
       // Only maintenance admission consumes this classification. Other callers
       // let the backup worker inspect engines without another full source image.
       const postgresPaths = custody
@@ -696,7 +696,7 @@ export async function createUpdateDatabaseBackup({
         ].filter(
           (file) =>
             maintenanceOwnerHasSourceCustody(scope, file) &&
-            !openClawStateDatabaseCache.isZavorthStateDatabaseOpen(file) &&
+            !zavorthStateDatabaseCache.isZavorthStateDatabaseOpen(file) &&
             !isZavorthAgentDatabaseOpen(file),
         );
       }

@@ -54,13 +54,13 @@ function normalizeTimingLog(text: string): string {
 function timingNamespace(key: string): string {
   return (
     /^(bun-all|bun-native|node-subset|dual-all|bun):/u.exec(key)?.[1] ??
-    /"OPENCLAW_CI_TEST_RUNTIME_POLICY","([^"]+)"/u.exec(key)?.[1] ??
+    /"ZAVORTH_CI_TEST_RUNTIME_POLICY","([^"]+)"/u.exec(key)?.[1] ??
     "node"
   );
 }
 
 function splitRuntimeTimingLogs(text: string): { text: string; prefix: string }[] {
-  const policy = readLogEnv(text, "OPENCLAW_CI_TEST_RUNTIME_POLICY");
+  const policy = readLogEnv(text, "ZAVORTH_CI_TEST_RUNTIME_POLICY");
   if (policy !== "bun-all" && policy !== "dual-all") {
     return [{ text, prefix: "" }];
   }
@@ -131,7 +131,7 @@ function readRuntimeTimingGroups(text: string): RuntimeTimingGroup[] {
   const encoded = new Set(
     [
       ...text.matchAll(
-        /^\d{4}-\d\d-\d\dT[\d:.]+Z\s+OPENCLAW_NODE_TEST_GROUPS_GZIP_BASE64: (\S+)$/gmu,
+        /^\d{4}-\d\d-\d\dT[\d:.]+Z\s+ZAVORTH_NODE_TEST_GROUPS_GZIP_BASE64: (\S+)$/gmu,
       ),
     ].map((match) => match[1]!),
   );
@@ -152,10 +152,10 @@ function readRuntimeTimingGroups(text: string): RuntimeTimingGroup[] {
         ? decodeNodeTestGroups([...encoded][0]!)
         : [
             {
-              shard_name: readLogEnv(text, "OPENCLAW_VITEST_SHARD_NAME"),
-              configs: jsonEnv("OPENCLAW_NODE_TEST_CONFIGS_JSON"),
-              includePatterns: jsonEnv("OPENCLAW_NODE_TEST_INCLUDE_PATTERNS_JSON"),
-              env: jsonEnv("OPENCLAW_NODE_TEST_ENV_JSON") ?? undefined,
+              shard_name: readLogEnv(text, "ZAVORTH_VITEST_SHARD_NAME"),
+              configs: jsonEnv("ZAVORTH_NODE_TEST_CONFIGS_JSON"),
+              includePatterns: jsonEnv("ZAVORTH_NODE_TEST_INCLUDE_PATTERNS_JSON"),
+              env: jsonEnv("ZAVORTH_NODE_TEST_ENV_JSON") ?? undefined,
             },
           ];
     const strings = (value: unknown): value is string[] =>
@@ -250,8 +250,8 @@ function readLogEnv(text: string, key: string): string | null | undefined {
 }
 
 function readJobWorkerCeiling(text: string) {
-  const inherited = parseWorkerCeiling(readLogEnv(text, "OPENCLAW_VITEST_MAX_WORKERS"));
-  const encoded = readLogEnv(text, "OPENCLAW_NODE_TEST_ENV_JSON");
+  const inherited = parseWorkerCeiling(readLogEnv(text, "ZAVORTH_VITEST_MAX_WORKERS"));
+  const encoded = readLogEnv(text, "ZAVORTH_NODE_TEST_ENV_JSON");
   if (encoded === null) {
     return null;
   }
@@ -263,8 +263,8 @@ function readJobWorkerCeiling(text: string) {
         override =
           typeof value === "object" && !Array.isArray(value)
             ? parseWorkerCeiling(
-                "OPENCLAW_VITEST_MAX_WORKERS" in value
-                  ? value.OPENCLAW_VITEST_MAX_WORKERS
+                "ZAVORTH_VITEST_MAX_WORKERS" in value
+                  ? value.ZAVORTH_VITEST_MAX_WORKERS
                   : undefined,
               )
             : null;
@@ -462,7 +462,7 @@ function readSingletonVitestInvocations(
 }
 
 function hasNativeSoloJobEnvironment(text: string): boolean {
-  const encoded = readLogEnv(text, "OPENCLAW_NODE_TEST_ENV_JSON");
+  const encoded = readLogEnv(text, "ZAVORTH_NODE_TEST_ENV_JSON");
   if (encoded === null) {
     return false;
   }
@@ -475,7 +475,7 @@ function hasNativeSoloJobEnvironment(text: string): boolean {
       typeof env !== "object" ||
       Array.isArray(env) ||
       Object.entries(env).some(
-        ([key, value]) => key !== "OPENCLAW_VITEST_MAX_WORKERS" || value !== "8",
+        ([key, value]) => key !== "ZAVORTH_VITEST_MAX_WORKERS" || value !== "8",
       )
     ) {
       return false;
@@ -492,14 +492,14 @@ function readPackedReleaseLog(text: string, labels: string[], samples: Samples) 
   const jobWorkers = readJobWorkerCeiling(text);
   if (
     ciTimingRunnerProfile(labels) !== "github" ||
-    readLogEnv(text, "OPENCLAW_CI_TEST_RUNTIME_POLICY") !== "dual-all" ||
+    readLogEnv(text, "ZAVORTH_CI_TEST_RUNTIME_POLICY") !== "dual-all" ||
     resources?.requestedPlans !== 1 ||
     resources.admittedPlans !== 1 ||
     descriptors.length < 2 ||
     descriptors.some((group) => {
       const workers = intersectWorkerCeilings(
         jobWorkers,
-        parseWorkerCeiling(group.env?.OPENCLAW_VITEST_MAX_WORKERS),
+        parseWorkerCeiling(group.env?.ZAVORTH_VITEST_MAX_WORKERS),
       );
       return !group.timing_key?.startsWith("release-full-") || workers !== 2;
     })
@@ -611,12 +611,12 @@ function readCompactLog(
   const resources = readWorkerResources(text);
   const runnerEnvironment = readLogEnv(text, "RUNNER_ENVIRONMENT");
   const frozenTarget = readLogEnv(text, "FROZEN_TARGET");
-  const jobExtraArgs = readLogEnv(text, "OPENCLAW_NODE_TEST_VITEST_ARGS_JSON");
+  const jobExtraArgs = readLogEnv(text, "ZAVORTH_NODE_TEST_VITEST_ARGS_JSON");
   const nativeSoloHost =
     labels.length === 1 &&
     labels[0] === NATIVE_SOLO_TIMING_PROFILE.runner &&
     descriptors.length === 1 &&
-    Boolean(readLogEnv(text, "OPENCLAW_NODE_TEST_GROUPS_GZIP_BASE64")) &&
+    Boolean(readLogEnv(text, "ZAVORTH_NODE_TEST_GROUPS_GZIP_BASE64")) &&
     resources?.logicalCpuCount === NATIVE_SOLO_TIMING_PROFILE.logicalCpuCount &&
     resources.totalMemoryBytes >= NATIVE_SOLO_TIMING_PROFILE.minTotalMemoryBytes &&
     resources.totalMemoryBytes <= NATIVE_SOLO_TIMING_PROFILE.maxTotalMemoryBytes &&
@@ -698,7 +698,7 @@ function readCompactLog(
       const workerGroup = workerMatches.length === 1 ? workerMatches[0] : undefined;
       let workerCeiling = intersectWorkerCeilings(
         jobWorkerCeiling,
-        parseWorkerCeiling(workerGroup?.env?.OPENCLAW_VITEST_MAX_WORKERS),
+        parseWorkerCeiling(workerGroup?.env?.ZAVORTH_VITEST_MAX_WORKERS),
       );
       const fallback = workerGroup?.fallbackMaxWorkers;
       if (
@@ -740,7 +740,7 @@ function readCompactLog(
       const hasExactSelection =
         isRuntimePlacementIncludePatterns(selectedFiles) &&
         (jobExtraArgs === undefined || jobExtraArgs === "[]") &&
-        group?.env?.OPENCLAW_NODE_TEST_VITEST_ARGS_JSON === undefined;
+        group?.env?.ZAVORTH_NODE_TEST_VITEST_ARGS_JSON === undefined;
       let matchesSplitSelection = false;
       if (group && splitTiming && hasExactSelection) {
         const selectedKey = createCompactSplitTimingGeneration({
@@ -758,7 +758,7 @@ function readCompactLog(
         const receipt = /\[shard:[^\]]+\] \[test\] inner parallelism ([1-9]\d*)$/u.exec(outputLine);
         return receipt ? [Number(receipt[1])] : [];
       });
-      const requestedParallel = group?.env?.OPENCLAW_TEST_PROJECTS_PARALLEL;
+      const requestedParallel = group?.env?.ZAVORTH_TEST_PROJECTS_PARALLEL;
       const innerParallelism =
         extensionGroup && (requestedParallel === "2" || parallelReceipts.length > 0)
           ? parallelReceipts.length === 1 &&
@@ -775,13 +775,13 @@ function readCompactLog(
       const sampledEnv: Record<string, string> = {
         ...group?.env,
         ...(typeof workerCeiling === "number"
-          ? { OPENCLAW_VITEST_MAX_WORKERS: String(workerCeiling) }
+          ? { ZAVORTH_VITEST_MAX_WORKERS: String(workerCeiling) }
           : {}),
       };
       if (extensionGroup) {
-        delete sampledEnv.OPENCLAW_TEST_PROJECTS_PARALLEL;
+        delete sampledEnv.ZAVORTH_TEST_PROJECTS_PARALLEL;
         if (innerParallelism === 2) {
-          sampledEnv.OPENCLAW_TEST_PROJECTS_PARALLEL = "2";
+          sampledEnv.ZAVORTH_TEST_PROJECTS_PARALLEL = "2";
         }
       }
       let exactKey: string | undefined;
@@ -949,7 +949,7 @@ function readToolingLog(text: string, samples: Samples, workerCeilings?: WorkerC
           durationSeconds: undefined,
           workers: intersectWorkerCeilings(
             jobWorkers,
-            parseWorkerCeiling(descriptor.env?.OPENCLAW_VITEST_MAX_WORKERS),
+            parseWorkerCeiling(descriptor.env?.ZAVORTH_VITEST_MAX_WORKERS),
           ),
         });
       } else {
@@ -1262,7 +1262,7 @@ export function refitTestTimings(
             for (const [identity, values] of runtime[profile]) {
               const observation = descriptors.get(identity)!;
               if (runtimeLog.prefix) {
-                observation.env.OPENCLAW_CI_TEST_RUNTIME_POLICY = runtimeLog.prefix.slice(0, -1);
+                observation.env.ZAVORTH_CI_TEST_RUNTIME_POLICY = runtimeLog.prefix.slice(0, -1);
               }
               const key = runtimePlacementTimingIdentity(observation);
               runtimeDescriptors.set(key, observation);

@@ -363,10 +363,10 @@ it.each(["modal", "onboarding", "read-only", "unavailable", "offline"])(
     }
     const modal = document.createElement("div");
     if (guard === "modal") {
-      (document.openClawModalLayers ??= new Set()).add(modal);
+      (document.zavorthModalLayers ??= new Set()).add(modal);
     }
     onTestFinished(() => {
-      document.openClawModalLayers?.delete(modal);
+      document.zavorthModalLayers?.delete(modal);
     });
     const key = keydown({ key: "O", code: "KeyO", metaKey: true, shiftKey: true });
     document.dispatchEvent(key);

@@ -14,7 +14,7 @@ import {
 
 export { resolveNpmJsonEntries } from "../../scripts/lib/npm-json-output.mts";
 
-const OPENCLAW_RELEASE_PREFIX_RE = /^\d{4}\./;
+const ZAVORTH_RELEASE_PREFIX_RE = /^\d{4}\./;
 const DIST_TAG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /**
@@ -119,7 +119,7 @@ export function isExactSemverVersion(value: string): boolean {
 /** Parses Zavorth's monthly patch stable/alpha/beta/correction version format. */
 function parseZavorthReleaseVersion(value: string): SemVer | null {
   const trimmed = value.trim();
-  const parsed = OPENCLAW_RELEASE_PREFIX_RE.test(trimmed) ? parseSemver(trimmed) : null;
+  const parsed = ZAVORTH_RELEASE_PREFIX_RE.test(trimmed) ? parseSemver(trimmed) : null;
   if (!parsed || parsed.build.length > 0) {
     return null;
   }
@@ -166,9 +166,9 @@ export function compareZavorthReleaseVersions(left: string, right: string): numb
 /** Compares update versions, preserving monthly corrections and legacy dot-beta tags. */
 export function compareSemverStrings(a: string | null, b: string | null): number | null {
   if (a && b) {
-    const openClawReleaseCmp = compareZavorthReleaseVersions(a, b);
-    if (openClawReleaseCmp != null) {
-      return openClawReleaseCmp;
+    const zavorthReleaseCmp = compareZavorthReleaseVersions(a, b);
+    if (zavorthReleaseCmp != null) {
+      return zavorthReleaseCmp;
     }
   }
   const normalizedA = a ? normalizeLegacyDotBetaVersion(a) : null;

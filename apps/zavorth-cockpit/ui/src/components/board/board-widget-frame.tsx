@@ -159,7 +159,7 @@ export function createBoardWidgetFrame(host: {
       event.origin === sandboxOrigin &&
       frame.isConnected &&
       document.activeElement === frame &&
-      !document.openClawModalLayers?.size
+      !document.zavorthModalLayers?.size
     ) {
       window.dispatchEvent(new CustomEvent(COMMAND_PALETTE_OPEN_EVENT));
     }
@@ -750,7 +750,7 @@ export function BoardWidgetFrame(props: {
           loading="eager"
           title={props.current().title || props.current().name}
           src={view().sandboxSrc}
-          onOpenclaw:restore-focus={(event: Event) => props.state().restoreFocus(event)}
+          onZavorth:restore-focus={(event: Event) => props.state().restoreFocus(event)}
           onError={() => props.state().handleFrameError(props.current())}
           onLoad={(event) => props.state().postBoardHostState(event.currentTarget)}
         />

@@ -1,5 +1,5 @@
 import { sql } from "kysely";
-import { openClawStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
 import { openDoctorStateSchemaReadAdmission } from "../state/zavorth-state-db-doctor-schema.js";
 import { stateEngineInput } from "../state/zavorth-state-db-engine-input.js";
 import {
@@ -53,7 +53,7 @@ function inspectPostgresGatewayOwnerLease(
     {
       release: () =>
         throwSqliteLifecycleErrors(
-          openClawStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
+          zavorthStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
             db: db ?? anchor,
             path: source.databasePath,
           }),

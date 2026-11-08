@@ -55,7 +55,7 @@ it("local sign-out immediately clears the account and navigates to safe issuer c
   const observed = vi.fn();
   account.subscribeZavorthIdAccount(observed);
   account.signOutOfZavorthId();
-  expect(account.openClawIdAccount()).toBeNull();
+  expect(account.zavorthIdAccount()).toBeNull();
   expect(storage.getItem(ACCOUNT)).toBeNull();
   expect(observed).toHaveBeenLastCalledWith(null);
   const target = new URL(assign.mock.calls[0]![0]);
@@ -80,11 +80,11 @@ it("another tab's sign-out clears the projection and fences an in-flight popup",
   });
   storage.removeItem(ACCOUNT);
   storage.setItem(EPOCH, "other-tab-signout");
-  expect(account.openClawIdAccount()).toBeNull(); // Frozen tab has not received its event yet.
+  expect(account.zavorthIdAccount()).toBeNull(); // Frozen tab has not received its event yet.
   documentWindow.dispatchEvent(
     new StorageEvent("storage", { key: EPOCH, newValue: "other-tab-signout" }),
   );
-  expect(account.openClawIdAccount()).toBeNull();
+  expect(account.zavorthIdAccount()).toBeNull();
   begin({ authorizationUrl: "https://id.example.test/api/auth/oauth2/authorize", state: "state" });
   await expect(pending).rejects.toThrow("signed out while sign-in was in progress");
   expect(popup.close).toHaveBeenCalled();
@@ -113,7 +113,7 @@ it("clears local account even with malformed issuer metadata and no secure-conte
   storage.setItem(ACCOUNT, JSON.stringify({ ...signedIn, idToken: "malformed" }));
   documentWindow.dispatchEvent(new StorageEvent("storage", { key: ACCOUNT }));
   expect(() => account.signOutOfZavorthId()).not.toThrow();
-  expect(account.openClawIdAccount()).toBeNull();
+  expect(account.zavorthIdAccount()).toBeNull();
   expect(storage.getItem(ACCOUNT)).toBeNull();
   expect(storage.getItem(EPOCH)).toBeTruthy();
   expect(assign).not.toHaveBeenCalled();

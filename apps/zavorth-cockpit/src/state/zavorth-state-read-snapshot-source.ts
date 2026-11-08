@@ -40,7 +40,7 @@ import { createSubsystemLogger } from "../logging/subsystem.js";
 import { isArtifactPreservingStateRead } from "./artifact-preserving-state-reads.js";
 import {
   captureZavorthStateDatabaseReadAdmission,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
 } from "./zavorth-state-db-cache.js";
 import { existingPathOrUndefined } from "./zavorth-state-db.paths.js";
 import { recoverZavorthStateRollbackJournal } from "./zavorth-state-ownership.js";
@@ -81,7 +81,7 @@ export async function prepareZavorthStateReadSnapshotSource({
     : controller.signal;
   const artifactPreserving = isArtifactPreservingStateRead();
   const assertHostAdmission = () =>
-    openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+    zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
   let admission: ReturnType<typeof captureZavorthStateDatabaseReadAdmission> | undefined;
   let prepared: AsyncPreparedSqliteReadOnlyLocation | undefined;
   let source: StateReadSnapshotSource | undefined;

@@ -122,7 +122,7 @@ export async function runCliRecovery<TAttempt>(params: {
           prepareRetry
         : shouldRetryFreshCliSessionAfterFailover({
             error: recoveryError,
-            hasHistoryPrompt: Boolean(context.openClawHistoryPrompt),
+            hasHistoryPrompt: Boolean(context.zavorthHistoryPrompt),
             recoveryPolicy: context.preparedBackend.backend.freshSessionRecovery,
           });
       if (!eligible) {

@@ -13,7 +13,7 @@ import {
   workerData,
 } from "node:worker_threads";
 
-const MARK = "__openclawIsolatedCompat";
+const MARK = "__zavorthIsolatedCompat";
 const CLEANUP_UNCERTAIN = Symbol.for("zavorth.command-cleanup-uncertain");
 
 function isPlainObject(value) {

@@ -320,7 +320,7 @@ describe("saved message attachment response authority", () => {
       return event;
     }
     function media(url: string, fields: Record<string, string> = {}) {
-      return { __openclaw: { media: [{ url, ...fields }] } };
+      return { __zavorth: { media: [{ url, ...fields }] } };
     }
     await replaceTranscriptEvents(scope, [
       { type: "session", version: 3, id: scope.sessionId },
@@ -501,7 +501,7 @@ describe("saved message attachment response authority", () => {
       messageId: "comment",
       ...query,
     });
-    return fetch(`${origin}/__openclaw__/assistant-media?${params}`, {
+    return fetch(`${origin}/__zavorth__/assistant-media?${params}`, {
       method: options.method,
       headers: {
         ...(options.ticketOnly
@@ -731,7 +731,7 @@ describe("saved message attachment response authority", () => {
                 timestamp: 1,
                 idempotencyKey: `${runId}:user`,
                 ...(kind === "forwarded" ? { provenance: cronProvenance } : {}),
-                __openclaw: { media: [{ url: source, contentType: "text/plain" }] },
+                __zavorth: { media: [{ url: source, contentType: "text/plain" }] },
               },
             });
       if (kind !== "saved") {

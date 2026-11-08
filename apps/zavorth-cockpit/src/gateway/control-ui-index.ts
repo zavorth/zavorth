@@ -88,7 +88,7 @@ export async function serveControlUiIndexHtml(
     ? ` ${CONTROL_UI_BOOTSTRAP_CONFIG_ATTRIBUTE}="${escapeHtml(JSON.stringify(bootstrapConfig))}"`
     : "";
   // Popup navigations are anonymous even when their opener authenticated with a token.
-  const idAttribute = isZavorthIdEnabled(config?.gateway?.openclawId)
+  const idAttribute = isZavorthIdEnabled(config?.gateway?.zavorthId)
     ? ` ${CONTROL_UI_ID_LABS_ATTRIBUTE}="true"`
     : "";
   const environmentAttributes = environment

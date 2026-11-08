@@ -28,7 +28,7 @@ import {
   runZavorthAgentWriteTransaction,
   type ZavorthAgentDatabase,
 } from "../../state/zavorth-agent-db.js";
-import { openClawStateDatabaseCache } from "../../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../../state/zavorth-state-db-cache.js";
 import { withExistingZavorthStateDatabaseReadOnly } from "../../state/zavorth-state-db-readonly.js";
 import {
   openZavorthStateDatabase,
@@ -106,7 +106,7 @@ export function resolveAuthProfileStoreOwner(
 function prepareAuthProfileSharedOwner(env: NodeJS.ProcessEnv) {
   prepareSharedAuthStoreOwnershipForNative(env);
   const preparedEnv = cloneEnvWithPlatformSemantics(env);
-  preparedEnv.OPENCLAW_STATE_DIR = resolveStateDir(preparedEnv);
+  preparedEnv.ZAVORTH_STATE_DIR = resolveStateDir(preparedEnv);
   return {
     env: preparedEnv,
     sharedDatabasePath: resolveSharedAuthStorePath(preparedEnv),
@@ -554,10 +554,10 @@ export function prepareAuthProfileWriteEnvironment(
 ): NodeJS.ProcessEnv {
   const env = cloneEnvWithPlatformSemantics(options.env ?? process.env);
   if (!options.env && options.stateDir) {
-    env.OPENCLAW_STATE_DIR = options.stateDir;
-    env.OPENCLAW_AGENT_DIR = undefined;
+    env.ZAVORTH_STATE_DIR = options.stateDir;
+    env.ZAVORTH_AGENT_DIR = undefined;
   }
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   options.assertEnvironment?.(env);
   return env;
 }
@@ -624,7 +624,7 @@ function getCachedAuthProfileWriteConnection(
     const ownership = getPreparedSharedAuthStoreOwnership(env);
     // A retained shared-root lease also admits cold ownership discovery.
     if (!ownership || ownership.location === "state-db") {
-      return openClawStateDatabaseCache.peekZavorthStateDatabaseConnection(
+      return zavorthStateDatabaseCache.peekZavorthStateDatabaseConnection(
         resolveZavorthStateSqlitePath(env),
       );
     }

@@ -493,7 +493,7 @@ describe("chat pane retained presentation lifecycle", () => {
           pane.querySelector("zavorth-modal-dialog");
         expect(modal).not.toBeNull();
         await modal!.updateComplete;
-        expect(document.openClawModalLayers?.has(modal!)).toBe(true);
+        expect(document.zavorthModalLayers?.has(modal!)).toBe(true);
         const updates = vi.spyOn(pane, "render");
         const announcement = pane.querySelector(".chat-transcript-announcement");
         expect(announcement).not.toBeNull();
@@ -513,7 +513,7 @@ describe("chat pane retained presentation lifecycle", () => {
         expect(state.sidebarContent).toBeNull();
         expect(announcement!.getAttribute("aria-live")).toBe("off");
         expect(modal!.isConnected).toBe(false);
-        expect(document.openClawModalLayers?.has(modal!)).toBe(false);
+        expect(document.zavorthModalLayers?.has(modal!)).toBe(false);
         expect(updates).not.toHaveBeenCalled();
         expect(completed).toBe(false);
         if (pending) {

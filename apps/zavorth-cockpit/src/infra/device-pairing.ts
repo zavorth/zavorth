@@ -220,7 +220,7 @@ export function recordPairedDeviceAccess(
   baseDir?: string,
 ): Promise<void> {
   const context = captureZavorthStateWorkerContext(
-    baseDir ? { env: { ...process.env, OPENCLAW_STATE_DIR: baseDir } } : {},
+    baseDir ? { env: { ...process.env, ZAVORTH_STATE_DIR: baseDir } } : {},
   );
   const key = `${context.admission.identity.key}:${deviceId}`;
   const pending = reconnects.get(key);

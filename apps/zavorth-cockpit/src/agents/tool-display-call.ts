@@ -5,15 +5,15 @@ import { asOptionalRecord, isRecord } from "@zavorth/normalization-core/record-c
 const TOOL_CALL_DISPLAY_NAMES = new Set(["dispatch_action", "tool_call"]);
 
 /** Transport prefix CLI harnesses use for loopback Zavorth MCP tool names. */
-const OPENCLAW_MCP_TOOL_PREFIX = "mcp__openclaw__";
-const GEMINI_OPENCLAW_MCP_TOOL_PREFIX = "mcp_openclaw_";
+const ZAVORTH_MCP_TOOL_PREFIX = "mcp__zavorth__";
+const GEMINI_ZAVORTH_MCP_TOOL_PREFIX = "mcp_zavorth_";
 
 /** Strips the loopback MCP transport prefix so observers see gateway tool names. */
 export function stripZavorthMcpToolPrefix(toolName: string): string {
-  return toolName.startsWith(OPENCLAW_MCP_TOOL_PREFIX)
-    ? toolName.slice(OPENCLAW_MCP_TOOL_PREFIX.length)
-    : toolName.startsWith(GEMINI_OPENCLAW_MCP_TOOL_PREFIX)
-      ? toolName.slice(GEMINI_OPENCLAW_MCP_TOOL_PREFIX.length)
+  return toolName.startsWith(ZAVORTH_MCP_TOOL_PREFIX)
+    ? toolName.slice(ZAVORTH_MCP_TOOL_PREFIX.length)
+    : toolName.startsWith(GEMINI_ZAVORTH_MCP_TOOL_PREFIX)
+      ? toolName.slice(GEMINI_ZAVORTH_MCP_TOOL_PREFIX.length)
       : toolName;
 }
 

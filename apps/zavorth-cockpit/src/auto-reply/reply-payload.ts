@@ -74,7 +74,7 @@ export function readAskUserQuestionId(
 
 // Private device-pair -> Gateway live-display envelope key. Do not re-export
 // through Plugin SDK; this is not a third-party plugin contract.
-const PAIRING_QR_REPLY_CHANNEL_DATA_KEY = "openclawPairingQr";
+const PAIRING_QR_REPLY_CHANNEL_DATA_KEY = "zavorthPairingQr";
 
 type PairingQrReplyChannelData = {
   setupCode: string;
@@ -96,7 +96,7 @@ export function readPairingQrReplyChannelData(
 export const FAST_MODE_AUTO_PROGRESS_KIND = "fast-mode-auto";
 
 export function isFastModeAutoProgressPayload(payload: Pick<ReplyPayload, "channelData">): boolean {
-  return payload.channelData?.openclawProgressKind === FAST_MODE_AUTO_PROGRESS_KIND;
+  return payload.channelData?.zavorthProgressKind === FAST_MODE_AUTO_PROGRESS_KIND;
 }
 
 /** Reply policy facts that provider adapters use to resolve the final transport route. */

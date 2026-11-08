@@ -24,7 +24,7 @@ function refuseFurtherAsyncGh(cause) {
     new Error("Earlier GitHub child output did not drain; refusing further asynchronous reads", {
       cause,
     }),
-    { code: "OPENCLAW_GH_UNJOINED" },
+    { code: "ZAVORTH_GH_UNJOINED" },
   );
   for (const pending of pendingAsyncGh.splice(0)) {
     pending.reject(asyncGhRefusal);
@@ -175,7 +175,7 @@ function isExecutable(filePath) {
 export function plainGhAuthenticatedEnv(env) {
   const next = plainGhEnv(env);
   if (
-    !next.OPENCLAW_GH_BIN ||
+    !next.ZAVORTH_GH_BIN ||
     next.GH_TOKEN ||
     next.GITHUB_TOKEN ||
     next.GH_ENTERPRISE_TOKEN ||
@@ -185,7 +185,7 @@ export function plainGhAuthenticatedEnv(env) {
   }
 
   const tokenEnv = { ...next };
-  delete tokenEnv.OPENCLAW_GH_BIN;
+  delete tokenEnv.ZAVORTH_GH_BIN;
   const args = ["auth", "token"];
   if (tokenEnv.GH_HOST) {
     args.push("--hostname", tokenEnv.GH_HOST);
@@ -233,11 +233,11 @@ export function plainGhEnv(env = process.env) {
  * @returns {string}
  */
 export function resolvePlainGhBin(env = process.env, cwd = process.cwd()) {
-  if (env.OPENCLAW_GH_BIN) {
-    if (isExecutable(env.OPENCLAW_GH_BIN)) {
-      return env.OPENCLAW_GH_BIN;
+  if (env.ZAVORTH_GH_BIN) {
+    if (isExecutable(env.ZAVORTH_GH_BIN)) {
+      return env.ZAVORTH_GH_BIN;
     }
-    throw new Error(`OPENCLAW_GH_BIN is not executable: ${env.OPENCLAW_GH_BIN}`);
+    throw new Error(`ZAVORTH_GH_BIN is not executable: ${env.ZAVORTH_GH_BIN}`);
   }
 
   if (process.versions.bun) {
@@ -337,7 +337,7 @@ export function execGhRead(args, options = {}, params = {}) {
 function ghReadEnv(env) {
   const next = plainGhEnv(env);
   // Cache-aware reads stay on PATH even when another caller selects an explicit binary.
-  delete next.OPENCLAW_GH_BIN;
+  delete next.ZAVORTH_GH_BIN;
   return next;
 }
 

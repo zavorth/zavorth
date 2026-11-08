@@ -1031,7 +1031,7 @@ export function packChangedNodeBoundary(shards: ChangedNodeTestShard[]): Changed
         !shard.pretestBuildMode &&
         !shard.targets &&
         Object.entries(shard.env ?? {}).every(
-          ([key, value]) => key === "OPENCLAW_VITEST_MAX_WORKERS" && value === "2",
+          ([key, value]) => key === "ZAVORTH_VITEST_MAX_WORKERS" && value === "2",
         ) &&
         !shard.timeoutMinutes &&
         shard.groups?.length &&

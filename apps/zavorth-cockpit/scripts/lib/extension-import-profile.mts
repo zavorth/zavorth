@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { asNullableRecord, readStringField } from "@zavorth/normalization-core/record-coerce";
 
-export const RESOURCE_MARKER = "__OPENCLAW_IMPORT_RESOURCES__=";
+export const RESOURCE_MARKER = "__ZAVORTH_IMPORT_RESOURCES__=";
 
 export type ImportResources = NonNullable<ReturnType<typeof parseImportResources>>;
 

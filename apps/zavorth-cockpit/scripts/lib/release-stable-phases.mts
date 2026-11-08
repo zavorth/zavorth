@@ -354,7 +354,7 @@ async function candidateInputs(ctx: ReleaseContext): Promise<Map<string, string>
     full_release_validation_run_attempt: String(evidence.fullReleaseValidationRunAttempt),
     npm_dist_tag: "latest",
     plugin_publish_scope: "all-publishable",
-    publish_openclaw_npm: "true",
+    publish_zavorth_npm: "true",
   };
   if (Object.entries(expected).some(([key, value]) => inputs.get(key) !== value)) {
     throw new ReleaseRefusal(

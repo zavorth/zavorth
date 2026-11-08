@@ -333,7 +333,7 @@ export function registerChatConnectionIdentityTest(harness: {
             message: expect.objectContaining({
               role: "user",
               content: "prompt from alice",
-              __openclaw: expect.objectContaining({
+              __zavorth: expect.objectContaining({
                 senderId: ensureProfileForEmail("alice@example.com").id,
                 senderName: "Alice",
               }),
@@ -344,7 +344,7 @@ export function registerChatConnectionIdentityTest(harness: {
             message: expect.objectContaining({
               role: "user",
               content: "prompt from bob",
-              __openclaw: expect.objectContaining({
+              __zavorth: expect.objectContaining({
                 senderId: ensureProfileForEmail("bob@example.com").id,
                 senderName: "Bob",
               }),
@@ -355,7 +355,7 @@ export function registerChatConnectionIdentityTest(harness: {
             message: expect.objectContaining({
               role: "user",
               content: "prompt without identity",
-              __openclaw: expect.not.objectContaining({ senderId: expect.anything() }),
+              __zavorth: expect.not.objectContaining({ senderId: expect.anything() }),
             }),
           }),
         ]),

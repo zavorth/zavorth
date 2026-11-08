@@ -145,7 +145,7 @@ let cachedTailscaleBinary: string | null = null;
 
 async function getTailscaleBinary(): Promise<string> {
   const forcedBinary = isVitestRuntimeEnv()
-    ? process.env.OPENCLAW_TEST_TAILSCALE_BINARY?.trim()
+    ? process.env.ZAVORTH_TEST_TAILSCALE_BINARY?.trim()
     : undefined;
   if (forcedBinary) {
     cachedTailscaleBinary = forcedBinary;

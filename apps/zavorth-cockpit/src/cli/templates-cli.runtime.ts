@@ -136,13 +136,13 @@ export async function runTemplatesInspectCommand(
 
   const config = getRuntimeConfig();
   const extensionPlan = await planTemplateExtensions({
-    extensions: result.openClawProfile?.extensions ?? [],
+    extensions: result.zavorthProfile?.extensions ?? [],
     workspace: result.source.packageRoot,
     packagePreflight: (pkg, workspace) => preflightTemplatePackage(pkg, workspace, { config }),
   });
   const extensionCollisions = findTemplateExtensionPackageCollisions({
     packages: result.manifest.packages,
-    extensions: result.openClawProfile?.extensions ?? [],
+    extensions: result.zavorthProfile?.extensions ?? [],
   });
   const diagnostics = [
     ...result.diagnostics,
@@ -156,7 +156,7 @@ export async function runTemplatesInspectCommand(
     valid,
     source: result.source,
     manifest: result.manifest,
-    ...(result.openClawProfile ? { openClawProfile: result.openClawProfile } : {}),
+    ...(result.zavorthProfile ? { zavorthProfile: result.zavorthProfile } : {}),
     extensions: extensionPlan.extensions,
     diagnostics,
   };
@@ -232,7 +232,7 @@ export async function runTemplatesAddCommand(
         manifest: result.manifest,
         templateMarkdownBody: result.templateMarkdownBody,
         packageBootstrap: result.packageBootstrap,
-        openClawProfile: result.openClawProfile,
+        zavorthProfile: result.zavorthProfile,
         source: result.source,
         diagnostics: result.diagnostics,
         context: {

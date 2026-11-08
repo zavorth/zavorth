@@ -11,7 +11,7 @@ export type ValidationPurpose =
 export interface PublicationSelection {
   route: "normal" | "prepared" | "extended-stable";
   npmDistTag: "beta" | "latest" | "extended-stable";
-  publishOpenclawNpm: boolean;
+  publishZavorthNpm: boolean;
   pluginPublishScope: "selected" | "all-publishable";
   plugins: string[];
   windowsNodeTag?: string;

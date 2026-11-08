@@ -102,7 +102,7 @@ export function evaluatePluginSdkShippedSurface(
   now: string,
 ): PluginSdkShippedSurfaceFailure[] {
   if (!isUtcDate(now)) {
-    throw new Error("OPENCLAW_PLUGIN_SDK_SURFACE_NOW must be a valid UTC date (YYYY-MM-DD)");
+    throw new Error("ZAVORTH_PLUGIN_SDK_SURFACE_NOW must be a valid UTC date (YYYY-MM-DD)");
   }
   const authorized = new Set(
     records

@@ -54,8 +54,8 @@ if (build) {
     cwd: "/workspace",
     env: {
       ...process.env,
-      ...(build.privateQa ? { OPENCLAW_BUILD_PRIVATE_QA: "1" } : {}),
-      ...(build.declarations ? { OPENCLAW_RUN_NODE_SKIP_DTS_BUILD: "0" } : {}),
+      ...(build.privateQa ? { ZAVORTH_BUILD_PRIVATE_QA: "1" } : {}),
+      ...(build.declarations ? { ZAVORTH_RUN_NODE_SKIP_DTS_BUILD: "0" } : {}),
     },
     requireProcessTreeExit: true,
   });

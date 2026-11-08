@@ -19,8 +19,8 @@ import {
 export type SqliteWorkerStateContext = {
   databaseEngineSelection?: DatabaseEngineSelection;
   environment: NodeJS.ProcessEnv & {
-    OPENCLAW_STATE_DIR: string;
-    OPENCLAW_SUPERVISOR_MODE?: "external";
+    ZAVORTH_STATE_DIR: string;
+    ZAVORTH_SUPERVISOR_MODE?: "external";
   };
   /** Selected config inputs for native shared-state initialization, not command environment. */
   initializationEnvironment?: NodeJS.ProcessEnv;

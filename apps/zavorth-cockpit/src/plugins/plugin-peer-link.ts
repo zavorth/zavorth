@@ -155,7 +155,7 @@ function resolveZavorthHostRoot(): string | null {
 }
 
 /** Loose installs select a path; relocated standalone copies select the same immutable build. */
-export function openClawHostRootsMatch(currentRoot: string, expectedRoot: string): boolean {
+export function zavorthHostRootsMatch(currentRoot: string, expectedRoot: string): boolean {
   const current = safeRealpathSync(currentRoot);
   const expected = safeRealpathSync(expectedRoot);
   if (!current || !expected) {
@@ -224,7 +224,7 @@ function auditZavorthPeerDependency(params: {
     return issue(`missing ${linkPath}`);
   }
   const expectedTarget = safeRealpathSync(params.hostRoot) ?? params.hostRoot;
-  if (!openClawHostRootsMatch(currentTarget, expectedTarget)) {
+  if (!zavorthHostRootsMatch(currentTarget, expectedTarget)) {
     return issue(`${linkPath} points to ${currentTarget} instead of ${expectedTarget}`);
   }
   return null;
@@ -586,16 +586,16 @@ async function relinkManagedNpmRoot(
   }
   let repaired = 0;
   for (const packageDir of await listManagedNpmRootPackageDirs(params.npmRoot)) {
-    const openClawLinkDependencies = await readPackageZavorthLinkDependencies(
+    const zavorthLinkDependencies = await readPackageZavorthLinkDependencies(
       packageDir,
       params.onPackageReadError,
     );
-    if (!openClawLinkDependencies) {
+    if (!zavorthLinkDependencies) {
       continue;
     }
     const result = await linkZavorthPeerDependencies({
       installedDir: packageDir,
-      peerDependencies: openClawLinkDependencies,
+      peerDependencies: zavorthLinkDependencies,
       logger: params.logger,
       beforePersistentApply: params.beforePersistentApply,
       beforePersistentEffect: params.beforePersistentEffect,
@@ -616,11 +616,11 @@ export async function auditZavorthPeerDependenciesInManagedNpmRoot(params: {
 
   const issues: ZavorthPeerLinkAuditIssue[] = [];
   for (const packageDir of await listManagedNpmRootPackageDirs(params.npmRoot)) {
-    const openClawLinkDependencies = await readPackageZavorthLinkDependencies(
+    const zavorthLinkDependencies = await readPackageZavorthLinkDependencies(
       packageDir,
       params.onPackageReadError,
     );
-    if (!openClawLinkDependencies) {
+    if (!zavorthLinkDependencies) {
       continue;
     }
     const issue = auditZavorthPeerDependency({

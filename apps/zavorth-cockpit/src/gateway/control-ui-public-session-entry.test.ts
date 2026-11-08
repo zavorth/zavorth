@@ -35,7 +35,7 @@ function openReader(options: ReaderOptions = {}) {
       latestUrl: "/control/chat/main/private",
       cardUrl: "https://gateway.test/control/share/card.png",
       assetBasePath: basePath,
-      entryUrl: `${basePath}/__openclaw__/session-entry?path=${encodeURIComponent(`${basePath}/chat/main/private`)}`,
+      entryUrl: `${basePath}/__zavorth__/session-entry?path=${encodeURIComponent(`${basePath}/chat/main/private`)}`,
       ...(options.clientAuth !== false ? { clientAuthBasePath: basePath } : {}),
     }),
     { url: options.url ?? "https://gateway.test/control/chat/main/private" },
@@ -83,7 +83,7 @@ const device = JSON.stringify({
   tokens: { operator: { token: "synthetic-device-token" } },
 });
 const entry =
-  "https://gateway.test/control/__openclaw__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Fprivate";
+  "https://gateway.test/control/__zavorth__/session-entry?path=%2Fcontrol%2Fchat%2Fmain%2Fprivate";
 
 function expectUnavailable(f: ReturnType<typeof openReader>) {
   expect(f.document.querySelector("main")!.hasAttribute("data-entry-pending")).toBe(false);
@@ -180,7 +180,7 @@ describe("public reader operator handoff", () => {
     [
       "root mount",
       { basePath: "", url: "http://127.0.0.1:12345/chat/main/private", device },
-      "http://127.0.0.1:12345/__openclaw__/session-entry?path=%2Fchat%2Fmain%2Fprivate",
+      "http://127.0.0.1:12345/__zavorth__/session-entry?path=%2Fchat%2Fmain%2Fprivate",
     ],
     ["authenticated proxy", { clientAuth: false }, entry, { status: 204 }],
     ["empty token", { token: " " }],

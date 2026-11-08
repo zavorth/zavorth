@@ -68,7 +68,7 @@ type ReleaseVerifyBetaArgs = {
   rerunFailedClawHub: boolean;
   workflowRuns: {
     fullReleaseValidation?: string;
-    openclawNpm?: string;
+    zavorthNpm?: string;
     pluginNpm?: string;
     pluginClawHub?: string;
     pluginClawHubBootstrap?: string;
@@ -473,7 +473,7 @@ function recordReleasePublishDiagnostics(event: string): void {
     args.workflowRef = env.CHILD_WORKFLOW_REF;
     args.skipClawHub = env.WAIT_FOR_CLAWHUB === "false";
     args.workflowRuns = {
-      openclawNpm: env.CHILD_OPENCLAW_NPM_RUN_ID,
+      zavorthNpm: env.CHILD_ZAVORTH_NPM_RUN_ID,
       pluginNpm: env.CHILD_PLUGIN_NPM_RUN_ID,
       pluginClawHub: env.CHILD_PLUGIN_CLAWHUB_RUN_ID,
       pluginClawHubBootstrap: env.CHILD_PLUGIN_CLAWHUB_BOOTSTRAP_RUN_ID,
@@ -726,7 +726,7 @@ export function parseReleaseVerifyBetaArgs(argv: string[]): ReleaseVerifyBetaArg
       ...(
         [
           ["--full-release-validation-run", "fullReleaseValidation"],
-          ["--zavorth-npm-run", "openclawNpm"],
+          ["--zavorth-npm-run", "zavorthNpm"],
           ["--plugin-npm-run", "pluginNpm"],
           ["--plugin-clawhub-run", "pluginClawHub"],
           ["--plugin-clawhub-bootstrap-run", "pluginClawHubBootstrap"],
@@ -1770,7 +1770,7 @@ export async function verifyBetaRelease(
     }
 
     diagnostic.start("coreNpm");
-    const openclawNpm = await verifyNpmPackage("zavorth", args.version, args.distTag);
+    const zavorthNpm = await verifyNpmPackage("zavorth", args.version, args.distTag);
     diagnostic.observeNpmPublication({ stage: "coreNpm" });
     const corePackages = collectPublishableCorePackages(rootDir);
     // Core versions can be reused without retagging; only enforce their beta floor.
@@ -1952,22 +1952,22 @@ export async function verifyBetaRelease(
       });
       diagnostic.success("pluginClawHubBootstrap");
     }
-    verifyChild("openclawNpm", "Zavorth NPM Release", () => {
+    verifyChild("zavorthNpm", "Zavorth NPM Release", () => {
       const originalAttempt = normalizeOptionalString(
-        process.env.OPENCLAW_NPM_EXPECTED_RUN_ATTEMPT,
+        process.env.ZAVORTH_NPM_EXPECTED_RUN_ATTEMPT,
       );
       return {
         expectedRunAttempt:
           originalAttempt === undefined
             ? undefined
             : requirePositiveSafeInteger(originalAttempt, "original npm publisher attempt"),
-        expectedHeadSha: process.env.OPENCLAW_NPM_EXPECTED_WORKFLOW_SHA,
+        expectedHeadSha: process.env.ZAVORTH_NPM_EXPECTED_WORKFLOW_SHA,
         acceptFailedRun:
           originalAttempt === undefined
             ? undefined
             : (_run, jobs) => isRecoverableZavorthNpmRegistryReadbackFailure(jobs),
         expectedHeadBranch:
-          process.env.OPENCLAW_NPM_EXPECTED_WORKFLOW_REF?.replace(/^refs\/(?:tags|heads)\//u, "") ??
+          process.env.ZAVORTH_NPM_EXPECTED_WORKFLOW_REF?.replace(/^refs\/(?:tags|heads)\//u, "") ??
           args.workflowRef,
       };
     });
@@ -1995,8 +1995,8 @@ export async function verifyBetaRelease(
             releaseTag: args.tag,
             npmDistTag: args.distTag,
             pluginSelection: args.pluginSelection,
-            openclawNpmIntegrity: openclawNpm.integrity,
-            openclawNpmTarball: openclawNpm.tarball,
+            zavorthNpmIntegrity: zavorthNpm.integrity,
+            zavorthNpmTarball: zavorthNpm.tarball,
             npmRegistrySignaturesVerified: args.skipPostpublish ? null : true,
             npmProvenanceAttestationMatched: args.skipPostpublish ? null : true,
             githubReleaseUrl: releaseUrl ?? null,

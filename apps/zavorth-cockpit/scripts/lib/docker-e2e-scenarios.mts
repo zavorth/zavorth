@@ -37,7 +37,7 @@ type LaneOptions = Partial<Omit<DockerE2eLane, "e2eImageKind" | "name">> & {
 
 const LIVE_DOCKER_DEFAULT_HARNESS_DIR =
   /[\\/]\.release-harness[\\/]/u.test(fileURLToPath(import.meta.url)) &&
-  process.env.OPENCLAW_DOCKER_E2E_REPO_ROOT
+  process.env.ZAVORTH_DOCKER_E2E_REPO_ROOT
     ? ".release-harness"
     : ".";
 const LIVE_ACP_TIMEOUT_MS = 20 * 60 * 1000;
@@ -45,7 +45,7 @@ const LIVE_CLI_TIMEOUT_MS = 20 * 60 * 1000;
 const LIVE_PROFILE_TIMEOUT_MS = 30 * 60 * 1000;
 const OPENWEBUI_TIMEOUT_MS = 20 * 60 * 1000;
 const RELEASE_OPENWEBUI_COMMAND =
-  "OPENCLAW_OPENWEBUI_MODEL=openai/gpt-5.4-mini OPENCLAW_OPENWEBUI_PROVIDER_TIMEOUT_SECONDS=300 OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:openwebui";
+  "ZAVORTH_OPENWEBUI_MODEL=openai/gpt-5.4-mini ZAVORTH_OPENWEBUI_PROVIDER_TIMEOUT_SECONDS=300 ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:openwebui";
 export const BUNDLED_PLUGIN_INSTALL_UNINSTALL_SHARDS = 24;
 const upgradeSurvivorCommand = upgradeSurvivorScriptCommand();
 // CI Docker seed runs this lane in auto-auth mode, so it carries the running-Gateway
@@ -56,20 +56,20 @@ const upgradeSurvivorCommand = upgradeSurvivorScriptCommand();
 // add 300s host margin => 2580s lane. Recovery update: 325s x 2.4 ~= 780s (hosted
 // 856s in 36506210440) against the 900s default, so use restart-auth's 1500s.
 const publishedUpgradeSurvivorCommand = upgradeSurvivorScriptCommand(
-  "OPENCLAW_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 OPENCLAW_UPGRADE_SURVIVOR_COMMAND_TIMEOUT=1500s",
-  'export OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC="${OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-2280s}"',
+  "ZAVORTH_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 ZAVORTH_UPGRADE_SURVIVOR_COMMAND_TIMEOUT=1500s",
+  'export ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC="${ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-2280s}"',
 );
 const rootManagedVpsUpgradeCommand = upgradeSurvivorScriptCommand(
-  "OPENCLAW_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 OPENCLAW_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=1",
-  'export OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC="${OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-1500s}"',
+  "ZAVORTH_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 ZAVORTH_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=1",
+  'export ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC="${ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-1500s}"',
 );
 // Hosted release checks on 2026-10-06/07 passed in 1678-2290s (runs 37541402736,
 // 37559852628, 37589651386) and were killed at the old 2280s inner cap in
 // recovery-update-restart (37596230364, 37610648201): 2290s x ~1.5 => 3420s inner.
 // Run 36506210440: restart update took 856s; Crabbox 4-CPU took 993s x ~1.5 => 1500s.
 const updateRestartAuthCommand = upgradeSurvivorScriptCommand(
-  "OPENCLAW_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 OPENCLAW_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=auto-auth OPENCLAW_UPGRADE_SURVIVOR_COMMAND_TIMEOUT=1500s",
-  'export OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC="${OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-3420s}"',
+  "ZAVORTH_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 ZAVORTH_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=auto-auth ZAVORTH_UPGRADE_SURVIVOR_COMMAND_TIMEOUT=1500s",
+  'export ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC="${ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-3420s}"',
 );
 // Hosted 4-vCPU legacy-operator-state passed in 1195-1841s (run 41105259079; 10.8 runs a
 // second published update for the native plugin UI opt-out specimen), and the
@@ -77,11 +77,11 @@ const updateRestartAuthCommand = upgradeSurvivorScriptCommand(
 // margin. The shipped 9.36 updater finished its recorded steps in 718s but its command
 // outlived the 900s default (canary-copy cleanup runs outside them), so use 1500s.
 const updateMigrationCommand = upgradeSurvivorScriptCommand(
-  "OPENCLAW_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 OPENCLAW_UPGRADE_SURVIVOR_COMMAND_TIMEOUT=1500s",
-  'export OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC="${OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export OPENCLAW_UPGRADE_SURVIVOR_SCENARIO="${OPENCLAW_UPGRADE_SURVIVOR_SCENARIO:-plugin-deps-cleanup}"; export OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${OPENCLAW_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-2700s}"',
+  "ZAVORTH_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 ZAVORTH_UPGRADE_SURVIVOR_COMMAND_TIMEOUT=1500s",
+  'export ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC="${ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC:-zavorth@latest}"; export ZAVORTH_UPGRADE_SURVIVOR_SCENARIO="${ZAVORTH_UPGRADE_SURVIVOR_SCENARIO:-plugin-deps-cleanup}"; export ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT="${ZAVORTH_UPGRADE_SURVIVOR_DOCKER_RUN_TIMEOUT:-2700s}"',
 );
 const dreamingCronDoctorCommand = upgradeSurvivorScriptCommand(
-  "OPENCLAW_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC=zavorth@2026.9.6 OPENCLAW_UPGRADE_SURVIVOR_CANDIDATE=current OPENCLAW_UPGRADE_SURVIVOR_SCENARIO=dreaming-cron-doctor OPENCLAW_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=manual OPENCLAW_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=0 OPENCLAW_UPGRADE_SURVIVOR_LIVE_MODELS= OPENCLAW_UPGRADE_SURVIVOR_LIVE_OPENAI=0",
+  "ZAVORTH_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=1 ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC=zavorth@2026.9.6 ZAVORTH_UPGRADE_SURVIVOR_CANDIDATE=current ZAVORTH_UPGRADE_SURVIVOR_SCENARIO=dreaming-cron-doctor ZAVORTH_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=manual ZAVORTH_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=0 ZAVORTH_UPGRADE_SURVIVOR_LIVE_MODELS= ZAVORTH_UPGRADE_SURVIVOR_LIVE_OPENAI=0",
 );
 const updateFirstHopCompatLaneOptions = {
   resources: ["service"],
@@ -97,16 +97,16 @@ const updateFirstHopCompatLanes = [
   ...listRecordedFirstHopSourceVersions().map((version) =>
     npmLane(updateFirstHopCompatLaneName(version), {
       ...updateFirstHopCompatLaneOptions,
-      command: `OPENCLAW_QA_ALLOW_UPDATE_FIRST_HOP=1 OPENCLAW_UPDATE_FIRST_HOP_SCENARIO=source OPENCLAW_UPDATE_FIRST_HOP_SOURCE_VERSIONS=${version} OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:update-first-hop-compat`,
+      command: `ZAVORTH_QA_ALLOW_UPDATE_FIRST_HOP=1 ZAVORTH_UPDATE_FIRST_HOP_SCENARIO=source ZAVORTH_UPDATE_FIRST_HOP_SOURCE_VERSIONS=${version} ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:update-first-hop-compat`,
     }),
   ),
   npmLane(UPDATE_FIRST_HOP_MISSING_LOAD_PATH_LANE, {
     ...updateFirstHopCompatLaneOptions,
     command:
-      "OPENCLAW_QA_ALLOW_UPDATE_FIRST_HOP=1 OPENCLAW_UPDATE_FIRST_HOP_SCENARIO=missing-load-path OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:update-first-hop-compat",
+      "ZAVORTH_QA_ALLOW_UPDATE_FIRST_HOP=1 ZAVORTH_UPDATE_FIRST_HOP_SCENARIO=missing-load-path ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:update-first-hop-compat",
   }),
 ];
-const CODEX_HARNESS_API_KEY_ENV = "OPENCLAW_LIVE_CODEX_HARNESS_AUTH=api-key";
+const CODEX_HARNESS_API_KEY_ENV = "ZAVORTH_LIVE_CODEX_HARNESS_AUTH=api-key";
 const npmOnboardLaneOptions = {
   prepublishPluginPackages: ["@zavorth/codex"],
   resources: ["service"],
@@ -121,12 +121,12 @@ export function liveDockerScriptCommand(
 ) {
   const prefix = envPrefix ? `${envPrefix} ` : "";
   const shellPrelude = options.shellPrelude ? `${options.shellPrelude}; ` : "";
-  const skipBuild = options.skipBuild === false ? "" : "OPENCLAW_SKIP_DOCKER_BUILD=1 ";
-  return `${prefix}${skipBuild}bash -c '${shellPrelude}harness="\${OPENCLAW_DOCKER_E2E_TRUSTED_HARNESS_DIR:-${LIVE_DOCKER_DEFAULT_HARNESS_DIR}}"; OPENCLAW_LIVE_DOCKER_REPO_ROOT="\${OPENCLAW_DOCKER_E2E_REPO_ROOT:-$PWD}" bash "$harness/scripts/${script}"'`;
+  const skipBuild = options.skipBuild === false ? "" : "ZAVORTH_SKIP_DOCKER_BUILD=1 ";
+  return `${prefix}${skipBuild}bash -c '${shellPrelude}harness="\${ZAVORTH_DOCKER_E2E_TRUSTED_HARNESS_DIR:-${LIVE_DOCKER_DEFAULT_HARNESS_DIR}}"; ZAVORTH_LIVE_DOCKER_REPO_ROOT="\${ZAVORTH_DOCKER_E2E_REPO_ROOT:-$PWD}" bash "$harness/scripts/${script}"'`;
 }
 
 function upgradeSurvivorScriptCommand(envPrefix = "", shellPrelude = "") {
-  const rootPrefix = 'OPENCLAW_DOCKER_E2E_REPO_ROOT="${OPENCLAW_DOCKER_E2E_REPO_ROOT:-$PWD}"';
+  const rootPrefix = 'ZAVORTH_DOCKER_E2E_REPO_ROOT="${ZAVORTH_DOCKER_E2E_REPO_ROOT:-$PWD}"';
   return liveDockerScriptCommand(
     "e2e/upgrade-survivor-docker.sh",
     envPrefix ? `${rootPrefix} ${envPrefix}` : rootPrefix,
@@ -137,7 +137,7 @@ function upgradeSurvivorScriptCommand(envPrefix = "", shellPrelude = "") {
 function lane(name: string, options: LaneOptions = {}): DockerE2eLane {
   return {
     cacheKey: options.cacheKey,
-    command: options.command ?? `OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:${name}`,
+    command: options.command ?? `ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:${name}`,
     e2eImageKind:
       options.e2eImageKind === false
         ? undefined
@@ -222,7 +222,7 @@ const bundledPluginInstallUninstallLanes = Array.from(
   { length: BUNDLED_PLUGIN_INSTALL_UNINSTALL_SHARDS },
   (_, index) =>
     lane(`bundled-plugin-install-uninstall-${index}`, {
-      command: `OPENCLAW_BUNDLED_PLUGIN_SWEEP_TOTAL=${BUNDLED_PLUGIN_INSTALL_UNINSTALL_SHARDS} OPENCLAW_BUNDLED_PLUGIN_SWEEP_INDEX=${index} OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:bundled-plugin-install-uninstall`,
+      command: `ZAVORTH_BUNDLED_PLUGIN_SWEEP_TOTAL=${BUNDLED_PLUGIN_INSTALL_UNINSTALL_SHARDS} ZAVORTH_BUNDLED_PLUGIN_SWEEP_INDEX=${index} ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:bundled-plugin-install-uninstall`,
       estimateSeconds: 120,
       resources: ["npm"],
       stateScenario: "empty",
@@ -231,14 +231,14 @@ const bundledPluginInstallUninstallLanes = Array.from(
 
 export const mainLanes: DockerE2eLane[] = [
   lane("container-image-upgrade", {
-    command: "OPENCLAW_SKIP_DOCKER_BUILD=0 pnpm test:docker:container-image-upgrade",
+    command: "ZAVORTH_SKIP_DOCKER_BUILD=0 pnpm test:docker:container-image-upgrade",
     e2eImageKind: false,
     resources: ["docker", "service"],
     timeoutMs: 30 * 60 * 1000,
     weight: 4,
   }),
   lane("docker-selected-plugins", {
-    command: "OPENCLAW_SKIP_DOCKER_BUILD=0 pnpm test:docker:selected-plugins",
+    command: "ZAVORTH_SKIP_DOCKER_BUILD=0 pnpm test:docker:selected-plugins",
     e2eImageKind: false,
     estimateSeconds: 600,
     resources: ["docker"],
@@ -256,7 +256,7 @@ export const mainLanes: DockerE2eLane[] = [
     weight: 3,
   }),
   npmLane("docker-package-install", {
-    command: "OPENCLAW_SKIP_DOCKER_BUILD=0 pnpm test:docker:package-install",
+    command: "ZAVORTH_SKIP_DOCKER_BUILD=0 pnpm test:docker:package-install",
     e2eImageKind: false,
     needsPackage: true,
     stateScenario: "empty",
@@ -279,7 +279,7 @@ export const mainLanes: DockerE2eLane[] = [
   liveLane("live-gateway", {
     command: liveDockerScriptCommand(
       "test-live-gateway-models-docker.sh",
-      "OPENCLAW_LIVE_GATEWAY_PROVIDERS=claude-cli,google-gemini-cli",
+      "ZAVORTH_LIVE_GATEWAY_PROVIDERS=claude-cli,google-gemini-cli",
     ),
     providers: ["claude-cli", "google-gemini-cli"],
     timeoutMs: LIVE_PROFILE_TIMEOUT_MS,
@@ -292,7 +292,7 @@ export const mainLanes: DockerE2eLane[] = [
     liveLane(`live-cli-backend-${agent}`, {
       command: liveDockerScriptCommand(
         "test-live-cli-backend-docker.sh",
-        `OPENCLAW_LIVE_CLI_BACKEND_MODEL=${provider}/${model}`,
+        `ZAVORTH_LIVE_CLI_BACKEND_MODEL=${provider}/${model}`,
       ),
       cacheKey: `cli-backend-${agent}`,
       provider,
@@ -326,7 +326,7 @@ export const mainLanes: DockerE2eLane[] = [
   ...["discord", "slack"].map((channel) =>
     npmLane(`npm-onboard-${channel}-channel-agent`, {
       ...npmOnboardLaneOptions,
-      command: `OPENCLAW_NPM_ONBOARD_CHANNEL=${channel} OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:npm-onboard-channel-agent`,
+      command: `ZAVORTH_NPM_ONBOARD_CHANNEL=${channel} ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:npm-onboard-channel-agent`,
     }),
   ),
   // Prerelease validation must pair frozen core bytes with matching target plugin bytes.
@@ -335,7 +335,7 @@ export const mainLanes: DockerE2eLane[] = [
     npmLane(`npm-onboard-${channel}-candidate-channel-agent`, {
       command: liveDockerScriptCommand(
         "e2e/npm-onboard-channel-agent-docker.sh",
-        `OPENCLAW_NPM_ONBOARD_CHANNEL=${channel} OPENCLAW_NPM_ONBOARD_USE_SOURCE_PLUGIN_PACKAGE=1`,
+        `ZAVORTH_NPM_ONBOARD_CHANNEL=${channel} ZAVORTH_NPM_ONBOARD_USE_SOURCE_PLUGIN_PACKAGE=1`,
       ),
       ...npmOnboardLaneOptions,
       prepublishPluginPackages: ["@zavorth/codex", `@zavorth/${channel}`],
@@ -425,7 +425,7 @@ export const mainLanes: DockerE2eLane[] = [
       // Shared release jobs also export historical survivor settings. This cell
       // owns an isolated current writer, so its mode must not inherit those values.
       command: upgradeSurvivorScriptCommand(
-        `OPENCLAW_UPGRADE_SURVIVOR_SCENARIO=package-installed-recovery OPENCLAW_UPGRADE_SURVIVOR_INSTALLED_RECOVERY_CUT=${cut} OPENCLAW_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=0 OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC= OPENCLAW_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=manual OPENCLAW_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=0 OPENCLAW_UPGRADE_SURVIVOR_LIVE_MODELS= OPENCLAW_UPGRADE_SURVIVOR_LIVE_OPENAI=0`,
+        `ZAVORTH_UPGRADE_SURVIVOR_SCENARIO=package-installed-recovery ZAVORTH_UPGRADE_SURVIVOR_INSTALLED_RECOVERY_CUT=${cut} ZAVORTH_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=0 ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC= ZAVORTH_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=manual ZAVORTH_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=0 ZAVORTH_UPGRADE_SURVIVOR_LIVE_MODELS= ZAVORTH_UPGRADE_SURVIVOR_LIVE_OPENAI=0`,
       ),
       needsPackage: true,
       stateScenario: "empty",
@@ -436,7 +436,7 @@ export const mainLanes: DockerE2eLane[] = [
   upgradeSurvivorLane("published-upgrade-survivor", publishedUpgradeSurvivorCommand, 2580 * 1000),
   npmLane("package-installed-recovery-older-runtime", {
     command: upgradeSurvivorScriptCommand(
-      "OPENCLAW_UPGRADE_SURVIVOR_SCENARIO=package-installed-recovery OPENCLAW_UPGRADE_SURVIVOR_INSTALLED_RECOVERY_CUT=older-runtime OPENCLAW_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=0 OPENCLAW_UPGRADE_SURVIVOR_BASELINE_SPEC= OPENCLAW_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=manual OPENCLAW_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=0 OPENCLAW_UPGRADE_SURVIVOR_LIVE_MODELS= OPENCLAW_UPGRADE_SURVIVOR_LIVE_OPENAI=0",
+      "ZAVORTH_UPGRADE_SURVIVOR_SCENARIO=package-installed-recovery ZAVORTH_UPGRADE_SURVIVOR_INSTALLED_RECOVERY_CUT=older-runtime ZAVORTH_UPGRADE_SURVIVOR_PUBLISHED_BASELINE=0 ZAVORTH_UPGRADE_SURVIVOR_BASELINE_SPEC= ZAVORTH_UPGRADE_SURVIVOR_UPDATE_RESTART_MODE=manual ZAVORTH_UPGRADE_SURVIVOR_ROOT_MANAGED_VPS=0 ZAVORTH_UPGRADE_SURVIVOR_LIVE_MODELS= ZAVORTH_UPGRADE_SURVIVOR_LIVE_OPENAI=0",
     ),
     resources: ["service"],
     stateScenario: "empty",
@@ -494,7 +494,7 @@ export const mainLanes: DockerE2eLane[] = [
   }),
   ...bundledPluginInstallUninstallLanes,
   lane("plugins-offline", {
-    command: "OPENCLAW_PLUGINS_E2E_CLAWHUB=0 OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:plugins",
+    command: "ZAVORTH_PLUGINS_E2E_CLAWHUB=0 ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:plugins",
     resources: ["npm", "service"],
     stateScenario: "empty",
     weight: 6,
@@ -525,7 +525,7 @@ export const mainLanes: DockerE2eLane[] = [
   lane("system-agent-first-run", { stateScenario: "empty" }),
   lane("session-runtime-context", { resources: ["service"] }),
   lane("plugin-binding-command-escape", {
-    command: "OPENCLAW_SKIP_DOCKER_BUILD=0 pnpm test:docker:plugin-binding-command-escape",
+    command: "ZAVORTH_SKIP_DOCKER_BUILD=0 pnpm test:docker:plugin-binding-command-escape",
     e2eImageKind: false,
     resources: ["npm"],
     stateScenario: "empty",
@@ -546,7 +546,7 @@ export const tailLanes: DockerE2eLane[] = [
   codexHarnessLane("live-codex-harness", CODEX_HARNESS_API_KEY_ENV),
   codexHarnessLane(
     "live-codex-media-path",
-    "OPENCLAW_LIVE_CODEX_HARNESS_AUTH=api-key OPENCLAW_LIVE_CODEX_HARNESS_CHAT_IMAGE_PROBE=1 OPENCLAW_LIVE_CODEX_HARNESS_IMAGE_PROBE=0 OPENCLAW_LIVE_CODEX_HARNESS_MCP_PROBE=0 OPENCLAW_LIVE_CODEX_HARNESS_SUBAGENT_PROBE=0 OPENCLAW_LIVE_CODEX_HARNESS_GUARDIAN_PROBE=0",
+    "ZAVORTH_LIVE_CODEX_HARNESS_AUTH=api-key ZAVORTH_LIVE_CODEX_HARNESS_CHAT_IMAGE_PROBE=1 ZAVORTH_LIVE_CODEX_HARNESS_IMAGE_PROBE=0 ZAVORTH_LIVE_CODEX_HARNESS_MCP_PROBE=0 ZAVORTH_LIVE_CODEX_HARNESS_SUBAGENT_PROBE=0 ZAVORTH_LIVE_CODEX_HARNESS_GUARDIAN_PROBE=0",
   ),
   liveLane("live-subagent-announce", {
     command: liveDockerScriptCommand("test-live-subagent-announce-docker.sh"),
@@ -557,7 +557,7 @@ export const tailLanes: DockerE2eLane[] = [
   }),
   codexHarnessLane(
     "live-codex-bind",
-    `${CODEX_HARNESS_API_KEY_ENV} OPENCLAW_LIVE_CODEX_BIND=1 OPENCLAW_LIVE_CODEX_TEST_FILES=src/gateway/gateway-codex-bind.live.test.ts`,
+    `${CODEX_HARNESS_API_KEY_ENV} ZAVORTH_LIVE_CODEX_BIND=1 ZAVORTH_LIVE_CODEX_TEST_FILES=src/gateway/gateway-codex-bind.live.test.ts`,
   ),
   liveLane("live-codex-npm-plugin", {
     command: liveDockerScriptCommand("e2e/codex-npm-plugin-live-docker.sh"),
@@ -579,7 +579,7 @@ export const tailLanes: DockerE2eLane[] = [
   }),
   liveLane("live-plugin-tool", {
     command:
-      "OPENCLAW_LIVE_PLUGIN_TOOL_TIMEOUT_SECONDS=300 OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:live-plugin-tool",
+      "ZAVORTH_LIVE_PLUGIN_TOOL_TIMEOUT_SECONDS=300 ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:live-plugin-tool",
     cacheKey: "plugin-tool",
     e2eImageKind: "bare",
     provider: "openai",
@@ -597,7 +597,7 @@ export const tailLanes: DockerE2eLane[] = [
     liveLane(`live-acp-bind-${agent}`, {
       command: liveDockerScriptCommand(
         "test-live-acp-bind-docker.sh",
-        `OPENCLAW_LIVE_ACP_BIND_AGENT=${agent}${requireTranscript ? " OPENCLAW_LIVE_ACP_BIND_REQUIRE_TRANSCRIPT=1" : ""}`,
+        `ZAVORTH_LIVE_ACP_BIND_AGENT=${agent}${requireTranscript ? " ZAVORTH_LIVE_ACP_BIND_REQUIRE_TRANSCRIPT=1" : ""}`,
       ),
       cacheKey: `acp-bind-${agent}`,
       provider,
@@ -654,7 +654,7 @@ export const publicInstallerLanes: DockerE2eLane[] = [
   liveLane("install-e2e-openai", {
     command: liveDockerScriptCommand(
       "test-install-sh-e2e-docker.sh",
-      "OPENCLAW_INSTALL_TAG=beta OPENCLAW_E2E_MODELS=openai OPENCLAW_INSTALL_E2E_IMAGE=zavorth-install-e2e-openai:local OPENCLAW_INSTALL_E2E_AGENT_TOOL_SMOKE=0 OPENCLAW_INSTALL_E2E_OPENAI_MODEL=openai/gpt-5.4-mini OPENCLAW_INSTALL_E2E_AGENT_TURN_TIMEOUT_SECONDS=120 OPENCLAW_INSTALL_E2E_OPENAI_PROVIDER_TIMEOUT_SECONDS=120",
+      "ZAVORTH_INSTALL_TAG=beta ZAVORTH_E2E_MODELS=openai ZAVORTH_INSTALL_E2E_IMAGE=zavorth-install-e2e-openai:local ZAVORTH_INSTALL_E2E_AGENT_TOOL_SMOKE=0 ZAVORTH_INSTALL_E2E_OPENAI_MODEL=openai/gpt-5.4-mini ZAVORTH_INSTALL_E2E_AGENT_TURN_TIMEOUT_SECONDS=120 ZAVORTH_INSTALL_E2E_OPENAI_PROVIDER_TIMEOUT_SECONDS=120",
       { skipBuild: false },
     ),
     e2eImageKind: "bare",
@@ -665,7 +665,7 @@ export const publicInstallerLanes: DockerE2eLane[] = [
   liveLane("install-e2e-anthropic", {
     command: liveDockerScriptCommand(
       "test-install-sh-e2e-docker.sh",
-      "OPENCLAW_INSTALL_TAG=beta OPENCLAW_E2E_MODELS=anthropic OPENCLAW_INSTALL_E2E_IMAGE=zavorth-install-e2e-anthropic:local",
+      "ZAVORTH_INSTALL_TAG=beta ZAVORTH_E2E_MODELS=anthropic ZAVORTH_INSTALL_E2E_IMAGE=zavorth-install-e2e-anthropic:local",
       { skipBuild: false },
     ),
     e2eImageKind: "bare",
@@ -714,7 +714,7 @@ const releasePathPackageUpdateCoreLanes = [
 
 const primaryReleasePathChunks: Record<string, DockerE2eLane[]> = {
   core: [
-    scheduledLane("qr", { command: "OPENCLAW_SKIP_DOCKER_BUILD=1 pnpm test:docker:qr" }),
+    scheduledLane("qr", { command: "ZAVORTH_SKIP_DOCKER_BUILD=1 pnpm test:docker:qr" }),
     ...scheduledLaneList(
       "onboard",
       "gateway-network",
@@ -797,7 +797,7 @@ export function releasePathChunkLanes(
   const base = primaryReleasePathChunks[chunk] ?? legacyReleasePathChunks[chunk];
   if (!base) {
     throw new Error(
-      `OPENCLAW_DOCKER_ALL_CHUNK must be one of: ${[
+      `ZAVORTH_DOCKER_ALL_CHUNK must be one of: ${[
         ...Object.keys(primaryReleasePathChunks),
         ...Object.keys(legacyReleasePathChunks),
       ].join(", ")}. Got: ${JSON.stringify(chunk)}`,

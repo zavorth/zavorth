@@ -8,7 +8,7 @@ import { sqlPublicationAnchor } from "../infra/sql-connection.js";
 import { isSqliteCorruptionError } from "../infra/sqlite-error-diagnostics.js";
 import { normalizeSqliteNumber } from "../infra/sqlite-number.js";
 import { runSqliteImmediateTransactionSync } from "../infra/sqlite-transaction.js";
-import { openClawStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "../state/zavorth-state-db-cache.js";
 import { readTrackedStateDatabaseIdentity } from "../state/zavorth-state-db-handle.js";
 import type { DB } from "../state/zavorth-state-db.generated.js";
 import {
@@ -121,7 +121,7 @@ function residentNamespace(
 ) {
   if (
     store.db.isTransaction ||
-    openClawStateDatabaseCache.getCachedZavorthStateDatabase(store.path)?.db !== store.db
+    zavorthStateDatabaseCache.getCachedZavorthStateDatabase(store.path)?.db !== store.db
   ) {
     return undefined;
   }

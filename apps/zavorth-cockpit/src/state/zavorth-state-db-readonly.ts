@@ -22,7 +22,7 @@ import {
 } from "./artifact-preserving-state-reads.js";
 import {
   captureZavorthStateDatabaseReadAdmission,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
 } from "./zavorth-state-db-cache.js";
 import { readAdmittedStateContentVersion } from "./zavorth-state-db-content-version.js";
 import type {
@@ -358,7 +358,7 @@ function withZavorthStateDatabaseReadOnlyIfOpen<T>(
 ): ReusedZavorthStateReadOnlyDatabase<T> {
   const snapshot = stateSnapshotReads.getStore();
   if (snapshot?.active && snapshot.path === pathname) {
-    openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
+    zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
       pathname,
       snapshot.env,
     );
@@ -393,7 +393,7 @@ function withFreshZavorthStateDatabaseReadOnly<T>(
   pathname: string,
 ): T {
   const env = options.env ?? process.env;
-  openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+  zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
   if (synchronousReadSnapshots.currentAuthorityPath === pathname) {
     const maintained = withMaintenanceZavorthStateDatabaseReadOnly(operation, pathname);
     if (maintained.reused) {
@@ -466,7 +466,7 @@ export function isZavorthStateDatabaseDefinitelyAbsent(
     if (
       synchronousReadSnapshots.current?.has(pathname) ||
       (snapshot?.active && snapshot.path === pathname && snapshot.readSource()) ||
-      openClawStateDatabaseCache.getCachedZavorthStateDatabase(pathname)?.db.isOpen
+      zavorthStateDatabaseCache.getCachedZavorthStateDatabase(pathname)?.db.isOpen
     ) {
       return false;
     }
@@ -687,7 +687,7 @@ export function withExistingZavorthStateDatabaseCurrentReadOnly<T>(
     if (existingPathOrUndefined(pathname) === undefined) {
       return undefined;
     }
-    openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
+    zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
       pathname,
       options.env ?? process.env,
     );
@@ -737,7 +737,7 @@ export function withExistingZavorthStateDatabaseArtifactPreservingReadOnlyAsync<
       return undefined;
     }
     const env = options.env ?? process.env;
-    openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+    zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
     if (!requiresArtifactPreservingSnapshot(pathname)) {
       return withEngineStoreAdmission(() =>
         withZavorthStateReadOnlyLocation(operation, pathname, pathname),
@@ -749,7 +749,7 @@ export function withExistingZavorthStateDatabaseArtifactPreservingReadOnlyAsync<
     });
     try {
       // Verification can quarantine the live path while the snapshot child is running.
-      openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+      zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
     } catch (error) {
       prepared.cleanup();
       throw error;

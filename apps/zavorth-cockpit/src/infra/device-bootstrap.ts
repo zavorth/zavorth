@@ -265,7 +265,7 @@ async function pruneExpiredDevicePairSetupCompletions(
   return await withLock(async () => {
     const nowMs = params.nowMs ?? Date.now();
     const context = captureZavorthStateWorkerContext(
-      params.baseDir ? { env: { ...process.env, OPENCLAW_STATE_DIR: params.baseDir } } : {},
+      params.baseDir ? { env: { ...process.env, ZAVORTH_STATE_DIR: params.baseDir } } : {},
     );
     const path = context.admission.databasePath;
     const retained = setupExpiryObservation?.path === path ? setupExpiryObservation : undefined;

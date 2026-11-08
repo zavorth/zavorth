@@ -15,7 +15,7 @@ const ANDROID_RELEASE_MARKERS = [
   "PHONE_RELAUNCH",
   "PHONE_RESTART",
   "LONG_REPLY",
-].map((name) => `OPENCLAW_E2E_ANDROID_${name}`);
+].map((name) => `ZAVORTH_E2E_ANDROID_${name}`);
 export const ANDROID_RELEASE_LONG_REPLY =
   "HEAD SENTINEL\n" +
   Array.from({ length: 85 }, (_, i) => `Reply line ${i + 1} is complete.`).join("\n") +

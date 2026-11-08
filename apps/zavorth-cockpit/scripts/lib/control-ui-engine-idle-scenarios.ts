@@ -66,7 +66,7 @@ export function createEngineIdleControls(durationMs = 30_000): readonly EngineId
 export async function readEngineIdleState(page: Page) {
   const resources = await readControlUiResourceCounts(page);
   const state = await page.evaluate(() => {
-    const snapshot = window.openclawControlUi?.snapshot();
+    const snapshot = window.zavorthControlUi?.snapshot();
     const selectors = [
       ".sidebar-recent-session",
       ".sidebar-recent-session zavorth-elapsed-time",

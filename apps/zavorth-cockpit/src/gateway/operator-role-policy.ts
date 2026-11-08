@@ -13,7 +13,7 @@ import { captureResidentUserProfileAccess } from "../state/user-profile-list.js"
 import { bumpGatewayAccessRevision } from "./gateway-access-revision.js";
 import {
   isZavorthIdTunnelPrincipalCurrent,
-  openclawIdTunnelRolePolicy,
+  zavorthIdTunnelRolePolicy,
 } from "./zavorth-id/tunnel-principal.js";
 import { ADMIN_SCOPE } from "./operator-scopes.js";
 import type { GatewayClient, GatewayOperatorRoleActor } from "./server-methods/shared-types.js";
@@ -197,13 +197,13 @@ export function resolveOperatorRolePolicy(
 ): GatewayOperatorRoleDefinition | undefined {
   const actor = resolveGatewayOperatorRoleActor(client);
   // An Zavorth ID member's membership role caps its connection, independently of named roles.
-  const principal = client?.internal?.openclawIdPrincipal;
+  const principal = client?.internal?.zavorthIdPrincipal;
   if (principal) {
     if (!isZavorthIdTunnelPrincipalCurrent(principal)) {
       throw new Error("Zavorth ID membership authority changed");
     }
     client?.internal?.operatorRunAuthority?.assertCurrent();
-    return openclawIdTunnelRolePolicy(principal);
+    return zavorthIdTunnelRolePolicy(principal);
   }
   if (actor?.kind === "system") {
     return undefined;

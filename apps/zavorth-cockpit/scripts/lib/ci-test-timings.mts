@@ -18,7 +18,7 @@ let cachedTimings: CiTestTimings | null | undefined;
 let cachedReadFileSync: typeof fs.readFileSync | undefined;
 
 function readTestTimings(): CiTestTimings | null {
-  if (process.env.OPENCLAW_CI_TEST_TIMINGS === "0") {
+  if (process.env.ZAVORTH_CI_TEST_TIMINGS === "0") {
     return null;
   }
   // Builtin export synchronization can replace the reader in a long-lived process.
@@ -48,7 +48,7 @@ export function readUiE2eFileTimings(): {
 }
 
 function selectedTimingPrefix(): string {
-  const policy = process.env.OPENCLAW_CI_TEST_RUNTIME_POLICY;
+  const policy = process.env.ZAVORTH_CI_TEST_RUNTIME_POLICY;
   return policy === "bun-all" || policy === "dual-all" ? `${policy}:` : "";
 }
 
@@ -100,7 +100,7 @@ export function readRuntimePlacementTimings(
     return cached.get(runtime)!;
   }
   const selected = observations.flatMap((observation) => {
-    const { OPENCLAW_CI_TEST_RUNTIME_POLICY: measuredRuntime = "", ...env } = observation.env;
+    const { ZAVORTH_CI_TEST_RUNTIME_POLICY: measuredRuntime = "", ...env } = observation.env;
     return measuredRuntime === runtime ? [{ ...observation, env }] : [];
   });
   cached.set(runtime, selected);

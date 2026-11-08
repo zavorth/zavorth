@@ -63,7 +63,7 @@ export async function runEmbeddedAgentViaCliBackendIfEligible(
   // and user/plugin MCP servers remain unavailable.
   const cliToolAvailability = {
     native: [] as [],
-    openClaw: toolsAllow,
+    zavorth: toolsAllow,
   };
   const onAgentToolResult = params.onAgentToolResult;
   const { storePath, expectedLifecycleRevision, expectedWriterRunId } = params.sessionTarget;

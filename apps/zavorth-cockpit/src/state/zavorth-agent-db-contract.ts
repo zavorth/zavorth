@@ -6,7 +6,7 @@ import type {
 } from "../infra/sqlite-worker-identity.js";
 import type { ZavorthStateDatabaseOptions } from "./zavorth-state-db-contract.js";
 
-export { OPENCLAW_AGENT_SCHEMA_VERSION } from "./zavorth-schema-versions.js";
+export { ZAVORTH_AGENT_SCHEMA_VERSION } from "./zavorth-schema-versions.js";
 export const AGENT_COLD_NAVIGATION_SCHEMA_VERSION = 39;
 export const AGENT_TEXT_SEARCH_SCHEMA_VERSION = 38;
 export const AGENT_COLD_ARCHIVE_CHUNKS_SCHEMA_VERSION = 37;

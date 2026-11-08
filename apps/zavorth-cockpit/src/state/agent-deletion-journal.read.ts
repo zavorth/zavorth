@@ -272,7 +272,7 @@ export function prepareAgentDatabaseDeletionSnapshotRead(
   ): Promise<T>;
 } {
   const env = cloneEnvWithPlatformSemantics(inputOptions.env ?? process.env);
-  env.OPENCLAW_STATE_DIR = resolveStateDir(env);
+  env.ZAVORTH_STATE_DIR = resolveStateDir(env);
   const options = {
     env,
     path: path.resolve(inputOptions.path ?? resolveZavorthStateSqlitePath(env)),

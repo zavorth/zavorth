@@ -2,10 +2,10 @@
 export const CONTROL_UI_PLUGIN_AUTH_GRANT_TTL_MS = 5 * 60 * 1000;
 
 /** Reserved query key for the sandbox cookie capability probe. */
-export const CONTROL_UI_PLUGIN_AUTH_PROBE_QUERY = "__openclaw_plugin_frame_auth_probe";
+export const CONTROL_UI_PLUGIN_AUTH_PROBE_QUERY = "__zavorth_plugin_frame_auth_probe";
 
 /** Exact parent origin that may receive the successful probe message. */
-export const CONTROL_UI_PLUGIN_AUTH_PROBE_ORIGIN_QUERY = "__openclaw_plugin_frame_auth_origin";
+export const CONTROL_UI_PLUGIN_AUTH_PROBE_ORIGIN_QUERY = "__zavorth_plugin_frame_auth_origin";
 
 /** Message emitted only by a successful sandbox cookie capability probe. */
 export const CONTROL_UI_PLUGIN_AUTH_PROBE_MESSAGE = "zavorth-plugin-frame-auth-probe";

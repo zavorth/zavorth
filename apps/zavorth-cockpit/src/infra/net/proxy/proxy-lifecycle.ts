@@ -42,9 +42,9 @@ const LOOPBACK_NO_PROXY = "127.0.0.1,localhost,localhost.,::1,[::1],127.0.0.0/8"
 const managedLoopbackBypassPolicy: ProxylineBypassPolicy = ({ url }) =>
   getActiveManagedProxyLoopbackMode() === "gateway-only" && isLoopbackProxyUrl(url);
 const PROXY_ACTIVE_KEYS = [
-  "OPENCLAW_PROXY_ACTIVE",
-  "OPENCLAW_PROXY_LOOPBACK_MODE",
-  "OPENCLAW_PROXY_CA_FILE",
+  "ZAVORTH_PROXY_ACTIVE",
+  "ZAVORTH_PROXY_LOOPBACK_MODE",
+  "ZAVORTH_PROXY_CA_FILE",
 ] as const;
 const ALL_PROXY_ENV_KEYS = [...PROXY_ENV_KEYS, ...NO_PROXY_ENV_KEYS, ...PROXY_ACTIVE_KEYS] as const;
 type ProxyEnvKey = (typeof ALL_PROXY_ENV_KEYS)[number];
@@ -63,9 +63,9 @@ function captureProxyEnv(): ProxyEnvSnapshot {
     HTTPS_PROXY: process.env["HTTPS_PROXY"],
     no_proxy: process.env["no_proxy"],
     NO_PROXY: process.env["NO_PROXY"],
-    OPENCLAW_PROXY_ACTIVE: process.env["OPENCLAW_PROXY_ACTIVE"],
-    OPENCLAW_PROXY_LOOPBACK_MODE: process.env["OPENCLAW_PROXY_LOOPBACK_MODE"],
-    OPENCLAW_PROXY_CA_FILE: process.env["OPENCLAW_PROXY_CA_FILE"],
+    ZAVORTH_PROXY_ACTIVE: process.env["ZAVORTH_PROXY_ACTIVE"],
+    ZAVORTH_PROXY_LOOPBACK_MODE: process.env["ZAVORTH_PROXY_LOOPBACK_MODE"],
+    ZAVORTH_PROXY_CA_FILE: process.env["ZAVORTH_PROXY_CA_FILE"],
   };
 }
 
@@ -77,12 +77,12 @@ function applyProxyEnv(
   for (const key of PROXY_ENV_KEYS) {
     process.env[key] = proxyUrl;
   }
-  process.env["OPENCLAW_PROXY_ACTIVE"] = "1";
-  process.env["OPENCLAW_PROXY_LOOPBACK_MODE"] = loopbackMode;
+  process.env["ZAVORTH_PROXY_ACTIVE"] = "1";
+  process.env["ZAVORTH_PROXY_LOOPBACK_MODE"] = loopbackMode;
   if (proxyCaFile) {
-    process.env["OPENCLAW_PROXY_CA_FILE"] = proxyCaFile;
+    process.env["ZAVORTH_PROXY_CA_FILE"] = proxyCaFile;
   } else {
-    delete process.env["OPENCLAW_PROXY_CA_FILE"];
+    delete process.env["ZAVORTH_PROXY_CA_FILE"];
   }
   for (const key of NO_PROXY_ENV_KEYS) {
     process.env[key] = loopbackMode === "gateway-only" ? LOOPBACK_NO_PROXY : "";
@@ -127,17 +127,17 @@ function createProxyHandle(
 }
 
 function resolveProxyUrl(config: ProxyConfig | undefined): string {
-  const candidate = config?.proxyUrl?.trim() || process.env["OPENCLAW_PROXY_URL"]?.trim();
+  const candidate = config?.proxyUrl?.trim() || process.env["ZAVORTH_PROXY_URL"]?.trim();
   if (!candidate) {
     throw new Error(
       "proxy: enabled but no HTTP proxy URL is configured; set proxy.proxyUrl " +
-        "or OPENCLAW_PROXY_URL to an http:// or https:// forward proxy.",
+        "or ZAVORTH_PROXY_URL to an http:// or https:// forward proxy.",
     );
   }
   if (!isHttpUrl(candidate)) {
     throw new Error(
       "proxy: enabled but proxy URL is invalid; set proxy.proxyUrl " +
-        "or OPENCLAW_PROXY_URL to an http:// or https:// forward proxy.",
+        "or ZAVORTH_PROXY_URL to an http:// or https:// forward proxy.",
     );
   }
   return candidate;
@@ -149,7 +149,7 @@ function redactProxyUrlForLog(value: string): string {
 
 /** Reinstalls Proxyline routing in child processes that inherited active proxy env. */
 export function ensureInheritedManagedProxyRoutingActive(): void {
-  if (process.env["OPENCLAW_PROXY_ACTIVE"] !== "1") {
+  if (process.env["ZAVORTH_PROXY_ACTIVE"] !== "1") {
     return;
   }
   const proxyUrl = process.env["HTTP_PROXY"];
@@ -158,7 +158,7 @@ export function ensureInheritedManagedProxyRoutingActive(): void {
   }
   const proxyCaFile = resolveManagedProxyCaFileForUrl({
     proxyUrl,
-    caFileOverride: process.env["OPENCLAW_PROXY_CA_FILE"],
+    caFileOverride: process.env["ZAVORTH_PROXY_CA_FILE"],
   });
   const proxyTls = loadManagedProxyTlsOptionsSync(proxyCaFile);
   applyProxyEnv(proxyUrl, getActiveManagedProxyLoopbackMode() ?? "gateway-only", proxyCaFile);
@@ -177,7 +177,7 @@ export function ensureInheritedManagedProxyRoutingActive(): void {
 export async function startProxy(config: ProxyConfig | undefined): Promise<ProxyHandle | null> {
   if (
     config?.enabled === false ||
-    (!config?.proxyUrl?.trim() && !process.env["OPENCLAW_PROXY_URL"]?.trim())
+    (!config?.proxyUrl?.trim() && !process.env["ZAVORTH_PROXY_URL"]?.trim())
   ) {
     return null;
   }

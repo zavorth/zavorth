@@ -50,7 +50,7 @@ import {
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { getAsyncWorkSignal } from "../shared/async-work-scope.js";
 import { getStateRuntimeSchemaAdmission } from "./zavorth-state-db-admission.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import {
   ZAVORTH_STATE_SCHEMA_VERSION,
   CLIENT_CREDENTIAL_CUTOVER_SCHEMA_VERSION,
@@ -209,7 +209,7 @@ function* openUnpublishedStateDatabaseSteps(
       return opened;
     } catch (error) {
       const errors = opened
-        ? openClawStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle(opened)
+        ? zavorthStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle(opened)
         : [];
       if (errors.length > 0) {
         throw createSqliteLifecycleAggregateError(
@@ -508,7 +508,7 @@ function* openNativeStateDatabase(
     };
   } catch (error) {
     // Acquisition owns the native handle until every setup and hardening step returns.
-    const errors = openClawStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
+    const errors = zavorthStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
       db: selected,
       path: params.pathname,
       walMaintenance,

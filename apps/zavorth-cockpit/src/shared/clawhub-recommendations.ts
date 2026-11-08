@@ -1,7 +1,7 @@
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
 
 export const CLAWHUB_RECOMMENDATION_LIMIT = 3;
-export const CLAWHUB_RECOMMENDATIONS_CHANNEL_DATA_KEY = "openclawClawHubRecommendations";
+export const CLAWHUB_RECOMMENDATIONS_CHANNEL_DATA_KEY = "zavorthClawHubRecommendations";
 
 /** Gateway-authored catalog identity and install facts; models supply only a search query. */
 export type ClawHubRecommendation = {

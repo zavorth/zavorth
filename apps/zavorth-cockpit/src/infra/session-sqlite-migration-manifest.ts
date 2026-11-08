@@ -161,7 +161,7 @@ const MigrationManifestSchema = z
       })
       .optional(),
     manifestVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
-    openClawVersion: z.string().min(1),
+    zavorthVersion: z.string().min(1),
     restore: z
       .object({
         attemptedAt: z.string().min(1),
@@ -205,7 +205,7 @@ export function createSessionSqliteMigrationRun(
   const manifestPath = path.join(resolveSessionSqliteMigrationRunsDir(env), `${runId}.json`);
   const manifest: SessionSqliteMigrationManifest = {
     manifestVersion: 3,
-    openClawVersion: VERSION,
+    zavorthVersion: VERSION,
     runId,
     startedAt: new Date().toISOString(),
     targets: targets.map((target) => ({

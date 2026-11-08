@@ -286,7 +286,7 @@ declare module "@solidjs/web" {
   namespace JSX {
     interface IntrinsicElements {
       "zavorth-router-outlet": HTMLAttributes<HTMLElement> & {
-        "onOpenclaw-route-element"?: (event: RouteElementEvent) => void;
+        "onZavorth-route-element"?: (event: RouteElementEvent) => void;
       };
       "zavorth-route-presentation": HTMLAttributes<HTMLElement>;
       "zavorth-route-fragment": HTMLAttributes<HTMLElement>;
@@ -545,7 +545,7 @@ export function RouterOutlet(props: RouterOutletProps): SolidJSX.Element {
     <zavorth-router-outlet
       inert={props.inert}
       aria-disabled={props["aria-disabled"]}
-      onOpenclaw-route-element={elements.register}
+      onZavorth-route-element={elements.register}
       ref={(element) => {
         host = element;
         const readinessHost = Object.defineProperties(element, {

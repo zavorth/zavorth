@@ -7,9 +7,9 @@ import anchor from "markdown-it-anchor";
 import { parse } from "yaml";
 
 /** @public Consumed by zavorth/docs mdx-ish.mjs through the docs-sync support contract. */
-export const markerPrefix = "OPENCLAW_DOCS_MARKER";
+export const markerPrefix = "ZAVORTH_DOCS_MARKER";
 /** @public Consumed by zavorth/docs mdx-ish.mjs through the docs-sync support contract. */
-export const inlineMarkerPrefix = "OPENCLAW_DOCS_INLINE";
+export const inlineMarkerPrefix = "ZAVORTH_DOCS_INLINE";
 const knownBlocks = new Map([
   ["AccordionGroup", ["accordion-group", ""]],
   ["Tabs", ["tabs", ""]],
@@ -235,7 +235,7 @@ const codeParser = new MarkdownIt({ html: false });
 // Literal regions are restored only after preprocessing, so examples cannot become components.
 function prepareDocument(input, { sourceFile, root, seen = new Set() }, firstLine) {
   const saved = [];
-  let prefix = "OPENCLAWVERBATIM";
+  let prefix = "ZAVORTHVERBATIM";
   while (input.includes(prefix)) {
     prefix += "X";
   }

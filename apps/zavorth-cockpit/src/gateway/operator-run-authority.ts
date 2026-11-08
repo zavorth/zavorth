@@ -35,7 +35,7 @@ import {
 } from "./device-revocation.js";
 import {
   isZavorthIdTunnelPrincipalCurrent,
-  openclawIdTunnelRolePolicy,
+  zavorthIdTunnelRolePolicy,
   onZavorthIdTunnelPrincipalsChanged,
   type ZavorthIdTunnelPrincipal,
 } from "./zavorth-id/tunnel-principal.js";
@@ -206,7 +206,7 @@ function prepareRunModelPolicy(params: {
 export function captureChannelOperatorRunAuthority(input: {
   profileId: string;
   recoveryReference?: UserChannelAuthorizationReference;
-  openclawIdPrincipal?: ZavorthIdTunnelPrincipal;
+  zavorthIdPrincipal?: ZavorthIdTunnelPrincipal;
   assignedRole: string | null;
   githubLogin?: string | null;
   scopes: readonly string[];
@@ -219,7 +219,7 @@ export function captureChannelOperatorRunAuthority(input: {
   params.assertCurrent();
   const initialConfig = params.getRuntimeConfig();
   const metadata = getProcessGatewayPluginMetadataSnapshot();
-  const membershipPolicy = openclawIdTunnelRolePolicy(params.openclawIdPrincipal);
+  const membershipPolicy = zavorthIdTunnelRolePolicy(params.zavorthIdPrincipal);
   const resolveRole = (cfg: ZavorthConfig) =>
     membershipPolicy ??
     resolveOperatorRolePolicyForAssignment(
@@ -239,7 +239,7 @@ export function captureChannelOperatorRunAuthority(input: {
   const revocation = createChannelOperatorRevocation(params);
   return createAdmittedRunOperatorAuthority({
     profileId: params.profileId,
-    openclawIdPrincipal: params.openclawIdPrincipal,
+    zavorthIdPrincipal: params.zavorthIdPrincipal,
     channelRecoverySource: params.recoveryReference
       ? { reference: params.recoveryReference, modelPolicy: modelPolicy.original }
       : undefined,
@@ -336,11 +336,11 @@ export async function captureGatewayOperatorRunAuthority(input: {
   // An HTTP adapter carries a host-authenticated OCID source and its current request check.
   const isHttpOwner = () =>
     client?.internal?.syntheticClient === true &&
-    client.internal.openclawIdPrincipal?.kind === "owner" &&
-    client.internal.openclawIdPrincipal.authority !== undefined &&
+    client.internal.zavorthIdPrincipal?.kind === "owner" &&
+    client.internal.zavorthIdPrincipal.authority !== undefined &&
     client.authenticatedUserProfile?.profileId === GATEWAY_OWNER_PROFILE_ID &&
     params.hasCurrentClientAuthority?.() === true &&
-    isZavorthIdTunnelPrincipalCurrent(client.internal.openclawIdPrincipal);
+    isZavorthIdTunnelPrincipalCurrent(client.internal.zavorthIdPrincipal);
   // Other owner subjects require a real socket or the host-bound ingress grant.
   // Autonomous/synthetic system callers must not acquire the owner profile.
   // Ephemeral shared-secret sockets attest the owner without display attribution.
@@ -372,10 +372,10 @@ export async function captureGatewayOperatorRunAuthority(input: {
   if (!client || (actor?.kind !== "operator" && !authenticatedOwner)) {
     return undefined;
   }
-  const openclawIdPrincipal = client.internal?.openclawIdPrincipal
-    ? structuredClone(client.internal.openclawIdPrincipal)
+  const zavorthIdPrincipal = client.internal?.zavorthIdPrincipal
+    ? structuredClone(client.internal.zavorthIdPrincipal)
     : undefined;
-  const membershipPolicy = openclawIdTunnelRolePolicy(openclawIdPrincipal);
+  const membershipPolicy = zavorthIdTunnelRolePolicy(zavorthIdPrincipal);
   const profileId = actor?.kind === "operator" ? actor.profileId : GATEWAY_OWNER_PROFILE_ID;
   const connectionId = client.connId;
   const connectionSignal = client.connectionSignal;
@@ -472,7 +472,7 @@ export async function captureGatewayOperatorRunAuthority(input: {
         throw new Error("operator source authority is no longer active");
       }
       assertSources();
-      if (openclawIdPrincipal && !isZavorthIdTunnelPrincipalCurrent(openclawIdPrincipal)) {
+      if (zavorthIdPrincipal && !isZavorthIdTunnelPrincipalCurrent(zavorthIdPrincipal)) {
         throw new Error("Zavorth ID membership authority changed");
       }
       if (revoked || references === 0) {
@@ -524,7 +524,7 @@ export async function captureGatewayOperatorRunAuthority(input: {
         revoke(new Error("operator source authority is no longer active")),
       ),
       onUserProfilesChanged(() => recheck(assertCapturedRoleCurrent)),
-      openclawIdPrincipal
+      zavorthIdPrincipal
         ? onZavorthIdTunnelPrincipalsChanged(() => recheck(assertSourceCurrent))
         : undefined,
       onOperatorRolePolicyChanged((change) => {
@@ -603,7 +603,7 @@ export async function captureGatewayOperatorRunAuthority(input: {
     // Pin the grant before source callbacks can mutate their original reference.
     const admission = {
       profileId,
-      openclawIdPrincipal,
+      zavorthIdPrincipal,
       scopes,
       gatewayAccessGrant: grant ? Object.freeze({ ...grant }) : grant,
       assertCurrent,

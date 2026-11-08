@@ -58,7 +58,7 @@ export async function resolveCliRuntimeToolPolicy(input: {
           native: [],
           // Preserve the prior normalized fallback for modes without a catalog;
           // catalog-backed paths replace it with exact names below.
-          openClaw: fallbackZavorthTools,
+          zavorth: fallbackZavorthTools,
         },
       };
     }
@@ -74,7 +74,7 @@ export async function resolveCliRuntimeToolPolicy(input: {
     params = {
       ...params,
       toolsAllow: undefined,
-      cliToolAvailability: { native: [], openClaw: [] },
+      cliToolAvailability: { native: [], zavorth: [] },
     };
   }
   const requesterSessionKey = params.sessionKey ?? input.policySessionKey;
@@ -155,20 +155,20 @@ export async function resolveCliRuntimeToolPolicy(input: {
     const exactWorkspaceTools =
       workspaceOnly && params.cliToolAvailability && runtimeToolsAllowPolicy === undefined
         ? [
-            ...params.cliToolAvailability.openClaw,
+            ...params.cliToolAvailability.zavorth,
             ...(input.projectNativeToolAuthority?.(params.cliToolAvailability.native) ?? []),
           ]
         : undefined;
     // Exact selections must bypass policy expansion (for example, write -> apply_patch).
     if (exactWorkspaceTools === undefined) {
       runtimeToolsAllowPolicy ??= senderRestricted
-        ? (params.cliToolAvailability?.openClaw ?? ["*"])
+        ? (params.cliToolAvailability?.zavorth ?? ["*"])
         : ["*"];
     }
     params = {
       ...params,
       toolsAllow: undefined,
-      cliToolAvailability: { native: managedNativeTools, openClaw: exactWorkspaceTools ?? [] },
+      cliToolAvailability: { native: managedNativeTools, zavorth: exactWorkspaceTools ?? [] },
     };
   }
   return { params, runtimeToolsAllowPolicy, managedNativeTools };
@@ -213,7 +213,7 @@ export function capCliToolAvailability(
       names.map((name) => ({ name })),
       toolsAllow,
     ).map((tool) => tool.name);
-  return { native: cap(availability.native), openClaw: cap(availability.openClaw) };
+  return { native: cap(availability.native), zavorth: cap(availability.zavorth) };
 }
 
 /** Operator-managed native tools that survived every later per-turn cap. */
@@ -234,7 +234,7 @@ export function withCliToolSearch(
     !nativeToolSearch ||
     !availability ||
     params.disableTools ||
-    availability.openClaw.length === 0 ||
+    availability.zavorth.length === 0 ||
     !resolveToolSearchConfig(params.config).enabled
   ) {
     return params;
@@ -255,7 +255,7 @@ export function resolveCliToolAvailabilityHash(
         JSON.stringify([
           baseHash ?? null,
           availability.native.toSorted(),
-          availability.openClaw.toSorted(),
+          availability.zavorth.toSorted(),
           ...(availability.discovery ? [availability.discovery] : []),
         ]),
       )

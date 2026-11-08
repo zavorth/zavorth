@@ -25,7 +25,7 @@ import { normalizeAgentId } from "../routing/session-key.js";
 import { sessionChanges } from "../sessions/session-row-changes.js";
 import { isReservedSystemAgentId } from "../system-agent/agent-id.js";
 import { AgentDatabaseStartupPublicationError } from "./agent-database-admission-error.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import { resolveZavorthStateSqlitePath } from "./zavorth-state-db.paths.js";
 
 export type AgentDatabaseAdmissionRefusal = {
@@ -180,8 +180,8 @@ function sameKnownState(left: string, right: string): boolean {
   if (left === right) {
     return true;
   }
-  const leftIdentity = openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(left);
-  const rightIdentity = openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(right);
+  const leftIdentity = zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(left);
+  const rightIdentity = zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(right);
   return Boolean(leftIdentity && rightIdentity && leftIdentity.key === rightIdentity.key);
 }
 
@@ -205,7 +205,7 @@ export function captureAgentDatabasePreparationDeletionForIdentity(
 ): () => void {
   const id = normalizeAgentId(agentId);
   const captured = [...refusalsByState].flatMap(([key, owner]) => {
-    const known = openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(key);
+    const known = zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(key);
     const refusal = owner.refusals.get(id);
     return (key === databasePath || known?.key === identityKey) &&
       refusal?.code === "agent-database-inspection-pending"
@@ -214,7 +214,7 @@ export function captureAgentDatabasePreparationDeletionForIdentity(
   });
   return () => {
     if (
-      openClawStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(databasePath)?.key !==
+      zavorthStateDatabaseCache.getKnownZavorthStateDatabaseIdentity(databasePath)?.key !==
       identityKey
     ) {
       return;

@@ -23,5 +23,5 @@ export function isControlUiPluginAllowed(plugin: Pick<PluginRecord, "id" | "orig
 
 /** Compare the two applied browser-admission policies without reloading plugin code. */
 export function controlUiPluginPolicyKey(config: ZavorthConfig): string {
-  return `${isCustomPluginUiEnabled(config)}:${isZavorthIdEnabled(config.gateway?.openclawId)}`;
+  return `${isCustomPluginUiEnabled(config)}:${isZavorthIdEnabled(config.gateway?.zavorthId)}`;
 }

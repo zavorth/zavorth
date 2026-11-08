@@ -230,18 +230,18 @@ function projectSource(
     }
     const include = allPluginNames.has(entry.name)
       ? selectedNames.has(entry.name)
-      : selection.publishOpenclawNpm;
+      : selection.publishZavorthNpm;
     return include ? [{ ...entry, targets }] : [];
   });
   const platforms = plan.inventory.platforms.filter((platform) => {
     if (platform.id === "linux") {
-      return selection.publishOpenclawNpm && train === "stable" && !extended;
+      return selection.publishZavorthNpm && train === "stable" && !extended;
     }
     if (platform.id === "windows") {
       return Boolean(selection.windowsNodeTag);
     }
     if (platform.id === "android") {
-      if (!selection.publishOpenclawNpm || train !== "stable") {
+      if (!selection.publishZavorthNpm || train !== "stable") {
         return false;
       }
       const pin = JSON.parse(
@@ -256,7 +256,7 @@ function projectSource(
     if (extended) {
       return platform.id === "docker";
     }
-    return selection.publishOpenclawNpm;
+    return selection.publishZavorthNpm;
   });
   return { version: plan.version, packages, platforms };
 }

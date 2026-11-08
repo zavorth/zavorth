@@ -1,19 +1,19 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getPluginCache } from "../plugins/plugin-cache.js";
-import { openClawRootFs, openClawRootFsSync } from "./zavorth-root.fs.runtime.js";
+import { zavorthRootFs, zavorthRootFsSync } from "./zavorth-root.fs.runtime.js";
 import { runtimeProcessExternalPackageEntrypoints } from "./runtime-process-manifest.js";
 
 type PackageRootOptions = { cwd?: string; argv1?: string; moduleUrl?: string };
 
-const PNPM_VERSIONED_OPENCLAW_ENTRY_PATTERN =
-  /^(.*?)([\\/])node_modules\2\.pnpm\2openclaw@[^\\/]+\2node_modules\2openclaw\2.+$/;
+const PNPM_VERSIONED_ZAVORTH_ENTRY_PATTERN =
+  /^(.*?)([\\/])node_modules\2\.pnpm\2zavorth@[^\\/]+\2node_modules\2zavorth\2.+$/;
 
 /** Keeps replacement and respawn on pnpm's stable package link. */
 export function rewritePnpmVersionedZavorthEntryPath(entryPath: string): string {
   return entryPath.replace(
-    PNPM_VERSIONED_OPENCLAW_ENTRY_PATTERN,
-    `$1$2node_modules$2openclaw$2${runtimeProcessExternalPackageEntrypoints.cliLauncher}`,
+    PNPM_VERSIONED_ZAVORTH_ENTRY_PATTERN,
+    `$1$2node_modules$2zavorth$2${runtimeProcessExternalPackageEntrypoints.cliLauncher}`,
   );
 }
 
@@ -34,7 +34,7 @@ export function resolveZavorthInstallationRootSync(
     }
     try {
       if (
-        openClawRootFsSync.realpathSync(candidate) === openClawRootFsSync.realpathSync(runningRoot)
+        zavorthRootFsSync.realpathSync(candidate) === zavorthRootFsSync.realpathSync(runningRoot)
       ) {
         return candidate;
       }
@@ -59,7 +59,7 @@ async function readPackageName(dir: string, signal?: AbortSignal): Promise<strin
   }
   try {
     const name = parsePackageName(
-      await openClawRootFs.readFile(packageJsonPath, { encoding: "utf-8", signal }),
+      await zavorthRootFs.readFile(packageJsonPath, { encoding: "utf-8", signal }),
     );
     signal?.throwIfAborted();
     packageNameCache.set(packageJsonPath, name);
@@ -79,7 +79,7 @@ function readPackageNameSync(dir: string): string | null {
     return packageNameCache.get(packageJsonPath) ?? null;
   }
   try {
-    const name = parsePackageName(openClawRootFsSync.readFileSync(packageJsonPath, "utf-8"));
+    const name = parsePackageName(zavorthRootFsSync.readFileSync(packageJsonPath, "utf-8"));
     packageNameCache.set(packageJsonPath, name);
     return name;
   } catch {
@@ -142,7 +142,7 @@ function candidateDirsFromArgv1(argv1: string): string[] {
   // that create symlinks in bin/ pointing to the real package location. Prefer
   // the target so a launcher nested under another Zavorth checkout keeps its own package root.
   try {
-    const resolved = openClawRootFsSync.realpathSync(normalized);
+    const resolved = zavorthRootFsSync.realpathSync(normalized);
     if (resolved !== normalized) {
       candidates.push(path.dirname(resolved));
     }

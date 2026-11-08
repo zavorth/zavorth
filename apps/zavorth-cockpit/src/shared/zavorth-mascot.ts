@@ -14,7 +14,7 @@ export function renderZavorthMascot(gradientId: string): string {
  * shrinks, the claws open and the eyes scan. `error` selects it once the page settles on an
  * action: it stands still and looks down toward the button. The ground follows `--mascot-ground`.
  */
-export function openClawMascotStyles(selectors: {
+export function zavorthMascotStyles(selectors: {
   busy: string;
   error: string;
   phone: string;

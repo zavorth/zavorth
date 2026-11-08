@@ -10,7 +10,7 @@ import { runPluginStreamConsumer } from "../plugins/plugin-instance-scope.js";
 import { completeSimple, streamSimple } from "./llm.js";
 
 /** Runtime adapter that lets the package agent-core use Zavorth LLM helpers. */
-export const openClawAgentCoreRuntime = {
+export const zavorthAgentCoreRuntime = {
   isLocalError: (error: unknown) => {
     if (isLocalStorageOutcomeError(error)) {
       return true;
@@ -32,7 +32,7 @@ export const openClawAgentCoreRuntime = {
 /** Agent-core class preconfigured with Zavorth runtime dependencies. */
 export class Agent extends CoreAgent {
   constructor(options: CoreAgentOptions = {}) {
-    super({ runtime: openClawAgentCoreRuntime, ...options });
+    super({ runtime: zavorthAgentCoreRuntime, ...options });
   }
 }
 

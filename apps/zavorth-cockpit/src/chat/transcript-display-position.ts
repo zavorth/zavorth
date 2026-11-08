@@ -143,7 +143,7 @@ export function composeTranscriptDisplay<T>(
     emitGap();
   };
   for (const value of values) {
-    const metadata = asOptionalRecord(asOptionalRecord(messageFor(value))?.["__openclaw"]);
+    const metadata = asOptionalRecord(asOptionalRecord(messageFor(value))?.["__zavorth"]);
     const position = readTranscriptDisplayPosition(metadata?.transcriptPosition);
     // Optimistic/uncoordinated rows and different rewrite generations are causal
     // barriers. A later canonical snapshot can place them; timestamps cannot.

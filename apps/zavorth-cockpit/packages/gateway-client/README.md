@@ -100,7 +100,7 @@ import { PROTOCOL_VERSION } from "@zavorth/gateway-protocol/version";
 const connected = Promise.withResolvers<void>();
 const client = new GatewayClient({
   url: "ws://127.0.0.1:18789",
-  token: process.env.OPENCLAW_GATEWAY_TOKEN,
+  token: process.env.ZAVORTH_GATEWAY_TOKEN,
   minProtocol: PROTOCOL_VERSION, // v4
   maxProtocol: PROTOCOL_VERSION, // v4
   onHelloOk: () => connected.resolve(),

@@ -25,7 +25,7 @@ import {
 } from "./zavorth-state-db-legacy-backfills.js";
 import { ensureColumn, tableExists, tableHasColumn } from "./zavorth-state-db-schema-helpers.js";
 import { getZavorthStateFeatureSchemaSql } from "./zavorth-state-feature-schema.js";
-import { OPENCLAW_STATE_SCHEMA_SQL } from "./zavorth-state-schema.js";
+import { ZAVORTH_STATE_SCHEMA_SQL } from "./zavorth-state-schema.js";
 
 const tableEnsurers = new Map<string, ReturnType<typeof createSqliteSchemaEnsurer>>();
 
@@ -120,7 +120,7 @@ export function reconstructAgentDeletionJournalSchema(
   database: DatabaseSync,
   databasePath: string,
 ): boolean {
-  const schema = extractSqliteTableSchema(OPENCLAW_STATE_SCHEMA_SQL, "agent_deletion_journal");
+  const schema = extractSqliteTableSchema(ZAVORTH_STATE_SCHEMA_SQL, "agent_deletion_journal");
   const existed = tableExists(database, "agent_deletion_journal");
   if (!existed) {
     database.exec(schema);

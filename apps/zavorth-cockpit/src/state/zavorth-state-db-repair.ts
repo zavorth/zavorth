@@ -47,7 +47,7 @@ import { publishStateRuntimeSchemaAdmission } from "./zavorth-state-db-admission
 import { repairAuditEventsSchema } from "./zavorth-state-db-audit-migration.js";
 import {
   clearZavorthStateDatabaseOpenFailure,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
 } from "./zavorth-state-db-cache.js";
 import {
   type ZavorthStateDatabaseOptions,
@@ -65,7 +65,7 @@ import {
   assertZavorthStateDatabaseOwner,
   markCurrentStateSchemaVersion,
   migrateBoundedStateSchema,
-  openClawStateMigrationAssertions,
+  zavorthStateMigrationAssertions,
   versionedStateMigrations,
   runStateSchemaMigrationTransaction,
   executeCanonicalStateSchema,
@@ -118,7 +118,7 @@ function resolveDoctorRepairTarget(options: DoctorRepairOptions, scope: DoctorRe
   }
   if (scope === "readability") {
     // A writer close may checkpoint WAL and invalidate a recorded corruption refusal.
-    openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
+    zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(pathname, env);
   }
   return { pathname, env };
 }
@@ -415,7 +415,7 @@ function* repairOpenedStateSchemaSteps(
     const recordedDamage =
       canInspectIndexes &&
       Boolean(
-        openClawStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(pathname) ||
+        zavorthStateDatabaseCache.getZavorthStateDatabaseRecordedFailure(pathname) ||
         readZavorthDatabaseQuarantineFailure("state", pathname, { env, fresh: true }),
       );
     let scanCorruptIndexes = recordedDamage || (scope === "indexes" && integrityCheck === "full");
@@ -549,7 +549,7 @@ function* repairOpenedStateSchemaSteps(
         }
         applied.push(...migrateHistoricalStateImports(db, previousVersion, "doctor"));
         if (previousVersion !== ZAVORTH_STATE_SCHEMA_VERSION) {
-          openClawStateMigrationAssertions.get(previousVersion)?.(db, { pathname });
+          zavorthStateMigrationAssertions.get(previousVersion)?.(db, { pathname });
           const boundedChanges = migrateBoundedStateSchema(db, previousVersion, {
             env,
             legacyCronDefaultStoreKey,

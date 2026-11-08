@@ -18,8 +18,8 @@ function resolveNativeWorkerCount(env: NodeJS.ProcessEnv): string | null {
   if (env.RAYON_NUM_THREADS?.trim() && env.TOKIO_WORKER_THREADS?.trim()) {
     return null;
   }
-  const budget = parsePositiveInt(env.OPENCLAW_VITEST_MAX_WORKERS ?? env.OPENCLAW_TEST_WORKERS);
-  return env.OPENCLAW_TEST_PROJECTS_SERIAL === "1" || budget !== null
+  const budget = parsePositiveInt(env.ZAVORTH_VITEST_MAX_WORKERS ?? env.ZAVORTH_TEST_WORKERS);
+  return env.ZAVORTH_TEST_PROJECTS_SERIAL === "1" || budget !== null
     ? String(Math.min(budget ?? 1, 4))
     : null;
 }
@@ -53,13 +53,13 @@ export function resolveSharedVitestCompilerEnv(
   const shared = { ...resolved[0] };
   const testOnlyKeys = new Set([
     // test-projects owns group overlap; the worker compiler does not schedule tests.
-    "OPENCLAW_TEST_PROJECTS_PARALLEL",
-    "OPENCLAW_VITEST_MAX_WORKERS",
-    "OPENCLAW_TEST_WORKERS",
-    "OPENCLAW_VITEST_SHARD_NAME",
-    "OPENCLAW_NODE_TEST_VITEST_ARGS_JSON",
-    "OPENCLAW_VITEST_NO_OUTPUT_TIMEOUT_MS",
-    "OPENCLAW_VITEST_NO_OUTPUT_HEARTBEAT_MS",
+    "ZAVORTH_TEST_PROJECTS_PARALLEL",
+    "ZAVORTH_VITEST_MAX_WORKERS",
+    "ZAVORTH_TEST_WORKERS",
+    "ZAVORTH_VITEST_SHARD_NAME",
+    "ZAVORTH_NODE_TEST_VITEST_ARGS_JSON",
+    "ZAVORTH_VITEST_NO_OUTPUT_TIMEOUT_MS",
+    "ZAVORTH_VITEST_NO_OUTPUT_HEARTBEAT_MS",
   ]);
   // Compilation has one owner before any group requests it. Only scheduling
   // facts may differ; loaders, Node flags and source-build inputs must agree.
@@ -96,8 +96,8 @@ export const DEFAULT_VITEST_NO_OUTPUT_HEARTBEAT_MS = 30_000;
 export const DEFAULT_LONG_RUNNING_VITEST_NO_OUTPUT_TIMEOUT_MS = 300_000;
 /** Extra-long watchdog timeout for broad configs that can stay silent on macOS. */
 const DEFAULT_EXTRA_LONG_RUNNING_VITEST_NO_OUTPUT_TIMEOUT_MS = 2_400_000;
-const VITEST_NO_OUTPUT_TIMEOUT_ENV_KEY = "OPENCLAW_VITEST_NO_OUTPUT_TIMEOUT_MS";
-const VITEST_NO_OUTPUT_HEARTBEAT_ENV_KEY = "OPENCLAW_VITEST_NO_OUTPUT_HEARTBEAT_MS";
+const VITEST_NO_OUTPUT_TIMEOUT_ENV_KEY = "ZAVORTH_VITEST_NO_OUTPUT_TIMEOUT_MS";
+const VITEST_NO_OUTPUT_HEARTBEAT_ENV_KEY = "ZAVORTH_VITEST_NO_OUTPUT_HEARTBEAT_MS";
 const GATEWAY_VITEST_CONFIG = "test/vitest/vitest.gateway.config.ts";
 const VITEST_CONFIG_NO_OUTPUT_TIMEOUT_MS = new Map([
   ["test/vitest/vitest.e2e.config.ts", DEFAULT_LONG_RUNNING_VITEST_NO_OUTPUT_TIMEOUT_MS],

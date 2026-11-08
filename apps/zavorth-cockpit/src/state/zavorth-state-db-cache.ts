@@ -41,7 +41,7 @@ import {
 import { invalidateZavorthStateRuntimeIntegrity } from "./zavorth-state-db-integrity-admission.js";
 import { retainSqliteDatabaseRemovalExclusion } from "./zavorth-state-db-removal-exclusion.js";
 import { assertExistingZavorthStateSchemaCacheAdmission } from "./zavorth-state-db-schema-policy.js";
-import { openClawStateSnapshotOwners } from "./zavorth-state-db-snapshot-owner.js";
+import { zavorthStateSnapshotOwners } from "./zavorth-state-db-snapshot-owner.js";
 import { resolveDatabasePath } from "./zavorth-state-db.paths.js";
 import type { ZavorthStateWorkerContext } from "./zavorth-state-worker-context.types.js";
 
@@ -248,7 +248,7 @@ function closeZavorthStateDatabaseHandle(
     return [error];
   }
   idleReferences.delete(database.db);
-  openClawStateSnapshotOwners.release(database.db);
+  zavorthStateSnapshotOwners.release(database.db);
   const { errors, cleanupPending } = closeStateDatabaseHandle(database, options);
   if (database.db.isOpen || cleanupPending) {
     retainStateDatabaseClose(database);
@@ -304,7 +304,7 @@ function publishZavorthStateDatabase(
   cachedDatabases.set(pathname, database);
   registerStateDatabaseWalAdmission(database, identity, admission, env);
   touchStateDatabase(database);
-  openClawStateSnapshotOwners.register(database, () => cachedDatabases.get(pathname));
+  zavorthStateSnapshotOwners.register(database, () => cachedDatabases.get(pathname));
   ownMaintenanceStateDatabaseHandle(database);
   notifyZavorthStateDatabaseLifecycle({ kind: "opened", database, identity });
   if (!isPostgresSqlConnection(db)) {
@@ -660,7 +660,7 @@ export function assertPublishedZavorthStateDatabaseLifecycle(): void {
 }
 
 /** Process-wide owner for cached shared-state handles and terminal open failures. */
-export const openClawStateDatabaseCache = {
+export const zavorthStateDatabaseCache = {
   assertZavorthStateDatabaseFreshOpenAllowedAtPath,
   assertZavorthStateDatabaseOpenAllowed,
   clearZavorthStateDatabaseOpenFailure,

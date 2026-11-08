@@ -72,13 +72,13 @@ const CLAW_READONLY_OPTIONAL_STATE_INDEXES = [
   "idx_operator_approvals_source_run_resolved",
   "idx_worker_session_placements_environment",
 ] as const;
-let openClawStateCanonicalNamedIndexSet: ReadonlySet<string> | undefined;
+let zavorthStateCanonicalNamedIndexSet: ReadonlySet<string> | undefined;
 
 function getZavorthStateCanonicalNamedIndexSet(): ReadonlySet<string> {
-  openClawStateCanonicalNamedIndexSet ??= new Set(
+  zavorthStateCanonicalNamedIndexSet ??= new Set(
     getCanonicalSqliteNamedIndexNames(ZAVORTH_STATE_SCHEMA_SQL),
   );
-  return openClawStateCanonicalNamedIndexSet;
+  return zavorthStateCanonicalNamedIndexSet;
 }
 
 export { getZavorthStateRuntimeSchema } from "./zavorth-state-schema-runtime.js";

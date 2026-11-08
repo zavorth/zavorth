@@ -75,7 +75,7 @@ describe("operator browser chat document navigation", () => {
       worker.fetch.mockResolvedValueOnce(app);
       expect(await worker.navigate(path)).toBe(app);
       expect(worker.fetch).toHaveBeenCalledExactlyOnceWith(
-        `https://gateway.test${basePath}/__openclaw__/session-entry?${new URLSearchParams({ path })}`,
+        `https://gateway.test${basePath}/__zavorth__/session-entry?${new URLSearchParams({ path })}`,
         expect.objectContaining({
           credentials: "same-origin",
           redirect: "manual",
@@ -87,14 +87,14 @@ describe("operator browser chat document navigation", () => {
 
   it.each(["", "/control"])("loads one protected app document under %s", async (basePath) => {
     const worker = navigationWorker(basePath);
-    const path = `${basePath}/chat/main/dashboard/12345678-aaaa-4000-8000-000000000001?dashboard=expanded&openclaw_mount_recovery=1791731984160`;
+    const path = `${basePath}/chat/main/dashboard/12345678-aaaa-4000-8000-000000000001?dashboard=expanded&zavorth_mount_recovery=1791731984160`;
     const app = new Response("app", {
       headers: { "Content-Type": "text/html", "X-Zavorth-Session-Entry": "1" },
     });
     worker.fetch.mockResolvedValueOnce(app);
     expect(await worker.navigate(path)).toBe(app);
     expect(worker.fetch).toHaveBeenCalledExactlyOnceWith(
-      `https://gateway.test${basePath}/__openclaw__/session-entry?${new URLSearchParams({ path })}`,
+      `https://gateway.test${basePath}/__zavorth__/session-entry?${new URLSearchParams({ path })}`,
       expect.objectContaining({
         credentials: "same-origin",
         redirect: "manual",
@@ -123,12 +123,12 @@ describe("operator browser chat document navigation", () => {
 
   it("keeps an agent-selector reload on the protected session entry", async () => {
     const worker = navigationWorker();
-    const path = "/chat/new-bot?__openclawSessionFacePreference=1";
+    const path = "/chat/new-bot?__zavorthSessionFacePreference=1";
     const app = new Response("app", { headers: { "X-Zavorth-Session-Entry": "1" } });
     worker.fetch.mockResolvedValueOnce(app);
     expect(await worker.navigate(path)).toBe(app);
     expect(worker.fetch).toHaveBeenCalledExactlyOnceWith(
-      `https://gateway.test/__openclaw__/session-entry?${new URLSearchParams({ path })}`,
+      `https://gateway.test/__zavorth__/session-entry?${new URLSearchParams({ path })}`,
       expect.objectContaining({ credentials: "same-origin", redirect: "manual" }),
     );
   });
@@ -144,7 +144,7 @@ describe("operator browser chat document navigation", () => {
     const response = await worker.navigate("/chat/main/topic");
     expect(response?.status).toBe(302);
     expect(response?.headers.get("Location")).toBe(
-      "https://gateway.test/__openclaw__/session-entry?path=%2Fchat%2Fmain%2Ftopic",
+      "https://gateway.test/__zavorth__/session-entry?path=%2Fchat%2Fmain%2Ftopic",
     );
     expect(worker.navigate(response!.headers.get("Location")!)).toBeUndefined();
   });
@@ -156,20 +156,20 @@ describe("operator browser chat document navigation", () => {
     ["/chat/", true],
     ["/new", true],
     ["/chat/main/topic?offset=100", true],
-    ["/chat/main/topic?openclaw_mount_recovery=1&token=secret", true],
-    ["/chat/main/topic?openclaw_mount_recovery=1&unknown=value", true],
+    ["/chat/main/topic?zavorth_mount_recovery=1&token=secret", true],
+    ["/chat/main/topic?zavorth_mount_recovery=1&unknown=value", true],
     ["/chat/main?catalog=x&host=y&thread=z", true],
-    ["/chat/main?__openclawSessionKey=first&__openclawSessionKey=second", true],
-    ["/chat/main?__openclawSessionKey=", true],
-    ["/chat/main?__openclawSessionKey=+%20", true],
-    ["/chat/main?__openclawSessionKey=agent%3Amain%3Aa%00", true],
-    ["/chat/main?__openclawSessionKey=agent%3Amain%3Aa%1F", true],
-    ["/chat/main?__openclawSessionKey=agent%3Amain%3Aa%7F", true],
-    ["/chat/main?__openclawSessionKey=agent%3Amain%3Aa&token=secret", true],
-    ["/chat/main?__openclawSessionKey=agent%3Amain%3Aa&unknown=value", true],
-    ["/chat/main?__openclawComposerFocus=1&__openclawComposerFocus=1", true],
-    ["/chat/main?__openclawComposerFocus=0", true],
-    ["/chat/main?__openclawComposerFocus=", true],
+    ["/chat/main?__zavorthSessionKey=first&__zavorthSessionKey=second", true],
+    ["/chat/main?__zavorthSessionKey=", true],
+    ["/chat/main?__zavorthSessionKey=+%20", true],
+    ["/chat/main?__zavorthSessionKey=agent%3Amain%3Aa%00", true],
+    ["/chat/main?__zavorthSessionKey=agent%3Amain%3Aa%1F", true],
+    ["/chat/main?__zavorthSessionKey=agent%3Amain%3Aa%7F", true],
+    ["/chat/main?__zavorthSessionKey=agent%3Amain%3Aa&token=secret", true],
+    ["/chat/main?__zavorthSessionKey=agent%3Amain%3Aa&unknown=value", true],
+    ["/chat/main?__zavorthComposerFocus=1&__zavorthComposerFocus=1", true],
+    ["/chat/main?__zavorthComposerFocus=0", true],
+    ["/chat/main?__zavorthComposerFocus=", true],
   ] as const)(
     "fetches %s without rewriting it to a protected session entry",
     async (path, proxy) => {
@@ -184,7 +184,7 @@ describe("operator browser chat document navigation", () => {
   );
 
   it.each([
-    "/__openclaw__/session-entry?path=%2Fchat%2Fmain%2Ftopic",
+    "/__zavorth__/session-entry?path=%2Fchat%2Fmain%2Ftopic",
     "https://other.test/chat/main/topic",
   ])("preserves native navigation for %s", (path) => {
     const worker = navigationWorker();

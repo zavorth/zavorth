@@ -40,7 +40,7 @@ import {
   assertZavorthStateDatabaseForMaintenance,
   executeCanonicalStateSchema,
   migrateBoundedStateSchema,
-  openClawStateMigrationAssertions,
+  zavorthStateMigrationAssertions,
   runStateSchemaMigrationTransaction,
   versionedStateMigrations,
   writeCurrentStateSchemaMetadata,
@@ -192,7 +192,7 @@ export function ensureZavorthStateRuntimeSchema(
             : [];
         }
 
-        openClawStateMigrationAssertions.get(previousVersion)?.(db, { pathname });
+        zavorthStateMigrationAssertions.get(previousVersion)?.(db, { pathname });
         const migrationIntegrity = resolveSchemaMigrationIntegrityCheck({
           kind: "state",
           foundVersion: previousVersion,

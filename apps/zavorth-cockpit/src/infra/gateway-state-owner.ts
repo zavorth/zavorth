@@ -9,7 +9,7 @@ import {
   getZavorthDatabaseMaintenanceScope,
   type ZavorthDatabaseMaintenanceScope,
 } from "../state/zavorth-state-db-async-lifecycle.js";
-import { OPENCLAW_SQLITE_BUSY_TIMEOUT_MS } from "../state/zavorth-state-db-contract.js";
+import { ZAVORTH_SQLITE_BUSY_TIMEOUT_MS } from "../state/zavorth-state-db-contract.js";
 import { resolveZavorthStateDirForDatabasePath } from "../state/zavorth-state-db.paths.js";
 import { resolveIdentityPathViaExistingAncestorSync } from "./boundary-path.js";
 import type { acquireFileLockSync } from "./file-lock-manager.js";
@@ -386,7 +386,7 @@ export function acquireStateDatabaseSchemaLease(
       databasePath,
       pathname,
       payload,
-      owner ? 0 : (options.busyTimeoutMs ?? OPENCLAW_SQLITE_BUSY_TIMEOUT_MS),
+      owner ? 0 : (options.busyTimeoutMs ?? ZAVORTH_SQLITE_BUSY_TIMEOUT_MS),
       projectionDirectories,
     );
   } catch (error) {

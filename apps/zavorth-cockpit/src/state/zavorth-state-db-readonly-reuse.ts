@@ -9,7 +9,7 @@ import {
 } from "./zavorth-state-db-async-lifecycle.js";
 import {
   captureZavorthStateDatabaseReadAdmission,
-  openClawStateDatabaseCache,
+  zavorthStateDatabaseCache,
   registerZavorthStatePathAsyncResource,
   requireZavorthStateDatabaseIdentity,
 } from "./zavorth-state-db-cache.js";
@@ -97,7 +97,7 @@ export function withCachedZavorthStateDatabaseReadOnly<T>(
   currentAuthority: boolean,
 ): ReusedZavorthStateReadOnlyDatabase<T> {
   return (
-    openClawStateDatabaseCache.withCachedZavorthStateDatabase(
+    zavorthStateDatabaseCache.withCachedZavorthStateDatabase(
       pathname,
       { readOnly: true },
       (opened): ReusedZavorthStateReadOnlyDatabase<T> => {
@@ -120,7 +120,7 @@ export function withCachedZavorthStateDatabaseReadOnly<T>(
           }
           return { reused: true, value };
         } catch (error) {
-          openClawStateDatabaseCache.evictZavorthStateDatabaseAfterCorruption(opened, error);
+          zavorthStateDatabaseCache.evictZavorthStateDatabaseAfterCorruption(opened, error);
           throw error;
         }
       },

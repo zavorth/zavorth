@@ -169,7 +169,7 @@ export function projectAgentHistoryActivity(
   let turn = 0;
   const entries = messages.map(({ messageId, message }) => {
     const record = asOptionalRecord(message);
-    const metadata = asOptionalRecord(record?.["__openclaw"]);
+    const metadata = asOptionalRecord(record?.["__zavorth"]);
     if (
       record?.role === "user" &&
       !metadata?.steerTargetRunId &&

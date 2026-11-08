@@ -130,14 +130,14 @@ export async function observeReleaseNpmState(input: {
   npmDistTag: string;
   plugins: readonly PublishablePluginPackage[];
   corePackages?: readonly { packageName: string; version: string }[];
-  publishOpenclawNpm?: boolean;
+  publishZavorthNpm?: boolean;
   npmDecisions?: readonly ReleaseNpmDecision[];
 }) {
   const gates: ReleasePublishGate[] = [];
-  const corePackages = input.publishOpenclawNpm === false ? [] : (input.corePackages ?? []);
+  const corePackages = input.publishZavorthNpm === false ? [] : (input.corePackages ?? []);
   const coreNames = new Set(["zavorth", ...corePackages.map((pkg) => pkg.packageName)]);
   const floorErrors = [
-    ...(input.publishOpenclawNpm === false ? [] : collectReleaseVersionFloorErrors(input.version)),
+    ...(input.publishZavorthNpm === false ? [] : collectReleaseVersionFloorErrors(input.version)),
     ...collectPluginReleaseVersionFloorErrors(input.plugins),
     ...collectPluginReleaseVersionFloorErrors(corePackages),
   ];
@@ -152,7 +152,7 @@ export async function observeReleaseNpmState(input: {
       : "",
   });
   const packages = [
-    ...(input.publishOpenclawNpm === false
+    ...(input.publishZavorthNpm === false
       ? []
       : [{ packageName: "zavorth", version: input.version }]),
     ...corePackages,
@@ -251,7 +251,7 @@ export async function observeReleaseNpmState(input: {
               : bootstrap
                 ? "If a recent run may have published this package, reconcile its registry readback first. Otherwise verify bootstrap approval eligibility and run the documented read-only whoami probe against the workflow's NPM_TOKEN before dispatch."
                 : published && pkg.packageName === "zavorth"
-                  ? "Supply openclaw_npm_resume_run_id for the verified original successful publisher; resume rechecks immutable tarball identity."
+                  ? "Supply zavorth_npm_resume_run_id for the verified original successful publisher; resume rechecks immutable tarball identity."
                   : published
                     ? "Retain the exact selection; published package versions are reused."
                     : "",
@@ -312,7 +312,7 @@ export function observeReleaseGitHubState(input: {
   const gates: ReleasePublishGate[] = [];
   const now = input.now ?? Date.now;
   const budgetMs =
-    input.budgetMs ?? Number(process.env.OPENCLAW_RELEASE_OBSERVATION_BUDGET_MS ?? 180_000);
+    input.budgetMs ?? Number(process.env.ZAVORTH_RELEASE_OBSERVATION_BUDGET_MS ?? 180_000);
   if (!Number.isSafeInteger(budgetMs) || budgetMs < 1) {
     throw new Error("GitHub observation budget must be a positive integer in milliseconds.");
   }

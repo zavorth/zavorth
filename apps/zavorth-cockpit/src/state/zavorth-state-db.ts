@@ -47,13 +47,13 @@ import {
 } from "./zavorth-state-db-async-lifecycle.js";
 import {
   closeZavorthStateDatabaseByPathAsync,
-  openClawStateDatabaseCache as stateDbCache,
+  zavorthStateDatabaseCache as stateDbCache,
   recordZavorthStateDatabaseOpenFailure,
 } from "./zavorth-state-db-cache.js";
 import {
-  OPENCLAW_DATABASE_SCHEMA_DOCS_URL,
-  OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
-  OPENCLAW_STATE_SCHEMA_VERSION,
+  ZAVORTH_DATABASE_SCHEMA_DOCS_URL,
+  ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
+  ZAVORTH_STATE_SCHEMA_VERSION,
   type ZavorthStateDatabase,
   type ZavorthStateDatabaseOptions,
 } from "./zavorth-state-db-contract.js";
@@ -114,7 +114,7 @@ import {
 
 export { registerZavorthStateDatabaseLifecycleListener } from "./zavorth-state-db-cache.js";
 
-export { OPENCLAW_DATABASE_SCHEMA_DOCS_URL, OPENCLAW_SQLITE_BUSY_TIMEOUT_MS };
+export { ZAVORTH_DATABASE_SCHEMA_DOCS_URL, ZAVORTH_SQLITE_BUSY_TIMEOUT_MS };
 export type {
   ZavorthStateDatabase,
   ZavorthStateDatabaseOptions,
@@ -265,7 +265,7 @@ export function withZavorthStateStartupMigrationCheckpointDatabase<T>(
   }
   if (
     database &&
-    getAdmittedSqliteSchemaFacts(database.db)?.userVersion === OPENCLAW_STATE_SCHEMA_VERSION
+    getAdmittedSqliteSchemaFacts(database.db)?.userVersion === ZAVORTH_STATE_SCHEMA_VERSION
   ) {
     // Lease rows use the admitted owner; legacy/native bootstrap still needs its
     // separate integrity-proven connection before the full schema can be opened.
@@ -298,7 +298,7 @@ export function initializeNativeZavorthStateDatabase(
     requireNativeDatabaseFile("postgres", "repair");
   }
   initializeNativeZavorthStateConnection(options, (db, pathname, env, initialization) =>
-    ensureSchema(db, pathname, env, initialization, OPENCLAW_SQLITE_BUSY_TIMEOUT_MS, true),
+    ensureSchema(db, pathname, env, initialization, ZAVORTH_SQLITE_BUSY_TIMEOUT_MS, true),
   );
 }
 
@@ -329,7 +329,7 @@ export async function openExistingZavorthStateDatabaseReadOnly(
     } else {
       assertSupportedStateSchemaVersion(db, pathname);
       assertSqliteIntegrity(db, pathname, { check: options.integrityCheck });
-      if (readStateSchemaContentVersion(db) === OPENCLAW_STATE_SCHEMA_VERSION) {
+      if (readStateSchemaContentVersion(db) === ZAVORTH_STATE_SCHEMA_VERSION) {
         assertZavorthStateDatabaseForMaintenance(db, { pathname });
       }
     }
@@ -373,7 +373,7 @@ export async function openZavorthStateDatabaseForDoctor(
 
 function* openStateDatabaseSteps(
   options: DoctorStateDatabaseOpenOptions = {},
-  busyTimeoutMs = OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
+  busyTimeoutMs = ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
   lockFailureReporting: SqliteLockFailureReporting = "report",
   remainingColdAdmissionTimeout?: () => number,
 ): Generator<StateDatabaseOpenStep, ZavorthStateDatabase, ZavorthStateDatabase> {
@@ -411,7 +411,7 @@ function* openStateDatabaseSteps(
     } else if (!existingSchema && deferredStateDatabases.has(cached.db)) {
       reconcileZavorthStateSchemaPublication(options);
       if (
-        getStateSchemaVersionAdmission(cached.db)?.userVersion === OPENCLAW_STATE_SCHEMA_VERSION
+        getStateSchemaVersionAdmission(cached.db)?.userVersion === ZAVORTH_STATE_SCHEMA_VERSION
       ) {
         deferredStateDatabases.delete(cached.db);
       }
@@ -495,7 +495,7 @@ function* openStateDatabaseSteps(
   try {
     if (
       !existingSchema &&
-      readPublishedStateSchemaVersion(database.db) < OPENCLAW_STATE_SCHEMA_VERSION
+      readPublishedStateSchemaVersion(database.db) < ZAVORTH_STATE_SCHEMA_VERSION
     ) {
       deferredStateDatabases.add(database.db);
       reconcileZavorthStateSchemaPublication(options);
@@ -505,7 +505,7 @@ function* openStateDatabaseSteps(
     // Failed publication can retain this cached handle before the caller can
     // restore its temporary busy timeout. Ordinary later writes keep their policy.
     if (database.db.isOpen && !isPostgresSqlConnection(database.db)) {
-      setSqliteBusyTimeout(database.db, OPENCLAW_SQLITE_BUSY_TIMEOUT_MS);
+      setSqliteBusyTimeout(database.db, ZAVORTH_SQLITE_BUSY_TIMEOUT_MS);
     }
     throw error;
   }
@@ -526,8 +526,8 @@ export function reconcileZavorthStateSchemaPublication(
   }
   const pending = withExistingZavorthStateDatabaseReadOnly(({ db }) => {
     if (
-      readPublishedStateSchemaVersion(db) >= OPENCLAW_STATE_SCHEMA_VERSION ||
-      readStateSchemaContentVersion(db) < OPENCLAW_STATE_SCHEMA_VERSION
+      readPublishedStateSchemaVersion(db) >= ZAVORTH_STATE_SCHEMA_VERSION ||
+      readStateSchemaContentVersion(db) < ZAVORTH_STATE_SCHEMA_VERSION
     ) {
       return undefined;
     }
@@ -607,7 +607,7 @@ export function runWithZavorthStateBusyTimeout<T>(
     });
   } finally {
     if (opened.db.isOpen && !isPostgresSqlConnection(opened.db)) {
-      setSqliteBusyTimeout(opened.db, OPENCLAW_SQLITE_BUSY_TIMEOUT_MS);
+      setSqliteBusyTimeout(opened.db, ZAVORTH_SQLITE_BUSY_TIMEOUT_MS);
     }
   }
 }
@@ -643,7 +643,7 @@ export function runZavorthStateWriteTransaction<T>(
       database ??
       openZavorthStateDatabaseWithBusyTimeout(
         options,
-        OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
+        ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
         "report",
         remaining,
       );
@@ -687,7 +687,7 @@ export function runZavorthStateWriteTransaction<T>(
       : withStateDatabaseColdAdmission(
           {
             databasePath: resolveDatabasePath(options),
-            busyTimeoutMs: transactionOptions.busyTimeoutMs ?? OPENCLAW_SQLITE_BUSY_TIMEOUT_MS,
+            busyTimeoutMs: transactionOptions.busyTimeoutMs ?? ZAVORTH_SQLITE_BUSY_TIMEOUT_MS,
             canRetry() {
               if (
                 callbackEntered ||

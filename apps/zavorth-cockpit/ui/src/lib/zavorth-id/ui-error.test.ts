@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 import { describe, expect, it } from "vitest";
-import { openClawIdErrorToast, openClawIdUiError } from "./ui-error.ts";
+import { zavorthIdErrorToast, zavorthIdUiError } from "./ui-error.ts";
 
 // Match the Gateway request error shape, not backend message substrings.
 function refusal(code: string, message = "internal diagnostic") {
@@ -19,7 +19,7 @@ describe("Zavorth ID display errors", () => {
     ["invite_not_pending", "no longer waiting for approval"],
     ["expired", "This access approval expired"],
   ])("maps %s while keeping raw detail separate", (code, expected) => {
-    const result = openClawIdUiError(refusal(code));
+    const result = zavorthIdUiError(refusal(code));
     expect(result.message).toContain(expected);
     expect(result.message).not.toContain("internal diagnostic");
     expect(result.detail).toBe("internal diagnostic");
@@ -27,25 +27,25 @@ describe("Zavorth ID display errors", () => {
 
   it("keeps local-only instructions specific to sign-in and setup", () => {
     const error = refusal("not_local_operator");
-    expect(openClawIdUiError(error, "signIn").message).toMatch(/^Sign in on the computer/);
-    expect(openClawIdUiError(error, "setup").message).toMatch(/^To turn on remote access/);
+    expect(zavorthIdUiError(error, "signIn").message).toMatch(/^Sign in on the computer/);
+    expect(zavorthIdUiError(error, "setup").message).toMatch(/^To turn on remote access/);
   });
 
   it("does not infer causes or success from arbitrary prose or shared codes", () => {
-    expect(openClawIdUiError(new Error("issuer_invalid: all fine"), "remove").message).toContain(
+    expect(zavorthIdUiError(new Error("issuer_invalid: all fine"), "remove").message).toContain(
       "Could not confirm",
     );
-    expect(openClawIdUiError(refusal("malformed", "certificate expired")).message).toContain(
+    expect(zavorthIdUiError(refusal("malformed", "certificate expired")).message).toContain(
       "request could not be accepted",
     );
-    expect(openClawIdUiError(refusal("expired")).message).not.toContain("This browser’s");
-    expect(openClawIdUiError(new Error("failed"), "approval").message).toContain(
+    expect(zavorthIdUiError(refusal("expired")).message).not.toContain("This browser’s");
+    expect(zavorthIdUiError(new Error("failed"), "approval").message).toContain(
       "If the new browser has access",
     );
   });
 
   it("reads publication codes and redacts secrets before bounding diagnostic text", () => {
-    const result = openClawIdUiError({
+    const result = zavorthIdUiError({
       code: "registration_mismatch",
       message:
         "token=private-token https://example.test/?code=private-code#private-fragment OCK1" +
@@ -59,7 +59,7 @@ describe("Zavorth ID display errors", () => {
   });
 
   it("uses inert text and a closed native disclosure for toast diagnostics", () => {
-    const node = openClawIdErrorToast(
+    const node = zavorthIdErrorToast(
       refusal("issuer_invalid", "<img src=x onerror=alert(1)>"),
       "signIn",
     );

@@ -54,8 +54,8 @@ const BUNDLED_SDK_EXPORTS: Record<string, Record<string, string[]>> = {
     "src/channels/mention-gating.ts": ["resolveBotThreadMentionPolicy"],
   },
 };
-const BUNDLED_SDK_PREFIX = "\0openclaw:bundled-sdk:";
-const HOST_SDK_PREFIX = "\0openclaw:host-sdk:";
+const BUNDLED_SDK_PREFIX = "\0zavorth:bundled-sdk:";
+const HOST_SDK_PREFIX = "\0zavorth:host-sdk:";
 
 function collectNamedSourceExports(source: string) {
   const names = new Set<string>();
@@ -170,7 +170,7 @@ export type PluginPackageJson = JsonRecord & {
     assetScripts?: { build?: unknown };
     build?: {
       bundledDist?: unknown;
-      openclawVersion?: unknown;
+      zavorthVersion?: unknown;
       runtimeFormat?: unknown;
       workerEntries?: unknown;
     };
@@ -443,7 +443,7 @@ function resolveZavorthPeerRange(
   return (
     normalizeZavorthPeerRange(packageJson.zavorth?.compat?.pluginApi) ||
     normalizeZavorthPeerRange(packageJson.peerDependencies?.zavorth) ||
-    normalizeZavorthPeerRange(packageJson.zavorth?.build?.openclawVersion) ||
+    normalizeZavorthPeerRange(packageJson.zavorth?.build?.zavorthVersion) ||
     normalizeZavorthPeerRange(rootPackageJson?.version) ||
     normalizeZavorthPeerRange(packageJson.version)
   );
@@ -455,8 +455,8 @@ function resolvePluginNpmRuntimePackagePeerMetadata(plan: {
   rootPackageJson: PluginPackageJson | undefined;
   pluginDir: string;
 }) {
-  const openclawPeerRange = resolveZavorthPeerRange(plan.packageJson, plan.rootPackageJson);
-  if (!openclawPeerRange) {
+  const zavorthPeerRange = resolveZavorthPeerRange(plan.packageJson, plan.rootPackageJson);
+  if (!zavorthPeerRange) {
     throw new Error(
       `cannot infer zavorth peerDependency range for ${plan.pluginDir}; set zavorth.compat.pluginApi or package version`,
     );
@@ -471,7 +471,7 @@ function resolvePluginNpmRuntimePackagePeerMetadata(plan: {
   return {
     peerDependencies: {
       ...existingPeerDependencies,
-      zavorth: openclawPeerRange,
+      zavorth: zavorthPeerRange,
     },
     peerDependenciesMeta: {
       ...existingPeerDependenciesMeta,

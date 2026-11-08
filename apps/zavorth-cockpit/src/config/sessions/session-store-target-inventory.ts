@@ -19,7 +19,7 @@ import {
   withArtifactPreservingStateReads,
 } from "../../state/artifact-preserving-state-reads.js";
 import {
-  OPENCLAW_AGENT_SCHEMA_VERSION,
+  ZAVORTH_AGENT_SCHEMA_VERSION,
   type ZavorthRegisteredAgentDatabase,
 } from "../../state/zavorth-agent-db-contract.js";
 import type { AgentDatabaseRegistryMutation } from "../../state/zavorth-agent-db-registry-listing.js";
@@ -321,7 +321,7 @@ export function createSessionStoreRegistryMutationFilter(params: {
       );
       if (
         mutation.kind === "upsert" &&
-        source.schemaVersion === OPENCLAW_AGENT_SCHEMA_VERSION &&
+        source.schemaVersion === ZAVORTH_AGENT_SCHEMA_VERSION &&
         (sameCapturedRegistration ||
           params.preparedSources.some(
             (prepared) =>
@@ -411,13 +411,13 @@ export function captureSessionStoreEnvironment(
   if (!environment) {
     const env = cloneEnvWithPlatformSemantics(inputEnv ?? process.env);
     const stateDir = resolveStateDir(env);
-    env.OPENCLAW_STATE_DIR = stateDir;
+    env.ZAVORTH_STATE_DIR = stateDir;
     // Windows path resolution needs the proxy; worker requests need a plain snapshot.
     environment = {
       config,
       env,
       stateDir,
-      serialized: Object.freeze({ ...env, OPENCLAW_STATE_DIR: stateDir }),
+      serialized: Object.freeze({ ...env, ZAVORTH_STATE_DIR: stateDir }),
     };
     if (publication) {
       // Config publication and env rollback both replace their existing owner-held identities.

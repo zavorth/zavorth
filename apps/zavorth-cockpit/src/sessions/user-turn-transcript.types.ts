@@ -52,7 +52,7 @@ export type PersistedUserTurnMessage = Extract<AgentMessage, { role: "user" }> &
   /** Private transcript correlation; never authorizes an execution. */
   idempotencyKey?: string;
   provenance?: InputProvenance;
-  __openclaw?: Record<string, unknown> & {
+  __zavorth?: Record<string, unknown> & {
     humanMentions?: readonly HumanMention[];
     /** Accepted delivery intent; readmission still checks the sender's current authority. */
     chatSendDelivery?: {

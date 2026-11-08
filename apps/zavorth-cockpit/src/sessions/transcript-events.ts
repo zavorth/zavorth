@@ -47,19 +47,19 @@ export function attachSessionTranscriptRunId<T>(message: T, runId: string | null
   ) {
     return message;
   }
-  const metadata = isRecord(message["__openclaw"]) ? message["__openclaw"] : {};
+  const metadata = isRecord(message["__zavorth"]) ? message["__zavorth"] : {};
   if (metadata.runId === normalizedRunId) {
     return message;
   }
   return {
     ...message,
-    __openclaw: { ...metadata, runId: normalizedRunId },
+    __zavorth: { ...metadata, runId: normalizedRunId },
   };
 }
 
 export function readSessionTranscriptRunId(message: unknown): string | undefined {
   return isRecord(message)
-    ? normalizeOptionalString((asOptionalRecord(message["__openclaw"]) ?? {}).runId)
+    ? normalizeOptionalString((asOptionalRecord(message["__zavorth"]) ?? {}).runId)
     : undefined;
 }
 

@@ -68,7 +68,7 @@ export function createNativeSoloTimingKey(group: unknown): string | undefined {
     (group.env !== undefined &&
       (!isRecord(group.env) ||
         Object.entries(group.env).some(
-          ([key, value]) => key !== "OPENCLAW_VITEST_MAX_WORKERS" || value !== "8",
+          ([key, value]) => key !== "ZAVORTH_VITEST_MAX_WORKERS" || value !== "8",
         )))
   ) {
     return undefined;

@@ -5,7 +5,7 @@
 # pattern used by Docker scenario scripts.
 
 docker_e2e_lifecycle_trace_enabled() {
-  case "${OPENCLAW_PLUGIN_LIFECYCLE_TRACE:-}" in
+  case "${ZAVORTH_PLUGIN_LIFECYCLE_TRACE:-}" in
     1 | true | TRUE | yes | YES)
       return 0
       ;;
@@ -59,7 +59,7 @@ docker_e2e_run_logged() {
   local print_success="$1"
   local label="$2"
   shift 2
-  docker_e2e_read_positive_int_env OPENCLAW_DOCKER_E2E_LOG_PRINT_BYTES 65536 >/dev/null || return $?
+  docker_e2e_read_positive_int_env ZAVORTH_DOCKER_E2E_LOG_PRINT_BYTES 65536 >/dev/null || return $?
   local log_file
   log_file="$(docker_e2e_run_log "$label")"
   if ! "$@" >"$log_file" 2>&1; then
@@ -101,11 +101,11 @@ run_logged_print_heartbeat() {
   local label="$1"
   local interval_seconds="$2"
   shift 2
-  docker_e2e_read_positive_int_env OPENCLAW_DOCKER_E2E_LOG_PRINT_BYTES 65536 >/dev/null || return $?
+  docker_e2e_read_positive_int_env ZAVORTH_DOCKER_E2E_LOG_PRINT_BYTES 65536 >/dev/null || return $?
   interval_seconds="$(docker_e2e_normalize_positive_int_value "Docker E2E log heartbeat interval" "$interval_seconds")" || return $?
   local heartbeat_term_grace_seconds
   heartbeat_term_grace_seconds="$(
-    docker_e2e_read_positive_int_env OPENCLAW_DOCKER_E2E_HEARTBEAT_TERM_GRACE_SECONDS 30
+    docker_e2e_read_positive_int_env ZAVORTH_DOCKER_E2E_HEARTBEAT_TERM_GRACE_SECONDS 30
   )" || return $?
   local log_file
   log_file="$(docker_e2e_run_log "$label")"
@@ -186,13 +186,13 @@ docker_e2e_run_log() {
   local label="$1"
   local tmp_dir="${TMPDIR:-/tmp}"
   tmp_dir="${tmp_dir%/}"
-  mktemp "$tmp_dir/openclaw-${label}.XXXXXX"
+  mktemp "$tmp_dir/zavorth-${label}.XXXXXX"
 }
 
 docker_e2e_print_log() {
   local log_file="$1"
   local max_bytes
-  max_bytes="$(docker_e2e_read_positive_int_env OPENCLAW_DOCKER_E2E_LOG_PRINT_BYTES 65536)" || return $?
+  max_bytes="$(docker_e2e_read_positive_int_env ZAVORTH_DOCKER_E2E_LOG_PRINT_BYTES 65536)" || return $?
   if [ ! -f "$log_file" ]; then
     return 0
   fi

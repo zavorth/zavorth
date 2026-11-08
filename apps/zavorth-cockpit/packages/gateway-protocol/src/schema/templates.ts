@@ -413,7 +413,7 @@ export const TemplateManifestDisclosureSchema = closedObject({
     byteLength: Type.Integer({ minimum: 1 }),
   }),
   manifestJson: NonEmptyString,
-  openClawProfileJson: Type.Optional(NonEmptyString),
+  zavorthProfileJson: Type.Optional(NonEmptyString),
 });
 
 export const TemplateLifecyclePlanResultSchema = closedObject({

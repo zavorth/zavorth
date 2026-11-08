@@ -201,7 +201,7 @@ export function createWorkerDeployBuildPlugin(rootDir = process.cwd()) {
     transform(
       this: {
         error(message: string): never;
-        meta?: { rollupVersion?: string; watchMode?: boolean; openclawStandaloneSource?: boolean };
+        meta?: { rollupVersion?: string; watchMode?: boolean; zavorthStandaloneSource?: boolean };
       },
       code: string,
       id: string,
@@ -232,7 +232,7 @@ export function createWorkerDeployBuildPlugin(rootDir = process.cwd()) {
         );
       }
       if (resolvedId === browserRuntimeBridgePath) {
-        if (this.meta?.openclawStandaloneSource === true) {
+        if (this.meta?.zavorthStandaloneSource === true) {
           const placeholder = `  async createAttachedBrowserToolRuntime() {
     throw new Error("worker deploy Browser runtime was not composed by the build");
   }`;
@@ -289,7 +289,7 @@ export function createWorkerDeployBuildPlugin(rootDir = process.cwd()) {
         );
       }
       if (resolvedId === playwrightRuntimePath) {
-        if (this.meta?.openclawStandaloneSource !== true) {
+        if (this.meta?.zavorthStandaloneSource !== true) {
           return WORKER_PLAYWRIGHT_RUNTIME;
         }
         // The source compiler needs the loader's opaque CommonJS types, not inferred named exports.
@@ -352,7 +352,7 @@ export function createWorkerDeployBuildPlugin(rootDir = process.cwd()) {
           this.error("ws bootstrap changed; update the worker deploy transform");
         }
         const wsPackageRoot = resolveWsPackageRoot();
-        if (this.meta?.openclawStandaloneSource !== true) {
+        if (this.meta?.zavorthStandaloneSource !== true) {
           const wsWrapperUrl = pathToFileURL(
             fs.realpathSync(path.join(wsPackageRoot, "wrapper.mjs")),
           ).href;

@@ -21,7 +21,7 @@ configureFsSafeNative({ mode: "off" });     // disable the addon; reject native-
 configureFsSafeNative({ mode: "require" }); // fail closed when the binding is unavailable
 ```
 
-The equivalent environment variables are `FS_SAFE_NATIVE_MODE` and `OPENCLAW_FS_SAFE_NATIVE_MODE`. Accepted values are `auto`, `off`, `require`, `true`, `false`, `on`, `never`, `required`, `1`, and `0`.
+The equivalent environment variables are `FS_SAFE_NATIVE_MODE` and `ZAVORTH_FS_SAFE_NATIVE_MODE`. Accepted values are `auto`, `off`, `require`, `true`, `false`, `on`, `never`, `required`, `1`, and `0`.
 
 ## Modes
 
@@ -103,7 +103,7 @@ operations, do not currently emit this warning.
 | Reason | Next step |
 |---|---|
 | `package-missing` | Reinstall with optional dependencies included: npm `--include=optional`, or pnpm without `--no-optional` / `optional=false`. Check that the lockfile and registry mirror include the named package at the exact version. Install for the deployed Node architecture and Linux libc. |
-| `disabled` | The warning names the effective source: programmatic configuration, `FS_SAFE_NATIVE_MODE`, or `OPENCLAW_FS_SAFE_NATIVE_MODE`. If native loading is intended, set that source to `auto` or `require`. Programmatic configuration takes precedence, then `FS_SAFE_NATIVE_MODE`, then `OPENCLAW_FS_SAFE_NATIVE_MODE`. Keep intentional `off` settings for isolated runtimes. |
+| `disabled` | The warning names the effective source: programmatic configuration, `FS_SAFE_NATIVE_MODE`, or `ZAVORTH_FS_SAFE_NATIVE_MODE`. If native loading is intended, set that source to `auto` or `require`. Programmatic configuration takes precedence, then `FS_SAFE_NATIVE_MODE`, then `ZAVORTH_FS_SAFE_NATIVE_MODE`. Keep intentional `off` settings for isolated runtimes. |
 | `unsupported-target` | Portable mode is expected on this platform/architecture/libc target; no matching native package is published. Native-only operations remain unavailable. |
 | `load-failed` | Check Node architecture, Linux libc compatibility, and OS code-integrity policy. A missing dependency inside an installed platform package is also a load failure. Reinstalling identical bytes may not help; resolve compatibility or approved signing/policy requirements without disabling security controls. |
 | `capability-missing` | Use matching fs-safe and platform-package versions. A loaded binding may intentionally provide a platform-specific subset; see the [FreeBSD capabilities](native.md#freebsd-14-4-and-newer). |
@@ -181,7 +181,7 @@ is authoritative for operation and platform guarantees.
 ## Migration from the Python helper
 
 The Python configuration bridge was intentionally removed in 0.23.0. A remaining
-`FS_SAFE_PYTHON_MODE` or `OPENCLAW_FS_SAFE_PYTHON_MODE` now raises a migration
+`FS_SAFE_PYTHON_MODE` or `ZAVORTH_FS_SAFE_PYTHON_MODE` now raises a migration
 error when no explicit native policy is selected; it never silently selects `auto`.
 Replace either variable with its corresponding `NATIVE_MODE` name and preserve
 the value (`require` → `require`, `off` → `off`, `auto` → `auto`), or call

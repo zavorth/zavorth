@@ -15,7 +15,7 @@ import { serveOwnedWorkerTasks } from "../infra/worker-task-server.js";
 import { ownedWorkerBytes } from "../infra/worker-transfer-bytes.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { pluginMetadataReadOperations } from "../plugins/plugin-metadata-state.read.worker.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import { openDoctorStateSchemaReadAdmission } from "./zavorth-state-db-doctor-schema.js";
 import {
   closeRetainedZavorthStateReadConnections,
@@ -89,7 +89,7 @@ const read: WorkerTaskHandler<ZavorthStateReadReply> = async function read(
     const executeRead = async (): Promise<ZavorthStateReadReply> => {
       const quarantineStorePath = resolveQuarantineStorePath(input.context.environment);
       if (input.checkFreshAdmission) {
-        openClawStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
+        zavorthStateDatabaseCache.assertZavorthStateDatabaseFreshOpenAllowedAtPath(
           input.databasePath,
           input.context.environment,
           (error) => {

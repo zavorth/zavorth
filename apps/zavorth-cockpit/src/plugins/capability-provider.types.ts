@@ -159,7 +159,7 @@ type WorkerNodeBootstrapAccess = {
     token: string;
     sha256: string;
     bytes: number;
-    openclawVersion: string;
+    zavorthVersion: string;
     /** Explicit npm profiles resolve dependencies on the destination; bundles carry them. */
     install?: "bundle" | "npm";
     buildId?: string;
@@ -196,7 +196,7 @@ export type WorkerNodeRuntimePreparation = WorkerNodeBootstrapAccess & {
 
 /** Replay-safe node enrollment prepared only after a provider has allocated its machine. */
 export type WorkerNodeEnrollment = WorkerNodeBootstrapAccess & {
-  openclawVersion: string;
+  zavorthVersion: string;
   displayName: string;
   waitForDeviceId: () => Promise<string>;
   /** Private per-lease inference inputs. Never captured in a prepared image. */
@@ -521,7 +521,7 @@ export type WorkerProvider = {
     profile: WorkerProfile;
     deviceId: string;
     nodeBootstrapSha256: string;
-    openclawVersion: string;
+    zavorthVersion: string;
     /** Saved preparation target, not the profile's current default. */
     platform: string;
     signal: AbortSignal;

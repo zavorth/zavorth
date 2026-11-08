@@ -80,7 +80,7 @@ export function recordGatewayBootstrapStep(
   completedAt: number,
   metrics: Readonly<Record<string, number>> = {},
 ): void {
-  if (!bootstrapSteps || !isTruthyEnvValue(process.env.OPENCLAW_GATEWAY_STARTUP_TRACE)) {
+  if (!bootstrapSteps || !isTruthyEnvValue(process.env.ZAVORTH_GATEWAY_STARTUP_TRACE)) {
     return;
   }
   const stepName =
@@ -110,7 +110,7 @@ export async function measureGatewayBootstrapStep<T>(
   run: () => T | Promise<T>,
   metrics?: () => Readonly<Record<string, number>>,
 ): Promise<T> {
-  const traceEnabled = isTruthyEnvValue(process.env.OPENCLAW_GATEWAY_STARTUP_TRACE);
+  const traceEnabled = isTruthyEnvValue(process.env.ZAVORTH_GATEWAY_STARTUP_TRACE);
   const progressEnabled =
     BOOTSTRAP_PROGRESS_PHASES.has(name) ||
     (isForegroundGatewayRunArgv(process.argv) &&
@@ -147,7 +147,7 @@ export function createGatewayDispatchStartupTrace(
   source: GatewayStartupTraceSource,
 ) {
   const gatewayInvocation = argv.slice(2).includes("gateway");
-  const enabled = isTruthyEnvValue(process.env.OPENCLAW_GATEWAY_STARTUP_TRACE) && gatewayInvocation;
+  const enabled = isTruthyEnvValue(process.env.ZAVORTH_GATEWAY_STARTUP_TRACE) && gatewayInvocation;
   const progressEnabled = isForegroundGatewayRunArgv(argv);
   const updateCanary = gatewayInvocation && supportsUpdateCanaryProgress(argv);
   const started = performance.now();
@@ -158,7 +158,7 @@ export function createGatewayDispatchStartupTrace(
   let last = started;
   let lineFormatter: GatewayStartupTraceLineFormatter | null = null;
   const pendingMessages: string[] = [];
-  const timelineModule = process.env.OPENCLAW_DIAGNOSTICS_TIMELINE_PATH?.trim()
+  const timelineModule = process.env.ZAVORTH_DIAGNOSTICS_TIMELINE_PATH?.trim()
     ? import("../infra/diagnostics-timeline.js").catch(() => null)
     : null;
   let timelineActivation: "unknown" | "enabled" | "disabled" = timelineModule

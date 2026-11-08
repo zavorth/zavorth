@@ -9,7 +9,7 @@ import {
   pluginNativeNamespaceMemberPath,
   pluginNativeNamespaceMemberRelativePath,
 } from "./plugin-native-namespace.js";
-import { openClawHostRootsMatch } from "./plugin-peer-link.js";
+import { zavorthHostRootsMatch } from "./plugin-peer-link.js";
 import type {
   PluginNativeArtifactFact,
   PluginNativeNamespaceFact,
@@ -149,7 +149,7 @@ export function createPluginNativeReferenceValidator(boundary: string, pluginId:
       }
       if (expectedHost) {
         const resolvedHost = resolveNativeHost(target);
-        if (!resolvedHost || !openClawHostRootsMatch(resolvedHost, expectedHost)) {
+        if (!resolvedHost || !zavorthHostRootsMatch(resolvedHost, expectedHost)) {
           throw new Error("The native companion directory resolves a different Zavorth host");
         }
       }

@@ -27,7 +27,7 @@ import {
   getZavorthAgentMigrationSchema,
 } from "../state/zavorth-agent-db-schema-helpers.js";
 import { ZAVORTH_STATE_SCHEMA_VERSION } from "../state/zavorth-state-db-contract.js";
-import { openClawStateMigrationAssertions } from "../state/zavorth-state-db-maintenance.js";
+import { zavorthStateMigrationAssertions } from "../state/zavorth-state-db-maintenance.js";
 import {
   assertSupportedStateSchemaVersion,
   readStateSchemaContentVersion,
@@ -477,7 +477,7 @@ function validateRestoredOwner(
     );
   } else {
     assertSupportedStateSchemaVersion(database, databasePath);
-    const historicalAssertion = openClawStateMigrationAssertions.get(
+    const historicalAssertion = zavorthStateMigrationAssertions.get(
       readStateSchemaContentVersion(database),
     );
     if (historicalAssertion) {

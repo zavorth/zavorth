@@ -116,7 +116,7 @@ export function workingDayScenario(
               role: index % 2 ? "assistant" : "user",
               content: `Soak session ${session} message ${index}.\n${"Synthetic retained transcript.\n".repeat(4)}`,
               timestamp: 1_800_000_000_000 + index * 1_000,
-              __openclaw: { id: `soak-${session}-${index}`, seq: index + 1 },
+              __zavorth: { id: `soak-${session}-${index}`, seq: index + 1 },
             })),
           },
         ]),
@@ -150,7 +150,7 @@ export function workingDayScenario(
         if (mode === "sessions-in-page") {
           await page.evaluate(
             async (targets) => {
-              const app = window.openclawControlUi;
+              const app = window.zavorthControlUi;
               if (!app) {
                 throw new Error("Control UI readiness hook is unavailable");
               }
@@ -319,10 +319,10 @@ export function workingDayScenario(
 }
 
 async function navigate(page: Page, routeId: RouteId) {
-  await page.waitForFunction(() => window.openclawControlUi !== undefined);
+  await page.waitForFunction(() => window.zavorthControlUi !== undefined);
   await page.evaluate(
     ({ destination, pathname, search }) =>
-      window.openclawControlUi!.navigate(destination, { pathname, search }),
+      window.zavorthControlUi!.navigate(destination, { pathname, search }),
     {
       destination: routeId,
       pathname: pathForRoute(routeId),
@@ -418,9 +418,9 @@ export function createEngineMemoryScenarios(soakRounds: number): EngineScenario[
         if (id === "new-session") {
           await page.locator("zavorth-new-session-page").evaluate((element) => {
             const retired: WeakRef<Element>[] =
-              Reflect.get(window, "openclawMemoryRetiredDrafts") ?? [];
+              Reflect.get(window, "zavorthMemoryRetiredDrafts") ?? [];
             retired.push(new WeakRef(element));
-            Reflect.set(window, "openclawMemoryRetiredDrafts", retired);
+            Reflect.set(window, "zavorthMemoryRetiredDrafts", retired);
           });
         }
         await navigate(page, leave);
@@ -435,7 +435,7 @@ export function createEngineMemoryScenarios(soakRounds: number): EngineScenario[
       }
       if (id === "new-session") {
         const retained = await page.evaluate(() => {
-          const retired: WeakRef<Element>[] = Reflect.get(window, "openclawMemoryRetiredDrafts");
+          const retired: WeakRef<Element>[] = Reflect.get(window, "zavorthMemoryRetiredDrafts");
           return retired.filter((reference) => reference.deref()).length;
         });
         expect(retained, "Retired New Session hosts survive forced GC").toBe(0);
@@ -452,7 +452,7 @@ export function createEngineMemoryScenarios(soakRounds: number): EngineScenario[
           role: index % 2 ? "assistant" : "user",
           content: `Memory session ${session} message ${index}.\n${"Synthetic transcript detail.\n".repeat(4)}`,
           timestamp: 1_800_000_000_000 + index * 1_000,
-          __openclaw: { id: `memory-${session}-${index}`, seq: index + 1 },
+          __zavorth: { id: `memory-${session}-${index}`, seq: index + 1 },
         })),
       },
     ]),

@@ -138,9 +138,9 @@ it.each([
   }
   if (guard === "modal") {
     const modal = document.createElement("div");
-    (document.openClawModalLayers ??= new Set()).add(modal);
+    (document.zavorthModalLayers ??= new Set()).add(modal);
     onTestFinished(() => {
-      document.openClawModalLayers?.delete(modal);
+      document.zavorthModalLayers?.delete(modal);
     });
   }
   if (guard === "presentation") {

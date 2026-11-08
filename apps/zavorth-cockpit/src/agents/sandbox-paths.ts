@@ -389,13 +389,13 @@ async function resolveAllowedTmpMediaPath(params: {
     return undefined;
   }
   const resolved = path.resolve(resolveSandboxInputPath(params.candidate, params.sandboxRoot));
-  const openClawTmpDir = path.resolve(resolvePreferredZavorthTmpDir());
-  if (!isPathInside(openClawTmpDir, resolved)) {
+  const zavorthTmpDir = path.resolve(resolvePreferredZavorthTmpDir());
+  if (!isPathInside(zavorthTmpDir, resolved)) {
     return undefined;
   }
   await assertNoPathAliasEscape({
     absolutePath: resolved,
-    rootPath: openClawTmpDir,
+    rootPath: zavorthTmpDir,
     boundaryLabel: "tmp root",
   });
   return resolved;

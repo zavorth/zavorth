@@ -17,7 +17,7 @@ try {
     );
   }
   process.exitCode = withAugmentedPluginNpmManifestForPackage(
-    { packageDir, bundleDependencies: process.env.OPENCLAW_PLUGIN_NPM_BUNDLE_DEPENDENCIES },
+    { packageDir, bundleDependencies: process.env.ZAVORTH_PLUGIN_NPM_BUNDLE_DEPENDENCIES },
     ({ packageDir: cwd }) => {
       const invocation = resolveNpmRunner({
         npmArgs: [

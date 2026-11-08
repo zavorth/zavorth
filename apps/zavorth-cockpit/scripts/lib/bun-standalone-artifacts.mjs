@@ -58,7 +58,7 @@ export function createStandaloneArtifactAdapter({ runtimeRoot, embeddedPaths, pa
     /^dist(?:-runtime)?\/extensions\/[^/]+\/.+\.[cm]?js$/.test(entry),
   );
   const bootstrap = `(() => {
-  const buildIdentity = globalThis.__openclawStandaloneBuildInfo?.build?.id;
+  const buildIdentity = globalThis.__zavorthStandaloneBuildInfo?.build?.id;
   if (typeof buildIdentity !== "string" || !buildIdentity) {
     throw new Error("Standalone artifacts require an immutable build identity");
   }
@@ -74,14 +74,14 @@ export function createStandaloneArtifactAdapter({ runtimeRoot, embeddedPaths, pa
     return filename && path.relative(root, filename).split(path.sep).join("/");
   };
   let requireEmbedded;
-  globalThis.__openclawStandaloneLoadPluginModule = (target) => {
+  globalThis.__zavorthStandaloneLoadPluginModule = (target) => {
     const entry = relative(target);
     if (!bundledEntries.has(entry)) return;
-    requireEmbedded ??= globalThis.__openclawStandaloneCreateRequire(
+    requireEmbedded ??= globalThis.__zavorthStandaloneCreateRequire(
       import.meta.require("node:module").createRequire, path.join(root, "zavorth.mjs"));
     return { moduleExport: requireEmbedded(entries(entry)) };
   };
-  globalThis.__openclawStandaloneCaptureOperationArtifact = (capture, rootDir, selected, ...rest) => {
+  globalThis.__zavorthStandaloneCaptureOperationArtifact = (capture, rootDir, selected, ...rest) => {
     const sources = typeof selected === "string" ? [selected] : selected;
     const paths = Array.isArray(sources) ? sources.map(relative) : [];
     const pluginRoot = paths[0]?.split("/").slice(0, 3).join("/");
@@ -114,7 +114,7 @@ export function createStandaloneArtifactAdapter({ runtimeRoot, embeddedPaths, pa
       disposeAsync: async () => { disposed = true; },
     };
   };
-  globalThis.__openclawStandaloneFingerprintArtifact = (record) => {
+  globalThis.__zavorthStandaloneFingerprintArtifact = (record) => {
     if (record?.origin !== "bundled" || record.sourcePreferred === true) return;
     const pluginRoot = relative(record.rootDir);
     if (!pluginRoots.has(pluginRoot)) return;
@@ -197,7 +197,7 @@ export function createStandaloneArtifactAdapter({ runtimeRoot, embeddedPaths, pa
           edits.push([
             offset,
             offset,
-            `\nconst __openclawStandaloneLoadedPlugin = globalThis.__openclawStandaloneLoadPluginModule(${target});\nif (__openclawStandaloneLoadedPlugin !== undefined) { ${name}.calls += 1; ${name}.nativeHits += 1; return __openclawStandaloneLoadedPlugin.moduleExport; }\n`,
+            `\nconst __zavorthStandaloneLoadedPlugin = globalThis.__zavorthStandaloneLoadPluginModule(${target});\nif (__zavorthStandaloneLoadedPlugin !== undefined) { ${name}.calls += 1; ${name}.nativeHits += 1; return __zavorthStandaloneLoadedPlugin.moduleExport; }\n`,
           ]);
         }
       }
@@ -211,7 +211,7 @@ export function createStandaloneArtifactAdapter({ runtimeRoot, embeddedPaths, pa
           edits.push([
             callee.start,
             callee.end,
-            `globalThis.__openclawStandaloneCaptureOperationArtifact.bind(null, ${contents.slice(callee.start, callee.end)})`,
+            `globalThis.__zavorthStandaloneCaptureOperationArtifact.bind(null, ${contents.slice(callee.start, callee.end)})`,
           ]);
         } else {
           if (owner.params.length !== 1 || owner.params[0].type !== "Identifier") {
@@ -219,14 +219,14 @@ export function createStandaloneArtifactAdapter({ runtimeRoot, embeddedPaths, pa
           }
           // Keep the original fallback body and every caller's live authority check intact.
           const parameter = owner.params[0].name;
-          const binding = "__openclawStandaloneImmutableArtifactIdentity";
+          const binding = "__zavorthStandaloneImmutableArtifactIdentity";
           if (contents.slice(owner.start, owner.end).includes(binding)) {
             throw new Error(`Duplicate standalone fingerprint adaptation in ${filename}`);
           }
           edits.push([
             owner.body.start + 1,
             owner.body.start + 1,
-            `\nconst ${binding} = globalThis.__openclawStandaloneFingerprintArtifact(${parameter});\nif (${binding} !== undefined) return ${binding};\n`,
+            `\nconst ${binding} = globalThis.__zavorthStandaloneFingerprintArtifact(${parameter});\nif (${binding} !== undefined) return ${binding};\n`,
           ]);
         }
       }

@@ -1,4 +1,4 @@
-const OPENCLAW_NATIVE_PLUGIN_PACKAGES = new Set([
+const ZAVORTH_NATIVE_PLUGIN_PACKAGES = new Set([
   "@zavorth/acpx",
   "@zavorth/cloudflare",
   "@zavorth/diffs",
@@ -10,5 +10,5 @@ const OPENCLAW_NATIVE_PLUGIN_PACKAGES = new Set([
  * @returns {"" | "code-plugin"}
  */
 export function resolveZavorthClawHubPackageFamily(packageName) {
-  return OPENCLAW_NATIVE_PLUGIN_PACKAGES.has(packageName) ? "code-plugin" : "";
+  return ZAVORTH_NATIVE_PLUGIN_PACKAGES.has(packageName) ? "code-plugin" : "";
 }

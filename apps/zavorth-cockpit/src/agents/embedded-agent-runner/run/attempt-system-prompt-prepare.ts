@@ -202,7 +202,7 @@ export async function prepareEmbeddedAttemptSystemPrompt(params: {
     ? (await policyPreparation.reader?.readEntry(assertPreparationCurrent, "list"))?.entry
     : undefined;
   phases.mark("attempt.system-prompt.runtime-and-references");
-  const [{ runtimeChannel, runtimeCapabilities, ...runtimePrompt }, openClawReferences] =
+  const [{ runtimeChannel, runtimeCapabilities, ...runtimePrompt }, zavorthReferences] =
     await settleCurrentReadPreparations([
       resolveAgentRuntimePrompt({
         remoteWorkspace: params.remoteWorkspace,
@@ -425,8 +425,8 @@ export async function prepareEmbeddedAttemptSystemPrompt(params: {
       skillsPrompt: params.skillsPrompt,
       codeModeActive: params.codeModeActive,
       webSearchUnconfigured: params.webSearchUnconfigured?.(),
-      docsPath: openClawReferences.docsPath ?? undefined,
-      sourcePath: openClawReferences.sourcePath ?? undefined,
+      docsPath: zavorthReferences.docsPath ?? undefined,
+      sourcePath: zavorthReferences.sourcePath ?? undefined,
       workspaceNotes: params.bootstrap.workspaceNotes.length
         ? params.bootstrap.workspaceNotes
         : undefined,

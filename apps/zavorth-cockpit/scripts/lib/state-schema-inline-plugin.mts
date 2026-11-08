@@ -22,12 +22,12 @@ const STATE_SCHEMA_MODULES = [
   {
     modulePath: "src/state/zavorth-state-schema.ts",
     schemaPath: "src/state/zavorth-state-schema.sql",
-    exportName: "OPENCLAW_STATE_SCHEMA_SQL",
+    exportName: "ZAVORTH_STATE_SCHEMA_SQL",
   },
   {
     modulePath: "src/state/zavorth-agent-schema.ts",
     schemaPath: "src/state/zavorth-agent-schema.sql",
-    exportName: "OPENCLAW_AGENT_SCHEMA_SQL",
+    exportName: "ZAVORTH_AGENT_SCHEMA_SQL",
   },
 ] as const;
 

@@ -1,17 +1,17 @@
 /** Agent runtime id normalization helpers. */
 export type EmbeddedAgentRuntime = "zavorth" | "auto" | (string & {});
 
-export const OPENCLAW_AGENT_RUNTIME_ID = "zavorth";
+export const ZAVORTH_AGENT_RUNTIME_ID = "zavorth";
 export const AUTO_AGENT_RUNTIME_ID = "auto";
 
 /** Normalizes configured runtime aliases to the current embedded-agent runtime id vocabulary. */
 export function normalizeEmbeddedAgentRuntime(raw: string | undefined): EmbeddedAgentRuntime {
   const value = raw?.trim();
   if (!value) {
-    return OPENCLAW_AGENT_RUNTIME_ID;
+    return ZAVORTH_AGENT_RUNTIME_ID;
   }
   if (value === "zavorth" || value === "pi") {
-    return OPENCLAW_AGENT_RUNTIME_ID;
+    return ZAVORTH_AGENT_RUNTIME_ID;
   }
   if (value === "auto") {
     return AUTO_AGENT_RUNTIME_ID;

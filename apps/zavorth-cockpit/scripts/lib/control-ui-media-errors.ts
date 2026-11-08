@@ -54,7 +54,7 @@ export function classifyMediaErrors(input: {
       // Require complete URL multisets; an ambiguous extra failure remains fatal.
       if (
         parsed.origin === input.origin &&
-        /\/(?:__openclaw__\/(?:assistant-media|link-favicon)|api\/users\/[^/]+\/avatar)/u.test(
+        /\/(?:__zavorth__\/(?:assistant-media|link-favicon)|api\/users\/[^/]+\/avatar)/u.test(
           parsed.pathname,
         ) &&
         attempts.length === failures.length &&

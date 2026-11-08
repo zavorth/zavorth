@@ -10,13 +10,13 @@ export async function createControlUiBuildInputs(
   args: string[],
 ) {
   const sourcePluginInventory =
-    env.OPENCLAW_CONTROL_UI_REQUIRE_PLUGIN_DISTRIBUTIONS === "1"
+    env.ZAVORTH_CONTROL_UI_REQUIRE_PLUGIN_DISTRIBUTIONS === "1"
       ? (await import("./bundled-plugin-build-entries.mjs"))
           .collectSourceCheckoutPluginBuildEntries({
             cwd: repoRoot,
             // Private runtime plugins do not change UI discovery. Keep the full
             // source inventory in both flavors so new UI declarations invalidate reuse.
-            env: { ...env, OPENCLAW_BUILD_PRIVATE_QA: "1" },
+            env: { ...env, ZAVORTH_BUILD_PRIVATE_QA: "1" },
           })
           .map(({ id, isolated, packageJson }) => {
             const zavorth =
@@ -100,9 +100,9 @@ export async function createControlUiBuildInputs(
       fs,
       [
         "NODE_ENV",
-        "OPENCLAW_CONTROL_UI_BASE_PATH",
-        "OPENCLAW_CONTROL_UI_RELEASE_BUILD",
-        "OPENCLAW_CONTROL_UI_REQUIRE_PLUGIN_DISTRIBUTIONS",
+        "ZAVORTH_CONTROL_UI_BASE_PATH",
+        "ZAVORTH_CONTROL_UI_RELEASE_BUILD",
+        "ZAVORTH_CONTROL_UI_REQUIRE_PLUGIN_DISTRIBUTIONS",
       ],
       env,
       JSON.stringify({

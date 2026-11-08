@@ -147,14 +147,14 @@ function onOpen(
 }
 
 beforeEach(async () => {
-  const env = captureEnv(["OPENCLAW_STATE_DIR"]);
+  const env = captureEnv(["ZAVORTH_STATE_DIR"]);
   restoreEnv = () => env.restore();
   state.placements.mockReset().mockReturnValue(new Map());
   state.placementsAsync
     .mockReset()
     .mockImplementation(async (sessionIds: readonly string[]) => state.placements(sessionIds));
   temp = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "assistant-image-policy-")));
-  setTestEnvValue("OPENCLAW_STATE_DIR", path.join(temp, "state"));
+  setTestEnvValue("ZAVORTH_STATE_DIR", path.join(temp, "state"));
   project = path.join(temp, "project");
   await fs.mkdir(project);
   cfg = {
@@ -215,7 +215,7 @@ async function request(
   const completed = finished(response.res);
   await handleControlUiAssistantMediaRequest(
     {
-      url: `/__openclaw__/assistant-media?${query}`,
+      url: `/__zavorth__/assistant-media?${query}`,
       method: options.method ?? (options.allow ? "POST" : "GET"),
       headers: {},
       headersDistinct: {},

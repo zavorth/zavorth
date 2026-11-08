@@ -944,8 +944,8 @@ function discoveryPolicy(env: NodeJS.ProcessEnv, bundledRoot?: string) {
     // Configured-path classification depends on the host's bundled tree.
     bundledRoot: bundledRoot ?? resolveBundledPluginsDir(env) ?? "",
     nix: resolveIsNixMode(env),
-    sourceOverlaysDisabled: env.OPENCLAW_DISABLE_BUNDLED_SOURCE_OVERLAYS ?? "",
-    home: env.OPENCLAW_HOME ?? "",
+    sourceOverlaysDisabled: env.ZAVORTH_DISABLE_BUNDLED_SOURCE_OVERLAYS ?? "",
+    home: env.ZAVORTH_HOME ?? "",
     userHome: env.HOME ?? "",
     userProfile: env.USERPROFILE ?? "",
     cwd: process.cwd(),

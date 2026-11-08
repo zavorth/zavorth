@@ -599,7 +599,7 @@ declare module "@solidjs/web" {
   namespace JSX {
     interface IntrinsicElements {
       "zavorth-app-shell": HTMLAttributes<HTMLElement> & {
-        "onOpenclaw-route-element"?: (event: RouteElementEvent) => void;
+        "onZavorth-route-element"?: (event: RouteElementEvent) => void;
       };
     }
   }
@@ -638,7 +638,7 @@ export function ZavorthShell(props: ZavorthShellProps): SolidJSX.Element {
         });
         return (
           <zavorth-app-shell
-            onOpenclaw-route-element={owner.renderedShellElements.register}
+            onZavorth-route-element={owner.renderedShellElements.register}
             ref={(host) => {
               owner.element = host;
               // The optional observer reads committed owner facts without rendering the shell again.

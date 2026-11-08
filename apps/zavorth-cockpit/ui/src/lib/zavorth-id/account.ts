@@ -85,7 +85,7 @@ export function subscribeZavorthIdAccount(listener: (value: ZavorthIdSignedIn | 
 }
 
 /** The signed-in account, re-checked for expiry on every read. */
-export function openClawIdAccount(): ZavorthIdSignedIn | null {
+export function zavorthIdAccount(): ZavorthIdSignedIn | null {
   account(); // Subscribe renderers to the projection; authority changes synchronously.
   const current = currentAccount;
   if (getSafeLocalStorage()?.getItem(SIGN_OUT_KEY) !== accountEpoch) {
@@ -131,7 +131,7 @@ function keep(signedIn: ZavorthIdSignedIn): void {
 }
 
 /** The redirect URI this Control UI registers with the issuer. */
-function openClawIdRedirectUri(basePath: string): string {
+function zavorthIdRedirectUri(basePath: string): string {
   return `${window.location.origin}${basePath.replace(/\/+$/, "")}${ZAVORTH_ID_CALLBACK_PATH}`;
 }
 
@@ -187,7 +187,7 @@ export async function signInWithZavorthId(params: {
   try {
     const started = await params.client.request<{ authorizationUrl: string; state: string }>(
       "zavorthId.authority",
-      { action: "account_begin", redirectUri: openClawIdRedirectUri(params.basePath) },
+      { action: "account_begin", redirectUri: zavorthIdRedirectUri(params.basePath) },
     );
     assertCurrent();
     getSafeLocalStorage()?.setItem(ISSUER_KEY, new URL(started.authorizationUrl).origin);
@@ -231,7 +231,7 @@ export async function requestZavorthIdLinkCode(
   const epoch = getSafeLocalStorage()?.getItem(SIGN_OUT_KEY);
   const assertCurrent = () => {
     if (
-      openClawIdAccount()?.idToken !== signedIn.idToken ||
+      zavorthIdAccount()?.idToken !== signedIn.idToken ||
       getSafeLocalStorage()?.getItem(SIGN_OUT_KEY) !== epoch
     ) {
       throw new Error("You signed out while linking was in progress. Sign in again.");

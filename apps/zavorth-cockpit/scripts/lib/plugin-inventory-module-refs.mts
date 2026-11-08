@@ -99,7 +99,7 @@ export function createPluginInventoryModuleRefsPlugin(pluginRoot: string): Tsdow
         }
       };
       visit(program);
-      let fileURLToPathBinding = "__openclawFileURLToPath";
+      let fileURLToPathBinding = "__zavorthFileURLToPath";
       while (identifiers.has(fileURLToPathBinding)) {
         fileURLToPathBinding += "_";
       }

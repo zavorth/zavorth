@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire, isBuiltin, registerHooks } from "node:module";
-const TOOLING_ROOT = "file:///__openclaw_verified_tooling__/",
-  YAML_ROOT = "file:///__openclaw_verified_yaml__/";
-const YAML_ABSOLUTE_ROOT = "/__openclaw_verified_yaml__",
+const TOOLING_ROOT = "file:///__zavorth_verified_tooling__/",
+  YAML_ROOT = "file:///__zavorth_verified_yaml__/";
+const YAML_ABSOLUTE_ROOT = "/__zavorth_verified_yaml__",
   CORE_PATH = "scripts/release-plan-producer-core.mts";
 const compareAscii = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 /** @returns {never} */

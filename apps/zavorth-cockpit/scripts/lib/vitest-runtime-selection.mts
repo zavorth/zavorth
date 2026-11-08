@@ -40,7 +40,7 @@ export function shouldUseRuntimeOnlyVitestWorkers(
   // Only the built CLI canaries avoid the native-owner fixture graph.
   return (
     config === "test/vitest/vitest.tui-pty.config.ts" &&
-    env.OPENCLAW_TUI_PTY_USE_BUILT_CLI === "1" &&
+    env.ZAVORTH_TUI_PTY_USE_BUILT_CLI === "1" &&
     pattern === TUI_PTY_BUILT_CLI_CANARY_PATTERN &&
     files.every((file) => file === "src/tui/tui-pty-local.e2e.test.ts")
   );
@@ -75,7 +75,7 @@ export function shouldPrepareVitestCoreWorkers(
     ].includes(config) &&
     collectVitestFileFilters(args).length === 0 &&
     includePatterns == null &&
-    !env.OPENCLAW_VITEST_INCLUDE_FILE?.trim()
+    !env.ZAVORTH_VITEST_INCLUDE_FILE?.trim()
   ) {
     return true;
   }

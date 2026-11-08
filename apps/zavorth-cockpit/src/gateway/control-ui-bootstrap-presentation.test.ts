@@ -6,9 +6,9 @@ it.each([
   { nixMode: "1", notice: " ", enabled: true, guidance: undefined },
   { notice: "Edit in Console.", enabled: false, guidance: undefined },
 ])("reports the config write policy for %j", ({ readOnly, nixMode, notice, enabled, guidance }) => {
-  vi.stubEnv("OPENCLAW_CONFIG_READONLY", readOnly);
-  vi.stubEnv("OPENCLAW_NIX_MODE", nixMode);
-  vi.stubEnv("OPENCLAW_CONFIG_READONLY_NOTICE", notice);
+  vi.stubEnv("ZAVORTH_CONFIG_READONLY", readOnly);
+  vi.stubEnv("ZAVORTH_NIX_MODE", nixMode);
+  vi.stubEnv("ZAVORTH_CONFIG_READONLY_NOTICE", notice);
   onTestFinished(() => {
     vi.unstubAllEnvs();
   });
@@ -53,11 +53,11 @@ it.each([undefined, false, true])(
 it.each([undefined, false, true])(
   "projects Zavorth ID only for explicit opt-in: %s",
   (enabled) => {
-    const result = resolveControlUiBootstrapPresentation({ gateway: { openclawId: { enabled } } });
+    const result = resolveControlUiBootstrapPresentation({ gateway: { zavorthId: { enabled } } });
     if (enabled) {
-      expect(result).toHaveProperty("openclawIdEnabled", true);
+      expect(result).toHaveProperty("zavorthIdEnabled", true);
     } else {
-      expect(result).not.toHaveProperty("openclawIdEnabled");
+      expect(result).not.toHaveProperty("zavorthIdEnabled");
     }
   },
 );

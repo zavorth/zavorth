@@ -77,7 +77,7 @@ function streamOnsetScenario(messages = 2_000, preparation = false): EngineScena
           const thread = pane.querySelector<HTMLElement>(".chat-thread")!;
           const retained = Array.from(thread.querySelectorAll(".chat-virtual-row"));
           // SAFETY: The benchmark installs the typed mock before this production page loads.
-          const gateway = (window as MockGatewayWindow).openclawControlUiE2eGateway!;
+          const gateway = (window as MockGatewayWindow).zavorthControlUiE2eGateway!;
           return new Promise<Record<string, number | boolean>>((resolve, reject) => {
             let committedAt: number | undefined;
             const timeout = setTimeout(() => {

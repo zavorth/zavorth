@@ -29,7 +29,7 @@ import {
   publishStateRuntimeSchemaAdmission,
   publishStateSchemaVersionAdmission,
 } from "./zavorth-state-db-admission.js";
-import { openClawStateDatabaseCache } from "./zavorth-state-db-cache.js";
+import { zavorthStateDatabaseCache } from "./zavorth-state-db-cache.js";
 import { ZAVORTH_STATE_SCHEMA_VERSION } from "./zavorth-state-db-contract.js";
 import { stateEngineInput } from "./zavorth-state-db-engine-input.js";
 import { openTrackedStateDatabase } from "./zavorth-state-db-handle.js";
@@ -528,7 +528,7 @@ export function openExistingStatePostgresConnectionFromAnchor(
       database: { db, path: pathname },
       close() {
         throwSqliteLifecycleErrors(
-          openClawStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
+          zavorthStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
             db: selected,
             path: pathname,
           }),
@@ -538,7 +538,7 @@ export function openExistingStatePostgresConnectionFromAnchor(
       },
     };
   } catch (error) {
-    const errors = openClawStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
+    const errors = zavorthStateDatabaseCache.closeUnpublishedZavorthStateDatabaseHandle({
       db: db ?? anchor,
       path: pathname,
     });
