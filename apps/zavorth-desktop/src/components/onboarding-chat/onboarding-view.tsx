@@ -622,9 +622,9 @@ export function OnboardingView() {
                       <LedBorderBeam active={isFocused} />
                       <div className="relative z-10 flex w-full items-center justify-between gap-3.5">
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2.5">
-                            <div className="flex size-5.5 items-center justify-center shrink-0 text-cyan-400">
-                              <BrandIcon className="size-4.5 shrink-0" />
+                          <div className="flex items-center gap-3">
+                            <div className="flex size-6 items-center justify-center shrink-0 text-cyan-400">
+                              <BrandIcon className="size-5 shrink-0" />
                             </div>
                             <span className="text-[13px] font-semibold text-white/95">
                               {featuredProvider.name}
@@ -633,7 +633,7 @@ export function OnboardingView() {
                               • Recomendado (On-Device)
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-white/50 leading-relaxed pl-8">
+                          <p className="mt-1 text-xs text-white/50 leading-relaxed pl-9">
                             {featuredProvider.tagline}
                           </p>
                         </div>
@@ -665,10 +665,10 @@ export function OnboardingView() {
                       <div className="relative z-10 flex w-full items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div
-                            className="flex size-5.5 items-center justify-center shrink-0"
+                            className="flex size-6 items-center justify-center shrink-0"
                             style={{ color: provider.brandColor }}
                           >
-                            <BrandIcon className="size-4.5 shrink-0" />
+                            <BrandIcon className="size-5 shrink-0" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <span className="text-[13px] font-semibold text-white/90 group-hover:text-white transition-colors">
@@ -746,10 +746,10 @@ export function OnboardingView() {
                         <LedBorderBeam active={isFocused} />
                         <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
                           <div
-                            className="flex size-5.5 items-center justify-center shrink-0"
+                            className="flex size-6 items-center justify-center shrink-0"
                             style={{ color: provider.brandColor }}
                           >
-                            <BrandIcon className="size-4.5 shrink-0" />
+                            <BrandIcon className="size-5 shrink-0" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <span className="text-[13px] font-medium text-white/90 group-hover:text-white transition-colors">
