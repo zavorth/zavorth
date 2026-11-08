@@ -708,22 +708,23 @@ export function OnboardingView() {
   }, [viewState, activeNavigationList, safeFocusedIndex])
 
   return (
-    <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center bg-black/60 backdrop-blur-md p-4 sm:p-6 transition-all duration-300">
+    <div className="fixed inset-0 z-(--z-onboarding) flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden transition-all duration-300 bg-[#04060b]/75 backdrop-blur-3xl zavorth-onboarding-shell">
       <style>{`
-        @keyframes zavorth-luxury-shimmer {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@700;800&display=swap');
+
+        .zavorth-onboarding-shell {
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif;
         }
-        @keyframes zavorth-led-travel {
-          0% {
-            stroke-dashoffset: 100;
+
+        @keyframes zavorth-liquid-mesh {
+          0%, 100% {
+            transform: translate(0px, 0px) scale(1);
           }
-          100% {
-            stroke-dashoffset: 0;
+          33% {
+            transform: translate(35px, -25px) scale(1.08);
+          }
+          66% {
+            transform: translate(-30px, 20px) scale(0.94);
           }
         }
         @keyframes zavorth-emerald-flow {
@@ -737,32 +738,57 @@ export function OnboardingView() {
             background-position: 0% 50%;
           }
         }
+        @keyframes zavorth-led-travel {
+          0% {
+            stroke-dashoffset: 100;
+          }
+          100% {
+            stroke-dashoffset: 0;
+          }
+        }
         .zavorth-luxury-shimmer {
-          font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", system-ui, sans-serif;
+          font-family: 'Syne', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
           font-weight: 700;
           letter-spacing: 0.08em;
           background: linear-gradient(
             110deg,
-            #00E88F 0%,
-            #34D399 28%,
-            #05DF72 52%,
-            #34D399 76%,
-            #00E88F 100%
+            #A7F3D0 0%,
+            #34D399 25%,
+            #00E88F 50%,
+            #10B981 75%,
+            #6EE7B7 100%
           );
           background-size: 200% 100%;
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
           animation: zavorth-emerald-flow 6s ease-in-out infinite;
-          filter: drop-shadow(0 0 14px rgba(0, 232, 143, 0.35));
+          filter: drop-shadow(0 0 16px rgba(0, 232, 143, 0.45));
         }
         .zavorth-led-stroke {
           animation: zavorth-led-travel 3.2s linear infinite;
           filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
         }
       `}</style>
+
+      {/* Apple Liquid Glassmorphism Ambient Fluid Light Orbs */}
+      <div className="pointer-events-none absolute -inset-32 overflow-hidden">
+        <div
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[740px] rounded-full bg-[radial-gradient(circle,rgba(0,232,143,0.28)_0%,rgba(16,185,129,0.12)_40%,transparent_70%)] blur-[90px]"
+          style={{ animation: 'zavorth-liquid-mesh 14s ease-in-out infinite' }}
+        />
+        <div
+          className="absolute bottom-6 left-1/4 size-[620px] rounded-full bg-[radial-gradient(circle,rgba(0,209,255,0.22)_0%,rgba(56,189,248,0.08)_45%,transparent_70%)] blur-[95px]"
+          style={{ animation: 'zavorth-liquid-mesh 18s ease-in-out infinite reverse' }}
+        />
+        <div
+          className="absolute top-6 right-1/4 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.18)_0%,rgba(99,102,241,0.06)_45%,transparent_70%)] blur-[100px]"
+          style={{ animation: 'zavorth-liquid-mesh 22s ease-in-out infinite' }}
+        />
+      </div>
+
       <div
-        className="relative w-full max-w-[42rem] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c1017]/85 shadow-[0_20px_60px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-2xl p-5 sm:p-6 transition-all duration-300"
+        className="relative w-full max-w-[42rem] overflow-hidden rounded-[24px] border border-white/[0.14] bg-[radial-gradient(120%_120%_at_50%_0%,rgba(255,255,255,0.12)_0%,rgba(255,255,255,0.03)_40%,rgba(8,12,22,0.55)_100%),rgba(10,15,26,0.52)] shadow-[0_32px_84px_-12px_rgba(0,0,0,0.8),inset_0_1px_1px_0_rgba(255,255,255,0.4),inset_0_-1px_1px_0_rgba(255,255,255,0.04),0_0_0_1px_rgba(255,255,255,0.06)] backdrop-blur-[48px] saturate-[220%] p-5 sm:p-6 transition-all duration-300"
         role="dialog"
         aria-modal="true"
       >
@@ -778,11 +804,11 @@ export function OnboardingView() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold tracking-[0.08em] text-[20px] sm:text-[22px] uppercase select-none zavorth-luxury-shimmer">
+                  <span className="font-bold tracking-[0.08em] text-[22px] sm:text-[23px] uppercase select-none zavorth-luxury-shimmer">
                     ZAVORTH
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-white/50 leading-relaxed">
+                <p className="mt-0.5 text-xs font-medium text-white/60 tracking-tight leading-relaxed">
                   {t.onboarding.connectModel || 'Conecte seu modelo'}
                 </p>
               </div>
@@ -802,8 +828,8 @@ export function OnboardingView() {
                       className={cn(
                         'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
-                          ? 'border-white/20 bg-white/[0.06] shadow-[0_0_24px_rgba(255,255,255,0.06)]'
-                          : 'border-white/[0.08] bg-white/[0.035] hover:bg-white/[0.055] hover:border-white/[0.14]'
+                          ? 'border-white/25 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                          : 'border-white/[0.08] bg-white/[0.03] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:border-white/[0.16] hover:shadow-[0_8px_24px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.18)]'
                       )}
                       data-testid="onboarding-continue-btn"
                       onClick={() => handleSelectProvider(featuredProvider)}
@@ -841,8 +867,8 @@ export function OnboardingView() {
                       className={cn(
                         'group relative flex w-full cursor-pointer text-left transition-all duration-150 overflow-hidden rounded-xl border p-2.5 px-3',
                         isFocused
-                          ? 'border-white/20 bg-white/[0.06] shadow-[0_0_24px_rgba(255,255,255,0.06)]'
-                          : 'border-white/[0.05] bg-white/[0.015] hover:bg-white/[0.045] hover:border-white/[0.1]'
+                          ? 'border-white/25 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                          : 'border-white/[0.06] bg-white/[0.025] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.055] hover:border-white/[0.14] hover:shadow-[0_8px_20px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.15)]'
                       )}
                       key={provider.id}
                       onClick={() => handleSelectProvider(provider)}
@@ -918,8 +944,8 @@ export function OnboardingView() {
                         className={cn(
                           'group relative flex w-full items-center justify-between gap-3.5 rounded-xl p-2 px-3 text-left transition-all duration-150 cursor-pointer border overflow-hidden',
                           isFocused
-                            ? 'border-white/20 bg-white/[0.06] shadow-[0_0_24px_rgba(255,255,255,0.06)]'
-                            : 'bg-white/[0.015] border-white/[0.04] hover:bg-white/[0.04] hover:border-white/[0.08]'
+                            ? 'border-white/25 bg-white/[0.08] shadow-[0_0_24px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                            : 'bg-white/[0.025] border-white/[0.06] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.055] hover:border-white/[0.14] hover:shadow-[0_8px_20px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.15)]'
                         )}
                         key={provider.id}
                         onClick={() => handleSelectProvider(provider)}
@@ -1359,7 +1385,7 @@ export function OnboardingView() {
               <div className="pt-2">
                 <button
                   type="button"
-                  className="group relative inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-xs tracking-wide text-black bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_20px_rgba(0,223,143,0.25)] hover:shadow-[0_0_28px_rgba(0,223,143,0.45)] transition-all duration-200 cursor-pointer"
+                  className="group relative inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs tracking-wide text-black bg-gradient-to-r from-emerald-400 via-[#00E88F] to-emerald-300 shadow-[0_4px_22px_rgba(0,223,143,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)] hover:shadow-[0_6px_30px_rgba(0,223,143,0.55),inset_0_1px_1px_rgba(255,255,255,0.7)] transition-all duration-200 cursor-pointer"
                   data-testid="onboarding-launch-btn"
                   onClick={handleDismiss}
                 >
