@@ -403,3 +403,5 @@ export function AgentAvatarPickerComponent(props: AvatarPickerProps) {
     </div>
   );
 }
+
+export { AgentAvatarPickerComponent as AvatarPicker };

@@ -6,10 +6,10 @@ import {
 } from "../files/AgentFilesContracts.ts";
 import { retainAgentFileDrafts } from "../files/AgentFilesService.ts";
 import {
-  resetIdentityDraft,
   type AgentIdentityDraft,
   type AgentIdentityOutcome,
 } from "../identity/AgentIdentityContracts.ts";
+import { resetIdentityDraft } from "../identity/AgentIdentityActionsService.ts";
 import type { AgentSelectionPointer } from "./AgentRouteContracts.ts";
 
 export interface RetainedIdentitySave {

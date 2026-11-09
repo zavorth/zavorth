@@ -29,6 +29,12 @@ export default defineConfig({
     isolate: false,
     pool: "threads",
     include: ["**/*.test.ts", "**/*.test.tsx"],
-    exclude: ["**/*.e2e.test.ts", "**/*.e2e.test.tsx", "**/node_modules/**"],
+    exclude: [
+      "**/*.e2e.test.ts",
+      "**/*.e2e.test.tsx",
+      "**/*.browser.test.ts",
+      "**/*.browser.test.tsx",
+      "**/node_modules/**",
+    ],
   },
 });
