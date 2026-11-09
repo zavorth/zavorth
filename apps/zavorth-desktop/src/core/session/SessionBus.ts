@@ -1,5 +1,30 @@
 import { atom } from 'nanostores';
-import type { WorkspaceSession, WorkspaceMessage, SubagentSession } from './types.js';
+import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject } from './types.js';
+import { desktopBridge } from '../bridge/DesktopBridge.js';
+import { IPC_CHANNELS, type ProjectRecord, type OpenDirectoryResult } from '../../../electron/bridge/IpcContracts.js';
+
+export const INITIAL_PROJECTS: readonly WorkspaceProject[] = [
+  {
+    id: 'dev-workspace',
+    name: 'DEV WORKSPACE',
+    path: 'c:\\DEV WORKSPACE',
+    createdAt: Date.now() - 86400000 * 30,
+  },
+  {
+    id: 'quantbrasil',
+    name: 'QuantBrasil Redesign',
+    path: 'c:\\DEV WORKSPACE\\Projetos\\QuantBrasil',
+    createdAt: Date.now() - 86400000 * 14,
+  },
+  {
+    id: 'app-mobile',
+    name: 'app',
+    path: 'c:\\DEV WORKSPACE\\Projetos\\Zavorth\\apps\\android',
+    createdAt: Date.now() - 86400000 * 7,
+  },
+];
+
+export const projectsStore = atom<readonly WorkspaceProject[]>(INITIAL_PROJECTS);
 
 export const sessionsStore = atom<readonly WorkspaceSession[]>([
   // =========================================================================
@@ -76,7 +101,115 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
   },
 
   // =========================================================================
-  // 2. WORKSPACES: QuantBrasil Redesign
+  // 2. WORKSPACE: DEV WORKSPACE (Exact sessions from user screenshot)
+  // =========================================================================
+  {
+    id: 'dev-ontol',
+    title: 'Zavorth Cockpit Ontology...',
+    isPinned: false,
+    workspaceId: 'dev-workspace',
+    workspaceName: 'DEV WORKSPACE',
+    statusIndicator: 'none',
+    createdAt: Date.now() - 25000000,
+    updatedAt: Date.now() - 12000000,
+    messages: [
+      {
+        id: 'msg-ontol-1',
+        role: 'user',
+        content: 'Audit domain model entities and IPC contracts between Cockpit and Desktop.',
+        timestamp: Date.now() - 25000000,
+      },
+      {
+        id: 'msg-ontol-2',
+        role: 'assistant',
+        content: 'Domain models audited: session-permission-exec-mode, project-registry, and token-meter aligned with clean architecture.',
+        timestamp: Date.now() - 24900000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'dev-falta',
+    title: 'FALTA FAZER',
+    isPinned: false,
+    workspaceId: 'dev-workspace',
+    workspaceName: 'DEV WORKSPACE',
+    statusIndicator: 'blue',
+    createdAt: Date.now() - 21000000,
+    updatedAt: Date.now() - 200000,
+    messages: [
+      {
+        id: 'msg-falta-1',
+        role: 'user',
+        content: 'List remaining desktop parity items: project explorer integration, context menus, and display options.',
+        timestamp: Date.now() - 21000000,
+      },
+      {
+        id: 'msg-falta-2',
+        role: 'assistant',
+        content: 'Active item: connecting sidebar project hover actions (`⋮` and `+`), file explorer shell integration, and sort/filter display options.',
+        timestamp: Date.now() - 20900000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'dev-hermes',
+    title: 'Hermes Agent Vs Zavorth...',
+    isPinned: false,
+    workspaceId: 'dev-workspace',
+    workspaceName: 'DEV WORKSPACE',
+    statusIndicator: 'none',
+    createdAt: Date.now() - 18000000,
+    updatedAt: Date.now() - 9000000,
+    messages: [
+      {
+        id: 'msg-hermes-1',
+        role: 'user',
+        content: 'Compare Hermes recursive agent dispatch against Zavorth Swarm and Sparks orchestration.',
+        timestamp: Date.now() - 18000000,
+      },
+      {
+        id: 'msg-hermes-2',
+        role: 'assistant',
+        content: 'Zavorth SwarmScalePlane provides budget containment and supervisor validation absent in generic loops.',
+        timestamp: Date.now() - 17900000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'dev-transact',
+    title: 'Arquitetura do Transaction...',
+    isPinned: false,
+    workspaceId: 'dev-workspace',
+    workspaceName: 'DEV WORKSPACE',
+    statusIndicator: 'none',
+    createdAt: Date.now() - 15000000,
+    updatedAt: Date.now() - 7500000,
+    messages: [
+      {
+        id: 'msg-trans-1',
+        role: 'user',
+        content: 'Review transactional rollback boundaries for workspace file modifications.',
+        timestamp: Date.now() - 15000000,
+      },
+      {
+        id: 'msg-trans-2',
+        role: 'assistant',
+        content: 'ShadowCheckpointStore verified: atomic snapshots recorded before write operations with one-click restore.',
+        timestamp: Date.now() - 14900000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+
+  // =========================================================================
+  // 3. WORKSPACE: QuantBrasil Redesign
   // =========================================================================
   {
     id: 'eng-387',
@@ -288,7 +421,7 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
   },
 
   // =========================================================================
-  // 3. DIRECT SESSIONS (Ad-hoc / Sem Workspace)
+  // 4. DIRECT SESSIONS (Ad-hoc / Sem Workspace)
   // =========================================================================
   {
     id: 'direct-models',
@@ -323,13 +456,13 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
       {
         id: 'msg-bench-1',
         role: 'user',
-        content: 'Benchmark isolated worktree branch creation speed across 10 subagents.',
+        content: 'Benchmark isolated worktree branch creation performance against git clone.',
         timestamp: Date.now() - 14400000,
       },
       {
         id: 'msg-bench-2',
         role: 'assistant',
-        content: 'Average spawn latency: 120ms per worktree. Zero filesystem contention observed.',
+        content: 'Worktree generation completed in 42ms with shared object store, zero duplicate node_modules overhead.',
         timestamp: Date.now() - 14300000,
       },
     ],
@@ -337,7 +470,7 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
     activeTasks: [],
   },
   {
-    id: 'direct-codex',
+    id: 'direct-mnemos',
     title: 'MNEMOS Codex Notebook Synthesis',
     isPinned: false,
     createdAt: Date.now() - 28800000,
@@ -346,7 +479,7 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
       {
         id: 'msg-codex-1',
         role: 'user',
-        content: 'Draft research outline for persistent agent memory and cross-session knowledge graphs.',
+        content: 'Draft the technical specification for MNEMOS codex graph persistence.',
         timestamp: Date.now() - 28800000,
       },
       {
@@ -361,7 +494,7 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
   },
 ]);
 
-export const activeSessionIdStore = atom<string>('eng-400');
+export const activeSessionIdStore = atom<string>('dev-falta');
 
 export function getActiveSession(): WorkspaceSession | undefined {
   const activeId = activeSessionIdStore.get();
@@ -416,4 +549,88 @@ export function createNewSession(title = 'New Session'): string {
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(id);
   return id;
+}
+
+export function createNewSessionInWorkspace(workspaceId: string, workspaceName: string, title?: string): string {
+  const id = `session-${Date.now()}`;
+  const newSession: WorkspaceSession = {
+    id,
+    title: title || `Task in ${workspaceName}`,
+    isPinned: false,
+    workspaceId,
+    workspaceName,
+    statusIndicator: 'blue',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    messages: [],
+    subagents: [],
+    activeTasks: [],
+  };
+  sessionsStore.set([newSession, ...sessionsStore.get()]);
+  activeSessionIdStore.set(id);
+  return id;
+}
+
+export async function addWorkspaceProject(name: string, projectPath: string): Promise<WorkspaceProject> {
+  const newProject: WorkspaceProject = {
+    id: `proj-${Date.now()}`,
+    name,
+    path: projectPath,
+    createdAt: Date.now(),
+  };
+
+  projectsStore.set([newProject, ...projectsStore.get()]);
+
+  // Persist to Electron backend
+  try {
+    await desktopBridge.sendIpc(IPC_CHANNELS.WORKSPACE_ADD_PROJECT, { name, path: projectPath });
+  } catch (err) {
+    console.error('Failed to persist project via IPC:', err);
+  }
+
+  // Create an initial session in this workspace
+  createNewSessionInWorkspace(newProject.id, newProject.name, `Initial work in ${newProject.name}`);
+  return newProject;
+}
+
+export async function deleteWorkspaceProject(id: string): Promise<void> {
+  projectsStore.set(projectsStore.get().filter((p) => p.id !== id));
+  // Keep sessions or dissociate them
+  sessionsStore.set(
+    sessionsStore.get().map((s) => (s.workspaceId === id ? { ...s, workspaceId: undefined, workspaceName: undefined } : s))
+  );
+
+  try {
+    await desktopBridge.sendIpc(IPC_CHANNELS.WORKSPACE_DELETE_PROJECT, { id });
+  } catch (err) {
+    console.error('Failed to delete project via IPC:', err);
+  }
+}
+
+export function copyProjectNameToClipboard(name: string): void {
+  if (navigator.clipboard) {
+    void navigator.clipboard.writeText(name);
+  }
+}
+
+export async function openWorkspaceInExplorer(folderPath: string): Promise<boolean> {
+  try {
+    return await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER, { path: folderPath });
+  } catch {
+    return false;
+  }
+}
+
+export async function promptOpenProjectFolder(): Promise<WorkspaceProject | null> {
+  try {
+    const result = await desktopBridge.sendIpc<OpenDirectoryResult>(IPC_CHANNELS.WORKSPACE_OPEN_DIALOG);
+    if (!result || result.canceled || !result.path) {
+      return null;
+    }
+    const name = result.name || result.path.split(/[\\/]/).filter(Boolean).pop() || 'New Workspace';
+    return await addWorkspaceProject(name, result.path);
+  } catch (err) {
+    console.error('Failed to open directory dialog:', err);
+    return null;
+  }
 }

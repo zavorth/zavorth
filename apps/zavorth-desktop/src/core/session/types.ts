@@ -44,6 +44,13 @@ export interface BackgroundTask {
   readonly logs?: readonly string[];
 }
 
+export interface WorkspaceProject {
+  readonly id: string;
+  readonly name: string;
+  readonly path: string;
+  readonly createdAt: number;
+}
+
 export interface WorkspaceSession {
   readonly id: string;
   readonly title: string;

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconPlus,
@@ -16,16 +16,23 @@ import {
   IconPin,
   IconPinFilled,
   IconFolder,
+  IconFolderPlus,
+  IconDotsVertical,
   IconMessageCircle,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
   activeSessionIdStore,
+  projectsStore,
   setActiveSession,
   createNewSession,
+  createNewSessionInWorkspace,
   togglePinSession,
+  promptOpenProjectFolder,
 } from '@/core/session/SessionBus';
-import type { WorkspaceSession } from '@/core/session/types';
+import type { WorkspaceSession, WorkspaceProject } from '@/core/session/types';
+import { ProjectContextMenu } from './ProjectContextMenu';
+import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
@@ -33,14 +40,23 @@ export interface SidebarRailProps {
 
 export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) => {
   const sessions = useStore(sessionsStore);
+  const projects = useStore(projectsStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const [searchQuery, setSearchQuery] = useState('');
   const [isPinnedOpen, setIsPinnedOpen] = useState(true);
-  const [isWorkspacesOpen, setIsWorkspacesOpen] = useState(true);
+  const [isProjectsOpen, setIsProjectsOpen] = useState(true);
   const [isDirectOpen, setIsDirectOpen] = useState(true);
+
+  // Popovers & menus
+  const [isDisplayOptionsOpen, setIsDisplayOptionsOpen] = useState(false);
+  const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
+
+  const displayOptionsRef = useRef<HTMLDivElement>(null);
+
   const [openWorkspaces, setOpenWorkspaces] = useState<Record<string, boolean>>({
+    'dev-workspace': true,
     quantbrasil: true,
-    'zavorth-core': true,
+    'app-mobile': true,
   });
 
   const toggleWorkspace = (id: string) => {
@@ -50,7 +66,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
     }));
   };
 
-  // Filtered lists
+  // Filtered sessions
   const filteredSessions = useMemo(() => {
     if (!searchQuery.trim()) return sessions;
     const q = searchQuery.toLowerCase();
@@ -67,25 +83,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
     [filteredSessions]
   );
 
-  // 2. Workspaces with their grouped sessions
-  const workspaceGroups = useMemo(() => {
-    const groups: Record<string, { id: string; name: string; sessions: WorkspaceSession[] }> = {};
-    for (const s of filteredSessions) {
-      if (!s.isPinned && s.workspaceId) {
-        if (!groups[s.workspaceId]) {
-          groups[s.workspaceId] = {
-            id: s.workspaceId,
-            name: s.workspaceName ?? s.workspaceId,
-            sessions: [],
-          };
-        }
-        groups[s.workspaceId].sessions.push(s);
-      }
-    }
-    return Object.values(groups);
-  }, [filteredSessions]);
-
-  // 3. Direct standalone sessions (sem projeto / workspace)
+  // 2. Direct standalone sessions (sem projeto / workspace)
   const directSessions = useMemo(
     () => filteredSessions.filter((s) => !s.isPinned && !s.workspaceId),
     [filteredSessions]
@@ -99,6 +97,10 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
       green: 'bg-[#4ade80]',
     };
     return <span className={`w-1.5 h-1.5 rounded-full ${colors[indicator]} shrink-0`} />;
+  };
+
+  const handleOpenFolderDialog = async () => {
+    await promptOpenProjectFolder();
   };
 
   return (
@@ -116,95 +118,105 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           {/* Navigation < > and Sidebar Toggle */}
           <div className="flex items-center gap-1 text-[#8c8998]">
             <button
+              type="button"
               className="p-1 hover:text-[#f0edf5] hover:bg-[#201f26] rounded transition-colors"
               title="Back"
             >
-              <IconChevronLeft size={14} />
+              <IconChevronLeft size={13} />
             </button>
             <button
+              type="button"
               className="p-1 hover:text-[#f0edf5] hover:bg-[#201f26] rounded transition-colors"
               title="Forward"
             >
-              <IconChevronRight size={14} />
+              <IconChevronRight size={13} />
             </button>
             <button
+              type="button"
               onClick={onToggleCollapse}
               className="p-1 hover:text-[#f0edf5] hover:bg-[#201f26] rounded transition-colors ml-1"
-              title="Toggle Sidebar (⌘B)"
+              title="Toggle sidebar"
             >
-              <IconLayoutSidebar size={15} />
+              <IconLayoutSidebar size={13} />
             </button>
           </div>
         </div>
 
-        {/* Global Navigation Rows (Claude Desktop Exact) */}
-        <div className="flex flex-col gap-0.5 pt-1">
-          {/* + New Button (Clean Action Row) */}
+        {/* "+ New" Action Button */}
+        <button
+          type="button"
+          onClick={() => createNewSession()}
+          className="w-full h-8 px-2.5 rounded-lg bg-[#201f27] hover:bg-[#272632] border border-[#2b2a38] text-[#f0edf5] font-medium flex items-center justify-between shadow-sm transition-all cursor-pointer group"
+        >
+          <div className="flex items-center gap-2">
+            <IconPlus size={14} className="text-[#8c8998] group-hover:text-[#f0edf5]" />
+            <span className="text-[12.5px]">New</span>
+          </div>
+          <span className="text-[10px] text-[#656372] font-mono">⌘N</span>
+        </button>
+
+        {/* Global Navigation Shortcuts */}
+        <div className="flex flex-col gap-0.5 pt-0.5 text-[#8c8998]">
           <button
-            onClick={() => createNewSession()}
-            className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors font-medium text-[12.5px] cursor-pointer"
+            type="button"
+            className="h-7 px-2 rounded-md flex items-center justify-between hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors"
           >
-            <IconPlus size={14} className="text-[#787584]" />
-            <span>New</span>
+            <div className="flex items-center gap-2 text-[12.5px]">
+              <IconSearch size={14} className="text-[#6c6978]" />
+              <span>Search</span>
+            </div>
+            <span className="text-[10px] text-[#555260] font-mono">⌘K</span>
           </button>
 
-          {/* Search Row */}
-          <div className="h-7 px-2.5 rounded-md flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors cursor-pointer">
-            <div className="flex items-center gap-2 w-full">
-              <IconSearch size={14} className="text-[#787584]" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search"
-                className="bg-transparent border-0 outline-none text-[12.5px] text-[#f0edf5] placeholder-[#787584] w-full"
-              />
-            </div>
-            <span className="text-[10px] font-mono text-[#625f6e] px-1 py-0.2 rounded bg-[#1e1d24]">
-              ⌘K
-            </span>
-          </div>
-
-          {/* Projects (Beta) */}
-          <button className="h-7 px-2.5 rounded-md flex items-center justify-between text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]">
-            <div className="flex items-center gap-2">
-              <IconFolders size={14} className="text-[#787584]" />
+          <button
+            type="button"
+            className="h-7 px-2 rounded-md flex items-center justify-between hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors"
+          >
+            <div className="flex items-center gap-2 text-[12.5px]">
+              <IconFolders size={14} className="text-[#6c6978]" />
               <span>Projects</span>
             </div>
-            <span className="text-[9.5px] font-medium px-1.5 py-0.2 rounded bg-[#2b253b] text-[#c084fc] border border-[#3b3252]">
+            <span className="text-[9.5px] px-1 rounded bg-[#201f27] text-[#8c8998] border border-[#2a2936]">
               Beta
             </span>
           </button>
 
-          {/* Artifacts */}
-          <button className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]">
-            <IconSparkles size={14} className="text-[#787584]" />
+          <button
+            type="button"
+            className="h-7 px-2 rounded-md flex items-center gap-2 hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]"
+          >
+            <IconSparkles size={14} className="text-[#6c6978]" />
             <span>Artifacts</span>
           </button>
 
-          {/* Scheduled */}
-          <button className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]">
-            <IconClock size={14} className="text-[#787584]" />
+          <button
+            type="button"
+            className="h-7 px-2 rounded-md flex items-center gap-2 hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]"
+          >
+            <IconClock size={14} className="text-[#6c6978]" />
             <span>Scheduled</span>
           </button>
 
-          {/* Customize */}
-          <button className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]">
-            <IconAdjustmentsHorizontal size={14} className="text-[#787584]" />
+          <button
+            type="button"
+            className="h-7 px-2 rounded-md flex items-center gap-2 hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]"
+          >
+            <IconAdjustmentsHorizontal size={14} className="text-[#6c6978]" />
             <span>Customize</span>
           </button>
         </div>
       </div>
 
-      {/* Center Scrollable Area: 3 Sovereign Sections */}
+      {/* Main Scrollable Tree */}
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
         {/* ========================================================================= */}
         {/* SECTION 1: PINNED CONVERSATIONS */}
         {/* ========================================================================= */}
         <div className="flex flex-col gap-0.5">
           <button
+            type="button"
             onClick={() => setIsPinnedOpen(!isPinnedOpen)}
-            className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide"
+            className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide cursor-pointer"
           >
             <div className="flex items-center gap-1.5">
               <span>Pinned</span>
@@ -235,6 +247,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                     </div>
 
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         togglePinSession(session.id);
@@ -252,68 +265,153 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         </div>
 
         {/* ========================================================================= */}
-        {/* SECTION 2: WORKSPACES / PROJECTS */}
+        {/* SECTION 2: PROJECTS / WORKSPACES (User Reference Images 1, 2, 3) */}
         {/* ========================================================================= */}
-        <div className="flex flex-col gap-0.5">
-          <button
-            onClick={() => setIsWorkspacesOpen(!isWorkspacesOpen)}
-            className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide"
-          >
-            <span>Workspaces</span>
-            {isWorkspacesOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
-          </button>
+        <div className="flex flex-col gap-0.5 relative">
+          {/* Projects Header Row (Image 1: Title + Filter Display Options + FolderPlus) */}
+          <div className="flex items-center justify-between px-2 py-1 relative">
+            <button
+              type="button"
+              onClick={() => setIsProjectsOpen(!isProjectsOpen)}
+              className="flex items-center gap-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide cursor-pointer"
+            >
+              <span>Projects</span>
+              {isProjectsOpen ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
+            </button>
 
-          {isWorkspacesOpen && (
+            {/* Header Right Action Icons */}
+            <div className="flex items-center gap-1 text-[#656372] relative">
+              {/* Display Options Filter Icon */}
+              <div className="relative" ref={displayOptionsRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsDisplayOptionsOpen(!isDisplayOptionsOpen)}
+                  className="p-1 hover:text-[#ededef] hover:bg-[#201f26] rounded transition-colors cursor-pointer"
+                  title="Display Options"
+                >
+                  <IconAdjustmentsHorizontal size={13} />
+                </button>
+
+                {/* Display Options Menu Popover (Image 3) */}
+                {isDisplayOptionsOpen && (
+                  <DisplayOptionsPopover onClose={() => setIsDisplayOptionsOpen(false)} />
+                )}
+              </div>
+
+              {/* Add / Open Project Folder Icon (Image 1: Folder with +) */}
+              <button
+                type="button"
+                onClick={handleOpenFolderDialog}
+                className="p-1 hover:text-[#ededef] hover:bg-[#201f26] rounded transition-colors cursor-pointer"
+                title="Open or Add Project Folder"
+              >
+                <IconFolderPlus size={13} />
+              </button>
+            </div>
+          </div>
+
+          {/* Projects List */}
+          {isProjectsOpen && (
             <div className="flex flex-col gap-1.5">
-              {workspaceGroups.map((group) => {
-                const isGroupOpen = openWorkspaces[group.id] ?? true;
+              {projects.map((project) => {
+                const isGroupOpen = openWorkspaces[project.id] ?? true;
+                const projectSessions = filteredSessions.filter(
+                  (s) => !s.isPinned && s.workspaceId === project.id
+                );
+
                 return (
-                  <div key={group.id} className="flex flex-col gap-0.5">
-                    {/* Workspace Header */}
-                    <button
-                      onClick={() => toggleWorkspace(group.id)}
-                      className="h-7 px-2 rounded-md flex items-center justify-between text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] font-medium"
+                  <div key={project.id} className="flex flex-col gap-0.5 relative">
+                    {/* Project Header Row on Hover (Images 1 & 2) */}
+                    <div
+                      onClick={() => toggleWorkspace(project.id)}
+                      className="h-7 px-2 rounded-md flex items-center justify-between text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] font-medium cursor-pointer group"
                     >
                       <div className="flex items-center gap-1.5 truncate">
-                        {isGroupOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
-                        <IconCode size={13} className="text-[#787584]" />
-                        <span className="truncate">{group.name}</span>
+                        <IconFolder size={13} className="text-[#787584] shrink-0" />
+                        <span className="truncate">{project.name}</span>
                       </div>
-                      <span className="text-[10px] font-mono text-[#524f60]">{group.sessions.length}</span>
-                    </button>
 
-                    {/* Sessions inside this Workspace */}
+                      {/* Action Icons Revealed on Hover: ⋮ and + */}
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {/* More Options Menu Button (Image 2: ⋮) */}
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveContextMenuProjectId(
+                                activeContextMenuProjectId === project.id ? null : project.id
+                              );
+                            }}
+                            className="p-1 text-[#656372] hover:text-[#ededef] rounded hover:bg-[#292736] transition-colors"
+                            title="Project options"
+                          >
+                            <IconDotsVertical size={13} />
+                          </button>
+
+                          {/* Context Menu Popover (Image 2) */}
+                          {activeContextMenuProjectId === project.id && (
+                            <ProjectContextMenu
+                              project={project}
+                              onClose={() => setActiveContextMenuProjectId(null)}
+                            />
+                          )}
+                        </div>
+
+                        {/* New Chat in this Workspace Button (+) */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            createNewSessionInWorkspace(project.id, project.name);
+                          }}
+                          className="p-1 text-[#656372] hover:text-[#ededef] rounded hover:bg-[#292736] transition-colors"
+                          title="New chat in this workspace"
+                        >
+                          <IconPlus size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Sessions inside this Project */}
                     {isGroupOpen && (
-                      <div className="flex flex-col gap-0.5 ml-3 pl-2 border-l border-[#23222a]">
-                        {group.sessions.map((session) => {
-                          const isActive = session.id === activeSessionId;
-                          return (
-                            <div
-                              key={session.id}
-                              onClick={() => setActiveSession(session.id)}
-                              className={`h-6 px-2 rounded-md flex items-center justify-between transition-colors text-[12px] cursor-pointer group ${
-                                isActive
-                                  ? 'bg-[#2a2835] text-[#ededef] font-medium'
-                                  : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#ededef]'
-                              }`}
-                            >
-                              <span className="truncate pr-1">{session.title}</span>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    togglePinSession(session.id);
-                                  }}
-                                  className="p-0.5 text-[#6c6978] hover:text-[#ededef] opacity-0 group-hover:opacity-100 transition-opacity"
-                                  title="Pin conversation"
-                                >
-                                  <IconPin size={11} />
-                                </button>
-                                {renderStatusDot(session.statusIndicator)}
+                      <div className="flex flex-col gap-0.5 ml-2.5 pl-2 border-l border-[#23222a]">
+                        {projectSessions.length === 0 ? (
+                          <div className="px-2 py-1 text-[11px] text-[#555260] italic">
+                            No chats yet
+                          </div>
+                        ) : (
+                          projectSessions.map((session) => {
+                            const isActive = session.id === activeSessionId;
+                            return (
+                              <div
+                                key={session.id}
+                                onClick={() => setActiveSession(session.id)}
+                                className={`h-6.5 px-2 rounded-md flex items-center justify-between transition-colors text-[12px] cursor-pointer group ${
+                                  isActive
+                                    ? 'bg-[#2a2835] text-[#ededef] font-medium'
+                                    : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#ededef]'
+                                }`}
+                              >
+                                <span className="truncate pr-1">{session.title}</span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      togglePinSession(session.id);
+                                    }}
+                                    className="p-0.5 text-[#6c6978] hover:text-[#ededef] opacity-0 group-hover:opacity-100 transition-opacity"
+                                    title="Pin conversation"
+                                  >
+                                    <IconPin size={11} />
+                                  </button>
+                                  {renderStatusDot(session.statusIndicator)}
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })
+                        )}
                       </div>
                     )}
                   </div>
@@ -328,8 +426,9 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         {/* ========================================================================= */}
         <div className="flex flex-col gap-0.5">
           <button
+            type="button"
             onClick={() => setIsDirectOpen(!isDirectOpen)}
-            className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide"
+            className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide cursor-pointer"
           >
             <span>Direct Sessions</span>
             {isDirectOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
@@ -343,7 +442,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                   <div
                     key={session.id}
                     onClick={() => setActiveSession(session.id)}
-                    className={`h-7 px-2.5 rounded-md flex items-center justify-between text-left transition-colors cursor-pointer group ${
+                    className={`h-7 px-2 rounded-md flex items-center justify-between text-left transition-colors cursor-pointer group ${
                       isActive
                         ? 'bg-[#2a2835] text-[#ededef] font-medium'
                         : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#c4c1d0]'
@@ -355,6 +454,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                     </div>
 
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         togglePinSession(session.id);
@@ -372,7 +472,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         </div>
       </div>
 
-      {/* Bottom Profile Row (Claude Desktop / Harness Studio Exact) */}
+      {/* Bottom Profile Row */}
       <div className="p-3 border-t border-[#23222a] flex items-center justify-between bg-[#161519]">
         <div className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
           <div className="w-6 h-6 rounded-full bg-[#3d324f] border border-[#52446d] flex items-center justify-center text-[#d8b4fe] text-[11.5px] font-semibold">
@@ -385,6 +485,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         </div>
 
         <button
+          type="button"
           className="p-1.5 text-[#787584] hover:text-[#f0edf5] hover:bg-[#201f26] rounded-md transition-colors"
           title="Settings"
         >
