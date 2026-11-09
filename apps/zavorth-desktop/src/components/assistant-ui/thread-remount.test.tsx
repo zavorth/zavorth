@@ -8,7 +8,7 @@ import { Thread } from './thread'
 stubThreadEnvironment()
 stubThreadViewportSize()
 
-const MESSAGES: ThreadMessage[] = [
+const FIXTURE_MESSAGES: ThreadMessage[] = [
   {
     id: 'user-1',
     role: 'user',
@@ -33,15 +33,14 @@ const MESSAGES: ThreadMessage[] = [
   } as ThreadMessage
 ]
 
-function Harness({
-  onBranchInNewChat,
-  onCancel
-}: {
+interface TestHarnessProps {
   onBranchInNewChat: (messageId: string) => void
   onCancel: () => void
-}) {
+}
+
+function TestThreadHarness({ onBranchInNewChat, onCancel }: TestHarnessProps) {
   const runtime = useExternalStoreRuntime<ThreadMessage>({
-    messages: MESSAGES,
+    messages: FIXTURE_MESSAGES,
     isRunning: false,
     onNew: async () => {}
   })
@@ -53,15 +52,9 @@ function Harness({
   )
 }
 
-describe('thread message mount stability', () => {
-  // Regression: the desktop controller re-renders every 15s (status
-  // snapshot poll) and used to pass freshly-created callbacks down to
-  // <Thread/>. Those callbacks were deps of the `messageComponents`
-  // useMemo, so new component *types* were created each poll and React
-  // unmounted/remounted every visible message — shiki re-highlighted
-  // code blocks and the whole thread visibly jumped.
+describe('Thread DOM Node Mount Stability', () => {
   it('keeps message DOM nodes mounted when callback props get new identities', async () => {
-    const { rerender } = render(<Harness onBranchInNewChat={() => {}} onCancel={() => {}} />)
+    const { rerender } = render(<TestThreadHarness onBranchInNewChat={() => {}} onCancel={() => {}} />)
 
     await waitFor(() => {
       expect(screen.getByText('stable assistant reply')).toBeTruthy()
@@ -71,10 +64,8 @@ describe('thread message mount stability', () => {
     const assistantBefore = screen.getByText('stable assistant reply')
     const userBefore = screen.getByText('hello from the user')
 
-    // Same data, new callback identities — exactly what a parent
-    // re-render driven by an unrelated state update produces.
     await act(async () => {
-      rerender(<Harness onBranchInNewChat={() => {}} onCancel={() => {}} />)
+      rerender(<TestThreadHarness onBranchInNewChat={() => {}} onCancel={() => {}} />)
     })
 
     expect(screen.getByText('stable assistant reply')).toBe(assistantBefore)

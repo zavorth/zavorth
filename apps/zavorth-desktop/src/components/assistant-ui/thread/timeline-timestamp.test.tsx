@@ -11,7 +11,7 @@ beforeEach(() => {
   $displayTimestamps.set(false)
 })
 
-describe('setDisplayTimestampsFromConfig', () => {
+describe('Timestamp Display Configuration Parser', () => {
   it('accepts boolean and string forms, defaulting off', () => {
     setDisplayTimestampsFromConfig(true)
     expect($displayTimestamps.get()).toBe(true)
@@ -27,20 +27,17 @@ describe('setDisplayTimestampsFromConfig', () => {
   })
 })
 
-describe('TimelineTimestamp display.timestamps gate', () => {
-  const timestamp = new Date('2026-05-01T00:00:00.000Z').getTime() / 1000
+describe('TimelineTimestamp Rendering Gate', () => {
+  const sampleEpochSeconds = new Date('2026-05-01T00:00:00.000Z').getTime() / 1000
 
   it('renders nothing while display.timestamps is off (the default)', () => {
-    const { container } = render(<TimelineTimestamp timestamp={timestamp} />)
-
+    const { container } = render(<TimelineTimestamp timestamp={sampleEpochSeconds} />)
     expect(container.querySelector('[data-slot="timeline-timestamp"]')).toBeNull()
   })
 
   it('renders the stamp once display.timestamps is on', () => {
     $displayTimestamps.set(true)
-
-    const { container } = render(<TimelineTimestamp timestamp={timestamp} />)
-
+    const { container } = render(<TimelineTimestamp timestamp={sampleEpochSeconds} />)
     expect(container.querySelector('[data-slot="timeline-timestamp"]')).toBeTruthy()
   })
 })

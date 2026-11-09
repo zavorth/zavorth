@@ -12,15 +12,15 @@ export interface TooltipIconButtonProps extends ComponentPropsWithRef<typeof But
 }
 
 export const TooltipIconButton = forwardRef<HTMLButtonElement, TooltipIconButtonProps>(
-  ({ children, tooltip, side, className, ...rest }, ref) => {
+  ({ children, tooltip, side, className, ...restProps }, ref) => {
     return (
       <Tip label={tooltip} side={side}>
         <Button
           size="icon-xs"
           variant="ghost"
-          {...rest}
+          {...restProps}
           aria-label={tooltip}
-          className={cn('aui-button-icon', className)}
+          className={cn('aui-button-icon rounded-lg transition-colors hover:bg-white/10', className)}
           ref={ref}
         >
           {children}

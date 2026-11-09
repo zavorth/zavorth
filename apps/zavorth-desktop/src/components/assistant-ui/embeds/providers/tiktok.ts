@@ -7,18 +7,16 @@ export const tiktok: EmbedMatcher = url => {
 
   const segments = url.pathname.split('/').filter(Boolean)
   const videoIndex = segments.indexOf('video')
-  const id = videoIndex >= 0 ? segments[videoIndex + 1] : ''
+  const videoId = videoIndex >= 0 ? segments[videoIndex + 1] : ''
 
-  if (!/^\d+$/.test(id || '')) {
+  if (!/^\d+$/.test(videoId || '')) {
     return null
   }
 
   return {
-    // The official player is a clean dark video iframe (no white blockquote
-    // chrome), so it goes through the plain-iframe frame path, sized 9:16.
     aspectRatio: 9 / 16,
-    embedUrl: `https://www.tiktok.com/player/v1/${id}`,
-    id: `tiktok:${id}`,
+    embedUrl: `https://www.tiktok.com/player/v1/${videoId}`,
+    id: `tiktok:${videoId}`,
     label: 'TikTok',
     maxWidth: 365,
     provider: 'tiktok',

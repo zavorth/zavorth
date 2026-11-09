@@ -1,52 +1,48 @@
 import { bareHost, type EmbedMatcher, type FrameEmbed } from './types'
 
-// `@lat,lng` (optionally `,<zoom>z`) as it appears in Google Maps URLs.
-const LATLNG_RE = /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?)z)?/
+const COORDINATES_MATCHER = /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?)z)?/
 
-function googleMapsEmbed(url: URL): FrameEmbed | null {
+function createGoogleMapsEmbed(url: URL): FrameEmbed | null {
   const host = bareHost(url.hostname)
 
   if (host !== 'google.com' && host !== 'maps.google.com' && !host.startsWith('google.')) {
     return null
   }
 
-  const isMapsPath = host.startsWith('maps.') || url.pathname.startsWith('/maps')
-
-  if (!isMapsPath) {
+  const isMapsRoute = host.startsWith('maps.') || url.pathname.startsWith('/maps')
+  if (!isMapsRoute) {
     return null
   }
 
-  // Prefer explicit coordinates; then a `q=` query; then a `/place/<name>`.
-  const coords = url.pathname.match(LATLNG_RE)
-  const placeName = url.pathname.match(/\/place\/([^/@]+)/)
-  const query = url.searchParams.get('q') || url.searchParams.get('query')
-  let q = ''
-  let zoom = ''
+  const matchedCoordinates = url.pathname.match(COORDINATES_MATCHER)
+  const matchedPlace = url.pathname.match(/\/place\/([^/@]+)/)
+  const explicitQuery = url.searchParams.get('q') || url.searchParams.get('query')
 
-  if (coords) {
-    q = `${coords[1]},${coords[2]}`
-    zoom = coords[3] ? String(Math.round(Number(coords[3]))) : ''
-  } else if (query) {
-    q = query
-  } else if (placeName) {
-    q = decodeURIComponent(placeName[1].replace(/\+/g, ' '))
+  let resolvedQuery = ''
+  let resolvedZoom = ''
+
+  if (matchedCoordinates) {
+    resolvedQuery = `${matchedCoordinates[1]},${matchedCoordinates[2]}`
+    resolvedZoom = matchedCoordinates[3] ? String(Math.round(Number(matchedCoordinates[3]))) : ''
+  } else if (explicitQuery) {
+    resolvedQuery = explicitQuery
+  } else if (matchedPlace) {
+    resolvedQuery = decodeURIComponent(matchedPlace[1].replace(/\+/g, ' '))
   }
 
-  if (!q) {
+  if (!resolvedQuery) {
     return null
   }
 
-  // `output=embed` is the long-standing keyless Maps embed surface.
-  const params = new URLSearchParams({ output: 'embed', q })
-
-  if (zoom) {
-    params.set('z', zoom)
+  const searchParams = new URLSearchParams({ output: 'embed', q: resolvedQuery })
+  if (resolvedZoom) {
+    searchParams.set('z', resolvedZoom)
   }
 
   return {
     aspectRatio: 16 / 10,
-    embedUrl: `https://maps.google.com/maps?${params.toString()}`,
-    id: `googlemaps:${q}${zoom ? `@${zoom}` : ''}`,
+    embedUrl: `https://maps.google.com/maps?${searchParams.toString()}`,
+    id: `googlemaps:${resolvedQuery}${resolvedZoom ? `@${resolvedZoom}` : ''}`,
     label: 'Google Maps',
     maxWidth: 640,
     provider: 'googlemaps',
@@ -55,35 +51,38 @@ function googleMapsEmbed(url: URL): FrameEmbed | null {
   }
 }
 
-function openStreetMapEmbed(url: URL): FrameEmbed | null {
+function createOpenStreetMapEmbed(url: URL): FrameEmbed | null {
   if (bareHost(url.hostname) !== 'openstreetmap.org') {
     return null
   }
 
-  // State lives in the fragment: `#map=<zoom>/<lat>/<lng>`.
-  const match = url.hash.match(/map=(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/)
-
-  if (!match) {
+  const hashMatch = url.hash.match(/map=(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/)
+  if (!hashMatch) {
     return null
   }
 
-  const zoom = Number(match[1])
-  const lat = Number(match[2])
-  const lng = Number(match[3])
-  // Degrees spanned at this zoom; halved for the bbox half-extent.
-  const lonDelta = 360 / 2 ** zoom
+  const zoomLevel = Number(hashMatch[1])
+  const latitude = Number(hashMatch[2])
+  const longitude = Number(hashMatch[3])
+
+  const lonDelta = 360 / 2 ** zoomLevel
   const latDelta = lonDelta / 2
 
-  const bbox = [lng - lonDelta / 2, lat - latDelta / 2, lng + lonDelta / 2, lat + latDelta / 2]
-    .map(value => value.toFixed(5))
+  const boundingBox = [
+    longitude - lonDelta / 2,
+    latitude - latDelta / 2,
+    longitude + lonDelta / 2,
+    latitude + latDelta / 2
+  ]
+    .map(val => val.toFixed(5))
     .join(',')
 
-  const params = new URLSearchParams({ bbox, layer: 'mapnik', marker: `${lat},${lng}` })
+  const params = new URLSearchParams({ bbox: boundingBox, layer: 'mapnik', marker: `${latitude},${longitude}` })
 
   return {
     aspectRatio: 16 / 10,
     embedUrl: `https://www.openstreetmap.org/export/embed.html?${params.toString()}`,
-    id: `openstreetmap:${lat},${lng}@${zoom}`,
+    id: `openstreetmap:${latitude},${longitude}@${zoomLevel}`,
     label: 'OpenStreetMap',
     maxWidth: 640,
     provider: 'openstreetmap',
@@ -92,4 +91,4 @@ function openStreetMapEmbed(url: URL): FrameEmbed | null {
   }
 }
 
-export const maps: EmbedMatcher = url => googleMapsEmbed(url) || openStreetMapEmbed(url)
+export const maps: EmbedMatcher = url => createGoogleMapsEmbed(url) || createOpenStreetMapEmbed(url)

@@ -9,19 +9,19 @@ export const twitter: EmbedMatcher = url => {
 
   const segments = url.pathname.split('/').filter(Boolean)
   const statusIndex = segments.indexOf('status')
-  const id = statusIndex >= 0 ? segments[statusIndex + 1] : ''
+  const tweetId = statusIndex >= 0 ? segments[statusIndex + 1] : ''
 
-  if (!/^\d+$/.test(id || '')) {
+  if (!/^\d+$/.test(tweetId || '')) {
     return null
   }
 
   return {
-    id: `twitter:${id}`,
+    id: `twitter:${tweetId}`,
     label: 'X',
     maxWidth: 480,
     provider: 'twitter',
     renderer: 'tweet',
     sourceUrl: url.toString(),
-    tweetId: id
+    tweetId
   }
 }

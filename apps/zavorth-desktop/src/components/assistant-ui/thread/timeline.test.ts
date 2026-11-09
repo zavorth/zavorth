@@ -2,17 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { ownViewport } from './timeline'
 
-/**
- * Several chat surfaces are mounted at once — side by side in a split, and
- * stacked as kept-alive inactive tabs. A timeline scrolls its OWN thread.
- */
-
 afterEach(() => {
   document.body.innerHTML = ''
 })
 
-const surface = (id: string, hidden = false) => `
-  <div ${hidden ? 'data-pane-hidden' : ''}>
+const createSurfaceHtml = (id: string, isHidden = false) => `
+  <div ${isHidden ? 'data-pane-hidden' : ''}>
     <div data-session-anchor="${id}">
       <div data-slot="aui_thread-viewport" id="viewport-${id}"></div>
       <div data-slot="thread-timeline" id="timeline-${id}"></div>
@@ -20,16 +15,16 @@ const surface = (id: string, hidden = false) => `
   </div>
 `
 
-describe('ownViewport', () => {
+describe('Timeline Viewport Resolution', () => {
   it('resolves the viewport of the surface the timeline lives in', () => {
-    document.body.innerHTML = surface('workspace') + surface('session-tile:b')
+    document.body.innerHTML = createSurfaceHtml('workspace') + createSurfaceHtml('session-tile:b')
 
     expect(ownViewport(document.getElementById('timeline-session-tile:b'))?.id).toBe('viewport-session-tile:b')
     expect(ownViewport(document.getElementById('timeline-workspace'))?.id).toBe('viewport-workspace')
   })
 
   it('ignores a kept-alive tab that matches first', () => {
-    document.body.innerHTML = surface('workspace', true) + surface('session-tile:b')
+    document.body.innerHTML = createSurfaceHtml('workspace', true) + createSurfaceHtml('session-tile:b')
 
     expect(ownViewport(document.getElementById('timeline-session-tile:b'))?.id).toBe('viewport-session-tile:b')
   })

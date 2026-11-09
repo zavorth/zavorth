@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { resolveShowEarlierAction } from './transcript-window'
 
-describe('resolveShowEarlierAction', () => {
+describe('Transcript Window Pagination Strategy', () => {
   it('spends the already-materialized DOM page first', () => {
     expect(resolveShowEarlierAction(3, true)).toBe('dom')
     expect(resolveShowEarlierAction(3, false)).toBe('dom')

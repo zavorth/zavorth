@@ -1,70 +1,60 @@
-// The transcript's activity row has to account for every second the app spends
-// claiming to work. Before this, it ran off a text-length signature and only
-// deferred to the tail part, so it went silent — and stopped counting — in the
-// gaps: between a tool result landing and the next call arriving, and while a
-// hoisted tool that renders nothing was in flight.
 import { describe, expect, it } from 'vitest'
 
 import { activitySignature, toolNarratesWait } from './turn-activity'
 
-const text = (value: string) => ({ text: value, type: 'text' })
+const createTextPart = (val: string) => ({ text: val, type: 'text' })
 
-const call = (toolName: string, settled: boolean) => ({
-  toolName,
+const createToolPart = (name: string, isSettled: boolean) => ({
+  toolName: name,
   type: 'tool-call',
-  ...(settled ? { result: 'ok' } : {})
+  ...(isSettled ? { result: 'ok' } : {})
 })
 
-describe('activitySignature', () => {
+describe('Turn Activity Signature Tracking', () => {
   it('changes when a tool call lands its result', () => {
-    // The result MUTATES the existing part: same part count, same text. A
-    // signature blind to it reads the finished call as more of the same
-    // silence, so the gap after it gets dated from when the call started.
-    expect(activitySignature([text('working'), call('terminal', false)])).not.toBe(
-      activitySignature([text('working'), call('terminal', true)])
+    expect(activitySignature([createTextPart('working'), createToolPart('terminal', false)])).not.toBe(
+      activitySignature([createTextPart('working'), createToolPart('terminal', true)])
     )
   })
 
   it('changes when prose streams and when a part is appended', () => {
-    const base = activitySignature([text('wor')])
+    const baseSignature = activitySignature([createTextPart('wor')])
 
-    expect(activitySignature([text('working')])).not.toBe(base)
-    expect(activitySignature([text('wor'), call('read_file', false)])).not.toBe(base)
+    expect(activitySignature([createTextPart('working')])).not.toBe(baseSignature)
+    expect(activitySignature([createTextPart('wor'), createToolPart('read_file', false)])).not.toBe(baseSignature)
   })
 
   it('is stable while nothing visible happens', () => {
-    const parts = [text('working'), call('terminal', true)]
+    const partsList = [createTextPart('working'), createToolPart('terminal', true)]
 
-    expect(activitySignature(parts)).toBe(activitySignature([...parts]))
+    expect(activitySignature(partsList)).toBe(activitySignature([...partsList]))
   })
 })
 
-describe('toolNarratesWait', () => {
+describe('Tool Wait Narration Deferral', () => {
   it('defers to a tool call in flight — it has its own row and timer', () => {
-    expect(toolNarratesWait([text('working'), call('terminal', false)])).toBe(true)
+    expect(toolNarratesWait([createTextPart('working'), createToolPart('terminal', false)])).toBe(true)
   })
 
   it('does not defer to a settled call: the gap after it belongs to nobody', () => {
-    expect(toolNarratesWait([text('working'), call('terminal', true)])).toBe(false)
+    expect(toolNarratesWait([createTextPart('working'), createToolPart('terminal', true)])).toBe(false)
   })
 
   it('does not defer to silent tools, which render nothing to narrate with', () => {
-    expect(toolNarratesWait([call('todo', false)])).toBe(false)
-    expect(toolNarratesWait([call('react_to_message', false)])).toBe(false)
+    expect(toolNarratesWait([createToolPart('todo', false)])).toBe(false)
+    expect(toolNarratesWait([createToolPart('react_to_message', false)])).toBe(false)
   })
 
   it('does not defer to a call sealed without a result', () => {
-    const sealed = { completedAt: 5, toolName: 'terminal', type: 'tool-call' }
+    const sealedPart = { completedAt: 5, toolName: 'terminal', type: 'tool-call' }
 
-    expect(toolNarratesWait([text('working'), sealed])).toBe(false)
-    expect(activitySignature([text('working'), sealed])).not.toBe(
-      activitySignature([text('working'), call('terminal', false)])
+    expect(toolNarratesWait([createTextPart('working'), sealedPart])).toBe(false)
+    expect(activitySignature([createTextPart('working'), sealedPart])).not.toBe(
+      activitySignature([createTextPart('working'), createToolPart('terminal', false)])
     )
   })
 
   it('defers to a call in flight even when a later part follows it', () => {
-    // Tail-part-only detection missed this: a turn that starts prose while a
-    // call is still running showed the row under the tool's own timer.
-    expect(toolNarratesWait([call('terminal', false), text('meanwhile')])).toBe(true)
+    expect(toolNarratesWait([createToolPart('terminal', false), createTextPart('meanwhile')])).toBe(true)
   })
 })

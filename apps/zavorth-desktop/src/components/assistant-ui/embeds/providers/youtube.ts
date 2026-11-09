@@ -1,61 +1,60 @@
 import { bareHost, type EmbedMatcher } from './types'
 
-const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/
+const YOUTUBE_VIDEO_ID_REGEX = /^[A-Za-z0-9_-]{11}$/
 
-// `t`/`start` accept either raw seconds ("90") or the "1m30s" form.
-function startSeconds(value: string | null): number | undefined {
-  if (!value) {
+function parseStartTimeInSeconds(paramValue: string | null): number | undefined {
+  if (!paramValue) {
     return undefined
   }
 
-  if (/^\d+$/.test(value)) {
-    return Number(value)
+  if (/^\d+$/.test(paramValue)) {
+    return Number(paramValue)
   }
 
-  const match = value.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)
-
-  if (!match || !match[0]) {
+  const durationMatch = paramValue.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)
+  if (!durationMatch || !durationMatch[0]) {
     return undefined
   }
 
-  const seconds = Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0)
+  const hours = Number(durationMatch[1] || 0)
+  const minutes = Number(durationMatch[2] || 0)
+  const seconds = Number(durationMatch[3] || 0)
+  const total = hours * 3600 + minutes * 60 + seconds
 
-  return seconds > 0 ? seconds : undefined
+  return total > 0 ? total : undefined
 }
 
 export const youtube: EmbedMatcher = url => {
   const host = bareHost(url.hostname)
   const segments = url.pathname.split('/').filter(Boolean)
-  let id = ''
+  let videoId = ''
 
   if (host === 'youtu.be') {
-    id = segments[0] || ''
+    videoId = segments[0] || ''
   } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
     if (segments[0] === 'watch') {
-      id = url.searchParams.get('v') || ''
+      videoId = url.searchParams.get('v') || ''
     } else if (['embed', 'shorts', 'live', 'v'].includes(segments[0] || '')) {
-      id = segments[1] || ''
+      videoId = segments[1] || ''
     }
   } else {
     return null
   }
 
-  if (!YOUTUBE_ID_RE.test(id)) {
+  if (!YOUTUBE_VIDEO_ID_REGEX.test(videoId)) {
     return null
   }
 
-  const params = new URLSearchParams({ modestbranding: '1', rel: '0' })
-
-  const start = startSeconds(url.searchParams.get('t') || url.searchParams.get('start'))
-
-  if (start) {
-    params.set('start', String(start))
+  const queryParams = new URLSearchParams({ modestbranding: '1', rel: '0' })
+  const startOffset = parseStartTimeInSeconds(url.searchParams.get('t') || url.searchParams.get('start'))
+  if (startOffset) {
+    queryParams.set('start', String(startOffset))
   }
 
   return {
     aspectRatio: 16 / 9,
-    embedUrl: `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`,
-    id: `youtube:${id}`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?${queryParams.toString()}`,
+    id: `youtube:${videoId}`,
     label: 'YouTube',
     maxWidth: 640,
     provider: 'youtube',

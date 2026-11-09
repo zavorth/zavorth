@@ -4,15 +4,9 @@ import { vi } from 'vitest'
 
 import { stubResizeObserver } from '@/test/jsdom'
 
-/** Fixed clock for message fixtures, so nothing sorts by "now". */
 export const createdAt = new Date('2026-05-01T00:00:00.000Z')
 
-/** The browser APIs the transcript renders against — a resize observer,
- *  animation frames, `CSS.escape` for its selector lookups, and the scroll and
- *  WAAPI calls the message list makes on mount. jsdom has none of them, and a
- *  thread that cannot mount fails every assertion in the file for the wrong
- *  reason. */
-export function stubThreadEnvironment() {
+export function stubThreadEnvironment(): void {
   stubResizeObserver()
 
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
@@ -28,39 +22,39 @@ export function stubThreadEnvironment() {
   }
 }
 
-/** Give jsdom a viewport that the thread's virtualizer treats as scrollable.
- *
- *  jsdom reports every `offsetWidth`/`offsetHeight` as 0, which makes the
- *  message list measure itself as having no room and skip the rendering paths
- *  these tests are about. The stub falls through to a real value when one
- *  exists, so a test that sets its own dimensions still wins. */
-export function stubThreadViewportSize() {
-  const stub = (prop: 'offsetHeight' | 'offsetWidth', clientProp: 'clientHeight' | 'clientWidth', fallback: number) => {
-    const previous = Object.getOwnPropertyDescriptor(HTMLElement.prototype, prop)
+export function stubThreadViewportSize(): void {
+  const applyDimensionPropertyFallback = (
+    targetProp: 'offsetHeight' | 'offsetWidth',
+    clientProp: 'clientHeight' | 'clientWidth',
+    defaultDimension: number
+  ) => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, targetProp)
 
-    Object.defineProperty(HTMLElement.prototype, prop, {
+    Object.defineProperty(HTMLElement.prototype, targetProp, {
       configurable: true,
       get() {
-        return previous?.get?.call(this) || (this as HTMLElement)[clientProp] || fallback
+        return originalDescriptor?.get?.call(this) || (this as HTMLElement)[clientProp] || defaultDimension
       }
     })
   }
 
-  stub('offsetWidth', 'clientWidth', 800)
-  stub('offsetHeight', 'clientHeight', 600)
+  applyDimensionPropertyFallback('offsetWidth', 'clientWidth', 800)
+  applyDimensionPropertyFallback('offsetHeight', 'clientHeight', 600)
 }
 
-/** Wrap a transcript subtree in a runtime driven by a fixed message list, the
- *  way the app's external store drives it: the thread is running while the tail
- *  message is. */
-export function ThreadRuntime({ children, messages }: { children: ReactNode; messages: ThreadMessage[] }) {
-  const runtime = useExternalStoreRuntime<ThreadMessage>({
+export interface ThreadRuntimeProps {
+  children: ReactNode
+  messages: ThreadMessage[]
+}
+
+export function ThreadRuntime({ children, messages }: ThreadRuntimeProps) {
+  const activeRuntime = useExternalStoreRuntime<ThreadMessage>({
     messages,
     isRunning: messages.at(-1)?.status?.type === 'running',
     onNew: async () => {}
   })
 
-  return <AssistantRuntimeProvider runtime={runtime}>{children}</AssistantRuntimeProvider>
+  return <AssistantRuntimeProvider runtime={activeRuntime}>{children}</AssistantRuntimeProvider>
 }
 
 export function userMessage(id = 'user-1', text = 'edit me please'): ThreadMessage {

@@ -1,43 +1,38 @@
 import { fmtClock, fmtDayTime } from '@/lib/time'
 
-const fmtTimelineClock = new Intl.DateTimeFormat(undefined, {
+const timelineClockFormatter = new Intl.DateTimeFormat(undefined, {
   fractionalSecondDigits: 3,
   hour: 'numeric',
   minute: '2-digit',
   second: '2-digit'
 })
 
-const timelineDate = (seconds: number | undefined): Date | null => {
+function parseTimelineEpochSeconds(seconds: number | undefined): Date | null {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
     return null
   }
 
-  const date = new Date(seconds * 1000)
-
-  return Number.isNaN(date.getTime()) ? null : date
+  const resultDate = new Date(seconds * 1000)
+  return Number.isNaN(resultDate.getTime()) ? null : resultDate
 }
 
-/** Millisecond-precise local clock for transcript activity boundaries. */
 export function formatTimelineTimestamp(seconds: number | undefined): string {
-  const date = timelineDate(seconds)
-
-  return date ? fmtTimelineClock.format(date) : ''
+  const targetDate = parseTimelineEpochSeconds(seconds)
+  return targetDate ? timelineClockFormatter.format(targetDate) : ''
 }
 
 export function formatTimelineRange(start: number | undefined, end: number | undefined): string {
-  const from = formatTimelineTimestamp(start)
-
-  if (!from) {
+  const startStr = formatTimelineTimestamp(start)
+  if (!startStr) {
     return ''
   }
 
-  const to = formatTimelineTimestamp(end)
-
-  return to ? `${from} → ${to}` : from
+  const endStr = formatTimelineTimestamp(end)
+  return endStr ? `${startStr} → ${endStr}` : startStr
 }
 
-function startOfDay(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+function computeMidnightTimestamp(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
 export function formatMessageTimestamp(
@@ -48,21 +43,20 @@ export function formatMessageTimestamp(
     return ''
   }
 
-  const date = value instanceof Date ? value : new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
+  const parsedDate = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(parsedDate.getTime())) {
     return ''
   }
 
-  const dayDelta = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000)
+  const daysElapsed = Math.round((computeMidnightTimestamp(new Date()) - computeMidnightTimestamp(parsedDate)) / 86_400_000)
 
-  if (dayDelta === 0) {
-    return labels.today(fmtClock.format(date))
+  if (daysElapsed === 0) {
+    return labels.today(fmtClock.format(parsedDate))
   }
 
-  if (dayDelta === 1) {
-    return labels.yesterday(fmtClock.format(date))
+  if (daysElapsed === 1) {
+    return labels.yesterday(fmtClock.format(parsedDate))
   }
 
-  return fmtDayTime.format(date)
+  return fmtDayTime.format(parsedDate)
 }

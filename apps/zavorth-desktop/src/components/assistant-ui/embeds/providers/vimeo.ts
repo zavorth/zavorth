@@ -7,22 +7,20 @@ export const vimeo: EmbedMatcher = url => {
     return null
   }
 
-  // The clip id is the last all-digits segment, covering vimeo.com/123,
-  // /channels/x/123, /groups/x/videos/123, and player/video/123.
-  const id = url.pathname
+  const clipId = url.pathname
     .split('/')
     .filter(Boolean)
     .reverse()
     .find(segment => /^\d+$/.test(segment))
 
-  if (!id) {
+  if (!clipId) {
     return null
   }
 
   return {
     aspectRatio: 16 / 9,
-    embedUrl: `https://player.vimeo.com/video/${id}`,
-    id: `vimeo:${id}`,
+    embedUrl: `https://player.vimeo.com/video/${clipId}`,
+    id: `vimeo:${clipId}`,
     label: 'Vimeo',
     maxWidth: 640,
     provider: 'vimeo',

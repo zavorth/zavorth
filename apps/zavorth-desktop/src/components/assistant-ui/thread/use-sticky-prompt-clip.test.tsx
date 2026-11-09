@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import { useStickyPromptClip } from './use-sticky-prompt-clip'
 
-const rect = (top: number, height: number) => ({ top, bottom: top + height, height }) as DOMRect
+const mockDomRect = (top: number, height: number) => ({ top, bottom: top + height, height }) as DOMRect
 
 afterEach(() => {
   cleanup()
@@ -15,9 +15,9 @@ it('clips only visible covered siblings, follows resize, and releases styles and
   const viewport = window.document.createElement('div')
   const content = window.document.createElement('div')
   viewport.append(content)
-  vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(rect(0, 500))
+  vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(mockDomRect(0, 500))
 
-  const makeGroup = () => {
+  const createMessageGroup = () => {
     const group = window.document.createElement('div')
     group.dataset.slot = 'aui_message-group'
     const editor = window.document.createElement('div')
@@ -36,83 +36,89 @@ it('clips only visible covered siblings, follows resize, and releases styles and
       prompt,
       attachments,
       reply,
-      promptRect: vi.spyOn(prompt, 'getBoundingClientRect').mockReturnValue(rect(5, 60)),
-      attachmentRect: vi.spyOn(attachments, 'getBoundingClientRect').mockReturnValue(rect(-50, 40)),
-      replyRect: vi.spyOn(reply, 'getBoundingClientRect').mockReturnValue(rect(-10, 900))
+      promptRect: vi.spyOn(prompt, 'getBoundingClientRect').mockReturnValue(mockDomRect(5, 60)),
+      attachmentRect: vi.spyOn(attachments, 'getBoundingClientRect').mockReturnValue(mockDomRect(-50, 40)),
+      replyRect: vi.spyOn(reply, 'getBoundingClientRect').mockReturnValue(mockDomRect(-10, 900))
     }
   }
 
-  const visible = makeGroup()
-  const skipped = makeGroup()
-  vi.spyOn(visible.group, 'getBoundingClientRect').mockReturnValue(rect(0, 900))
-  vi.spyOn(skipped.group, 'getBoundingClientRect').mockReturnValue(rect(900, 900))
-  let intersection: IntersectionObserverCallback
-  let resize: ResizeObserverCallback
-  let frame: FrameRequestCallback | undefined
-  const disconnect = vi.fn()
-  const observe = vi.fn()
+  const visible = createMessageGroup()
+  const skipped = createMessageGroup()
+  vi.spyOn(visible.group, 'getBoundingClientRect').mockReturnValue(mockDomRect(0, 900))
+  vi.spyOn(skipped.group, 'getBoundingClientRect').mockReturnValue(mockDomRect(900, 900))
+
+  let intersectionCallback: IntersectionObserverCallback
+  let resizeCallback: ResizeObserverCallback
+  let animationFrameCallback: FrameRequestCallback | undefined
+  const disconnectSpy = vi.fn()
+  const observeSpy = vi.fn()
+
   vi.stubGlobal(
     'IntersectionObserver',
     class {
       constructor(callback: IntersectionObserverCallback) {
-        intersection = callback
+        intersectionCallback = callback
       }
-      observe = observe
-      disconnect = disconnect
+      observe = observeSpy
+      disconnect = disconnectSpy
     }
   )
+
   vi.stubGlobal(
     'ResizeObserver',
     class {
       constructor(callback: ResizeObserverCallback) {
-        resize = callback
+        resizeCallback = callback
       }
       observe() {}
       unobserve() {}
-      disconnect = disconnect
+      disconnect = disconnectSpy
     }
   )
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    frame = callback
 
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    animationFrameCallback = callback
     return 1
   })
+
   vi.stubGlobal('cancelAnimationFrame', () => {
-    frame = undefined
+    animationFrameCallback = undefined
   })
 
   const flush = () =>
     act(() => {
-      const run = frame
-      frame = undefined
-      run?.(0)
+      const active = animationFrameCallback
+      animationFrameCallback = undefined
+      active?.(0)
     })
 
-  const options = {
+  const hookOptions = {
     scrollRef: { current: viewport },
     contentRef: { current: content },
     paneVisible: true,
     rows: 'initial'
   }
 
-  const { rerender } = renderHook(props => useStickyPromptClip(props), { initialProps: options })
-  expect(observe).toHaveBeenCalledWith(skipped.group)
+  const { rerender } = renderHook(props => useStickyPromptClip(props), { initialProps: hookOptions })
+  expect(observeSpy).toHaveBeenCalledWith(skipped.group)
+
   act(() =>
-    intersection(
+    intersectionCallback(
       [
         {
           target: visible.group,
           isIntersecting: true,
           intersectionRatio: 1,
-          boundingClientRect: rect(0, 900),
-          intersectionRect: rect(0, 500),
-          rootBounds: rect(0, 500),
+          boundingClientRect: mockDomRect(0, 900),
+          intersectionRect: mockDomRect(0, 500),
+          rootBounds: mockDomRect(0, 500),
           time: 0
-        }
+        } as unknown as IntersectionObserverEntry
       ],
       {} as IntersectionObserver
     )
   )
+
   flush()
   expect(visible.reply.style.getPropertyValue('--sticky-prompt-clip')).toBe('75px')
   expect(visible.attachments.style.getPropertyValue('--sticky-prompt-clip')).toBe('40px')
@@ -120,28 +126,26 @@ it('clips only visible covered siblings, follows resize, and releases styles and
   expect(skipped.promptRect).not.toHaveBeenCalled()
   expect(skipped.replyRect).not.toHaveBeenCalled()
 
-  // A new message or backfill changes rows while the same prompt is pinned.
-  // Its existing mask must survive the commit, before any observer/rAF delivery.
-  rerender({ ...options, rows: 'appended' })
+  rerender({ ...hookOptions, rows: 'appended' })
   expect(visible.reply.style.getPropertyValue('--sticky-prompt-clip')).toBe('75px')
-  expect(disconnect).not.toHaveBeenCalled()
+  expect(disconnectSpy).not.toHaveBeenCalled()
 
-  visible.promptRect.mockReturnValue(rect(5, 120))
-  act(() => resize([], {} as ResizeObserver))
+  visible.promptRect.mockReturnValue(mockDomRect(5, 120))
+  act(() => resizeCallback([], {} as ResizeObserver))
   flush()
   expect(visible.reply.style.getPropertyValue('--sticky-prompt-clip')).toBe('135px')
 
-  visible.promptRect.mockReturnValue(rect(80, 120))
+  visible.promptRect.mockReturnValue(mockDomRect(80, 120))
   act(() => viewport.dispatchEvent(new Event('scroll')))
   flush()
   expect(visible.reply.hasAttribute('data-sticky-prompt-clip')).toBe(false)
   expect(visible.attachments.hasAttribute('data-sticky-prompt-clip')).toBe(false)
 
-  visible.promptRect.mockReturnValue(rect(5, 120))
+  visible.promptRect.mockReturnValue(mockDomRect(5, 120))
   act(() => viewport.dispatchEvent(new Event('scroll')))
   flush()
   expect(visible.reply.hasAttribute('data-sticky-prompt-clip')).toBe(true)
-  rerender({ ...options, paneVisible: false })
+  rerender({ ...hookOptions, paneVisible: false })
   expect(visible.reply.style.getPropertyValue('--sticky-prompt-clip')).toBe('')
-  expect(disconnect).toHaveBeenCalledTimes(2)
+  expect(disconnectSpy).toHaveBeenCalledTimes(2)
 })

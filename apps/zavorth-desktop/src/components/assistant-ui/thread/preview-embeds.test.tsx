@@ -1,29 +1,18 @@
-// Link previews moved off the message root into the AssistantPreviewEmbeds
-// leaf, because the selector behind them (`'' while running`, the full
-// `messageContentText(content)` join once settled) flipped on every
-// running <-> settled transition and re-rendered the root with it.
-//
-// Two things are pinned here. That the embed still renders at all — the move
-// was verbatim JSX and had no coverage before. And that it renders ONLY once
-// the turn settles: the '' branch is a deliberate streaming optimization (it
-// keeps the selector referentially stable so per-token flushes skip the regex
-// scan), so a rewrite that drops it would make previews flicker in mid-stream
-// with nothing to catch it.
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Thread } from '.'
 
-const createdAt = new Date('2026-05-01T00:00:00.000Z')
+const fixtureCreatedAt = new Date('2026-05-01T00:00:00.000Z')
 
-class TestResizeObserver {
+class MockResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
 }
 
-vi.stubGlobal('ResizeObserver', TestResizeObserver)
+vi.stubGlobal('ResizeObserver', MockResizeObserver)
 vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
   window.setTimeout(() => callback(performance.now()), 0)
 )
@@ -40,31 +29,37 @@ afterEach(() => {
   cleanup()
 })
 
-const assistantMetadata = { unstable_state: null, unstable_annotations: [], unstable_data: [], steps: [], custom: {} }
+const defaultAssistantMetadata = {
+  unstable_state: null,
+  unstable_annotations: [],
+  unstable_data: [],
+  steps: [],
+  custom: {}
+}
 
-function user(id: string, text: string): ThreadMessage {
+function createUserMessage(id: string, text: string): ThreadMessage {
   return {
     id,
     role: 'user',
     content: [{ type: 'text', text }],
     attachments: [],
-    createdAt,
+    createdAt: fixtureCreatedAt,
     metadata: { custom: {} }
   } as ThreadMessage
 }
 
-function assistant(id: string, text: string, running: boolean): ThreadMessage {
+function createAssistantMessage(id: string, text: string, isRunning: boolean): ThreadMessage {
   return {
     id,
     role: 'assistant',
     content: text ? [{ type: 'text', text }] : [],
-    status: running ? { type: 'running' } : { type: 'complete', reason: 'stop' },
-    createdAt,
-    metadata: assistantMetadata
+    status: isRunning ? { type: 'running' } : { type: 'complete', reason: 'stop' },
+    createdAt: fixtureCreatedAt,
+    metadata: defaultAssistantMetadata
   } as ThreadMessage
 }
 
-function Harness({ messages }: { messages: ThreadMessage[] }) {
+function TestRuntimeHarness({ messages }: { messages: ThreadMessage[] }) {
   const runtime = useExternalStoreRuntime<ThreadMessage>({
     messages,
     isRunning: messages.at(-1)?.status?.type === 'running',
@@ -78,23 +73,25 @@ function Harness({ messages }: { messages: ThreadMessage[] }) {
   )
 }
 
-const TARGET = 'https://example.com/docs'
-const WITH_PREVIEW = `Serving now: [Preview: example](#preview/${TARGET})`
+const SAMPLE_LINK_URL = 'https://example.com/docs'
+const MARKDOWN_WITH_PREVIEW = `Serving now: [Preview: example](#preview/${SAMPLE_LINK_URL})`
 
-describe('settled-turn link previews', () => {
+describe('Settled-Turn Link Previews', () => {
   it('renders the embed once the turn has settled', async () => {
-    const { container } = render(<Harness messages={[user('u1', 'start it'), assistant('a1', WITH_PREVIEW, false)]} />)
+    const { container } = render(
+      <TestRuntimeHarness messages={[createUserMessage('u1', 'start it'), createAssistantMessage('a1', MARKDOWN_WITH_PREVIEW, false)]} />
+    )
 
     await screen.findByText('Serving now:', { exact: false })
-
-    expect(container.querySelector(`[title="${TARGET}"]`)).toBeTruthy()
+    expect(container.querySelector(`[title="${SAMPLE_LINK_URL}"]`)).toBeTruthy()
   })
 
   it('does not render the embed while the turn is still running', async () => {
-    const { container } = render(<Harness messages={[user('u1', 'start it'), assistant('a1', WITH_PREVIEW, true)]} />)
+    const { container } = render(
+      <TestRuntimeHarness messages={[createUserMessage('u1', 'start it'), createAssistantMessage('a1', MARKDOWN_WITH_PREVIEW, true)]} />
+    )
 
     await screen.findByText('Serving now:', { exact: false })
-
-    expect(container.querySelector(`[title="${TARGET}"]`)).toBeNull()
+    expect(container.querySelector(`[title="${SAMPLE_LINK_URL}"]`)).toBeNull()
   })
 })
