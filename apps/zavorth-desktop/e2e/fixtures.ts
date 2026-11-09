@@ -289,14 +289,14 @@ function assertDistBuilt(): void {
 
   if (!fs.existsSync(electronMain)) {
     throw new Error(
-      `Desktop dist not built. Run 'cd apps/desktop && npm run build' first.\n` +
+      `Desktop dist not built. Run 'cd apps/zavorth-desktop && npm run build' first.\n` +
         `Missing: ${electronMain}`,
     )
   }
 
   if (!fs.existsSync(indexHtml)) {
     throw new Error(
-      `Desktop dist/index.html not found. Run 'cd apps/desktop && npm run build' first.\n` +
+      `Desktop dist/index.html not found. Run 'cd apps/zavorth-desktop && npm run build' first.\n` +
         `Missing: ${indexHtml}`,
     )
   }

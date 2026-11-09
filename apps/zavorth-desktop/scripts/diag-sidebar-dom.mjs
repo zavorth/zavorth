@@ -1,4 +1,3 @@
-// Dump the sidebar's actual DOM shape so selectors stop being guesses.
 import { attach } from './perf/lib/launch.mjs'
 
 const { cdp, teardown } = await attach({ port: 9222 })
@@ -6,22 +5,25 @@ const { cdp, teardown } = await attach({ port: 9222 })
 try {
   await cdp.send('Runtime.enable')
 
-  const out = await cdp.eval(`(() => {
-    const sidebar = document.querySelector('[data-slot="sidebar"]') ?? document.querySelector('aside')
-    if (!sidebar) return '(no sidebar el)'
-    // Find clickable rows: anchors or buttons with text, depth-limited sample.
-    const clickables = [...sidebar.querySelectorAll('a, button, [role="button"], [data-slot]')].slice(0, 60)
-    const rows = clickables.map(el => ({
-      tag: el.tagName.toLowerCase(),
-      slot: el.getAttribute('data-slot') ?? '',
-      cls: (el.className?.baseVal ?? el.className ?? '').toString().slice(0, 40),
-      text: (el.textContent ?? '').trim().slice(0, 30),
-      visible: !!el.offsetParent
-    })).filter(r => r.text)
-    return JSON.stringify(rows.slice(0, 30), null, 1)
+  const domSnapshot = await cdp.eval(`(() => {
+    const sidebarContainer = document.querySelector('[data-slot="sidebar"]') ?? document.querySelector('aside')
+    if (!sidebarContainer) return '(Sidebar element not detected)'
+
+    const candidateElements = [...sidebarContainer.querySelectorAll('a, button, [role="button"], [data-slot]')].slice(0, 60)
+    const normalizedRows = candidateElements
+      .map(element => ({
+        classes: (element.className?.baseVal ?? element.className ?? '').toString().slice(0, 40),
+        slot: element.getAttribute('data-slot') ?? '',
+        tag: element.tagName.toLowerCase(),
+        text: (element.textContent ?? '').trim().slice(0, 30),
+        visible: Boolean(element.offsetParent)
+      }))
+      .filter(item => Boolean(item.text))
+
+    return JSON.stringify(normalizedRows.slice(0, 30), null, 2)
   })()`)
 
-  console.log(out)
+  console.log('Sidebar interactive items inspection:\n', domSnapshot)
 } finally {
   teardown?.()
 }

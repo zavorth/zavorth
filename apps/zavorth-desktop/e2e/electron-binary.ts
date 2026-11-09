@@ -9,7 +9,7 @@
  *
  *  1. The binary is not always under the REPO ROOT. This is an npm workspaces
  *     repo, and npm only hoists a dependency to the root when nothing conflicts
- *     — otherwise `electron` installs into `apps/desktop/node_modules`. Both
+ *     — otherwise `electron` installs into `apps/zavorth-desktop/node_modules`. Both
  *     layouts are normal, so both have to be searched, nearest package first.
  *  2. The binary is `electron.exe` on Windows. A bare `electron` never exists
  *     there, so the probe could only ever miss.

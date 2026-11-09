@@ -25,7 +25,7 @@ describe('electronDistCandidates', () => {
 
   it('probes the workspace-local install before the hoisted one', () => {
     // npm only hoists `electron` to the repo root when nothing conflicts, so
-    // apps/desktop/node_modules is an ordinary outcome of `npm install`, not a
+    // apps/zavorth-desktop/node_modules is an ordinary outcome of `npm install`, not a
     // broken tree. Probing only the repo root is what makes the suite refuse to
     // start with "run npm install" on a tree that has electron installed.
     expect(electronDistCandidates([desktop, repo], 'linux')).toEqual([

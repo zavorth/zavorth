@@ -1,40 +1,48 @@
-// Probe the cloud shadows thread state — count messages, turn pairs,
-// thread height, composer state
-const list = await (await fetch('http://127.0.0.1:9222/json/list')).json()
-const tgt = list.find(t => t.type === 'page' && t.url.startsWith('http'))
-const ws = new WebSocket(tgt.webSocketDebuggerUrl)
-let id = 0
+const targets = await (await fetch('http://127.0.0.1:9222/json/list')).json()
+const pageTarget = targets.find(item => item.type === 'page' && item.url.startsWith('http'))
+
+if (!pageTarget) {
+  console.error('Active page target unavailable')
+  process.exit(1)
+}
+
+const socket = new WebSocket(pageTarget.webSocketDebuggerUrl)
+let counter = 0
 const pending = new Map()
-ws.addEventListener('message', ev => {
-  const m = JSON.parse(ev.data)
-  if (m.id != null && pending.has(m.id)) {
-    pending.get(m.id)(m)
-    pending.delete(m.id)
+
+socket.addEventListener('message', ev => {
+  const parsed = JSON.parse(ev.data)
+  if (parsed.id != null && pending.has(parsed.id)) {
+    pending.get(parsed.id)(parsed)
+    pending.delete(parsed.id)
   }
 })
-await new Promise(r => ws.addEventListener('open', r))
-const send = (m, p = {}) =>
-  new Promise(r => {
-    const i = ++id
-    pending.set(i, r)
-    ws.send(JSON.stringify({ id: i, method: m, params: p }))
+
+await new Promise(res => socket.addEventListener('open', res))
+
+const invoke = (method, params = {}) =>
+  new Promise(res => {
+    const id = ++counter
+    pending.set(id, res)
+    socket.send(JSON.stringify({ id, method, params }))
   })
 
-const r = await send('Runtime.evaluate', {
+const response = await invoke('Runtime.evaluate', {
   expression: `JSON.stringify({
-    url: location.href,
+    assistantMessages: document.querySelectorAll('[data-slot="aui_assistant-message-root"]').length,
+    composerReady: !!document.querySelector('[data-slot="composer-rich-input"]'),
+    isStreaming: !!document.querySelector('[aria-label*="Stop"]'),
+    threadClientHeight: document.querySelector('[data-slot="aui_thread-viewport"]')?.clientHeight ?? null,
+    threadScrollHeight: document.querySelector('[data-slot="aui_thread-viewport"]')?.scrollHeight ?? null,
+    threadScrollTop: document.querySelector('[data-slot="aui_thread-viewport"]')?.scrollTop ?? null,
     title: document.title,
+    totalDomElements: document.querySelectorAll('*').length,
     turnPairs: document.querySelectorAll('[data-slot="aui_turn-pair"]').length,
-    assistantMsgs: document.querySelectorAll('[data-slot="aui_assistant-message-root"]').length,
-    userMsgs: document.querySelectorAll('[data-message-role="user"], [data-slot="aui_user-message-root"]').length,
-    totalDomNodes: document.querySelectorAll('*').length,
-    threadViewportScrollHeight: document.querySelector('[data-slot="aui_thread-viewport"]')?.scrollHeight ?? null,
-    threadViewportClientHeight: document.querySelector('[data-slot="aui_thread-viewport"]')?.clientHeight ?? null,
-    threadViewportScrollTop: document.querySelector('[data-slot="aui_thread-viewport"]')?.scrollTop ?? null,
-    composer: !!document.querySelector('[data-slot="composer-rich-input"]'),
-    busy: !!document.querySelector('[aria-label*="Stop"]')
+    url: location.href,
+    userMessages: document.querySelectorAll('[data-message-role="user"], [data-slot="aui_user-message-root"]').length
   })`,
   returnByValue: true
 })
-console.log(JSON.parse(r.result.result.value))
-ws.close()
+
+console.log(JSON.parse(response.result?.result?.value ?? '{}'))
+socket.close()

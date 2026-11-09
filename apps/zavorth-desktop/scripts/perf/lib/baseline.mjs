@@ -1,84 +1,67 @@
-// Baseline + regression gate. This is the capability the old one-off scripts
-// never had: measured numbers are compared against a committed baseline so a
-// PR that regresses streaming/typing/mount cost fails loudly instead of
-// silently drifting.
-//
-// Every tracked metric is "lower is better" (longtask counts, frame/keystroke
-// percentiles, mount ms). A metric regresses when it exceeds
-// `baseline * (1 + tolFrac) + tolAbs`. tolAbs absorbs sub-millisecond jitter on
-// already-fast metrics so they don't false-positive.
-
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const DEFAULT_TOLERANCE = { tolFrac: 0.25, tolAbs: 1 }
+const STANDARD_TOLERANCE = { tolAbs: 1, tolFrac: 0.25 }
 
-export function loadBaseline(path) {
+export function loadBaseline(filePath) {
   try {
-    return JSON.parse(readFileSync(path, 'utf8'))
+    return JSON.parse(readFileSync(filePath, 'utf8'))
   } catch {
     return { _meta: {}, scenarios: {} }
   }
 }
 
-/**
- * Compare a scenario's measured metrics against the baseline.
- * @returns {{ rows: Array, regressed: boolean }}
- */
-export function compareScenario(name, measured, baseline) {
-  const base = baseline.scenarios?.[name]
-  const tol = { ...DEFAULT_TOLERANCE, ...(base?.tolerance ?? {}) }
-  const rows = []
-  let regressed = false
+export function compareScenario(scenarioName, measuredMetrics, baselineCatalog) {
+  const referenceScenario = baselineCatalog.scenarios?.[scenarioName]
+  const effectiveTolerance = { ...STANDARD_TOLERANCE, ...(referenceScenario?.tolerance ?? {}) }
+  const comparisonRows = []
+  let hasRegressed = false
 
-  for (const [metric, value] of Object.entries(measured)) {
-    if (typeof value !== 'number') {
+  for (const [metricName, measuredValue] of Object.entries(measuredMetrics)) {
+    if (typeof measuredValue !== 'number') {
       continue
     }
 
-    const baseValue = base?.metrics?.[metric]
+    const baselineValue = referenceScenario?.metrics?.[metricName]
 
-    if (typeof baseValue !== 'number') {
-      rows.push({ metric, measured: value, baseline: null, limit: null, status: 'new' })
-
+    if (typeof baselineValue !== 'number') {
+      comparisonRows.push({
+        baseline: null,
+        limit: null,
+        measured: measuredValue,
+        metric: metricName,
+        status: 'new'
+      })
       continue
     }
 
-    const limit = baseValue * (1 + tol.tolFrac) + tol.tolAbs
-    const over = value > limit
-    regressed = regressed || over
+    const maxAllowedLimit = baselineValue * (1 + effectiveTolerance.tolFrac) + effectiveTolerance.tolAbs
+    const exceedsLimit = measuredValue > maxAllowedLimit
+    hasRegressed = hasRegressed || exceedsLimit
 
-    rows.push({
-      metric,
-      measured: value,
-      baseline: baseValue,
-      limit: Math.round(limit * 100) / 100,
-      deltaPct: baseValue ? Math.round(((value - baseValue) / baseValue) * 1000) / 10 : null,
-      status: over ? 'REGRESSED' : 'ok'
+    comparisonRows.push({
+      baseline: baselineValue,
+      diff: measuredValue - baselineValue,
+      limit: Math.round(maxAllowedLimit * 10) / 10,
+      measured: measuredValue,
+      metric: metricName,
+      status: exceedsLimit ? 'regressed' : 'ok'
     })
   }
 
-  return { rows, regressed }
+  return { regressed: hasRegressed, rows: comparisonRows }
 }
 
-/** Write measured metrics back as the new baseline for the given scenarios. */
-export function updateBaseline(path, results) {
-  const baseline = loadBaseline(path)
-  baseline.scenarios ??= {}
-
-  for (const { name, metrics } of results) {
-    const numeric = Object.fromEntries(Object.entries(metrics).filter(([, v]) => typeof v === 'number'))
-    const prev = baseline.scenarios[name] ?? {}
-    baseline.scenarios[name] = { ...prev, metrics: numeric }
+export function updateBaselineMetrics(filePath, updatedScenarioMetrics) {
+  const currentBaseline = loadBaseline(filePath)
+  currentBaseline._meta = {
+    ...currentBaseline._meta,
+    updated: new Date().toISOString()
   }
 
-  baseline._meta = {
-    ...baseline._meta,
-    updated: new Date().toISOString(),
-    platform: `${process.platform}-${process.arch}`,
-    node: process.version
+  currentBaseline.scenarios = {
+    ...currentBaseline.scenarios,
+    ...updatedScenarioMetrics
   }
 
-  writeFileSync(path, `${JSON.stringify(baseline, null, 2)}\n`)
+  writeFileSync(filePath, JSON.stringify(currentBaseline, null, 2) + '\n', 'utf8')
 }
-
-export { DEFAULT_TOLERANCE }

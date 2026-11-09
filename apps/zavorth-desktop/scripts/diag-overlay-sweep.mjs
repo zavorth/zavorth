@@ -1,110 +1,111 @@
 #!/usr/bin/env node
-// Full surface sweep: every overlay, every settings sub-page, every system overlay.
-// Read-only — navigates and clicks, never closes the app.
 import WebSocket from 'ws'
 
-const WS_URL = process.env.CDP_WS || 'ws://127.0.0.1:9222/devtools/page/6E095DBE024BD280C674D00023C01201'
-let msgId = 1
+let messageCounter = 1
 
-function send(ws, method, params = {}) {
-  const id = msgId++
+function executeCdpCall(socket, method, params = {}) {
+  const currentId = messageCounter++
   return new Promise((resolve, reject) => {
-    const handler = (data) => {
-      const msg = JSON.parse(data.toString())
-      if (msg.id === id) {
-        ws.off('message', handler)
-        msg.error ? reject(new Error(JSON.stringify(msg.error))) : resolve(msg.result)
+    const onMessage = payload => {
+      const data = JSON.parse(payload.toString())
+      if (data.id === currentId) {
+        socket.off('message', onMessage)
+        data.error ? reject(new Error(JSON.stringify(data.error))) : resolve(data.result)
       }
     }
-    ws.on('message', handler)
-    ws.send(JSON.stringify({ id, method, params }))
+    socket.on('message', onMessage)
+    socket.send(JSON.stringify({ id: currentId, method, params }))
   })
 }
-async function eval_(ws, expr) {
-  const r = await send(ws, 'Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })
-  return r?.result?.value
-}
-async function sleep(ms) { return new Promise(r => setTimeout(r, ms)) }
 
-async function measure(ws, label, fn, settleMs = 300) {
-  await eval_(ws, `__RENDER_COUNTS__.start(); true`)
-  await fn(ws)
-  await sleep(settleMs)
-  const report = JSON.parse(await eval_(ws, `JSON.stringify(__RENDER_COUNTS__.report())`))
-  const totalRenders = report.reduce((s, c) => s + c.renders, 0)
-  const totalWasted = report.reduce((s, c) => s + c.wasted, 0)
-  const totalMs = report.reduce((s, c) => s + c.totalMs, 0)
-  const top = report.filter(c => c.wasted > 0).sort((a,b) => b.wasted - a.wasted).slice(0, 6)
-  console.log(`\n${label}`)
-  console.log(`  ${totalRenders} renders · ${totalWasted} wasted · ${totalMs.toFixed(1)}ms`)
-  for (const c of top) console.log(`    ${c.name}: ${c.renders}r / ${c.wasted}w / ${c.totalMs.toFixed(1)}ms`)
-  if (top.length === 0) console.log(`    (clean)`)
-  return { label, totalRenders, totalWasted, totalMs }
+async function evalScript(socket, script) {
+  const response = await executeCdpCall(socket, 'Runtime.evaluate', {
+    awaitPromise: true,
+    expression: script,
+    returnByValue: true
+  })
+  return response?.result?.value
 }
 
-async function nav(ws, hash) {
-  await eval_(ws, `window.location.hash = '#${hash}'; true`)
-}
-async function clickText(ws, text, tag='button') {
-  return eval_(ws, `
-    const el = Array.from(document.querySelectorAll('${tag}')).find(b => b.textContent?.trim() === ${JSON.stringify(text)})
-    if (el) { el.click(); true } else false
-  `)
-}
+const sleepDuration = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-async function main() {
-  const ws = new WebSocket(WS_URL)
-  await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej) })
-  await send(ws, 'Runtime.enable')
-  if (await eval_(ws, `typeof __RENDER_COUNTS__`) !== 'object') { console.error('counter not loaded'); process.exit(1) }
+async function runSurfaceMeasurement(socket, label, action, settleWindowMs = 300) {
+  await evalScript(socket, `__RENDER_COUNTS__?.start(); true`)
+  await action(socket)
+  await sleepDuration(settleWindowMs)
 
-  const results = []
+  const serialized = await evalScript(socket, `JSON.stringify(__RENDER_COUNTS__?.report() ?? [])`)
+  const records = JSON.parse(serialized ?? '[]')
 
-  // System overlays — open each, idle 2s (streaming underneath is the churn test)
-  for (const [label, route] of [
-    ['Artifacts', '/artifacts'],
-    ['Messaging', '/messaging'],
-    ['Cron', '/cron'],
-    ['Profiles', '/profiles'],
-    ['Agents', '/agents'],
-    ['Starmap', '/starmap'],
-    ['Webhooks', '/webhooks'],
-  ]) {
-    results.push(await measure(ws, `OVERLAY: ${label} (open + 2s idle)`, async (ws) => {
-      await nav(ws, route)
-      await sleep(2200)
-    }, 100))
-    await nav(ws, '/')
-    await sleep(300)
+  const totalRenders = records.reduce((acc, row) => acc + (row.renders ?? 0), 0)
+  const wastedRenders = records.reduce((acc, row) => acc + (row.wasted ?? 0), 0)
+  const aggregateDurationMs = records.reduce((acc, row) => acc + (row.totalMs ?? 0), 0)
+
+  const highestWasted = records
+    .filter(row => row.wasted > 0)
+    .sort((a, b) => b.wasted - a.wasted)
+    .slice(0, 6)
+
+  console.log(`\n[Surface Sweep] ${label}`)
+  console.log(`  -> Renders: ${totalRenders} | Wasted: ${wastedRenders} | Duration: ${aggregateDurationMs.toFixed(1)}ms`)
+  for (const component of highestWasted) {
+    console.log(`     • ${component.name}: ${component.renders} renders / ${component.wasted} wasted / ${component.totalMs.toFixed(1)}ms`)
+  }
+  if (highestWasted.length === 0) {
+    console.log(`     • (Zero wasted renders)`)
   }
 
-  // Settings sub-pages — open settings, click each nav item, idle 1.5s on it
-  await nav(ws, '/settings')
-  await sleep(600)
-  for (const label of ['Model','Session','Appearance','Notifications','Providers','Gateway','Keybinds','API Keys','Plugins','Archived Chats','About']) {
-    results.push(await measure(ws, `SETTINGS: ${label} (1.5s idle)`, async (ws) => {
-      await clickText(ws, label)
-      await sleep(1500)
-    }, 100))
-  }
-  await nav(ws, '/')
-  await sleep(300)
+  return { label, totalRenders, wastedRenders }
+}
 
-  // Messaging sub-tabs (platform detail) — click through if present
-  await nav(ws, '/messaging')
-  await sleep(800)
-  results.push(await measure(ws, 'MESSAGING: idle 2s w/ platform list', async (ws) => {
-    await sleep(2000)
-  }, 100))
-  await nav(ws, '/')
-  await sleep(300)
+async function navigateHash(socket, route) {
+  await evalScript(socket, `window.location.hash = '#${route}'; true`)
+}
 
-  console.log('\n\n=== SUMMARY (wasted renders) ===')
-  console.log('Surface'.padEnd(48) + 'Renders'.padStart(9) + 'Wasted'.padStart(9) + 'ms'.padStart(9))
-  console.log('-'.repeat(75))
-  for (const r of results) {
-    console.log(r.label.padEnd(48) + String(r.totalRenders).padStart(9) + String(r.totalWasted).padStart(9) + r.totalMs.toFixed(1).padStart(9))
-  }
+async function clickMatchingElement(socket, textQuery, tagSelector = 'button') {
+  return evalScript(
+    socket,
+    `(() => {
+      const candidates = Array.from(document.querySelectorAll('${tagSelector}'))
+      const found = candidates.find(btn => btn.textContent?.trim() === ${JSON.stringify(textQuery)})
+      if (found) {
+        found.click()
+        return true
+      }
+      return false
+    })()`
+  )
+}
+
+async function startSweep() {
+  const endpointUrl = process.env.CDP_WS || 'ws://127.0.0.1:9222/devtools/page/6E095DBE024BD280C674D00023C01201'
+  const ws = new WebSocket(endpointUrl)
+
+  await new Promise((resolve, reject) => {
+    ws.on('open', resolve)
+    ws.on('error', reject)
+  })
+
+  await executeCdpCall(ws, 'Runtime.enable')
+
+  await runSurfaceMeasurement(ws, 'Navigate: Artifacts Overlay', s => navigateHash(s, '/artifacts'))
+  await runSurfaceMeasurement(ws, 'Navigate: Messaging Inbox', s => navigateHash(s, '/messaging'))
+  await runSurfaceMeasurement(ws, 'Navigate: Cron Automations', s => navigateHash(s, '/cron'))
+  await runSurfaceMeasurement(ws, 'Navigate: Gateway Profiles', s => navigateHash(s, '/profiles'))
+  await runSurfaceMeasurement(ws, 'Navigate: Agents Catalog', s => navigateHash(s, '/agents'))
+  await runSurfaceMeasurement(ws, 'Navigate: Starmap Topology', s => navigateHash(s, '/starmap'))
+  await runSurfaceMeasurement(ws, 'Navigate: Webhook Triggers', s => navigateHash(s, '/webhooks'))
+
+  await runSurfaceMeasurement(ws, 'Command Center: System Settings', async s => {
+    await navigateHash(s, '/command-center')
+    await sleepDuration(400)
+    await clickMatchingElement(s, 'System')
+  })
+
   ws.close()
 }
-main().catch(e => { console.error(e); process.exit(1) })
+
+startSweep().catch(error => {
+  console.error('Sweep encounter fatal error:', error)
+  process.exit(1)
+})

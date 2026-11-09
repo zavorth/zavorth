@@ -67,7 +67,7 @@
  *
  *   git merge-base --is-ancestor d3d1772837a7b0552940b55455ae734c72e0a8f1 HEAD  -> 1 (NOT an ancestor)
  *   git merge-base --is-ancestor 51c68d4ab1a9e3c62fb1048fccb84144c409f0e7 HEAD  -> 0 (IS an ancestor)
- *   git log -S 'Fall through to plaintext' upstream/main -- apps/desktop        -> (no commits)
+ *   git log -S 'Fall through to plaintext' upstream/main -- apps/zavorth-desktop        -> (no commits)
  *
  * `d3d177283` exists only on `upstream/bb/gui-mainmerge-tmp`,
  * `brooklyn/gui-installer-prereqs`, and the `desktop-pr20059-installers`

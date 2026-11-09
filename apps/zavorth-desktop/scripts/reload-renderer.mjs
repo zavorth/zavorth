@@ -1,25 +1,37 @@
-// Reload the renderer via CDP so it picks up the latest from Vite.
-const list = await (await fetch('http://127.0.0.1:9222/json/list')).json()
-const tgt = list.find(t => t.type === 'page' && t.url.startsWith('http'))
-const ws = new WebSocket(tgt.webSocketDebuggerUrl)
-let id = 0
-const pending = new Map()
-ws.addEventListener('message', ev => {
-  const m = JSON.parse(ev.data)
-  if (m.id != null && pending.has(m.id)) {
-    pending.get(m.id)(m)
-    pending.delete(m.id)
+const response = await fetch('http://127.0.0.1:9222/json/list')
+const targetList = await response.json()
+const activePage = targetList.find(item => item.type === 'page' && item.url.startsWith('http'))
+
+if (!activePage) {
+  console.error('Active renderer page not found')
+  process.exit(1)
+}
+
+const debuggerSocket = new WebSocket(activePage.webSocketDebuggerUrl)
+let sequenceId = 0
+const awaitingResponses = new Map()
+
+debuggerSocket.addEventListener('message', event => {
+  const payload = JSON.parse(event.data)
+  if (payload.id != null && awaitingResponses.has(payload.id)) {
+    awaitingResponses.get(payload.id)(payload)
+    awaitingResponses.delete(payload.id)
   }
 })
-await new Promise(r => ws.addEventListener('open', r))
-const send = (method, params = {}) =>
-  new Promise(r => {
-    const i = ++id
-    pending.set(i, r)
-    ws.send(JSON.stringify({ id: i, method, params }))
+
+await new Promise(resolve => debuggerSocket.addEventListener('open', resolve))
+
+function executeCdp(method, params = {}) {
+  return new Promise(resolve => {
+    const id = ++sequenceId
+    awaitingResponses.set(id, resolve)
+    debuggerSocket.send(JSON.stringify({ id, method, params }))
   })
-await send('Page.enable')
-await send('Page.reload', { ignoreCache: true })
-console.log('reload requested')
-await new Promise(r => setTimeout(r, 200))
-ws.close()
+}
+
+await executeCdp('Page.enable')
+await executeCdp('Page.reload', { ignoreCache: true })
+console.log('Renderer reload triggered via CDP')
+
+await new Promise(resolve => setTimeout(resolve, 200))
+debuggerSocket.close()

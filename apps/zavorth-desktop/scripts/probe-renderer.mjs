@@ -1,38 +1,45 @@
-// quick probe — read state of the renderer
-const list = await (await fetch('http://127.0.0.1:9222/json/list')).json()
-const tgt = list.find(t => t.type === 'page' && t.url.startsWith('http'))
-console.log('target:', tgt?.url)
-if (!tgt) process.exit(1)
-const ws = new WebSocket(tgt.webSocketDebuggerUrl)
-let id = 0
-const pending = new Map()
-ws.addEventListener('message', ev => {
-  const m = JSON.parse(ev.data)
-  if (m.id != null && pending.has(m.id)) {
-    pending.get(m.id)(m)
-    pending.delete(m.id)
+const targetList = await (await fetch('http://127.0.0.1:9222/json/list')).json()
+const pageTarget = targetList.find(target => target.type === 'page' && target.url.startsWith('http'))
+
+if (!pageTarget) {
+  console.error('No suitable renderer target found')
+  process.exit(1)
+}
+
+const clientSocket = new WebSocket(pageTarget.webSocketDebuggerUrl)
+let requestIndex = 0
+const activeHandlers = new Map()
+
+clientSocket.addEventListener('message', event => {
+  const payload = JSON.parse(event.data)
+  if (payload.id != null && activeHandlers.has(payload.id)) {
+    activeHandlers.get(payload.id)(payload)
+    activeHandlers.delete(payload.id)
   }
 })
-await new Promise(r => ws.addEventListener('open', r))
-const send = (method, params = {}) =>
-  new Promise(r => {
-    const i = ++id
-    pending.set(i, r)
-    ws.send(JSON.stringify({ id: i, method, params }))
+
+await new Promise(resolve => clientSocket.addEventListener('open', resolve))
+
+const dispatch = (method, params = {}) =>
+  new Promise(resolve => {
+    const id = ++requestIndex
+    activeHandlers.set(id, resolve)
+    clientSocket.send(JSON.stringify({ id, method, params }))
   })
 
-const r = await send('Runtime.evaluate', {
+const evaluation = await dispatch('Runtime.evaluate', {
   expression: `({
-    url: location.href,
+    bodySnippet: document.body.innerText.slice(0, 300),
+    bootStageMarker: (document.querySelector('[data-slot*="boot"]')?.getAttribute('data-slot')) ?? null,
+    hasActiveComposer: !!document.querySelector('[data-slot="composer-rich-input"]'),
+    recordedErrors: window.__errors?.length ?? null,
+    rootChildrenCount: document.getElementById('root')?.children.length ?? 0,
+    rootSnippet: (document.getElementById('root')?.innerHTML ?? '').slice(0, 300),
     title: document.title,
-    rootChildren: document.getElementById('root')?.children.length ?? 0,
-    rootInner: (document.getElementById('root')?.innerHTML ?? '').slice(0, 300),
-    hasComposer: !!document.querySelector('[data-slot="composer-rich-input"]'),
-    bootStage: (document.querySelector('[data-slot*="boot"]')?.getAttribute('data-slot')) ?? null,
-    bodyText: document.body.innerText.slice(0, 300),
-    errorCount: window.__errors?.length ?? 'n/a'
+    url: location.href
   })`,
   returnByValue: true
 })
-console.log('raw:', JSON.stringify(r, null, 2))
-ws.close()
+
+console.log('Renderer state snapshot:', JSON.stringify(evaluation, null, 2))
+clientSocket.close()

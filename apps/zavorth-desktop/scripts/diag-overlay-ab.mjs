@@ -1,61 +1,104 @@
 #!/usr/bin/env node
-// Robust A/B: measure each surface N times, report median wasted renders.
-// Reduces timing noise from stream ticks landing on different clicks.
 import WebSocket from 'ws'
 
-const RUNS = 3
-let msgId = 1
-function send(ws, method, params = {}) {
-  const id = msgId++
+const SAMPLE_RUNS = 3
+let messageSequence = 1
+
+function dispatchCdp(ws, method, params = {}) {
+  const id = messageSequence++
   return new Promise((resolve, reject) => {
-    const h = (data) => { const m = JSON.parse(data); if (m.id === id) { ws.off('message', h); m.error ? reject(m.error) : resolve(m.result) } }
-    ws.on('message', h); ws.send(JSON.stringify({ id, method, params }))
+    const handler = rawData => {
+      const message = JSON.parse(rawData)
+      if (message.id === id) {
+        ws.off('message', handler)
+        message.error ? reject(message.error) : resolve(message.result)
+      }
+    }
+    ws.on('message', handler)
+    ws.send(JSON.stringify({ id, method, params }))
   })
 }
-async function ev(ws, e) { return (await send(ws, 'Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }))?.result?.value }
-const sleep = ms => new Promise(r => setTimeout(r, ms))
-const median = arr => { const s = [...arr].sort((a,b)=>a-b); return s[Math.floor(s.length/2)] }
 
-async function wsUrl() {
-  const d = await (await fetch('http://127.0.0.1:9222/json/list')).json()
-  return d.find(t => t.type === 'page' && (t.url||'').includes('5174')).webSocketDebuggerUrl
+async function evaluateExpression(ws, code) {
+  const result = await dispatchCdp(ws, 'Runtime.evaluate', {
+    awaitPromise: true,
+    expression: code,
+    returnByValue: true
+  })
+  return result?.result?.value
 }
 
-async function measureOnce(ws, setup, holdMs) {
-  await setup(ws)
-  await sleep(300)
-  await ev(ws, `__RENDER_COUNTS__.start(); true`)
-  await sleep(holdMs)
-  const rep = JSON.parse(await ev(ws, `JSON.stringify(__RENDER_COUNTS__.report())`))
-  return rep.reduce((s, c) => s + c.wasted, 0)
+const pause = durationMs => new Promise(resolve => setTimeout(resolve, durationMs))
+
+const computeMedian = numbers => {
+  const sorted = [...numbers].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)]
 }
 
-async function main() {
-  const ws = new WebSocket(await wsUrl())
-  await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej) })
-  await send(ws, 'Runtime.enable')
+async function locateDebuggerEndpoint() {
+  const endpointList = await (await fetch('http://127.0.0.1:9222/json/list')).json()
+  const target = endpointList.find(item => item.type === 'page' && (item.url || '').includes('5174'))
+  if (!target) throw new Error('Target desktop renderer instance not located on port 5174')
+  return target.webSocketDebuggerUrl
+}
 
-  const surfaces = [
-    ['Artifacts', ws => ev(ws, `window.location.hash='#/artifacts'; true`), 2000],
-    ['Messaging', ws => ev(ws, `window.location.hash='#/messaging'; true`), 2000],
-    ['Cron', ws => ev(ws, `window.location.hash='#/cron'; true`), 2000],
-    ['Profiles', ws => ev(ws, `window.location.hash='#/profiles'; true`), 2000],
-    ['Agents', ws => ev(ws, `window.location.hash='#/agents'; true`), 2000],
-    ['Starmap', ws => ev(ws, `window.location.hash='#/starmap'; true`), 2000],
-    ['Webhooks', ws => ev(ws, `window.location.hash='#/webhooks'; true`), 2000],
-    ['CommandCenter/System', async ws => { await ev(ws, `window.location.hash='#/command-center'; true`); await sleep(400); await ev(ws, `Array.from(document.querySelectorAll('button')).find(b=>b.textContent?.trim()==='System')?.click(); true`) }, 2000],
+async function measureSurfaceIdleWaste(ws, setupFn, observationPeriodMs) {
+  await setupFn(ws)
+  await pause(300)
+  await evaluateExpression(ws, `__RENDER_COUNTS__?.start(); true`)
+  await pause(observationPeriodMs)
+  const reportJson = await evaluateExpression(ws, `JSON.stringify(__RENDER_COUNTS__?.report() ?? [])`)
+  const parsedRecords = JSON.parse(reportJson ?? '[]')
+  return parsedRecords.reduce((total, component) => total + (component.wasted ?? 0), 0)
+}
+
+async function executeBenchmark() {
+  const debuggerUrl = await locateDebuggerEndpoint()
+  const ws = new WebSocket(debuggerUrl)
+  await new Promise((resolve, reject) => {
+    ws.on('open', resolve)
+    ws.on('error', reject)
+  })
+  await dispatchCdp(ws, 'Runtime.enable')
+
+  const benchmarkSurfaces = [
+    ['Artifacts', client => evaluateExpression(client, `window.location.hash='#/artifacts'; true`), 2000],
+    ['Messaging', client => evaluateExpression(client, `window.location.hash='#/messaging'; true`), 2000],
+    ['Cron', client => evaluateExpression(client, `window.location.hash='#/cron'; true`), 2000],
+    ['Profiles', client => evaluateExpression(client, `window.location.hash='#/profiles'; true`), 2000],
+    ['Agents', client => evaluateExpression(client, `window.location.hash='#/agents'; true`), 2000],
+    ['Starmap', client => evaluateExpression(client, `window.location.hash='#/starmap'; true`), 2000],
+    ['Webhooks', client => evaluateExpression(client, `window.location.hash='#/webhooks'; true`), 2000],
+    [
+      'CommandCenter/System',
+      async client => {
+        await evaluateExpression(client, `window.location.hash='#/command-center'; true`)
+        await pause(400)
+        await evaluateExpression(
+          client,
+          `Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === 'System')?.click(); true`
+        )
+      },
+      2000
+    ]
   ]
 
-  const label = process.argv[2] || 'RUN'
-  console.log(`\n=== ${label} (median of ${RUNS}, wasted renders, 2s idle) ===`)
-  for (const [name, setup, hold] of surfaces) {
-    const runs = []
-    for (let i = 0; i < RUNS; i++) {
-      runs.push(await measureOnce(ws, setup, hold))
-      await ev(ws, `window.location.hash='#/'; true`); await sleep(300)
+  const benchmarkTag = process.argv[2] || 'SOVEREIGN_RUN'
+  console.log(`\n=== Zavorth Surface Idle Benchmark: ${benchmarkTag} (Median of ${SAMPLE_RUNS}) ===`)
+
+  for (const [name, setup, holdDuration] of benchmarkSurfaces) {
+    const wasteMeasurements = []
+    for (let run = 0; run < SAMPLE_RUNS; run++) {
+      wasteMeasurements.push(await measureSurfaceIdleWaste(ws, setup, holdDuration))
     }
-    console.log(`  ${name.padEnd(24)} median ${String(median(runs)).padStart(6)}  (runs: ${runs.join(', ')})`)
+    const medianWaste = computeMedian(wasteMeasurements)
+    console.log(`  • ${name.padEnd(24)}: ${medianWaste} wasted renders (${wasteMeasurements.join(', ')})`)
   }
+
   ws.close()
 }
-main().catch(e => { console.error(e); process.exit(1) })
+
+executeBenchmark().catch(err => {
+  console.error('Benchmark execution halted:', err)
+  process.exit(1)
+})

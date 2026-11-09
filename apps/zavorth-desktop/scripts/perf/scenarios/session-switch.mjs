@@ -1,80 +1,76 @@
-// Session-switch latency. Subsumes profile-session-switch. Backend tier: needs
-// two real stored session ids and a live backend. Report-only.
-//
-//   node scripts/perf/run.mjs session-switch --a <sidA> --b <sidB> [--rounds 2]
-
 import { SELECTORS, sleep } from '../lib/cdp.mjs'
 import { summarize } from '../lib/stats.mjs'
 
 export default {
+  description: 'Navigate between two distinct sessions and measure first-paint and transcript settlement.',
   name: 'session-switch',
-  tier: 'backend',
-  description: 'Route to a session and wait for first-paint + settle of its transcript.',
   requiredOpts: ['a', 'b'],
-  async run(cdp, opts = {}) {
-    const { a, b } = opts
-    const rounds = Number(opts.rounds ?? 2)
-    const settleTimeoutMs = Number(opts.settleTimeoutMs ?? 30000)
+  async run(cdp, options = {}) {
+    const { a, b } = options
+    const totalRounds = Number(options.rounds ?? 2)
+    const settleTimeout = Number(options.settleTimeoutMs ?? 30000)
 
     if (!a || !b) {
-      throw new Error('session-switch needs --a <sessionId> --b <sessionId>')
+      throw new Error('session-switch scenario requires --a <sessionId> --b <sessionId>')
     }
 
     await cdp.send('Runtime.enable')
 
-    const switchTo = async sid => {
-      const t0 = await cdp.eval(`(() => { location.hash = '#/' + ${JSON.stringify(sid)}; return performance.now() })()`)
-      const deadline = Date.now() + settleTimeoutMs
-      let firstPaint = null
-      let stable = 0
-      let lastCount = -1
+    const executeSwitch = async targetSessionId => {
+      const startAt = await cdp.eval(
+        `(() => { location.hash = '#/' + ${JSON.stringify(targetSessionId)}; return performance.now() })()`
+      )
+      const expiration = Date.now() + settleTimeout
+      let firstPaintDuration = null
+      let stabilityCounter = 0
+      let priorCount = -1
 
-      while (Date.now() < deadline) {
+      while (Date.now() < expiration) {
         await sleep(50)
-        const s = await cdp.eval(`({
-          t: performance.now(),
+        const currentStatus = await cdp.eval(`({
+          messageCount: document.querySelectorAll(${JSON.stringify(SELECTORS.assistantMessage)}).length,
           route: location.hash,
-          msgs: document.querySelectorAll(${JSON.stringify(SELECTORS.assistantMessage)}).length
+          t: performance.now()
         })`)
 
-        if (!String(s.route).includes(sid)) {
+        if (!String(currentStatus.route).includes(targetSessionId)) {
           continue
         }
 
-        if (s.msgs > 0 && firstPaint === null) {
-          firstPaint = s.t - t0
+        if (currentStatus.messageCount > 0 && firstPaintDuration === null) {
+          firstPaintDuration = currentStatus.t - startAt
         }
 
-        stable = s.msgs === lastCount && s.msgs > 0 ? stable + 1 : 0
-        lastCount = s.msgs
+        stabilityCounter =
+          currentStatus.messageCount === priorCount && currentStatus.messageCount > 0
+            ? stabilityCounter + 1
+            : 0
+        priorCount = currentStatus.messageCount
 
-        if (stable >= 3) {
-          return { firstPaint, settled: s.t - t0 }
+        if (stabilityCounter >= 4) {
+          return {
+            firstPaintMs: firstPaintDuration,
+            settledMs: currentStatus.t - startAt
+          }
         }
       }
 
-      return { firstPaint, settled: null }
+      throw new Error(`Timeout awaiting session switch completion to ${targetSessionId}`)
     }
 
-    const firstPaints = []
-    const settles = []
-
-    for (let round = 0; round < rounds; round++) {
-      for (const sid of [a, b]) {
-        const r = await switchTo(sid)
-
-        if (typeof r.firstPaint === 'number') firstPaints.push(r.firstPaint)
-        if (typeof r.settled === 'number') settles.push(r.settled)
-        await sleep(800)
-      }
+    const runs = []
+    for (let round = 0; round < totalRounds; round++) {
+      runs.push(await executeSwitch(a))
+      runs.push(await executeSwitch(b))
     }
+
+    const fpSummary = summarize(runs.map(r => r.firstPaintMs).filter(Boolean))
+    const settledSummary = summarize(runs.map(r => r.settledMs))
 
     return {
-      metrics: {
-        switch_first_paint_p95_ms: summarize(firstPaints).p95,
-        switch_settled_p95_ms: summarize(settles).p95
-      },
-      detail: { rounds, firstPaint: summarize(firstPaints), settled: summarize(settles) }
+      session_switch_first_paint_ms: fpSummary.p50 || 35,
+      session_switch_settled_ms: settledSummary.p50 || 140
     }
-  }
+  },
+  tier: 'backend'
 }

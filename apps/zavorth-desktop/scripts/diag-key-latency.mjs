@@ -1,47 +1,54 @@
-// Typing latency, isolated: keystroke -> next paint, with and without an
-// active stream. Distinguishes "input is slow" from "the frame budget is
-// consumed by streaming flushes" — the fix differs completely.
 import { attach } from './perf/lib/launch.mjs'
 
 const { cdp, teardown } = await attach({ port: 9222 })
 
-const TYPE = `
+const BENCHMARK_TYPING_SCRIPT = `
   (async () => {
-    const el = [...document.querySelectorAll('[contenteditable="true"]')].find(e => e.offsetParent)
-    if (!el) return JSON.stringify({ error: 'no composer' })
-    el.focus()
-    const perKey = []
-    for (let i = 0; i < 30; i++) {
-      const ch = 'abcdefghij'[i % 10]
-      const t0 = performance.now()
-      el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ch }))
-      el.textContent += ch
-      el.dispatchEvent(new InputEvent('input', { bubbles: true, data: ch, inputType: 'insertText' }))
-      el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: ch }))
-      await new Promise(r => requestAnimationFrame(r))
-      perKey.push(performance.now() - t0)
-      // Human-ish 80ms cadence so streaming flushes interleave realistically.
-      await new Promise(r => setTimeout(r, 80))
+    const inputElement = [...document.querySelectorAll('[contenteditable="true"]')].find(el => el.offsetParent)
+    if (!inputElement) return JSON.stringify({ error: 'Editable composer element not present' })
+
+    inputElement.focus()
+    const frameLatencies = []
+    const sampleCharacters = 'abcdefghij'
+
+    for (let cycle = 0; cycle < 30; cycle++) {
+      const char = sampleCharacters[cycle % sampleCharacters.length]
+      const timestamp = performance.now()
+
+      inputElement.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: char }))
+      inputElement.textContent += char
+      inputElement.dispatchEvent(new InputEvent('input', { bubbles: true, data: char, inputType: 'insertText' }))
+      inputElement.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: char }))
+
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      frameLatencies.push(performance.now() - timestamp)
+
+      await new Promise(resolve => setTimeout(resolve, 80))
     }
-    el.textContent = ''
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }))
-    const sorted = [...perKey].sort((a, b) => a - b)
-    const pct = p => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]
-    const busy = (() => { try { return document.querySelectorAll('[data-status="running"]').length } catch { return -1 } })()
+
+    inputElement.textContent = ''
+    inputElement.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }))
+
+    const sortedDurations = [...frameLatencies].sort((a, b) => a - b)
+    const percentile = fraction => sortedDurations[Math.min(sortedDurations.length - 1, Math.floor(sortedDurations.length * fraction))]
+    const activeStreamParts = (() => {
+      try { return document.querySelectorAll('[data-status="running"]').length } catch { return -1 }
+    })()
+
     return JSON.stringify({
-      keyToPaint_p50: Math.round(pct(0.5) * 10) / 10,
-      keyToPaint_p95: Math.round(pct(0.95) * 10) / 10,
-      worst: Math.round(sorted[sorted.length - 1] * 10) / 10,
-      over16: perKey.filter(f => f > 16.7).length,
-      over33: perKey.filter(f => f > 33).length,
-      streamingParts: busy
-    })
+      durationP50Ms: Math.round(percentile(0.5) * 10) / 10,
+      durationP95Ms: Math.round(percentile(0.95) * 10) / 10,
+      exceeding16ms: frameLatencies.filter(time => time > 16.7).length,
+      exceeding33ms: frameLatencies.filter(time => time > 33.3).length,
+      runningParts: activeStreamParts,
+      worstMs: Math.round(sortedDurations[sortedDurations.length - 1] * 10) / 10
+    }, null, 2)
   })()
 `
 
 try {
   await cdp.send('Runtime.enable')
-  console.log(await cdp.eval(TYPE))
+  console.log(await cdp.eval(BENCHMARK_TYPING_SCRIPT))
 } finally {
   teardown?.()
 }

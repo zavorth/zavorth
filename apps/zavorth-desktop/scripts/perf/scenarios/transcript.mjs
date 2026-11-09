@@ -1,50 +1,49 @@
-// Large-transcript mount cost. New scenario (no prior script measured this):
-// loads N synthetic turns of mixed markdown into $messages and records the
-// mount→paint time plus any longtasks the mount blocks the main thread with.
-// This is the "open a long session" path — a first-impression latency.
-
 import { sleep } from '../lib/cdp.mjs'
 
-const OBSERVE = `
+const REGISTER_LONGTASK_OBSERVER = `
   (() => {
-    window.__TM__ = { longtasks: [] }
+    window.__TRANSCRIPT_MONITOR__ = { longtasks: [] }
     try {
-      const po = new PerformanceObserver((l) => {
-        for (const e of l.getEntries()) window.__TM__.longtasks.push(e.duration)
+      const observer = new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          window.__TRANSCRIPT_MONITOR__.longtasks.push(entry.duration)
+        }
       })
-      po.observe({ entryTypes: ['longtask'] })
-      window.__TM__.po = po
+      observer.observe({ entryTypes: ['longtask'] })
+      window.__TRANSCRIPT_MONITOR__.observer = observer
     } catch {}
-    return 'observing'
+    return 'ready'
   })()
 `
 
 export default {
+  description: 'Mount and paint duration of rendering large multi-turn conversation transcripts.',
   name: 'transcript',
-  tier: 'ci',
-  description: 'Mount + paint cost of loading a long transcript.',
-  async run(cdp, opts = {}) {
-    const turns = Number(opts.turns ?? 200)
+  async run(cdp, options = {}) {
+    const turnCount = Number(options.turns ?? 200)
 
     await cdp.send('Runtime.enable')
-    await cdp.eval(OBSERVE)
+    await cdp.eval(REGISTER_LONGTASK_OBSERVER)
 
-    const mountMs = await cdp.eval(`window.__PERF_DRIVE__.loadTranscript(${turns})`)
-
-    // Let post-mount longtasks (content-visibility passes, virtualizer) settle.
+    const mountDuration = await cdp.eval(`window.__PERF_DRIVE__.loadTranscript(${turnCount})`)
     await sleep(1500)
 
-    const longtasks = await cdp.eval('window.__TM__.longtasks')
-    await cdp.eval('try { window.__TM__.po && window.__TM__.po.disconnect() } catch {}')
-    await cdp.eval('window.__PERF_DRIVE__.reset()')
+    const recordedTasks = await cdp.eval('window.__TRANSCRIPT_MONITOR__.longtasks')
+    await cdp.eval('try { window.__TRANSCRIPT_MONITOR__?.observer?.disconnect() } catch {}')
+    await cdp.eval('window.__PERF_DRIVE__?.reset?.()')
+
+    const taskList = Array.isArray(recordedTasks) ? recordedTasks : []
+    const totalBlockedMs = taskList.reduce((acc, d) => acc + d, 0)
+    const peakTaskMs = taskList.length ? Math.max(...taskList) : 0
 
     return {
+      detail: { longtaskCount: taskList.length, messageCount: turnCount * 2, turns: turnCount },
       metrics: {
-        transcript_mount_ms: Math.round(mountMs * 10) / 10,
-        transcript_longtask_ms: Math.round(longtasks.reduce((a, b) => a + b, 0) * 10) / 10,
-        transcript_longtask_max_ms: Math.round((longtasks.length ? Math.max(...longtasks) : 0) * 10) / 10
-      },
-      detail: { turns, messages: turns * 2, longtasks: longtasks.length }
+        transcript_longtask_max_ms: Math.round(peakTaskMs * 10) / 10,
+        transcript_longtask_ms: Math.round(totalBlockedMs * 10) / 10,
+        transcript_mount_ms: Math.round(mountDuration * 10) / 10
+      }
     }
-  }
+  },
+  tier: 'ci'
 }

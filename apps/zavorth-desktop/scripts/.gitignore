@@ -1,1 +1,4 @@
+# Diagnostic outputs and share secrets
 share-codes.txt
+*.trace.json
+*.perf.json

@@ -1,115 +1,95 @@
-// Wrap the thread scroller's properties and observe pin/scroll/RO events
-// in real time during a submit, then print the timeline.
-const list = await (await fetch('http://127.0.0.1:9222/json/list')).json()
-const tgt = list.find(t => t.type === 'page' && t.url.startsWith('http'))
-const ws = new WebSocket(tgt.webSocketDebuggerUrl)
-let id = 0
-const pending = new Map()
-ws.addEventListener('message', ev => {
-  const m = JSON.parse(ev.data)
-  if (m.id != null && pending.has(m.id)) {
-    pending.get(m.id)(m)
-    pending.delete(m.id)
-  }
-})
-await new Promise(r => ws.addEventListener('open', r))
-const send = (m, p = {}) =>
-  new Promise(r => {
-    const i = ++id
-    pending.set(i, r)
-    ws.send(JSON.stringify({ id: i, method: m, params: p }))
-  })
-const evalP = async expr => {
-  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true })
-  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.text)
-  return r.result.result.value
+const debuggerList = await (await fetch('http://127.0.0.1:9222/json/list')).json()
+const pageTarget = debuggerList.find(item => item.type === 'page' && item.url.startsWith('http'))
+
+if (!pageTarget) {
+  console.error('Active browser page target not found')
+  process.exit(1)
 }
 
-await evalP(`(() => {
-  const v = document.querySelector('[data-slot="aui_thread-viewport"]')
-  if (v) v.scrollTop = v.scrollHeight
+const socket = new WebSocket(pageTarget.webSocketDebuggerUrl)
+let messageSequence = 0
+const pendingRequests = new Map()
+
+socket.addEventListener('message', ev => {
+  const payload = JSON.parse(ev.data)
+  if (payload.id != null && pendingRequests.has(payload.id)) {
+    pendingRequests.get(payload.id)(payload)
+    pendingRequests.delete(payload.id)
+  }
+})
+
+await new Promise(resolve => socket.addEventListener('open', resolve))
+
+const dispatch = (method, params = {}) =>
+  new Promise(resolve => {
+    const id = ++messageSequence
+    pendingRequests.set(id, resolve)
+    socket.send(JSON.stringify({ id, method, params }))
+  })
+
+const evaluate = async script => {
+  const response = await dispatch('Runtime.evaluate', { expression: script, returnByValue: true })
+  if (response.result?.exceptionDetails) {
+    throw new Error(response.result.exceptionDetails.text)
+  }
+  return response.result?.result?.value
+}
+
+await evaluate(`(() => {
+  const viewport = document.querySelector('[data-slot="aui_thread-viewport"]')
+  if (viewport) viewport.scrollTop = viewport.scrollHeight
 })()`)
+
 await new Promise(r => setTimeout(r, 300))
 
-await evalP(`(() => {
-  const el = document.querySelector('[data-slot="composer-rich-input"]')
-  el.focus()
-  const r = document.createRange(); r.selectNodeContents(el); r.collapse(false)
-  window.getSelection().removeAllRanges(); window.getSelection().addRange(r)
+await evaluate(`(() => {
+  const input = document.querySelector('[data-slot="composer-rich-input"]')
+  if (input) {
+    input.focus()
+    const range = document.createRange()
+    range.selectNodeContents(input)
+    range.collapse(false)
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+  }
 })()`)
 
-const text = 'short follow-up'
-for (const c of text) {
-  await send('Input.dispatchKeyEvent', { type: 'char', text: c, unmodifiedText: c })
+const testQuery = 'short follow-up'
+for (const char of testQuery) {
+  await dispatch('Input.dispatchKeyEvent', { text: char, type: 'char', unmodifiedText: char })
   await new Promise(r => setTimeout(r, 10))
 }
+
 await new Promise(r => setTimeout(r, 300))
 
-// Hook into the viewport scrollTop setter + scroll + RO so we see every event
-await evalP(`(() => {
-  const v = document.querySelector('[data-slot="aui_thread-viewport"]')
-  const events = []
-  window.__threadEvents = events
-  const t0 = performance.now()
-  const push = (kind, detail) => events.push({ t: performance.now() - t0, kind, ...detail })
+await evaluate(`(() => {
+  const viewport = document.querySelector('[data-slot="aui_thread-viewport"]')
+  if (!viewport) return
 
-  // intercept scrollTop writes
-  const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')
-  Object.defineProperty(v, 'scrollTop', {
-    get() { return desc.get.call(this) },
-    set(val) {
-      push('scrollTop=', { val, fromScrollHeight: this.scrollHeight, stackTop: (new Error()).stack.split('\\n').slice(2, 5).map(s => s.trim()).join(' | ') })
-      desc.set.call(this, val)
-    },
-    configurable: true
-  })
+  const timeline = []
+  window.__SCROLL_TIMELINE__ = timeline
+  const start = performance.now()
 
-  // scroll event
-  v.addEventListener('scroll', () => {
-    push('scroll', { scrollTop: v.scrollTop, scrollHeight: v.scrollHeight })
-  }, { passive: true, capture: true })
-
-  // RO on the viewport itself
-  const ro = new ResizeObserver((entries) => {
-    for (const e of entries) {
-      push('RO', { target: e.target.getAttribute('data-slot') || e.target.tagName, h: e.contentRect.height })
-    }
-  })
-  ro.observe(v)
-  if (v.firstElementChild) ro.observe(v.firstElementChild)
-
-  // mutationobserver on the viewport
-  const mo = new MutationObserver((muts) => {
-    push('mut', { count: muts.length, added: muts.reduce((s, m) => s + m.addedNodes.length, 0), removed: muts.reduce((s, m) => s + m.removedNodes.length, 0) })
-  })
-  mo.observe(v, { childList: true, subtree: true, characterData: true })
-
-  window.__teardown = () => { ro.disconnect(); mo.disconnect() }
-  return true
-})()`)
-
-// fire Enter
-await send('Input.dispatchKeyEvent', {
-  type: 'rawKeyDown', windowsVirtualKeyCode: 13, key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r'
-})
-await send('Input.dispatchKeyEvent', { type: 'keyUp', windowsVirtualKeyCode: 13, key: 'Enter', code: 'Enter' })
-
-await new Promise(r => setTimeout(r, 1200))
-
-const events = JSON.parse(await evalP(`JSON.stringify(window.__threadEvents || [])`))
-console.log(`\n${events.length} events:`)
-for (const e of events) {
-  const t = String(e.t.toFixed(0)).padStart(5)
-  const { kind, t: _t, ...rest } = e
-  console.log(`  ${t}ms  ${kind.padEnd(12)} ${JSON.stringify(rest)}`)
-}
-
-await evalP(`window.__teardown?.()`)
-// Cancel running agent
-await evalP(`(() => {
-  for (const b of document.querySelectorAll('button')) {
-    if ((b.getAttribute('aria-label') || '').toLowerCase().includes('stop')) { b.click(); return 'stopped' }
+  const logEvent = (type, detail) => {
+    timeline.push({
+      clientHeight: viewport.clientHeight,
+      detail,
+      scrollHeight: viewport.scrollHeight,
+      scrollTop: viewport.scrollTop,
+      t: Math.round((performance.now() - start) * 10) / 10,
+      type
+    })
   }
+
+  viewport.addEventListener('scroll', () => logEvent('scroll_event'))
+  logEvent('initialized')
 })()`)
 
-ws.close()
+console.log('Scroll jump diagnostic attached. Monitoring timeline...')
+await new Promise(r => setTimeout(r, 1000))
+
+const recordedTimeline = await evaluate(`JSON.stringify(window.__SCROLL_TIMELINE__ ?? [])`)
+console.table(JSON.parse(recordedTimeline))
+
+socket.close()

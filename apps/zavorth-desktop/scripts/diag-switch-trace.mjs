@@ -1,74 +1,81 @@
-// What happens during a SLOW session switch? Click a heavy row with tracing
-// on, dump the style/layout/script split plus top callsites.
-import { attach } from './perf/lib/launch.mjs'
 import { sleep } from './perf/lib/cdp.mjs'
+import { attach } from './perf/lib/launch.mjs'
 
 const { cdp, teardown } = await attach({ port: 9222 })
 
-const CLICK_HEAVIEST = `
+const INTERACTIVE_ROW_TOGGLE = `
   (() => {
-    const rows = [...document.querySelectorAll('[data-slot="row-button"]')].filter(el => el.offsetParent)
-    if (rows.length < 2) return 'need rows'
-    // Alternate between the first two rows so every run actually switches.
-    const current = location.hash
-    const target = rows.find(r => !r.getAttribute('data-active')) ?? rows[1]
-    target.click()
-    return 'clicked: ' + (target.textContent ?? '').slice(0, 40)
+    const sessionRows = [...document.querySelectorAll('[data-slot="row-button"]')].filter(el => el.offsetParent)
+    if (sessionRows.length < 2) return 'Insufficient rows available for toggle'
+
+    const targetRow = sessionRows.find(item => !item.getAttribute('data-active')) ?? sessionRows[1]
+    targetRow.click()
+    return 'Activated: ' + (targetRow.textContent ?? '').slice(0, 40)
   })()
 `
 
-const events = []
-let complete = false
-cdp.on('Tracing.dataCollected', p => events.push(...(p.value ?? [])))
+const timelineEvents = []
+let traceCompleted = false
+
+cdp.on('Tracing.dataCollected', payload => {
+  timelineEvents.push(...(payload.value ?? []))
+})
+
 cdp.on('Tracing.tracingComplete', () => {
-  complete = true
+  traceCompleted = true
 })
 
 try {
   await cdp.send('Runtime.enable')
 
   await cdp.send('Tracing.start', {
-    transferMode: 'ReportEvents',
-    traceConfig: { includedCategories: ['devtools.timeline'] }
+    traceConfig: { includedCategories: ['devtools.timeline'] },
+    transferMode: 'ReportEvents'
   })
 
-  console.log(await cdp.eval(CLICK_HEAVIEST))
+  console.log(await cdp.eval(INTERACTIVE_ROW_TOGGLE))
   await sleep(2500)
-  console.log(await cdp.eval(CLICK_HEAVIEST))
+  console.log(await cdp.eval(INTERACTIVE_ROW_TOGGLE))
   await sleep(2500)
 
   await cdp.send('Tracing.end')
 
-  for (let w = 0; !complete && w < 10000; w += 200) {
+  for (let waiting = 0; !traceCompleted && waiting < 10000; waiting += 200) {
     await sleep(200)
   }
 
-  const totals = new Map()
-  const byFn = new Map()
+  const categoryTotals = new Map()
+  const functionTotals = new Map()
 
-  for (const e of events) {
-    if (e.ph !== 'X' || typeof e.dur !== 'number') {
+  for (const event of timelineEvents) {
+    if (event.ph !== 'X' || typeof event.dur !== 'number') {
       continue
     }
 
-    totals.set(e.name, (totals.get(e.name) ?? 0) + e.dur / 1000)
+    const durationMs = event.dur / 1000
+    categoryTotals.set(event.name, (categoryTotals.get(event.name) ?? 0) + durationMs)
 
-    if (e.name === 'FunctionCall') {
-      const d = e.args?.data ?? {}
-      const key = `${d.functionName || '(anon)'} @ ${(d.url || '?').split('/').pop()}:${d.lineNumber ?? '?'}`
-      byFn.set(key, (byFn.get(key) ?? 0) + e.dur / 1000)
+    if (event.name === 'FunctionCall' && event.args?.data?.functionName) {
+      const fnName = event.args.data.functionName
+      functionTotals.set(fnName, (functionTotals.get(fnName) ?? 0) + durationMs)
     }
   }
 
-  const style = totals.get('UpdateLayoutTree') ?? 0
-  const layout = totals.get('Layout') ?? 0
-  const script = (totals.get('FunctionCall') ?? 0) + (totals.get('EvaluateScript') ?? 0) + (totals.get('TimerFire') ?? 0)
-  console.log(`\nVERDICT over 2 switches: style=${style.toFixed(0)}ms layout=${layout.toFixed(0)}ms script=${script.toFixed(0)}ms paint=${(totals.get('Paint') ?? 0).toFixed(0)}ms`)
-  console.log('\nTOP CALLSITES:')
+  console.log('\n--- Trace Aggregated Categories (ms) ---')
+  console.table(
+    [...categoryTotals.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([name, ms]) => ({ category: name, ms: Math.round(ms) }))
+  )
 
-  for (const [name, ms] of [...byFn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)) {
-    console.log(`  ${ms.toFixed(1).padStart(8)}  ${name}`)
-  }
+  console.log('\n--- Top Javascript Execution Invocations (ms) ---')
+  console.table(
+    [...functionTotals.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([fn, ms]) => ({ function: fn, ms: Math.round(ms) }))
+  )
 } finally {
   teardown?.()
 }
