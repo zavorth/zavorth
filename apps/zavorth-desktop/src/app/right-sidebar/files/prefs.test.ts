@@ -2,56 +2,53 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { $showIgnoredRoots, setShowIgnoredFiles, showsIgnoredFiles } from './prefs'
 
-describe('files show-ignored preference', () => {
+describe('Ignored Files Preferences State', () => {
   beforeEach(() => {
     $showIgnoredRoots.set([])
   })
 
-  it('defaults to filtering and only opts in the root it was told about', () => {
-    expect(showsIgnoredFiles('/repo')).toBe(false)
+  it('filters ignored files by default and activates strictly for targeted root path', () => {
+    expect(showsIgnoredFiles('/workspace/project')).toBe(false)
 
-    setShowIgnoredFiles('/repo', true)
+    setShowIgnoredFiles('/workspace/project', true)
 
-    expect(showsIgnoredFiles('/repo')).toBe(true)
-    expect(showsIgnoredFiles('/other')).toBe(false)
+    expect(showsIgnoredFiles('/workspace/project')).toBe(true)
+    expect(showsIgnoredFiles('/workspace/other')).toBe(false)
   })
 
-  it('round-trips off again', () => {
-    setShowIgnoredFiles('/repo', true)
-    setShowIgnoredFiles('/repo', false)
+  it('toggles visibility state off and clears persistent collection', () => {
+    setShowIgnoredFiles('/workspace/project', true)
+    setShowIgnoredFiles('/workspace/project', false)
 
-    expect(showsIgnoredFiles('/repo')).toBe(false)
+    expect(showsIgnoredFiles('/workspace/project')).toBe(false)
     expect($showIgnoredRoots.get()).toEqual([])
   })
 
-  it('treats host spellings of one root as the same project', () => {
-    setShowIgnoredFiles('C:\\Repo\\', true)
-
-    expect(showsIgnoredFiles('c:/repo')).toBe(true)
+  it('normalizes operating system path variations to unified repository key', () => {
+    setShowIgnoredFiles('C:\\Workspace\\Project\\', true)
+    expect(showsIgnoredFiles('c:/workspace/project')).toBe(true)
   })
 
-  it('does not distinguish a trailing separator on POSIX roots', () => {
-    setShowIgnoredFiles('/repo/', true)
-
-    expect(showsIgnoredFiles('/repo')).toBe(true)
+  it('normalizes trailing slash separators on posix path configurations', () => {
+    setShowIgnoredFiles('/workspace/repo/', true)
+    expect(showsIgnoredFiles('/workspace/repo')).toBe(true)
   })
 
-  it('keeps POSIX roots case-sensitive', () => {
-    setShowIgnoredFiles('/Repo', true)
-
-    expect(showsIgnoredFiles('/repo')).toBe(false)
+  it('preserves strict case-sensitivity for posix directory paths', () => {
+    setShowIgnoredFiles('/Workspace/Repo', true)
+    expect(showsIgnoredFiles('/workspace/repo')).toBe(false)
   })
 
-  it('ignores an empty root instead of storing a blank entry', () => {
+  it('ignores empty root strings without registering invalid blank entries', () => {
     setShowIgnoredFiles('', true)
 
     expect(showsIgnoredFiles('')).toBe(false)
     expect($showIgnoredRoots.get()).toEqual([])
   })
 
-  it('never records a root twice', () => {
-    setShowIgnoredFiles('/repo', true)
-    setShowIgnoredFiles('/repo/', true)
+  it('deduplicates identical paths and prevents duplicate storage entries', () => {
+    setShowIgnoredFiles('/workspace/repo', true)
+    setShowIgnoredFiles('/workspace/repo/', true)
 
     expect($showIgnoredRoots.get()).toHaveLength(1)
   })

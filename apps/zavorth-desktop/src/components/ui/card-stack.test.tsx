@@ -5,10 +5,10 @@ import { stubResizeObserver } from '@/test/jsdom'
 
 import { CardStack } from './card-stack'
 
-function Stack({ items }: { items: string[] }) {
+function TestCardStackWrapper({ items }: { items: string[] }) {
   return (
-    <CardStack getKey={item => item} items={items} surfaceClassName="border">
-      {(item, action) => <button disabled={!action.active || action.busy}>{item}</button>}
+    <CardStack getKey={entry => entry} items={items} surfaceClassName="border">
+      {(entry, state) => <button disabled={!state.active || state.busy}>{entry}</button>}
     </CardStack>
   )
 }
@@ -24,34 +24,33 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('CardStack completion footprint', () => {
-  it('retires the footprint while the final card departs, not after it disappears', () => {
-    const { container, rerender } = render(<Stack items={['first']} />)
-    const host = container.querySelector<HTMLElement>('[data-slot="card-stack"]')!
-    expect(parseFloat(host.style.minHeight)).toBeGreaterThan(0)
+describe('CardStack Height Footprint Transitions', () => {
+  it('smoothly collapses container minimum height as terminal card departs', () => {
+    const { container, rerender } = render(<TestCardStackWrapper items={['card-alpha']} />)
+    const hostContainer = container.querySelector<HTMLElement>('[data-slot="card-stack"]')!
+    expect(parseFloat(hostContainer.style.minHeight)).toBeGreaterThan(0)
 
-    rerender(<Stack items={[]} />)
+    rerender(<TestCardStackWrapper items={[]} />)
 
-    // The painted exit can continue, but it cannot leave its full layout
-    // height behind until the last frame and make a bottom-locked chat snap.
-    expect(host.querySelector('[data-stack-key]')).not.toBeNull()
-    expect(host.querySelector('[data-stack-key]')?.hasAttribute('inert')).toBe(true)
-    expect(host.style.minHeight).toBe('0px')
-    expect(host.style.transition).toContain('min-height')
+    expect(hostContainer.querySelector('[data-stack-key]')).not.toBeNull()
+    expect(hostContainer.querySelector('[data-stack-key]')?.hasAttribute('inert')).toBe(true)
+    expect(hostContainer.style.minHeight).toBe('0px')
+    expect(hostContainer.style.transition).toContain('min-height')
   })
 
-  it('keeps the next live card measured when a previous departure finishes', async () => {
-    const { container, rerender, getByRole } = render(<Stack items={['first']} />)
-    const host = container.querySelector<HTMLElement>('[data-slot="card-stack"]')!
-    const occupiedHeight = host.style.minHeight
-    rerender(<Stack items={[]} />)
-    rerender(<Stack items={['next']} />)
+  it('restores geometry measurement for incoming cards when previous card concludes exit', async () => {
+    const { container, getByRole, rerender } = render(<TestCardStackWrapper items={['card-alpha']} />)
+    const hostContainer = container.querySelector<HTMLElement>('[data-slot="card-stack"]')!
+    const baselineOccupiedHeight = hostContainer.style.minHeight
 
-    await waitFor(() => expect(container.querySelector('[data-stack-key="first"]')).toBeNull())
+    rerender(<TestCardStackWrapper items={[]} />)
+    rerender(<TestCardStackWrapper items={['card-beta']} />)
 
-    expect(container.querySelector('[data-slot="card-stack"]')).toBe(host)
-    expect((getByRole('button', { name: 'next' }) as HTMLButtonElement).disabled).toBe(false)
-    expect(host.style.minHeight).toBe(occupiedHeight)
-    expect(host.style.transition).toBe('')
+    await waitFor(() => expect(container.querySelector('[data-stack-key="card-alpha"]')).toBeNull())
+
+    expect(container.querySelector('[data-slot="card-stack"]')).toBe(hostContainer)
+    expect((getByRole('button', { name: 'card-beta' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(hostContainer.style.minHeight).toBe(baselineOccupiedHeight)
+    expect(hostContainer.style.transition).toBe('')
   })
 })

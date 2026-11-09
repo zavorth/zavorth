@@ -11,20 +11,18 @@ import { Thread } from '.'
 
 stubThreadEnvironment()
 
-/** The transcript inside a chat surface that owns a floating composer — the
- * shape of every chat pane, and the one the window-level focus-follow acts on. */
-function Harness() {
-  const runtime = useExternalStoreRuntime<ThreadMessage>({
-    messages: [assistantMessage()],
+function FloatingComposerThreadHarness() {
+  const externalRuntime = useExternalStoreRuntime<ThreadMessage>({
     isRunning: false,
+    messages: [assistantMessage()],
     onNew: async () => {}
   })
 
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <div data-chat-surface="" data-composer-surface-id="surface-1">
+    <AssistantRuntimeProvider runtime={externalRuntime}>
+      <div data-chat-surface="" data-composer-surface-id="surface-alpha">
         <Thread />
-        <div data-composer-owner="surface-1">
+        <div data-composer-owner="surface-alpha">
           <div contentEditable data-slot="composer-rich-input" suppressContentEditableWarning tabIndex={-1} />
         </div>
       </div>
@@ -32,34 +30,38 @@ function Harness() {
   )
 }
 
-let unregister: (() => void) | undefined
+let unregisterFloatingTarget: (() => void) | undefined
 
 beforeEach(() => {
   $reactionsEnabled.set(true)
-  unregister = registerFloatingComposer('surface-1', { groupId: 'g1', target: 'main' })
+  unregisterFloatingTarget = registerFloatingComposer('surface-alpha', { groupId: 'group-1', target: 'main' })
 })
 
 afterEach(() => {
-  unregister?.()
-  unregister = undefined
+  unregisterFloatingTarget?.()
+  unregisterFloatingTarget = undefined
   cleanup()
   $reactionsEnabled.set(false)
 })
 
-describe('assistant reaction picker', () => {
-  it('stays open while the pointer moves over the message toward it', async () => {
-    render(<Harness />)
+describe('Assistant Message Reaction Picker Hover Interaction', () => {
+  it('maintains active popover presentation as cursor traverses toward reaction controls', async () => {
+    render(<FloatingComposerThreadHarness />)
 
-    const message = (await screen.findByText('done')).closest<HTMLElement>('[data-slot="aui_assistant-message-root"]')
-    const trigger = message?.querySelector<HTMLButtonElement>('[data-slot="aui_msg-reactions"]')
+    const renderedMessageElement = (await screen.findByText('done')).closest<HTMLElement>(
+      '[data-slot="aui_assistant-message-root"]'
+    )
+    const pickerTriggerButton = renderedMessageElement?.querySelector<HTMLButtonElement>(
+      '[data-slot="aui_msg-reactions"]'
+    )
 
-    expect(trigger).toBeTruthy()
-    fireEvent.click(trigger!)
+    expect(pickerTriggerButton).toBeTruthy()
+    fireEvent.click(pickerTriggerButton!)
     expect(await screen.findByRole('button', { name: '👍' })).toBeTruthy()
 
-    fireEvent.pointerMove(message!, { buttons: 0, clientX: 40, clientY: 40 })
+    fireEvent.pointerMove(renderedMessageElement!, { buttons: 0, clientX: 40, clientY: 40 })
 
     expect(screen.queryByRole('button', { name: '👍' })).not.toBeNull()
-    expect(trigger?.getAttribute('data-state')).toBe('open')
+    expect(pickerTriggerButton?.getAttribute('data-state')).toBe('open')
   })
 })
