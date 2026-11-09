@@ -4,72 +4,76 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PixelEggSprite } from './pixel-egg-sprite'
 
-let root: Root | null = null
-let container: HTMLDivElement | null = null
+let mountedRoot: Root | null = null
+let mountTargetNode: HTMLDivElement | null = null
 
-function render(mode: 'bounce' | 'hatch', onDone?: () => void) {
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
+function mountEggSprite(mode: 'bounce' | 'hatch', onDone?: () => void) {
+  mountTargetNode = document.createElement('div')
+  document.body.append(mountTargetNode)
+  mountedRoot = createRoot(mountTargetNode)
 
   act(() => {
-    root!.render(<PixelEggSprite mode={mode} onDone={onDone} size={32} />)
+    mountedRoot?.render(<PixelEggSprite mode={mode} onDone={onDone} size={32} />)
   })
 }
 
-function cleanup() {
-  if (root) {
+function unmountEggSprite() {
+  if (mountedRoot) {
     act(() => {
-      root!.unmount()
+      mountedRoot?.unmount()
     })
   }
 
-  container?.remove()
-  root = null
-  container = null
+  mountTargetNode?.remove()
+  mountedRoot = null
+  mountTargetNode = null
 }
 
-function installRaf(startId = 1) {
-  let nextId = startId
-  const frames = new Map<number, FrameRequestCallback>()
+interface FrameMockHarness {
+  pending: () => number
+  request: ReturnType<typeof vi.fn>
+  runNext: (timestamp: number) => void
+}
 
-  const request = vi.fn((callback: FrameRequestCallback) => {
-    const id = nextId++
-    frames.set(id, callback)
+function createFrameSchedulerMock(startingId = 1): FrameMockHarness {
+  let sequenceId = startingId
+  const scheduledCallbacks = new Map<number, FrameRequestCallback>()
 
-    return id
+  const requestMock = vi.fn((callback: FrameRequestCallback) => {
+    const handle = sequenceId++
+    scheduledCallbacks.set(handle, callback)
+    return handle
   })
 
-  const cancel = vi.fn((id: number) => {
-    frames.delete(id)
+  const cancelMock = vi.fn((id: number) => {
+    scheduledCallbacks.delete(id)
   })
 
-  Object.defineProperty(window, 'requestAnimationFrame', { configurable: true, value: request })
-  Object.defineProperty(window, 'cancelAnimationFrame', { configurable: true, value: cancel })
+  Object.defineProperty(window, 'requestAnimationFrame', { configurable: true, value: requestMock })
+  Object.defineProperty(window, 'cancelAnimationFrame', { configurable: true, value: cancelMock })
 
   return {
-    pending: () => frames.size,
-    request,
-    runNext: (now: number) => {
-      const next = frames.entries().next().value
-
-      if (!next) {
-        throw new Error('No pending RAF')
+    pending: () => scheduledCallbacks.size,
+    request: requestMock,
+    runNext: (timestamp: number) => {
+      const entry = scheduledCallbacks.entries().next().value
+      if (!entry) {
+        throw new Error('No pending animation frame request in mock scheduler')
       }
-
-      const [id, callback] = next
-      frames.delete(id)
-      callback(now)
+      const [id, callback] = entry
+      scheduledCallbacks.delete(id)
+      callback(timestamp)
     }
   }
 }
 
-describe('PixelEggSprite scheduling', () => {
+describe('PixelEggSprite Animation Lifecycle', () => {
   beforeEach(() => {
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
     vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(0)
     Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1 })
+
     vi.stubGlobal(
       'Image',
       class {
@@ -82,6 +86,7 @@ describe('PixelEggSprite scheduling', () => {
         }
       } as unknown as typeof Image
     )
+
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       clearRect: vi.fn(),
       drawImage: vi.fn(),
@@ -92,69 +97,69 @@ describe('PixelEggSprite scheduling', () => {
   })
 
   afterEach(() => {
-    cleanup()
+    unmountEggSprite()
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
   it('sleeps during the long bounce rest instead of chaining RAFs', async () => {
-    const raf = installRaf()
+    const harness = createFrameSchedulerMock()
 
-    render('bounce')
+    mountEggSprite('bounce')
     await act(async () => undefined)
 
     act(() => {
-      raf.runNext(0)
+      harness.runNext(0)
     })
 
-    expect(raf.pending()).toBe(0)
+    expect(harness.pending()).toBe(0)
     expect(vi.getTimerCount()).toBe(1)
 
     act(() => {
       vi.advanceTimersByTime(650)
     })
 
-    expect(raf.pending()).toBe(1)
+    expect(harness.pending()).toBe(1)
 
-    cleanup()
-    expect(raf.pending()).toBe(0)
+    unmountEggSprite()
+    expect(harness.pending()).toBe(0)
     expect(vi.getTimerCount()).toBe(0)
   })
 
   it('stops scheduling frames after the final hatch frame', async () => {
-    const raf = installRaf()
+    const harness = createFrameSchedulerMock()
     const onDone = vi.fn()
 
-    render('hatch', onDone)
+    mountEggSprite('hatch', onDone)
     await act(async () => undefined)
 
     act(() => {
-      raf.runNext(0)
+      harness.runNext(0)
     })
 
-    for (const now of [190, 380, 570, 760, 950]) {
+    for (const timeOffset of [190, 380, 570, 760, 950]) {
       act(() => {
         vi.advanceTimersByTime(162)
       })
 
       act(() => {
-        raf.runNext(now)
+        harness.runNext(timeOffset)
       })
     }
 
     expect(onDone).toHaveBeenCalledTimes(1)
-    expect(raf.pending()).toBe(0)
+    expect(harness.pending()).toBe(0)
   })
 
   it('cancels a pending animation frame even when the browser assigns ID zero', async () => {
-    const raf = installRaf(0)
+    const harness = createFrameSchedulerMock(0)
 
-    render('bounce')
+    mountEggSprite('bounce')
     await act(async () => undefined)
 
-    expect(raf.pending()).toBe(1)
-    cleanup()
-    expect(raf.pending()).toBe(0)
+    expect(harness.pending()).toBe(1)
+    unmountEggSprite()
+    expect(harness.pending()).toBe(0)
   })
 })

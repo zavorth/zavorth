@@ -2,39 +2,33 @@ import { useEffect, useRef, useState } from 'react'
 
 import { PawPrint } from '@/lib/icons'
 
-// petdex frames are a fixed 192×208 grid; the box matches that aspect.
-const THUMB_W = 40
-const THUMB_H = Math.round((THUMB_W * 208) / 192)
+const DEFAULT_THUMBNAIL_WIDTH = 40
+const DEFAULT_THUMBNAIL_HEIGHT = Math.round((DEFAULT_THUMBNAIL_WIDTH * 208) / 192)
 
 export type PetThumbLoader = (slug: string, url?: string) => Promise<string | null>
 
-/**
- * Idle-frame preview for one pet. The backend crops + caches the frame and
- * returns it as a same-origin data URI (`pet.thumb`), which dodges the renderer
- * CSP / R2 hotlink rules that break a direct `<img src=cdn>`.
- */
+export interface PetThumbProps {
+  slug: string
+  url?: string
+  alt: string
+  load: PetThumbLoader
+  size?: number
+}
+
 export function PetThumb({
   slug,
   url,
   alt,
   load,
-  size = THUMB_W
-}: {
-  slug: string
-  url?: string
-  alt: string
-  load: PetThumbLoader
-  /** Width in px; height follows the petdex frame aspect. */
-  size?: number
-}) {
-  const [src, setSrc] = useState<string | null>(null)
-  const boxRef = useRef<HTMLSpanElement | null>(null)
-  const height = Math.round((size * 208) / 192)
+  size = DEFAULT_THUMBNAIL_WIDTH
+}: PetThumbProps) {
+  const [resolvedSource, setResolvedSource] = useState<string | null>(null)
+  const containerRef = useRef<HTMLSpanElement | null>(null)
+  const computedHeight = Math.round((size * 208) / 192)
 
   useEffect(() => {
-    const el = boxRef.current
-
-    if (!el || src) {
+    const element = containerRef.current
+    if (!element || resolvedSource) {
       return
     }
 
@@ -42,9 +36,9 @@ export function PetThumb({
       entries => {
         if (entries.some(entry => entry.isIntersecting)) {
           observer.disconnect()
-          void load(slug, url).then(uri => {
-            if (uri) {
-              setSrc(uri)
+          void load(slug, url).then(thumbnailUri => {
+            if (thumbnailUri) {
+              setResolvedSource(thumbnailUri)
             }
           })
         }
@@ -52,23 +46,22 @@ export function PetThumb({
       { rootMargin: '120px' }
     )
 
-    observer.observe(el)
-
+    observer.observe(element)
     return () => observer.disconnect()
-  }, [slug, url, src, load])
+  }, [slug, url, resolvedSource, load])
 
   return (
     <span
-      className="grid shrink-0 place-items-center overflow-hidden rounded-md bg-(--ui-bg-tertiary) text-(--ui-text-tertiary)"
-      ref={boxRef}
-      style={{ height, width: size }}
+      className="grid shrink-0 place-items-center overflow-hidden rounded-lg border border-white/10 bg-(--ui-bg-tertiary)/80 text-(--ui-text-tertiary) shadow-sm backdrop-blur-md"
+      ref={containerRef}
+      style={{ height: computedHeight, width: size }}
     >
-      {src ? (
+      {resolvedSource ? (
         <img
           alt={alt}
           aria-hidden
           className="pointer-events-none size-full object-contain"
-          src={src}
+          src={resolvedSource}
           style={{ imageRendering: 'pixelated' }}
         />
       ) : (

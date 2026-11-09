@@ -1,25 +1,15 @@
 import { useEffect, useRef } from 'react'
 
-/**
- * Canvas hatch celebration layered over a freshly revealed pet: a one-shot
- * sunburst of rotating god-rays, a fast radial star burst (confetti physics —
- * velocity + decay + gravity + spin), and a light trickle of rising twinkle
- * motes. Additive (`lighter`) so the sparkles bloom. No glow-halo flash.
- *
- * Sized to its container (absolute inset-0, pointer-events: none) and disabled
- * under `prefers-reduced-motion`.
- */
+const CELEBRATION_GOLD = '#ffd76a'
+const INITIAL_BURST_COUNT = 15
+const EXPLOSION_VELOCITY = 500
+const DRAG_DECAY_RATE = 0.9
+const GRAVITY_PULL = 90
+const SUNBURST_RAY_COUNT = 24
+const GOLD_COLOR_BIAS = 0.6
+const MOTE_EMISSION_CADENCE_MS = 333
 
-const GOLD = '#ffd76a'
-const BURST = 15
-const VELOCITY = 500
-const DECAY = 0.9
-const GRAVITY = 90
-const RAY_COUNT = 24
-const GOLD_MIX = 0.6
-const MOTE_MS = 333 // ~3 / sec
-
-interface Star {
+interface CelebrationStarParticle {
   x: number
   y: number
   vx: number
@@ -35,41 +25,41 @@ interface Star {
   rise: boolean
 }
 
-function readAccent(el: HTMLElement): string {
-  return getComputedStyle(el).getPropertyValue('--ui-accent').trim() || '#9aa0ff'
+function resolveCssAccentColor(element: HTMLElement): string {
+  return getComputedStyle(element).getPropertyValue('--ui-accent').trim() || '#9aa0ff'
 }
 
-function sparkle(ctx: CanvasRenderingContext2D, size: number, rot: number, color: string): void {
-  ctx.rotate(rot)
-  ctx.fillStyle = color
+function renderSparkleShape(context: CanvasRenderingContext2D, size: number, rotation: number, color: string): void {
+  context.rotate(rotation)
+  context.fillStyle = color
 
-  for (const [rx, ry] of [
+  for (const [radiusX, radiusY] of [
     [size, size * 0.26],
     [size * 0.26, size]
   ]) {
-    ctx.beginPath()
-    ctx.moveTo(0, -ry)
-    ctx.lineTo(rx, 0)
-    ctx.lineTo(0, ry)
-    ctx.lineTo(-rx, 0)
-    ctx.closePath()
-    ctx.fill()
+    context.beginPath()
+    context.moveTo(0, -radiusY)
+    context.lineTo(radiusX, 0)
+    context.lineTo(0, radiusY)
+    context.lineTo(-radiusX, 0)
+    context.closePath()
+    context.fill()
   }
 
-  const core = Math.max(1, Math.round(size * 0.4))
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(-core / 2, -core / 2, core, core)
+  const coreSize = Math.max(1, Math.round(size * 0.4))
+  context.fillStyle = '#ffffff'
+  context.fillRect(-coreSize / 2, -coreSize / 2, coreSize, coreSize)
 }
 
 export function PetStarShower() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const canvasElementRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    const parent = canvas?.parentElement
+    const canvas = canvasElementRef.current
+    const context = canvas?.getContext('2d')
+    const container = canvas?.parentElement
 
-    if (!canvas || !ctx || !parent) {
+    if (!canvas || !context || !container) {
       return
     }
 
@@ -77,39 +67,41 @@ export function PetStarShower() {
       return
     }
 
-    const accent = readAccent(canvas)
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
-    let w = 0
-    let h = 0
-    let cx = 0
-    let cy = 0
+    const accentColor = resolveCssAccentColor(canvas)
+    const deviceRatio = Math.min(window.devicePixelRatio || 1, 3)
+    let containerWidth = 0
+    let containerHeight = 0
+    let centerOriginX = 0
+    let centerOriginY = 0
 
-    const resize = () => {
-      const r = parent.getBoundingClientRect()
-      w = r.width
-      h = r.height
-      cx = w / 2
-      cy = h * 0.54
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const updateSurfaceDimensions = () => {
+      const bounds = container.getBoundingClientRect()
+      containerWidth = bounds.width
+      containerHeight = bounds.height
+      centerOriginX = containerWidth / 2
+      centerOriginY = containerHeight * 0.54
+      canvas.width = Math.round(containerWidth * deviceRatio)
+      canvas.height = Math.round(containerHeight * deviceRatio)
+      context.setTransform(deviceRatio, 0, 0, deviceRatio, 0, 0)
     }
 
-    resize()
-    const ro = new ResizeObserver(resize)
-    ro.observe(parent)
+    updateSurfaceDimensions()
+    const resizeObserver = new ResizeObserver(updateSurfaceDimensions)
+    resizeObserver.observe(container)
 
-    const pick = () => (Math.random() < GOLD_MIX ? GOLD : Math.random() < 0.5 ? accent : '#ffffff')
-    const stars: Star[] = []
+    const sampleRandomColor = () =>
+      Math.random() < GOLD_COLOR_BIAS ? CELEBRATION_GOLD : Math.random() < 0.5 ? accentColor : '#ffffff'
 
-    for (let i = 0; i < BURST; i++) {
-      const a = Math.random() * Math.PI * 2
-      const sp = VELOCITY * (0.4 + Math.random() * 0.7)
-      stars.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
+    const activeParticles: CelebrationStarParticle[] = []
+
+    for (let i = 0; i < INITIAL_BURST_COUNT; i++) {
+      const angle = Math.random() * Math.PI * 2
+      const particleSpeed = EXPLOSION_VELOCITY * (0.4 + Math.random() * 0.7)
+      activeParticles.push({
+        x: centerOriginX,
+        y: centerOriginY,
+        vx: Math.cos(angle) * particleSpeed,
+        vy: Math.sin(angle) * particleSpeed,
         size: 3.5 + Math.random() * 5.5,
         rot: Math.random() * 6.28,
         vrot: (Math.random() - 0.5) * 8,
@@ -117,31 +109,31 @@ export function PetStarShower() {
         twinkle: 0,
         life: 0,
         ttl: 0.8 + Math.random() * 0.7,
-        color: pick(),
+        color: sampleRandomColor(),
         rise: false
       })
     }
 
-    const rays = { life: 0, ttl: 0.9, rot: Math.random() * 6.28 }
+    const sunburstRays = { life: 0, ttl: 0.9, rot: Math.random() * 6.28 }
 
-    let raf = 0
-    let last = performance.now()
-    let acc = 0
-    let raysAlive = true
+    let animationHandle = 0
+    let lastTimestamp = performance.now()
+    let accumulatorMs = 0
+    let isSunburstActive = true
 
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick)
-      const ms = now - last
-      last = now
-      const dt = Math.min(0.05, ms / 1000)
-      const decay = Math.pow(DECAY, dt * 60)
-      acc += ms
+    const simulationTick = (now: number) => {
+      animationHandle = requestAnimationFrame(simulationTick)
+      const deltaMs = now - lastTimestamp
+      lastTimestamp = now
+      const deltaSec = Math.min(0.05, deltaMs / 1000)
+      const airResistance = Math.pow(DRAG_DECAY_RATE, deltaSec * 60)
+      accumulatorMs += deltaMs
 
-      if (acc >= MOTE_MS && stars.length < 40) {
-        acc = 0
-        stars.push({
-          x: cx + (Math.random() - 0.5) * w * 0.85,
-          y: cy + Math.random() * h * 0.25,
+      if (accumulatorMs >= MOTE_EMISSION_CADENCE_MS && activeParticles.length < 40) {
+        accumulatorMs = 0
+        activeParticles.push({
+          x: centerOriginX + (Math.random() - 0.5) * containerWidth * 0.85,
+          y: centerOriginY + Math.random() * containerHeight * 0.25,
           vx: (Math.random() - 0.5) * 14,
           vy: -(14 + Math.random() * 26),
           size: 2.5 + Math.random() * 3.5,
@@ -151,91 +143,89 @@ export function PetStarShower() {
           twinkle: 5 + Math.random() * 4,
           life: 0,
           ttl: 1.2 + Math.random(),
-          color: pick(),
+          color: sampleRandomColor(),
           rise: true
         })
       }
 
-      ctx.clearRect(0, 0, w, h)
-      ctx.globalCompositeOperation = 'lighter'
+      context.clearRect(0, 0, containerWidth, containerHeight)
+      context.globalCompositeOperation = 'lighter'
 
-      // Sunburst god-rays — one-shot bloom + slow spin.
-      if (raysAlive) {
-        rays.life += dt
-        rays.rot += dt * 0.6
-        const t = rays.life / rays.ttl
+      if (isSunburstActive) {
+        sunburstRays.life += deltaSec
+        sunburstRays.rot += deltaSec * 0.6
+        const progress = sunburstRays.life / sunburstRays.ttl
 
-        if (t >= 1) {
-          raysAlive = false
+        if (progress >= 1) {
+          isSunburstActive = false
         } else {
-          const len = Math.max(w, h) * 0.62 * (1 - (1 - t) ** 2)
-          ctx.save()
-          ctx.translate(cx, cy)
-          ctx.rotate(rays.rot)
+          const rayLength = Math.max(containerWidth, containerHeight) * 0.62 * (1 - (1 - progress) ** 2)
+          context.save()
+          context.translate(centerOriginX, centerOriginY)
+          context.rotate(sunburstRays.rot)
 
-          for (let i = 0; i < RAY_COUNT; i++) {
-            ctx.rotate((Math.PI * 2) / RAY_COUNT)
-            const a = (1 - t) * 0.3 * (i % 2 ? 0.65 : 1)
-            const wd = len * 0.05
-            const g = ctx.createLinearGradient(0, 0, 0, -len)
-            g.addColorStop(0, `rgba(255,255,255,${a})`)
-            g.addColorStop(1, 'rgba(255,255,255,0)')
-            ctx.fillStyle = g
-            ctx.beginPath()
-            ctx.moveTo(-wd, 0)
-            ctx.lineTo(wd, 0)
-            ctx.lineTo(0, -len)
-            ctx.closePath()
-            ctx.fill()
+          for (let index = 0; index < SUNBURST_RAY_COUNT; index++) {
+            context.rotate((Math.PI * 2) / SUNBURST_RAY_COUNT)
+            const alpha = (1 - progress) * 0.3 * (index % 2 ? 0.65 : 1)
+            const rayHalfWidth = rayLength * 0.05
+            const gradient = context.createLinearGradient(0, 0, 0, -rayLength)
+            gradient.addColorStop(0, `rgba(255, 255, 255, ${alpha})`)
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
+            context.fillStyle = gradient
+            context.beginPath()
+            context.moveTo(-rayHalfWidth, 0)
+            context.lineTo(rayHalfWidth, 0)
+            context.lineTo(0, -rayLength)
+            context.closePath()
+            context.fill()
           }
 
-          ctx.restore()
+          context.restore()
         }
       }
 
-      for (let i = stars.length - 1; i >= 0; i--) {
-        const s = stars[i]
-        s.life += dt
+      for (let i = activeParticles.length - 1; i >= 0; i--) {
+        const particle = activeParticles[i]
+        particle.life += deltaSec
 
-        if (s.rise) {
-          s.vy += 7 * dt
-          s.phase += s.twinkle * dt
+        if (particle.rise) {
+          particle.vy += 7 * deltaSec
+          particle.phase += particle.twinkle * deltaSec
         } else {
-          s.vx *= decay
-          s.vy = s.vy * decay + GRAVITY * dt
+          particle.vx *= airResistance
+          particle.vy = particle.vy * airResistance + GRAVITY_PULL * deltaSec
         }
 
-        s.x += s.vx * dt
-        s.y += s.vy * dt
-        s.rot += s.vrot * dt
+        particle.x += particle.vx * deltaSec
+        particle.y += particle.vy * deltaSec
+        particle.rot += particle.vrot * deltaSec
 
-        if (s.life >= s.ttl || s.y < -12) {
-          stars.splice(i, 1)
-
+        if (particle.life >= particle.ttl || particle.y < -12) {
+          activeParticles.splice(i, 1)
           continue
         }
 
-        const fade = s.rise
-          ? Math.min(1, s.life * 5, (s.ttl - s.life) * 3) * (0.45 + 0.55 * Math.abs(Math.sin(s.phase)))
-          : Math.min(1, (s.ttl - s.life) * 3)
+        const opacity = particle.rise
+          ? Math.min(1, particle.life * 5, (particle.ttl - particle.life) * 3) * (0.45 + 0.55 * Math.abs(Math.sin(particle.phase)))
+          : Math.min(1, (particle.ttl - particle.life) * 3)
 
-        ctx.save()
-        ctx.globalAlpha = fade
-        ctx.translate(Math.round(s.x), Math.round(s.y))
-        sparkle(ctx, s.size, s.rot, s.color)
-        ctx.restore()
+        context.save()
+        context.globalAlpha = opacity
+        context.translate(Math.round(particle.x), Math.round(particle.y))
+        renderSparkleShape(context, particle.size, particle.rot, particle.color)
+        context.restore()
       }
 
-      ctx.globalCompositeOperation = 'source-over'
+      context.globalCompositeOperation = 'source-over'
     }
 
-    raf = requestAnimationFrame(tick)
+    animationHandle = requestAnimationFrame(simulationTick)
 
     return () => {
-      cancelAnimationFrame(raf)
-      ro.disconnect()
+      cancelAnimationFrame(animationHandle)
+      resizeObserver.disconnect()
     }
   }, [])
 
-  return <canvas className="pointer-events-none absolute inset-0 z-10 h-full w-full" ref={canvasRef} />
+  return <canvas className="pointer-events-none absolute inset-0 z-10 h-full w-full" ref={canvasElementRef} />
 }

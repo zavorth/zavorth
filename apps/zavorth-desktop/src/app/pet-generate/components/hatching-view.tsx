@@ -2,12 +2,10 @@ import { PetEggHatch } from '@/components/pet/pet-egg-hatch'
 import { useI18n } from '@/i18n'
 import { cancelHatch, type PetHatchStage } from '@/store/pet-generate'
 
-interface HatchingViewProps {
+export interface HatchingViewProps {
   stage: PetHatchStage | null
 }
 
-// The hatch progress screen — a beating egg with a phase-tracking subtitle
-// (per-row → composing → saving).
 export function HatchingView({ stage }: HatchingViewProps) {
   const { t } = useI18n()
   const copy = t.commandCenter.generatePet
