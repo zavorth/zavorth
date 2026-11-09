@@ -4,7 +4,7 @@ import { routeSessionId, sessionRoute } from '../routes'
 
 import { isRouteSessionMismatch } from './route-session-state'
 
-describe('isRouteSessionMismatch', () => {
+describe('Route Session Mismatch Evaluator', () => {
   it('keeps the composer mounted when auto-compression rotates root to tip', () => {
     const sessions = [{ id: 'tip-2', _lineage_root_id: 'root-1' }]
 
@@ -33,48 +33,41 @@ describe('isRouteSessionMismatch', () => {
         contextSwitching: true,
         messagesEmpty: false,
         transcriptStoredSessionId: 'a'
-      }),
-      'a profile swap while route == selected must not blank the chat to the splash'
+      })
     ).toBe(false)
   })
 
   it('keeps only the routed chat whose active view owns an existing transcript during selection churn', () => {
-    const routedSessionId = routeSessionId(sessionRoute('session-a'))
+    const targetSessionId = routeSessionId(sessionRoute('session-a'))
 
-    const sessions = [
+    const sessionEntities = [
       { id: 'session-a', _lineage_root_id: null },
       { id: 'session-b', _lineage_root_id: null }
     ]
 
-    const activeTranscript = {
+    const activeContextState = {
       activeRuntimeId: 'runtime-a',
       contextSwitching: false,
       messagesEmpty: false,
       transcriptStoredSessionId: 'session-a'
     }
 
-    expect(isRouteSessionMismatch(routedSessionId, null, sessions, activeTranscript)).toBe(false)
-    expect(isRouteSessionMismatch(routedSessionId, 'session-b', sessions, activeTranscript)).toBe(false)
+    expect(isRouteSessionMismatch(targetSessionId, null, sessionEntities, activeContextState)).toBe(false)
+    expect(isRouteSessionMismatch(targetSessionId, 'session-b', sessionEntities, activeContextState)).toBe(false)
 
+    expect(isRouteSessionMismatch('session-b', 'session-a', sessionEntities, activeContextState)).toBe(true)
     expect(
-      isRouteSessionMismatch('session-b', 'session-a', sessions, activeTranscript),
-      'genuine navigation must suppress session A'
+      isRouteSessionMismatch(targetSessionId, null, sessionEntities, { ...activeContextState, contextSwitching: true })
     ).toBe(true)
     expect(
-      isRouteSessionMismatch(routedSessionId, null, sessions, { ...activeTranscript, contextSwitching: true }),
-      'profile or connection switches must not retain the prior context'
+      isRouteSessionMismatch(targetSessionId, null, sessionEntities, { ...activeContextState, messagesEmpty: true })
     ).toBe(true)
     expect(
-      isRouteSessionMismatch(routedSessionId, null, sessions, { ...activeTranscript, messagesEmpty: true }),
-      'a route with no prior transcript must keep loading'
-    ).toBe(true)
-    expect(
-      isRouteSessionMismatch(routedSessionId, null, sessions, {
-        ...activeTranscript,
+      isRouteSessionMismatch(targetSessionId, null, sessionEntities, {
+        ...activeContextState,
         activeRuntimeId: 'runtime-b',
         transcriptStoredSessionId: 'session-b'
-      }),
-      'a background chat must never publish into the routed foreground'
+      })
     ).toBe(true)
   })
 })

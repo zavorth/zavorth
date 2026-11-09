@@ -89,11 +89,11 @@ export function fitViewport(w: number, h: number, outer: number = RING_OUTER): V
     return { k: 1, x: w / 2, y: h / 2 }
   }
 
-  // Fit zoom for a disk of radius r into this viewport (capped at 1.35× zoom-in for Obsidian layout).
+  // Fit zoom for a disk of radius r into this viewport (capped at 1.05× zoom-in for comfortable Obsidian view).
   const kFor = (r: number): number => {
-    const spanX = (r + 40) * 2
+    const spanX = (r + 85) * 2
 
-    return Math.min((w - FIT_PADDING * 2) / spanX, (h - FIT_PADDING * 2) / (spanX * TILT), 1.35)
+    return Math.min((w - FIT_PADDING * 2) / spanX, (h - FIT_PADDING * 2) / (spanX * TILT), 1.05)
   }
 
   const k = clamp(kFor(outer), ZOOM_MIN, ZOOM_MAX)

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   $gatewayGroupAliases,
@@ -10,24 +10,32 @@ import {
   toggleGatewayGroup
 } from './gateway-group-preferences'
 
-it('persists identity-scoped edits and reorders newly discovered groups without forgetting hidden groups', async () => {
-  const local = JSON.stringify(['local', 'default'])
-  const remote = JSON.stringify(['remote-1', 'default'])
-  const cloud = JSON.stringify(['cloud-1', 'default'])
-  $gatewayGroupOrder.set([])
-  reorderGatewayGroups([remote, local])
-  expect($gatewayGroupOrder.get()).toEqual([remote, local])
-  renameGatewayGroup(remote, ' Research lab ')
-  toggleGatewayGroup(remote)
-  reorderGatewayGroups([cloud, local])
-  expect($gatewayGroupOrder.get()).toEqual([remote, cloud, local])
-  expect($gatewayGroupAliases.get()).toEqual({ [remote]: 'Research lab' })
-  expect($gatewayGroupCollapsed.get()).toEqual([remote])
-  vi.resetModules()
-  const restored = await import('./gateway-group-preferences')
-  expect(restored.$gatewayGroupOrder.get()).toEqual([remote, cloud, local])
-  expect(restored.$gatewayGroupAliases.get()).toEqual({ [remote]: 'Research lab' })
-  expect(restored.$gatewayGroupCollapsed.get()).toEqual([remote])
-  restored.renameGatewayGroup(remote, '  ')
-  expect(restored.$gatewayGroupAliases.get()).toEqual({})
+describe('Gateway Group Preferences Persistence and Reordering', () => {
+  it('persists identity-scoped edits and reorders newly discovered groups without forgetting hidden groups', async () => {
+    const localId = JSON.stringify(['local', 'default'])
+    const remoteId = JSON.stringify(['remote-1', 'default'])
+    const cloudId = JSON.stringify(['cloud-1', 'default'])
+
+    $gatewayGroupOrder.set([])
+    reorderGatewayGroups([remoteId, localId])
+    expect($gatewayGroupOrder.get()).toEqual([remoteId, localId])
+
+    renameGatewayGroup(remoteId, ' Research lab ')
+    toggleGatewayGroup(remoteId)
+    reorderGatewayGroups([cloudId, localId])
+
+    expect($gatewayGroupOrder.get()).toEqual([remoteId, cloudId, localId])
+    expect($gatewayGroupAliases.get()).toEqual({ [remoteId]: 'Research lab' })
+    expect($gatewayGroupCollapsed.get()).toEqual([remoteId])
+
+    vi.resetModules()
+    const restoredModule = await import('./gateway-group-preferences')
+
+    expect(restoredModule.$gatewayGroupOrder.get()).toEqual([remoteId, cloudId, localId])
+    expect(restoredModule.$gatewayGroupAliases.get()).toEqual({ [remoteId]: 'Research lab' })
+    expect(restoredModule.$gatewayGroupCollapsed.get()).toEqual([remoteId])
+
+    restoredModule.renameGatewayGroup(remoteId, '  ')
+    expect(restoredModule.$gatewayGroupAliases.get()).toEqual({})
+  })
 })

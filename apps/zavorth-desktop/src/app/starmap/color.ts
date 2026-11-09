@@ -110,61 +110,61 @@ export interface CategoryStyle {
   label: string
 }
 
-// Obsidian-native refined color palette: subtle, elegant, matte tones (no loud neon/disco).
+// Obsidian-native unified graph palette: calm, quiet, distraction-free monochrome slate.
 export const CATEGORY_COLORS: Record<string, CategoryStyle> = {
   architecture: {
-    border: 'rgba(167, 139, 250, 0.4)',
-    color: { b: 250, g: 139, r: 167 },
-    glow: 'rgba(167, 139, 250, 0.25)',
-    hex: '#a78bfa',
+    border: 'rgba(212, 212, 216, 0.4)',
+    color: { b: 216, g: 212, r: 212 },
+    glow: 'rgba(212, 212, 216, 0.2)',
+    hex: '#d4d4d8',
     label: 'Architecture'
   },
   companion: {
-    border: 'rgba(74, 222, 128, 0.4)',
-    color: { b: 128, g: 222, r: 74 },
-    glow: 'rgba(74, 222, 128, 0.25)',
-    hex: '#4ade80',
+    border: 'rgba(161, 161, 170, 0.4)',
+    color: { b: 170, g: 161, r: 161 },
+    glow: 'rgba(161, 161, 170, 0.2)',
+    hex: '#a1a1aa',
     label: 'Companion'
   },
   devops: {
-    border: 'rgba(45, 212, 191, 0.4)',
-    color: { b: 191, g: 212, r: 45 },
-    glow: 'rgba(45, 212, 191, 0.25)',
-    hex: '#2dd4bf',
+    border: 'rgba(161, 161, 170, 0.4)',
+    color: { b: 170, g: 161, r: 161 },
+    glow: 'rgba(161, 161, 170, 0.2)',
+    hex: '#a1a1aa',
     label: 'DevOps'
   },
   frontend: {
-    border: 'rgba(129, 140, 248, 0.4)',
-    color: { b: 248, g: 140, r: 129 },
-    glow: 'rgba(129, 140, 248, 0.25)',
-    hex: '#818cf8',
-    label: 'Design & UI'
+    border: 'rgba(161, 161, 170, 0.4)',
+    color: { b: 170, g: 161, r: 161 },
+    glow: 'rgba(161, 161, 170, 0.2)',
+    hex: '#a1a1aa',
+    label: 'Interface'
   },
   memory: {
-    border: 'rgba(251, 191, 36, 0.4)',
-    color: { b: 36, g: 191, r: 251 },
-    glow: 'rgba(251, 191, 36, 0.25)',
-    hex: '#fbbf24',
+    border: 'rgba(212, 212, 216, 0.4)',
+    color: { b: 216, g: 212, r: 212 },
+    glow: 'rgba(212, 212, 216, 0.2)',
+    hex: '#d4d4d8',
     label: 'Memory'
   },
   runtime: {
-    border: 'rgba(56, 189, 248, 0.4)',
-    color: { b: 248, g: 189, r: 56 },
-    glow: 'rgba(56, 189, 248, 0.25)',
-    hex: '#38bdf8',
+    border: 'rgba(161, 161, 170, 0.4)',
+    color: { b: 170, g: 161, r: 161 },
+    glow: 'rgba(161, 161, 170, 0.2)',
+    hex: '#a1a1aa',
     label: 'Runtime'
   },
   security: {
-    border: 'rgba(244, 63, 94, 0.4)',
-    color: { b: 94, g: 63, r: 244 },
-    glow: 'rgba(244, 63, 94, 0.25)',
-    hex: '#f43f5e',
+    border: 'rgba(212, 212, 216, 0.4)',
+    color: { b: 216, g: 212, r: 212 },
+    glow: 'rgba(212, 212, 216, 0.2)',
+    hex: '#d4d4d8',
     label: 'Security'
   },
   system: {
     border: 'rgba(148, 163, 184, 0.4)',
     color: { b: 184, g: 163, r: 148 },
-    glow: 'rgba(148, 163, 184, 0.25)',
+    glow: 'rgba(148, 163, 184, 0.2)',
     hex: '#94a3b8',
     label: 'System'
   }

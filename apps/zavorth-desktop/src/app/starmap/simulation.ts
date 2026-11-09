@@ -29,14 +29,14 @@ interface Point {
 
 // Category cluster centroids for organic galaxy layout (Obsidian-style knowledge clusters).
 const CLUSTER_CENTROIDS: Record<string, Point> = {
-  architecture: { x: -210, y: -130 },
-  companion: { x: 210, y: 130 },
-  devops: { x: -230, y: 30 },
-  frontend: { x: 230, y: -20 },
-  memory: { x: -20, y: 210 },
-  runtime: { x: -180, y: 160 },
-  security: { x: 190, y: -140 },
-  system: { x: 0, y: -210 }
+  architecture: { x: -300, y: -160 },
+  companion: { x: 300, y: 150 },
+  devops: { x: -320, y: 60 },
+  frontend: { x: 320, y: -60 },
+  memory: { x: 0, y: 280 },
+  runtime: { x: -260, y: 220 },
+  security: { x: 260, y: -200 },
+  system: { x: 0, y: -280 }
 }
 
 function getClusterAnchor(category: string | undefined, kind: 'memory' | 'skill'): Point {
@@ -87,23 +87,23 @@ export function buildSimulation(graph: StarmapGraph, onTick: () => void): BuiltS
     .map(e => ({ source: e.source, target: e.target }))
 
   const sim = forceSimulation(nodes)
-    .alphaDecay(0.025)
-    .velocityDecay(0.5)
+    .alphaDecay(0.02)
+    .velocityDecay(0.45)
     .force(
       'charge',
-      forceManyBody<SimNode>().strength(n => -240 - Math.min(120, ((n as StarmapNode).useCount || 0) * 1.5))
+      forceManyBody<SimNode>().strength(n => -460 - Math.min(200, ((n as StarmapNode).useCount || 0) * 2))
     )
     .force(
       'link',
       forceLink<SimNode, SimLink>(links)
         .id(n => n.id)
-        .distance(75)
-        .strength(0.3)
+        .distance(150)
+        .strength(0.14)
     )
     .force(
       'collide',
       forceCollide<SimNode>()
-        .radius(n => nodeRadius(n) + 22)
+        .radius(n => nodeRadius(n) + 52)
         .iterations(4)
     )
     .force('center', forceCenter<SimNode>(0, 0))
@@ -118,7 +118,7 @@ export function buildSimulation(graph: StarmapGraph, onTick: () => void): BuiltS
     .on('tick', onTick)
 
   // Run a few warm-up ticks so initial render starts in an already pleasant constellation
-  for (let i = 0; i < 50; i += 1) {
+  for (let i = 0; i < 90; i += 1) {
     sim.tick()
   }
 

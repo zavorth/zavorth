@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { IconArrowRight, IconCheck, IconCopy, IconFocus2, IconPin, IconX } from '@tabler/icons-react'
+import { IconCheck, IconCopy, IconFocus2, IconX } from '@tabler/icons-react'
 
 import type { StarmapNode } from '@/types/zavorth'
 
-import { getCategoryStyle } from './color'
 import { formatDate } from './text'
 import type { MemoryCard } from './types'
 
@@ -77,7 +76,6 @@ export function NodeInspector({
     return null
   }
 
-  const catStyle = getCategoryStyle(node.category, node.kind)
   const isMemory = node.kind === 'memory'
   const dateStr = formatDate(node.timestamp)
 
@@ -87,7 +85,6 @@ export function NodeInspector({
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      // Fallback
       setCopied(false)
     }
   }
@@ -95,117 +92,85 @@ export function NodeInspector({
   return (
     <aside
       aria-label="Node Inspector"
-      className="pointer-events-auto absolute bottom-0 right-0 top-0 z-30 flex w-84 flex-col border-s border-zinc-800/80 bg-zinc-950/95 shadow-2xl backdrop-blur-2xl transition-all duration-300 ease-out sm:w-96 [-webkit-app-region:no-drag]"
+      className="pointer-events-auto absolute bottom-0 right-0 top-0 z-30 flex w-80 flex-col border-s border-zinc-800/80 bg-zinc-950/95 shadow-2xl backdrop-blur-2xl transition-all duration-300 ease-out sm:w-92 [-webkit-app-region:no-drag]"
     >
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-zinc-800/60 p-5">
+      <div className="flex flex-col gap-2 border-b border-zinc-800/50 p-5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span
-              className="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-              style={{
-                backgroundColor: `${catStyle.hex}18`,
-                borderColor: `${catStyle.hex}44`,
-                borderWidth: '1px',
-                color: catStyle.hex
-              }}
-            >
-              <span className="size-1.5 rounded-full" style={{ backgroundColor: catStyle.hex }} />
-              {catStyle.label}
-            </span>
-            <span className="rounded border border-zinc-800 bg-zinc-900/60 px-2 py-0.5 text-[10px] font-mono text-zinc-400 uppercase">
-              {isMemory ? 'Episodic Memory' : 'Core Directive'}
-            </span>
-          </div>
-
+          <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
+            {isMemory ? 'Episodic Memory' : `Directive · ${node.category}`}
+          </span>
           <button
             aria-label="Close inspector"
-            className="cursor-pointer rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
+            className="cursor-pointer rounded p-1 text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-200 transition-colors"
             onClick={onClose}
-            title="Close inspector (Esc)"
+            title="Close (Esc)"
             type="button"
           >
             <IconX className="size-4" />
           </button>
         </div>
 
-        {/* Node Title */}
+        {/* Note Title */}
         <h2 className="text-base font-semibold leading-snug tracking-tight text-zinc-100 select-text">
           {node.label}
         </h2>
 
-        {/* Metadata Chips */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-          <span className="font-mono text-[11px] text-zinc-400">{dateStr}</span>
-          <span className="text-zinc-600">·</span>
-          <span className="font-mono text-[11px] text-zinc-300">
-            {node.useCount > 0 ? `${node.useCount} references` : '1 reference'}
-          </span>
-          <span className="text-zinc-600">·</span>
-          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400">
-            <span className="size-1.5 rounded-full bg-emerald-500" />
-            Verified
-          </span>
+        {/* Clean Meta Row */}
+        <div className="flex items-center gap-3 text-[11px] font-mono text-zinc-500 pt-0.5">
+          <span>{dateStr}</span>
+          <span className="text-zinc-700">·</span>
+          <span>{node.useCount > 0 ? `${node.useCount} references` : '1 reference'}</span>
+          <span className="text-zinc-700">·</span>
+          <span className="text-zinc-400">Verified</span>
         </div>
       </div>
 
-      {/* Scrollable Body */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-5">
-        {/* Memory Body or Architectural Description */}
+      {/* Scrollable Document Content */}
+      <div className="flex-1 overflow-y-auto p-5 space-y-6">
+        {/* Specification / Memory Prose */}
         <div className="space-y-1.5">
-          <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-zinc-500">
-            {isMemory ? 'Knowledge Snippet' : 'Specification & Role'}
-          </span>
-          {isMemory && memoryCard?.body ? (
-            <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/60 p-3.5 text-xs font-mono text-zinc-300 leading-relaxed whitespace-pre-wrap select-text">
-              {memoryCard.body}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3.5 text-xs text-zinc-300 leading-relaxed select-text">
-              {getNodeDescription(node)}
-            </div>
-          )}
+          <p className="text-[10px] font-mono font-medium uppercase tracking-wider text-zinc-500">
+            {isMemory ? 'Knowledge Snippet' : 'Specification'}
+          </p>
+          <div className="text-xs text-zinc-300 leading-relaxed font-sans select-text">
+            {isMemory && memoryCard?.body ? (
+              <pre className="font-mono text-[11px] text-zinc-300 whitespace-pre-wrap leading-relaxed">
+                {memoryCard.body}
+              </pre>
+            ) : (
+              getNodeDescription(node)
+            )}
+          </div>
         </div>
 
-        {/* Connected Notes (Local Knowledge Graph) */}
+        {/* Linked Mentions (Obsidian Backlinks style) */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider text-zinc-500">
-            <span>Connected Notes ({neighbors.length})</span>
-            <span className="text-[10px] font-mono text-zinc-600">Graph Links</span>
+          <div className="flex items-center justify-between text-[10px] font-mono font-medium uppercase tracking-wider text-zinc-500">
+            <span>Linked Mentions ({neighbors.length})</span>
+            <span className="text-zinc-600">Backlinks</span>
           </div>
 
           {neighbors.length > 0 ? (
-            <div className="space-y-1.5">
-              {neighbors.map(neighbor => {
-                const neighborCat = getCategoryStyle(neighbor.category, neighbor.kind)
-                return (
-                  <button
-                    className="group flex w-full cursor-pointer items-center justify-between rounded-lg border border-zinc-800/60 bg-zinc-900/30 p-2.5 text-start transition-all hover:border-zinc-700 hover:bg-zinc-800/50"
-                    key={neighbor.id}
-                    onClick={() => {
-                      onSelectNode(neighbor.id)
-                      onCenterNode(neighbor)
-                    }}
-                    type="button"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: neighborCat.hex }}
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-zinc-200 group-hover:text-zinc-100">
-                          {neighbor.label}
-                        </p>
-                        <p className="text-[10px] text-zinc-500 font-mono">
-                          {neighborCat.label}
-                        </p>
-                      </div>
-                    </div>
-                    <IconArrowRight className="size-3.5 shrink-0 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-300" />
-                  </button>
-                )
-              })}
+            <div className="divide-y divide-zinc-800/40 border-y border-zinc-800/40">
+              {neighbors.map(neighbor => (
+                <button
+                  className="group flex w-full cursor-pointer items-center justify-between py-2.5 px-2 text-start transition-colors hover:bg-zinc-800/30 rounded"
+                  key={neighbor.id}
+                  onClick={() => {
+                    onSelectNode(neighbor.id)
+                    onCenterNode(neighbor)
+                  }}
+                  type="button"
+                >
+                  <span className="truncate text-xs font-medium text-zinc-300 group-hover:text-zinc-100">
+                    {neighbor.label}
+                  </span>
+                  <span className="shrink-0 ml-3 text-[10px] font-mono text-zinc-500 uppercase">
+                    {neighbor.category}
+                  </span>
+                </button>
+              ))}
             </div>
           ) : (
             <p className="text-xs text-zinc-500 italic py-1">No direct links declared.</p>
@@ -213,10 +178,10 @@ export function NodeInspector({
         </div>
       </div>
 
-      {/* Footer Actions */}
-      <div className="flex items-center gap-2 border-t border-zinc-800/60 p-4 bg-zinc-950/80">
+      {/* Clean Action Bar */}
+      <div className="flex items-center gap-2 border-t border-zinc-800/50 p-4 bg-zinc-950/80">
         <button
-          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
+          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800/60 hover:text-zinc-100 transition-colors"
           onClick={() => onCenterNode(node)}
           type="button"
         >
@@ -224,12 +189,12 @@ export function NodeInspector({
           Center in Graph
         </button>
         <button
-          className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
+          className="flex cursor-pointer items-center justify-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800/60 hover:text-zinc-100 transition-colors"
           onClick={handleCopy}
           title="Copy node label"
           type="button"
         >
-          {copied ? <IconCheck className="size-3.5 text-emerald-400" /> : <IconCopy className="size-3.5 text-zinc-400" />}
+          {copied ? <IconCheck className="size-3.5 text-zinc-200" /> : <IconCopy className="size-3.5 text-zinc-400" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>

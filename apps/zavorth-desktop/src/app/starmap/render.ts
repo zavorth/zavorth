@@ -137,9 +137,20 @@ export function drawScene(scene: Scene): DrawResult {
     ctx.stroke()
   }
 
-  // 3. Obsidian Flat Circular Nodes
+  // 3. Project Visible Nodes & Render Clean Flat Dots
+  interface ProjectedNode {
+    alpha: number
+    isFocus: boolean
+    isHighlighted: boolean
+    isNeighbor: boolean
+    n: SimNode
+    r: number
+    sx: number
+    sy: number
+  }
+
+  const projectedNodes: ProjectedNode[] = []
   for (const n of nodes) {
-    const catStyle = getCategoryStyle(n.category, n.kind)
     const isFocus = n.id === focusId
     const isNeighbor = !!focusSet && focusSet.has(n.id)
     const isHighlighted = isFocus || isNeighbor
@@ -151,6 +162,13 @@ export function drawScene(scene: Scene): DrawResult {
     const sx = projX(n.x)
     const sy = projY(n.y)
     const r = nodeRadius(n) * clamp(vp.k * 0.95, 0.75, 1.4)
+    projectedNodes.push({ alpha, isFocus, isHighlighted, isNeighbor, n, r, sx, sy })
+  }
+
+  // Draw node bodies and halo effects
+  for (const item of projectedNodes) {
+    const { alpha, isFocus, isNeighbor, n, r, sx, sy } = item
+    const catStyle = getCategoryStyle(n.category, n.kind)
 
     // Flat 2D Obsidian dot (no heavy bloom, clean solid color)
     ctx.fillStyle = rgba(catStyle.color, alpha)
@@ -187,20 +205,208 @@ export function drawScene(scene: Scene): DrawResult {
       ctx.arc(sx, sy, r + 2.5, 0, Math.PI * 2)
       ctx.stroke()
     }
+  }
 
-    // 4. Obsidian Pure Typography: Clean text rendered directly on canvas (NO pill boxes)
-    const isMajor = n.pinned || n.useCount >= 30 || isHighlighted
-    const showLabel = isFocus || isNeighbor || (!focusId && (vp.k > 0.65 || isMajor))
-    if (showLabel) {
-      const labelText = n.label
-      ctx.font = isFocus
-        ? '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
-        : isNeighbor
-          ? '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
-          : '400 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+  // 4. Obsidian Anti-Collision Typography Engine
+  // Geometry collision helpers
+  const rectIntersectsCircle = (
+    rx1: number,
+    ry1: number,
+    rx2: number,
+    ry2: number,
+    cx: number,
+    cy: number,
+    radius: number
+  ): boolean => {
+    const closestX = Math.max(rx1, Math.min(cx, rx2))
+    const closestY = Math.max(ry1, Math.min(cy, ry2))
+    const dx = cx - closestX
+    const dy = cy - closestY
+    return dx * dx + dy * dy < radius * radius
+  }
 
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'top'
+  const rectsOverlap = (
+    ax1: number,
+    ay1: number,
+    ax2: number,
+    ay2: number,
+    bx1: number,
+    by1: number,
+    bx2: number,
+    by2: number,
+    pad = 4
+  ): boolean => {
+    return !(ax2 + pad < bx1 || ax1 > bx2 + pad || ay2 + pad < by1 || ay1 > by2 + pad)
+  }
+
+  interface PlacedBox {
+    x1: number
+    x2: number
+    y1: number
+    y2: number
+  }
+  const placedBoxes: PlacedBox[] = []
+
+  // Sort nodes for label placement priority:
+  // 1. Focused node (highest priority)
+  // 2. Direct neighbors of focus
+  // 3. Pinned or major nodes (high use count)
+  // 4. Other nodes
+  const labelCandidates = [...projectedNodes].sort((a, b) => {
+    if (a.isFocus !== b.isFocus) return a.isFocus ? -1 : 1
+    if (a.isNeighbor !== b.isNeighbor) return a.isNeighbor ? -1 : 1
+    if ((a.n.pinned || false) !== (b.n.pinned || false)) return a.n.pinned ? -1 : 1
+    return (b.n.useCount || 0) - (a.n.useCount || 0)
+  })
+
+  // Boundary constraints accounting for drawer
+  const rightBoundary = focusId ? w - 380 : w - 16
+  const leftBoundary = 16
+  const topBoundary = 40
+  const bottomBoundary = h - 16
+
+  type Direction = 'bottom' | 'left' | 'right' | 'top'
+  interface Cand {
+    align: CanvasTextAlign
+    baseline: CanvasTextBaseline
+    dir: Direction
+    drawX: number
+    drawY: number
+    x1: number
+    x2: number
+    y1: number
+    y2: number
+  }
+
+  for (const item of labelCandidates) {
+    const { alpha, isFocus, isNeighbor, n, r, sx, sy } = item
+    const isMajor = n.pinned || n.useCount >= 30 || item.isHighlighted
+    const showLabel = focusId ? (isFocus || isNeighbor) : (vp.k > 0.65 || isMajor)
+    if (!showLabel) continue
+
+    const labelText = n.label
+    ctx.font = isFocus
+      ? '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+      : isNeighbor
+        ? '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+        : '400 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+
+    const metrics = ctx.measureText(labelText)
+    const textW = metrics.width
+    const halfH = 7
+
+    const cands: Record<Direction, Cand> = {
+      right: {
+        align: 'left',
+        baseline: 'middle',
+        dir: 'right',
+        drawX: sx + r + 7,
+        drawY: sy,
+        x1: sx + r + 5,
+        x2: sx + r + 7 + textW + 3,
+        y1: sy - halfH,
+        y2: sy + halfH
+      },
+      left: {
+        align: 'right',
+        baseline: 'middle',
+        dir: 'left',
+        drawX: sx - r - 7,
+        drawY: sy,
+        x1: sx - r - 7 - textW - 3,
+        x2: sx - r - 5,
+        y1: sy - halfH,
+        y2: sy + halfH
+      },
+      bottom: {
+        align: 'center',
+        baseline: 'top',
+        dir: 'bottom',
+        drawX: sx,
+        drawY: sy + r + 6,
+        x1: sx - textW / 2 - 3,
+        x2: sx + textW / 2 + 3,
+        y1: sy + r + 4,
+        y2: sy + r + 6 + 14
+      },
+      top: {
+        align: 'center',
+        baseline: 'bottom',
+        dir: 'top',
+        drawX: sx,
+        drawY: sy - r - 6,
+        x1: sx - textW / 2 - 3,
+        x2: sx + textW / 2 + 3,
+        y1: sy - r - 6 - 14,
+        y2: sy - r - 4
+      }
+    }
+
+    // Direction preference based on canvas position
+    const dirOrder: Direction[] = sx > (rightBoundary - 140)
+      ? ['left', 'bottom', 'top', 'right']
+      : sx < (leftBoundary + 140)
+        ? ['right', 'bottom', 'top', 'left']
+        : ['right', 'left', 'bottom', 'top']
+
+    let chosen: Cand | null = null
+
+    for (const dir of dirOrder) {
+      const cand = cands[dir]
+
+      // 1. Boundary check
+      if (
+        cand.x1 < leftBoundary ||
+        cand.x2 > rightBoundary ||
+        cand.y1 < topBoundary ||
+        cand.y2 > bottomBoundary
+      ) {
+        continue
+      }
+
+      // 2. Collision with OTHER nodes (with 6px safety padding)
+      let collidesWithNode = false
+      for (const other of projectedNodes) {
+        if (other.n.id === n.id) continue
+        if (rectIntersectsCircle(cand.x1, cand.y1, cand.x2, cand.y2, other.sx, other.sy, other.r + 6)) {
+          collidesWithNode = true
+          break
+        }
+      }
+      if (collidesWithNode) continue
+
+      // 3. Collision with previously placed labels
+      let collidesWithLabel = false
+      for (const placed of placedBoxes) {
+        if (rectsOverlap(cand.x1, cand.y1, cand.x2, cand.y2, placed.x1, placed.y1, placed.x2, placed.y2, 4)) {
+          collidesWithLabel = true
+          break
+        }
+      }
+      if (collidesWithLabel) continue
+
+      chosen = cand
+      break
+    }
+
+    // Focus or neighbor labels always render
+    if (!chosen && (isFocus || isNeighbor)) {
+      chosen = cands[dirOrder[0]]
+    }
+
+    if (chosen) {
+      placedBoxes.push({ x1: chosen.x1, x2: chosen.x2, y1: chosen.y1, y2: chosen.y2 })
+
+      ctx.save()
+      ctx.textAlign = chosen.align
+      ctx.textBaseline = chosen.baseline
+
+      // Razor-sharp protective background knockout stroke
+      ctx.strokeStyle = darkTheme ? '#18181b' : '#fafafa'
+      ctx.lineWidth = 4
+      ctx.lineJoin = 'round'
+      ctx.miterLimit = 2
+      ctx.strokeText(labelText, chosen.drawX, chosen.drawY)
 
       ctx.fillStyle = isFocus
         ? (darkTheme ? '#ffffff' : '#09090b')
@@ -210,7 +416,8 @@ export function drawScene(scene: Scene): DrawResult {
             ? `rgba(212, 212, 216, ${alpha * 0.85})`
             : `rgba(39, 39, 42, ${alpha * 0.85})`
 
-      ctx.fillText(labelText, sx, sy + r + 4.5)
+      ctx.fillText(labelText, chosen.drawX, chosen.drawY)
+      ctx.restore()
     }
   }
 

@@ -8,9 +8,9 @@ import { $todosBySession } from '@/store/todos'
 
 import { useSessionStatusPresence } from './use-status-presence'
 
-const SID = 'presence-session-1'
+const TEST_SESSION_ID = 'presence-session-1'
 
-const mockEntry = (overrides?: Partial<SessionControlEntry>): SessionControlEntry => ({
+const createMockSessionControlEntry = (overrides?: Partial<SessionControlEntry>): SessionControlEntry => ({
   capability: 'supported',
   error: null,
   loading: false,
@@ -25,7 +25,7 @@ const mockEntry = (overrides?: Partial<SessionControlEntry>): SessionControlEntr
   ...overrides
 })
 
-describe('useSessionStatusPresence', () => {
+describe('Session Status Presence Indicator Hook', () => {
   beforeEach(() => {
     $todosBySession.set({})
     $composerActionsBySession.set({})
@@ -45,17 +45,17 @@ describe('useSessionStatusPresence', () => {
     const { result } = renderHook(() => useSessionStatusPresence(null))
     expect(result.current).toBe(false)
 
-    const { result: emptyResult } = renderHook(() => useSessionStatusPresence(SID))
+    const { result: emptyResult } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
     expect(emptyResult.current).toBe(false)
   })
 
   it('returns true when legacy status items exist', () => {
-    const { result } = renderHook(() => useSessionStatusPresence(SID))
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
     expect(result.current).toBe(false)
 
     act(() => {
       $todosBySession.set({
-        [SID]: [{ content: 'task 1', id: '1', status: 'in_progress' }]
+        [TEST_SESSION_ID]: [{ content: 'task 1', id: '1', status: 'in_progress' }]
       })
     })
 
@@ -63,12 +63,12 @@ describe('useSessionStatusPresence', () => {
   })
 
   it('returns true when structured goal exists in session control', () => {
-    const { result } = renderHook(() => useSessionStatusPresence(SID))
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
     expect(result.current).toBe(false)
 
     act(() => {
       $sessionControlBySession.set({
-        [SID]: mockEntry({
+        [TEST_SESSION_ID]: createMockSessionControlEntry({
           snapshot: {
             goal: {
               contract: {
@@ -98,12 +98,12 @@ describe('useSessionStatusPresence', () => {
   })
 
   it('returns true when structured loop exists in session control', () => {
-    const { result } = renderHook(() => useSessionStatusPresence(SID))
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
     expect(result.current).toBe(false)
 
     act(() => {
       $sessionControlBySession.set({
-        [SID]: mockEntry({
+        [TEST_SESSION_ID]: createMockSessionControlEntry({
           snapshot: {
             goal: null,
             heartbeat: null,
@@ -134,12 +134,12 @@ describe('useSessionStatusPresence', () => {
   })
 
   it('returns true when structured heartbeat exists in session control', () => {
-    const { result } = renderHook(() => useSessionStatusPresence(SID))
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
     expect(result.current).toBe(false)
 
     act(() => {
       $sessionControlBySession.set({
-        [SID]: mockEntry({
+        [TEST_SESSION_ID]: createMockSessionControlEntry({
           snapshot: {
             goal: null,
             heartbeat: {
@@ -162,12 +162,12 @@ describe('useSessionStatusPresence', () => {
   })
 
   it('returns false when session control entry has empty snapshot (null goal, loop, heartbeat)', () => {
-    const { result } = renderHook(() => useSessionStatusPresence(SID))
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
     expect(result.current).toBe(false)
 
     act(() => {
       $sessionControlBySession.set({
-        [SID]: mockEntry({
+        [TEST_SESSION_ID]: createMockSessionControlEntry({
           snapshot: {
             goal: null,
             heartbeat: null,
@@ -183,15 +183,47 @@ describe('useSessionStatusPresence', () => {
   })
 
   it('returns true when session control entry has only an error', () => {
-    const { result } = renderHook(() => useSessionStatusPresence(SID))
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
     expect(result.current).toBe(false)
 
     act(() => {
       $sessionControlBySession.set({
-        [SID]: mockEntry({
-          error: 'Gateway connection failed',
-          snapshot: null
+        [TEST_SESSION_ID]: createMockSessionControlEntry({
+          error: 'Connection timeout',
+          snapshot: {
+            goal: null,
+            heartbeat: null,
+            loop: null,
+            revision: 'rev-err',
+            updated_at: 2000
+          }
         })
+      })
+    })
+
+    expect(result.current).toBe(true)
+  })
+
+  it('returns true when preview status entries exist', () => {
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
+    expect(result.current).toBe(false)
+
+    act(() => {
+      $previewStatusBySession.set({
+        [TEST_SESSION_ID]: [{ cwd: '/tmp', id: '1', label: 'index.html', target: '/tmp/index.html' }]
+      })
+    })
+
+    expect(result.current).toBe(true)
+  })
+
+  it('returns true when composer actions exist', () => {
+    const { result } = renderHook(() => useSessionStatusPresence(TEST_SESSION_ID))
+    expect(result.current).toBe(false)
+
+    act(() => {
+      $composerActionsBySession.set({
+        [TEST_SESSION_ID]: [{ id: 'action-1', label: 'Run', run: () => {} }]
       })
     })
 

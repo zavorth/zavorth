@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LARGE_PASTE_ATTACHMENT_THRESHOLD, pasteSizeLabel, shouldConvertPasteToAttachment } from './large-paste'
 
-describe('large paste policy', () => {
+describe('Large Paste Handling Policy', () => {
   it('converts only pastes strictly past the threshold', () => {
     expect(shouldConvertPasteToAttachment('a'.repeat(LARGE_PASTE_ATTACHMENT_THRESHOLD))).toBe(false)
     expect(shouldConvertPasteToAttachment('a'.repeat(LARGE_PASTE_ATTACHMENT_THRESHOLD + 1))).toBe(true)

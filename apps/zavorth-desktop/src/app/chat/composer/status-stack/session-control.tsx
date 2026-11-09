@@ -33,8 +33,6 @@ export const SessionControlSections = memo(function SessionControlSections({
     setFeedbackSuccess(success)
   }, [])
 
-  // Action failures arrive through onFeedback (which wins below); a store
-  // error with no feedback is a read/hydration failure, not a failed action.
   const storeError = entry.error ? ctrl.controlUnavailable(entry.error) : null
   const displayError = feedbackError ?? (entry.error === dismissedStoreError ? null : storeError)
 
@@ -54,9 +52,9 @@ export const SessionControlSections = memo(function SessionControlSections({
 
   return (
     <>
-      {displayError && (
+      {displayError ? (
         <div
-          className="flex items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-3 py-1.5 text-xs text-destructive"
+          className="flex items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-3 py-1.5 text-xs text-destructive backdrop-blur-md"
           role="alert"
         >
           <div className="flex items-center gap-1.5 truncate">
@@ -74,13 +72,15 @@ export const SessionControlSections = memo(function SessionControlSections({
             <Codicon name="close" size="0.75rem" />
           </Button>
         </div>
-      )}
-      {feedbackSuccess && (
+      ) : null}
+
+      {feedbackSuccess ? (
         <div aria-live="polite" className="sr-only">
           {feedbackSuccess}
         </div>
-      )}
-      {snapshot?.goal && (
+      ) : null}
+
+      {snapshot?.goal ? (
         <SessionControlGoalSection
           goal={snapshot.goal}
           onFeedback={handleFeedback}
@@ -88,23 +88,25 @@ export const SessionControlSections = memo(function SessionControlSections({
           pendingAction={entry.pendingAction}
           sessionId={sessionId}
         />
-      )}
-      {snapshot?.loop && (
+      ) : null}
+
+      {snapshot?.loop ? (
         <SessionControlLoopSection
           loop={snapshot.loop}
           onFeedback={handleFeedback}
           pendingAction={entry.pendingAction}
           sessionId={sessionId}
         />
-      )}
-      {snapshot?.heartbeat && (
+      ) : null}
+
+      {snapshot?.heartbeat ? (
         <SessionControlHeartbeatSection
           heartbeat={snapshot.heartbeat}
           onFeedback={handleFeedback}
           pendingAction={entry.pendingAction}
           sessionId={sessionId}
         />
-      )}
+      ) : null}
     </>
   )
 })

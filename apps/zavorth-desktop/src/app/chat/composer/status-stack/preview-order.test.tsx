@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { $backgroundStatusBySession } from '@/store/composer-status'
 import { $previewStatusBySession } from '@/store/preview-status'
@@ -10,29 +10,29 @@ import { QueuePanel } from '../queue-panel'
 
 import { ComposerStatusStack } from './index'
 
-const noop = () => {}
+const noopHandler = () => {}
 
-const queue = (
+const queueElement = (
   <QueuePanel
     busy
     editingId={null}
     entries={[{ attachments: [], id: 'queued', queuedAt: 1, text: 'Queued request' }]}
-    onDelete={noop}
-    onEdit={noop}
-    onResume={noop}
-    onSendNow={noop}
+    onDelete={noopHandler}
+    onEdit={noopHandler}
+    onResume={noopHandler}
+    onSendNow={noopHandler}
     parked={false}
   />
 )
 
-const stack = (queued: boolean) => (
+const createStackHarness = (isQueued: boolean) => (
   <MemoryRouter>
-    <ComposerStatusStack queue={queued ? queue : null} sessionId="owner" />
+    <ComposerStatusStack queue={isQueued ? queueElement : null} sessionId="owner" />
   </MemoryRouter>
 )
 
-function expectBefore(before: HTMLElement, after: HTMLElement) {
-  expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+function assertElementBefore(firstElement: HTMLElement, secondElement: HTMLElement) {
+  expect(firstElement.compareDocumentPosition(secondElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 }
 
 afterEach(() => {
@@ -42,40 +42,43 @@ afterEach(() => {
   $todosBySession.set({})
 })
 
-it.each([false, true])('keeps artifact links below the queue with background work: %s', background => {
-  $todosBySession.set({ owner: [{ id: 'todo', content: 'Task item', status: 'in_progress' }] })
-  $previewStatusBySession.set({
-    owner: [
-      { cwd: '/tmp', id: 'file', label: 'index.html', target: '/tmp/index.html' },
-      { cwd: '/tmp', id: 'url', label: 'Live preview', target: 'http://localhost:5174' }
-    ]
-  })
-
-  if (background) {
-    $backgroundStatusBySession.set({
-      owner: [{ id: 'process', type: 'background', state: 'running', title: 'Preview server' }]
+describe('Status Stack Preview and Queue Ordering', () => {
+  it.each([false, true])('keeps artifact links below the queue with background work: %s', hasBackgroundWork => {
+    $todosBySession.set({ owner: [{ id: 'todo', content: 'Task item', status: 'in_progress' }] })
+    $previewStatusBySession.set({
+      owner: [
+        { cwd: '/tmp', id: 'file', label: 'index.html', target: '/tmp/index.html' },
+        { cwd: '/tmp', id: 'url', label: 'Live preview', target: 'http://localhost:5174' }
+      ]
     })
-  }
 
-  const view = render(stack(true))
-  const file = screen.getByText('index.html')
-  const header = screen.getByRole('button', { name: /1 Queued/ })
-  expectBefore(screen.getByText('Task item'), file)
-  expectBefore(header, file)
-  expect(screen.queryAllByText('Live preview')).toHaveLength(background ? 1 : 0)
+    if (hasBackgroundWork) {
+      $backgroundStatusBySession.set({
+        owner: [{ id: 'process', type: 'background', state: 'running', title: 'Preview server' }]
+      })
+    }
 
-  fireEvent.click(header)
-  expectBefore(screen.getByText('Queued request'), file)
+    const view = render(createStackHarness(true))
+    const fileNode = screen.getByText('index.html')
+    const headerButton = screen.getByRole('button', { name: /1 Queued/ })
 
-  if (background) {
-    expectBefore(file, screen.getByText('Live preview'))
-    act(() => $backgroundStatusBySession.set({}))
-    expect(screen.queryByText('Live preview')).toBeNull()
-    expectBefore(screen.getByText('Queued request'), file)
-  }
+    assertElementBefore(screen.getByText('Task item'), fileNode)
+    assertElementBefore(headerButton, fileNode)
+    expect(screen.queryAllByText('Live preview')).toHaveLength(hasBackgroundWork ? 1 : 0)
 
-  view.rerender(stack(false))
-  expectBefore(screen.getByText('Task item'), file)
-  view.rerender(stack(true))
-  expectBefore(screen.getByRole('button', { name: /1 Queued/ }), file)
+    fireEvent.click(headerButton)
+    assertElementBefore(screen.getByText('Queued request'), fileNode)
+
+    if (hasBackgroundWork) {
+      assertElementBefore(fileNode, screen.getByText('Live preview'))
+      act(() => $backgroundStatusBySession.set({}))
+      expect(screen.queryByText('Live preview')).toBeNull()
+      assertElementBefore(screen.getByText('Queued request'), fileNode)
+    }
+
+    view.rerender(createStackHarness(false))
+    assertElementBefore(screen.getByText('Task item'), fileNode)
+    view.rerender(createStackHarness(true))
+    assertElementBefore(screen.getByRole('button', { name: /1 Queued/ }), fileNode)
+  })
 })

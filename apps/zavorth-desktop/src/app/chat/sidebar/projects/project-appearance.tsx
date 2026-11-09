@@ -4,9 +4,6 @@ import { Tip } from '@/components/ui/tooltip'
 import { PROFILE_SWATCHES } from '@/lib/profile-color'
 import { cn } from '@/lib/utils'
 
-// Curated codicons for a project glyph (tinted by the chosen color). Shared by
-// the kebab's Appearance popover and the right-click menu's Appearance submenu
-// so both offer the same picker.
 export const PROJECT_ICONS = [
   'folder-library',
   'repo',
@@ -38,7 +35,7 @@ export const PROJECT_ICONS = [
   'home'
 ]
 
-interface ProjectAppearancePickerProps {
+export interface ProjectAppearancePickerProps {
   color: null | string
   icon: null | string
   noColorLabel: string
@@ -46,8 +43,6 @@ interface ProjectAppearancePickerProps {
   onIcon: (icon: null | string) => void
 }
 
-/** Color swatches + icon grid for a project's appearance — one component so the
- *  kebab popover and the right-click submenu render an identical picker. */
 export function ProjectAppearancePicker({ color, icon, noColorLabel, onColor, onIcon }: ProjectAppearancePickerProps) {
   return (
     <>
@@ -58,22 +53,20 @@ export function ProjectAppearancePicker({ color, icon, noColorLabel, onColor, on
         swatches={PROFILE_SWATCHES}
         value={color ?? null}
       />
-      {/* Same 6 columns + gap as the swatch grid so the picker keeps the
-          profile picker's width (icons flex to fill, not fixed-width). */}
       <div className="mt-2 grid grid-cols-6 gap-1.5">
-        {PROJECT_ICONS.map(name => (
-          <Tip key={name} label={name}>
+        {PROJECT_ICONS.map(glyphName => (
+          <Tip key={glyphName} label={glyphName}>
             <button
-              aria-label={name}
+              aria-label={glyphName}
               className={cn(
-                'grid aspect-square place-items-center rounded-md text-(--ui-text-tertiary) transition hover:bg-(--ui-control-hover-background)',
-                icon === name && 'bg-(--ui-control-active-background) text-foreground'
+                'grid aspect-square place-items-center rounded-lg border border-white/5 text-(--ui-text-tertiary) transition-colors hover:bg-white/10',
+                icon === glyphName && 'border-white/20 bg-white/15 text-foreground shadow-sm'
               )}
-              onClick={() => onIcon(icon === name ? null : name)}
-              style={icon === name && color ? { color } : undefined}
+              onClick={() => onIcon(icon === glyphName ? null : glyphName)}
+              style={icon === glyphName && color ? { color } : undefined}
               type="button"
             >
-              <Codicon name={name} size="0.8125rem" />
+              <Codicon name={glyphName} size="0.8125rem" />
             </button>
           </Tip>
         ))}

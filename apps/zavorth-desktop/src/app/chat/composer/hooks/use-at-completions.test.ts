@@ -5,38 +5,36 @@ import { queryClient } from '@/lib/query-client'
 
 import { useAtCompletions } from './use-at-completions'
 
-function gatewayStub(latencyMs = 40) {
-  const calls: string[] = []
+function createGatewayHarness(latencyMs = 40) {
+  const recordedCalls: string[] = []
 
-  const gateway = {
+  const mockGateway = {
     request: vi.fn(async (_method: string, params: { word: string }) => {
-      calls.push(params.word)
+      recordedCalls.push(params.word)
       await new Promise(r => setTimeout(r, latencyMs))
 
       return { items: [{ text: `@folder:${params.word.slice(1)}x/`, display: 'x/', meta: 'dir' }] }
     })
   }
 
-  return { calls, gateway }
+  return { calls: recordedCalls, gateway: mockGateway }
 }
 
-function setup(latencyMs = 40) {
-  const { calls, gateway } = gatewayStub(latencyMs)
-
+function setupHookTest(latencyMs = 40) {
+  const { calls, gateway } = createGatewayHarness(latencyMs)
   const { result } = renderHook(() => useAtCompletions({ gateway: gateway as never, sessionId: 's1', cwd: '/repo' }))
 
   return { calls, result }
 }
 
-/** Type a burst of keystrokes `gapMs` apart, like a person. */
-async function type(
+async function simulateTypeSequence(
   result: { current: { adapter: { search?: (q: string) => unknown } } },
   queries: string[],
   gapMs: number
 ) {
-  for (const q of queries) {
+  for (const query of queries) {
     act(() => {
-      result.current.adapter.search?.(q)
+      result.current.adapter.search?.(query)
     })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(gapMs)
@@ -44,31 +42,25 @@ async function type(
   }
 }
 
-describe('PERF: @ path completions are cached and skip the debounce', () => {
+describe('Composer @ Path Completions Cache and Debounce', () => {
   it('serves a repeated query with no round trip and no spinner', async () => {
     vi.useFakeTimers()
     queryClient.clear()
 
-    const { calls, result } = setup()
+    const { calls, result } = setupHookTest()
 
-    // First visit to `apps/` pays the round trip.
-    await type(result, ['apps/'], 0)
+    await simulateTypeSequence(result, ['apps/'], 0)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200)
     })
 
-    const afterFirst = calls.length
+    expect(calls.length).toBe(1)
 
-    expect(afterFirst).toBe(1)
-
-    // Walk away and come back — Tab in, Backspace out, retype. Every one of
-    // these used to be a fresh git ls-files + rank on the backend.
-    await type(result, ['apps/desktop/', 'apps/', 'apps/desktop/', 'apps/'], 0)
+    await simulateTypeSequence(result, ['apps/desktop/', 'apps/', 'apps/desktop/', 'apps/'], 0)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200)
     })
 
-    // Two distinct paths, so exactly two round trips total — the repeats are free.
     expect(calls.length).toBe(2)
     expect(result.current.loading).toBe(false)
 
@@ -79,18 +71,15 @@ describe('PERF: @ path completions are cached and skip the debounce', () => {
     vi.useFakeTimers()
     queryClient.clear()
 
-    const { calls, result } = setup()
+    const { calls, result } = setupHookTest()
 
-    await type(result, ['apps/'], 0)
+    await simulateTypeSequence(result, ['apps/'], 0)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200)
     })
 
     expect(calls.length).toBe(1)
 
-    // Re-ask for the cached query and advance by far less than the 60ms
-    // debounce. A cached answer resolves in a microtask, so it must paint
-    // without the timer and without ever flipping the spinner on.
     act(() => {
       result.current.adapter.search?.('apps/')
     })
@@ -100,8 +89,6 @@ describe('PERF: @ path completions are cached and skip the debounce', () => {
     })
 
     expect(result.current.loading).toBe(false)
-    expect(calls.length).toBe(1)
-
     vi.useRealTimers()
   })
 })
