@@ -7,7 +7,6 @@ export interface NavItemSpec {
   label: string;
   path: string;
   icon: IconName;
-  badge?: boolean;
 }
 
 export interface SidebarRecentSession {
@@ -28,17 +27,16 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
   const [activeSession, setActiveSession] = createSignal(props.activeSessionId ?? "s-1");
 
   const railNavItems: NavItemSpec[] = [
-    { id: "apps", label: "Overview", path: "/overview", icon: "workboard" },
+    { id: "workboard", label: "Workboard", path: "/workboard", icon: "workboard" },
     { id: "chat", label: "Chat", path: "/", icon: "chat" },
     { id: "fleet", label: "Fleet", path: "/agents", icon: "agent" },
     { id: "search", label: "Search", path: "/search", icon: "search" },
   ];
 
   const recentSessions: SidebarRecentSession[] = [
-    { id: "s-1", title: "release-scout / main", timestamp: "Just now", messageCount: 8 },
-    { id: "s-2", title: "Cockpit Clean-Room DDD", timestamp: "2h ago", messageCount: 14 },
-    { id: "s-3", title: "Playwright Automated Test Suite", timestamp: "Yesterday", messageCount: 22 },
-    { id: "s-4", title: "Gateway Streaming Pipeline", timestamp: "2 days ago", messageCount: 5 },
+    { id: "s-1", title: "release-scout / main", timestamp: "Just now", messageCount: 4 },
+    { id: "s-2", title: "Cockpit Clean-Room Architecture", timestamp: "2h ago", messageCount: 12 },
+    { id: "s-3", title: "Playwright Verification Suite", timestamp: "Yesterday", messageCount: 18 },
   ];
 
   const isCurrentActive = (path: string) => {
@@ -72,11 +70,11 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
 
   return (
     <div class="sv-sidebar-dual">
-      {/* 1. OpenClaw Signature Icon Rail (52px) */}
+      {/* 1. Icon Rail (52px) */}
       <aside class="sv-sidebar-rail">
         <div class="sv-rail-top">
-          <div class="sv-rail-avatar" title="Zavorth Sovereign" onClick={() => handleNav("/")}>
-            <SovereignIcon name="sparkles" size={17} />
+          <div class="sv-rail-brand-avatar" title="Zavorth Sovereign" onClick={() => handleNav("/")}>
+            <SovereignIcon name="sparkles" size={16} />
           </div>
 
           <button
@@ -85,22 +83,21 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
             title="New Session"
             onClick={() => handleSelectSession("s-1")}
           >
-            <SovereignIcon name="plus" size={16} />
+            <SovereignIcon name="plus" size={15} />
           </button>
 
           <nav class="sv-rail-nav">
             <For each={railNavItems}>
               {(item) => {
-                const active = () => (item.path === "/overview" ? isCurrentActive("/workboard") : isCurrentActive(item.path));
+                const active = () => isCurrentActive(item.path);
                 return (
                   <button
                     type="button"
                     class={`sv-rail-item-btn ${active() ? "sv-active" : ""}`}
                     title={item.label}
-                    onClick={() => (item.path === "/overview" ? handleNav("/workboard") : handleNav(item.path))}
+                    onClick={() => handleNav(item.path)}
                   >
-                    <SovereignIcon name={item.icon} size={18} />
-                    {item.badge && <span class="sv-rail-dot" />}
+                    <SovereignIcon name={item.icon} size={17} />
                   </button>
                 );
               }}
@@ -126,23 +123,19 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           >
             <SovereignIcon name="settings" size={17} />
           </button>
-
-          <div class="sv-rail-gateway-pill" title="Gateway Connected">
-            <div class="sv-rail-gateway-dot" />
-          </div>
         </div>
       </aside>
 
-      {/* 2. OpenClaw Signature Sessions Drawer (230px) */}
+      {/* 2. Sessions Drawer (230px) */}
       <aside class="sv-sidebar-panel">
         <div>
           <div class="sv-panel-header">
             <span class="sv-panel-sessions-title">Sessions</span>
             <div class="sv-panel-header-icons">
-              <button type="button" class="sv-ghost-btn" title="Filter sessions">
+              <button type="button" class="sv-ghost-btn" title="Filter">
                 <SovereignIcon name="filter" size={13} />
               </button>
-              <button type="button" class="sv-ghost-btn" title="Collapse drawer">
+              <button type="button" class="sv-ghost-btn" title="Collapse">
                 <SovereignIcon name="collapse" size={13} />
               </button>
             </div>
@@ -170,19 +163,10 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           </div>
         </div>
 
-        {/* Bottom Pinned Session / Community */}
         <div class="sv-panel-bottom">
-          <div class="sv-community-row" onClick={() => handleNav("/agents")}>
-            <div style={{ display: "flex", "align-items": "center", gap: "6px" }}>
-              <SovereignIcon name="agent" size={14} />
-              <span>Community</span>
-            </div>
-            <SovereignIcon name="chevron-right" size={12} />
-          </div>
-
-          <div class="sv-pinned-chip" title="Active Branch Integration">
-            <SovereignIcon name="channels" size={12} />
-            <span>zavorth-cleanroom-refactor</span>
+          <div class="sv-panel-brand-footer">
+            <span>Zavorth Sovereign</span>
+            <span style={{ "font-family": "ui-monospace, monospace" }}>v2.0</span>
           </div>
         </div>
       </aside>

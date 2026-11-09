@@ -11,46 +11,35 @@ export function SovereignWorkboardView(): JSX.Element {
   const [modalOpen, setModalOpen] = createSignal(false);
   const [selectedColumnForAdd, setSelectedColumnForAdd] = createSignal<WorkboardTask["status"]>("backlog");
 
+  // Refined, spacious, uncluttered task set (1 card per column)
   const [tasks, setTasks] = createSignal<WorkboardTask[]>([
     {
       id: "task-1",
-      title: "Clean-Room Phase 0: Sovereign Foundation & Shell Layout",
-      description: "Establish refined obsidian palette, collapsible sidebar, desktop layout, and clean typography.",
-      priority: "critical",
+      title: "Clean-Room Phase 0: Foundation Architecture",
+      description: "Establish refined obsidian palette, collapsible dual sidebar, and clean typography contracts.",
+      priority: "high",
       status: "completed",
       assignedAgent: "Zavorth Arch",
       progressPercent: 100,
       subtasksCompleted: 4,
       subtasksTotal: 4,
-      tags: ["#foundation", "#shell"],
+      tags: ["#architecture", "#foundation"],
     },
     {
       id: "task-2",
-      title: "Clean-Room Phase 1: Sovereign Mission Chat & Workboard",
-      description: "Implement high-fidelity Mission Chat with tool execution accordions, floating composer, and Prism Workboard matrix.",
+      title: "Clean-Room Phase 1: Sovereign Chat & Workboard",
+      description: "Implement high-fidelity minimal chat with floating composer and unbloated Kanban matrix.",
       priority: "critical",
       status: "in_flight",
       assignedAgent: "Zavorth Arch",
-      progressPercent: 85,
+      progressPercent: 90,
       subtasksCompleted: 5,
       subtasksTotal: 6,
       tags: ["#chat", "#workboard"],
     },
     {
       id: "task-3",
-      title: "WebSocket Gateway RPC Streaming Adapter",
-      description: "Wire reactive telemetry streams from @zavorth/gateway-protocol into the sovereign live status indicators.",
-      priority: "high",
-      status: "in_flight",
-      assignedAgent: "Refactor Bot",
-      progressPercent: 60,
-      subtasksCompleted: 3,
-      subtasksTotal: 5,
-      tags: ["#gateway", "#rpc"],
-    },
-    {
-      id: "task-4",
-      title: "Domain Model Event Bus & Audit Logging",
+      title: "Domain Model Event Bus & Audit Pipeline",
       description: "Persist domain events into atomic transactional audit trails with cryptographic hash verification.",
       priority: "high",
       status: "review",
@@ -61,52 +50,16 @@ export function SovereignWorkboardView(): JSX.Element {
       tags: ["#ddd", "#event-bus"],
     },
     {
-      id: "task-5",
-      title: "Playwright Headless UI Visual Verification",
-      description: "Automated 1440x900 viewport visual capture and benchmark verification.",
-      priority: "critical",
-      status: "in_flight",
-      assignedAgent: "Playwright Verifier",
-      progressPercent: 75,
-      subtasksCompleted: 3,
-      subtasksTotal: 4,
-      tags: ["#playwright", "#visual-qa"],
-    },
-    {
-      id: "task-6",
-      title: "Autonomous Agent Fleet Discovery & Load Balancing",
+      id: "task-4",
+      title: "Autonomous Agent Fleet Discovery Service",
       description: "Multi-agent task distribution queue with real-time capability matrix and backpressure monitoring.",
       priority: "medium",
       status: "backlog",
-      assignedAgent: "Zavorth Arch",
+      assignedAgent: "Fleet Coordinator",
       progressPercent: 20,
       subtasksCompleted: 1,
       subtasksTotal: 5,
-      tags: ["#agents", "#fleet"],
-    },
-    {
-      id: "task-7",
-      title: "Zero-Knowledge Local Key Vault & Encryption",
-      description: "AES-GCM encryption adapter for agent secrets, token rotation, and hardware security enclave integration.",
-      priority: "medium",
-      status: "backlog",
-      assignedAgent: "Refactor Bot",
-      progressPercent: 0,
-      subtasksCompleted: 0,
-      subtasksTotal: 3,
-      tags: ["#security", "#vault"],
-    },
-    {
-      id: "task-8",
-      title: "Dynamic Subagent Spawn & Tree Narration View",
-      description: "Visual hierarchical tree graph displaying live subagent delegations and intermediate progress telemetry.",
-      priority: "low",
-      status: "backlog",
-      assignedAgent: "Playwright Verifier",
-      progressPercent: 0,
-      subtasksCompleted: 0,
-      subtasksTotal: 4,
-      tags: ["#subagents", "#tree"],
+      tags: ["#fleet", "#orchestration"],
     },
   ]);
 
@@ -209,7 +162,7 @@ export function SovereignWorkboardView(): JSX.Element {
           <div>
             <button
               type="button"
-              class="sv-btn-action"
+              class="sv-btn-new-task"
               onClick={() => handleOpenAddModal("backlog")}
             >
               <SovereignIcon name="plus" size={13} />
@@ -218,7 +171,7 @@ export function SovereignWorkboardView(): JSX.Element {
           </div>
         </header>
 
-        {/* Kanban Scroll */}
+        {/* Kanban Board (Spacious, Uncluttered) */}
         <div class="sv-workboard-scroll">
           <For each={columns()}>
             {(col) => (

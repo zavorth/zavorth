@@ -27,7 +27,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   return (
     <div class="sv-composer-outer">
       <div class="sv-composer-card">
-        {/* Upper Region: Clean Writing Surface */}
+        {/* Upper Region: Smooth, modern writing area */}
         <textarea
           rows={2}
           value={text()}
@@ -38,64 +38,55 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
           class="sv-composer-textarea"
         />
 
-        {/* Lower Region: Docked Action Controls (100% OpenClaw layout) */}
+        {/* Lower Region: Refined action controls */}
         <div class="sv-composer-dock">
           <div class="sv-composer-controls-left">
             <button
               type="button"
-              class="sv-composer-round-btn"
+              class="sv-composer-btn-icon"
               title="Attach File"
             >
-              <SovereignIcon name="plus" size={16} />
-            </button>
-
-            <button
-              type="button"
-              class="sv-composer-round-btn"
-              title="Safety & Verification Active"
-            >
-              <SovereignIcon name="shield" size={15} />
+              <SovereignIcon name="plus" size={17} />
             </button>
           </div>
 
           <div class="sv-composer-controls-right">
-            <div style={{ width: "8px", height: "8px", "border-radius": "50%", background: "#4ade80", "box-shadow": "0 0 6px rgba(74,222,128,0.5)" }} title="Engine Ready" />
-
+            {/* Clean Model Chip (no awkward icons next to provider as requested) */}
             <button
               type="button"
-              class="sv-composer-pill-select"
+              class="sv-composer-model-pill"
               title="Select Model"
             >
-              <SovereignIcon name="sparkles" size={13} />
               <span>Gemini 2.5 Pro</span>
-              <SovereignIcon name="chevron-down" size={10} />
+              <SovereignIcon name="chevron-down" size={11} />
             </button>
 
             <button
               type="button"
-              class="sv-composer-pill-select"
+              class="sv-composer-model-pill"
               title="Reasoning Effort"
             >
-              <span>Medium</span>
-              <SovereignIcon name="chevron-down" size={10} />
+              <span>Deep Thinking</span>
+              <SovereignIcon name="chevron-down" size={11} />
             </button>
 
             <button
               type="button"
-              class="sv-composer-round-btn"
-              title="Dictate / Microphone"
+              class="sv-composer-btn-icon"
+              title="Dictate / Audio"
             >
-              <SovereignIcon name="pulse" size={15} />
+              <SovereignIcon name="mic" size={15} />
             </button>
 
+            {/* Clean modern circular send button */}
             <button
               type="button"
               class="sv-composer-send-btn"
               disabled={!text().trim() || props.disabled}
               onClick={handleSend}
-              title="Send message"
+              title="Send"
             >
-              <SovereignIcon name="send" size={14} />
+              <SovereignIcon name="send" size={14} color="#0b0d13" />
             </button>
           </div>
         </div>

@@ -16,7 +16,7 @@ export function SovereignChatView(): JSX.Element {
     {
       id: "m-2",
       role: "assistant",
-      content: "I compare public software releases using official release notes, changelogs, and linked pull requests, then summarize consequential changes, breaking changes, and migration steps with source links and clear uncertainty. I may read public sources and write workspace drafts, but must ask before posting, changing repositories, connecting accounts, or running system-mutating commands, and must never disclose private information.",
+      content: "I compare public software releases using official release notes, changelogs, and linked pull requests, then summarize consequential changes, breaking changes, and migration steps with source links and clear uncertainty. I may read public sources and write workspace drafts, but must ask before posting, changing repositories, connecting accounts, or running system-mutating commands.",
       timestamp: "3m ago",
     },
     {
@@ -28,8 +28,7 @@ export function SovereignChatView(): JSX.Element {
     {
       id: "m-4",
       role: "assistant",
-      content: "Prepared clean-room sovereign definition and exported domain contracts for verification.",
-      commandSnippet: "Draft: { id: \"3d390a71\", spec: \"sovereign-agent.json\" }",
+      content: "Prepared clean-room sovereign definition and exported domain contracts for verification. The architectural boundary isolates domain models from infrastructure adapters.",
       isWaiting: true,
       timestamp: "Just now",
     },
@@ -49,7 +48,7 @@ export function SovereignChatView(): JSX.Element {
       const assistantMsg: ChatMessageData = {
         id: `m-${Date.now() + 1}`,
         role: "assistant",
-        content: `Executing sovereign workflow for "${content}". Clean-room agents synchronized.`,
+        content: `Executing sovereign mission: "${content}". Sovereign agents dispatched across the workspace.`,
         isWaiting: true,
         timestamp: "Just now",
       };
@@ -72,36 +71,24 @@ export function SovereignChatView(): JSX.Element {
       onNavigate={handleNavigate}
     >
       <div class="sv-chat-page">
-        {/* Header matching OpenClaw main-chat.png */}
+        {/* Clean, Refined Header */}
         <header class="sv-chat-header">
-          <div class="sv-chat-header-left">
-            <span class="sv-chat-header-title">
-              <SovereignIcon name="channels" size={15} />
-              <span>release-scout / main</span>
-            </span>
-
-            <div class="sv-avatar-pile">
-              <div class="sv-avatar-pile-item">Z</div>
-              <div class="sv-avatar-pile-item">A</div>
-            </div>
+          <div style={{ display: "flex", "align-items": "center", gap: "10px" }}>
+            <span class="sv-chat-header-title">release-scout / main</span>
           </div>
 
           <div class="sv-chat-header-actions">
-            <button type="button" class="sv-chat-header-action-btn" title="Share Session">
+            <button type="button" class="sv-chat-header-action-btn" title="Share">
               <SovereignIcon name="agent" size={13} />
               <span>Share</span>
             </button>
 
-            <button type="button" class="sv-chat-header-action-btn" title="Split Layout">
+            <button type="button" class="sv-chat-header-action-btn" title="Layout">
               <SovereignIcon name="workboard" size={13} />
               <span>Layout</span>
             </button>
 
-            <button type="button" class="sv-chat-header-action-btn" title="More Options">
-              <span>···</span>
-            </button>
-
-            <button type="button" class="sv-chat-header-action-btn" title="Session Details">
+            <button type="button" class="sv-chat-header-action-btn" title="Details">
               <SovereignIcon name="settings" size={13} />
               <span>Details</span>
             </button>
@@ -117,7 +104,7 @@ export function SovereignChatView(): JSX.Element {
           </div>
         </div>
 
-        {/* OpenClaw Two-Region Floating Composer */}
+        {/* Refined Floating Modern Composer */}
         <SovereignComposer onSend={handleSendMessage} />
       </div>
     </SovereignShellLayout>

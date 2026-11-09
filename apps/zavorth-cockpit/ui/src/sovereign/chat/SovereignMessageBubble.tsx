@@ -8,7 +8,6 @@ export interface ChatMessageData {
   content: string;
   timestamp: string;
   model?: string;
-  commandSnippet?: string;
   isWaiting?: boolean;
 }
 
@@ -22,23 +21,13 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   if (isUser()) {
     return (
       <div class="sv-chat-turn-user">
+        {/* Smoky translucent dark card requested by user */}
         <div class="sv-chat-bubble-user">
           {props.message.content}
         </div>
 
-        {/* Action icons row like OpenClaw main-chat.png */}
-        <div class="sv-chat-user-actions-row">
-          <span class="sv-user-action-icon" title="Reply">
-            <SovereignIcon name="chat" size={13} />
-          </span>
-          <span class="sv-user-action-icon" title="Copy Message">
-            <SovereignIcon name="check" size={13} />
-          </span>
-          <span style={{ display: "inline-flex", "align-items": "center", gap: "4px" }}>
-            <SovereignIcon name="clock" size={12} />
-            <span>{props.message.timestamp}</span>
-          </span>
-          <span style={{ color: "#8b8b94" }}>Message</span>
+        <div class="sv-chat-user-meta">
+          <span>{props.message.timestamp}</span>
         </div>
       </div>
     );
@@ -47,7 +36,7 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   return (
     <div class="sv-chat-turn-asst">
       <div class="sv-chat-asst-avatar">
-        <SovereignIcon name="sparkles" size={15} />
+        <SovereignIcon name="sparkles" size={14} />
       </div>
 
       <div class="sv-chat-asst-body-wrap">
@@ -55,18 +44,10 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
           {props.message.content}
         </div>
 
-        <Show when={props.message.commandSnippet}>
-          <div class="sv-chat-command-pill">
-            <span style={{ color: "#f87171" }}>/skill create-sovereign</span>{" "}
-            {props.message.commandSnippet}{" "}
-            <span class="sv-chat-command-link">Review: Inspect Sovereign Matrix</span>
-          </div>
-        </Show>
-
         <Show when={props.message.isWaiting}>
           <div class="sv-status-narration">
-            <div class="sv-coral-spinner" />
-            <span>Waiting for a response · 2s</span>
+            <div class="sv-status-dot-pulse" />
+            <span>Waiting for response · 2s</span>
           </div>
         </Show>
       </div>
