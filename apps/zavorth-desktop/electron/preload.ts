@@ -634,6 +634,22 @@ const desktopBridge = {
       return () => ipcRenderer.removeListener('zavorth:updates:progress', listener)
     }
   },
+  companion: {
+    summon: (mode?: 'voice' | 'text') => ipcRenderer.invoke('zavorth:companion:summon', { mode }),
+    dismiss: () => ipcRenderer.invoke('zavorth:companion:dismiss'),
+    toggle: () => ipcRenderer.send('zavorth:companion:toggle'),
+    resize: (dim: { width: number; height: number }) => ipcRenderer.send('zavorth:companion:resize', dim),
+    getState: () => ipcRenderer.invoke('zavorth:companion:get-state'),
+    dispatchPrompt: (payload: { prompt: string; attachmentIds?: string[] }) =>
+      ipcRenderer.invoke('zavorth:companion:dispatch-prompt', payload),
+    captureScreen: () => ipcRenderer.invoke('zavorth:companion:capture-screen'),
+    onEvent: (callback: (payload: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data)
+      ipcRenderer.on('zavorth:companion:event', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:companion:event', listener)
+    }
+  },
   themes: {
     fetchMarketplace: id => ipcRenderer.invoke('zavorth:vscode-theme:fetch', id),
     searchMarketplace: query => ipcRenderer.invoke('zavorth:vscode-theme:search', query)

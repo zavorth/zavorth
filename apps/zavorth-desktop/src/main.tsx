@@ -57,7 +57,7 @@ if (winParam === 'hud') {
 // window) and `browser` are ordinary opaque windows and are deliberately not
 // in here. index.html's pre-paint script skips exactly this list — keep the
 // two in step.
-const TRANSPARENT_WINDOWS = new Set(['hud', 'overlay', 'quick', 'wake', 'intro', 'island'])
+const TRANSPARENT_WINDOWS = new Set(['hud', 'overlay', 'quick', 'wake', 'intro', 'island', 'companion'])
 
 // Each transparent root used to force its host layers see-through when it
 // MOUNTED. That is far too late: `styles.css` above paints the theme's opaque
@@ -85,6 +85,10 @@ if (winParam === 'overlay') {
   void import('./app/island/island-root')
     .then(({ mountIsland }) => mountIsland())
     .catch((err) => console.error('[FATAL] Failed to mount island:', err))
+} else if (winParam === 'companion') {
+  void import('./app/companion/companion-root')
+    .then(({ mountCompanion }) => mountCompanion())
+    .catch((err) => console.error('[FATAL] Failed to mount companion:', err))
 } else {
   // CSS animations do not inherit Chromium's JS-loop pause policy. Mirror the
   // main window's visibility state to :root so decorative infinite

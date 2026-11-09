@@ -26,6 +26,16 @@ declare global {
         [key: string]: any // index signature for dynamic bridge
 
         tokenomics?: any
+        companion?: {
+          summon?: (mode?: 'voice' | 'text') => Promise<{ ok: boolean; error?: string }>
+          dismiss?: () => Promise<{ ok: boolean; error?: string }>
+          toggle?: () => void
+          resize?: (dim: { width: number; height: number }) => void
+          getState?: () => Promise<{ visible: boolean; bounds: { x: number; y: number; width: number; height: number } | null }>
+          dispatchPrompt?: (payload: { prompt: string; attachmentIds?: string[] }) => Promise<{ ok: boolean; data?: unknown; error?: string }>
+          captureScreen?: () => Promise<{ ok: boolean; data?: { thumbnailDataUrl?: string; byteSize?: number }; error?: string }>
+          onEvent?: (callback: (payload: unknown) => void) => () => void
+        }
         offlineQueue?: {
           [key: string]: any
           enqueue?: (payload: any) => Promise<any>

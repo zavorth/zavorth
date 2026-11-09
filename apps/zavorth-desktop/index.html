@@ -13,7 +13,7 @@
       // Pre-paint the themed background before the app bundle loads.
       try {
         const win = new URLSearchParams(window.location.search).get('win')
-        if (!win || ['hud', 'overlay', 'quick', 'wake', 'intro', 'island'].indexOf(win) === -1) {
+        if (!win || ['hud', 'overlay', 'quick', 'wake', 'intro', 'island', 'companion'].indexOf(win) === -1) {
           let bg = localStorage.getItem('zavorth.theme.boot_background') || localStorage.getItem('zavorth-boot-background')
           let scheme = localStorage.getItem('zavorth.theme.boot_color_scheme') || localStorage.getItem('zavorth-boot-color-scheme')
           if (!bg) {
