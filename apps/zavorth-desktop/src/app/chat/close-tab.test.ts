@@ -18,8 +18,6 @@ vi.mock('@/store/session-states', () => ({
 }))
 
 vi.mock('@/store/profile', () => ({
-  // The layout store reads the sidebar's profile scope; this suite only cares
-  // about the fresh-session call.
   $showAllProfiles: atom(false),
   requestFreshSession: () => requestFreshSession(),
   setShowAllProfiles: () => {}
@@ -32,19 +30,18 @@ import { $workspaceIsPage } from '../routes'
 
 import { closeActiveTab, closeWorkspaceTab } from './close-tab'
 
-function fileTarget(path: string): PreviewTarget {
+function createTestPreviewTarget(filePath: string): PreviewTarget {
   return {
     kind: 'file',
-    label: path,
-    path,
+    label: filePath,
+    path: filePath,
     previewKind: 'text',
-    source: path,
-    url: `file://${path}`
+    source: filePath,
+    url: `file://${filePath}`
   }
 }
 
-/** Main is holding a loaded chat and nothing else is stacked with it. */
-function loadedMainOnly() {
+function establishActiveSessionScope() {
   $selectedStoredSessionId.set('stored-a')
   $activeSessionId.set('runtime-a')
 }
@@ -68,80 +65,68 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-describe('closeActiveTab', () => {
-  // Preview tabs are layout-tree panes now, so ⌘W reaches them through the
-  // focused-zone rungs (closeFocusedSessionTab / closeFocusedToolTab → the
-  // pane's registered closer) rather than a rail-shaped special case. Open
-  // previews must therefore NOT claim the key on their own.
-  it('leaves ⌘W to the zone rungs even with previews open', () => {
-    openPreview(fileTarget('/work/notes.md'), 'manual')
+describe('closeActiveTab Coordinator', () => {
+  it('delegates closure to focused zone hierarchy without hijacking preview tab state', () => {
+    openPreview(createTestPreviewTarget('/work/notes.md'), 'manual')
     closeFocusedToolTab.mockReturnValue(true)
 
     expect($previewTabs.get()).toHaveLength(1)
     expect(closeActiveTab()).toBe(true)
-    // The zone closed its own tab; the rail store was never consulted.
     expect($previewTabs.get()).toHaveLength(1)
   })
 })
 
-/**
- * The main tab's own close. The workspace pane can never leave the tree, so
- * every answer here is about what FILLS it — a stacked session, or an empty
- * draft. The gesture used to dead-end whenever main was the only tab.
- */
-describe('closeWorkspaceTab', () => {
-  it('shifts the next stacked session into main', () => {
-    loadedMainOnly()
+describe('closeWorkspaceTab Coordinator', () => {
+  it('promotes the subsequent stacked session into the primary workspace slot', () => {
+    establishActiveSessionScope()
     nextSessionTileForWorkspace.mockReturnValue('stored-b')
-    const load = vi.fn()
+    const loadSessionMock = vi.fn()
 
-    expect(closeWorkspaceTab(load)).toBe(true)
+    expect(closeWorkspaceTab(loadSessionMock)).toBe(true)
     expect(closeSessionTile).toHaveBeenCalledWith('stored-b')
-    expect(load).toHaveBeenCalledWith('stored-b')
-    // Promotion refills main — it must not ALSO blank it.
+    expect(loadSessionMock).toHaveBeenCalledWith('stored-b')
     expect(requestFreshSession).not.toHaveBeenCalled()
   })
 
-  it('drops a lone loaded main to a fresh draft', () => {
-    loadedMainOnly()
+  it('resets a solitary active workspace session to a fresh conversation draft', () => {
+    establishActiveSessionScope()
 
     expect(closeWorkspaceTab(vi.fn())).toBe(true)
     expect(requestFreshSession).toHaveBeenCalledTimes(1)
   })
 
-  it('empties main even with no session loader wired', () => {
-    loadedMainOnly()
+  it('clears active workspace session when loader callback is omitted', () => {
+    establishActiveSessionScope()
 
     expect(closeWorkspaceTab()).toBe(true)
     expect(requestFreshSession).toHaveBeenCalledTimes(1)
   })
 
-  it('is a no-op on a blank draft — that IS the post-close state', () => {
+  it('returns false when invoked on an already blank draft', () => {
     expect(closeWorkspaceTab(vi.fn())).toBe(false)
     expect(requestFreshSession).not.toHaveBeenCalled()
   })
 
-  it('is a no-op over a full-page view, which owns no chat tab', () => {
-    loadedMainOnly()
+  it('ignores workspace tab closure when rendering full-page overlays', () => {
+    establishActiveSessionScope()
     $workspaceIsPage.set(true)
 
     expect(closeWorkspaceTab(vi.fn())).toBe(false)
     expect(requestFreshSession).not.toHaveBeenCalled()
   })
 
-  it('⌘W reaches it once the terminal and zone tabs pass', () => {
-    loadedMainOnly()
+  it('cascades to workspace closure when terminal and pane tabs yield', () => {
+    establishActiveSessionScope()
 
     expect(closeActiveTab(vi.fn())).toBe(true)
     expect(requestFreshSession).toHaveBeenCalledTimes(1)
   })
 
-  it('a focused tool panel (terminal / logs) claims ⌘W before main empties', () => {
-    loadedMainOnly()
+  it('allows focused tool panels to intercept tab closure before touching workspace', () => {
+    establishActiveSessionScope()
     closeFocusedToolTab.mockReturnValue(true)
 
     expect(closeActiveTab(vi.fn())).toBe(true)
-    // The logs/terminal tab closed — main keeps its loaded chat.
     expect(requestFreshSession).not.toHaveBeenCalled()
   })
 })

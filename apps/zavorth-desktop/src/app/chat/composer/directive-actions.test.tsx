@@ -9,38 +9,36 @@ import { refChipElement } from './rich-editor'
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
 
-const openSession = vi.fn()
+const openSessionMock = vi.fn()
 
-vi.mock('@/app/open-session', () => ({ openSession: (...args: unknown[]) => openSession(...args) }))
+vi.mock('@/app/open-session', () => ({
+  openSession: (...args: unknown[]) => openSessionMock(...args)
+}))
 
-/** A live contenteditable holding real chips, with the watcher bound to it —
- *  the same pair both composers mount. */
-function mountEditor(chips: { kind: string; value: string }[]) {
-  const editor = document.createElement('div')
-
-  editor.contentEditable = 'true'
-  editor.append(...chips.map(chip => refChipElement(chip.kind, `\`${chip.value}\``)))
-  document.body.append(editor)
+function createMountedEditorInstance(initialChips: { kind: string; value: string }[]) {
+  const editorElement = document.createElement('div')
+  editorElement.contentEditable = 'true'
+  editorElement.append(...initialChips.map(chip => refChipElement(chip.kind, `\`${chip.value}\``)))
+  document.body.append(editorElement)
 
   render(
     <I18nProvider configClient={null} initialLocale="en">
-      <ComposerDirectiveActions editorRef={{ current: editor }} />
+      <ComposerDirectiveActions editorRef={{ current: editorElement }} />
     </I18nProvider>
   )
 
-  return editor
+  return editorElement
 }
 
-function chips(editor: HTMLElement, kind: string) {
-  return Array.from(editor.querySelectorAll(`[data-ref-kind="${kind}"]`))
+function queryChipsByKind(container: HTMLElement, kind: string) {
+  return Array.from(container.querySelectorAll(`[data-ref-kind="${kind}"]`))
 }
 
-function hover(node: Element) {
-  fireEvent.pointerOver(node, { bubbles: true })
+function simulatePointerOver(targetNode: Element) {
+  fireEvent.pointerOver(targetNode, { bubbles: true })
 }
 
-/** The reference the visible action pill points at, or null when there is none. */
-function pillValue() {
+function readActivePillDataValue(): string | null {
   return document.querySelector('[data-slot="composer-directive-action"]')?.getAttribute('data-value') ?? null
 }
 
@@ -49,123 +47,122 @@ afterEach(() => {
   document.body.replaceChildren()
   closeRightRail()
   delete desktopWindow.zavorthDesktop
-  openSession.mockReset()
+  openSessionMock.mockReset()
   vi.useRealTimers()
 })
 
-describe('ComposerDirectiveActions', () => {
-  it('offers an action for a hovered actionable chip', () => {
-    const editor = mountEditor([{ kind: 'url', value: 'https://example.com/docs' }])
+describe('ComposerDirectiveActions Component', () => {
+  it('displays corresponding floating action button when hovering an actionable chip', () => {
+    const editor = createMountedEditorInstance([{ kind: 'url', value: 'https://example.com/docs' }])
 
-    expect(pillValue()).toBeNull()
+    expect(readActivePillDataValue()).toBeNull()
 
-    hover(chips(editor, 'url')[0]!)
+    const urlChips = queryChipsByKind(editor, 'url')
+    expect(urlChips.length).toBeGreaterThan(0)
+    simulatePointerOver(urlChips[0]!)
 
-    expect(pillValue()).toBe('https://example.com/docs')
+    expect(readActivePillDataValue()).toBe('https://example.com/docs')
   })
 
-  it('opens a url in the in-app browser rather than navigating the app', async () => {
-    const openExternal = vi.fn().mockResolvedValue(undefined)
+  it('navigates in-app browser target without launching shell external application', async () => {
+    const openExternalSpy = vi.fn().mockResolvedValue(undefined)
+    desktopWindow.zavorthDesktop = { openExternal: openExternalSpy } as unknown as Window['zavorthDesktop']
 
-    desktopWindow.zavorthDesktop = { openExternal } as unknown as Window['zavorthDesktop']
+    const editor = createMountedEditorInstance([{ kind: 'url', value: 'https://example.com/docs' }])
 
-    const editor = mountEditor([{ kind: 'url', value: 'https://example.com/docs' }])
-
-    hover(chips(editor, 'url')[0]!)
+    simulatePointerOver(queryChipsByKind(editor, 'url')[0]!)
     fireEvent.click(screen.getByRole('button'))
 
-    expect(openExternal).not.toHaveBeenCalled()
+    expect(openExternalSpy).not.toHaveBeenCalled()
     await vi.waitFor(() => expect($previewTabs.get().at(-1)?.target.url).toBe('https://example.com/docs'))
-    expect(pillValue()).toBeNull()
+    expect(readActivePillDataValue()).toBeNull()
   })
 
-  it('runs the kind-specific action — a session chip opens the session', async () => {
-    const editor = mountEditor([{ kind: 'session', value: 'default/20260722_204335_d62c16' }])
+  it('executes target action handler when clicking session directive', async () => {
+    const editor = createMountedEditorInstance([{ kind: 'session', value: 'default/20260722_204335_d62c16' }])
 
-    hover(chips(editor, 'session')[0]!)
+    simulatePointerOver(queryChipsByKind(editor, 'session')[0]!)
     fireEvent.click(screen.getByRole('button'))
-    // openSessionRef lazy-imports the navigator, so the call lands a tick later.
+
     await vi.waitFor(() =>
-      expect(openSession).toHaveBeenCalledWith('20260722_204335_d62c16', expect.any(Function), 'tab')
+      expect(openSessionMock).toHaveBeenCalledWith('20260722_204335_d62c16', expect.any(Function), 'tab')
     )
   })
 
-  it('leaves kinds with no action alone', () => {
-    const editor = mountEditor([{ kind: 'file', value: 'src/main.tsx' }])
+  it('maintains inert state when hovering unconfigured chip kinds', () => {
+    const editor = createMountedEditorInstance([{ kind: 'file', value: 'src/main.tsx' }])
 
-    hover(chips(editor, 'file')[0]!)
-
-    expect(pillValue()).toBeNull()
+    simulatePointerOver(queryChipsByKind(editor, 'file')[0]!)
+    expect(readActivePillDataValue()).toBeNull()
   })
 
-  it('follows the pointer from one chip to the next', () => {
-    const editor = mountEditor([
-      { kind: 'url', value: 'https://one.example' },
-      { kind: 'url', value: 'https://two.example' }
+  it('dynamically adapts active anchor position as pointer traverses between adjacent chips', () => {
+    const editor = createMountedEditorInstance([
+      { kind: 'url', value: 'https://first.example' },
+      { kind: 'url', value: 'https://second.example' }
     ])
 
-    const [first, second] = chips(editor, 'url')
+    const [firstChip, secondChip] = queryChipsByKind(editor, 'url')
+    expect(firstChip).toBeDefined()
+    expect(secondChip).toBeDefined()
 
-    hover(first!)
+    simulatePointerOver(firstChip!)
+    expect(readActivePillDataValue()).toBe('https://first.example')
 
-    expect(pillValue()).toBe('https://one.example')
-
-    hover(second!)
-
-    expect(pillValue()).toBe('https://two.example')
+    simulatePointerOver(secondChip!)
+    expect(readActivePillDataValue()).toBe('https://second.example')
   })
 
-  it('keeps the pill up while the pointer crosses onto it', () => {
+  it('keeps floating pill mounted during pointer traversal into the pill frame', () => {
     vi.useFakeTimers()
 
-    const editor = mountEditor([{ kind: 'url', value: 'https://example.com' }])
-    const chip = chips(editor, 'url')[0]!
+    const editor = createMountedEditorInstance([{ kind: 'url', value: 'https://example.com' }])
+    const chip = queryChipsByKind(editor, 'url')[0]!
 
-    hover(chip)
+    simulatePointerOver(chip)
     fireEvent.pointerOut(chip, { relatedTarget: document.body })
     fireEvent.mouseEnter(screen.getByRole('button').parentElement!)
     vi.advanceTimersByTime(500)
 
-    expect(pillValue()).toBe('https://example.com')
+    expect(readActivePillDataValue()).toBe('https://example.com')
   })
 
-  it('keeps the pill up through a slow diagonal transit to it', () => {
+  it('preserves hover presence across traversal across diagonal pointer transitions', () => {
     vi.useFakeTimers()
 
-    const editor = mountEditor([{ kind: 'url', value: 'https://example.com' }])
-    const chip = chips(editor, 'url')[0]!
+    const editor = createMountedEditorInstance([{ kind: 'url', value: 'https://example.com' }])
+    const chip = queryChipsByKind(editor, 'url')[0]!
 
-    hover(chip)
+    simulatePointerOver(chip)
     fireEvent.pointerOut(chip, { relatedTarget: null })
-    // The pointer is still in the gap between chip and pill — beyond the old
-    // 120 ms window, not yet on the pill's own hover.
+
     act(() => {
       vi.advanceTimersByTime(300)
     })
-    expect(pillValue()).toBe('https://example.com')
+    expect(readActivePillDataValue()).toBe('https://example.com')
 
     fireEvent.mouseEnter(screen.getByRole('button').parentElement!)
     act(() => {
       vi.advanceTimersByTime(500)
     })
 
-    expect(pillValue()).toBe('https://example.com')
+    expect(readActivePillDataValue()).toBe('https://example.com')
 
     const button = screen.getByRole('button')
     fireEvent.pointerOut(button, { relatedTarget: button.firstElementChild })
     act(() => {
       vi.advanceTimersByTime(750)
     })
-    expect(pillValue()).toBe('https://example.com')
+    expect(readActivePillDataValue()).toBe('https://example.com')
   })
 
-  it('still hides shortly after the pointer leaves the pill for good', () => {
+  it('dismisses floating pill once pointer leaves hover boundaries completely', () => {
     vi.useFakeTimers()
 
-    const editor = mountEditor([{ kind: 'url', value: 'https://example.com' }])
-    const chip = chips(editor, 'url')[0]!
+    const editor = createMountedEditorInstance([{ kind: 'url', value: 'https://example.com' }])
+    const chip = queryChipsByKind(editor, 'url')[0]!
 
-    hover(chip)
+    simulatePointerOver(chip)
     fireEvent.pointerOut(chip, { relatedTarget: null })
     fireEvent.mouseEnter(screen.getByRole('button').parentElement!)
     fireEvent.mouseLeave(screen.getByRole('button').parentElement!)
@@ -177,17 +174,13 @@ describe('ComposerDirectiveActions', () => {
       vi.advanceTimersByTime(200)
     })
 
-    expect(pillValue()).toBeNull()
+    expect(readActivePillDataValue()).toBeNull()
   })
 
-  it('binds to the document so a late-attached editor still gets the affordance', () => {
-    // The edit composer's editor isn't reliably in the DOM when the effect
-    // first runs; a document listener that reads the editor lazily works
-    // regardless — this is the whole reason it binds to document, not editor.
+  it('binds listeners at document scope to support dynamically attached editors', () => {
     const editor = document.createElement('div')
-
     editor.contentEditable = 'true'
-    editor.append(refChipElement('url', '`https://late.example`'))
+    editor.append(refChipElement('url', '`https://dynamic.example`'))
 
     render(
       <I18nProvider configClient={null} initialLocale="en">
@@ -195,10 +188,9 @@ describe('ComposerDirectiveActions', () => {
       </I18nProvider>
     )
 
-    // Editor attached AFTER mount.
     document.body.append(editor)
-    hover(editor.querySelector('[data-ref-kind="url"]')!)
+    simulatePointerOver(editor.querySelector('[data-ref-kind="url"]')!)
 
-    expect(pillValue()).toBe('https://late.example')
+    expect(readActivePillDataValue()).toBe('https://dynamic.example')
   })
 })

@@ -12,192 +12,227 @@ import {
   RICH_INPUT_SLOT
 } from './rich-editor'
 
-/** A chip to insert: a raw `@kind:value` string, or a typed value + display label. */
 export type InlineRefInput = string | { kind: string; label?: string; value: string }
 
-/** A dragged sidebar session — carried in-memory by the pointer drag session
- *  (session-drag.ts); sessions never ride native DnD. */
 export interface SessionDragPayload {
   id: string
   profile: string
   title: string
 }
 
-/** A session's friendly display label — its title, or a localized fallback. */
-export const sessionLabel = ({ id, title }: SessionDragPayload) =>
-  title || translateNow('sidebar.row.untitledChat', id.slice(0, 8))
+export class InlineReferencePresentationService {
+  public static computeSessionLabel({ id, title }: SessionDragPayload): string {
+    return title || translateNow('sidebar.row.untitledChat', id.slice(0, 8))
+  }
 
-/** Build a `@session:<profile>/<id>` chip. Value carries the metadata the agent
- * needs to resolve the link (session_search); label shows the friendly title. */
-export function sessionInlineRef(payload: SessionDragPayload): InlineRefInput {
-  return { kind: 'session', label: sessionLabel(payload), value: `${payload.profile || 'default'}/${payload.id}` }
+  public static buildSessionReference(payload: SessionDragPayload): InlineRefInput {
+    const profileScope = payload.profile || 'default'
+    return {
+      kind: 'session',
+      label: this.computeSessionLabel(payload),
+      value: `${profileScope}/${payload.id}`
+    }
+  }
+
+  public static parseReferenceInput(ref: InlineRefInput): { kind: string; label?: string; rawValue: string } | null {
+    if (typeof ref !== 'string') {
+      return { kind: ref.kind, label: ref.label, rawValue: ref.value }
+    }
+
+    const directiveMatch = ref.match(/^@([^:]+):(.+)$/)
+    if (!directiveMatch) {
+      return null
+    }
+
+    return {
+      kind: directiveMatch[1] || 'file',
+      rawValue: directiveMatch[2] || ''
+    }
+  }
 }
 
-export function dragHasAttachments(transfer: DataTransfer | null, pathsMime: string) {
-  if (!transfer) {
-    return false
+export const sessionLabel = (payload: SessionDragPayload): string =>
+  InlineReferencePresentationService.computeSessionLabel(payload)
+
+export const sessionInlineRef = (payload: SessionDragPayload): InlineRefInput =>
+  InlineReferencePresentationService.buildSessionReference(payload)
+
+export class DropPayloadValidationService {
+  public static hasAttachablePayload(transfer: DataTransfer | null, pathsMime: string): boolean {
+    if (!transfer) {
+      return false
+    }
+
+    const availableMimeTypes = Array.from(transfer.types || [])
+    if (availableMimeTypes.includes(pathsMime) || availableMimeTypes.includes('text/uri-list')) {
+      return true
+    }
+
+    if (availableMimeTypes.includes('Files')) {
+      return true
+    }
+
+    return Array.from(transfer.items || []).some(entry => entry.kind === 'file')
   }
 
-  const types = Array.from(transfer.types || [])
+  public static resolveFileCandidateReference(
+    candidate: DroppedFile,
+    workingDirectory: string | null | undefined
+  ): string | null {
+    if (candidate.url) {
+      return `@url:${formatRefValue(candidate.url)}`
+    }
 
-  // A browser link drag carries `text/uri-list` (on Windows also a virtual
-  // shortcut File); accept it so the link lands as an `@url:` chip.
-  if (types.includes(pathsMime) || types.includes('text/uri-list')) {
-    return true
+    if (!candidate.path) {
+      return null
+    }
+
+    const relativeWorkspacePath = contextPath(candidate.path, workingDirectory || '')
+
+    if (candidate.line) {
+      const { line, lineEnd } = candidate
+      const targetRange = lineEnd && lineEnd > line ? `${line}-${lineEnd}` : `${line}`
+      return `@line:${formatRefValue(`${relativeWorkspacePath}:${targetRange}`)}`
+    }
+
+    const refKind = candidate.isDirectory ? 'folder' : 'file'
+    return `@${refKind}:${formatRefValue(relativeWorkspacePath)}`
   }
 
-  if (types.includes('Files')) {
-    return true
+  public static resolveMultipleFileReferences(
+    candidates: DroppedFile[],
+    workingDirectory: string | null | undefined
+  ): string[] {
+    return candidates
+      .map(candidate => this.resolveFileCandidateReference(candidate, workingDirectory))
+      .filter((ref): ref is string => Boolean(ref))
   }
-
-  return Array.from(transfer.items || []).some(item => item.kind === 'file')
 }
 
-export function droppedFileInlineRef(candidate: DroppedFile, cwd: string | null | undefined) {
-  if (candidate.url) {
-    return `@url:${formatRefValue(candidate.url)}`
+export const dragHasAttachments = (transfer: DataTransfer | null, pathsMime: string): boolean =>
+  DropPayloadValidationService.hasAttachablePayload(transfer, pathsMime)
+
+export const droppedFileInlineRef = (candidate: DroppedFile, cwd: string | null | undefined): string | null =>
+  DropPayloadValidationService.resolveFileCandidateReference(candidate, cwd)
+
+export const droppedFileInlineRefs = (candidates: DroppedFile[], cwd: string | null | undefined): string[] =>
+  DropPayloadValidationService.resolveMultipleFileReferences(candidates, cwd)
+
+class ComposerDomRangeScanner {
+  public static extractSurroundingText(
+    editor: HTMLDivElement,
+    activeRange: Range,
+    direction: 'after' | 'before'
+  ): string {
+    const clonedRange = activeRange.cloneRange()
+    clonedRange.selectNodeContents(editor)
+
+    if (direction === 'before') {
+      clonedRange.setEnd(activeRange.startContainer, activeRange.startOffset)
+    } else {
+      clonedRange.setStart(activeRange.endContainer, activeRange.endOffset)
+    }
+
+    const container = document.createElement('div')
+    container.dataset.slot = RICH_INPUT_SLOT
+    container.appendChild(clonedRange.cloneContents())
+
+    return composerPlainText(container)
   }
 
-  if (!candidate.path) {
-    return null
-  }
+  public static createReferenceNodesFragment(
+    references: readonly { kind: string; label?: string; rawValue: string }[],
+    spacing: { needsAfterSpace: boolean; needsBeforeSpace: boolean }
+  ): DocumentFragment {
+    const fragment = document.createDocumentFragment()
 
-  const rel = contextPath(candidate.path, cwd || '')
-
-  if (candidate.line) {
-    const { line, lineEnd } = candidate
-    const range = lineEnd && lineEnd > line ? `${line}-${lineEnd}` : `${line}`
-
-    return `@line:${formatRefValue(`${rel}:${range}`)}`
-  }
-
-  const kind = candidate.isDirectory ? 'folder' : 'file'
-
-  return `@${kind}:${formatRefValue(rel)}`
-}
-
-/** Resolve a batch of drops to their inline `@file:`/`@line:`/`@folder:` refs,
- * dropping any that carry no path. */
-export function droppedFileInlineRefs(candidates: DroppedFile[], cwd: string | null | undefined): string[] {
-  return candidates.map(candidate => droppedFileInlineRef(candidate, cwd)).filter((ref): ref is string => Boolean(ref))
-}
-
-function parseInlineRef(ref: InlineRefInput): { kind: string; label?: string; rawValue: string } | null {
-  if (typeof ref !== 'string') {
-    return { kind: ref.kind, label: ref.label, rawValue: ref.value }
-  }
-
-  const match = ref.match(/^@([^:]+):(.+)$/)
-
-  if (!match) {
-    return null
-  }
-
-  return { kind: match[1] || 'file', rawValue: match[2] || '' }
-}
-
-function plainTextInRange(editor: HTMLDivElement, range: Range, edge: 'after' | 'before') {
-  const slice = range.cloneRange()
-  slice.selectNodeContents(editor)
-
-  if (edge === 'before') {
-    slice.setEnd(range.startContainer, range.startOffset)
-  } else {
-    slice.setStart(range.endContainer, range.endOffset)
-  }
-
-  // Carry the editor's slot marker: composerPlainText appends a trailing "\n"
-  // to any other block element, so a bare <div> made `beforeText` always look
-  // like it ended in whitespace and the separating space was never inserted —
-  // a chip dropped after a word came out glued to it (`review@file:...`).
-  const container = document.createElement('div')
-  container.dataset.slot = RICH_INPUT_SLOT
-  container.appendChild(slice.cloneContents())
-
-  return composerPlainText(container)
-}
-
-function buildRefFragment(
-  refs: readonly { kind: string; label?: string; rawValue: string }[],
-  { needsBeforeSpace, needsAfterSpace }: { needsAfterSpace: boolean; needsBeforeSpace: boolean }
-) {
-  const fragment = document.createDocumentFragment()
-
-  if (needsBeforeSpace) {
-    fragment.append(document.createTextNode(' '))
-  }
-
-  refs.forEach((ref, index) => {
-    if (index > 0) {
+    if (spacing.needsBeforeSpace) {
       fragment.append(document.createTextNode(' '))
     }
 
-    fragment.append(refChipElement(ref.kind, ref.rawValue, ref.label))
-  })
+    references.forEach((refDescriptor, idx) => {
+      if (idx > 0) {
+        fragment.append(document.createTextNode(' '))
+      }
+      fragment.append(refChipElement(refDescriptor.kind, refDescriptor.rawValue, refDescriptor.label))
+    })
 
-  if (needsAfterSpace) {
-    fragment.append(document.createTextNode(' '))
+    if (spacing.needsAfterSpace) {
+      fragment.append(document.createTextNode(' '))
+    }
+
+    return fragment
   }
-
-  return fragment
 }
 
-export function insertInlineRefsIntoEditor(
-  editor: HTMLDivElement,
-  refs: readonly InlineRefInput[],
-  { interactive = true }: { interactive?: boolean } = {}
-) {
-  const parsed = refs.map(parseInlineRef).filter((ref): ref is NonNullable<typeof ref> => ref !== null)
-  const hasEmptySentinel = editor.childNodes.length === 1 && editor.firstChild?.nodeName === 'BR'
+export class ComposerInlineRefCoordinator {
+  public static insertReferences(
+    editorElement: HTMLDivElement,
+    referenceInputs: readonly InlineRefInput[],
+    options: { interactive?: boolean } = {}
+  ): string | null {
+    const { interactive = true } = options
+    const parsedReferences = referenceInputs
+      .map(ref => InlineReferencePresentationService.parseReferenceInput(ref))
+      .filter((ref): ref is NonNullable<typeof ref> => ref !== null)
 
-  if (!parsed.length) {
-    return null
-  }
+    const isOnlyBreakSentinel =
+      editorElement.childNodes.length === 1 && editorElement.firstChild?.nodeName === 'BR'
 
-  if (hasEmptySentinel) {
-    editor.replaceChildren()
-  }
+    if (!parsedReferences.length) {
+      return null
+    }
 
-  if (interactive) {
-    editor.focus({ preventScroll: true })
-  }
-
-  const selection = interactive ? window.getSelection() : null
-
-  const range =
-    !hasEmptySentinel && selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)
-      ? selection.getRangeAt(0)
-      : null
-
-  if (range && selection) {
-    const beforeText = plainTextInRange(editor, range, 'before')
-    const afterText = plainTextInRange(editor, range, 'after')
-
-    range.insertNode(
-      buildRefFragment(parsed, {
-        needsAfterSpace: afterText.length === 0 || !/^\s/.test(afterText),
-        needsBeforeSpace: beforeText.length > 0 && !/\s$/.test(beforeText)
-      })
-    )
-    range.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(range)
-  } else {
-    const current = composerPlainText(editor)
-
-    editor.append(
-      buildRefFragment(parsed, {
-        needsAfterSpace: true,
-        needsBeforeSpace: current.length > 0 && !/\s$/.test(current)
-      })
-    )
+    if (isOnlyBreakSentinel) {
+      editorElement.replaceChildren()
+    }
 
     if (interactive) {
-      placeCaretEnd(editor)
+      editorElement.focus({ preventScroll: true })
     }
+
+    const currentSelection = interactive ? window.getSelection() : null
+    const validRange =
+      !isOnlyBreakSentinel &&
+      currentSelection?.rangeCount &&
+      editorElement.contains(currentSelection.getRangeAt(0).commonAncestorContainer)
+        ? currentSelection.getRangeAt(0)
+        : null
+
+    if (validRange && currentSelection) {
+      const textBefore = ComposerDomRangeScanner.extractSurroundingText(editorElement, validRange, 'before')
+      const textAfter = ComposerDomRangeScanner.extractSurroundingText(editorElement, validRange, 'after')
+
+      const nodeFragment = ComposerDomRangeScanner.createReferenceNodesFragment(parsedReferences, {
+        needsAfterSpace: textAfter.length === 0 || !/^\s/.test(textAfter),
+        needsBeforeSpace: textBefore.length > 0 && !/\s$/.test(textBefore)
+      })
+
+      validRange.insertNode(nodeFragment)
+      validRange.collapse(false)
+      currentSelection.removeAllRanges()
+      currentSelection.addRange(validRange)
+    } else {
+      const fullText = composerPlainText(editorElement)
+      const nodeFragment = ComposerDomRangeScanner.createReferenceNodesFragment(parsedReferences, {
+        needsAfterSpace: true,
+        needsBeforeSpace: fullText.length > 0 && !/\s$/.test(fullText)
+      })
+
+      editorElement.append(nodeFragment)
+
+      if (interactive) {
+        placeCaretEnd(editorElement)
+      }
+    }
+
+    normalizeComposerEditorDom(editorElement)
+    return composerPlainText(editorElement)
   }
-
-  normalizeComposerEditorDom(editor)
-
-  return composerPlainText(editor)
 }
+
+export const insertInlineRefsIntoEditor = (
+  editor: HTMLDivElement,
+  refs: readonly InlineRefInput[],
+  options: { interactive?: boolean } = {}
+): string | null => ComposerInlineRefCoordinator.insertReferences(editor, refs, options)

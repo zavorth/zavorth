@@ -22,7 +22,7 @@ afterEach(() => {
   $subagentsBySession.set({})
 })
 
-it('shows live work only from the composer session and keeps it hidden after collapse and progress', () => {
+it('restricts active subagent roster exclusively to current session scope', () => {
   for (let i = 0; i < 5; i++) {
     upsertSubagent('owner', { subagent_id: `child-${i}`, goal: `Task ${i}`, status: i ? 'queued' : 'running' })
   }
@@ -38,17 +38,17 @@ it('shows live work only from the composer session and keeps it hidden after col
 
   expect(screen.queryByText('Task 0')).toBeNull()
   expect(screen.queryByText('Private foreign task')).toBeNull()
-  const header = screen.getByRole('button', { name: /5 Subagents/ })
-  fireEvent.click(header)
+  const headerButton = screen.getByRole('button', { name: /5 Subagents/ })
+  fireEvent.click(headerButton)
   expect(screen.getByText('Task 0')).toBeTruthy()
   expect(screen.getByText('Reading actual source')).toBeTruthy()
-  fireEvent.click(header)
+  fireEvent.click(headerButton)
   expect(screen.queryByText('Task 0')).toBeNull()
   expect(screen.queryByText('Task 4')).toBeNull()
-  expect(header.getAttribute('aria-expanded')).toBe('false')
+  expect(headerButton.getAttribute('aria-expanded')).toBe('false')
   act(() => upsertSubagent('owner', { subagent_id: 'child-0', text: 'More progress' }, false, 'subagent.progress'))
   expect(screen.queryByText('Task 0')).toBeNull()
-  fireEvent.click(header)
+  fireEvent.click(headerButton)
   expect(screen.getByText('Task 0')).toBeTruthy()
   expect(screen.getByText('Task 4')).toBeTruthy()
   expect(screen.getByText('More progress')).toBeTruthy()
@@ -60,7 +60,7 @@ it('shows live work only from the composer session and keeps it hidden after col
   expect(screen.queryByText('Task 0')).toBeNull()
 })
 
-it('collapses a single worker and its selected detail using the caret, preserving the steering draft', () => {
+it('preserves text input drafts when toggling collapsible subagent views', () => {
   upsertSubagent('owner', { subagent_id: 'child', goal: 'Single task' })
 
   const view = render(
@@ -72,19 +72,19 @@ it('collapses a single worker and its selected detail using the caret, preservin
   fireEvent.click(screen.getByRole('button', { name: /1 Subagent/ }))
   fireEvent.click(screen.getByRole('button', { name: /Single task/ }))
   expect(view.container.querySelector('[data-slot="composer-subagent-detail"]')).toBeTruthy()
-  const draft = screen.getByRole('textbox')
-  fireEvent.change(draft, { target: { value: 'Keep this draft' } })
-  const header = screen.getByRole('button', { name: /1 Subagent/ })
-  fireEvent.click(header.firstElementChild!)
+  const draftInput = screen.getByRole('textbox')
+  fireEvent.change(draftInput, { target: { value: 'Keep this draft' } })
+  const headerButton = screen.getByRole('button', { name: /1 Subagent/ })
+  fireEvent.click(headerButton.firstElementChild!)
   expect(screen.queryByText('Single task')).toBeNull()
   expect(view.container.querySelector('[data-slot="composer-subagent-detail"]')).toBeNull()
-  expect(header.getAttribute('aria-expanded')).toBe('false')
-  fireEvent.click(header)
+  expect(headerButton.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(headerButton)
   expect(view.container.querySelector('[data-slot="composer-subagent-detail"]')).toBeTruthy()
   expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('Keep this draft')
 })
 
-it('retires the live frame only after every child settles, without depending on the parent busy state', () => {
+it('unmounts status frame only after all queued and running subagents conclude', () => {
   upsertSubagent('owner', { subagent_id: 'child', goal: 'Live task' })
   render(
     <MemoryRouter>

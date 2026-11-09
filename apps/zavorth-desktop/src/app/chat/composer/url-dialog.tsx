@@ -13,7 +13,16 @@ import { Input } from '@/components/ui/input'
 import { useI18n } from '@/i18n'
 import { Globe } from '@/lib/icons'
 
-const URL_HINT = /^https?:\/\//i
+const HTTP_PROTOCOL_REGEX = /^https?:\/\//i
+
+export interface UrlDialogProps {
+  inputRef: React.RefObject<HTMLInputElement | null>
+  onChange: (value: string) => void
+  onOpenChange: (open: boolean) => void
+  onSubmit: () => void
+  open: boolean
+  value: string
+}
 
 export function UrlDialog({
   inputRef,
@@ -22,57 +31,54 @@ export function UrlDialog({
   onSubmit,
   open,
   value
-}: {
-  inputRef: React.RefObject<HTMLInputElement | null>
-  onChange: (value: string) => void
-  onOpenChange: (open: boolean) => void
-  onSubmit: () => void
-  open: boolean
-  value: string
-}) {
+}: UrlDialogProps) {
   const { t } = useI18n()
-  const c = t.composer
-  const trimmed = value.trim()
-  const looksLikeUrl = trimmed.length > 0 && URL_HINT.test(trimmed)
+  const composerI18n = t.composer
+  const sanitizedValue = value.trim()
+  const isValidUrlCandidate = sanitizedValue.length > 0 && HTTP_PROTOCOL_REGEX.test(sanitizedValue)
+
+  const handleFormSubmission = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (isValidUrlCandidate) {
+      onSubmit()
+    }
+  }
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent bodyClassName="gap-5" className="max-w-md">
+      <DialogContent bodyClassName="gap-5" className="max-w-md backdrop-blur-xl bg-background/90 border border-white/10 shadow-2xl rounded-2xl">
         <DialogHeader>
-          <DialogTitle icon={Globe}>{c.attachUrlTitle}</DialogTitle>
-          <DialogDescription>{c.attachUrlDesc}</DialogDescription>
+          <DialogTitle icon={Globe}>{composerI18n.attachUrlTitle}</DialogTitle>
+          <DialogDescription>{composerI18n.attachUrlDesc}</DialogDescription>
         </DialogHeader>
-        <form
-          className="grid gap-4"
-          onSubmit={e => {
-            e.preventDefault()
-            onSubmit()
-          }}
-        >
+
+        <form className="grid gap-4" onSubmit={handleFormSubmission}>
           <div className="grid gap-1.5">
             <Input
               autoComplete="off"
               autoCorrect="off"
+              className="bg-background/50 border-white/10 focus-visible:ring-primary/40"
               inputMode="url"
               onChange={e => onChange(e.target.value)}
-              placeholder={c.urlPlaceholder}
+              placeholder={composerI18n.urlPlaceholder}
               ref={inputRef}
               spellCheck={false}
               value={value}
             />
-            {trimmed.length > 0 && !looksLikeUrl && (
-              <p className="text-xs text-muted-foreground/85">
-                {c.urlHintPre}
-                <span className="font-mono">https://…</span>
+            {sanitizedValue.length > 0 && !isValidUrlCandidate && (
+              <p className="text-xs text-muted-foreground/85 flex items-center gap-1">
+                <span>{composerI18n.urlHintPre}</span>
+                <span className="font-mono text-primary/90">https://…</span>
               </p>
             )}
           </div>
+
           <DialogFooter>
             <Button onClick={() => onOpenChange(false)} type="button" variant="ghost">
               {t.common.cancel}
             </Button>
-            <Button disabled={!looksLikeUrl} type="submit">
-              {c.attach}
+            <Button disabled={!isValidUrlCandidate} type="submit">
+              {composerI18n.attach}
             </Button>
           </DialogFooter>
         </form>

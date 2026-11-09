@@ -1,29 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { onComposerAttachImagesRequest, onComposerFocusRequest, onComposerInsertRequest } from './focus'
-import { handleWindowPaste, routeClipboardToComposer } from './paste-to-focus'
+import { ComposerClipboardFocusRouter, handleWindowPaste, routeClipboardToComposer } from './paste-to-focus'
 
-/** Minimal DataTransfer stand-in: text/plain + optional image file items. */
-function clipboard({ files = [] as File[], text = '' } = {}): DataTransfer {
+function createMockClipboard({ files = [] as File[], text = '' } = {}): DataTransfer {
   return {
-    files: { item: (i: number) => files[i] ?? null, length: files.length },
-    getData: (type: string) => (type === 'text' || type === 'text/plain' ? text : ''),
+    files: { item: (idx: number) => files[idx] ?? null, length: files.length },
+    getData: (format: string) => (format === 'text' || format === 'text/plain' ? text : ''),
     items: files.map(file => ({ getAsFile: () => file, kind: 'file', type: file.type }))
   } as unknown as DataTransfer
 }
 
-const image = (name = 'shot.png') => new File([new Uint8Array(8192)], name, { type: 'image/png' })
+const createSampleImageFile = (filename = 'capture.png') =>
+  new File([new Uint8Array(8192)], filename, { type: 'image/png' })
 
-/** The bus defers dispatch a macrotask; flush it. */
-const flushBus = () => new Promise(resolve => setTimeout(resolve, 1))
+const flushEventBusMacroTask = () => new Promise(resolve => setTimeout(resolve, 1))
 
-function pasteEvent(clip: DataTransfer, target: EventTarget = document.body): ClipboardEvent {
-  const event = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent
-
-  Object.defineProperty(event, 'clipboardData', { value: clip })
-  Object.defineProperty(event, 'target', { value: target })
-
-  return event
+function createSyntheticPasteEvent(clipboardData: DataTransfer, eventTarget: EventTarget = document.body): ClipboardEvent {
+  const pasteEvt = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent
+  Object.defineProperty(pasteEvt, 'clipboardData', { value: clipboardData })
+  Object.defineProperty(pasteEvt, 'target', { value: eventTarget })
+  return pasteEvt
 }
 
 afterEach(() => {
@@ -31,105 +28,102 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('routeClipboardToComposer', () => {
-  it('routes pasted text to the composer as an insert', async () => {
-    const inserts: string[] = []
-    const off = onComposerInsertRequest(({ text }) => inserts.push(text))
+describe('ComposerClipboardFocusRouter: routeClipboardToComposer', () => {
+  it('dispatches incoming text to active composer via insert request', async () => {
+    const textAccumulator: string[] = []
+    const unsubscribe = onComposerInsertRequest(({ text }) => textAccumulator.push(text))
 
-    expect(routeClipboardToComposer(clipboard({ text: 'hello there' }))).toBe(true)
-    await flushBus()
-    off()
+    expect(routeClipboardToComposer(createMockClipboard({ text: 'greetings' }))).toBe(true)
+    await flushEventBusMacroTask()
+    unsubscribe()
 
-    expect(inserts).toEqual(['hello there'])
+    expect(textAccumulator).toEqual(['greetings'])
   })
 
-  it('chips a pasted link the same way a focused paste does', async () => {
-    const inserts: string[] = []
-    const off = onComposerInsertRequest(({ text }) => inserts.push(text))
+  it('promotes raw hyperlinks into formatted @url directives on insertion', async () => {
+    const textAccumulator: string[] = []
+    const unsubscribe = onComposerInsertRequest(({ text }) => textAccumulator.push(text))
 
-    routeClipboardToComposer(clipboard({ text: 'see https://example.com/docs' }))
-    await flushBus()
-    off()
+    routeClipboardToComposer(createMockClipboard({ text: 'visit https://zavorth.internal/docs' }))
+    await flushEventBusMacroTask()
+    unsubscribe()
 
-    expect(inserts[0]).toContain('@url:')
+    expect(textAccumulator[0]).toContain('@url:')
   })
 
-  it('attaches clipboard images and pulls focus on an image-only paste', async () => {
-    const attached: Blob[][] = []
-    const focused: boolean[] = []
-    const offAttach = onComposerAttachImagesRequest(({ blobs }) => attached.push(blobs))
-    const offFocus = onComposerFocusRequest(() => focused.push(true))
+  it('attaches image files and pulls focus when clipboard is solely graphical', async () => {
+    const blobAccumulator: Blob[][] = []
+    const focusNotificationFlags: boolean[] = []
+    const unsubscribeAttach = onComposerAttachImagesRequest(({ blobs }) => blobAccumulator.push(blobs))
+    const unsubscribeFocus = onComposerFocusRequest(() => focusNotificationFlags.push(true))
 
-    expect(routeClipboardToComposer(clipboard({ files: [image()] }))).toBe(true)
-    await flushBus()
-    offAttach()
-    offFocus()
+    expect(routeClipboardToComposer(createMockClipboard({ files: [createSampleImageFile()] }))).toBe(true)
+    await flushEventBusMacroTask()
+    unsubscribeAttach()
+    unsubscribeFocus()
 
-    expect(attached).toHaveLength(1)
-    expect(attached[0]).toHaveLength(1)
-    expect(focused).toHaveLength(1)
+    expect(blobAccumulator).toHaveLength(1)
+    expect(blobAccumulator[0]).toHaveLength(1)
+    expect(focusNotificationFlags).toHaveLength(1)
   })
 
-  it('takes both from a mixed paste — images attach AND the text inserts', async () => {
-    const attached: Blob[][] = []
-    const inserts: string[] = []
-    const offAttach = onComposerAttachImagesRequest(({ blobs }) => attached.push(blobs))
-    const offInsert = onComposerInsertRequest(({ text }) => inserts.push(text))
+  it('handles compound payloads with both image attachments and textual notes', async () => {
+    const blobAccumulator: Blob[][] = []
+    const textAccumulator: string[] = []
+    const unsubscribeAttach = onComposerAttachImagesRequest(({ blobs }) => blobAccumulator.push(blobs))
+    const unsubscribeInsert = onComposerInsertRequest(({ text }) => textAccumulator.push(text))
 
-    routeClipboardToComposer(clipboard({ files: [image()], text: 'look at this' }))
-    await flushBus()
-    offAttach()
-    offInsert()
+    routeClipboardToComposer(
+      createMockClipboard({ files: [createSampleImageFile()], text: 'composite payload text' })
+    )
+    await flushEventBusMacroTask()
+    unsubscribeAttach()
+    unsubscribeInsert()
 
-    expect(attached).toHaveLength(1)
-    expect(inserts).toEqual(['look at this'])
+    expect(blobAccumulator).toHaveLength(1)
+    expect(textAccumulator).toEqual(['composite payload text'])
   })
 
-  it('reports an empty clipboard as unhandled', () => {
-    expect(routeClipboardToComposer(clipboard())).toBe(false)
+  it('declines handling when data transfer payload contains no usable elements', () => {
+    expect(routeClipboardToComposer(createMockClipboard())).toBe(false)
   })
 })
 
-describe('handleWindowPaste', () => {
-  it('swallows a routed paste on non-editable chrome', () => {
-    const event = pasteEvent(clipboard({ text: 'hi' }))
-
-    handleWindowPaste(event)
-
-    expect(event.defaultPrevented).toBe(true)
+describe('ComposerClipboardFocusRouter: handleWindowPaste', () => {
+  it('intercepts and swallows paste events dispatched on non-editable body elements', () => {
+    const pasteEvt = createSyntheticPasteEvent(createMockClipboard({ text: 'sample' }))
+    handleWindowPaste(pasteEvt)
+    expect(pasteEvt.defaultPrevented).toBe(true)
   })
 
-  it('yields to editable targets — they own their own paste', () => {
-    const input = document.createElement('input')
-    document.body.append(input)
-    const event = pasteEvent(clipboard({ text: 'hi' }), input)
+  it('defers to native handlers when paste targets editable input controls', () => {
+    const nativeInputElement = document.createElement('input')
+    document.body.append(nativeInputElement)
+    const pasteEvt = createSyntheticPasteEvent(createMockClipboard({ text: 'sample' }), nativeInputElement)
 
-    handleWindowPaste(event)
-
-    expect(event.defaultPrevented).toBe(false)
+    handleWindowPaste(pasteEvt)
+    expect(pasteEvt.defaultPrevented).toBe(false)
   })
 
-  it('yields while a dialog covers the chat, like type-to-focus', () => {
-    const dialog = document.createElement('div')
-    dialog.setAttribute('role', 'dialog')
-    document.body.append(dialog)
-    const event = pasteEvent(clipboard({ text: 'hi' }))
+  it('defers execution when overlay dialogs are currently displayed', () => {
+    const modalDialogElement = document.createElement('div')
+    modalDialogElement.setAttribute('role', 'dialog')
+    document.body.append(modalDialogElement)
+    const pasteEvt = createSyntheticPasteEvent(createMockClipboard({ text: 'sample' }))
 
-    handleWindowPaste(event)
-
-    expect(event.defaultPrevented).toBe(false)
+    handleWindowPaste(pasteEvt)
+    expect(pasteEvt.defaultPrevented).toBe(false)
   })
 
-  it('leaves an already-handled or empty paste alone', () => {
-    const handled = pasteEvent(clipboard({ text: 'hi' }))
-    handled.preventDefault()
-    const before = handled.defaultPrevented
+  it('retains default state on previously cancelled or empty paste interactions', () => {
+    const preCancelledEvt = createSyntheticPasteEvent(createMockClipboard({ text: 'sample' }))
+    preCancelledEvt.preventDefault()
 
-    handleWindowPaste(handled)
-    expect(before).toBe(true)
+    handleWindowPaste(preCancelledEvt)
+    expect(preCancelledEvt.defaultPrevented).toBe(true)
 
-    const empty = pasteEvent(clipboard())
-    handleWindowPaste(empty)
-    expect(empty.defaultPrevented).toBe(false)
+    const emptyEvt = createSyntheticPasteEvent(createMockClipboard())
+    handleWindowPaste(emptyEvt)
+    expect(emptyEvt.defaultPrevented).toBe(false)
   })
 })

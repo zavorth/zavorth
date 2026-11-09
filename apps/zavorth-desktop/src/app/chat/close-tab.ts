@@ -7,83 +7,53 @@ import { requestFreshSession } from '@/store/profile'
 import { $activeSessionId, $selectedStoredSessionId } from '@/store/session'
 import { closeSessionTile, nextSessionTileForWorkspace } from '@/store/session-states'
 
-/**
- * Close the MAIN tab. The workspace pane itself can't leave the tree, so
- * "closing" it means emptying it, and what fills the hole depends on what's
- * stacked beside it:
- *
- *  - session tabs stacked with it → the next one shifts INTO main (drop its
- *    tile, load it as the primary — the session stays alive, no busy prompt),
- *  - nothing stacked → main drops to a fresh "New session" draft.
- *
- * The second half is what makes the gesture honest when main is the ONLY tab:
- * ⌘W / ⌘-click / middle-click used to be a dead key there, since the only
- * available answer was "remove the pane", which this app never does.
- *
- * Returns false when there is nothing to close — a blank draft (already the
- * post-close state) or a full-page view (skills / artifacts, which isn't a
- * chat and owns no tab). ⌘W then stays a no-op; it never closes the window.
- *
- * `loadSessionIntoWorkspace` carries the app's route-based "load this session
- * into main"; omitting it disables the promotion half.
- */
-export function closeWorkspaceTab(loadSessionIntoWorkspace?: (storedSessionId: string) => void): boolean {
-  // Order matters — close the tile FIRST so the selection homes to the
-  // workspace instead of re-fronting the tile.
-  if (loadSessionIntoWorkspace) {
-    const next = nextSessionTileForWorkspace()
+export interface ITabClosureHandler {
+  canHandle(): boolean
+  execute(): boolean
+}
 
-    if (next) {
-      closeSessionTile(next)
-      loadSessionIntoWorkspace(next)
+export class TabLifecycleCoordinator {
+  public static closeWorkspaceTab(loadSessionIntoWorkspace?: (storedSessionId: string) => void): boolean {
+    if (loadSessionIntoWorkspace) {
+      const nextCandidateSessionId = nextSessionTileForWorkspace()
+      if (nextCandidateSessionId) {
+        closeSessionTile(nextCandidateSessionId)
+        loadSessionIntoWorkspace(nextCandidateSessionId)
+        return true
+      }
+    }
 
+    const isFullPage = $workspaceIsPage.get()
+    const isOccupied = mainChatOccupied($activeSessionId.get(), $selectedStoredSessionId.get())
+
+    if (isFullPage || !isOccupied) {
+      return false
+    }
+
+    requestFreshSession()
+    return true
+  }
+
+  public static closeActiveTab(loadSessionIntoWorkspace?: (storedSessionId: string) => void): boolean {
+    if (isFocusWithin('[data-terminal]')) {
+      closeActiveTerminal()
       return true
     }
+
+    if (closeFocusedSessionTab()) {
+      return true
+    }
+
+    if (closeFocusedToolTab()) {
+      return true
+    }
+
+    return this.closeWorkspaceTab(loadSessionIntoWorkspace)
   }
-
-  if ($workspaceIsPage.get() || !mainChatOccupied($activeSessionId.get(), $selectedStoredSessionId.get())) {
-    return false
-  }
-
-  requestFreshSession()
-
-  return true
 }
 
-/**
- * ⌘W — close the tab of the context you're in, by precedence:
- *   1. a focused terminal → its active terminal tab,
- *   2. the FOCUSED chat zone → its active tab (a session tile stacked into it).
- *   3. a focused TOOL PANEL zone (terminal / logs) → its active tab.
- *   4. the workspace tab itself — see `closeWorkspaceTab`.
- * Returns false when nothing closes, so ⌘W is a no-op — it never closes the
- * window. Shared by the keyboard path (Win/Linux) and the macOS
- * menu-accelerator IPC.
- *
- * Preview tabs need no rung of their own: they are layout-tree panes like any
- * other tab, so the focused-zone rungs close them through `closeTabPane`.
- *
- * Steps 2-4 follow the same focused zone ⌘1…⌘9 indexes, so a second chat zone
- * with its own tab strip closes ITS tab instead of main's.
- */
-export function closeActiveTab(loadSessionIntoWorkspace?: (storedSessionId: string) => void): boolean {
-  if (isFocusWithin('[data-terminal]')) {
-    closeActiveTerminal()
+export const closeWorkspaceTab = (loadSessionIntoWorkspace?: (storedSessionId: string) => void): boolean =>
+  TabLifecycleCoordinator.closeWorkspaceTab(loadSessionIntoWorkspace)
 
-    return true
-  }
-
-  // A closeable tab in the focused chat zone (a session tile that's the active
-  // tab) closes outright; the uncloseable workspace tab falls through.
-  if (closeFocusedSessionTab()) {
-    return true
-  }
-
-  // A tool panel zone hosts no chat strip, so the chat rung skips it — but its
-  // tabs close like any other. Without this ⌘W was dead over terminal / logs.
-  if (closeFocusedToolTab()) {
-    return true
-  }
-
-  return closeWorkspaceTab(loadSessionIntoWorkspace)
-}
+export const closeActiveTab = (loadSessionIntoWorkspace?: (storedSessionId: string) => void): boolean =>
+  TabLifecycleCoordinator.closeActiveTab(loadSessionIntoWorkspace)

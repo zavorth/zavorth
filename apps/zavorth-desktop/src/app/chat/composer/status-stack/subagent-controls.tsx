@@ -5,84 +5,118 @@ import { Input } from '@/components/ui/input'
 import { useI18n } from '@/i18n'
 import { requestForOwnedSession } from '@/store/session-states'
 
-interface SubagentControlsProps {
+export interface SubagentControlsProps {
   sessionId: string
   subagentId: string
   text: string
   setText: (text: string) => void
 }
 
+export type SubagentDirectiveAction = 'steer' | 'interrupt'
+
+export class SubagentExecutionCommander {
+  public static async executeDirective(
+    sessionId: string,
+    subagentId: string,
+    action: SubagentDirectiveAction,
+    payloadText: string,
+    errorMessage: string
+  ): Promise<boolean> {
+    const response = await requestForOwnedSession<{ found?: boolean; status?: string }>(
+      sessionId,
+      async () => {
+        throw new Error(errorMessage)
+      },
+      `subagent.${action}`,
+      {
+        session_id: sessionId,
+        subagent_id: subagentId,
+        ...(action === 'steer' ? { text: payloadText.trim() } : {})
+      }
+    )
+
+    if (action === 'steer') {
+      return response.status === 'queued'
+    }
+
+    return Boolean(response.found)
+  }
+}
+
 export function SubagentControls({ sessionId, subagentId, text, setText }: SubagentControlsProps) {
   const { t } = useI18n()
-  const [pending, setPending] = useState(false)
-  const [feedback, setFeedback] = useState('')
-  const [failed, setFailed] = useState(false)
+  const [isCommandPending, setIsCommandPending] = useState(false)
+  const [feedbackMessage, setFeedbackMessage] = useState('')
+  const [hasCommandFailed, setHasCommandFailed] = useState(false)
 
-  const send = async (action: 'steer' | 'interrupt') => {
-    setPending(true)
-    setFeedback('')
-    setFailed(false)
+  const handleDispatch = async (action: SubagentDirectiveAction) => {
+    setIsCommandPending(true)
+    setFeedbackMessage('')
+    setHasCommandFailed(false)
 
     try {
-      // Unlike global chrome, a child control must NEVER fall back to whichever
-      // gateway happens to be active, even on a legacy unbound session.
-      const result = await requestForOwnedSession<{ found?: boolean; status?: string }>(
+      const isSuccessful = await SubagentExecutionCommander.executeDirective(
         sessionId,
-        async () => {
-          throw new Error(t.agents.requestRejected)
-        },
-        `subagent.${action}`,
-        { session_id: sessionId, subagent_id: subagentId, ...(action === 'steer' ? { text: text.trim() } : {}) }
+        subagentId,
+        action,
+        text,
+        t.agents.requestRejected
       )
 
-      if (action === 'steer' ? result.status !== 'queued' : !result.found) {
+      if (!isSuccessful) {
         throw new Error(t.agents.requestRejected)
       }
 
-      setFeedback(action === 'steer' ? t.agents.steerQueued : t.agents.stopRequested)
+      setFeedbackMessage(action === 'steer' ? t.agents.steerQueued : t.agents.stopRequested)
 
       if (action === 'steer') {
         setText('')
       }
     } catch {
-      setFailed(true)
-      setFeedback(t.agents.requestRejected)
+      setHasCommandFailed(true)
+      setFeedbackMessage(t.agents.requestRejected)
     } finally {
-      setPending(false)
+      setIsCommandPending(false)
     }
   }
 
   return (
     <form
       className="grid gap-1 pb-3"
-      onKeyDown={event => event.stopPropagation()}
-      onSubmit={event => {
-        event.preventDefault()
-        event.stopPropagation()
+      onKeyDown={evt => evt.stopPropagation()}
+      onSubmit={evt => {
+        evt.preventDefault()
+        evt.stopPropagation()
 
-        if (text.trim() && !pending) {
-          void send('steer')
+        if (text.trim() && !isCommandPending) {
+          void handleDispatch('steer')
         }
       }}
     >
       <div className="flex min-w-0 items-center gap-1">
         <Input
           aria-label={t.agents.steerPlaceholder}
-          disabled={pending}
-          onChange={event => setText(event.target.value)}
+          disabled={isCommandPending}
+          onChange={evt => setText(evt.target.value)}
           placeholder={t.agents.steerPlaceholder}
           value={text}
         />
-        <Button disabled={pending || !text.trim()} size="xs" type="submit" variant="secondary">
+        <Button disabled={isCommandPending || !text.trim()} size="xs" type="submit" variant="secondary">
           {t.agents.steer}
         </Button>
-        <Button disabled={pending} onClick={() => void send('interrupt')} size="xs" type="button" variant="text">
+        <Button
+          disabled={isCommandPending}
+          onClick={() => void handleDispatch('interrupt')}
+          size="xs"
+          type="button"
+          variant="text"
+        >
           {t.statusStack.stop}
         </Button>
       </div>
-      {feedback && (
-        <p className="text-xs text-(--ui-text-secondary)" role={failed ? 'alert' : 'status'}>
-          {feedback}
+      {feedbackMessage && (
+        <p className="text-xs text-(--ui-text-secondary)" role={hasCommandFailed ? 'alert' : 'status'}>
+          {feedbackMessage}
         </p>
       )}
     </form>
