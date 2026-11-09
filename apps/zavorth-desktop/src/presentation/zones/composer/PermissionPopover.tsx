@@ -1,58 +1,115 @@
 import React from 'react';
-import { IconCheck } from '@tabler/icons-react';
+import { IconCheck, IconShieldLock } from '@tabler/icons-react';
+
+export interface PermissionMode {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly isRecommended?: boolean;
+}
 
 export interface PermissionPopoverProps {
   readonly currentMode: string;
-  readonly onSelectMode: (mode: string) => void;
+  readonly onSelectMode: (modeId: string) => void;
   readonly onClose: () => void;
 }
+
+/**
+ * Authentic Zavorth execution modes mapped to session-permission-exec-mode.ts contracts:
+ * - workspace -> ExecMode: "auto"
+ * - guarded -> ExecMode: "ask"
+ * - read-only -> ExecMode: "deny"
+ * - plan -> Plan Mode
+ * - full -> ExecMode: "full"
+ */
+export const ZAVORTH_PERMISSION_MODES: readonly PermissionMode[] = [
+  {
+    id: 'Workspace Auto',
+    title: 'Workspace Auto',
+    description: 'Edits files and executes terminal commands inside workspace automatically.',
+    isRecommended: true,
+  },
+  {
+    id: 'Guarded',
+    title: 'Guarded',
+    description: 'Requires your approval before modifying files or executing shell commands.',
+  },
+  {
+    id: 'Read-only',
+    title: 'Read-only',
+    description: 'Strict inspection mode. Blocks all file changes and terminal execution.',
+  },
+  {
+    id: 'Plan Mode',
+    title: 'Plan Mode',
+    description: 'Explores codebase and formulates a plan before proposing any edits.',
+  },
+  {
+    id: 'Full Access',
+    title: 'Full Access',
+    description: 'Unrestricted execution on host environment with full network capability.',
+  },
+];
 
 export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
   currentMode,
   onSelectMode,
   onClose,
 }) => {
-  const modes = [
-    { id: 'Auto', title: 'Auto', isRecommended: true },
-    { id: 'Manual', title: 'Manual', isRecommended: false },
-    { id: 'Accept edits', title: 'Accept edits', isRecommended: false },
-    { id: 'Plan', title: 'Plan', isRecommended: false },
-    { id: 'Bypass permissions', title: 'Bypass permissions', isRecommended: false },
-  ];
-
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-[220px] bg-[#1a1921] border border-[#2c2a38] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12.5px] select-none animate-in fade-in zoom-in-95 duration-100">
-      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-semibold text-[#656372] uppercase tracking-wider">
-        Permissions
+    <div
+      role="dialog"
+      aria-label="Execution permissions"
+      className="absolute bottom-full left-0 mb-2 w-[320px] bg-[#16151c] border border-[#272635] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+    >
+      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-[#22212d]">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717a] uppercase tracking-wider">
+          <IconShieldLock size={12} className="text-[#a1a1aa]" />
+          <span>Execution Policy</span>
+        </div>
+        <span className="text-[10px] text-[#71717a] font-mono">Sandbox</span>
       </div>
 
-      {modes.map((m) => {
-        const isSelected = currentMode === m.id || (currentMode === 'Workspace Write' && m.id === 'Auto') || (currentMode === 'Full Access' && m.id === 'Bypass permissions');
-        return (
-          <button
-            key={m.id}
-            onClick={() => {
-              onSelectMode(m.id);
-              onClose();
-            }}
-            className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-              isSelected
-                ? 'bg-[#272534] text-[#ededef] font-medium'
-                : 'text-[#8c8998] hover:bg-[#201f29] hover:text-[#ededef]'
-            }`}
-          >
-            <div className="flex items-center gap-1.5">
-              <span>{m.title}</span>
-              {m.isRecommended && (
-                <span className="text-[9.5px] font-medium px-1.5 py-0.2 rounded bg-[#2b253b] text-[#c084fc] border border-[#3b3252]">
-                  Rec
-                </span>
-              )}
-            </div>
-            {isSelected && <IconCheck size={13} className="text-[#388bfd]" />}
-          </button>
-        );
-      })}
+      <div className="flex flex-col gap-1 pt-1">
+        {ZAVORTH_PERMISSION_MODES.map((mode) => {
+          const isSelected =
+            currentMode === mode.id ||
+            (currentMode === 'Auto' && mode.id === 'Workspace Auto') ||
+            (currentMode === 'Workspace Write' && mode.id === 'Workspace Auto') ||
+            (currentMode === 'Plan' && mode.id === 'Plan Mode');
+
+          return (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => {
+                onSelectMode(mode.id);
+                onClose();
+              }}
+              className={`flex flex-col gap-0.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                isSelected
+                  ? 'bg-[#22212e] text-[#f4f4f5]'
+                  : 'text-[#a1a1aa] hover:bg-[#1c1b24] hover:text-[#f4f4f5]'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-[12.5px] text-[#f4f4f5]">{mode.title}</span>
+                  {mode.isRecommended && (
+                    <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-[#24232c] text-[#a1a1aa] border border-[#333240]">
+                      Recommended
+                    </span>
+                  )}
+                </div>
+                {isSelected && <IconCheck size={14} className="text-[#388bfd] shrink-0" />}
+              </div>
+              <p className="text-[11px] text-[#71717a] leading-tight font-normal">
+                {mode.description}
+              </p>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };
