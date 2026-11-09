@@ -6,12 +6,13 @@ import { IconFocus2, IconMinus, IconPlus, IconSearch } from '@tabler/icons-react
 import { useThemeEpoch } from '@/hooks/use-theme-epoch'
 import { createRendererLoopPauseController } from '@/lib/renderer-loop-pause'
 import { createDoubleTapDetector, isSmartZoomWheel } from '@/lib/trackpad-gestures'
-import type { StarmapGraph } from '@/types/zavorth'
+import type { StarmapGraph, StarmapNode } from '@/types/zavorth'
 
 import { computePalette, memoryInkFor, resolveRgb, rgba } from './color'
 import { RING_OUTER, TILT, ZOOM_MAX, ZOOM_MIN } from './constants'
 import { clamp, distToSegmentSq, fitScale, fitViewport, nodeRadius } from './geometry'
 import { NodeContextMenu, type NodeMenuTarget } from './node-context-menu'
+import { NodeInspector } from './node-inspector'
 import { shouldIgnorePlaybackHotkey } from './playback-hotkey'
 import { drawScene, drawScramble } from './render'
 import { decodeShareCode, encodeShareCode, ShareCodeError } from './share-code'
@@ -810,7 +811,14 @@ export function StarMap({
       if (drag.ring != null) {
         selectedRingRef.current = selectedRingRef.current === drag.ring ? null : drag.ring
       } else if (drag.id) {
-        setSelectedId(prev => (prev === drag.id ? null : drag.id))
+        const nextId = selectedIdRef.current === drag.id ? null : drag.id
+        setSelectedId(nextId)
+        if (nextId) {
+          const clickedNode = nodesRef.current.find(n => n.id === nextId)
+          if (clickedNode) {
+            centerOnNode(clickedNode)
+          }
+        }
       } else {
         selectedRingRef.current = null
         setSelectedId(null)
@@ -876,6 +884,71 @@ export function StarMap({
 
   const [searchQuery, setSearchQuery] = useState('')
 
+  const selectedNode = useMemo(() => {
+    if (!selectedId) return null
+    return graph.nodes.find(n => n.id === selectedId) ?? null
+  }, [graph.nodes, selectedId])
+
+  const connectedNeighbors = useMemo(() => {
+    if (!selectedId) return []
+    const neighborIds = adjacency.get(selectedId)
+    if (!neighborIds) return []
+    return graph.nodes.filter(n => neighborIds.has(n.id))
+  }, [adjacency, graph.nodes, selectedId])
+
+  const selectedMemory = useMemo(() => {
+    if (!selectedId) return null
+    return memById.get(selectedId) ?? null
+  }, [memById, selectedId])
+
+  const centerOnNode = useCallback((node: StarmapNode) => {
+    const simNode = byIdRef.current.get(node.id)
+    if (!simNode) return
+
+    const w = sizeRef.current.w
+    const h = sizeRef.current.h
+    // Optical center accounting for inspector drawer width (~384px)
+    const targetCenterX = w > 840 ? (w - 384) / 2 : w / 2
+    const targetCenterY = h / 2
+
+    const vp = viewportRef.current
+    const targetX = targetCenterX - simNode.x * vp.k
+    const targetY = targetCenterY - simNode.y * vp.k
+
+    const startX = vp.x
+    const startY = vp.y
+    const startTime = performance.now()
+    const duration = 350
+
+    const animate = (now: number) => {
+      const elapsed = now - startTime
+      const t = Math.min(1, elapsed / duration)
+      const ease = 1 - Math.pow(1 - t, 3)
+
+      viewportRef.current = {
+        ...viewportRef.current,
+        x: startX + (targetX - startX) * ease,
+        y: startY + (targetY - startY) * ease
+      }
+      invalidate()
+
+      if (t < 1) {
+        requestAnimationFrame(animate)
+      }
+    }
+    requestAnimationFrame(animate)
+  }, [invalidate])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && selectedIdRef.current) {
+        setSelectedId(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   const onZoomIn = () => {
     const vp = viewportRef.current
     const cx = sizeRef.current.w / 2
@@ -907,6 +980,7 @@ export function StarMap({
     )
     if (match) {
       setSelectedId(match.id)
+      centerOnNode(match)
     }
     invalidate()
   }
@@ -999,6 +1073,22 @@ export function StarMap({
         <span className="text-zinc-600">·</span>
         <span>{graph.edges.length} links</span>
       </div>
+
+      {/* Obsidian-Style High-Fidelity Node Inspector Drawer */}
+      <NodeInspector
+        memoryCard={selectedMemory}
+        neighbors={connectedNeighbors}
+        node={selectedNode}
+        onCenterNode={centerOnNode}
+        onClose={() => setSelectedId(null)}
+        onSelectNode={id => {
+          setSelectedId(id)
+          const target = graph.nodes.find(n => n.id === id)
+          if (target) {
+            centerOnNode(target)
+          }
+        }}
+      />
     </div>
   )
 }

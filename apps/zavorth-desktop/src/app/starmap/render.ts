@@ -1,6 +1,5 @@
 import { getCategoryStyle, rgba } from './color'
-import { clamp, nodeRadius, shapePath } from './geometry'
-import { countLabel, metaBadges, nodeFooter, wrapText } from './text'
+import { clamp, nodeRadius } from './geometry'
 import type {
   FadeBuckets,
   MemoryCard,
@@ -39,23 +38,6 @@ export interface DrawResult {
   ringLabelRects: RingLabelRect[]
 }
 
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  radius: number
-): void {
-  const r = Math.min(radius, w / 2, h / 2)
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + w, y, x + w, y + h, r)
-  ctx.arcTo(x + w, y + h, x, y + h, r)
-  ctx.arcTo(x, y + h, x, y, r)
-  ctx.arcTo(x, y, x + w, y, r)
-  ctx.closePath()
-}
 
 export function drawScene(scene: Scene): DrawResult {
   const {
@@ -176,117 +158,59 @@ export function drawScene(scene: Scene): DrawResult {
     ctx.arc(sx, sy, r, 0, Math.PI * 2)
     ctx.fill()
 
-    // Highlight outline ring on focus or hover
+    // Highlight outline ring & animated focus ripple
     if (isFocus) {
-      ctx.strokeStyle = darkTheme ? '#ffffff' : '#000000'
-      ctx.lineWidth = 1.5
+      // Crisp white core ring
+      ctx.strokeStyle = darkTheme ? '#ffffff' : '#09090b'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(sx, sy, r + 3, 0, Math.PI * 2)
+      ctx.stroke()
+
+      // Expanding animated pulse ring
+      const pulseT = (performance.now() % 1800) / 1800
+      const pulseR = r + 3 + pulseT * 14
+      const pulseAlpha = (1 - pulseT) * 0.45
+      ctx.strokeStyle = darkTheme
+        ? `rgba(255, 255, 255, ${pulseAlpha})`
+        : `rgba(9, 9, 11, ${pulseAlpha})`
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.arc(sx, sy, pulseR, 0, Math.PI * 2)
+      ctx.stroke()
+
+      animating = true
+    } else if (isNeighbor) {
+      ctx.strokeStyle = darkTheme ? 'rgba(255, 255, 255, 0.5)' : 'rgba(9, 9, 11, 0.4)'
+      ctx.lineWidth = 1.2
       ctx.beginPath()
       ctx.arc(sx, sy, r + 2.5, 0, Math.PI * 2)
-      ctx.stroke()
-    } else if (isNeighbor) {
-      ctx.strokeStyle = darkTheme ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.3)'
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      ctx.arc(sx, sy, r + 2, 0, Math.PI * 2)
       ctx.stroke()
     }
 
     // 4. Obsidian Pure Typography: Clean text rendered directly on canvas (NO pill boxes)
     const isMajor = n.pinned || n.useCount >= 30 || isHighlighted
-    const showLabel = (vp.k > 0.65 || isMajor) && !isFocus
+    const showLabel = isFocus || isNeighbor || (!focusId && (vp.k > 0.65 || isMajor))
     if (showLabel) {
       const labelText = n.label
-      ctx.font = isHighlighted
-        ? '500 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
-        : '400 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+      ctx.font = isFocus
+        ? '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+        : isNeighbor
+          ? '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+          : '400 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
 
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
 
-      ctx.fillStyle = isHighlighted
-        ? darkTheme
-          ? '#ffffff'
-          : '#09090b'
-        : darkTheme
-          ? `rgba(212, 212, 216, ${alpha * 0.85})`
-          : `rgba(39, 39, 42, ${alpha * 0.85})`
+      ctx.fillStyle = isFocus
+        ? (darkTheme ? '#ffffff' : '#09090b')
+        : isNeighbor
+          ? (darkTheme ? '#f4f4f5' : '#18181b')
+          : darkTheme
+            ? `rgba(212, 212, 216, ${alpha * 0.85})`
+            : `rgba(39, 39, 42, ${alpha * 0.85})`
 
-      ctx.fillText(labelText, sx, sy + r + 4)
-    }
-  }
-
-  // 5. Obsidian Minimalist Note Card (Only on focus/click, discreet and elegant)
-  const tipNode = focusId ? byId.get(focusId) : null
-  if (tipNode) {
-    const tipCat = getCategoryStyle(tipNode.category, tipNode.kind)
-    const titleText =
-      tipNode.kind === 'memory'
-        ? memById.get(tipNode.id)?.body.split('\n')[0]?.trim() || tipNode.label
-        : tipNode.label
-
-    const badges = metaBadges(tipNode)
-    const use = countLabel(tipNode)
-    const footer = nodeFooter(tipNode)
-
-    ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    const titleLines = wrapText(ctx, titleText, 260)
-    const titleW = Math.max(0, ...titleLines.map(l => ctx.measureText(l).width))
-
-    const cardW = Math.max(220, titleW + 24)
-    const cardH = 30 + titleLines.length * 16 + (footer ? 20 : 0)
-
-    const tipSx = projX(tipNode.x)
-    const tipSy = projY(tipNode.y)
-    const nodeR = nodeRadius(tipNode) * vp.k
-    const cardX = clamp(tipSx - cardW / 2, 16, Math.max(16, w - cardW - 16))
-    const preferredY = tipSy - nodeR - cardH - 14
-    const cardY = clamp(preferredY < 48 ? tipSy + nodeR + 22 : preferredY, 16, Math.max(16, h - cardH - 16))
-
-    // Obsidian card: flat dark zinc with 1px hairline border
-    ctx.fillStyle = darkTheme ? '#27272a' : '#ffffff'
-    roundRect(ctx, cardX, cardY, cardW, cardH, 6)
-    ctx.fill()
-
-    ctx.strokeStyle = darkTheme ? '#3f3f46' : '#e4e4e7'
-    ctx.lineWidth = 1
-    ctx.stroke()
-
-    // Category Dot + Label
-    const curX = cardX + 12
-    const badgeY = cardY + 14
-
-    ctx.fillStyle = tipCat.hex
-    ctx.beginPath()
-    ctx.arc(curX + 3, badgeY - 1, 3, 0, Math.PI * 2)
-    ctx.fill()
-
-    ctx.font = '600 9px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillStyle = darkTheme ? '#e4e4e7' : '#27272a'
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(tipCat.label, curX + 10, badgeY)
-
-    if (use) {
-      const useW = ctx.measureText(tipCat.label).width
-      ctx.font = '400 9px ui-monospace, monospace'
-      ctx.fillStyle = darkTheme ? '#a1a1aa' : '#71717a'
-      ctx.fillText(`· ${use}`, curX + 14 + useW, badgeY)
-    }
-
-    // Title
-    ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillStyle = darkTheme ? '#ffffff' : '#09090b'
-    let titleY = cardY + 30
-    for (const line of titleLines) {
-      ctx.fillText(line, cardX + 12, titleY)
-      titleY += 16
-    }
-
-    // Footer
-    if (footer) {
-      ctx.font = '400 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-      ctx.fillStyle = darkTheme ? '#a1a1aa' : '#71717a'
-      ctx.fillText(footer, cardX + 12, cardY + cardH - 10)
+      ctx.fillText(labelText, sx, sy + r + 4.5)
     }
   }
 
