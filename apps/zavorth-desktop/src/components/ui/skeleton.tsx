@@ -1,10 +1,15 @@
 import { cn } from '@/lib/utils'
 
 function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('animate-pulse rounded-md bg-accent', className)} data-slot="skeleton" {...props} />
+  return (
+    <div
+      className={cn('animate-pulse rounded-xl bg-white/10 backdrop-blur-sm', className)}
+      data-slot="skeleton"
+      {...props}
+    />
+  )
 }
 
-/** Inline pulsing chip standing in for a small count/badge while it loads. */
 function CountSkeleton({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span

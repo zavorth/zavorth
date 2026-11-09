@@ -15,32 +15,25 @@ import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-export type FanDirection = 'horizontal' | 'vertical' | 'arc'
+export type FanDirection = 'arc' | 'horizontal' | 'vertical'
 
 export interface FanMenuItem {
-  id: string
-  icon: ReactNode
-  label: string
-  /** A toggle that is ON. Solid primary disc, so it reads from across the room. */
   active?: boolean
   disabled?: boolean
+  icon: ReactNode
+  id: string
+  label: string
   onSelect: () => void
 }
 
 export interface FanMenuProps {
-  /** The always-visible control. Hovering or focusing it fans `items` out. */
+  direction?: FanDirection
+  gap?: number
+  hint?: boolean
   hub: FanMenuItem & { className?: string }
   items: readonly FanMenuItem[]
-  direction?: FanDirection
-  /** Accessible name for the fanned group. */
   label: string
-  /** Gap between discs, px. Discs are the hub's measured size; the step
-   *  between them is that size plus this. */
-  gap?: number
-  /** Override the outward-facing tooltip side derived from the fan geometry. */
-  tipAnchor?: 'top' | 'left' | 'right' | 'bottom'
-  /** The hairline caret on the hub that says "there is more". */
-  hint?: boolean
+  tipAnchor?: 'bottom' | 'left' | 'right' | 'top'
 }
 
 interface Point {
@@ -48,45 +41,32 @@ interface Point {
   y: number
 }
 
-/** Quick with a touch of overshoot: the discs pop into place, not float. */
-const POP = 'cubic-bezier(0.2, 1.25, 0.4, 1)'
-const OPEN_MS = 160
-const CLOSE_MS = 100
-const STAGGER_MS = 20
-/** Grace while the pointer crosses the gap between the hub and a disc. */
-const HIDE_DELAY_MS = 150
-/** Widest an arc will spread before it grows its radius instead. */
 const ARC_MAX_SPAN_DEG = 150
+const OPEN_MS = 240
+const CLOSE_MS = 140
+const STAGGER_MS = 25
+const HIDE_DELAY_MS = 180
+const SPRING_EASING = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
 
-/**
- * Disc centres relative to the hub, in px. `step` is one disc plus one gap,
- * so neighbours never touch in any direction.
- *
- * - vertical: a column straight up, in order.
- * - horizontal: reading order, split around the hub — the first half to the
- *   left, the rest to the right, the extra one (odd counts) on the right.
- * - arc: a semicircle above, spread so adjacent discs sit one `step` apart
- *   along the chord; past 150° the radius grows to fit instead.
- */
 export function fanOffsets(direction: FanDirection, count: number, step: number): Point[] {
-  const out: Point[] = []
+  const result: Point[] = []
 
   if (direction === 'vertical') {
     for (let i = 0; i < count; i++) {
-      out.push({ x: 0, y: -(i + 1) * step })
+      result.push({ x: 0, y: -(i + 1) * step })
     }
-
-    return out
+    return result
   }
 
   if (direction === 'horizontal') {
-    const left = Math.floor(count / 2)
-
+    const leftCount = Math.floor(count / 2)
     for (let i = 0; i < count; i++) {
-      out.push({ x: i < left ? -(left - i) * step : (i - left + 1) * step, y: 0 })
+      result.push({
+        x: i < leftCount ? -(leftCount - i) * step : (i - leftCount + 1) * step,
+        y: 0
+      })
     }
-
-    return out
+    return result
   }
 
   if (count === 1) {
@@ -94,167 +74,158 @@ export function fanOffsets(direction: FanDirection, count: number, step: number)
   }
 
   let radius = step * 1.15
-  let delta = 2 * Math.asin(Math.min(1, step / (2 * radius)))
-  const maxSpan = (ARC_MAX_SPAN_DEG * Math.PI) / 180
+  let angularDelta = 2 * Math.asin(Math.min(1, step / (2 * radius)))
+  const maxSpanRad = (ARC_MAX_SPAN_DEG * Math.PI) / 180
 
-  if (delta * (count - 1) > maxSpan) {
-    delta = maxSpan / (count - 1)
-    radius = step / (2 * Math.sin(delta / 2))
+  if (angularDelta * (count - 1) > maxSpanRad) {
+    angularDelta = maxSpanRad / (count - 1)
+    radius = step / (2 * Math.sin(angularDelta / 2))
   }
 
-  const start = Math.PI / 2 + (delta * (count - 1)) / 2
+  const startAngle = Math.PI / 2 + (angularDelta * (count - 1)) / 2
 
   for (let i = 0; i < count; i++) {
-    const a = start - i * delta
-
-    out.push({ x: Math.cos(a) * radius, y: -Math.sin(a) * radius })
+    const angle = startAngle - i * angularDelta
+    result.push({ x: Math.cos(angle) * radius, y: -Math.sin(angle) * radius })
   }
 
-  return out
+  return result
 }
 
-const sameRect = (a: DOMRect | null, b: DOMRect) =>
-  a !== null && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
+const areRectsEqual = (first: DOMRect | null, second: DOMRect) =>
+  first !== null &&
+  first.left === second.left &&
+  first.top === second.top &&
+  first.width === second.width &&
+  first.height === second.height
 
-const OPEN_HUB_TIP_SIDE = { vertical: 'left', horizontal: 'top', arc: 'bottom' } as const
+const OPEN_HUB_TIP_SIDE = { arc: 'bottom', horizontal: 'top', vertical: 'left' } as const
 
-function fanTipSide(direction: FanDirection, offset: Point): NonNullable<FanMenuProps['tipAnchor']> {
+function resolveFanTipSide(direction: FanDirection, offset: Point): NonNullable<FanMenuProps['tipAnchor']> {
   if (direction === 'vertical') {
     return 'left'
   }
-
   if (direction === 'horizontal' || Math.abs(offset.x) < Math.abs(offset.y)) {
     return 'top'
   }
-
   return offset.x < 0 ? 'left' : 'right'
 }
 
-/**
- * One control that fans its siblings out on hover — a column, a row centred
- * on it, or an arc. The hub stays in the flow where the consumer puts it; the
- * discs portal to `body` so an `overflow-hidden` parent cannot clip them, and
- * are re-anchored on scroll and resize.
- *
- * Hover, geometry and open/close timing live here. The consumer only
- * re-renders when its own items change; pointer traffic never reaches it.
- */
-export function FanMenu({ direction = 'vertical', gap = 4, hint = true, hub, items, label, tipAnchor }: FanMenuProps) {
-  const anchorRef = useRef<HTMLSpanElement | null>(null)
-  const [rect, setRect] = useState<DOMRect | null>(null)
-  const [open, setOpen] = useState(false)
-  const hideTimer = useRef<number | undefined>(undefined)
+export function FanMenu({
+  direction = 'vertical',
+  gap = 4,
+  hint = true,
+  hub,
+  items,
+  label,
+  tipAnchor
+}: FanMenuProps) {
+  const anchorElementRef = useRef<HTMLSpanElement | null>(null)
+  const [boundingGeometry, setBoundingGeometry] = useState<DOMRect | null>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const dismissTimer = useRef<number | undefined>(undefined)
   const unmountTimer = useRef<number | undefined>(undefined)
 
-  const clearTimers = useCallback(() => {
-    window.clearTimeout(hideTimer.current)
+  const clearPendingTimers = useCallback(() => {
+    window.clearTimeout(dismissTimer.current)
     window.clearTimeout(unmountTimer.current)
-    hideTimer.current = undefined
+    dismissTimer.current = undefined
   }, [])
 
-  const measure = useCallback(() => {
-    const el = anchorRef.current
-
+  const updateMeasurement = useCallback(() => {
+    const el = anchorElementRef.current
     if (el) {
-      const next = el.getBoundingClientRect()
-
-      setRect(current => (sameRect(current, next) ? current : next))
+      const nextRect = el.getBoundingClientRect()
+      setBoundingGeometry(current => (areRectsEqual(current, nextRect) ? current : nextRect))
     }
   }, [])
 
-  const show = useCallback(() => {
-    clearTimers()
-    measure()
-    setOpen(true)
-  }, [clearTimers, measure])
+  const openFan = useCallback(() => {
+    clearPendingTimers()
+    updateMeasurement()
+    setIsOpen(true)
+  }, [clearPendingTimers, updateMeasurement])
 
-  const hide = useCallback(() => {
-    clearTimers()
-    setOpen(false)
-    unmountTimer.current = window.setTimeout(() => setRect(null), CLOSE_MS + STAGGER_MS * items.length)
-  }, [clearTimers, items.length])
+  const closeFan = useCallback(() => {
+    clearPendingTimers()
+    setIsOpen(false)
+    unmountTimer.current = window.setTimeout(
+      () => setBoundingGeometry(null),
+      CLOSE_MS + STAGGER_MS * items.length
+    )
+  }, [clearPendingTimers, items.length])
 
-  const hideSoon = useCallback(() => {
-    window.clearTimeout(hideTimer.current)
-    hideTimer.current = window.setTimeout(hide, HIDE_DELAY_MS)
-  }, [hide])
+  const scheduleClose = useCallback(() => {
+    window.clearTimeout(dismissTimer.current)
+    dismissTimer.current = window.setTimeout(closeFan, HIDE_DELAY_MS)
+  }, [closeFan])
 
-  const stayOpen = useCallback(() => {
-    window.clearTimeout(hideTimer.current)
-    hideTimer.current = undefined
+  const maintainOpenState = useCallback(() => {
+    window.clearTimeout(dismissTimer.current)
+    dismissTimer.current = undefined
   }, [])
 
-  useEffect(() => clearTimers, [clearTimers])
+  useEffect(() => clearPendingTimers, [clearPendingTimers])
 
-  // The hub can move under a parked fan: its container grows, the window
-  // resizes, an ancestor scrolls.
-  const anchored = rect !== null
+  const isAnchored = boundingGeometry !== null
 
   useEffect(() => {
-    if (!anchored) {
+    if (!isAnchored) {
       return
     }
 
-    window.addEventListener('scroll', measure, true)
-    window.addEventListener('resize', measure)
+    window.addEventListener('scroll', updateMeasurement, true)
+    window.addEventListener('resize', updateMeasurement)
 
     return () => {
-      window.removeEventListener('scroll', measure, true)
-      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', updateMeasurement, true)
+      window.removeEventListener('resize', updateMeasurement)
     }
-  }, [anchored, measure])
+  }, [isAnchored, updateMeasurement])
 
-  // Enter/leave alone can strand the fan open. A disc that goes `disabled`
-  // under the pointer (a toggle turning pending right after the click) stops
-  // receiving pointer events, so its `pointerleave` never fires; a fast
-  // flick can skip the leave the same way. Watch the document while open and
-  // close as soon as the pointer is over neither the hub nor a disc.
   useEffect(() => {
-    if (!open) {
+    if (!isOpen) {
       return
     }
 
-    const onMove = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target : null
+    const onPointerMove = (event: PointerEvent) => {
+      const targetElement = event.target instanceof Element ? event.target : null
+      const isTargetInside =
+        targetElement !== null &&
+        (anchorElementRef.current?.contains(targetElement) === true ||
+          targetElement.closest('[data-slot="fan-menu"]') !== null)
 
-      const inside =
-        target !== null &&
-        (anchorRef.current?.contains(target) === true || target.closest('[data-slot="fan-menu"]') !== null)
-
-      if (inside) {
-        stayOpen()
-      } else if (hideTimer.current === undefined) {
-        hideSoon()
+      if (isTargetInside) {
+        maintainOpenState()
+      } else if (dismissTimer.current === undefined) {
+        scheduleClose()
       }
     }
 
-    document.addEventListener('pointermove', onMove, true)
+    document.addEventListener('pointermove', onPointerMove, true)
+    return () => document.removeEventListener('pointermove', onPointerMove, true)
+  }, [isOpen, maintainOpenState, scheduleClose])
 
-    return () => document.removeEventListener('pointermove', onMove, true)
-  }, [hideSoon, open, stayOpen])
-
-  const leaveUnlessWithin = (event: React.FocusEvent<HTMLElement>, then: () => void) => {
+  const handleBlur = (event: React.FocusEvent<HTMLElement>, onLeave: () => void) => {
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
-      then()
+      onLeave()
     }
   }
 
   return (
     <>
-      {/* The wrapper takes the hover, not the button: a disabled hub swallows
-          pointer events, and the fan must still open around it. */}
       <span
         className="relative inline-flex shrink-0"
         data-slot="fan-menu-anchor"
-        onBlur={event => leaveUnlessWithin(event, hideSoon)}
-        onFocus={show}
-        onPointerEnter={show}
-        onPointerLeave={hideSoon}
-        ref={anchorRef}
+        onBlur={event => handleBlur(event, scheduleClose)}
+        onFocus={openFan}
+        onPointerEnter={openFan}
+        onPointerLeave={scheduleClose}
+        ref={anchorElementRef}
       >
-        <Tip label={hub.label} side={tipAnchor ?? (open ? OPEN_HUB_TIP_SIDE[direction] : 'top')}>
+        <Tip label={hub.label} side={tipAnchor ?? (isOpen ? OPEN_HUB_TIP_SIDE[direction] : 'top')}>
           <Button
-            aria-expanded={open}
+            aria-expanded={isOpen}
             aria-haspopup="true"
             aria-label={hub.label}
             aria-pressed={hub.active}
@@ -271,26 +242,26 @@ export function FanMenu({ direction = 'vertical', gap = 4, hint = true, hub, ite
         {hint ? (
           <Codicon
             className={cn(
-              'pointer-events-none absolute -top-px right-0 text-(--ui-text-quaternary) transition-opacity duration-100',
-              open && 'opacity-0'
+              'pointer-events-none absolute -top-px right-0 text-muted-foreground/60 transition-opacity duration-100',
+              isOpen && 'opacity-0'
             )}
             name="chevron-up"
             size="0.5rem"
           />
         ) : null}
       </span>
-      {rect
+      {boundingGeometry
         ? createPortal(
             <FanCluster
               direction={direction}
               items={items}
               label={label}
-              onClose={hide}
-              onPointerEnter={stayOpen}
-              onPointerLeave={hideSoon}
-              open={open}
-              rect={rect}
-              step={rect.width + gap}
+              onClose={closeFan}
+              onPointerEnter={maintainOpenState}
+              onPointerLeave={scheduleClose}
+              open={isOpen}
+              rect={boundingGeometry}
+              step={boundingGeometry.width + gap}
               tipAnchor={tipAnchor}
             />,
             document.body
@@ -300,20 +271,17 @@ export function FanMenu({ direction = 'vertical', gap = 4, hint = true, hub, ite
   )
 }
 
-function discStyle(target: Point, index: number, entered: boolean): CSSProperties {
-  // Folded, a disc sits halfway to its slot rather than under the hub: one
-  // that mounts beneath a parked pointer picks up :hover and keeps it (a
-  // transform-only move never re-hit-tests), so it would pop out pre-lit.
-  const k = entered ? 1 : 0.5
-  const delay = index * STAGGER_MS
+function calculateDiscStyle(target: Point, index: number, isEntered: boolean): CSSProperties {
+  const fraction = isEntered ? 1 : 0.5
+  const delayMs = index * STAGGER_MS
 
   return {
-    opacity: entered ? 1 : 0,
-    scale: entered ? '1' : '0.5',
-    translate: `${(target.x * k).toFixed(2)}px ${(target.y * k).toFixed(2)}px`,
-    transition: entered
-      ? `translate ${OPEN_MS}ms ${POP} ${delay}ms, scale ${OPEN_MS}ms ${POP} ${delay}ms, opacity 80ms ease-out ${delay}ms`
-      : `translate ${CLOSE_MS}ms ease-in, scale ${CLOSE_MS}ms ease-in, opacity ${CLOSE_MS}ms ease-in`
+    opacity: isEntered ? 1 : 0,
+    scale: isEntered ? '1' : '0.5',
+    transition: isEntered
+      ? `translate ${OPEN_MS}ms ${SPRING_EASING} ${delayMs}ms, scale ${OPEN_MS}ms ${SPRING_EASING} ${delayMs}ms, opacity 80ms ease-out ${delayMs}ms`
+      : `translate ${CLOSE_MS}ms ease-in, scale ${CLOSE_MS}ms ease-in, opacity ${CLOSE_MS}ms ease-in`,
+    translate: `${(target.x * fraction).toFixed(2)}px ${(target.y * fraction).toFixed(2)}px`
   }
 }
 
@@ -340,56 +308,50 @@ const FanCluster = memo(function FanCluster({
   step: number
   tipAnchor: FanMenuProps['tipAnchor']
 }) {
-  const rootRef = useRef<HTMLDivElement | null>(null)
-  // Mount folded, then unfold on the next style pass so the translate
-  // actually transitions instead of landing in place. The layout read forces
-  // Chromium to resolve the folded style before the change.
-  const [entered, setEntered] = useState(false)
+  const clusterRootRef = useRef<HTMLDivElement | null>(null)
+  const [isTransitionActive, setIsTransitionActive] = useState(false)
 
   useLayoutEffect(() => {
     if (open) {
-      void rootRef.current?.offsetWidth
+      void clusterRootRef.current?.offsetWidth
     }
-
-    setEntered(open)
+    setIsTransitionActive(open)
   }, [open])
 
   const offsets = fanOffsets(direction, items.length, step)
 
   return (
-    // The root is the hub's footprint and takes no pointer events itself, so
-    // the real hub underneath keeps its hover; only the discs are hittable.
     <div
       aria-label={label}
       className="pointer-events-none fixed z-(--z-over-modal)"
       data-direction={direction}
       data-slot="fan-menu"
-      data-state={entered ? 'open' : 'closed'}
+      data-state={isTransitionActive ? 'open' : 'closed'}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.stopPropagation()
           onClose()
         }
       }}
-      ref={rootRef}
+      ref={clusterRootRef}
       role="group"
       style={{ height: rect.height, left: rect.left, top: rect.top, width: rect.width }}
     >
       {items.map((item, index) => (
-        <Tip key={item.id} label={item.label} side={tipAnchor ?? fanTipSide(direction, offsets[index])}>
+        <Tip key={item.id} label={item.label} side={tipAnchor ?? resolveFanTipSide(direction, offsets[index])}>
           <Button
             aria-label={item.label}
             aria-pressed={item.active}
             className={cn(
-              'absolute inset-0 rounded-full shadow-md',
-              entered ? 'pointer-events-auto' : 'pointer-events-none'
+              'absolute inset-0 rounded-full shadow-lg border border-white/10 backdrop-blur-xl',
+              isTransitionActive ? 'pointer-events-auto' : 'pointer-events-none'
             )}
             disabled={item.disabled}
             onClick={item.onSelect}
             onPointerEnter={onPointerEnter}
             onPointerLeave={onPointerLeave}
             size="inline"
-            style={discStyle(offsets[index], index, entered)}
+            style={calculateDiscStyle(offsets[index], index, isTransitionActive)}
             type="button"
             variant={item.active ? 'default' : 'floating'}
           >

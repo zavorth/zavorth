@@ -2,12 +2,6 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-// Shared form-field primitive for dialog forms: a label stacked above its
-// control, with an optional inline "(optional)" tag. Pair with FieldHint for
-// help text below the control. This is the single field language for every form
-// dialog (cron, webhooks, profiles, …) — don't hand-roll label+control stacks
-// or reach for the settings-surface ListRow inside a dialog. Stack Fields in a
-// `grid gap-4` form; pair two across with `grid items-start gap-4 sm:grid-cols-2`.
 export function Field({
   children,
   htmlFor,
@@ -40,6 +34,8 @@ export function Field({
 
 export function FieldHint({ children, error }: { children: ReactNode; error?: boolean }) {
   return (
-    <p className={cn('text-[0.66rem] leading-4', error ? 'text-destructive' : 'text-muted-foreground')}>{children}</p>
+    <p className={cn('text-[0.6875rem] leading-4', error ? 'text-destructive font-medium' : 'text-muted-foreground')}>
+      {children}
+    </p>
   )
 }

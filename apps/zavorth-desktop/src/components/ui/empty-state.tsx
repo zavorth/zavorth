@@ -1,23 +1,17 @@
 import { cn } from '@/lib/utils'
 
-// Canonical centered empty state (title + description). The default for "no
-// results / nothing here yet" page bodies. For richer master-detail lists that
-// want an icon + action, use PanelEmpty (overlays/panel); the file-tree's
-// inline uppercase error state is its own deliberately-distinct treatment.
-export function EmptyState({
-  title,
-  description,
-  className
-}: {
-  title: string
-  description?: string
+export interface EmptyStateProps {
   className?: string
-}) {
+  description?: string
+  title: string
+}
+
+export function EmptyState({ className, description, title }: EmptyStateProps) {
   return (
-    <div className={cn('grid min-h-48 place-items-center text-center', className)}>
-      <div>
-        <div className="text-sm font-medium">{title}</div>
-        {description && <div className="mt-1 text-xs text-muted-foreground">{description}</div>}
+    <div className={cn('grid min-h-48 place-items-center text-center p-6', className)}>
+      <div className="max-w-md">
+        <div className="text-sm font-medium text-foreground tracking-tight">{title}</div>
+        {description && <div className="mt-1.5 text-xs text-muted-foreground leading-relaxed">{description}</div>}
       </div>
     </div>
   )

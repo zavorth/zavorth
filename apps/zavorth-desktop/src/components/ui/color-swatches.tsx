@@ -1,31 +1,29 @@
 import { Codicon } from './codicon'
 
-interface ColorSwatchesProps {
-  swatches: readonly string[]
-  value: null | string
-  onChange: (color: null | string) => void
-  clearLabel: string
+export interface ColorSwatchesProps {
   clearIcon?: string
+  clearLabel: string
+  onChange: (color: null | string) => void
+  swatches: readonly string[]
   swatchLabel?: (color: string) => string
+  value: null | string
 }
 
-// Shared swatch grid + clear row used by the profile rail and the project
-// dialog, so color picking looks and behaves identically everywhere.
 export function ColorSwatches({
-  swatches,
-  value,
-  onChange,
-  clearLabel,
   clearIcon = 'circle-slash',
-  swatchLabel
+  clearLabel,
+  onChange,
+  swatches,
+  swatchLabel,
+  value
 }: ColorSwatchesProps) {
   return (
     <div>
-      <div className="grid grid-cols-6 gap-1.5">
+      <div className="grid grid-cols-6 gap-2">
         {swatches.map(swatch => (
           <button
             aria-label={swatchLabel?.(swatch) ?? swatch}
-            className="size-5 rounded-full transition-transform hover:scale-110"
+            className="size-5 rounded-full transition-transform hover:scale-110 shadow-sm"
             key={swatch}
             onClick={() => onChange(swatch)}
             style={{
@@ -38,7 +36,7 @@ export function ColorSwatches({
         ))}
       </div>
       <button
-        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md py-1 text-xs text-(--ui-text-tertiary) transition hover:bg-(--ui-control-hover-background) hover:text-foreground"
+        className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg py-1 text-xs text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
         onClick={() => onChange(null)}
         type="button"
       >

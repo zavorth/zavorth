@@ -4,21 +4,18 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const alertVariants = cva(
-  'relative grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm text-card-foreground shadow-xs [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0',
+  'relative grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1.5 rounded-xl border bg-card/80 p-4 text-sm text-card-foreground shadow-sm backdrop-blur-md [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0',
   {
-    variants: {
-      variant: {
-        default: 'border-border',
-        destructive:
-          'border-destructive/35 bg-[color-mix(in_srgb,var(--dt-card)_96%,var(--dt-destructive)_4%)] [&>svg]:text-destructive',
-        warning:
-          'border-primary/30 bg-[color-mix(in_srgb,var(--dt-card)_96%,var(--dt-primary)_4%)] [&>svg]:text-primary',
-        success:
-          'border-primary/25 bg-[color-mix(in_srgb,var(--dt-card)_97%,var(--dt-primary)_3%)] [&>svg]:text-primary'
-      }
-    },
     defaultVariants: {
       variant: 'default'
+    },
+    variants: {
+      variant: {
+        default: 'border-white/10 bg-white/5',
+        destructive: 'border-destructive/30 bg-destructive/10 text-destructive [&>svg]:text-destructive',
+        success: 'border-primary/25 bg-primary/10 text-foreground [&>svg]:text-primary',
+        warning: 'border-amber-500/30 bg-amber-500/10 text-foreground [&>svg]:text-amber-500'
+      }
     }
   }
 )

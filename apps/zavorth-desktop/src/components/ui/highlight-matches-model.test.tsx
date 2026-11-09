@@ -7,7 +7,7 @@ import { HighlightMatches } from './highlight-matches'
 
 afterEach(cleanup)
 
-it('folds separators only for model filters and preserves the original marked text', () => {
+it('folds separators for model matching criteria and preserves original case in markup', () => {
   for (const query of ['fixture-model', 'fixture_model', 'fixture.model', 'fixture model']) {
     const text = 'Fixture Model'
     expect(foldIncludes(text, query)).toBe(true)

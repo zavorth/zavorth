@@ -6,18 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 
 afterEach(cleanup)
 
-// jsdom lacks these; Radix Select calls them on open.
 window.HTMLElement.prototype.scrollIntoView = vi.fn()
 window.HTMLElement.prototype.hasPointerCapture = vi.fn()
 window.HTMLElement.prototype.releasePointerCapture = vi.fn()
 
-const flushTimers = () => new Promise(resolve => setTimeout(resolve, 10))
+const flushEventLoop = () => new Promise(resolve => setTimeout(resolve, 10))
 
-describe('REPRO: dismissing an open Select inside a Dialog', () => {
-  it('closes only the select, not the dialog, when the press lands on the overlay', async () => {
-    // While a modal Select is open, the dialog content div is pointer-events:
-    // none, so a real click anywhere in the dialog body hit-tests through to
-    // the overlay. Simulate that by firing the pointer sequence on the overlay.
+describe('Dialog and Portalled Select Dismissal Coordination', () => {
+  it('dismisses only open select dropdown without closing enclosing dialog on overlay click', async () => {
     const onOpenChange = vi.fn()
     render(
       <Dialog onOpenChange={onOpenChange} open>
@@ -35,9 +31,7 @@ describe('REPRO: dismissing an open Select inside a Dialog', () => {
       </Dialog>
     )
 
-    // DismissableLayer registers its document pointerdown listener in a
-    // setTimeout(0) — flush it first.
-    await flushTimers()
+    await flushEventLoop()
 
     const overlay = document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement
     expect(overlay).toBeTruthy()
@@ -47,16 +41,13 @@ describe('REPRO: dismissing an open Select inside a Dialog', () => {
     fireEvent.pointerUp(overlay, { button: 0 })
     fireEvent.click(overlay, { button: 0 })
 
-    // The deferred dismissal path resolves through another setTimeout(0).
-    await flushTimers()
+    await flushEventLoop()
 
-    // The select closed...
     expect(screen.queryByText('Option A')).toBeNull()
-    // ...but the dialog must NOT have been asked to close.
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
   })
 
-  it('still closes the dialog on a genuine overlay click when no dropdown is open', async () => {
+  it('closes dialog on overlay press when no nested dropdown is active', async () => {
     const onOpenChange = vi.fn()
     render(
       <Dialog onOpenChange={onOpenChange} open>
@@ -74,13 +65,13 @@ describe('REPRO: dismissing an open Select inside a Dialog', () => {
       </Dialog>
     )
 
-    await flushTimers()
+    await flushEventLoop()
 
     const overlay = document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement
     fireEvent.pointerDown(overlay, { button: 0 })
     fireEvent.pointerUp(overlay, { button: 0 })
     fireEvent.click(overlay, { button: 0 })
-    await flushTimers()
+    await flushEventLoop()
 
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })

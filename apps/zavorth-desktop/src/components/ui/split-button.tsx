@@ -9,67 +9,57 @@ import { Button } from './button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './dropdown-menu'
 
 export interface SplitButtonAction {
+  icon?: ReactNode
   id: string
   label: string
-  icon?: ReactNode
 }
 
-interface SplitButtonProps {
+export interface SplitButtonProps {
   actions: SplitButtonAction[]
-  /** The id of the action the primary button runs (the user's current default). */
-  value: string
-  /** Picking from the menu changes the default (so the next primary click repeats it). */
-  onValueChange: (id: string) => void
-  /** Run an action by id (primary click or menu pick both call this). */
-  onTrigger: (id: string) => void
-  disabled?: boolean
   className?: string
-  /** Icon shown on the primary button only (e.g. a ✓ for Commit). */
+  disabled?: boolean
+  onTrigger: (id: string) => void
+  onValueChange: (id: string) => void
   primaryIcon?: ReactNode
-  variant?: VariantProps<typeof buttonVariants>['variant']
   size?: VariantProps<typeof buttonVariants>['size']
+  value: string
+  variant?: VariantProps<typeof buttonVariants>['variant']
 }
 
-/**
- * A primary action fused to a caret that opens alternates — VS Code's
- * Commit / Commit & Push pattern. The primary button runs `value`; picking a
- * menu item runs it AND makes it the new default, so the control adapts to how
- * the user works without a separate settings toggle.
- */
 export function SplitButton({
   actions,
-  value,
-  onValueChange,
-  onTrigger,
-  disabled,
   className,
+  disabled,
+  onTrigger,
+  onValueChange,
   primaryIcon,
-  variant = 'secondary',
-  size = 'sm'
+  size = 'sm',
+  value,
+  variant = 'secondary'
 }: SplitButtonProps) {
-  const active = actions.find(action => action.id === value) ?? actions[0]
+  const activeAction = actions.find(action => action.id === value) ?? actions[0]
 
-  if (!active) {
+  if (!activeAction) {
     return null
   }
 
   return (
-    <div className={cn('inline-flex min-w-0', className)}>
+    <div className={cn('inline-flex min-w-0 shadow-sm', className)}>
       <Button
         className="min-w-0 flex-1 rounded-r-none"
         disabled={disabled}
-        onClick={() => onTrigger(active.id)}
+        onClick={() => onTrigger(activeAction.id)}
         size={size}
         variant={variant}
       >
-        {primaryIcon ?? active.icon}
-        <span className="truncate">{active.label}</span>
+        {primaryIcon ?? activeAction.icon}
+        <span className="truncate">{activeAction.label}</span>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="More actions"
-            className="rounded-l-none border-l border-current/25 px-2"
+            className="rounded-l-none border-l border-white/10 px-2"
             disabled={disabled}
             size={size}
             variant={variant}
@@ -77,7 +67,7 @@ export function SplitButton({
             <Codicon name="chevron-down" size="0.8rem" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuContent align="end" className="min-w-44 rounded-xl border border-white/10 bg-background/90 shadow-xl backdrop-blur-xl">
           {actions.map(action => (
             <DropdownMenuItem
               key={action.id}
@@ -88,7 +78,7 @@ export function SplitButton({
             >
               {action.icon}
               <span className="flex-1 truncate">{action.label}</span>
-              {action.id === value && <Codicon className="text-(--ui-text-tertiary)" name="check" size="0.75rem" />}
+              {action.id === value && <Codicon className="text-muted-foreground" name="check" size="0.75rem" />}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

@@ -1,14 +1,16 @@
 .tooltip-bubble {
   max-width: min(24rem, calc(100vw - 1.5rem), var(--radix-tooltip-content-available-width, 24rem));
-  border-radius: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
   text-align: start;
   overflow-wrap: anywhere;
   white-space: normal;
   transform-origin: var(--radix-tooltip-content-transform-origin);
 }
 
-/* Radix's positioning wrapper otherwise intercepts adjacent controls even
-   when the visible content has pointer-events: none. Leave other poppers alone. */
 [data-radix-popper-content-wrapper]:has(> .tooltip-bubble) {
   pointer-events: none;
 }

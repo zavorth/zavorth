@@ -4,70 +4,70 @@ import * as React from 'react'
 import { comboTokens } from '@/lib/keybinds/combo'
 import { cn } from '@/lib/utils'
 
-const COMPACT_KEY = /^[\p{L}\p{N}⌘⌥⇧⌃↵⇥⌫↑↓←→@/?]$/u
+const COMPACT_KEY_PATTERN = /^[\p{L}\p{N}⌘⌥⇧⌃↵⇥⌫↑↓←→@/?]$/u
 
-const kbdSurface = [
-  'border-[color-mix(in_srgb,var(--ui-stroke-secondary)_75%,transparent)]',
-  'bg-[color-mix(in_srgb,var(--ui-bg-elevated)_94%,var(--dt-foreground)_6%)]',
-  'text-[color-mix(in_srgb,var(--dt-foreground)_58%,transparent)]',
-  'shadow-[0_1px_0_0_color-mix(in_srgb,var(--ui-stroke-tertiary)_85%,transparent),0_1px_2px_0_color-mix(in_srgb,var(--dt-foreground)_7%,transparent)]'
+const frostedSurface = [
+  'border border-white/10',
+  'bg-white/5',
+  'text-foreground/80',
+  'backdrop-blur-sm',
+  'shadow-[0_1px_2px_rgba(0,0,0,0.2)]'
 ]
 
 const kbdVariants = cva(
-  'inline-flex shrink-0 items-center justify-center border [font-family:var(--dt-font-kbd)] font-normal leading-none select-none',
+  'inline-flex shrink-0 items-center justify-center font-mono font-normal leading-none select-none transition-colors',
   {
+    defaultVariants: {
+      size: 'md',
+      variant: 'default'
+    },
     variants: {
+      size: {
+        md: 'rounded-md text-[0.6875rem]',
+        sm: 'rounded-[0.25rem] text-[0.625rem]'
+      },
       variant: {
-        default: kbdSurface,
-        ghost: [
-          ...kbdSurface,
-          'text-[color-mix(in_srgb,var(--dt-foreground)_38%,transparent)]',
-          'bg-[color-mix(in_srgb,var(--ui-bg-elevated)_72%,var(--dt-foreground)_3%)]',
-          'border-[color-mix(in_srgb,var(--ui-stroke-tertiary)_80%,transparent)]'
-        ],
         capturing: [
-          'border-[color-mix(in_srgb,var(--theme-primary)_50%,var(--ui-stroke-secondary))]',
-          'bg-[color-mix(in_srgb,var(--theme-primary)_10%,var(--ui-bg-elevated))]',
-          'text-[color-mix(in_srgb,var(--theme-primary)_88%,transparent)]',
+          'border border-primary/50',
+          'bg-primary/15',
+          'text-primary',
           'shadow-none'
         ],
+        default: frostedSurface,
+        ghost: [
+          'border border-white/5',
+          'bg-white/[0.03]',
+          'text-foreground/50'
+        ],
         inverted: [
-          'border-[color-mix(in_srgb,currentColor_22%,transparent)]',
-          'bg-[color-mix(in_srgb,currentColor_12%,transparent)]',
-          'text-[color-mix(in_srgb,currentColor_88%,transparent)]',
-          'shadow-[0_1px_0_0_color-mix(in_srgb,currentColor_18%,transparent)]'
+          'border border-current/20',
+          'bg-current/10',
+          'text-current',
+          'shadow-[0_1px_0_0_rgba(255,255,255,0.1)]'
         ]
-      },
-      size: {
-        sm: 'rounded-[0.2rem] text-[0.625rem]',
-        md: 'rounded-[0.25rem] text-[0.6875rem]'
       }
-    },
-    defaultVariants: {
-      variant: 'default',
-      size: 'md'
     }
   }
 )
 
-function kbdShapeClass(label: string, size: 'sm' | 'md' | null | undefined): string {
-  const compact = COMPACT_KEY.test(label)
+function getKbdShapeClass(keyLabel: string, size: 'sm' | 'md' | null | undefined): string {
+  const isCompact = COMPACT_KEY_PATTERN.test(keyLabel)
 
   if (size === 'sm') {
-    return compact ? 'size-[1.125rem] px-0' : 'h-[1.125rem] min-w-[1.125rem] px-1'
+    return isCompact ? 'size-[1.125rem] px-0' : 'h-[1.125rem] min-w-[1.125rem] px-1'
   }
 
-  return compact ? 'size-[1.375rem] px-0' : 'h-[1.375rem] min-w-[1.375rem] px-1.5'
+  return isCompact ? 'size-[1.375rem] px-0' : 'h-[1.375rem] min-w-[1.375rem] px-1.5'
 }
 
-interface KbdProps extends React.ComponentProps<'kbd'>, VariantProps<typeof kbdVariants> {}
+export interface KbdProps extends React.ComponentProps<'kbd'>, VariantProps<typeof kbdVariants> {}
 
 function Kbd({ children, className, size, variant, ...props }: KbdProps) {
-  const label = typeof children === 'string' ? children : ''
+  const labelText = typeof children === 'string' ? children : ''
 
   return (
     <kbd
-      className={cn(kbdVariants({ size, variant }), kbdShapeClass(label, size), className)}
+      className={cn(kbdVariants({ size, variant }), getKbdShapeClass(labelText, size), className)}
       data-slot="kbd"
       {...props}
     >
@@ -76,7 +76,7 @@ function Kbd({ children, className, size, variant, ...props }: KbdProps) {
   )
 }
 
-interface KbdGroupProps extends Omit<React.ComponentProps<'span'>, 'children'>, VariantProps<typeof kbdVariants> {
+export interface KbdGroupProps extends Omit<React.ComponentProps<'span'>, 'children'>, VariantProps<typeof kbdVariants> {
   keys: string[]
 }
 
@@ -97,7 +97,7 @@ function KbdGroup({ className, keys, size, variant, ...props }: KbdGroupProps) {
   )
 }
 
-interface KbdComboProps extends Omit<KbdGroupProps, 'keys'> {
+export interface KbdComboProps extends Omit<KbdGroupProps, 'keys'> {
   combo: string
 }
 

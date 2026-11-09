@@ -5,27 +5,24 @@ import { createRendererLoopPauseController } from '@/lib/renderer-loop-pause'
 const PULSE_DURATION_MS = 400
 const PULSE_PERIOD_MS = 5_000
 
-// One pause controller + one period timer shared by every StatusPulse
-// instance. A sidebar can show dozens of pulsing dots at once; per-instance
-// controllers would mean N×(document/window/bridge) listeners and N
-// unsynchronized 5s wakes. Ref-counted: the controller and timer exist only
-// while at least one pulse is mounted, and all pulses play in one aligned
-// wake so the renderer sleeps between beats.
-type PulseSubscriber = { play: () => void; cancel: () => void }
+interface PulseSubscriber {
+  cancel: () => void
+  play: () => void
+}
 
 const pulseSubscribers = new Set<PulseSubscriber>()
 let sharedPauseController: ReturnType<typeof createRendererLoopPauseController> | null = null
-let sharedTimer = 0
+let sharedTimerId = 0
 
-const stopSharedTimer = () => {
-  if (sharedTimer !== 0) {
-    window.clearTimeout(sharedTimer)
-    sharedTimer = 0
+const clearPulseTimer = () => {
+  if (sharedTimerId !== 0) {
+    window.clearTimeout(sharedTimerId)
+    sharedTimerId = 0
   }
 }
 
-const beat = () => {
-  sharedTimer = 0
+const triggerAlignedPulseBeat = () => {
+  sharedTimerId = 0
 
   if (sharedPauseController?.isPaused() || pulseSubscribers.size === 0) {
     return
@@ -35,44 +32,39 @@ const beat = () => {
     subscriber.play()
   }
 
-  sharedTimer = window.setTimeout(beat, PULSE_PERIOD_MS)
+  sharedTimerId = window.setTimeout(triggerAlignedPulseBeat, PULSE_PERIOD_MS)
 }
 
-const handleSharedPauseChange = () => {
-  stopSharedTimer()
+const onPauseStateChange = () => {
+  clearPulseTimer()
 
   if (sharedPauseController?.isPaused()) {
-    // Minimized/hidden: cancel in-flight animations so the compositor can
-    // sleep immediately instead of finishing a pulse nobody sees.
     for (const subscriber of pulseSubscribers) {
       subscriber.cancel()
     }
-
     return
   }
 
-  beat()
+  triggerAlignedPulseBeat()
 }
 
-const subscribePulse = (subscriber: PulseSubscriber): (() => void) => {
+const registerPulseSubscriber = (subscriber: PulseSubscriber): (() => void) => {
   pulseSubscribers.add(subscriber)
 
   if (!sharedPauseController) {
-    sharedPauseController = createRendererLoopPauseController(handleSharedPauseChange)
+    sharedPauseController = createRendererLoopPauseController(onPauseStateChange)
   }
 
-  // First subscriber (or a new one joining mid-sleep): play immediately and
-  // start the beat. Later joiners just wait for the next aligned beat.
-  if (sharedTimer === 0 && !sharedPauseController.isPaused()) {
+  if (sharedTimerId === 0 && !sharedPauseController.isPaused()) {
     subscriber.play()
-    sharedTimer = window.setTimeout(beat, PULSE_PERIOD_MS)
+    sharedTimerId = window.setTimeout(triggerAlignedPulseBeat, PULSE_PERIOD_MS)
   }
 
   return () => {
     pulseSubscribers.delete(subscriber)
 
     if (pulseSubscribers.size === 0) {
-      stopSharedTimer()
+      clearPulseTimer()
       sharedPauseController?.dispose()
       sharedPauseController = null
     }
@@ -84,20 +76,11 @@ export interface StatusPulseProps extends Omit<ComponentProps<'span'>, 'children
   opacity?: number
 }
 
-/**
- * A finite status pulse with a real sleep between plays.
- *
- * Continuous CSS animations keep Chromium producing frames and recalculating
- * styles for an otherwise motionless Desktop window. Drive the same visual
- * cue directly so React stays out of the loop and the renderer/compositor can
- * sleep between pulses.
- */
 export function StatusPulse({ kind, opacity = 1, ...props }: StatusPulseProps) {
-  const ref = useRef<HTMLSpanElement>(null)
+  const spanRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    const element = ref.current
-
+    const element = spanRef.current
     if (
       !element ||
       typeof element.animate !== 'function' ||
@@ -106,11 +89,11 @@ export function StatusPulse({ kind, opacity = 1, ...props }: StatusPulseProps) {
       return
     }
 
-    let animation: Animation | null = null
+    let activeAnimation: Animation | null = null
 
     const play = () => {
-      animation?.cancel()
-      animation = element.animate(
+      activeAnimation?.cancel()
+      activeAnimation = element.animate(
         kind === 'ping'
           ? [
               { opacity, transform: 'scale(1)' },
@@ -126,11 +109,11 @@ export function StatusPulse({ kind, opacity = 1, ...props }: StatusPulseProps) {
     }
 
     const cancel = () => {
-      animation?.cancel()
-      animation = null
+      activeAnimation?.cancel()
+      activeAnimation = null
     }
 
-    const unsubscribe = subscribePulse({ play, cancel })
+    const unsubscribe = registerPulseSubscriber({ cancel, play })
 
     return () => {
       unsubscribe()
@@ -138,5 +121,5 @@ export function StatusPulse({ kind, opacity = 1, ...props }: StatusPulseProps) {
     }
   }, [kind, opacity])
 
-  return <span {...props} ref={ref} />
+  return <span {...props} ref={spanRef} />
 }

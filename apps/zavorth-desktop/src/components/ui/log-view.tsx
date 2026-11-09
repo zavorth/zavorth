@@ -2,14 +2,11 @@ import type { ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
 
-// Shared raw-log viewer: no bg, hairline border, tight padding, small mono.
-// One style everywhere we surface logs. Pass a max-h-* via className.
-// Selectable by default — logs exist to be read and copied.
 export function LogView({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'overflow-auto rounded-lg border border-(--ui-stroke-tertiary) px-2.5 py-1.5 font-mono text-[0.6875rem] leading-[1.5] whitespace-pre-wrap break-words text-(--ui-text-tertiary)',
+        'overflow-auto rounded-xl border border-white/10 bg-black/20 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-muted-foreground backdrop-blur-md',
         className
       )}
       data-selectable-text="true"

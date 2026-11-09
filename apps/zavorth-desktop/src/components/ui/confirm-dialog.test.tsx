@@ -5,8 +5,8 @@ import { ConfirmDialog } from './confirm-dialog'
 
 afterEach(cleanup)
 
-describe('ConfirmDialog secondary action', () => {
-  function renderWithSecondary() {
+describe('ConfirmDialog Secondary Action Handling', () => {
+  function renderConfirmModalWithSecondary() {
     const onConfirm = vi.fn()
     const onClose = vi.fn()
     const onSecondary = vi.fn()
@@ -24,8 +24,8 @@ describe('ConfirmDialog secondary action', () => {
     return { onClose, onConfirm, onSecondary }
   }
 
-  it('runs the secondary action and closes without confirming', async () => {
-    const { onClose, onConfirm, onSecondary } = renderWithSecondary()
+  it('triggers secondary callback and closes dialog without executing confirm', async () => {
+    const { onClose, onConfirm, onSecondary } = renderConfirmModalWithSecondary()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Remove from sidebar' }))
 
@@ -34,14 +34,14 @@ describe('ConfirmDialog secondary action', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  it('still opens focused on Confirm, so Enter confirms rather than picking the secondary', async () => {
-    const { onConfirm, onSecondary } = renderWithSecondary()
+  it('preserves default focus on primary action so enter key executes confirmation', async () => {
+    const { onConfirm, onSecondary } = renderConfirmModalWithSecondary()
 
-    const dialog = await screen.findByRole('dialog')
+    const dialogContainer = await screen.findByRole('dialog')
 
-    // eslint-disable-next-line no-restricted-globals -- asserting real focus requires the live document
-    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
-    // eslint-disable-next-line no-restricted-globals -- asserting real focus requires the live document
+    // eslint-disable-next-line no-restricted-globals
+    await waitFor(() => expect(dialogContainer.contains(document.activeElement)).toBe(true))
+    // eslint-disable-next-line no-restricted-globals
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
 
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1))

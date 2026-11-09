@@ -2,23 +2,28 @@ import type { ReactNode } from 'react'
 
 import { Check, Loader2 } from '@/lib/icons'
 
-// idle → saving → done label+icon for action buttons (create / rename / delete…).
 export function ActionStatus({
-  state,
-  idle,
   busy,
   done,
-  idleIcon = null
+  idle,
+  idleIcon = null,
+  state
 }: {
-  state: 'done' | 'idle' | 'saving'
-  idle: string
   busy: string
   done: string
+  idle: string
   idleIcon?: ReactNode
+  state: 'done' | 'idle' | 'saving'
 }) {
   return (
     <>
-      {state === 'saving' ? <Loader2 className="animate-spin" /> : state === 'done' ? <Check /> : idleIcon}
+      {state === 'saving' ? (
+        <Loader2 className="animate-spin" />
+      ) : state === 'done' ? (
+        <Check />
+      ) : (
+        idleIcon
+      )}
       {state === 'saving' ? busy : state === 'done' ? done : idle}
     </>
   )
