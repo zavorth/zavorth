@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { tabStripScrollLeft, type TabStripGeometry } from './tab-strip-scroll'
 
-import { tabStripScrollLeft } from './tab-strip-scroll'
-
-describe('tabStripScrollLeft', () => {
-  // 300px window over 900px of tabs + "+" → 600px of scroll range.
-  const strip = (over: Partial<Parameters<typeof tabStripScrollLeft>[0]> = {}) =>
+describe('tabStripScrollLeft calculation', () => {
+  const createStripFixture = (overrides: Partial<TabStripGeometry> = {}) =>
     tabStripScrollLeft({
       clientWidth: 300,
       last: false,
@@ -12,27 +10,27 @@ describe('tabStripScrollLeft', () => {
       scrollWidth: 900,
       tabEnd: 0,
       tabStart: 0,
-      ...over
+      ...overrides
     })
 
-  it('scrolls to the end for the last tab so the "+" comes with it', () => {
-    expect(strip({ last: true, scrollLeft: 0, tabEnd: 880, tabStart: 780 })).toBe(600)
+  it('scrolls cleanly to trailing terminus when targeting final tab', () => {
+    expect(createStripFixture({ last: true, scrollLeft: 0, tabEnd: 880, tabStart: 780 })).toBe(600)
   })
 
-  it('leaves the offset alone when the tab is already fully visible', () => {
-    expect(strip({ scrollLeft: 200, tabEnd: 400, tabStart: 300 })).toBe(200)
+  it('maintains existing scroll position when candidate tab is fully in viewport', () => {
+    expect(createStripFixture({ scrollLeft: 200, tabEnd: 400, tabStart: 300 })).toBe(200)
   })
 
-  it('scrolls left to the tab start when it sits before the window', () => {
-    expect(strip({ scrollLeft: 400, tabEnd: 200, tabStart: 100 })).toBe(100)
+  it('aligns to tab start when target sits behind current scroll left offset', () => {
+    expect(createStripFixture({ scrollLeft: 400, tabEnd: 200, tabStart: 100 })).toBe(100)
   })
 
-  it('scrolls right just far enough to reveal a tab past the window', () => {
-    expect(strip({ scrollLeft: 0, tabEnd: 450, tabStart: 350 })).toBe(150)
+  it('advances scroll offset minimally to reveal tab situated past right boundary', () => {
+    expect(createStripFixture({ scrollLeft: 0, tabEnd: 450, tabStart: 350 })).toBe(150)
   })
 
-  it('never exceeds the scrollable range', () => {
-    expect(strip({ last: true, scrollWidth: 250 })).toBe(0)
-    expect(strip({ scrollLeft: 0, tabEnd: 1200, tabStart: 1100 })).toBe(600)
+  it('bounds scroll value strictly to allowable scroll dimensions', () => {
+    expect(createStripFixture({ last: true, scrollWidth: 250 })).toBe(0)
+    expect(createStripFixture({ scrollLeft: 0, tabEnd: 1200, tabStart: 1100 })).toBe(600)
   })
 })

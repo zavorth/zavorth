@@ -1,18 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { setPluginEnabled } from '@/contrib/plugins-store'
 import { registry } from '@/contrib/registry'
-
 import { allPaneIds, group, split } from './model'
 import { $dismissedPanes, $layoutTree, closeTreePane } from './store'
 
 vi.mock('@/contrib/plugins-store', () => ({ setPluginEnabled: vi.fn() }))
 vi.mock('@/store/notifications', () => ({ notify: vi.fn() }))
 
-const disposers: (() => void)[] = []
+const activeSubscriptions: (() => void)[] = []
 
-function registerPluginPane(pluginId: string, paneId: string) {
-  disposers.push(
+function registerMockPluginPane(pluginId: string, paneId: string) {
+  activeSubscriptions.push(
     registry.register({
       area: 'panes',
       data: { placement: 'main' },
@@ -31,13 +29,14 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  disposers.splice(0).forEach(dispose => dispose())
+  activeSubscriptions.splice(0).forEach(unsubscribe => unsubscribe())
 })
 
-describe('closing plugin panes', () => {
-  it('dismisses one pane without disabling a plugin that contributes multiple panes', () => {
-    registerPluginPane('bots', 'bots:pane')
-    registerPluginPane('bots', 'bots:routines')
+describe('PluginPaneDismissalPolicy', () => {
+  it('dismisses individual pane without deactivating plugin when sibling panes remain contributed', () => {
+    registerMockPluginPane('bots', 'bots:pane')
+    registerMockPluginPane('bots', 'bots:routines')
+
     $layoutTree.set(
       split('row', [
         group(['workspace'], { active: 'workspace', id: 'g-main' }),
@@ -48,19 +47,18 @@ describe('closing plugin panes', () => {
 
     closeTreePane('bots:routines')
 
-    expect(allPaneIds($layoutTree.get()!)).not.toContain('bots:routines')
-    expect(allPaneIds($layoutTree.get()!)).toContain('bots:pane')
+    const remainingPanes = allPaneIds($layoutTree.get()!)
+    expect(remainingPanes).not.toContain('bots:routines')
+    expect(remainingPanes).toContain('bots:pane')
     expect($dismissedPanes.get()).toContain('bots:routines')
     expect(setPluginEnabled).not.toHaveBeenCalled()
 
-    // Any later registry mutation runs pane adoption. The dismissal must
-    // survive that cycle instead of immediately resurrecting Cronjobs.
-    registerPluginPane('other', 'other:pane')
+    registerMockPluginPane('other', 'other:pane')
     expect(allPaneIds($layoutTree.get()!)).not.toContain('bots:routines')
   })
 
-  it('keeps disabling a plugin whose only pane is closed', () => {
-    registerPluginPane('single', 'single:pane')
+  it('triggers plugin deactivation when its sole contributing pane is closed', () => {
+    registerMockPluginPane('single', 'single:pane')
     $layoutTree.set(group(['single:pane'], { active: 'single:pane', id: 'g-single' }))
 
     closeTreePane('single:pane')

@@ -1,14 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
 import type { LayoutNode } from '@/components/pane-shell/tree/model'
 
-// Closing and re-opening a docked tile (the in-app browser) must respect the
-// size the user left it at. Adoption's edge insert used to split the anchor
-// zone [1, 1] every time, so each agent-triggered browser open re-took half
-// the chat — "it keeps squishing my convo". The share the pane held against
-// its seam neighbor is remembered on removal and re-applied on re-insert.
-
-describe('tile split-share memory across close/reopen', () => {
+describe('PaneShellSplitMemoryPersistence', () => {
   beforeEach(() => {
     window.localStorage.clear()
     vi.resetModules()
@@ -18,9 +11,9 @@ describe('tile split-share memory across close/reopen', () => {
     vi.resetModules()
   })
 
-  async function setup() {
-    const tree = await import('@/components/pane-shell/tree/store')
-    const model = await import('@/components/pane-shell/tree/model')
+  async function initializeWorkspaceHarness() {
+    const treeStore = await import('@/components/pane-shell/tree/store')
+    const layoutModel = await import('@/components/pane-shell/tree/model')
     const { registry } = await import('@/contrib/registry')
 
     registry.register({
@@ -31,7 +24,7 @@ describe('tile split-share memory across close/reopen', () => {
       render: () => null
     })
 
-    const registerBrowser = () =>
+    const attachPreviewSurface = () =>
       registry.register({
         id: 'preview-tile:url:browser',
         area: 'panes',
@@ -40,65 +33,57 @@ describe('tile split-share memory across close/reopen', () => {
         render: () => null
       })
 
-    tree.declareDefaultTree(model.group(['workspace'], { id: 'grp-main' }))
-    tree.watchContributedPanes()
+    treeStore.declareDefaultTree(layoutModel.group(['workspace'], { id: 'grp-main' }))
+    treeStore.watchContributedPanes()
 
-    return { model, registerBrowser, registry, tree }
+    return { layoutModel, attachPreviewSurface, registry, treeStore }
   }
 
-  /** The root row's weights, normalized to shares of their sum. */
-  function rowShares(root: LayoutNode) {
+  function extractSplitFractions(root: LayoutNode): number[] {
     if (root.type !== 'split') {
-      throw new Error('expected a split root')
+      throw new Error('Split root expected in layout tree')
     }
 
-    const total = root.weights.reduce((a, b) => a + b, 0)
-
-    return root.weights.map(w => w / total)
+    const weightSum = root.weights.reduce((sum, w) => sum + w, 0)
+    return root.weights.map(weight => weight / weightSum)
   }
 
-  it('first open splits the anchor evenly', async () => {
-    const { registerBrowser, tree } = await setup()
+  it('initializes split layout with even proportions on initial attachment', async () => {
+    const { attachPreviewSurface, treeStore } = await initializeWorkspaceHarness()
 
-    registerBrowser()
+    attachPreviewSurface()
 
-    expect(rowShares(tree.$layoutTree.get()!)).toEqual([0.5, 0.5])
+    expect(extractSplitFractions(treeStore.$layoutTree.get()!)).toEqual([0.5, 0.5])
   })
 
-  it('reopening restores the share the pane was closed at', async () => {
-    const { registerBrowser, tree } = await setup()
+  it('restores remembered proportion across closure and subsequent reopening', async () => {
+    const { attachPreviewSurface, treeStore } = await initializeWorkspaceHarness()
 
-    const dispose = registerBrowser()
+    const releaseSurface = attachPreviewSurface()
+    const activeRoot = treeStore.$layoutTree.get()!
 
-    // The user drags the seam: browser down to a quarter of the pair.
-    const root = tree.$layoutTree.get()!
-
-    if (root.type !== 'split') {
-      throw new Error('expected a split root')
+    if (activeRoot.type !== 'split') {
+      throw new Error('Split root expected in layout tree')
     }
 
-    tree.setTreeSplitWeights(root.id, [3, 1])
+    treeStore.setTreeSplitWeights(activeRoot.id, [3, 1])
 
-    // Close (the mirror disposes the contribution, then removes the pane)…
-    dispose()
-    tree.removeTreePane('preview-tile:url:browser')
-    expect(tree.$layoutTree.get()!.type).toBe('group')
+    releaseSurface()
+    treeStore.removeTreePane('preview-tile:url:browser')
+    expect(treeStore.$layoutTree.get()!.type).toBe('group')
 
-    // …and re-open: adoption re-docks at the remembered quarter, not [1, 1].
-    registerBrowser()
+    attachPreviewSurface()
 
-    const shares = rowShares(tree.$layoutTree.get()!)
-
-    expect(shares[0]).toBeCloseTo(0.75)
-    expect(shares[1]).toBeCloseTo(0.25)
+    const updatedFractions = extractSplitFractions(treeStore.$layoutTree.get()!)
+    expect(updatedFractions[0]).toBeCloseTo(0.75)
+    expect(updatedFractions[1]).toBeCloseTo(0.25)
   })
 
-  it('a stacked tab records no share (its removal changes no geometry)', async () => {
-    const { model, tree } = await setup()
+  it('falls back to standard split defaults when previous state was stacked without split seams', async () => {
+    const { layoutModel, treeStore } = await initializeWorkspaceHarness()
     const { registry } = await import('@/contrib/registry')
 
-    // Stacks INTO the workspace zone instead of splitting beside it.
-    const dispose = registry.register({
+    const releaseStackedNote = registry.register({
       id: 'preview-tile:file:notes',
       area: 'panes',
       title: 'notes',
@@ -106,13 +91,11 @@ describe('tile split-share memory across close/reopen', () => {
       render: () => null
     })
 
-    expect(tree.$layoutTree.get()!.type).toBe('group')
+    expect(treeStore.$layoutTree.get()!.type).toBe('group')
 
-    dispose()
-    tree.removeTreePane('preview-tile:file:notes')
+    releaseStackedNote()
+    treeStore.removeTreePane('preview-tile:file:notes')
 
-    // Re-register docking to an EDGE: no remembered share exists, so the
-    // split falls back to the even default.
     registry.register({
       id: 'preview-tile:file:notes',
       area: 'panes',
@@ -121,7 +104,7 @@ describe('tile split-share memory across close/reopen', () => {
       render: () => null
     })
 
-    expect(model.allPaneIds(tree.$layoutTree.get()!)).toContain('preview-tile:file:notes')
-    expect(rowShares(tree.$layoutTree.get()!)).toEqual([0.5, 0.5])
+    expect(layoutModel.allPaneIds(treeStore.$layoutTree.get()!)).toContain('preview-tile:file:notes')
+    expect(extractSplitFractions(treeStore.$layoutTree.get()!)).toEqual([0.5, 0.5])
   })
 })

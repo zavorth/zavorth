@@ -1,147 +1,181 @@
 import { describe, expect, it } from 'vitest'
+import {
+  findGroup,
+  findGroupOfPane,
+  group,
+  mergeZonesWithPane,
+  movePanes,
+  reorderPanesInGroup,
+  split
+} from './model'
+import {
+  $tabSelection,
+  clearTabSelection,
+  selectionFor,
+  selectTabRange,
+  toggleTabSelected
+} from './tab-selection'
 
-import { findGroup, findGroupOfPane, group, mergeZonesWithPane, movePanes, reorderPanesInGroup, split } from './model'
-import { $tabSelection, clearTabSelection, selectionFor, selectTabRange, toggleTabSelected } from './tab-selection'
+describe('PaneShellMultiTabDragOperations', () => {
+  describe('movePanes batch migration', () => {
+    it('relocates selected panes into target group maintaining relative sequence', () => {
+      const sourceTree = split('row', [
+        group(['a', 'b', 'c'], { active: 'a', id: 'left' }),
+        group(['x', 'y'], { active: 'x', id: 'right' })
+      ])
 
-describe('movePanes (multi-tab drag)', () => {
-  it('stacks the whole block into the target group at the divider slot, in strip order', () => {
-    const tree = split('row', [
-      group(['a', 'b', 'c'], { active: 'a', id: 'left' }),
-      group(['x', 'y'], { active: 'x', id: 'right' })
-    ])
+      const resultTree = movePanes(
+        sourceTree,
+        ['a', 'c'],
+        { before: 'y', groupId: 'right', pos: 'center' },
+        'c'
+      )
+      const targetGroup = findGroup(resultTree, 'right')
 
-    const next = movePanes(tree, ['a', 'c'], { before: 'y', groupId: 'right', pos: 'center' }, 'c')
-    const right = findGroup(next, 'right')
+      expect(targetGroup).toMatchObject({ panes: ['x', 'a', 'c', 'y'], active: 'c' })
+      expect(findGroup(resultTree, 'left')).toMatchObject({ panes: ['b'] })
+    })
 
-    expect(right).toMatchObject({ panes: ['x', 'a', 'c', 'y'], active: 'c' })
-    expect(findGroup(next, 'left')).toMatchObject({ panes: ['b'] })
+    it('creates a single unified split when dropping multiple panes along a boundary edge', () => {
+      const sourceTree = split('row', [
+        group(['a', 'b', 'c'], { active: 'a', id: 'left' }),
+        group(['x'], { active: 'x', id: 'right' })
+      ])
+
+      const resultTree = movePanes(
+        sourceTree,
+        ['b', 'c'],
+        { groupId: 'right', pos: 'bottom' },
+        'b'
+      )
+      const targetGroup = findGroupOfPane(resultTree, 'b')
+
+      expect(targetGroup).toMatchObject({ panes: ['b', 'c'], active: 'b' })
+      expect(findGroupOfPane(resultTree, 'c')).toBe(targetGroup)
+      expect(findGroup(resultTree, 'left')).toMatchObject({ panes: ['a'] })
+    })
+
+    it('collapses emptied origin group when all members are migrated', () => {
+      const sourceTree = split('row', [
+        group(['a', 'b'], { active: 'a', id: 'left' }),
+        group(['x'], { active: 'x', id: 'right' })
+      ])
+
+      const resultTree = movePanes(
+        sourceTree,
+        ['a', 'b'],
+        { groupId: 'right', pos: 'center' },
+        'a'
+      )
+
+      expect(resultTree).toMatchObject({
+        type: 'group',
+        panes: ['x', 'a', 'b'],
+        active: 'a'
+      })
+    })
+
+    it('preserves layout invariant if target group is fully dissolved during removal', () => {
+      const sourceTree = split('row', [
+        group(['a', 'b'], { active: 'a', id: 'left' }),
+        group(['x'], { active: 'x', id: 'right' })
+      ])
+
+      expect(
+        movePanes(sourceTree, ['x', 'a'], { groupId: 'right', pos: 'center' }, 'x')
+      ).toBe(sourceTree)
+    })
+
+    it('gracefully degrades to single-tab relocation semantics when provided one id', () => {
+      const sourceTree = split('row', [
+        group(['a', 'b'], { active: 'a', id: 'left' }),
+        group(['x'], { active: 'x', id: 'right' })
+      ])
+
+      const resultTree = movePanes(sourceTree, ['b'], { groupId: 'right', pos: 'center' })
+
+      expect(findGroup(resultTree, 'right')).toMatchObject({
+        panes: ['x', 'b'],
+        active: 'b'
+      })
+    })
   })
 
-  it('an edge drop opens ONE split holding the block as tabs, pressed tab fronted', () => {
-    const tree = split('row', [
-      group(['a', 'b', 'c'], { active: 'a', id: 'left' }),
-      group(['x'], { active: 'x', id: 'right' })
-    ])
+  describe('reorderPanesInGroup', () => {
+    it('shifts selected items together to insertion index while preserving order', () => {
+      const initialGroup = group(['a', 'b', 'c', 'd'], { active: 'a', id: 'g' })
 
-    const next = movePanes(tree, ['b', 'c'], { groupId: 'right', pos: 'bottom' }, 'b')
-    const landed = findGroupOfPane(next, 'b')
+      expect(reorderPanesInGroup(initialGroup, 'g', ['a', 'c'], 2)).toMatchObject({
+        panes: ['b', 'd', 'a', 'c']
+      })
+    })
 
-    expect(landed).toMatchObject({ panes: ['b', 'c'], active: 'b' })
-    // One new zone, not one per pane: b and c share a group.
-    expect(findGroupOfPane(next, 'c')).toBe(landed)
-    expect(findGroup(next, 'left')).toMatchObject({ panes: ['a'] })
+    it('safely rejects operation when any referenced pane id is invalid', () => {
+      const initialGroup = group(['a', 'b'], { active: 'a', id: 'g' })
+
+      expect(reorderPanesInGroup(initialGroup, 'g', ['a', 'ghost'], 0)).toBe(initialGroup)
+    })
   })
 
-  it('dragging a whole zone into a sibling dissolves the source zone', () => {
-    const tree = split('row', [
-      group(['a', 'b'], { active: 'a', id: 'left' }),
-      group(['x'], { active: 'x', id: 'right' })
-    ])
+  describe('mergeZonesWithPane', () => {
+    it('combines rectangular spans into single contiguous zone indexed by pane sequence', () => {
+      const tree = split('row', [
+        group(['a', 'b'], { active: 'a', id: 'left' }),
+        split('column', [
+          group(['x'], { active: 'x', id: 'mid' }),
+          group(['y'], { active: 'y', id: 'right' })
+        ])
+      ])
 
-    const next = movePanes(tree, ['a', 'b'], { groupId: 'right', pos: 'center' }, 'a')
+      const merged = mergeZonesWithPane(tree, ['mid', 'right'], ['a', 'b'])
 
-    expect(next).toMatchObject({ type: 'group', panes: ['x', 'a', 'b'], active: 'a' })
+      expect(merged).toMatchObject({ type: 'group', panes: ['a', 'b', 'x', 'y'] })
+    })
+
+    it('returns null when requested zone selection does not form a contiguous rectangle', () => {
+      const tree = split('row', [
+        group(['a', 'b'], { active: 'a', id: 'left' }),
+        group(['x'], { active: 'x', id: 'mid' }),
+        group(['y'], { active: 'y', id: 'right' })
+      ])
+
+      expect(mergeZonesWithPane(tree, ['mid', 'right'], ['a', 'b'])).toBeNull()
+    })
   })
 
-  it('is a no-op when removal dissolves the target zone itself', () => {
-    const tree = split('row', [
-      group(['a', 'b'], { active: 'a', id: 'left' }),
-      group(['x'], { active: 'x', id: 'right' })
-    ])
+  describe('tab selection model', () => {
+    it('toggles selection with anchor preservation and dissolves when count <= 1', () => {
+      clearTabSelection()
+      toggleTabSelected('g', 'c', 'a')
 
-    // Dropping right's only pane (as part of a block) "into right" — the
-    // target vanishes with the removal, so nothing moves.
-    expect(movePanes(tree, ['x', 'a'], { groupId: 'right', pos: 'center' }, 'x')).toBe(tree)
-  })
+      expect(Array.from($tabSelection.get()!.ids).sort()).toEqual(['a', 'c'])
 
-  it('falls back to single-pane semantics for a one-id block', () => {
-    const tree = split('row', [
-      group(['a', 'b'], { active: 'a', id: 'left' }),
-      group(['x'], { active: 'x', id: 'right' })
-    ])
+      toggleTabSelected('g', 'c', 'a')
+      expect($tabSelection.get()).toBeNull()
+    })
 
-    const next = movePanes(tree, ['b'], { groupId: 'right', pos: 'center' })
+    it('calculates contiguous range selection from established anchor', () => {
+      clearTabSelection()
 
-    expect(findGroup(next, 'right')).toMatchObject({ panes: ['x', 'b'], active: 'b' })
-  })
-})
+      const tabs = ['a', 'b', 'c', 'd']
+      selectTabRange('g', tabs, 'c', 'a')
 
-describe('reorderPanesInGroup (block reorder)', () => {
-  it('moves a selection as one unit, preserving its internal order', () => {
-    const tree = group(['a', 'b', 'c', 'd'], { active: 'a', id: 'g' })
+      expect(selectionFor('g', tabs, 'b')).toEqual(['a', 'b', 'c'])
 
-    // [a, c] to the end: index 2 among the remaining [b, d].
-    expect(reorderPanesInGroup(tree, 'g', ['a', 'c'], 2)).toMatchObject({ panes: ['b', 'd', 'a', 'c'] })
-  })
+      selectTabRange('g', tabs, 'd', 'a')
+      expect(selectionFor('g', tabs, 'd')).toEqual(['a', 'b', 'c', 'd'])
+    })
 
-  it('leaves the group alone when any id is missing (stale selection)', () => {
-    const tree = group(['a', 'b'], { active: 'a', id: 'g' })
+    it('filters out obsolete pane identifiers and scopes selection strictly to matching group', () => {
+      clearTabSelection()
+      toggleTabSelected('g', 'b', 'a')
+      toggleTabSelected('g', 'c', 'a')
 
-    expect(reorderPanesInGroup(tree, 'g', ['a', 'ghost'], 0)).toBe(tree)
-  })
-})
+      expect(selectionFor('g', ['a', 'b', 'c', 'd'], 'd')).toBeNull()
+      expect(selectionFor('g', ['b', 'c', 'd'], 'b')).toEqual(['b', 'c'])
+      expect(selectionFor('other', ['b', 'c'], 'b')).toBeNull()
 
-describe('mergeZonesWithPane with a multi-tab block', () => {
-  it('merges the span into one group led by the block in strip order', () => {
-    const tree = split('row', [
-      group(['a', 'b'], { active: 'a', id: 'left' }),
-      split('column', [group(['x'], { active: 'x', id: 'mid' }), group(['y'], { active: 'y', id: 'right' })])
-    ])
-
-    const next = mergeZonesWithPane(tree, ['mid', 'right'], ['a', 'b'])
-
-    expect(next).toMatchObject({ type: 'group', panes: ['a', 'b', 'x', 'y'] })
-  })
-
-  it('returns null for a non-rectangular span (caller falls back to a single-zone drop)', () => {
-    const tree = split('row', [
-      group(['a', 'b'], { active: 'a', id: 'left' }),
-      group(['x'], { active: 'x', id: 'mid' }),
-      group(['y'], { active: 'y', id: 'right' })
-    ])
-
-    expect(mergeZonesWithPane(tree, ['mid', 'right'], ['a', 'b'])).toBeNull()
-  })
-})
-
-describe('tab selection (Chrome grammar)', () => {
-  it('⌥-click seeds with the active tab, toggles, and dissolves at ≤1', () => {
-    clearTabSelection()
-    toggleTabSelected('g', 'c', 'a')
-
-    expect([...$tabSelection.get()!.ids].sort()).toEqual(['a', 'c'])
-
-    toggleTabSelected('g', 'c', 'a')
-
-    expect($tabSelection.get()).toBeNull()
-  })
-
-  it('shift-click ranges from the anchor and re-ranges on the next shift-click', () => {
-    clearTabSelection()
-
-    const order = ['a', 'b', 'c', 'd']
-    selectTabRange('g', order, 'c', 'a')
-
-    expect(selectionFor('g', order, 'b')).toEqual(['a', 'b', 'c'])
-
-    // Anchor holds at a (Chrome): re-ranging to d replaces, not extends.
-    selectTabRange('g', order, 'd', 'a')
-
-    expect(selectionFor('g', order, 'd')).toEqual(['a', 'b', 'c', 'd'])
-  })
-
-  it('selectionFor answers null for an unselected pressed tab and drops stale ids', () => {
-    clearTabSelection()
-    toggleTabSelected('g', 'b', 'a')
-    toggleTabSelected('g', 'c', 'a')
-
-    // Pressed tab outside the selection = single-tab drag.
-    expect(selectionFor('g', ['a', 'b', 'c', 'd'], 'd')).toBeNull()
-    // 'a' closed since: it silently falls out, strip order preserved.
-    expect(selectionFor('g', ['b', 'c', 'd'], 'b')).toEqual(['b', 'c'])
-    // Another zone never sees it.
-    expect(selectionFor('other', ['b', 'c'], 'b')).toBeNull()
-
-    clearTabSelection()
+      clearTabSelection()
+    })
   })
 })

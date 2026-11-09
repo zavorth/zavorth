@@ -1,28 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Right-click a tab -> Reload remounts THAT pane's content: its epoch (the
-// React key the zone renderer hands the contribution) advances, and no other
-// pane's does. The layout tree itself must never move.
-
-describe('reloadTreePane', () => {
+describe('reloadTreePane lifecycle', () => {
   beforeEach(() => {
     window.localStorage.clear()
     vi.resetModules()
   })
 
-  it('advances only the reloaded pane epoch and leaves the tree alone', async () => {
-    const tree = await import('@/components/pane-shell/tree/store')
-    const model = await import('@/components/pane-shell/tree/model')
+  it('increments target pane reload epoch without destabilizing overall layout topology', async () => {
+    const treeStore = await import('@/components/pane-shell/tree/store')
+    const layoutModel = await import('@/components/pane-shell/tree/model')
 
-    tree.declareDefaultTree(model.group(['workspace', 'files'], { active: 'workspace', id: 'grp-main' }))
+    treeStore.declareDefaultTree(
+      layoutModel.group(['workspace', 'files'], { active: 'workspace', id: 'grp-main' })
+    )
 
-    const before = tree.$layoutTree.get()
+    const initialTreeSnapshot = treeStore.$layoutTree.get()
 
-    tree.reloadTreePane('workspace')
-    tree.reloadTreePane('workspace')
+    treeStore.reloadTreePane('workspace')
+    treeStore.reloadTreePane('workspace')
 
-    expect(tree.$treePaneEpochs.get().workspace).toBe(2)
-    expect(tree.$treePaneEpochs.get().files).toBeUndefined()
-    expect(tree.$layoutTree.get()).toBe(before)
+    expect(treeStore.$treePaneEpochs.get().workspace).toBe(2)
+    expect(treeStore.$treePaneEpochs.get().files).toBeUndefined()
+    expect(treeStore.$layoutTree.get()).toBe(initialTreeSnapshot)
   })
 })

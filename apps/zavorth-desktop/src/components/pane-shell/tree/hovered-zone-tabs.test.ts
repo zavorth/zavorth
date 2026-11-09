@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The tab verbs (⌘1…⌘9, ⌃Tab, ⌘W / ⌘T) target the zone under the POINTER when
-// there is one, so hovering a pane and hitting ⌘2 lands there without clicking
-// in first. Pointer off the panes falls back to the last interacted zone.
-
-describe('hovered zone retargets the tab verbs', () => {
+describe('PaneShellHoverTabRetargeting', () => {
   beforeEach(() => {
     window.localStorage.clear()
     vi.resetModules()
@@ -14,134 +10,127 @@ describe('hovered zone retargets the tab verbs', () => {
     vi.resetModules()
   })
 
-  async function setup() {
-    const tree = await import('@/components/pane-shell/tree/store')
-    const model = await import('@/components/pane-shell/tree/model')
+  async function initializeHarness() {
+    const treeStore = await import('@/components/pane-shell/tree/store')
+    const layoutModel = await import('@/components/pane-shell/tree/model')
     const { registry } = await import('@/contrib/registry')
 
-    for (const id of ['workspace', 'session-tile:a', 'session-tile:b', 'session-tile:c']) {
+    for (const paneId of ['workspace', 'session-tile:a', 'session-tile:b', 'session-tile:c']) {
       registry.register({
         area: 'panes',
-        data: id === 'workspace' ? { placement: 'main', uncloseable: true } : { placement: 'main' },
-        id,
+        data: paneId === 'workspace' ? { placement: 'main', uncloseable: true } : { placement: 'main' },
+        id: paneId,
         render: () => null,
-        title: id
+        title: paneId
       })
     }
 
-    // Two chat zones side by side, each a real strip (≥2 shown tabs).
-    tree.declareDefaultTree(
-      model.split('row', [
-        model.group(['workspace', 'session-tile:a'], { active: 'workspace', id: 'grp-main' }),
-        model.group(['session-tile:b', 'session-tile:c'], { active: 'session-tile:b', id: 'grp-side' })
+    treeStore.declareDefaultTree(
+      layoutModel.split('row', [
+        layoutModel.group(['workspace', 'session-tile:a'], { active: 'workspace', id: 'grp-main' }),
+        layoutModel.group(['session-tile:b', 'session-tile:c'], { active: 'session-tile:b', id: 'grp-side' })
       ])
     )
 
-    const activeOf = (id: string) => model.findGroup(tree.$layoutTree.get()!, id)?.active ?? null
+    const resolveActive = (id: string) =>
+      layoutModel.findGroup(treeStore.$layoutTree.get()!, id)?.active ?? null
 
-    return { activeOf, model, tree }
+    return { resolveActive, layoutModel, treeStore }
   }
 
-  it('⌘2 switches the HOVERED zone even while the other one holds focus', async () => {
-    const { activeOf, tree } = await setup()
+  it('retargets tab activation slot to the hovered group when focus is held elsewhere', async () => {
+    const { resolveActive, treeStore } = await initializeHarness()
 
-    tree.noteActiveTreeGroup('grp-main')
-    tree.noteHoveredTreeGroup('grp-side')
+    treeStore.noteActiveTreeGroup('grp-main')
+    treeStore.noteHoveredTreeGroup('grp-side')
 
-    expect(tree.activateTreeTabSlot(2)).toBeTruthy()
-    expect(activeOf('grp-side')).toBe('session-tile:c')
-    // The focused zone is untouched — the pointer won the target, not both.
-    expect(activeOf('grp-main')).toBe('workspace')
+    expect(treeStore.activateTreeTabSlot(2)).toBeTruthy()
+    expect(resolveActive('grp-side')).toBe('session-tile:c')
+    expect(resolveActive('grp-main')).toBe('workspace')
 
-    // Same key, pointer moved: the other zone's slot 2.
-    tree.noteHoveredTreeGroup('grp-main')
-    expect(tree.activateTreeTabSlot(2)).toBeTruthy()
-    expect(activeOf('grp-main')).toBe('session-tile:a')
+    treeStore.noteHoveredTreeGroup('grp-main')
+    expect(treeStore.activateTreeTabSlot(2)).toBeTruthy()
+    expect(resolveActive('grp-main')).toBe('session-tile:a')
   })
 
-  it('pointer off every zone falls back to the focused one', async () => {
-    const { activeOf, tree } = await setup()
+  it('falls back seamlessly to focused group when pointer departs pane boundaries', async () => {
+    const { resolveActive, treeStore } = await initializeHarness()
 
-    tree.noteActiveTreeGroup('grp-side')
-    tree.noteHoveredTreeGroup('grp-main')
-    tree.noteHoveredTreeGroup(null)
+    treeStore.noteActiveTreeGroup('grp-side')
+    treeStore.noteHoveredTreeGroup('grp-main')
+    treeStore.noteHoveredTreeGroup(null)
 
-    expect(tree.activateTreeTabSlot(2)).toBeTruthy()
-    expect(activeOf('grp-side')).toBe('session-tile:c')
-    expect(activeOf('grp-main')).toBe('workspace')
+    expect(treeStore.activateTreeTabSlot(2)).toBeTruthy()
+    expect(resolveActive('grp-side')).toBe('session-tile:c')
+    expect(resolveActive('grp-main')).toBe('workspace')
   })
 
-  it('⌃Tab and the ⌘T / ⌘W family follow the same hovered zone', async () => {
-    const { activeOf, model, tree } = await setup()
+  it('routes tab cycle and close operations to the active hovered context', async () => {
+    const { resolveActive, layoutModel, treeStore } = await initializeHarness()
 
-    tree.noteActiveTreeGroup('grp-main')
-    tree.noteHoveredTreeGroup('grp-side')
+    treeStore.noteActiveTreeGroup('grp-main')
+    treeStore.noteHoveredTreeGroup('grp-side')
 
-    expect(tree.cycleTreeTabInFocusedZone(1)).toBeTruthy()
-    expect(activeOf('grp-side')).toBe('session-tile:c')
-    expect(activeOf('grp-main')).toBe('workspace')
+    expect(treeStore.cycleTreeTabInFocusedZone(1)).toBeTruthy()
+    expect(resolveActive('grp-side')).toBe('session-tile:c')
+    expect(resolveActive('grp-main')).toBe('workspace')
 
-    expect(tree.focusedSessionTabAnchor()).toBe('session-tile:c')
+    expect(treeStore.focusedSessionTabAnchor()).toBe('session-tile:c')
+    expect(treeStore.closeFocusedSessionTab()).toBe(true)
 
-    expect(tree.closeFocusedSessionTab()).toBe(true)
-    expect(model.allPaneIds(tree.$layoutTree.get()!)).not.toContain('session-tile:c')
-    expect(model.allPaneIds(tree.$layoutTree.get()!)).toContain('workspace')
+    const remainingPanes = layoutModel.allPaneIds(treeStore.$layoutTree.get()!)
+    expect(remainingPanes).not.toContain('session-tile:c')
+    expect(remainingPanes).toContain('workspace')
   })
 
-  // Hovering chrome that is not a zone at all (the sidebar, the titlebar, the
-  // statusbar) reports no group. The keys must fall through to focus rather
-  // than dead-ending — pointing away from the panes is not a reason to stop
-  // switching tabs.
-  it('hovering non-pane chrome falls through to the focused zone', async () => {
-    const { activeOf, tree } = await setup()
+  it('delegates keystrokes cleanly to focused zone when resting on chrome headers', async () => {
+    const { resolveActive, treeStore } = await initializeHarness()
 
-    tree.noteActiveTreeGroup('grp-side')
-    tree.noteHoveredTreeGroup(null)
+    treeStore.noteActiveTreeGroup('grp-side')
+    treeStore.noteHoveredTreeGroup(null)
 
-    expect(tree.activateTreeTabSlot(2)).toBeTruthy()
-    expect(activeOf('grp-side')).toBe('session-tile:c')
-    expect(tree.cycleTreeTabInFocusedZone(1)).toBeTruthy()
-    expect(activeOf('grp-side')).toBe('session-tile:b')
+    expect(treeStore.activateTreeTabSlot(2)).toBeTruthy()
+    expect(resolveActive('grp-side')).toBe('session-tile:c')
+    expect(treeStore.cycleTreeTabInFocusedZone(1)).toBeTruthy()
+    expect(resolveActive('grp-side')).toBe('session-tile:b')
   })
 
-  // Nothing interacted with yet (fresh boot) or focus parked somewhere that
-  // can't serve the verb: main is the last rung, so ⌘2 still works.
-  it('falls through to the workspace zone with neither hover nor focus', async () => {
-    const { activeOf, tree } = await setup()
+  it('defaults to primary workspace zone when neither hover nor focus is asserted', async () => {
+    const { resolveActive, treeStore } = await initializeHarness()
 
-    tree.noteActiveTreeGroup(null)
-    tree.noteHoveredTreeGroup(null)
+    treeStore.noteActiveTreeGroup(null)
+    treeStore.noteHoveredTreeGroup(null)
 
-    expect(tree.activateTreeTabSlot(2)).toBeTruthy()
-    expect(activeOf('grp-main')).toBe('session-tile:a')
-    expect(activeOf('grp-side')).toBe('session-tile:b')
+    expect(treeStore.activateTreeTabSlot(2)).toBeTruthy()
+    expect(resolveActive('grp-main')).toBe('session-tile:a')
+    expect(resolveActive('grp-side')).toBe('session-tile:b')
   })
 
-  // The ladder is per-rung eligible, not "first rung wins": a hovered zone that
-  // ISN'T a tab strip must hand the keys to the next rung, not swallow them.
-  it('an ineligible hovered zone hands off instead of swallowing the key', async () => {
-    const { activeOf, model, tree } = await setup()
+  it('bypasses non-tab pane targets to avoid swallowing valid global shortcuts', async () => {
+    const { resolveActive, layoutModel, treeStore } = await initializeHarness()
     const { registry } = await import('@/contrib/registry')
 
-    registry.register({ area: 'panes', data: { placement: 'right' }, id: 'files', render: () => null, title: 'files' })
+    registry.register({
+      area: 'panes',
+      data: { placement: 'right' },
+      id: 'files',
+      render: () => null,
+      title: 'files'
+    })
 
-    // Replace the tree outright — declareDefaultTree only ADOPTS into an
-    // existing one, so the lone-files zone has to be set directly.
-    tree.$layoutTree.set(
-      model.split('row', [
-        model.group(['workspace', 'session-tile:a'], { active: 'workspace', id: 'grp-main' }),
-        model.group(['files'], { active: 'files', id: 'grp-files' })
+    treeStore.$layoutTree.set(
+      layoutModel.split('row', [
+        layoutModel.group(['workspace', 'session-tile:a'], { active: 'workspace', id: 'grp-main' }),
+        layoutModel.group(['files'], { active: 'files', id: 'grp-files' })
       ])
     )
 
-    // Pointer resting on the lone file tree, focus nowhere.
-    tree.noteActiveTreeGroup(null)
-    tree.noteHoveredTreeGroup('grp-files')
+    treeStore.noteActiveTreeGroup(null)
+    treeStore.noteHoveredTreeGroup('grp-files')
 
-    expect(tree.activateTreeTabSlot(2)).toBeTruthy()
-    expect(activeOf('grp-main')).toBe('session-tile:a')
-    // ⌘W must not close the file tree from a rung that can't serve it.
-    expect(activeOf('grp-files')).toBe('files')
-    expect(model.allPaneIds(tree.$layoutTree.get()!)).toContain('files')
+    expect(treeStore.activateTreeTabSlot(2)).toBeTruthy()
+    expect(resolveActive('grp-main')).toBe('session-tile:a')
+    expect(resolveActive('grp-files')).toBe('files')
+    expect(layoutModel.allPaneIds(treeStore.$layoutTree.get()!)).toContain('files')
   })
 })

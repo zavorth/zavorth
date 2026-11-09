@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest'
-
 import { emptyPaneLifecycleState, reconcilePaneLifecycle } from './pane-lifecycle'
 
-const visit = (state: ReturnType<typeof emptyPaneLifecycleState>, activeId: string, paneIds: string[]) =>
-  reconcilePaneLifecycle(state, { activeId, paneIds })
+const executeReconcile = (
+  state: ReturnType<typeof emptyPaneLifecycleState>,
+  activeId: string,
+  paneIds: string[]
+) => reconcilePaneLifecycle(state, { activeId, paneIds })
 
-describe('per-zone pane lifecycle', () => {
-  it('keeps a small recent hidden set and parks older panes', () => {
+describe('ZoneLifecycleReconciliationService', () => {
+  it('preserves recent hot hidden panes while parking older entries', () => {
     let state = emptyPaneLifecycleState()
 
-    state = visit(state, 'a', ['a', 'b', 'c', 'd'])
-    state = visit(state, 'b', ['a', 'b', 'c', 'd'])
-    state = visit(state, 'c', ['a', 'b', 'c', 'd'])
-    state = visit(state, 'd', ['a', 'b', 'c', 'd'])
+    for (const step of ['a', 'b', 'c', 'd']) {
+      state = executeReconcile(state, step, ['a', 'b', 'c', 'd'])
+    }
 
     expect(state.entries).toMatchObject({
       a: { lifecycle: 'parked' },
@@ -22,9 +23,13 @@ describe('per-zone pane lifecycle', () => {
     })
   })
 
-  it('tracks recency independently for each zone state', () => {
-    const zoneA = visit(visit(emptyPaneLifecycleState(), 'a', ['a', 'b']), 'b', ['a', 'b'])
-    const zoneB = visit(emptyPaneLifecycleState(), 'x', ['x', 'y'])
+  it('tracks distinct recency clocks across separate zones', () => {
+    const zoneA = executeReconcile(
+      executeReconcile(emptyPaneLifecycleState(), 'a', ['a', 'b']),
+      'b',
+      ['a', 'b']
+    )
+    const zoneB = executeReconcile(emptyPaneLifecycleState(), 'x', ['x', 'y'])
 
     expect(zoneA.entries.a.lifecycle).toBe('hot-hidden')
     expect(zoneA.entries.b.lifecycle).toBe('visible')
@@ -32,39 +37,39 @@ describe('per-zone pane lifecycle', () => {
     expect(zoneB.entries.y).toBeUndefined()
   })
 
-  it('keeps a hidden terminal alive outside the normal cap', () => {
+  it('keeps explicitly marked keepAlive resources mounted outside normal cap', () => {
     let state = emptyPaneLifecycleState()
-    const paneIds = ['terminal', 'a', 'b', 'c']
+    const paneSet = ['terminal', 'a', 'b', 'c']
 
-    const reconcile = (activeId: string) => {
+    const stepReconcile = (activeId: string) => {
       state = reconcilePaneLifecycle(state, {
         activeId,
         hotHiddenCap: 1,
         keepAlive: id => id === 'terminal',
-        paneIds
+        paneIds: paneSet
       })
     }
 
-    reconcile('terminal')
-    reconcile('a')
-    reconcile('b')
-    reconcile('c')
+    stepReconcile('terminal')
+    stepReconcile('a')
+    stepReconcile('b')
+    stepReconcile('c')
 
     expect(state.entries.terminal.lifecycle).toBe('hot-hidden')
     expect(state.entries.b.lifecycle).toBe('hot-hidden')
     expect(state.entries.a.lifecycle).toBe('parked')
   })
 
-  it('forgets panes that leave a zone and remounts a parked pane when selected', () => {
-    let state = visit(emptyPaneLifecycleState(), 'a', ['a', 'b', 'c', 'd'])
+  it('drops evicted zones and reinstates parked zones upon reactivations', () => {
+    let state = executeReconcile(emptyPaneLifecycleState(), 'a', ['a', 'b', 'c', 'd'])
 
     for (const active of ['b', 'c', 'd']) {
-      state = visit(state, active, ['a', 'b', 'c', 'd'])
+      state = executeReconcile(state, active, ['a', 'b', 'c', 'd'])
     }
 
     expect(state.entries.a.lifecycle).toBe('parked')
 
-    state = visit(state, 'a', ['a', 'b', 'c'])
+    state = executeReconcile(state, 'a', ['a', 'b', 'c'])
 
     expect(state.entries.a.lifecycle).toBe('visible')
     expect(state.entries.d).toBeUndefined()

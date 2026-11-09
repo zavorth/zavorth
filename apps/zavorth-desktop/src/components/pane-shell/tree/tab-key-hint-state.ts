@@ -1,45 +1,56 @@
 import { atom } from 'nanostores'
 import { useEffect } from 'react'
-
 import { isMacPlatform } from '@/lib/platform'
 import { $capture } from '@/store/keybinds'
 
-export const $heldTabModifier = atom(false)
+export const $heldTabModifier = atom<boolean>(false)
 
-/** One delayed observer; it never consumes or dispatches a key. */
-export function useTabKeyHints() {
+export function useTabKeyHints(): void {
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let down = false
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined
+    let isModifierActive = false
 
-    const clear = () => {
-      clearTimeout(timer)
-      down = false
+    const resetModifierState = () => {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer)
+      }
+      isModifierActive = false
       $heldTabModifier.set(false)
     }
 
-    const sync = (event: KeyboardEvent) => {
-      const held = isMacPlatform() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+    const handleKeyEvaluation = (event: KeyboardEvent) => {
+      const isTargetHeld = isMacPlatform()
+        ? event.metaKey && !event.ctrlKey
+        : event.ctrlKey && !event.metaKey
 
-      if (!held || event.altKey || event.shiftKey || event.isComposing || $capture.get()) {
-        clear()
-      } else if (!down) {
-        down = true
-        timer = setTimeout(() => $heldTabModifier.set(true), 400)
+      const isInterrupted =
+        !isTargetHeld ||
+        event.altKey ||
+        event.shiftKey ||
+        event.isComposing ||
+        $capture.get()
+
+      if (isInterrupted) {
+        resetModifierState()
+      } else if (!isModifierActive) {
+        isModifierActive = true
+        debounceTimer = setTimeout(() => {
+          $heldTabModifier.set(true)
+        }, 400)
       }
     }
 
-    window.addEventListener('keydown', sync, true)
-    window.addEventListener('keyup', sync, true)
-    window.addEventListener('blur', clear)
-    const stopCapture = $capture.listen(clear)
+    window.addEventListener('keydown', handleKeyEvaluation, true)
+    window.addEventListener('keyup', handleKeyEvaluation, true)
+    window.addEventListener('blur', resetModifierState)
+    const unsubscribeCapture = $capture.listen(resetModifierState)
 
     return () => {
-      clear()
-      stopCapture()
-      window.removeEventListener('keydown', sync, true)
-      window.removeEventListener('keyup', sync, true)
-      window.removeEventListener('blur', clear)
+      resetModifierState()
+      unsubscribeCapture()
+      window.removeEventListener('keydown', handleKeyEvaluation, true)
+      window.removeEventListener('keyup', handleKeyEvaluation, true)
+      window.removeEventListener('blur', resetModifierState)
     }
   }, [])
 }
