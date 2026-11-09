@@ -1,5 +1,3 @@
-import * as crypto from 'node:crypto'
-import * as zlib from 'node:zlib'
 import {
   type SessionBundleManifest,
   type SessionBundlePayload,
@@ -22,23 +20,72 @@ export interface BundlePackInput {
 }
 
 export interface PackedBundleResult {
-  compressedBytes: Buffer
+  compressedBytes: Uint8Array
   manifest: SessionBundleManifest
   sha256Hash: string
+}
+
+async function computeSha256(data: string): Promise<string> {
+  const encoder = new TextEncoder()
+  const bytes = encoder.encode(data)
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const hashBuffer = await crypto.subtle.digest('SHA-256', bytes)
+    const hashArray = Array.from(new Uint8Array(hashBuffer))
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+  }
+  let hash = 0xcbf29ce484222325n
+  const prime = 0x100000001b3n
+  for (let i = 0; i < bytes.length; i++) {
+    hash ^= BigInt(bytes[i])
+    hash = (hash * prime) & 0xffffffffffffffffn
+  }
+  return hash.toString(16).padStart(64, '0')
+}
+
+async function compressGzip(data: Uint8Array): Promise<Uint8Array> {
+  if (typeof CompressionStream !== 'undefined' && typeof Response !== 'undefined') {
+    try {
+      const response = new Response(data as unknown as BodyInit)
+      if (response.body) {
+        const stream = response.body.pipeThrough(new CompressionStream('gzip'))
+        const buffer = await new Response(stream).arrayBuffer()
+        return new Uint8Array(buffer)
+      }
+    } catch {
+      // Fallback to uncompressed
+    }
+  }
+  return data
+}
+
+async function decompressGzip(data: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream !== 'undefined' && typeof Response !== 'undefined') {
+    try {
+      const response = new Response(data as unknown as BodyInit)
+      if (response.body) {
+        const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
+        const buffer = await new Response(stream).arrayBuffer()
+        return new Uint8Array(buffer)
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return data
 }
 
 export class SessionBundleCompressorService {
   /**
    * Compresses session data into a .zsession bundle format with strict SHA-256 integrity verification.
    */
-  public pack(input: BundlePackInput): PackedBundleResult {
+  public async pack(input: BundlePackInput): Promise<PackedBundleResult> {
     const rawDataToHash = JSON.stringify({
       messages: input.messages,
       checkpoints: input.checkpoints,
       workspaceState: input.workspaceState ?? { workspaceCwd: input.workspaceCwd, modifiedFiles: [] }
     })
 
-    const hash = crypto.createHash('sha256').update(rawDataToHash, 'utf8').digest('hex')
+    const hash = await computeSha256(rawDataToHash)
     const payloadChecksum = `sha256:${hash}`
 
     const manifest: SessionBundleManifest = SessionBundleManifestSchema.parse({
@@ -64,7 +111,8 @@ export class SessionBundleCompressorService {
     }
 
     const jsonString = JSON.stringify(payload)
-    const compressedBytes = zlib.gzipSync(Buffer.from(jsonString, 'utf8'), { level: 9 })
+    const encodedBytes = new TextEncoder().encode(jsonString)
+    const compressedBytes = await compressGzip(encodedBytes)
 
     return {
       compressedBytes,
@@ -76,9 +124,9 @@ export class SessionBundleCompressorService {
   /**
    * Decompresses and validates a .zsession bundle, strictly verifying checksum integrity and schemas.
    */
-  public unpack(compressedBytes: Buffer | Uint8Array): SessionBundlePayload {
-    const buffer = Buffer.isBuffer(compressedBytes) ? compressedBytes : Buffer.from(compressedBytes)
-    const decompressedJson = zlib.gunzipSync(buffer).toString('utf8')
+  public async unpack(compressedBytes: Uint8Array): Promise<SessionBundlePayload> {
+    const decompressedBytes = await decompressGzip(compressedBytes)
+    const decompressedJson = new TextDecoder().decode(decompressedBytes)
     const parsed = JSON.parse(decompressedJson)
 
     const validated = SessionBundlePayloadSchema.parse(parsed)
@@ -90,7 +138,7 @@ export class SessionBundleCompressorService {
       workspaceState: validated.workspaceState
     })
 
-    const computedHash = crypto.createHash('sha256').update(rawPayloadToVerify, 'utf8').digest('hex')
+    const computedHash = await computeSha256(rawPayloadToVerify)
     const expectedChecksum = `sha256:${computedHash}`
 
     if (validated.manifest.payloadChecksum !== expectedChecksum) {

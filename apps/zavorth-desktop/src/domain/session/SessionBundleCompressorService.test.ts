@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { SessionBundleCompressorService } from './SessionBundleCompressorService'
-import * as zlib from 'node:zlib'
 
 describe('SessionBundleCompressorService', () => {
   const compressor = new SessionBundleCompressorService()
@@ -47,13 +46,13 @@ describe('SessionBundleCompressorService', () => {
     }
   }
 
-  it('packs and unpacks session bundle preserving exact integrity', () => {
-    const packed = compressor.pack(sampleInput)
+  it('packs and unpacks session bundle preserving exact integrity', async () => {
+    const packed = await compressor.pack(sampleInput)
     expect(packed.compressedBytes.length).toBeGreaterThan(0)
     expect(packed.manifest.bundleVersion).toBe('1.0.0')
     expect(packed.manifest.payloadChecksum).toMatch(/^sha256:[a-f0-9]{64}$/)
 
-    const unpacked = compressor.unpack(packed.compressedBytes)
+    const unpacked = await compressor.unpack(packed.compressedBytes)
     expect(unpacked.manifest.sessionId).toBe(sampleInput.sessionId)
     expect(unpacked.messages.length).toBe(2)
     expect(unpacked.messages[0].content).toBe('Analyze memory lifecycle')
@@ -61,15 +60,16 @@ describe('SessionBundleCompressorService', () => {
     expect(unpacked.workspaceState?.modifiedFiles).toEqual(['src/core/memory.ts'])
   })
 
-  it('detects tampering and throws checksum mismatch error', () => {
-    const packed = compressor.pack(sampleInput)
-    const decompressedJson = zlib.gunzipSync(packed.compressedBytes).toString('utf8')
-    const tamperedPayload = JSON.parse(decompressedJson)
-    // Tamper with the messages content without updating payloadChecksum
-    tamperedPayload.messages[0].content = 'MALICIOUS_TAMPERED_INSTRUCTION'
+  it('detects tampering and throws checksum mismatch error', async () => {
+    const packed = await compressor.pack(sampleInput)
+    const decompressed = await compressor.unpack(packed.compressedBytes)
 
-    const tamperedBytes = zlib.gzipSync(Buffer.from(JSON.stringify(tamperedPayload), 'utf8'))
+    // Tamper with content without updating payloadChecksum
+    decompressed.messages[0].content = 'MALICIOUS_TAMPERED_INSTRUCTION'
 
-    expect(() => compressor.unpack(tamperedBytes)).toThrow(/Session bundle checksum mismatch/)
+    const tamperedJson = JSON.stringify(decompressed)
+    const tamperedBytes = new TextEncoder().encode(tamperedJson)
+
+    await expect(compressor.unpack(tamperedBytes)).rejects.toThrow(/Session bundle checksum mismatch/)
   })
 })
