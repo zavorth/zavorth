@@ -115,24 +115,24 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
         <div class="sv-sidebar-logo-group">
           {/* Logo A Crest */}
           <div class="sv-sidebar-app-logo" title="Zavorth Sovereign" onClick={() => handleNav("/")}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f1f3f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f1f3f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2L2 22h20L12 2z" />
               <path d="M8 15h8" />
             </svg>
           </div>
           <button type="button" class="sv-sidebar-nav-icon-btn" title="Toggle Sidebar">
-            <SovereignIcon name="sidebar" size={14} />
+            <SovereignIcon name="sidebar" size={16} />
           </button>
           <button type="button" class="sv-sidebar-nav-icon-btn" title="Back">
-            <SovereignIcon name="arrow-left" size={13} />
+            <SovereignIcon name="arrow-left" size={15} />
           </button>
           <button type="button" class="sv-sidebar-nav-icon-btn" title="Forward">
-            <SovereignIcon name="arrow-right" size={13} />
+            <SovereignIcon name="arrow-right" size={15} />
           </button>
         </div>
 
         <button type="button" class="sv-sidebar-nav-icon-btn" title="Search">
-          <SovereignIcon name="search" size={14} />
+          <SovereignIcon name="search" size={16} />
         </button>
       </div>
 
@@ -143,7 +143,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           class="sv-new-convo-btn"
           onClick={() => handleSelectSession("s-new")}
         >
-          <SovereignIcon name="plus" size={14} />
+          <SovereignIcon name="plus" size={16} />
           <span>New Conversation</span>
         </button>
       </div>
@@ -154,14 +154,14 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           class="sv-shortcut-item"
           onClick={() => handleNav("/workboard")}
         >
-          <SovereignIcon name="clock" size={14} color="#8b949e" />
+          <SovereignIcon name="clock" size={16} color="#8b949e" />
           <span>Automations</span>
         </div>
         <div
           class="sv-shortcut-item"
           onClick={() => handleNav("/settings")}
         >
-          <SovereignIcon name="box" size={14} color="#8b949e" />
+          <SovereignIcon name="box" size={16} color="#8b949e" />
           <span>Customizations</span>
         </div>
       </div>
@@ -184,7 +184,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                     <span class="sv-session-time">{pin.timeAgo}</span>
                   </div>
                   <div class="sv-session-workspace-sub">
-                    <SovereignIcon name="folder" size={11} color="#6e7681" />
+                    <SovereignIcon name="folder" size={13} color="#6e7681" />
                     <span>{pin.workspace}</span>
                   </div>
                 </div>
@@ -193,32 +193,37 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           </div>
         </div>
 
-        {/* 5. Projects Section */}
+        {/* 5. Projects Section (VS Code Tree Hierarchy) */}
         <div class="sv-sidebar-group" style={{ "margin-top": "14px" }}>
           <div class="sv-group-header-row">
             <span class="sv-group-title" style={{ padding: 0 }}>Projects</span>
             <div class="sv-group-header-actions">
               <button type="button" class="sv-group-action-btn" title="Filter Projects">
-                <SovereignIcon name="filter" size={12} />
+                <SovereignIcon name="filter" size={14} />
               </button>
               <button type="button" class="sv-group-action-btn" title="New Folder">
-                <SovereignIcon name="folder-plus" size={12} />
+                <SovereignIcon name="folder-plus" size={14} />
               </button>
             </div>
           </div>
 
-          {/* Workspace Folder Accordion Header */}
+          {/* Workspace Folder Row */}
           <div
             class="sv-workspace-folder-row"
             onClick={() => setWorkspaceExpanded((prev) => !prev)}
           >
-            <SovereignIcon name="folder" size={13} color="#8b949e" />
+            <SovereignIcon
+              name={workspaceExpanded() ? "chevron-down" : "chevron-right"}
+              size={12}
+              color="#6e7681"
+            />
+            <SovereignIcon name="folder" size={15} color="#8b949e" />
             <span class="sv-workspace-folder-name">DEV WORKSPACE</span>
           </div>
 
-          {/* Sessions List */}
+          {/* Indented Sessions Tree (VS Code Style) */}
           <Show when={workspaceExpanded()}>
-            <div class="sv-workspace-sessions-list">
+            <div class="sv-vscode-tree-container">
               <For each={projectSessions}>
                 {(item) => {
                   const isActive = () => activeSession() === item.id;
@@ -235,7 +240,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                         )}
                         {item.hasDragHandle && (
                           <span class="sv-drag-handle">
-                            <SovereignIcon name="drag-handle" size={12} color="#6e7681" />
+                            <SovereignIcon name="drag-handle" size={13} color="#6e7681" />
                           </span>
                         )}
                       </div>
@@ -254,7 +259,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           class="sv-footer-settings-btn"
           onClick={() => handleNav("/settings")}
         >
-          <SovereignIcon name="settings" size={14} color="#8b949e" />
+          <SovereignIcon name="settings" size={16} color="#8b949e" />
           <span>Settings</span>
         </div>
       </div>

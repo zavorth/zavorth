@@ -20,10 +20,14 @@ export interface OpenCodeCatalogModel {
 export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [text, setText] = createSignal("");
   const [selectedModel, setSelectedModel] = createSignal<string>("Flint 40B Free");
+  const [effort, setEffort] = createSignal("High");
+  const [showEffortMenu, setShowEffortMenu] = createSignal(false);
   const [selectedVariant, setSelectedVariant] = createSignal<string>("Padrão");
   const [hoveredModelId, setHoveredModelId] = createSignal<string>("flint-40b");
   const [showModelModal, setShowModelModal] = createSignal(false);
   const [modelSearch, setModelSearch] = createSignal("");
+
+  const effortLevels = ["Off", "Low", "Medium", "High", "Max"];
 
   const catalog: { section: string; models: OpenCodeCatalogModel[] }[] = [
     {
@@ -173,63 +177,97 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   return (
     <>
       <div class="sv-composer-outer">
-        <div class="sv-composer-box">
-          {/* Text Area */}
-          <textarea
-            rows={1}
+        <div class="sv-single-line-composer">
+          {/* 1. Left Ghost + Button */}
+          <button
+            type="button"
+            class="sv-composer-ghost-btn"
+            title="Attach File"
+          >
+            <SovereignIcon name="plus" size={16} />
+          </button>
+
+          {/* 2. Middle Single-Line Input (Claude Code Style) */}
+          <input
+            type="text"
             value={text()}
             onInput={(e) => setText(e.currentTarget.value)}
             onKeyDown={handleKeyDown}
             disabled={props.disabled}
             placeholder="Message Zavorth..."
-            class="sv-composer-textarea"
+            class="sv-single-line-input"
           />
 
-          {/* Bottom Bar: Action Controls */}
-          <div class="sv-composer-bottom-bar">
-            <div class="sv-composer-actions-left">
-              {/* Clean ghost + button */}
-              <button
-                type="button"
-                class="sv-composer-attach-btn"
-                title="Attach File"
-              >
-                <SovereignIcon name="plus" size={15} />
-              </button>
-            </div>
+          {/* 3. Right Cluster: Model, Effort, Mic, Send */}
+          <div class="sv-single-line-actions">
+            {/* OpenCode Model Selector Trigger */}
+            <button
+              type="button"
+              class={`sv-clean-chip-btn ${showModelModal() ? "sv-open" : ""}`}
+              onClick={() => {
+                setShowModelModal((prev) => !prev);
+                setShowEffortMenu(false);
+              }}
+              title="Select Model"
+            >
+              <span>{selectedModel()}</span>
+              <SovereignIcon name="chevron-down" size={11} />
+            </button>
 
-            <div class="sv-composer-actions-right">
-              {/* OpenCode Model Selector Trigger */}
+            {/* Effort Selector Dropdown Trigger */}
+            <div style={{ position: "relative" }}>
               <button
                 type="button"
-                class={`sv-clean-dropdown-trigger ${showModelModal() ? "sv-open" : ""}`}
-                onClick={() => setShowModelModal((prev) => !prev)}
-                title="Select Model"
+                class={`sv-clean-chip-btn ${showEffortMenu() ? "sv-open" : ""}`}
+                onClick={() => {
+                  setShowEffortMenu((prev) => !prev);
+                  setShowModelModal(false);
+                }}
+                title="Reasoning Effort"
               >
-                <span>{selectedModel()}</span>
+                <span>{effort()}</span>
                 <SovereignIcon name="chevron-down" size={11} />
               </button>
 
-              {/* Clean ghost microphone button */}
-              <button
-                type="button"
-                class="sv-composer-mic-btn"
-                title="Voice Input"
-              >
-                <SovereignIcon name="mic" size={15} />
-              </button>
-
-              {/* Send Button */}
-              <button
-                type="button"
-                class="sv-composer-send-btn"
-                disabled={!text().trim() || props.disabled}
-                onClick={handleSend}
-                title="Send Message"
-              >
-                <SovereignIcon name="send" size={13} color="#0b0d13" />
-              </button>
+              <Show when={showEffortMenu()}>
+                <div class="sv-clean-menu" style={{ right: "0", width: "110px", bottom: "34px" }}>
+                  <For each={effortLevels}>
+                    {(lvl) => (
+                      <div
+                        class={`sv-clean-menu-item ${effort() === lvl ? "sv-active" : ""}`}
+                        onClick={() => {
+                          setEffort(lvl);
+                          setShowEffortMenu(false);
+                        }}
+                      >
+                        <span>{lvl}</span>
+                        {effort() === lvl && <SovereignIcon name="check" size={12} />}
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
             </div>
+
+            {/* Clean ghost microphone button */}
+            <button
+              type="button"
+              class="sv-composer-ghost-btn"
+              title="Voice Input"
+            >
+              <SovereignIcon name="mic" size={16} />
+            </button>
+
+            {/* Send Button */}
+            <button
+              type="button"
+              class="sv-composer-send-btn"
+              disabled={!text().trim() || props.disabled}
+              onClick={handleSend}
+              title="Send Message"
+            >
+              <SovereignIcon name="send" size={13} color="#0b0d13" />
+            </button>
           </div>
         </div>
       </div>
