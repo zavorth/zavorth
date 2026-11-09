@@ -648,6 +648,12 @@ const desktopBridge = {
       ipcRenderer.on('zavorth:companion:event', listener)
 
       return () => ipcRenderer.removeListener('zavorth:companion:event', listener)
+    },
+    onAction: (callback: (payload: { prompt: string; attachmentIds?: string[] }) => void) => {
+      const listener = (_event: unknown, data: any) => callback(data)
+      ipcRenderer.on('zavorth:companion:action', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:companion:action', listener)
     }
   },
   themes: {

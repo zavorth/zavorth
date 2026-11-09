@@ -97,3 +97,13 @@
 .btn-stop-streaming:hover {
   background-color: #e11d48 !important;
 }
+
+/* Fallback for environments lacking hardware GPU acceleration */
+@supports not (backdrop-filter: blur(1px)) {
+  .companion-surface {
+    background: rgba(20, 22, 28, 0.96) !important;
+  }
+  .companion-surface-light {
+    background: rgba(246, 248, 252, 0.97) !important;
+  }
+}

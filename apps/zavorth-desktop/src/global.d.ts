@@ -35,6 +35,7 @@ declare global {
           dispatchPrompt?: (payload: { prompt: string; attachmentIds?: string[] }) => Promise<{ ok: boolean; data?: unknown; error?: string }>
           captureScreen?: () => Promise<{ ok: boolean; data?: { thumbnailDataUrl?: string; byteSize?: number }; error?: string }>
           onEvent?: (callback: (payload: unknown) => void) => () => void
+          onAction?: (callback: (payload: { prompt: string; attachmentIds?: string[] }) => void) => () => void
         }
         offlineQueue?: {
           [key: string]: any

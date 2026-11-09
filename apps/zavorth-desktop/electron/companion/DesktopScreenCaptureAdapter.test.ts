@@ -111,7 +111,38 @@ describe('DesktopScreenCaptureAdapter', () => {
     await expect(adapter.captureActiveDisplay()).rejects.toThrow(
       'Failed to capture display source for display id: 1'
     );
-    expect(log).toHaveBeenCalledWith('No screen sources returned by desktopCapturer');
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('No screen sources returned by desktopCapturer')
+    );
+  });
+
+  it('downscales 4K and ultra-wide displays to protect memory and IPC throughput', async () => {
+    const mockImage = createMockNativeImage({ size: { width: 3840, height: 2160 } });
+    const source: DesktopCapturerSourceLike = {
+      id: 'screen:1:0',
+      name: '4K Display',
+      thumbnail: mockImage,
+      display_id: '1',
+    };
+    const capturer: DesktopCapturerLike = {
+      getSources: vi.fn().mockResolvedValue([source]),
+    };
+    const screen: ScreenCaptureDeviceLike = {
+      getCursorScreenPoint: vi.fn(() => ({ x: 100, y: 100 })),
+      getDisplayNearestPoint: vi.fn(() => ({
+        id: 1,
+        bounds: { x: 0, y: 0, width: 3840, height: 2160 },
+        workArea: { x: 0, y: 0, width: 3840, height: 2100 },
+      })),
+    };
+
+    const adapter = new DesktopScreenCaptureAdapter({ capturer, screen });
+    await adapter.captureActiveDisplay();
+
+    expect(capturer.getSources).toHaveBeenCalledWith({
+      types: ['screen'],
+      thumbnailSize: { width: 2560, height: 1440 },
+    });
   });
 
   it('throws descriptive error if captured thumbnail is empty', async () => {

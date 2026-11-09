@@ -22,6 +22,7 @@ import {
   IconCheck,
 } from '@tabler/icons-react';
 import { CompactMarkdown } from '@/components/chat/compact-markdown';
+import { useTheme } from '@/themes/context';
 import './companion.css';
 
 export type CompanionPhase = 'listening' | 'thinking' | 'response' | 'composer';
@@ -213,12 +214,14 @@ export const CompanionApp: FC<CompanionAppProps> = ({
     setTimeout(() => setIsCopied(false), 2000);
   };
 
+  const { renderedMode } = useTheme();
+  const isLight = renderedMode === 'light';
   const isCardExpanded = phase === 'response';
 
   return (
     <div
       ref={containerRef}
-      className={`companion-surface ${isCardExpanded ? 'card-hud' : 'pill-hud'} w-[680px] select-none text-zinc-100 font-sans antialiased`}
+      className={`companion-surface ${isLight ? 'companion-surface-light text-zinc-900' : 'text-zinc-100'} ${isCardExpanded ? 'card-hud' : 'pill-hud'} w-[680px] select-none font-sans antialiased`}
       style={{ WebkitAppRegion: 'drag' } as unknown as React.CSSProperties}
     >
       {/* 1. COMPACT VOICE LISTENING PILL */}

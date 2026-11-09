@@ -159,6 +159,7 @@ import {
   resolveActiveTranscriptSession,
   useBackgroundSync
 } from './hooks/use-background-sync'
+import { useCompanionBridge } from './hooks/use-companion-bridge'
 import { useDesktopIntegrations } from './hooks/use-desktop-integrations'
 import { useIslandBridge } from './hooks/use-island-bridge'
 import { usePetBridge } from './hooks/use-pet-bridge'
@@ -846,6 +847,11 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   // drag-and-drop, and chat — island prompts ride the same submit path the
   // main composer uses.
   useIslandBridge({ submitText })
+
+  // The Sovereign Floating Companion Surface bridge: captured prompts ride
+  // the exact same central submit pipeline, activating the core orchestrator
+  // and propagating state across all surfaces (including the Dynamic Island).
+  useCompanionBridge({ submitText })
 
   // The global-hotkey Quick Entry window's bridge: its captured text rides the
   // SAME submit machinery the normal composer uses (current chat / picked

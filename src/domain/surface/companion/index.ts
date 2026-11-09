@@ -32,3 +32,6 @@ export * from './application/use-cases/DismissCompanionUseCase.js';
 // Adapters
 export * from './infrastructure/adapters/InMemoryCompanionSessionStore.js';
 export * from './infrastructure/adapters/InProcessCompanionHarnessAdapter.js';
+
+// Experience Control
+export * from '../experience/DesktopCompanionControlService.js';

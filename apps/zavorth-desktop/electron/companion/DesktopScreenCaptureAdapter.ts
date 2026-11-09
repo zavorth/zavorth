@@ -88,19 +88,37 @@ export class DesktopScreenCaptureAdapter implements ICompanionScreenCapturePort 
     return this.screenDevice.getDisplayNearestPoint(cursor);
   }
 
-  private async queryDisplaySource(display: DisplayInfoLike): Promise<DesktopCapturerSourceLike | undefined> {
-    const sources = await this.capturer.getSources({
-      types: ['screen'],
-      thumbnailSize: { width: display.bounds.width, height: display.bounds.height },
-    });
+  private computeCaptureDimensions(bounds: { width: number; height: number }): { width: number; height: number } {
+    const MAX_DIMENSION = 2560;
+    if (bounds.width <= MAX_DIMENSION && bounds.height <= MAX_DIMENSION) {
+      return { width: bounds.width, height: bounds.height };
+    }
+    const ratio = bounds.width / bounds.height;
+    if (bounds.width > bounds.height) {
+      return { width: MAX_DIMENSION, height: Math.max(1, Math.round(MAX_DIMENSION / ratio)) };
+    }
+    return { width: Math.max(1, Math.round(MAX_DIMENSION * ratio)), height: MAX_DIMENSION };
+  }
 
-    if (sources.length === 0) {
-      this.log?.('No screen sources returned by desktopCapturer');
+  private async queryDisplaySource(display: DisplayInfoLike): Promise<DesktopCapturerSourceLike | undefined> {
+    try {
+      const captureDim = this.computeCaptureDimensions(display.bounds);
+      const sources = await this.capturer.getSources({
+        types: ['screen'],
+        thumbnailSize: captureDim,
+      });
+
+      if (sources.length === 0) {
+        this.log?.('No screen sources returned by desktopCapturer (possible Wayland portal restriction or display sleeping)');
+        return undefined;
+      }
+
+      const matched = sources.find((s) => s.display_id === String(display.id));
+      return matched ?? sources[0];
+    } catch (err) {
+      this.log?.(`Desktop capturer query failed: ${err instanceof Error ? err.message : String(err)}`);
       return undefined;
     }
-
-    const matched = sources.find((s) => s.display_id === String(display.id));
-    return matched ?? sources[0];
   }
 
   private generateThumbnail(fullImage: NativeImageLike): string {
