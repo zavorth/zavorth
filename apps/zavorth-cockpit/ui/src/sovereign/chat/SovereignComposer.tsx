@@ -14,11 +14,9 @@ export interface SovereignComposerProps {
 interface CatalogProviderOption {
   id: string;
   name: string;
+  type: string;
   category: "local" | "aggregator" | "frontier" | "custom";
-  description: string;
-  badge?: string;
   defaultEndpoint?: string;
-  apiDocsUrl?: string;
   placeholderKey?: string;
   isLocal?: boolean;
 }
@@ -28,27 +26,24 @@ const PROVIDER_CATALOG: CatalogProviderOption[] = [
   {
     id: "ollama",
     name: "Ollama",
+    type: "Local Engine",
     category: "local",
-    description: "Run open weights (Llama 3.3, DeepSeek R1, Qwen) locally on your GPU",
-    badge: "Local",
     defaultEndpoint: "http://localhost:11434",
     isLocal: true,
   },
   {
     id: "lm-studio",
     name: "LM Studio / vLLM",
+    type: "Local Server",
     category: "local",
-    description: "Connect to any local OpenAI-compatible inference server",
-    badge: "Local",
     defaultEndpoint: "http://localhost:1234/v1",
     isLocal: true,
   },
   {
     id: "zavorth-core",
-    name: "Zavorth Sovereign Engine",
+    name: "Zavorth Sovereign Core",
+    type: "Offline GGUF",
     category: "local",
-    description: "Offline native GGUF engine with zero data leakage",
-    badge: "Native",
     defaultEndpoint: "local-engine://embedded",
     isLocal: true,
   },
@@ -57,86 +52,62 @@ const PROVIDER_CATALOG: CatalogProviderOption[] = [
   {
     id: "openrouter",
     name: "OpenRouter",
+    type: "Aggregator",
     category: "aggregator",
-    description: "Unified API gateway to 200+ frontier and open models",
-    badge: "Aggregator",
     placeholderKey: "sk-or-v1-...",
-    apiDocsUrl: "https://openrouter.ai/keys",
   },
   {
     id: "groq",
     name: "Groq",
+    type: "Fast LPU",
     category: "aggregator",
-    description: "Ultra low-latency LPU inference for open models (300+ tok/s)",
-    badge: "Fast LPU",
     placeholderKey: "gsk_...",
-    apiDocsUrl: "https://console.groq.com/keys",
   },
   {
     id: "deepseek",
     name: "DeepSeek",
+    type: "Cloud API",
     category: "aggregator",
-    description: "Official DeepSeek-V3 and DeepSeek-R1 reasoning API",
-    badge: "Reasoning",
     placeholderKey: "sk-...",
-    apiDocsUrl: "https://platform.deepseek.com/api_keys",
   },
   {
     id: "mistral",
     name: "Mistral AI",
+    type: "Cloud API",
     category: "aggregator",
-    description: "Codestral, Mistral Large, and Pixtral frontier models",
-    badge: "API",
     placeholderKey: "...",
-    apiDocsUrl: "https://console.mistral.ai/api-keys",
-  },
-  {
-    id: "together",
-    name: "Together AI",
-    category: "aggregator",
-    description: "Fast serverless inference for leading open models",
-    badge: "Serverless",
-    placeholderKey: "...",
-    apiDocsUrl: "https://api.together.ai",
   },
 
-  // Frontier Providers
+  // Frontier Clouds
   {
     id: "google-deepmind",
     name: "Google Gemini",
+    type: "Frontier Cloud",
     category: "frontier",
-    description: "Gemini 2.5 Pro, Flash, and Thinking models via Google AI Studio",
-    badge: "Frontier",
     placeholderKey: "AIzaSy...",
-    apiDocsUrl: "https://aistudio.google.com/apikey",
   },
   {
     id: "anthropic",
     name: "Anthropic Claude",
+    type: "Frontier Cloud",
     category: "frontier",
-    description: "Claude 3.7 Sonnet with hybrid reasoning and Haiku",
-    badge: "Frontier",
     placeholderKey: "sk-ant-api03-...",
-    apiDocsUrl: "https://console.anthropic.com/settings/keys",
   },
   {
     id: "openai",
     name: "OpenAI",
+    type: "Frontier Cloud",
     category: "frontier",
-    description: "GPT-4o, o3-mini, and o1 reasoning models",
-    badge: "Frontier",
     placeholderKey: "sk-proj-...",
-    apiDocsUrl: "https://platform.openai.com/api-keys",
   },
 
-  // Custom
+  // Custom Endpoint
   {
     id: "custom",
     name: "Custom OpenAI-Compatible",
+    type: "Custom Proxy",
     category: "custom",
-    description: "Connect any self-hosted proxy, enterprise cluster, or endpoint",
-    badge: "Proxy",
-    defaultEndpoint: "https://api.custom.internal/v1",
+    defaultEndpoint: "https://api.internal/v1",
   },
 ];
 
@@ -149,7 +120,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [modelSearch, setModelSearch] = createSignal("");
   const [manageSearch, setManageSearch] = createSignal("");
 
-  // Connect Provider Wizard State
+  // Connect Provider Flow State
   const [connectStep, setConnectStep] = createSignal<"picker" | "configure">("picker");
   const [connectSearch, setConnectSearch] = createSignal("");
   const [selectedCatalogProvider, setSelectedCatalogProvider] = createSignal<CatalogProviderOption>(
@@ -167,10 +138,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const currentModelSpec = SovereignGatewayAdapter.currentModelSpec;
   const recentModels = SovereignGatewayAdapter.recentModels;
 
-  const [hoveredModelId, setHoveredModelId] = createSignal<string>("gemini-2.5-pro");
-  const [flyoutTop, setFlyoutTop] = createSignal<number>(44);
-
-  const effortLevels = ["Padrão", "Low", "Medium", "High", "Xhigh", "Max"];
+  const effortLevels = ["Low", "Medium", "High", "Max"];
 
   // Filter models dynamically based on search query and visibility
   const filteredProviders = createMemo(() => {
@@ -239,39 +207,9 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     return PROVIDER_CATALOG.filter(
       (item) =>
         item.name.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
+        item.type.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q)
     );
-  });
-
-  const catalogGroups = createMemo(() => {
-    const items = filteredCatalog();
-    return [
-      {
-        title: "Local & Open Weights",
-        items: items.filter((i) => i.category === "local"),
-      },
-      {
-        title: "Aggregators & High-Speed",
-        items: items.filter((i) => i.category === "aggregator"),
-      },
-      {
-        title: "Frontier Clouds",
-        items: items.filter((i) => i.category === "frontier"),
-      },
-      {
-        title: "Custom Endpoints",
-        items: items.filter((i) => i.category === "custom"),
-      },
-    ].filter((g) => g.items.length > 0);
-  });
-
-  // Find hovered model spec for the right flyout
-  const activeHoveredModel = createMemo<SovereignModelSpec>(() => {
-    const id = hoveredModelId();
-    const match = SovereignGatewayAdapter.findModelById(id);
-    if (match) return match;
-    return currentModelSpec();
   });
 
   const handleSend = () => {
@@ -290,32 +228,12 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
   const selectModel = (model: SovereignModelSpec) => {
     SovereignGatewayAdapter.setSelectedModel(model.id);
-    if (model.variant && model.variant !== "Padrão") {
-      SovereignGatewayAdapter.setSelectedEffort(model.variant);
-    }
     setShowModelModal(false);
   };
 
   const selectEffort = (level: string) => {
     SovereignGatewayAdapter.setSelectedEffort(level);
     setShowEffortMenu(false);
-  };
-
-  const handleRowHover = (model: SovereignModelSpec, e: MouseEvent) => {
-    setHoveredModelId(model.id);
-    const row = e.currentTarget as HTMLElement;
-    const dialog = row.closest(".sv-model-dialog") as HTMLElement;
-    if (dialog && row) {
-      const dialogRect = dialog.getBoundingClientRect();
-      const rowRect = row.getBoundingClientRect();
-      let top = rowRect.top - dialogRect.top;
-      // Clamp so flyout doesn't overflow bottom of dialog container
-      const flyoutHeight = 310;
-      if (top + flyoutHeight > dialogRect.height) {
-        top = Math.max(8, dialogRect.height - flyoutHeight);
-      }
-      setFlyoutTop(top);
-    }
   };
 
   const openConnectProvider = (option?: CatalogProviderOption) => {
@@ -339,7 +257,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
     const target = selectedCatalogProvider();
     setTimeout(() => {
-      const newModelId = SovereignGatewayAdapter.connectProvider({
+      SovereignGatewayAdapter.connectProvider({
         providerId: target.id === "custom" ? `custom-${Date.now()}` : target.id,
         providerName: customNameInput().trim() || target.name,
         category: target.category,
@@ -351,8 +269,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
       setIsConnecting(false);
       setShowConnectModal(false);
       setShowModelModal(false);
-      setHoveredModelId(newModelId);
-    }, 350);
+    }, 300);
   };
 
   return (
@@ -387,11 +304,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             <button
               type="button"
               class={`sv-clean-chip-btn ${showModelModal() ? "sv-open" : ""}`}
-              onClick={() => {
-                setHoveredModelId(selectedModelId());
-                setFlyoutTop(44);
-                setShowModelModal(true);
-              }}
+              onClick={() => setShowModelModal(true)}
               title="Select AI Model"
             >
               <span>{currentModelSpec().name}</span>
@@ -411,7 +324,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               </button>
 
               <Show when={showEffortMenu()}>
-                <div class="sv-clean-menu" style={{ right: "0", width: "120px", bottom: "34px" }}>
+                <div class="sv-clean-menu" style={{ right: "0", width: "110px", bottom: "34px" }}>
                   <For each={effortLevels}>
                     {(lvl) => (
                       <div
@@ -453,394 +366,301 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </div>
 
-      {/* 4. OpenCode 1:1 Center Screen Model Selection Modal Dialog with Hover-Aligned Flyout */}
+      {/* 4. Modern, Intelligent & Unified Model Selector Modal */}
       <Show when={showModelModal()}>
         <div
           class="sv-modal-backdrop"
           onClick={() => setShowModelModal(false)}
         >
           <div
-            class="sv-opencode-dialog-wrapper"
+            class="sv-model-palette"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Main Dialog Box */}
-            <div class="sv-model-dialog">
-              {/* Top Search Bar */}
-              <div class="sv-model-dialog-search-header">
-                <SovereignIcon name="search" size={15} color="#6e7681" />
-                <input
-                  type="text"
-                  class="sv-model-dialog-search-input"
-                  placeholder="Buscar modelos..."
-                  value={modelSearch()}
-                  onInput={(e) => setModelSearch(e.currentTarget.value)}
-                  autofocus
-                />
-                <div class="sv-model-dialog-actions">
-                  <button
-                    type="button"
-                    class="sv-model-dialog-action-btn"
-                    title="Connect provider (+)"
-                    onClick={() => {
-                      setShowModelModal(false);
-                      openConnectProvider();
-                    }}
-                  >
-                    <SovereignIcon name="plus" size={15} color="#8b949e" />
-                  </button>
-                  <button
-                    type="button"
-                    class="sv-model-dialog-action-btn"
-                    title="Manage models & providers"
-                    onClick={() => {
-                      setShowModelModal(false);
-                      setShowManageModal(true);
-                    }}
-                  >
-                    <SovereignIcon name="sliders" size={15} color="#8b949e" />
-                  </button>
-                </div>
+            {/* Top Search Bar with Direct Action Icons */}
+            <div class="sv-palette-search-header">
+              <SovereignIcon name="search" size={15} color="#7d8590" />
+              <input
+                type="text"
+                class="sv-palette-search-input"
+                placeholder="Search models, providers or capabilities..."
+                value={modelSearch()}
+                onInput={(e) => setModelSearch(e.currentTarget.value)}
+                autofocus
+              />
+              <div class="sv-palette-header-actions">
+                <button
+                  type="button"
+                  class="sv-palette-action-btn"
+                  title="Connect Provider"
+                  onClick={() => {
+                    setShowModelModal(false);
+                    openConnectProvider();
+                  }}
+                >
+                  <SovereignIcon name="plus" size={14} />
+                  <span>Connect</span>
+                </button>
+                <button
+                  type="button"
+                  class="sv-palette-icon-btn"
+                  title="Manage Models"
+                  onClick={() => {
+                    setShowModelModal(false);
+                    setShowManageModal(true);
+                  }}
+                >
+                  <SovereignIcon name="sliders" size={14} />
+                </button>
               </div>
+            </div>
 
-              {/* Dynamic Grouped List with Real Recent & Providers */}
-              <div class="sv-model-dialog-body">
-                {/* 1. Real Working Recent Models Section */}
-                <Show when={filteredRecent().length > 0}>
-                  <div class="sv-provider-section">
-                    <div class="sv-provider-header">
-                      <span>Recent</span>
-                    </div>
+            {/* Intelligent Active Model & Inline Effort Bar */}
+            <div class="sv-model-active-bar">
+              <div class="sv-active-model-info">
+                <span class="sv-active-status-dot" />
+                <span class="sv-active-model-name">{currentModelSpec().name}</span>
+                <span class="sv-active-provider-label">{currentModelSpec().providerName}</span>
+              </div>
+              <div class="sv-effort-segment-pill">
+                <span class="sv-effort-segment-label">Effort</span>
+                <For each={effortLevels}>
+                  {(lvl) => (
+                    <button
+                      type="button"
+                      class={`sv-effort-tab ${selectedEffort() === lvl ? "sv-active" : ""}`}
+                      onClick={() => selectEffort(lvl)}
+                    >
+                      {lvl}
+                    </button>
+                  )}
+                </For>
+              </div>
+            </div>
 
-                    <div class="sv-provider-models-list">
-                      <For each={filteredRecent()}>
+            {/* Clean Model List */}
+            <div class="sv-palette-body">
+              {/* Recent Models */}
+              <Show when={filteredRecent().length > 0}>
+                <div class="sv-palette-section">
+                  <div class="sv-palette-section-title">RECENT</div>
+                  <div class="sv-palette-list">
+                    <For each={filteredRecent()}>
+                      {(item) => {
+                        const isCurrent = () => selectedModelId() === item.id;
+                        return (
+                          <div
+                            class={`sv-palette-row ${isCurrent() ? "sv-active" : ""}`}
+                            onClick={() => selectModel(item)}
+                          >
+                            <div class="sv-row-check-slot">
+                              <Show when={isCurrent()}>
+                                <SovereignIcon name="check" size={13} color="#f1f3f7" />
+                              </Show>
+                            </div>
+                            <div class="sv-row-main-wrap">
+                              <span class="sv-row-model-name">{item.name}</span>
+                              <span class="sv-row-provider-tag">{item.providerName}</span>
+                            </div>
+                            <div class="sv-row-meta-wrap">
+                              <span class="sv-row-context-chip">{item.context.split(" ")[0]}</span>
+                              <Show when={item.supportsReasoning}>
+                                <span class="sv-row-feature-chip">Reasoning</span>
+                              </Show>
+                            </div>
+                          </div>
+                        );
+                      }}
+                    </For>
+                  </div>
+                </div>
+              </Show>
+
+              {/* Provider Groups */}
+              <For each={filteredProviders()}>
+                {(group) => (
+                  <div class="sv-palette-section">
+                    <div class="sv-palette-section-title">{group.providerName}</div>
+                    <div class="sv-palette-list">
+                      <For each={group.models}>
                         {(item) => {
                           const isCurrent = () => selectedModelId() === item.id;
-                          const isHovered = () => hoveredModelId() === item.id;
                           return (
                             <div
-                              class={`sv-provider-model-row ${isCurrent() ? "sv-active" : ""} ${
-                                isHovered() ? "sv-hovered" : ""
-                              }`}
-                              onMouseEnter={(e) => handleRowHover(item, e)}
+                              class={`sv-palette-row ${isCurrent() ? "sv-active" : ""}`}
                               onClick={() => selectModel(item)}
                             >
-                              {/* Left checkmark slot (18px) */}
-                              <div class="sv-model-row-check">
+                              <div class="sv-row-check-slot">
                                 <Show when={isCurrent()}>
                                   <SovereignIcon name="check" size={13} color="#f1f3f7" />
                                 </Show>
                               </div>
-
-                              {/* Model name & real provider hint side-by-side */}
-                              <div class="sv-model-row-name-wrap">
-                                <span class="sv-model-row-name">{item.name}</span>
-                                <span class="sv-model-row-provider-hint">{item.providerName}</span>
+                              <div class="sv-row-main-wrap">
+                                <span class="sv-row-model-name">{item.name}</span>
                               </div>
-
-                              {/* Right Variant / Effort indicator ONLY when row is hovered */}
-                              <Show when={isHovered()}>
-                                <div class="sv-model-row-variant-pill">
-                                  <span>{item.variant ?? "Padrão"}</span>
-                                  <SovereignIcon name="chevron-right" size={11} color="#8b949e" />
-                                </div>
-                              </Show>
+                              <div class="sv-row-meta-wrap">
+                                <span class="sv-row-context-chip">{item.context.split(" ")[0]}</span>
+                                <Show when={item.supportsReasoning}>
+                                  <span class="sv-row-feature-chip">Reasoning</span>
+                                </Show>
+                              </div>
                             </div>
                           );
                         }}
                       </For>
                     </div>
                   </div>
-                </Show>
-
-                {/* 2. Real Providers Sections */}
-                <For each={filteredProviders()}>
-                  {(group) => (
-                    <div class="sv-provider-section">
-                      <div class="sv-provider-header">
-                        <span>{group.providerName}</span>
-                      </div>
-
-                      <div class="sv-provider-models-list">
-                        <For each={group.models}>
-                          {(item) => {
-                            const isCurrent = () => selectedModelId() === item.id;
-                            const isHovered = () => hoveredModelId() === item.id;
-                            return (
-                              <div
-                                class={`sv-provider-model-row ${isCurrent() ? "sv-active" : ""} ${
-                                  isHovered() ? "sv-hovered" : ""
-                                }`}
-                                onMouseEnter={(e) => handleRowHover(item, e)}
-                                onClick={() => selectModel(item)}
-                              >
-                                {/* Left checkmark slot (18px) */}
-                                <div class="sv-model-row-check">
-                                  <Show when={isCurrent()}>
-                                    <SovereignIcon name="check" size={13} color="#f1f3f7" />
-                                  </Show>
-                                </div>
-
-                                {/* Model name */}
-                                <div class="sv-model-row-name-wrap">
-                                  <span class="sv-model-row-name">{item.name}</span>
-                                </div>
-
-                                {/* Right Variant / Effort indicator ONLY when row is hovered */}
-                                <Show when={isHovered()}>
-                                  <div class="sv-model-row-variant-pill">
-                                    <span>{item.variant ?? "Padrão"}</span>
-                                    <SovereignIcon name="chevron-right" size={11} color="#8b949e" />
-                                  </div>
-                                </Show>
-                              </div>
-                            );
-                          }}
-                        </For>
-                      </div>
-                    </div>
-                  )}
-                </For>
-              </div>
+                )}
+              </For>
             </div>
 
-            {/* OpenCode Adjacent Flyout Menu (Vertically row-aligned with hovered model) */}
-            <Show when={hoveredModelId()}>
-              <div
-                class="sv-model-flyout"
-                style={{ top: `${flyoutTop()}px` }}
-              >
-                {/* Effort Selection Rows */}
-                <For each={effortLevels}>
-                  {(lvl) => {
-                    const isSelected = () =>
-                      (activeHoveredModel().variant === lvl) ||
-                      (!activeHoveredModel().variant && lvl === "Padrão") ||
-                      (selectedModelId() === activeHoveredModel().id && selectedEffort() === lvl);
-                    return (
-                      <div
-                        class={`sv-flyout-item ${isSelected() ? "sv-active" : ""}`}
-                        onClick={() => {
-                          SovereignGatewayAdapter.setSelectedEffort(lvl);
-                          selectModel(activeHoveredModel());
-                        }}
-                      >
-                        <span>{lvl}</span>
-                        <Show when={isSelected()}>
-                          <SovereignIcon name="check" size={12} color="#f1f3f7" />
-                        </Show>
-                      </div>
-                    );
-                  }}
-                </For>
-
-                <div class="sv-flyout-divider" />
-
-                {/* Favorite Action Row with Keyboard Shortcut */}
-                <div
-                  class="sv-flyout-item"
-                  onClick={() => {}}
-                >
-                  <span>Favorite</span>
-                  <span class="sv-flyout-keybind">CTRL F</span>
-                </div>
-
-                <div class="sv-flyout-divider" />
-
-                {/* Model Metadata Section */}
-                <div class="sv-flyout-meta">
-                  <div class="sv-flyout-meta-line" style={{ "font-weight": "550", color: "#c9d1d9" }}>
-                    {activeHoveredModel().providerName} ·
-                  </div>
-                  <div class="sv-flyout-meta-line">
-                    {activeHoveredModel().context}
-                  </div>
-                  <div class="sv-flyout-meta-line" style={{ color: "#8b949e" }}>
-                    {activeHoveredModel().capabilities}
-                  </div>
-                </div>
-              </div>
-            </Show>
+            {/* Bottom Keyboard Hint Bar */}
+            <div class="sv-palette-footer">
+              <span>Press Enter to select</span>
+              <span>Esc to dismiss</span>
+            </div>
           </div>
         </div>
       </Show>
 
-      {/* 5. Real Connect Provider Dialog (Matching OpenCode 2-Step Architecture) */}
+      {/* 5. Minimalist, Professional Connect Provider Modal */}
       <Show when={showConnectModal()}>
         <div
           class="sv-modal-backdrop"
           onClick={() => setShowConnectModal(false)}
         >
           <div
-            class="sv-connect-modal-box"
+            class="sv-connect-dialog"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Step 1: Provider Catalog / Picker */}
+            {/* Step 1: Provider Picker */}
             <Show when={connectStep() === "picker"}>
-              <div class="sv-connect-modal-header">
-                <div>
-                  <h3 class="sv-connect-modal-title">Connect Provider</h3>
-                  <p class="sv-connect-modal-sub">
-                    Select an AI provider, local inference engine, or custom endpoint.
-                  </p>
-                </div>
+              <div class="sv-connect-header">
+                <span class="sv-connect-title">Connect Model Provider</span>
                 <button
                   type="button"
-                  class="sv-manage-modal-close"
+                  class="sv-close-x-btn"
                   onClick={() => setShowConnectModal(false)}
                 >
                   ✕
                 </button>
               </div>
 
-              <div class="sv-connect-search-bar">
-                <SovereignIcon name="search" size={14} color="#6e7681" />
+              <div class="sv-connect-search-wrap">
+                <SovereignIcon name="search" size={14} color="#7d8590" />
                 <input
                   type="text"
                   class="sv-connect-search-input"
-                  placeholder="Search providers..."
+                  placeholder="Filter providers..."
                   value={connectSearch()}
                   onInput={(e) => setConnectSearch(e.currentTarget.value)}
                   autofocus
                 />
               </div>
 
-              <div class="sv-connect-modal-body">
-                <For each={catalogGroups()}>
-                  {(group) => (
-                    <div class="sv-connect-catalog-section">
-                      <div class="sv-connect-section-title">{group.title}</div>
-                      <div class="sv-connect-catalog-list">
-                        <For each={group.items}>
-                          {(item) => (
-                            <div
-                              class="sv-connect-catalog-item"
-                              onClick={() => openConnectProvider(item)}
-                            >
-                              <div class="sv-connect-item-icon">
-                                {item.name.slice(0, 2).toUpperCase()}
-                              </div>
-                              <div class="sv-connect-item-info">
-                                <div class="sv-connect-item-header">
-                                  <span class="sv-connect-item-name">{item.name}</span>
-                                  <Show when={item.badge}>
-                                    <span class="sv-connect-item-badge">{item.badge}</span>
-                                  </Show>
-                                </div>
-                                <div class="sv-connect-item-desc">{item.description}</div>
-                              </div>
-                              <div class="sv-connect-item-arrow">
-                                <SovereignIcon name="chevron-right" size={14} color="#6e7681" />
-                              </div>
-                            </div>
-                          )}
-                        </For>
+              <div class="sv-connect-body">
+                <div class="sv-provider-flat-list">
+                  <For each={filteredCatalog()}>
+                    {(item) => (
+                      <div
+                        class="sv-provider-flat-row"
+                        onClick={() => openConnectProvider(item)}
+                      >
+                        <span class="sv-provider-row-name">{item.name}</span>
+                        <div class="sv-provider-row-right">
+                          <span class="sv-provider-row-type">{item.type}</span>
+                          <SovereignIcon name="chevron-right" size={13} color="#6e7681" />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </For>
+                    )}
+                  </For>
+                </div>
               </div>
             </Show>
 
-            {/* Step 2: Provider Configuration Step */}
+            {/* Step 2: Configuration Step */}
             <Show when={connectStep() === "configure"}>
-              <div class="sv-connect-modal-header">
-                <div class="sv-connect-header-with-back">
+              <div class="sv-connect-header">
+                <div class="sv-connect-header-left">
                   <button
                     type="button"
-                    class="sv-connect-back-btn"
+                    class="sv-back-link"
                     onClick={() => setConnectStep("picker")}
                   >
-                    <SovereignIcon name="chevron-down" size={13} style={{ transform: "rotate(90deg)" }} />
+                    <SovereignIcon name="chevron-down" size={12} style={{ transform: "rotate(90deg)" }} />
                     <span>Back</span>
                   </button>
-                  <h3 class="sv-connect-modal-title">Connect {selectedCatalogProvider().name}</h3>
+                  <span class="sv-connect-title">Connect {selectedCatalogProvider().name}</span>
                 </div>
                 <button
                   type="button"
-                  class="sv-manage-modal-close"
+                  class="sv-close-x-btn"
                   onClick={() => setShowConnectModal(false)}
                 >
                   ✕
                 </button>
               </div>
 
-              <form class="sv-connect-form" onSubmit={handleConnectSubmit}>
-                {/* Local Engine Specific Configuration */}
+              <form class="sv-connect-form-clean" onSubmit={handleConnectSubmit}>
+                {/* Local Engine URL */}
                 <Show when={selectedCatalogProvider().isLocal}>
-                  <div class="sv-form-field">
-                    <label class="sv-form-label">Endpoint URL</label>
+                  <div class="sv-field-block">
+                    <label class="sv-field-label">Endpoint URL</label>
                     <input
                       type="text"
-                      class="sv-form-input"
+                      class="sv-field-input"
                       value={endpointInput()}
                       onInput={(e) => setEndpointInput(e.currentTarget.value)}
                       placeholder="http://localhost:11434"
                       required
                     />
-                    <span class="sv-form-hint">
-                      Ensure your local engine is running. Available models in your local library will be discovered and registered.
-                    </span>
                   </div>
 
-                  <div class="sv-form-field">
-                    <label class="sv-form-label">Model Identifier (Optional)</label>
+                  <div class="sv-field-block">
+                    <label class="sv-field-label">Model Identifier (Optional)</label>
                     <input
                       type="text"
-                      class="sv-form-input"
+                      class="sv-field-input"
                       value={customModelInput()}
                       onInput={(e) => setCustomModelInput(e.currentTarget.value)}
-                      placeholder="e.g. llama3.3:70b, deepseek-r1:32b (or leave blank to fetch all)"
+                      placeholder="e.g. llama3.3:70b (leave blank to discover all)"
                     />
                   </div>
                 </Show>
 
-                {/* Cloud / Aggregator Specific Configuration */}
+                {/* Cloud / Aggregator API Key */}
                 <Show when={!selectedCatalogProvider().isLocal && selectedCatalogProvider().category !== "custom"}>
-                  <div class="sv-form-field">
-                    <label class="sv-form-label">API Key / Secret Token</label>
+                  <div class="sv-field-block">
+                    <label class="sv-field-label">API Key / Token</label>
                     <input
                       type="password"
-                      class="sv-form-input"
+                      class="sv-field-input"
                       value={apiKeyInput()}
                       onInput={(e) => setApiKeyInput(e.currentTarget.value)}
-                      placeholder={selectedCatalogProvider().placeholderKey || "Enter API Key"}
+                      placeholder={selectedCatalogProvider().placeholderKey || "Enter secret API key"}
                       required
                     />
-                    <Show when={selectedCatalogProvider().apiDocsUrl}>
-                      <span class="sv-form-hint">
-                        Get your API key at{" "}
-                        <a
-                          href={selectedCatalogProvider().apiDocsUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          class="sv-form-link"
-                        >
-                          {selectedCatalogProvider().name} Developer Console
-                        </a>
-                      </span>
-                    </Show>
                   </div>
                 </Show>
 
-                {/* Custom Endpoint Specific Configuration */}
+                {/* Custom Endpoint */}
                 <Show when={selectedCatalogProvider().category === "custom"}>
-                  <div class="sv-form-field">
-                    <label class="sv-form-label">Provider Display Name</label>
+                  <div class="sv-field-block">
+                    <label class="sv-field-label">Provider Name</label>
                     <input
                       type="text"
-                      class="sv-form-input"
+                      class="sv-field-input"
                       value={customNameInput()}
                       onInput={(e) => setCustomNameInput(e.currentTarget.value)}
-                      placeholder="e.g. My Private vLLM Cluster"
+                      placeholder="Custom Provider"
                       required
                     />
                   </div>
 
-                  <div class="sv-form-field">
-                    <label class="sv-form-label">Base URL / Endpoint</label>
+                  <div class="sv-field-block">
+                    <label class="sv-field-label">Base URL / Endpoint</label>
                     <input
                       type="text"
-                      class="sv-form-input"
+                      class="sv-field-input"
                       value={endpointInput()}
                       onInput={(e) => setEndpointInput(e.currentTarget.value)}
                       placeholder="https://api.internal/v1"
@@ -848,45 +668,32 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                     />
                   </div>
 
-                  <div class="sv-form-field">
-                    <label class="sv-form-label">API Key / Token (Optional)</label>
+                  <div class="sv-field-block">
+                    <label class="sv-field-label">API Key (Optional)</label>
                     <input
                       type="password"
-                      class="sv-form-input"
+                      class="sv-field-input"
                       value={apiKeyInput()}
                       onInput={(e) => setApiKeyInput(e.currentTarget.value)}
-                      placeholder="Leave blank if unauthenticated"
-                    />
-                  </div>
-
-                  <div class="sv-form-field">
-                    <label class="sv-form-label">Primary Model Identifier</label>
-                    <input
-                      type="text"
-                      class="sv-form-input"
-                      value={customModelInput()}
-                      onInput={(e) => setCustomModelInput(e.currentTarget.value)}
-                      placeholder="e.g. deepseek-r1-q4"
+                      placeholder="Optional secret token"
                     />
                   </div>
                 </Show>
 
-                <div class="sv-modal-actions">
+                <div class="sv-connect-form-actions">
                   <button
                     type="button"
-                    class="sv-modal-btn-cancel"
+                    class="sv-btn-ghost-cancel"
                     onClick={() => setConnectStep("picker")}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    class="sv-modal-btn-primary"
+                    class="sv-btn-solid-submit"
                     disabled={isConnecting()}
                   >
-                    <Show when={isConnecting()} fallback="Connect & Discover Models">
-                      Connecting...
-                    </Show>
+                    {isConnecting() ? "Connecting..." : "Connect"}
                   </button>
                 </div>
               </form>
@@ -895,28 +702,23 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </Show>
 
-      {/* 6. Minimalist Manage Models & Providers Modal (1:1 OpenCode manage.tsx) */}
+      {/* 6. Ultra-Clean Manage Models Modal (Zero Cards, Monochrome Micro-Toggles) */}
       <Show when={showManageModal()}>
         <div
           class="sv-modal-backdrop"
           onClick={() => setShowManageModal(false)}
         >
           <div
-            class="sv-manage-modal-box"
+            class="sv-manage-dialog"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header: Title, Subtitle, and + Connect Provider Button */}
-            <div class="sv-manage-modal-header">
-              <div class="sv-manage-header-titles">
-                <span class="sv-manage-modal-title">Manage Models & Providers</span>
-                <span class="sv-manage-modal-sub">
-                  Choose which models are enabled and visible in the composer.
-                </span>
-              </div>
-              <div class="sv-manage-header-actions">
+            {/* Header */}
+            <div class="sv-manage-header-row">
+              <span class="sv-manage-title">Models & Providers</span>
+              <div class="sv-manage-actions">
                 <button
                   type="button"
-                  class="sv-manage-btn-connect"
+                  class="sv-btn-add-provider"
                   onClick={() => {
                     setShowManageModal(false);
                     openConnectProvider();
@@ -927,7 +729,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 </button>
                 <button
                   type="button"
-                  class="sv-manage-modal-close"
+                  class="sv-close-x-btn"
                   onClick={() => setShowManageModal(false)}
                 >
                   ✕
@@ -935,9 +737,9 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               </div>
             </div>
 
-            {/* Clean Search Input */}
-            <div class="sv-manage-search-bar">
-              <SovereignIcon name="search" size={14} color="#6e7681" />
+            {/* Search Input */}
+            <div class="sv-manage-search-row">
+              <SovereignIcon name="search" size={14} color="#7d8590" />
               <input
                 type="text"
                 class="sv-manage-search-input"
@@ -948,34 +750,34 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               />
             </div>
 
-            {/* Minimalist Flat List - Zero Heavy Cards */}
-            <div class="sv-manage-modal-body">
+            {/* Flat Table List */}
+            <div class="sv-manage-scroll-body">
               <For each={filteredManageProviders()}>
                 {(group) => (
-                  <div class="sv-manage-flat-section">
-                    <div class="sv-manage-section-header">
-                      <span class="sv-manage-section-name">{group.providerName}</span>
-                      <span class="sv-manage-section-count">{group.models.length} models</span>
+                  <div class="sv-manage-group-block">
+                    <div class="sv-manage-group-header">
+                      <span class="sv-manage-group-name">{group.providerName}</span>
+                      <span class="sv-manage-group-count">{group.models.length}</span>
                     </div>
 
-                    <div class="sv-manage-section-rows">
+                    <div class="sv-manage-rows-list">
                       <For each={group.models}>
                         {(m) => {
                           const isVis = () => SovereignGatewayAdapter.isModelVisible(m.id);
                           return (
                             <div
-                              class="sv-manage-model-row"
+                              class="sv-manage-row"
                               onClick={() => SovereignGatewayAdapter.toggleModelVisibility(m.id)}
                             >
-                              <span class="sv-manage-model-title">{m.name}</span>
+                              <span class="sv-manage-row-title">{m.name}</span>
                               <div onClick={(e) => e.stopPropagation()}>
-                                <label class="sv-toggle-switch">
+                                <label class="sv-micro-toggle">
                                   <input
                                     type="checkbox"
                                     checked={isVis()}
                                     onChange={() => SovereignGatewayAdapter.toggleModelVisibility(m.id)}
                                   />
-                                  <span class="sv-toggle-slider" />
+                                  <span class="sv-micro-slider" />
                                 </label>
                               </div>
                             </div>
@@ -988,11 +790,11 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               </For>
             </div>
 
-            {/* Minimalist Footer */}
-            <div class="sv-modal-actions" style={{ "justify-content": "flex-end" }}>
+            {/* Footer */}
+            <div class="sv-manage-footer">
               <button
                 type="button"
-                class="sv-modal-btn-primary"
+                class="sv-btn-solid-submit"
                 onClick={() => setShowManageModal(false)}
               >
                 Done
