@@ -1,128 +1,135 @@
 import React, { useState } from 'react';
 import {
   IconWorld,
-  IconCrosshair,
-  IconDeviceMobile,
-  IconDeviceTablet,
-  IconDeviceDesktop,
+  IconArrowLeft,
+  IconArrowRight,
   IconRefresh,
   IconExternalLink,
+  IconArrowsMaximize,
   IconX,
+  IconPlus,
+  IconLayoutColumns,
+  IconCrosshair,
 } from '@tabler/icons-react';
-import { Button } from '@/presentation/ui-kit/Button';
 
 export interface DevPreviewPaneProps {
-  readonly onClose: () => void;
+  readonly onClose?: () => void;
 }
 
 export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({ onClose }) => {
-  const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
+  const [url, setUrl] = useState('http://localhost:5174');
   const [isPicking, setIsPicking] = useState(false);
-  const [currentUrl, setCurrentUrl] = useState('http://localhost:5174');
-
-  const getViewportWidth = () => {
-    switch (viewport) {
-      case 'mobile':
-        return 'w-[390px]';
-      case 'tablet':
-        return 'w-[768px]';
-      case 'desktop':
-        return 'w-full';
-    }
-  };
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-[#1c1c1f] border-l border-[#27272a] select-none">
-      {/* Pane Toolbar */}
-      <div className="h-9 px-3 border-b border-[#27272a] flex items-center justify-between text-xs bg-[#202023]">
-        <div className="flex items-center gap-2">
-          <IconWorld size={14} className="text-[#10b981]" />
-          <span className="font-medium text-[#f4f4f5]">DevPreview</span>
-
-          {/* Pick Button */}
-          <Button
-            variant={isPicking ? 'amber' : 'secondary'}
-            size="sm"
-            onClick={() => setIsPicking(!isPicking)}
-            className="ml-2 gap-1 text-[11px]"
-            title="Pick an element in your UI to inspect file:line for agent"
-          >
-            <IconCrosshair size={13} />
-            <span>{isPicking ? 'Picking...' : 'Pick'}</span>
-          </Button>
-        </div>
-
-        {/* Viewport Selectors */}
-        <div className="flex items-center gap-1 border border-[#27272a] rounded p-0.5 bg-[#18181b]">
-          <button
-            onClick={() => setViewport('mobile')}
-            className={`p-1 rounded ${viewport === 'mobile' ? 'bg-[#27272a] text-[#f4f4f5]' : 'text-[#71717a] hover:text-[#a1a1aa]'}`}
-            title="Mobile Viewport (390px)"
-          >
-            <IconDeviceMobile size={13} />
-          </button>
-          <button
-            onClick={() => setViewport('tablet')}
-            className={`p-1 rounded ${viewport === 'tablet' ? 'bg-[#27272a] text-[#f4f4f5]' : 'text-[#71717a] hover:text-[#a1a1aa]'}`}
-            title="Tablet Viewport (768px)"
-          >
-            <IconDeviceTablet size={13} />
-          </button>
-          <button
-            onClick={() => setViewport('desktop')}
-            className={`p-1 rounded ${viewport === 'desktop' ? 'bg-[#27272a] text-[#f4f4f5]' : 'text-[#71717a] hover:text-[#a1a1aa]'}`}
-            title="Full Responsive Desktop"
-          >
-            <IconDeviceDesktop size={13} />
+    <div className="flex-1 h-full flex flex-col bg-[#16171a] border-l border-[#22242a] select-none text-[12px] overflow-hidden">
+      {/* Top Browser Tab Bar */}
+      <div className="h-8 px-2 bg-[#131416] border-b border-[#22242a] flex items-center justify-between">
+        {/* Active Tab */}
+        <div className="flex items-center gap-1.5 px-3 py-1 bg-[#1a1b20] border-t border-x border-[#262830] rounded-t-md text-[#ededef] text-[12px] font-medium max-w-[240px]">
+          <IconWorld size={13} className="text-[#3b82f6] shrink-0" />
+          <span className="truncate">Local Preview (5174)</span>
+          <button className="p-0.5 text-[#676974] hover:text-[#ededef] rounded ml-1">
+            <IconX size={11} />
           </button>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => {}}
-            className="p-1 text-[#71717a] hover:text-[#f4f4f5] rounded hover:bg-[#27272a]"
-            title="Reload Dev Server"
-          >
-            <IconRefresh size={13} />
+        {/* Tab Bar Actions */}
+        <div className="flex items-center gap-0.5 text-[#80828e]">
+          <button className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded" title="New Tab">
+            <IconPlus size={13} />
           </button>
-          <a
-            href={currentUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="p-1 text-[#71717a] hover:text-[#f4f4f5] rounded hover:bg-[#27272a]"
-            title="Open in Browser"
-          >
-            <IconExternalLink size={13} />
-          </a>
-          <button
-            onClick={onClose}
-            className="p-1 text-[#71717a] hover:text-[#f43f5e] rounded hover:bg-[#27272a]"
-            title="Close DevPreview"
-          >
-            <IconX size={13} />
+          <button className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded" title="Split Pane">
+            <IconLayoutColumns size={13} />
           </button>
+          <button className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded" title="Expand">
+            <IconArrowsMaximize size={13} />
+          </button>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded"
+              title="Close Browser"
+            >
+              <IconX size={13} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Frame Container */}
-      <div className="flex-1 bg-[#141416] flex items-center justify-center p-2 overflow-auto">
-        <div
-          className={`h-full ${getViewportWidth()} bg-white rounded border border-[#27272a] shadow-lg transition-all duration-200 overflow-hidden relative`}
+      {/* Navigation URL Bar */}
+      <div className="h-9 px-3 bg-[#16171a] border-b border-[#22242a] flex items-center gap-2">
+        <div className="flex items-center gap-1 text-[#676974]">
+          <button className="p-1 hover:text-[#ededef] rounded transition-colors" title="Back">
+            <IconArrowLeft size={13} />
+          </button>
+          <button className="p-1 hover:text-[#ededef] rounded transition-colors" title="Forward">
+            <IconArrowRight size={13} />
+          </button>
+          <button className="p-1 hover:text-[#ededef] rounded transition-colors" title="Reload">
+            <IconRefresh size={13} />
+          </button>
+        </div>
+
+        {/* URL Input */}
+        <div className="flex-1 h-6 bg-[#1a1b20] border border-[#262830] rounded-md px-2 flex items-center justify-between text-[#ededef]">
+          <span className="font-mono text-[11.5px] truncate text-[#9da0ac]">{url}</span>
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-[#676974] hover:text-[#ededef] p-0.5"
+            title="Open in default browser"
+          >
+            <IconExternalLink size={12} />
+          </a>
+        </div>
+
+        {/* Pick Element Button */}
+        <button
+          onClick={() => setIsPicking(!isPicking)}
+          className={`h-6 px-2 rounded-md flex items-center gap-1 text-[11.5px] font-medium transition-colors ${
+            isPicking
+              ? 'bg-[#3b82f6] text-white'
+              : 'bg-[#202228] border border-[#2a2c34] text-[#9da0ac] hover:text-[#ededef]'
+          }`}
+          title="Pick an element in the page to inspect source code"
         >
-          {isPicking && (
-            <div className="absolute inset-0 bg-[#d97706]/10 border-2 border-dashed border-[#d97706] pointer-events-none z-10 flex items-start justify-center p-3">
-              <span className="px-2 py-1 rounded bg-[#d97706] text-white font-medium text-xs shadow">
-                Hover & click any element to send file:line to Zavorth Agent
-              </span>
-            </div>
-          )}
-          <iframe
-            src={currentUrl}
-            title="DevPreview"
-            className="w-full h-full border-0"
-            sandbox="allow-scripts allow-same-origin allow-forms"
-          />
+          <IconCrosshair size={12} />
+          <span>{isPicking ? 'Picking...' : 'Pick'}</span>
+        </button>
+      </div>
+
+      {/* Frame Container */}
+      <div className="flex-1 bg-[#101113] relative overflow-hidden flex flex-col items-center justify-center p-6 text-center select-none">
+        {isPicking && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-[#1e2026] border border-[#3b82f6] text-[#ededef] text-[11px] font-medium shadow-xl flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#3b82f6] animate-pulse" />
+            <span>Click any element to send source file:line to Zavorth</span>
+          </div>
+        )}
+
+        <div className="max-w-xs flex flex-col items-center gap-3 text-[#676974]">
+          <div className="w-12 h-12 rounded-2xl bg-[#16171a] border border-[#22242a] flex items-center justify-center text-[#80828e] shadow-sm">
+            <IconWorld size={24} className="stroke-[1.5]" />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <h4 className="text-[13px] font-semibold text-[#ededef]">
+              Local App Preview
+            </h4>
+            <p className="text-[11.5px] leading-relaxed text-[#80828e]">
+              Open your local dev server in this pane to pick elements, inspect styling, and test UI directly.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <button className="px-3 py-1.5 rounded-lg bg-[#202228] border border-[#2a2c34] hover:border-[#3e414d] text-[#ededef] text-[12px] font-medium transition-colors">
+              Detect dev server
+            </button>
+            <span className="text-[11px] font-mono text-[#555761]">
+              port 5174
+            </span>
+          </div>
         </div>
       </div>
     </div>

@@ -1,20 +1,21 @@
-export const CLAUDE_THEME = {
-  bgApp: '#18181b', // Deep charcoal/stone
-  bgSurface: '#202023', // Clean solid card surface
-  bgSurfaceElevated: '#27272a', // Hover/elevated surface
-  bgSurfaceActive: '#323236',
+export const HARNESS_THEME = {
+  bgWindow: '#131416',
+  bgSidebar: '#131416',
+  bgChat: '#16171a',
+  bgCard: '#1a1b20',
+  bgCardHover: '#212329',
+  bgActive: '#252730',
+  bgUserBubble: '#202228',
   
-  borderSubtle: '#27272a', // 1px crisp separation
-  borderStrong: '#3f3f46',
+  borderSubtle: '#22242a',
+  borderCard: '#2a2c34',
+  borderFocus: '#3e414d',
   
-  textPrimary: '#f4f4f5',
-  textSecondary: '#a1a1aa',
-  textMuted: '#71717a',
+  textPrimary: '#ededef',
+  textSecondary: '#9da0ac',
+  textMuted: '#676974',
   
-  accentAmber: '#d97706', // Subtle terracotta / amber warmth
-  accentAmberHover: '#b45309',
-  accentTerracotta: '#ea580c',
+  accentBlue: '#3b82f6',
+  accentAmber: '#d97706',
   accentEmerald: '#10b981',
-  accentCyan: '#06b6d4',
-  accentRose: '#f43f5e',
 } as const;
