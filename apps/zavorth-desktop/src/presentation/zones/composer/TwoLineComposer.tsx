@@ -28,7 +28,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [prompt, setPrompt] = useState(initialPrompt);
   const [mode, setMode] = useState('Workspace Auto');
   const [effort, setEffort] = useState('High');
-  const [selectedModel, setSelectedModel] = useState<ModelOption>(AVAILABLE_MODELS[0]); // Default to DeepSeek-V4.1-Flash
+  const [selectedModel, setSelectedModel] = useState<ModelOption>(AVAILABLE_MODELS[3]); // Default to DeepSeek-V4.1-Flash
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -101,7 +101,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }, 700);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -187,7 +187,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Model & Effort Selector Popover (Claude Desktop Image 2 & Codex Images 3 & 4) */}
+        {/* Model & Effort Selector Popover (Grouped by Provider, Search, Codex Slider) */}
         {isModelOpen && (
           <div ref={modelRef}>
             <ModelSelectorPopover
@@ -218,81 +218,76 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Slim Floating Composer Card (Claude Desktop / Codex Image 2 Standard) */}
-        <div className="bg-[#1b1a21] border border-[#282734] focus-within:border-[#383648] rounded-2xl p-2.5 shadow-xl transition-all flex flex-col gap-1.5">
-          {/* Upper Textarea */}
-          <textarea
+        {/* Compact Single-Line Uniform Composer Bar (Claude Desktop Image 1 Standard) */}
+        <div className="bg-[#1b1a21] border border-[#282734] focus-within:border-[#383648] rounded-2xl px-2.5 py-1.5 shadow-xl transition-all flex items-center gap-2">
+          {/* Left: Plus Button */}
+          <button
+            type="button"
+            onClick={() => {
+              const nextState = !isCommandMenuOpen;
+              closeAllPopovers();
+              setIsCommandMenuOpen(nextState);
+            }}
+            className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+              isCommandMenuOpen
+                ? 'bg-[#262531] text-[#ededef]'
+                : 'text-[#827f90] hover:text-[#ededef] hover:bg-[#23222d]'
+            }`}
+            title="Add file, commands, or tools"
+          >
+            <IconPlus size={14} />
+          </button>
+
+          {/* Center: Single-Line Uniform Input */}
+          <input
+            type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Describe a task or ask a question, / commands, @ files..."
-            rows={2}
-            className="w-full bg-transparent border-0 outline-none resize-none text-[13px] leading-[19px] text-[#ededef] placeholder-[#646272] font-normal"
+            placeholder="Type / for commands, @ files, or describe a task..."
+            className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-normal text-[#ededef] placeholder-[#646272] font-normal"
           />
 
-          {/* Bottom Controls Inside Composer: Only + on Left, Mic & Send on Right */}
-          <div className="flex items-center justify-between pt-0.5">
-            {/* Left Controls: Plus Button */}
+          {/* Right: Voice Dictation + Send Button */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                const nextState = !isCommandMenuOpen;
-                closeAllPopovers();
-                setIsCommandMenuOpen(nextState);
-              }}
-              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                isCommandMenuOpen
-                  ? 'bg-[#262531] text-[#ededef]'
-                  : 'text-[#827f90] hover:text-[#ededef] hover:bg-[#23222d]'
-              }`}
-              title="Add file, commands, or tools"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#646272] hover:text-[#ededef] hover:bg-[#23222d] transition-colors cursor-pointer"
+              title="Voice dictation"
             >
-              <IconPlus size={14} />
+              <IconMicrophone size={14} />
             </button>
 
-            {/* Right Controls: Dictation + Send Button */}
-            <div className="flex items-center gap-1.5">
-              {/* Dictation */}
+            {isRunning ? (
               <button
                 type="button"
-                className="w-6 h-6 rounded-full flex items-center justify-center text-[#646272] hover:text-[#ededef] hover:bg-[#23222d] transition-colors cursor-pointer"
-                title="Voice dictation"
+                onClick={onStop}
+                className="w-7 h-7 rounded-full bg-[#f87171] text-white hover:bg-[#ef4444] flex items-center justify-center shadow-md transition-all cursor-pointer"
+                title="Stop agent run"
               >
-                <IconMicrophone size={13} />
+                <IconPlayerStop size={12} className="fill-white" />
               </button>
-
-              {/* Send or Stop Button */}
-              {isRunning ? (
-                <button
-                  type="button"
-                  onClick={onStop}
-                  className="w-6 h-6 rounded-full bg-[#f87171] text-white hover:bg-[#ef4444] flex items-center justify-center shadow-md transition-all cursor-pointer"
-                  title="Stop agent run"
-                >
-                  <IconPlayerStop size={11} className="fill-white" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!prompt.trim()}
-                  onClick={handleSend}
-                  className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
-                    prompt.trim()
-                      ? 'bg-[#388bfd] text-white hover:bg-[#4393ff] shadow-md cursor-pointer'
-                      : 'bg-[#222129] text-[#4d4a58] cursor-not-allowed'
-                  }`}
-                  title="Send message (Enter)"
-                >
-                  <IconArrowUp size={13} className="stroke-[2.5]" />
-                </button>
-              )}
-            </div>
+            ) : (
+              <button
+                type="button"
+                disabled={!prompt.trim()}
+                onClick={handleSend}
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                  prompt.trim()
+                    ? 'bg-[#388bfd] text-white hover:bg-[#4393ff] shadow-md cursor-pointer'
+                    : 'bg-[#222129] text-[#4d4a58] cursor-not-allowed'
+                }`}
+                title="Send message (Enter)"
+              >
+                <IconArrowUp size={14} className="stroke-[2.5]" />
+              </button>
+            )}
           </div>
         </div>
 
         {/* Clean Sub-bar Below Composer (Directly on Background, No Clunky Card Border) */}
         <div className="flex items-center justify-between text-[11px] text-[#716e7e] select-none px-1">
-          {/* Left: Execution Permission Mode (Moved from inside composer as requested) */}
+          {/* Left: Execution Permission Mode */}
           <button
             type="button"
             onClick={() => {
@@ -312,7 +307,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             {/* Subtle Turn Counter */}
             <span className="text-[#656372] text-[10.5px]">2 turns</span>
 
-            {/* Unified Model + Effort Button (Claude Desktop Image 2 & Codex Images 3 & 4) */}
+            {/* Unified Model + Effort Button */}
             <button
               type="button"
               onClick={() => {
