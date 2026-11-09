@@ -111,13 +111,26 @@ function resolveHostDeviceFamily(): string | undefined {
   return navigator.maxTouchPoints > 1 || /iPad/u.test(navigator.userAgent) ? "iPad" : "Mac";
 }
 
+if (typeof (Uint8Array.prototype as any).toHex !== "function") {
+  (Uint8Array.prototype as any).toHex = function (): string {
+    return Array.from(this, (b: number) => b.toString(16).padStart(2, "0")).join("");
+  };
+}
+
+export function bytesToHexString(rawBytes: Uint8Array): string {
+  if (typeof (rawBytes as any).toHex === "function") {
+    return (rawBytes as any).toHex();
+  }
+  return Array.from(rawBytes, (byteValue) => byteValue.toString(16).padStart(2, "0")).join("");
+}
+
 export async function deriveLegacyV4RecoveryScope(material: string | undefined): Promise<string> {
   if (!material || typeof crypto === "undefined" || !crypto.subtle) {
     return "";
   }
   try {
     const computedDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material));
-    return new Uint8Array(computedDigest).toHex();
+    return bytesToHexString(new Uint8Array(computedDigest));
   } catch {
     return "";
   }

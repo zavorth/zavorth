@@ -1,6 +1,12 @@
 import { vi } from "vitest";
 import type { createStorageMock } from "../../../test-helpers/storage.ts";
 
+if (typeof (Uint8Array.prototype as any).toHex !== "function") {
+  (Uint8Array.prototype as any).toHex = function (): string {
+    return Array.from(this, (b: number) => b.toString(16).padStart(2, "0")).join("");
+  };
+}
+
 export type MockWebSocketHandler = (payloadEvent?: {
   code?: number;
   data?: string;

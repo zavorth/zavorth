@@ -63,7 +63,7 @@ class SovereignRowTransaction {
 
   public commit(): void {
     for (const evictedIdentity of this.deltaChanges.keys()) {
-      this.persistentStore.delete(evictIdentity);
+      this.persistentStore.delete(evictedIdentity);
     }
     for (const [activeIdentity, persistedRow] of this.touchedBaselines) {
       this.persistentStore.set(activeIdentity, persistedRow);
