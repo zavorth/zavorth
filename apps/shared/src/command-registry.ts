@@ -21,7 +21,7 @@ export interface CommandMetadata {
   aliases: string[];               // ["c"] — useful shortcuts only
   slashAlias: string;              // "/chat" — for TUI
   category: string;                // "agent" | "task" | "memory" | "provider" | "channel" | "govern" | "config" | "plugin" | "session" | "system" | "help"
-  subcommands: SubcommandMetadata[];
+  subcommands?: SubcommandMetadata[];
   domainServiceToken: string;      // "AgentRuntimeService" — resolved at composition root
   handlerToken: string;            // "chat.oneshot" — resolved at composition root
   isNative: boolean;               // true = implemented in Code CLI

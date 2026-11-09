@@ -37,7 +37,7 @@ describe('artifact registry Studio surface', () => {
     const registry = createArtifactStudioSurfaceRegistry({ getArtifact: () => artifact, openArtifact: vi.fn() })
     const descriptor = registry.requireCapability('artifact.code', 'open').descriptor
     expect(descriptor.moduleId).toBe('artifact.registry')
-    expect(descriptor.contentTypes).toEqual(ARTIFACT_KINDS.map(kind => `artifact.${kind}`))
+    expect(descriptor.contentTypes).toEqual(ARTIFACT_KINDS.map((kind: string) => `artifact.${kind}`))
     expect(descriptor.capabilities).toEqual(['open'])
     expect(createArtifactStudioSurfaceRegistry({ getArtifact: () => artifact, openArtifact: vi.fn() })).not.toBe(registry)
   })

@@ -63,3 +63,5 @@ export function toggleStudio(sessionId?: string | null): void {
     )
   }
 }
+
+export const $studioLoadedDocument = atom<any>(null)

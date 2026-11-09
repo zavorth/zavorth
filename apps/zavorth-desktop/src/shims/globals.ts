@@ -25,16 +25,17 @@ const writeNoop = function () { return true }
 export function shimProcess(): void {
   if (typeof globalThis.process !== 'undefined') return
 
-  globalThis.process = {
+  globalThis.process = ({
+    ...noop,
     env: {},
     cwd: function () { return '/' },
     nextTick: typeof setImmediate !== 'undefined' ? setImmediate : setTimeout,
     browser: true,
     version: '',
-    versions: {},
-    stderr: { write: writeNoop, fd: 2, isTTY: false },
-    stdout: { write: writeNoop, fd: 1, isTTY: false },
-    stdin: { fd: 0, isTTY: false },
+    versions: {} as any,
+    stderr: { write: writeNoop, fd: 2, isTTY: false } as any,
+    stdout: { write: writeNoop, fd: 1, isTTY: false } as any,
+    stdin: { fd: 0, isTTY: false } as any,
     exit: noop,
     platform: 'win32',
     arch: 'x64',
@@ -47,7 +48,7 @@ export function shimProcess(): void {
     hrtime: function () { return [0, 0] },
     // eslint-disable-next-line no-undefined
     undefined: undefined,
-  }
+  } as any)
 }
 
 /** Shima `globalThis.Buffer` se ainda não existir. */
@@ -110,7 +111,7 @@ export function shimBuffer(): void {
     return obj instanceof _Uint8Array
   }
 
-  globalThis.Buffer = BufferFrom
+  globalThis.Buffer = BufferFrom as any
 }
 
 /** Aplica todos os shims de globals do Node para o renderer. */

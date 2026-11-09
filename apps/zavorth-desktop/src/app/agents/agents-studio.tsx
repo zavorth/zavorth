@@ -11,7 +11,8 @@ import {
   Wrench,
   CheckCircle2,
   AlertTriangle,
-  Upload
+  Upload,
+  Sparkles
 } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useNavigate } from 'react-router'
@@ -118,7 +119,7 @@ export function AgentsStudioView() {
   }, [members, rosterSearchQuery])
 
   const handleAddBotToSwarm = (bot: BotPersona) => {
-    const existing = activeGroup.members.some(m => m.id === bot.id)
+    const existing = activeGroup.members.some((m: AgentMemberEntity) => m.id === bot.id)
     if (existing) {
       setActiveTab('group')
       return
@@ -544,7 +545,7 @@ export function AgentsStudioView() {
                 <div className="flex items-center gap-2 text-xs">
                   <span className="font-mono text-[11px] text-(--ui-text-secondary)">Members:</span>
                   <div className="flex -space-x-1.5">
-                    {activeGroup.members.map(m => (
+                    {activeGroup.members.map((m: AgentMemberEntity) => (
                       <div
                         key={m.id}
                         title={`${m.name} (@${m.handle})`}

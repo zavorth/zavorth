@@ -1,5 +1,3 @@
-export type EventLogEntry = {
-  ts: number;
-  event: string;
-  payload?: unknown;
-};
+import type * as SovereignEventLoggerModule from "../domains/gateway/telemetry/GatewayEventLogger.ts";
+
+export type EventLogEntry = SovereignEventLoggerModule.EventLogEntry;

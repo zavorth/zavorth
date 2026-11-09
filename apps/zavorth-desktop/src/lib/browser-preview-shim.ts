@@ -60,8 +60,10 @@ if (typeof window !== 'undefined') {
         progress: 100,
         running: false,
         error: null,
-        visible: false,
-        retryable: false
+        retryable: false,
+        fakeMode: false,
+        message: 'Ready',
+        timestamp: Date.now()
       })
       const { $desktopOnboarding } = await import('../store/onboarding')
       $desktopOnboarding.set({

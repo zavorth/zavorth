@@ -1,218 +1,92 @@
-import type { ChannelsStatusResult } from "@zavorth/gateway-client/browser";
-import type { FastMode } from "@zavorth/normalization-core/string-coerce";
-import type {
-  ArtifactSummary as ProtocolArtifactSummary,
-  CronJob as ProtocolCronJob,
-  CronListParams,
-  CronRunLogEntry as ProtocolCronRunLogEntry,
-  CronRunsParams,
-  ErrorShape,
-  SessionsFilesListResult as ProtocolSessionsFilesListResult,
-} from "../../../packages/gateway-protocol/src/index.js";
-import type {
-  SessionEntryArchiveReason,
-  SessionRow,
-} from "../../../packages/gateway-protocol/src/schema/sessions-row.js";
-import type { projectCronRunHistoryPage } from "../../../src/cron/run-history.js";
-import type { CronListPageResult } from "../../../src/cron/service/list-page-types.js";
-import type { CronStatusSummary } from "../../../src/cron/service/state.js";
-import type { ModelAuthStatusResult } from "../../../src/gateway/server-methods/models-auth-status.types.js";
-import type {
-  GatewaySessionRow as GatewayWireSessionRow,
-  GatewaySessionsDefaults as GatewayWireSessionsDefaults,
-  SessionsPatchResult as GatewayWireSessionsPatchResult,
-} from "../../../src/gateway/session-utils.types.js";
-import type {
-  GatewayContextWindowOption,
-  SessionsListResultBase,
-  SessionsPatchResultBase,
-} from "../../../src/shared/session-types.js";
-export type {
-  AgentIdentityResult,
-  ArtifactsDownloadResult as ArtifactDownloadResult,
-  ConfigSchemaResponse,
-  ModelsListResult as ModelCatalogResult,
-  AgentsFileEntry as AgentFileEntry,
-  AgentsFilesListResult,
-  AgentsFilesGetResult,
-  AgentsFilesSetResult,
-  SessionsFilesGetResult as SessionWorkspaceGetResult,
-  SessionsFilesSetResult as SessionWorkspaceSetResult,
-  CronJob,
-  CronRunLogEntry,
-  CronScratchGetResult,
-  CronScratchSetResult,
-  UpdateAvailable,
-  UpdateHoldResult,
-  UpdateReportResult,
-  UpdateScheduleState,
-  ChannelsPairingAccount,
-  ChannelsPairingApproveResult,
-  ChannelsPairingListResult,
-  ChannelsPairingRequest,
-  SessionVisibility,
-  SessionMembersListEvidenceResult,
-  SessionsRewindResult,
-  SessionsForkResult,
-  SessionBranch,
-  SessionsBranchesListResult,
-  SessionsBranchesSwitchResult,
-  CronCompactJob,
-  ToolCatalogProfile,
-  ToolsCatalogResult,
-  ToolsGitHubStatusResult,
-  ToolsGitHubAuthorizeStartResult,
-  ToolsGitHubAuthorizePollResult,
-  ToolsEffectiveEntry,
-  ToolsEffectiveResult,
-  ModelsProbeResult,
-  SystemAgentSetupActivateParams,
-  SystemAgentSetupActivateResult,
-  SystemAgentSetupDetectResult,
-  SystemAgentSetupVerifyResult,
-  WizardNextResult,
-  WizardStep,
-} from "../../../packages/gateway-protocol/src/index.js";
-export type { ConfigUiHint, ConfigUiHints } from "../../../src/shared/config-ui-hints-types.js";
-export type { SessionGoal } from "../../../src/config/sessions/types.js";
-export type { FastMode } from "@zavorth/normalization-core/string-coerce";
-export type {
-  AgentsCreateResult,
-  AgentsListResult,
-  ModelChoice as ModelCatalogEntry,
-  ModelCatalogProviderOutcome,
-} from "../../../packages/gateway-protocol/src/schema/agents-models-skills.js";
-export type { SessionRunStatus } from "../../../packages/gateway-protocol/src/schema/sessions-row.js";
-export type ChannelsStatusSnapshot = ChannelsStatusResult;
-export type ChannelAccountSnapshot = ChannelsStatusResult["channelAccounts"][string][number];
+import type * as SovereignGatewayContracts from "../domains/gateway/contracts/GatewayProtocolContract.ts";
 
-export type ChannelStatus = Omit<ChannelAccountSnapshot, "accountId" | "probe"> & {
-  probe?: { ok?: boolean; status?: number | string | null; error?: string | null } | null;
-};
-
-export type ConfigSnapshot = {
-  writeError?: ErrorShape;
-  path?: string | null;
-  exists?: boolean | null;
-  raw?: string | null;
-  hash?: string | null;
-  configRevisionHash?: string | null;
-  appliedConfigHash?: string | null;
-  parsed?: unknown;
-  valid?: boolean | null;
-  sourceConfig?: Record<string, unknown> | null;
-  resolved?: Record<string, unknown> | null;
-  runtimeConfig?: Record<string, unknown> | null;
-  config?: Record<string, unknown> | null;
-  issues?: { path: string; message: string }[] | null;
-  warnings?: { path: string; message: string }[] | null;
-  /** Files reached through $include, when the config uses any. */
-  includedPaths?: string[] | null;
-};
-
-export type { PresenceEntry } from "../../../packages/gateway-protocol/src/schema/snapshot.js";
-export type { GatewayWireSessionsDefaults as GatewaySessionsDefaults };
-export type { GatewayAgentRow } from "../../../src/shared/session-types.js";
-export type { GatewayContextWindowOption };
-
-// The workspace view joins file results with separately fetched artifacts.
-export type SessionWorkspaceListResult = ProtocolSessionsFilesListResult & {
-  artifacts?: ProtocolArtifactSummary[];
-};
-
-export type CyberAccessProgram = NonNullable<GatewayWireSessionRow["cyberAccessProgram"]>;
-
-export type GatewaySessionRow = Omit<GatewayWireSessionRow, "archivedBy" | "updatedAt"> &
-  Pick<SessionRow, "archivedBy" | "updatedAt"> & {
-    /** Transient UI-owned Swarm note overlays, not persisted session fields. */
-    swarmPhase?: string;
-    swarmPhaseRank?: number;
-    swarmLog?: string;
-    icon?: string;
-    channelAvatarUrl?: string;
-    surface?: string;
-    room?: string;
-    /** UI-local timestamp for the runtimeMs sample; absent on raw Gateway rows. */
-    runtimeSampledAt?: number;
-  };
-
-export type SessionsListResult = SessionsListResultBase<
-  GatewayWireSessionsDefaults,
-  GatewaySessionRow
->;
-
-export type SessionsPatchResult = SessionsPatchResultBase<{
-  sessionId: string;
-  label?: GatewaySessionRow["label"];
-  icon?: GatewaySessionRow["icon"];
-  color?: GatewaySessionRow["color"];
-  category?: GatewaySessionRow["category"];
-  updatedAt?: number;
-  createdAt?: number;
-  pinnedAt?: number;
-  lastReadAt?: number;
-  lastActivityAt?: number;
-  lastInteractionAt?: number;
-  agentStatus?: GatewayWireSessionsPatchResult["entry"]["agentStatus"];
-  permissionMode?: GatewaySessionRow["permissionMode"];
-  nativeRuntimeConsent?: string;
-  modelOverrideSource?: GatewayWireSessionsPatchResult["entry"]["modelOverrideSource"];
-  boardFace?: GatewaySessionRow["boardFace"];
-  boardPresentation?: GatewaySessionRow["boardPresentation"];
-  archivedAt?: number;
-  archivedBy?: GatewaySessionRow["archivedBy"];
-  archiveReason?: SessionEntryArchiveReason;
-  /** Present only while an explicit mark-unread marker owns the row. */
-  markedUnreadAt?: number;
-  contextWindow?: string;
-  thinkingLevel?: string;
-  fastMode?: FastMode;
-  cyberAccessProgram?: CyberAccessProgram;
-  verboseLevel?: string;
-  reasoningLevel?: string;
-  elevatedLevel?: string;
-}> &
-  Pick<GatewayWireSessionsPatchResult, "resolved">;
-
-export type { SessionsUsageResult } from "../pages/usage/data-types.ts";
-
-export type CronRunStatus = NonNullable<ProtocolCronRunLogEntry["status"]>;
-export type CronDeliveryStatus = NonNullable<ProtocolCronRunLogEntry["deliveryStatus"]>;
-export type CronJobsEnabledFilter = NonNullable<CronListParams["enabled"]>;
-export type CronJobsScheduleKindFilter = NonNullable<CronListParams["scheduleKind"]>;
-export type CronJobsTriggerFilter = NonNullable<CronListParams["trigger"]>;
-export type CronJobsSortBy = NonNullable<CronListParams["sortBy"]>;
-export type CronRunScope = NonNullable<CronRunsParams["scope"]>;
-export type CronRunsStatusValue = NonNullable<CronRunsParams["statuses"]>[number];
-export type CronSortDir = NonNullable<CronListParams["sortDir"]>;
-export type CronPayload = ProtocolCronJob["payload"];
-
-export type CronStatus = Pick<CronStatusSummary, "enabled" | "triggersEnabled" | "jobs"> &
-  Partial<Pick<CronStatusSummary, "nextWakeAtMs">>;
-
-export type { CronServiceRunResult as CronRunResult } from "../../../src/cron/service-contract.js";
-
-export type CronJobsListResult<Row = ProtocolCronJob> = Omit<CronListPageResult, "jobs"> & {
-  jobs: Row[];
-};
-
-export type CronRunsResult = ReturnType<typeof projectCronRunHistoryPage>;
-
-export type {
-  SkillStatusEntry,
-  SkillStatusReport,
-} from "../../../src/skills/discovery/status.types.js";
-export type { ZavorthHubSkillStatusLink as SkillZavorthHubLink } from "../../../src/skills/lifecycle/workspace-types.js";
-
-export type StatusSummary = Record<string, unknown>;
-
-export type HealthSnapshot = Record<string, unknown>;
-
-export type {
-  ModelAuthStatusProvider,
-  ModelAuthStatusProfile,
-  ModelAuthStatusResult,
-} from "../../../src/gateway/server-methods/models-auth-status.types.js";
-export type ProviderLoginOption = NonNullable<
-  NonNullable<ModelAuthStatusResult["providerCapabilities"]>[number]["loginOptions"]
->[number];
+export type AgentIdentityResult = SovereignGatewayContracts.AgentIdentityResult;
+export type ArtifactDownloadResult = SovereignGatewayContracts.ArtifactDownloadResult;
+export type ConfigSchemaResponse = SovereignGatewayContracts.ConfigSchemaResponse;
+export type ModelCatalogResult = SovereignGatewayContracts.ModelCatalogResult;
+export type AgentFileEntry = SovereignGatewayContracts.AgentFileEntry;
+export type AgentsFilesListResult = SovereignGatewayContracts.AgentsFilesListResult;
+export type AgentsFilesGetResult = SovereignGatewayContracts.AgentsFilesGetResult;
+export type AgentsFilesSetResult = SovereignGatewayContracts.AgentsFilesSetResult;
+export type SessionWorkspaceGetResult = SovereignGatewayContracts.SessionWorkspaceGetResult;
+export type SessionWorkspaceSetResult = SovereignGatewayContracts.SessionWorkspaceSetResult;
+export type CronJob = SovereignGatewayContracts.CronJob;
+export type CronRunLogEntry = SovereignGatewayContracts.CronRunLogEntry;
+export type CronScratchGetResult = SovereignGatewayContracts.CronScratchGetResult;
+export type CronScratchSetResult = SovereignGatewayContracts.CronScratchSetResult;
+export type UpdateAvailable = SovereignGatewayContracts.UpdateAvailable;
+export type UpdateHoldResult = SovereignGatewayContracts.UpdateHoldResult;
+export type UpdateReportResult = SovereignGatewayContracts.UpdateReportResult;
+export type UpdateScheduleState = SovereignGatewayContracts.UpdateScheduleState;
+export type ChannelsPairingAccount = SovereignGatewayContracts.ChannelsPairingAccount;
+export type ChannelsPairingApproveResult = SovereignGatewayContracts.ChannelsPairingApproveResult;
+export type ChannelsPairingListResult = SovereignGatewayContracts.ChannelsPairingListResult;
+export type ChannelsPairingRequest = SovereignGatewayContracts.ChannelsPairingRequest;
+export type SessionVisibility = SovereignGatewayContracts.SessionVisibility;
+export type SessionMembersListEvidenceResult = SovereignGatewayContracts.SessionMembersListEvidenceResult;
+export type SessionsRewindResult = SovereignGatewayContracts.SessionsRewindResult;
+export type SessionsForkResult = SovereignGatewayContracts.SessionsForkResult;
+export type SessionBranch = SovereignGatewayContracts.SessionBranch;
+export type SessionsBranchesListResult = SovereignGatewayContracts.SessionsBranchesListResult;
+export type SessionsBranchesSwitchResult = SovereignGatewayContracts.SessionsBranchesSwitchResult;
+export type CronCompactJob = SovereignGatewayContracts.CronCompactJob;
+export type ToolCatalogProfile = SovereignGatewayContracts.ToolCatalogProfile;
+export type ToolsCatalogResult = SovereignGatewayContracts.ToolsCatalogResult;
+export type ToolsGitHubStatusResult = SovereignGatewayContracts.ToolsGitHubStatusResult;
+export type ToolsGitHubAuthorizeStartResult = SovereignGatewayContracts.ToolsGitHubAuthorizeStartResult;
+export type ToolsGitHubAuthorizePollResult = SovereignGatewayContracts.ToolsGitHubAuthorizePollResult;
+export type ToolsEffectiveEntry = SovereignGatewayContracts.ToolsEffectiveEntry;
+export type ToolsEffectiveResult = SovereignGatewayContracts.ToolsEffectiveResult;
+export type ModelsProbeResult = SovereignGatewayContracts.ModelsProbeResult;
+export type SystemAgentSetupActivateParams = SovereignGatewayContracts.SystemAgentSetupActivateParams;
+export type SystemAgentSetupActivateResult = SovereignGatewayContracts.SystemAgentSetupActivateResult;
+export type SystemAgentSetupDetectResult = SovereignGatewayContracts.SystemAgentSetupDetectResult;
+export type SystemAgentSetupVerifyResult = SovereignGatewayContracts.SystemAgentSetupVerifyResult;
+export type WizardNextResult = SovereignGatewayContracts.WizardNextResult;
+export type WizardStep = SovereignGatewayContracts.WizardStep;
+export type ConfigUiHint = SovereignGatewayContracts.ConfigUiHint;
+export type ConfigUiHints = SovereignGatewayContracts.ConfigUiHints;
+export type SessionGoal = SovereignGatewayContracts.SessionGoal;
+export type FastMode = SovereignGatewayContracts.FastMode;
+export type AgentsCreateResult = SovereignGatewayContracts.AgentsCreateResult;
+export type AgentsListResult = SovereignGatewayContracts.AgentsListResult;
+export type ModelCatalogEntry = SovereignGatewayContracts.ModelCatalogEntry;
+export type ModelCatalogProviderOutcome = SovereignGatewayContracts.ModelCatalogProviderOutcome;
+export type SessionRunStatus = SovereignGatewayContracts.SessionRunStatus;
+export type ChannelsStatusSnapshot = SovereignGatewayContracts.ChannelsStatusSnapshot;
+export type ChannelAccountSnapshot = SovereignGatewayContracts.ChannelAccountSnapshot;
+export type ChannelStatus = SovereignGatewayContracts.ChannelStatus;
+export type ConfigSnapshot = SovereignGatewayContracts.ConfigSnapshot;
+export type PresenceEntry = SovereignGatewayContracts.PresenceEntry;
+export type GatewaySessionsDefaults = SovereignGatewayContracts.GatewaySessionsDefaults;
+export type GatewayAgentRow = SovereignGatewayContracts.GatewayAgentRow;
+export type GatewayContextWindowOption = SovereignGatewayContracts.GatewayContextWindowOption;
+export type SessionWorkspaceListResult = SovereignGatewayContracts.SessionWorkspaceListResult;
+export type CyberAccessProgram = SovereignGatewayContracts.CyberAccessProgram;
+export type GatewaySessionRow = SovereignGatewayContracts.GatewaySessionRow;
+export type SessionsListResult = SovereignGatewayContracts.SessionsListResult;
+export type SessionsPatchResult = SovereignGatewayContracts.SessionsPatchResult;
+export type SessionsUsageResult = SovereignGatewayContracts.SessionsUsageResult;
+export type CronRunStatus = SovereignGatewayContracts.CronRunStatus;
+export type CronDeliveryStatus = SovereignGatewayContracts.CronDeliveryStatus;
+export type CronJobsEnabledFilter = SovereignGatewayContracts.CronJobsEnabledFilter;
+export type CronJobsScheduleKindFilter = SovereignGatewayContracts.CronJobsScheduleKindFilter;
+export type CronJobsTriggerFilter = SovereignGatewayContracts.CronJobsTriggerFilter;
+export type CronJobsSortBy = SovereignGatewayContracts.CronJobsSortBy;
+export type CronRunScope = SovereignGatewayContracts.CronRunScope;
+export type CronRunsStatusValue = SovereignGatewayContracts.CronRunsStatusValue;
+export type CronSortDir = SovereignGatewayContracts.CronSortDir;
+export type CronPayload = SovereignGatewayContracts.CronPayload;
+export type CronStatus = SovereignGatewayContracts.CronStatus;
+export type CronRunResult = SovereignGatewayContracts.CronRunResult;
+export type CronJobsListResult<Row = SovereignGatewayContracts.CronJob> = SovereignGatewayContracts.CronJobsListResult<Row>;
+export type CronRunsResult = SovereignGatewayContracts.CronRunsResult;
+export type SkillStatusEntry = SovereignGatewayContracts.SkillStatusEntry;
+export type SkillStatusReport = SovereignGatewayContracts.SkillStatusReport;
+export type SkillZavorthHubLink = SovereignGatewayContracts.SkillZavorthHubLink;
+export type StatusSummary = SovereignGatewayContracts.StatusSummary;
+export type HealthSnapshot = SovereignGatewayContracts.HealthSnapshot;
+export type ModelAuthStatusProvider = SovereignGatewayContracts.ModelAuthStatusProvider;
+export type ModelAuthStatusProfile = SovereignGatewayContracts.ModelAuthStatusProfile;
+export type ModelAuthStatusResult = SovereignGatewayContracts.ModelAuthStatusResult;
+export type ProviderLoginOption = SovereignGatewayContracts.ProviderLoginOption;

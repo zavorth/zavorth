@@ -1,4 +1,4 @@
-﻿export type SessionStatus = 'idle' | 'working' | 'waiting' | 'error'
+export type SessionStatus = 'idle' | 'working' | 'waiting' | 'error'
 
 export interface SessionTurn {
   id: string
@@ -30,4 +30,44 @@ export interface SessionAggregate {
   updatedAt: number
   messageCount: number
   isArchived: boolean
+}
+
+export interface SessionCheckpoint {
+  id: string
+  sessionId: string
+  turnIndex: number
+  turnId: string
+  createdAt: number
+  summary?: string
+  messageIds: string[]
+  filesModified?: string[]
+}
+
+export interface RollbackResult {
+  restoredCheckpoint: SessionCheckpoint
+  removedTurnCount: number
+  survivingMessageIds: string[]
+}
+
+export interface TurnSnapshotAggregate {
+  sessionId: string
+  checkpoints: SessionCheckpoint[]
+  activeTurnIndex: number
+  latestTurnId: string
+}
+
+export type ToolApprovalMode = 'smart' | 'always' | 'never' | 'manual' | 'off'
+export type ToolApprovalDecision = 'allow' | 'deny' | 'session' | 'always' | 'once'
+
+export interface ToolApprovalRequest {
+  id: string
+  sessionId: string
+  toolName: string
+  command: string
+  description?: string
+  args?: Record<string, unknown>
+  diffPreview?: string
+  requestedAt: number
+  allowPermanent?: boolean
+  isDestructive?: boolean
 }

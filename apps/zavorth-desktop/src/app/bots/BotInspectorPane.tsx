@@ -15,7 +15,8 @@ import {
   Cpu,
   Layers3 as Layers,
   Wrench,
-  Clock
+  Clock,
+  Sparkles
 } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 

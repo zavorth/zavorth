@@ -479,7 +479,7 @@ export function CodexDetailView({
 
       {/* Add Source Modal Dialog */}
       <AddSourceDialog
-        isOpen={isAddSourceOpen}
+        open={isAddSourceOpen}
         codexId={codex.id}
         onClose={() => setIsAddSourceOpen(false)}
       />

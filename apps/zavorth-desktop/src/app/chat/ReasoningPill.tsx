@@ -27,6 +27,7 @@ function formatCost(costUsd: number): string {
 
 export const ReasoningPill: FC<{ sessionId?: string }> = ({ sessionId }) => {
   const { t } = useI18n()
+  const getLabel = (val: unknown, fallback: string): string => (typeof val === 'string' ? val : fallback)
   const telemetry = useStore($activeReasoningTelemetry)
   const isExpanded = useStore($isReasoningExpanded)
 
@@ -176,18 +177,18 @@ export const ReasoningPill: FC<{ sessionId?: string }> = ({ sessionId }) => {
                     {telemetry.model}
                   </span>
                   <span className="text-[10px] text-muted-foreground">
-                    {t.tokenomics?.ratePerMillion ?? 'Rate per 1M tokens'}
+                    {getLabel(t.tokenomics?.ratePerMillion, 'Rate per 1M tokens')}
                   </span>
                 </div>
                 <Badge variant={isUnmetered ? 'warn' : 'success'} size="xs">
-                  {isUnmetered ? (t.tokenomics?.unmetered ?? 'Unmetered') : 'Metered'}
+                  {isUnmetered ? getLabel(t.tokenomics?.unmetered, 'Unmetered') : 'Metered'}
                 </Badge>
               </div>
 
               <form onSubmit={handleSaveRates} className="mt-3 flex flex-col gap-2.5">
                 <div className="flex flex-col gap-1">
                   <label className="text-[11px] font-medium text-(--ui-text-secondary) flex items-center justify-between">
-                    <span>{t.tokenomics?.inputTokens ?? 'Input Tokens'}</span>
+                    <span>{getLabel(t.tokenomics?.inputTokens, 'Input Tokens')}</span>
                     <span className="font-mono text-[10px] text-muted-foreground">$ / 1M</span>
                   </label>
                   <div className="relative flex items-center">
@@ -207,7 +208,7 @@ export const ReasoningPill: FC<{ sessionId?: string }> = ({ sessionId }) => {
 
                 <div className="flex flex-col gap-1">
                   <label className="text-[11px] font-medium text-(--ui-text-secondary) flex items-center justify-between">
-                    <span>{t.tokenomics?.outputTokens ?? 'Output Tokens'}</span>
+                    <span>{getLabel(t.tokenomics?.outputTokens, 'Output Tokens')}</span>
                     <span className="font-mono text-[10px] text-muted-foreground">$ / 1M</span>
                   </label>
                   <div className="relative flex items-center">
@@ -232,7 +233,7 @@ export const ReasoningPill: FC<{ sessionId?: string }> = ({ sessionId }) => {
                     size="xs"
                     onClick={() => setPopoverOpen(false)}
                   >
-                    {t.tokenomics?.cancelRates ?? 'Cancel'}
+                    {getLabel(t.tokenomics?.cancelRates, 'Cancel')}
                   </Button>
                   <Button
                     type="submit"
@@ -241,7 +242,7 @@ export const ReasoningPill: FC<{ sessionId?: string }> = ({ sessionId }) => {
                     className="gap-1 shadow-sm"
                   >
                     <Codicon name="check" size="0.75rem" />
-                    <span>{t.tokenomics?.saveRates ?? 'Save'}</span>
+                    <span>{getLabel(t.tokenomics?.saveRates, 'Save')}</span>
                   </Button>
                 </div>
               </form>

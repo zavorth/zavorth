@@ -333,13 +333,13 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
     name: '/spawn',
     description: 'Spawn a parallel nested subagent session [role | goal]',
     surface: action('spawn'),
-    argumentMode: 'required'
+    argumentMode: 'text'
   },
   {
     name: '/nested',
     description: 'Launch an isolated nested session for subtask execution [goal]',
     surface: action('nested'),
-    argumentMode: 'required'
+    argumentMode: 'text'
   },
   {
     name: '/project',
@@ -367,7 +367,7 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
     name: '/restore',
     description: 'Restore session state to a previous snapshot [snapshot-id]',
     surface: action('restore'),
-    argumentMode: 'required'
+    argumentMode: 'text'
   },
   {
     name: '/status',

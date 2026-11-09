@@ -18,6 +18,12 @@ export const CheckpointBadge: React.FC<CheckpointBadgeProps> = ({
   const { t } = useI18n()
   const [confirming, setConfirming] = useState(false)
 
+  const gov = t.governance?.checkpoint ?? {
+    turnLabel: 'Turn',
+    restoreCheckpoint: 'Restore Checkpoint',
+    restoreConfirm: 'Confirm Restore'
+  }
+
   const handleRestoreClick = () => {
     if (!confirming) {
       setConfirming(true)
@@ -32,7 +38,7 @@ export const CheckpointBadge: React.FC<CheckpointBadgeProps> = ({
     <div className="inline-flex items-center gap-2 rounded-md border border-neutral-800 bg-neutral-900/60 px-2.5 py-1 text-[11px] text-neutral-400 backdrop-blur-sm transition-colors hover:border-neutral-700">
       <Bookmark className="h-3.5 w-3.5 text-blue-400" />
       <span className="font-mono text-neutral-300">
-        {t.governance.checkpoint.turnLabel} #{checkpoint.turnIndex + 1}
+        {gov.turnLabel ?? 'Turn'} #{checkpoint.turnIndex + 1}
       </span>
 
       {checkpoint.summary && (
@@ -45,7 +51,7 @@ export const CheckpointBadge: React.FC<CheckpointBadgeProps> = ({
         type="button"
         onClick={handleRestoreClick}
         disabled={disabled}
-        title={confirming ? t.governance.checkpoint.restoreConfirm : t.governance.checkpoint.restoreCheckpoint}
+        title={confirming ? (gov.restoreConfirm ?? 'Confirm Restore') : (gov.restoreCheckpoint ?? 'Restore Checkpoint')}
         className={`ml-1 flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition-all ${
           confirming
             ? 'border border-amber-500/40 bg-amber-500/20 text-amber-200'
@@ -54,7 +60,7 @@ export const CheckpointBadge: React.FC<CheckpointBadgeProps> = ({
       >
         <RefreshCw className={`h-2.5 w-2.5 ${confirming ? 'animate-spin' : ''}`} />
         <span>
-          {confirming ? t.governance.checkpoint.restoreCheckpoint + '?' : t.governance.checkpoint.restoreCheckpoint}
+          {confirming ? `${gov.restoreConfirm ?? 'Confirm'}?` : (gov.restoreCheckpoint ?? 'Restore')}
         </span>
       </button>
 

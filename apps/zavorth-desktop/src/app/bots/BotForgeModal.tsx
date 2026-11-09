@@ -10,7 +10,8 @@ import {
   Loader2,
   Check,
   Upload,
-  FileCode
+  FileCode,
+  Sparkles
 } from '@/lib/icons'
 import { SlidersHorizontal as Sliders } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'

@@ -221,7 +221,7 @@ describe('frames and availability', () => {
   })
 
   test('unavailable means no session and not live', () => {
-    applyScreenStatus({ available: false, holder: null, epoch: 0, reason: null, streaming: false })
+    applyScreenStatus({ available: false, holder: 'none', epoch: 0, reason: null, streaming: false })
     expect($screenUnavailable.get()).toBe(true)
   })
 })

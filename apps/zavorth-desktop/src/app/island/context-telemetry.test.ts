@@ -726,6 +726,7 @@ describe('Context Telemetry - Settings Panel', () => {
         setIslandHotkey: () => undefined,
         openSettingsWindow: () => undefined,
         playFeedbackChime: () => undefined,
+        grantVoiceConsent: () => undefined,
         submitPrompt: () => undefined,
       },
       () => ({

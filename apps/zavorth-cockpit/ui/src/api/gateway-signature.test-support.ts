@@ -1,18 +1,6 @@
-import { expect } from "vitest";
+import * as SovereignSignatureTestModule from "../domains/gateway/testing/GatewaySignatureTestSupport.ts";
 
-export function expectSignedPayloadFields(
-  payload: string | undefined,
-  params: { scopes: string[]; token: string; nonce: string; signedAtMs?: number },
-) {
-  expect(payload?.split("|")).toEqual([
-    "v2",
-    "device-1",
-    "zavorth-control-ui",
-    "webchat",
-    "operator",
-    params.scopes.join(","),
-    params.signedAtMs === undefined ? expect.stringMatching(/^\d+$/) : String(params.signedAtMs),
-    params.token,
-    params.nonce,
-  ]);
-}
+export const expectSignedPayloadFields = (
+  rawSignedPayload: string | undefined,
+  verificationParameters: Parameters<typeof SovereignSignatureTestModule.expectSignedPayloadFields>[1],
+): void => SovereignSignatureTestModule.expectSignedPayloadFields(rawSignedPayload, verificationParameters);

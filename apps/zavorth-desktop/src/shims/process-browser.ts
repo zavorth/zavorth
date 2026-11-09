@@ -48,5 +48,5 @@
     hrtime: function () { return [0, 0] },
     // eslint-disable-next-line no-undefined
     undefined: undefined,
-  }
+  } as any
 })()

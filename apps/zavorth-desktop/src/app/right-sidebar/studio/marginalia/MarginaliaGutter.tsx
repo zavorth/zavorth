@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
-import { X } from '@/lib/icons'
+import { X, Sparkles, MessageSquarePlus } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 import { useI18n } from '@/i18n'
 import {

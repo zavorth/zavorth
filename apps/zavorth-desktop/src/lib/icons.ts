@@ -1,4 +1,9 @@
 import {
+  IconSparkles as Sparkles,
+  IconEdit as Edit3,
+  IconShieldExclamation as ShieldAlert,
+  IconChecks as CheckCheck,
+  IconMessagePlus as MessageSquarePlus,
   IconActivity as Activity,
   IconAlertCircle as AlertCircle,
   IconAlertTriangle as AlertTriangle,
@@ -148,6 +153,11 @@ import {
 } from '@tabler/icons-react'
 
 export {
+  Sparkles,
+  Edit3,
+  ShieldAlert,
+  CheckCheck,
+  MessageSquarePlus,
   Activity,
   AlertCircle,
   AlertTriangle,

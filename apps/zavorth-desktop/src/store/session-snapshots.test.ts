@@ -29,7 +29,7 @@ describe('session-snapshots store', () => {
         pendingBranchGroup: null,
         interrupted: false,
         turnStartedAt: null,
-      },
+      } as any,
     });
   });
 

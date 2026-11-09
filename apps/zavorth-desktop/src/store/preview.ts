@@ -31,7 +31,8 @@ export interface PreviewTarget {
   /** `artifact` targets have nothing behind them on disk or on the network —
    * `url` is an id into the artifact registry, which owns the content. They
    * are what lets the rail preview generated HTML the workspace never saw. */
-  kind: 'artifact' | 'file' | 'url' | 'bot' | 'widget'
+  kind: 'artifact' | 'file' | 'url' | 'bot' | 'widget' | 'capability'
+  capabilityId?: string
   botId?: string
   widgetId?: string
   label: string
@@ -39,7 +40,7 @@ export interface PreviewTarget {
   language?: string
   mimeType?: string
   path?: string
-  previewKind?: 'binary' | 'html' | 'image' | 'pdf' | 'text'
+  previewKind?: 'binary' | 'html' | 'image' | 'pdf' | 'text' | 'capability'
   renderMode?: 'preview' | 'source'
   source: string
   /** Runtime-only target that cannot be restored from persisted state. */

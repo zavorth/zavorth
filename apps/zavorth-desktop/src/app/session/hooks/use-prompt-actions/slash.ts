@@ -1062,7 +1062,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
           }
 
           const targetProject = projects.find(p => p.name.toLowerCase() === arg.toLowerCase() || p.id === arg) ||
-            tree.find(t => t.name.toLowerCase() === arg.toLowerCase() || t.id === arg)
+            tree.find(t => (t.label || '').toLowerCase() === arg.toLowerCase() || t.id === arg)
 
           if (!targetProject) {
             notify({
@@ -1072,9 +1072,10 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             return
           }
 
+          const targetName = 'name' in targetProject ? targetProject.name : targetProject.label
           try {
             await moveSessionToProject(sid, targetProject.id)
-            notify({ kind: 'success', message: `Session moved to project "${targetProject.name}".` })
+            notify({ kind: 'success', message: `Session moved to project "${targetName}".` })
           } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err)
             notify({ kind: 'error', message: `Failed to move session: ${msg}` })

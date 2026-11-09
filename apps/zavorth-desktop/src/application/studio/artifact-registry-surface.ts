@@ -41,7 +41,7 @@ export function createArtifactRegistrySurface(
       contentTypes: ARTIFACT_KINDS.map(getArtifactContentType),
       capabilities: ['open']
     },
-    async open(rawInput) {
+    async open(rawInput: unknown) {
       const input = StudioSurfaceOpenRequestSchema.parse(rawInput)
       const artifact = dependencies.getArtifact(input.itemId)
 

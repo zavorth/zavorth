@@ -60,7 +60,7 @@ export const ExecutionNodeSettings: FC = () => {
               </div>
             </div>
             {activeTarget === 'local' && (
-              <Pill tone="emerald">
+              <Pill tone="success">
                 <Check className="mr-1 size-3" />
                 Active
               </Pill>
@@ -108,7 +108,7 @@ export const ExecutionNodeSettings: FC = () => {
                   </div>
                 </div>
                 {isSelected ? (
-                  <Pill tone="emerald">
+                  <Pill tone="success">
                     <Check className="mr-1 size-3" />
                     Active
                   </Pill>

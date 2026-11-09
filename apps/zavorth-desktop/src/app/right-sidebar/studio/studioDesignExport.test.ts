@@ -82,7 +82,8 @@ describe('decodeDesignExportPayload', () => {
       ok: false,
       error: 'No renderer registered for "sparkol".'
     })
-    expect(decodeDesignExportPayload({}).error).toContain('no artifact')
+    const res = decodeDesignExportPayload({})
+    expect(!res.ok ? res.error : '').toContain('no artifact')
   })
 })
 
@@ -91,7 +92,15 @@ describe('downloadDesignExportBlob', () => {
     const clicks: Array<{ download: string; href: string }> = []
     const created: string[] = []
     const revoked: string[] = []
-    const anchor = {
+    interface MockAnchor {
+      href: string
+      _download: string
+      download: string
+      click: () => void
+    }
+    const anchor: MockAnchor = {
+      href: '',
+      _download: '',
       set download(value: string) {
         this._download = value
       },
@@ -100,10 +109,8 @@ describe('downloadDesignExportBlob', () => {
       },
       click() {
         clicks.push({ download: this.download, href: this.href })
-      },
-      href: '',
-      _download: ''
-    } as unknown as HTMLAnchorElement
+      }
+    }
     const originalCreate = URL.createObjectURL
     const originalRevoke = URL.createObjectURL === undefined ? undefined : URL.revokeObjectURL
     const originalElement = document.createElement
@@ -116,7 +123,7 @@ describe('downloadDesignExportBlob', () => {
     URL.revokeObjectURL = (url: string) => {
       revoked.push(url)
     }
-    document.createElement = (tag: string) => (tag === 'a' ? anchor : originalElement.call(document, tag))
+    document.createElement = ((tag: string) => (tag === 'a' ? (anchor as unknown as HTMLElement) : originalElement.call(document, tag))) as typeof document.createElement
 
     try {
       downloadDesignExportBlob({ blob: new Blob(['x']), fileName: 'deck.pptx' })

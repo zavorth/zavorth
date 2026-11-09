@@ -10,6 +10,7 @@ import { isLikelyProseCodeBlock, sanitizeLanguageTag } from '@/lib/markdown-code
  */
 
 export type ArtifactKind = 'code' | 'html' | 'svg'
+export const ARTIFACT_KINDS: readonly ArtifactKind[] = ['code', 'html', 'svg'] as const
 
 export interface ArtifactDetection {
   kind: ArtifactKind

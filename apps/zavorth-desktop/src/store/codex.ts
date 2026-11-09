@@ -361,14 +361,12 @@ export const $activeCodexId = persistentAtom<string | null>('zavorth.codex.activ
 
 export const $sourcesByCodex = persistentAtom<Record<string, CodexSourceItem[]>>(
   'zavorth.codex.sources_map',
-  SEED_SOURCES,
-  Codecs.json
+  SEED_SOURCES, Codecs.json()
 )
 
 export const $artifactsByCodex = persistentAtom<Record<string, CodexStudioArtifactItem[]>>(
   'zavorth.codex.artifacts_map',
-  SEED_ARTIFACTS,
-  Codecs.json
+  SEED_ARTIFACTS, Codecs.json()
 )
 
 export const $codexActiveTab = atom<'chat' | 'studio'>('chat')

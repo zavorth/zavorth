@@ -1,4 +1,14 @@
 import React, { useMemo, useState } from 'react';
+import {
+  IconTool,
+  IconDeviceDesktop as IconMonitor,
+  IconTerminal,
+  IconGitBranch,
+  IconDatabase,
+  IconSearch,
+  IconFile,
+  IconBolt as IconZap
+} from '@tabler/icons-react';
 import { useI18n } from '@/i18n';
 import { useUsageActivityState } from './use-usage-activity-state';
 import type { HeatmapDayCell, ToolUsageStat } from './types';

@@ -9,7 +9,8 @@ import {
   ExternalLink,
   Edit3,
   Trash2,
-  Users
+  Users,
+  Sparkles
 } from '@/lib/icons'
 import { AnimatedIcon } from '@/components/ui/animated-icon'
 

@@ -23,6 +23,21 @@ export {}
 declare global {
   interface Window {
     zavorthDesktop: {
+        [key: string]: any // index signature for dynamic bridge
+
+        tokenomics?: any
+        offlineQueue?: {
+          [key: string]: any
+          enqueue?: (payload: any) => Promise<any>
+          drain?: () => Promise<any>
+          peek?: () => Promise<any>
+          status?: () => Promise<any>
+          listJobs?: (payload?: { sessionId?: string }) => Promise<{ ok: boolean; jobs?: any[] }>
+          enqueueJob?: (payload: { sessionId: string; prompt: string; turnIndex?: number }) => Promise<{ ok: boolean; job?: any }>
+          retryJob?: (payload: { jobId: string }) => Promise<{ ok: boolean; job?: any }>
+          clearJobs?: (payload?: { sessionId?: string; onlyCompleted?: boolean }) => Promise<{ ok: boolean; removedCount?: number }>
+          updateJobStatus?: (payload: { jobId: string; status: string; error?: string }) => Promise<{ ok: boolean }>
+        }
       getAccentColor?: () => Promise<string | null>
       onAccentColorChanged?: (callback: (color: string) => void) => () => void
       // Resolve a backend connection. Omit `profile` (or pass the primary) for
