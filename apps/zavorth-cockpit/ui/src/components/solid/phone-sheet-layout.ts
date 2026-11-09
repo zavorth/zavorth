@@ -5,5 +5,9 @@ const PHONE_SHEET_QUERY =
 
 /** Phone layouts open form-like filters as a sheet; everywhere else they stay popovers. */
 export function createPhoneSheetLayout() {
-  return createMediaQuery(PHONE_SHEET_QUERY, globalThis.matchMedia(PHONE_SHEET_QUERY).matches);
+  const initialMatches =
+    typeof globalThis.matchMedia === "function"
+      ? globalThis.matchMedia(PHONE_SHEET_QUERY).matches
+      : false;
+  return createMediaQuery(PHONE_SHEET_QUERY, initialMatches);
 }

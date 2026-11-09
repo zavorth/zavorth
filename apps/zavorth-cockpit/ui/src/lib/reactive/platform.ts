@@ -21,7 +21,19 @@ export function createMediaQuerySource(query: string) {
   const queries = mediaQueries.get(ownerDocument) ?? new Map<string, MediaSubscription>();
   let subscription = queries.get(query);
   if (!subscription) {
-    const media = ownerDocument.defaultView!.matchMedia(query);
+    const media =
+      typeof ownerDocument.defaultView?.matchMedia === "function"
+        ? ownerDocument.defaultView.matchMedia(query)
+        : ({
+            matches: false,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+          } as unknown as MediaQueryList);
     subscription = { media, readers: 0, listeners: new Set() };
     queries.set(query, subscription);
     mediaQueries.set(ownerDocument, queries);
