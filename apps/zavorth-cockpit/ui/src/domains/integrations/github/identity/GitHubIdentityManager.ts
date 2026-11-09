@@ -1,17 +1,17 @@
-import type { GitHubIdentityFacts } from "../../../../../packages/gateway-protocol/src/schema/agents-models-skills.ts";
+import type { GitHubIdentityFacts } from "../../../../../../packages/gateway-protocol/src/schema/agents-models-skills.ts";
 import type {
   PersonalGitHubStatus,
   UsersGitHubStatusResult,
-} from "../../../../../packages/gateway-protocol/src/schema/users.ts";
-import { createDeferredCore } from "../../../../../src/shared/deferred.ts";
-import type { GatewayBrowserClient } from "../../../api/gateway.ts";
-import type { ToolsGitHubStatusResult } from "../../../api/types.ts";
-import { showConfirmDialog } from "../../../components/confirm-dialog.ts";
-import { t } from "../../../i18n/index.ts";
-import { registerGitHubConnectionsEnglish } from "../../../i18n/locales/en-github-connections.ts";
-import { resolveAgentConfig } from "../../../lib/agents/display.ts";
-import type { RuntimeConfigCapability } from "../../../lib/config/runtime-config-capability.ts";
-import { generateUUID } from "../../../lib/uuid.ts";
+} from "../../../../../../packages/gateway-protocol/src/schema/users.ts";
+import { createDeferredCore } from "../../../../../../src/shared/deferred.ts";
+import type { GatewayBrowserClient } from "../../../../api/gateway.ts";
+import type { ToolsGitHubStatusResult } from "../../../../api/types.ts";
+import { showConfirmDialog } from "../../../../components/confirm-dialog.ts";
+import { t } from "../../../../i18n/index.ts";
+import { registerGitHubConnectionsEnglish } from "../../../../i18n/locales/en-github-connections.ts";
+import { resolveAgentConfig } from "../../../../lib/agents/display.ts";
+import type { RuntimeConfigCapability } from "../../../../lib/config/runtime-config-capability.ts";
+import { generateUUID } from "../../../../lib/uuid.ts";
 import { createGitHubDeviceAuthorization } from "../auth/GitHubDeviceAuthorizationCoordinator.ts";
 import type {
   GitHubConnectionTarget,
@@ -88,7 +88,7 @@ export function createGitHubIdentity(deps: GitHubIdentityDependencies = {}) {
       } else if (candidateOwner.target.kind === "shared" && "githubStatus" in result) {
         applyMutationStatus(
           { ...candidateOwner, target: candidateOwner.target },
-          result.githubStatus,
+          (result as any).githubStatus,
           { ...selectedDraft, token: "" },
           refreshError,
         );
@@ -368,7 +368,7 @@ export function createGitHubIdentity(deps: GitHubIdentityDependencies = {}) {
     try {
       succeeded = await result;
     } catch {
-      // Completion error handled by subscriber
+      // Handled by completion promise
     } finally {
       finishMutation(owner, succeeded);
     }

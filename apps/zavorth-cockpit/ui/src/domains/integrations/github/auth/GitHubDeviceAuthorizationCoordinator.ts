@@ -11,7 +11,7 @@ import {
   cancelAuthorizationRequest,
   githubAuthorizationMethod,
 } from "../helpers/GitHubIdentityHelpers.ts";
-import { formatUiError } from "../../../lib/format-error.ts";
+import { formatUiError } from "../../../../lib/format-error.ts";
 
 export function createGitHubDeviceAuthorization(deps: AuthorizationDependencies) {
   let authorizationState: GitHubAuthorizationState = { phase: "idle" };
@@ -220,7 +220,7 @@ export function createGitHubDeviceAuthorization(deps: AuthorizationDependencies)
       {
         canDispatch: () => isCurrent(activeOp),
         dispatchError: "Access changed before GitHub authorization was checked.",
-        shouldRefresh: (pollOutcome) => pollOutcome.status === "success",
+        shouldRefresh: (pollOutcome) => (pollOutcome as any).status === "success",
       },
     );
 
@@ -229,7 +229,7 @@ export function createGitHubDeviceAuthorization(deps: AuthorizationDependencies)
     }
 
     return {
-      result: mutationExecution.value,
+      result: mutationExecution.value as AuthorizationPollResult,
       refreshError: mutationExecution.refresh.ok ? null : mutationExecution.refresh.error,
     };
   }
@@ -276,7 +276,7 @@ export function createGitHubDeviceAuthorization(deps: AuthorizationDependencies)
       }
 
       if (pollResponse.status === "success") {
-        deps.applySuccess(activeOp.owner, pollResponse, refreshError);
+        deps.applySuccess(activeOp.owner, pollResponse as any, refreshError);
         deps.authorizationSucceeded?.();
         authorizationState = { phase: "idle" };
         operationSucceeded = true;

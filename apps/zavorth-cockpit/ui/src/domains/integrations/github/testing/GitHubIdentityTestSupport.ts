@@ -2,8 +2,8 @@ import { createRoot, createSignal } from "solid-js";
 import {
   createGitHubIdentityView,
   type GitHubIdentityView,
-} from "../../../lib/reactive/domain-github-identity.ts";
-import { trackSolidRoot } from "../../../test-helpers/solid-cleanup.ts";
+} from "../../../../lib/reactive/domain-github-identity.ts";
+import { trackSolidRoot } from "../../../../test-helpers/solid-cleanup.ts";
 import type { createGitHubIdentity } from "../identity/GitHubIdentityManager.ts";
 
 export function createGitHubIdentityForTest(

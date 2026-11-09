@@ -1,22 +1,22 @@
-import type { GitHubIdentityFacts } from "../../../../../packages/gateway-protocol/src/schema/agents-models-skills.ts";
+import type { GitHubIdentityFacts } from "../../../../../../packages/gateway-protocol/src/schema/agents-models-skills.ts";
 import type {
   PersonalGitHubStatus,
-  UsersGitHubAuthorizePollResult,
   UsersGitHubStatusResult,
-} from "../../../../../packages/gateway-protocol/src/schema/users.ts";
-import type { GatewayBrowserClient } from "../../../api/gateway.ts";
+  UsersGitHubStatusResult as GatewayUsersGitHubStatusResult,
+} from "../../../../../../packages/gateway-protocol/src/schema/users.ts";
+import type { GatewayBrowserClient } from "../../../../api/gateway.ts";
 import type {
   ToolsGitHubAuthorizePollResult,
   ToolsGitHubAuthorizeStartResult,
   ToolsGitHubStatusResult,
-} from "../../../api/types.ts";
-import type { RuntimeConfigCapability } from "../../../lib/config/runtime-config-capability.ts";
+} from "../../../../api/types.ts";
+import type { RuntimeConfigCapability } from "../../../../lib/config/runtime-config-capability.ts";
 
 export type {
   GitHubIdentityFacts,
   PersonalGitHubStatus,
-  UsersGitHubAuthorizePollResult,
   UsersGitHubStatusResult,
+  GatewayUsersGitHubStatusResult,
   ToolsGitHubAuthorizePollResult,
   ToolsGitHubAuthorizeStartResult,
   ToolsGitHubStatusResult,
@@ -80,7 +80,11 @@ export type GitHubIdentityDependencies = {
   runExternalMutation?: RuntimeConfigCapability["runExternalMutation"];
 };
 
-export type AuthorizationPollResult = ToolsGitHubAuthorizePollResult | UsersGitHubAuthorizePollResult;
+export type AuthorizationPollResult =
+  | ToolsGitHubAuthorizePollResult
+  | { status: "success"; personal: PersonalGitHubStatus }
+  | { status: "pending" | "slow_down" | "network_error"; retryAfterMs: number }
+  | { status: "access_denied" | "expired" | "incorrect_device_code" | "failed" };
 
 export type AuthorizationDependencies = GitHubIdentityDependencies & {
   publish: () => void;

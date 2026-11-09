@@ -42,7 +42,7 @@ export function LoadingSkeleton(
     // Retire CSS-owned effects before detachment. Script cancel() leaves their
     // native records retained in WebKit; keep the boot composer's geometry intact.
     skeleton.style.setProperty("--skeleton-animation", "none");
-    skeleton.getAnimations({ subtree: true });
+    skeleton.getAnimations?.({ subtree: true });
   });
   return (
     <div ref={(element) => (skeleton = element)} class="loading-skeleton">
