@@ -7,48 +7,124 @@ export interface SovereignComposerProps {
   disabled?: boolean;
 }
 
-export interface ProviderCatalogModel {
+export interface OpenCodeCatalogModel {
   id: string;
   name: string;
-  provider: string;
+  providerHint?: string;
+  badge?: string;
+  variant?: string;
+  context?: string;
+  capabilities?: string;
 }
 
 export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [text, setText] = createSignal("");
-  const [selectedModel, setSelectedModel] = createSignal<string>("Gemini 2.5 Pro");
-  const [selectedProvider, setSelectedProvider] = createSignal<string>("Google");
-  const [effort, setEffort] = createSignal("High");
+  const [selectedModel, setSelectedModel] = createSignal<string>("Flint 40B Free");
+  const [selectedVariant, setSelectedVariant] = createSignal<string>("Padrão");
+  const [hoveredModelId, setHoveredModelId] = createSignal<string>("flint-40b");
   const [showModelModal, setShowModelModal] = createSignal(false);
-  const [showEffortMenu, setShowEffortMenu] = createSignal(false);
   const [modelSearch, setModelSearch] = createSignal("");
 
-  const catalog: { provider: string; models: ProviderCatalogModel[] }[] = [
+  const catalog: { section: string; models: OpenCodeCatalogModel[] }[] = [
     {
-      provider: "Google",
+      section: "Recent",
       models: [
-        { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", provider: "Google" },
-        { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", provider: "Google" },
+        {
+          id: "iceman-free",
+          name: "Iceman Free",
+          providerHint: "OpenCode",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "128 mil context",
+          capabilities: "Text e Tools",
+        },
+        {
+          id: "crouton-alpha",
+          name: "Crouton Alpha Free",
+          providerHint: "OpenCode",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "64 mil context",
+          capabilities: "Text",
+        },
+        {
+          id: "minimax-m3",
+          name: "MiniMax-M3.1-Flash",
+          providerHint: "NVIDIA (integrate.api.nvidia.com)",
+          variant: "Padrão",
+          context: "1M context",
+          capabilities: "Text e Code",
+        },
+        {
+          id: "inkling-2",
+          name: "Inkling 2 Small Free",
+          providerHint: "OpenCode",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "32 mil context",
+          capabilities: "Text",
+        },
+        {
+          id: "nemotron-3",
+          name: "Nemotron 3 Ultra 550B A55B",
+          providerHint: "Nvidia",
+          variant: "Padrão",
+          context: "256 mil context",
+          capabilities: "Reasoning e Tools",
+        },
       ],
     },
     {
-      provider: "Anthropic",
+      section: "OpenCode",
       models: [
-        { id: "claude-3.7-sonnet", name: "Claude 3.7 Sonnet", provider: "Anthropic" },
-        { id: "claude-3.5-haiku", name: "Claude 3.5 Haiku", provider: "Anthropic" },
-      ],
-    },
-    {
-      provider: "OpenAI",
-      models: [
-        { id: "gpt-4o", name: "GPT-4o", provider: "OpenAI" },
-        { id: "o3-mini", name: "o3-mini", provider: "OpenAI" },
-      ],
-    },
-    {
-      provider: "Local / OpenCode",
-      models: [
-        { id: "deepseek-r1-671b", name: "DeepSeek R1", provider: "Local / OpenCode" },
-        { id: "zavorth-sovereign-32b", name: "Zavorth Sovereign 32B", provider: "Local / OpenCode" },
+        {
+          id: "beam-free",
+          name: "Beam Free",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "128 mil context",
+          capabilities: "Text",
+        },
+        {
+          id: "big-pickle",
+          name: "Big Pickle",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "128 mil context",
+          capabilities: "Fast Text",
+        },
+        {
+          id: "deepseek-v4",
+          name: "DeepSeek V4.1 Flash Free",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "128 mil context",
+          capabilities: "Text e Tools",
+        },
+        {
+          id: "flint-40b",
+          name: "Flint 40B Free",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "262 mil context",
+          capabilities: "Text e Tools",
+        },
+        {
+          id: "glm-5",
+          name: "GLM-5.3-Flash Free",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "128 mil context",
+          capabilities: "Text",
+        },
+        {
+          id: "longcat-2",
+          name: "LongCat 2.5 Free",
+          badge: "Grátis",
+          variant: "Padrão",
+          context: "256 mil context",
+          capabilities: "Long Context",
+        },
       ],
     },
   ];
@@ -63,13 +139,21 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         models: cat.models.filter(
           (m) =>
             m.name.toLowerCase().includes(q) ||
-            m.provider.toLowerCase().includes(q),
+            (m.providerHint && m.providerHint.toLowerCase().includes(q)),
         ),
       }))
       .filter((cat) => cat.models.length > 0);
   });
 
-  const effortLevels = ["Off", "Low", "Medium", "High"];
+  const variantsList = ["Padrão", "Low", "Medium", "High", "Xhigh", "Max"];
+
+  const activeModelMeta = createMemo(() => {
+    for (const sec of catalog) {
+      const found = sec.models.find((m) => m.id === hoveredModelId());
+      if (found) return found;
+    }
+    return catalog[1].models[3]; // Flint 40B Free
+  });
 
   const handleSend = () => {
     const val = text().trim();
@@ -77,7 +161,6 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     props.onSend?.(val);
     setText("");
     setShowModelModal(false);
-    setShowEffortMenu(false);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -91,7 +174,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     <>
       <div class="sv-composer-outer">
         <div class="sv-composer-box">
-          {/* Generous Text Writing Area */}
+          {/* Text Area */}
           <textarea
             rows={1}
             value={text()}
@@ -102,10 +185,10 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             class="sv-composer-textarea"
           />
 
-          {/* Bottom Bar: Action Controls (OpenClaw / OpenCode Standard) */}
+          {/* Bottom Bar: Action Controls */}
           <div class="sv-composer-bottom-bar">
             <div class="sv-composer-actions-left">
-              {/* Clean ghost + button (no cards or circles) */}
+              {/* Clean ghost + button */}
               <button
                 type="button"
                 class="sv-composer-attach-btn"
@@ -116,55 +199,18 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             </div>
 
             <div class="sv-composer-actions-right">
-              {/* OpenCode-Style Model Selector Button with Provider slash */}
+              {/* OpenCode Model Selector Trigger */}
               <button
                 type="button"
                 class={`sv-clean-dropdown-trigger ${showModelModal() ? "sv-open" : ""}`}
-                onClick={() => {
-                  setShowModelModal(true);
-                  setShowEffortMenu(false);
-                }}
+                onClick={() => setShowModelModal((prev) => !prev)}
                 title="Select Model"
               >
-                <span style={{ color: "#717888", "margin-right": "2px" }}>{selectedProvider()}</span>
-                <span style={{ color: "#555c6d", "margin-right": "4px" }}>/</span>
                 <span>{selectedModel()}</span>
                 <SovereignIcon name="chevron-down" size={11} />
               </button>
 
-              {/* Clean Reasoning Effort Selector Dropdown */}
-              <div style={{ position: "relative" }}>
-                <button
-                  type="button"
-                  class={`sv-clean-dropdown-trigger ${showEffortMenu() ? "sv-open" : ""}`}
-                  onClick={() => {
-                    setShowEffortMenu((prev) => !prev);
-                  }}
-                  title="Reasoning Effort"
-                >
-                  <span>{effort()}</span>
-                  <SovereignIcon name="chevron-down" size={11} />
-                </button>
-
-                <Show when={showEffortMenu()}>
-                  <div class="sv-clean-menu" style={{ right: "0", width: "120px" }}>
-                    {effortLevels.map((lvl) => (
-                      <div
-                        class={`sv-clean-menu-item ${effort() === lvl ? "sv-active" : ""}`}
-                        onClick={() => {
-                          setEffort(lvl);
-                          setShowEffortMenu(false);
-                        }}
-                      >
-                        <span>{lvl}</span>
-                        {effort() === lvl && <SovereignIcon name="check" size={12} />}
-                      </div>
-                    ))}
-                  </div>
-                </Show>
-              </div>
-
-              {/* Clean ghost microphone button (no cards or circles) */}
+              {/* Clean ghost microphone button */}
               <button
                 type="button"
                 class="sv-composer-mic-btn"
@@ -173,7 +219,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 <SovereignIcon name="mic" size={15} />
               </button>
 
-              {/* Circular Send Button */}
+              {/* Send Button */}
               <button
                 type="button"
                 class="sv-composer-send-btn"
@@ -188,92 +234,143 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </div>
 
-      {/* OpenCode Real Command-Palette Model Selection Dialog (480px) */}
+      {/* Real OpenCode Model Selection Dialog with Attached Flyout */}
       <Show when={showModelModal()}>
         <div
           class="sv-modal-backdrop"
           onClick={() => setShowModelModal(false)}
         >
           <div
-            class="sv-model-dialog"
+            class="sv-opencode-dialog-wrapper"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Search Header */}
-            <div class="sv-model-dialog-search-header">
-              <SovereignIcon name="search" size={14} color="#717888" />
-              <input
-                type="text"
-                class="sv-model-dialog-search-input"
-                placeholder="Search models..."
-                value={modelSearch()}
-                onInput={(e) => setModelSearch(e.currentTarget.value)}
-                autofocus
-              />
-              <div class="sv-model-dialog-actions">
-                <button
-                  type="button"
-                  class="sv-model-dialog-action-btn"
-                  title="Connect provider"
-                  onClick={() => {}}
-                >
-                  <SovereignIcon name="plus" size={13} />
-                </button>
-                <button
-                  type="button"
-                  class="sv-model-dialog-action-btn"
-                  title="Manage models"
-                  onClick={() => {}}
-                >
-                  <SovereignIcon name="settings" size={13} />
-                </button>
+            {/* 1. Main Search Dialog (440px) */}
+            <div class="sv-model-dialog">
+              {/* Search Header */}
+              <div class="sv-model-dialog-search-header">
+                <SovereignIcon name="search" size={14} color="#717888" />
+                <input
+                  type="text"
+                  class="sv-model-dialog-search-input"
+                  placeholder="Buscar modelos"
+                  value={modelSearch()}
+                  onInput={(e) => setModelSearch(e.currentTarget.value)}
+                  autofocus
+                />
+                <div class="sv-model-dialog-actions">
+                  <button
+                    type="button"
+                    class="sv-model-dialog-action-btn"
+                    title="Adicionar provedor"
+                  >
+                    <SovereignIcon name="plus" size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    class="sv-model-dialog-action-btn"
+                    title="Configurações"
+                  >
+                    <SovereignIcon name="settings" size={13} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Dialog Body with Sections & OpenCode Rows */}
+              <div class="sv-model-dialog-body">
+                <For each={filteredCatalog()}>
+                  {(cat) => (
+                    <div class="sv-provider-section">
+                      <div class="sv-provider-header">
+                        <span>{cat.section}</span>
+                      </div>
+
+                      <div style={{ display: "flex", "flex-direction": "column", gap: "1px" }}>
+                        <For each={cat.models}>
+                          {(item) => {
+                            const isCurrent = () => selectedModel() === item.name;
+                            const isHovered = () => hoveredModelId() === item.id;
+                            return (
+                              <div
+                                class={`sv-provider-model-row ${isCurrent() ? "sv-active" : ""} ${
+                                  isHovered() ? "sv-hovered" : ""
+                                }`}
+                                onMouseEnter={() => setHoveredModelId(item.id)}
+                                onClick={() => {
+                                  setSelectedModel(item.name);
+                                  setShowModelModal(false);
+                                }}
+                              >
+                                <div class="sv-model-row-check">
+                                  {isCurrent() && (
+                                    <SovereignIcon name="check" size={12} color="#f1f3f7" />
+                                  )}
+                                </div>
+
+                                <div class="sv-model-row-name-wrap">
+                                  <span class="sv-model-row-name">{item.name}</span>
+                                  {item.providerHint && (
+                                    <span class="sv-model-row-provider-hint">
+                                      {item.providerHint}
+                                    </span>
+                                  )}
+                                  {item.badge && (
+                                    <span class="sv-opencode-badge">{item.badge}</span>
+                                  )}
+                                </div>
+
+                                {isHovered() && (
+                                  <div class="sv-model-row-variant-pill">
+                                    <span>{selectedVariant()}</span>
+                                    <SovereignIcon name="chevron-right" size={11} color="#656d7e" />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }}
+                        </For>
+                      </div>
+                    </div>
+                  )}
+                </For>
               </div>
             </div>
 
-            {/* Dialog Body with OpenCode Sections & Single-line Rows */}
-            <div class="sv-model-dialog-body">
-              <For each={filteredCatalog()}>
-                {(cat) => (
-                  <div class="sv-provider-section">
-                    <div class="sv-provider-header">
-                      <span>{cat.provider}</span>
-                    </div>
-
-                    <div style={{ display: "flex", "flex-direction": "column", gap: "1px" }}>
-                      <For each={cat.models}>
-                        {(item) => {
-                          const isCurrent = () => selectedModel() === item.name;
-                          return (
-                            <div
-                              class={`sv-provider-model-row ${isCurrent() ? "sv-active" : ""}`}
-                              onClick={() => {
-                                setSelectedModel(item.name);
-                                setSelectedProvider(item.provider);
-                                setShowModelModal(false);
-                              }}
-                            >
-                              <div class="sv-model-row-check">
-                                {isCurrent() && (
-                                  <SovereignIcon name="check" size={12} color="#f1f3f7" />
-                                )}
-                              </div>
-
-                              <div class="sv-model-row-name-wrap">
-                                <span class="sv-model-row-name">{item.name}</span>
-                              </div>
-                            </div>
-                          );
-                        }}
-                      </For>
-                    </div>
+            {/* 2. Attached Flyout Menu on the Right (176px) */}
+            <div class="sv-model-flyout">
+              <For each={variantsList}>
+                {(variant) => (
+                  <div
+                    class={`sv-flyout-item ${selectedVariant() === variant ? "sv-active" : ""}`}
+                    onClick={() => setSelectedVariant(variant)}
+                  >
+                    <span>{variant}</span>
+                    {selectedVariant() === variant && (
+                      <SovereignIcon name="check" size={12} color="#f1f3f7" />
+                    )}
                   </div>
                 )}
               </For>
-            </div>
 
-            {/* Dialog Footer */}
-            <div class="sv-model-dialog-footer">
-              <span>Press <strong style={{ color: "#a1a1aa" }}>↵</strong> to select</span>
-              <span><strong style={{ color: "#a1a1aa" }}>Esc</strong> to dismiss</span>
+              <div class="sv-flyout-divider" />
+
+              <div class="sv-flyout-item">
+                <span>Favorite</span>
+                <span class="sv-flyout-keybind">CTRL F</span>
+              </div>
+
+              <div class="sv-flyout-divider" />
+
+              <div class="sv-flyout-meta">
+                <span class="sv-flyout-meta-line">
+                  {activeModelMeta().providerHint ? `${activeModelMeta().providerHint} ·` : "OpenCode ·"}
+                </span>
+                <span class="sv-flyout-meta-line">
+                  {activeModelMeta().context ?? "262 mil context"}
+                </span>
+                <span class="sv-flyout-meta-line">
+                  {activeModelMeta().capabilities ?? "Text e Tools"}
+                </span>
+              </div>
             </div>
           </div>
         </div>

@@ -795,7 +795,7 @@ button {
 }
 
 /* ==========================================================
-   OPENCODE-STYLE CENTER SCREEN MODEL SELECTION DIALOG (480px)
+   OPENCODE-STYLE REAL MODEL SELECTION DIALOG WITH FLYOUT
    ========================================================== */
 .sv-modal-backdrop {
   position: fixed;
@@ -815,18 +815,25 @@ button {
   to { opacity: 1; }
 }
 
+.sv-opencode-dialog-wrapper {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .sv-model-dialog {
-  width: 480px;
+  width: 440px;
   max-width: calc(100vw - 24px);
-  max-height: 480px;
-  background: #121319;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  max-height: 520px;
+  background: #14151b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: sv-modal-scale-in 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sv-modal-scale-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes sv-modal-scale-in {
@@ -841,7 +848,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #121319;
+  background: #14151b;
 }
 
 .sv-model-dialog-search-input {
@@ -851,7 +858,7 @@ button {
   outline: none;
   color: #f1f3f7;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 440;
 }
 
@@ -888,7 +895,7 @@ button {
 .sv-model-dialog-body {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 6px 8px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
 }
@@ -896,23 +903,17 @@ button {
 .sv-provider-section {
   display: flex;
   flex-direction: column;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
 }
 
 .sv-provider-header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: #121319;
   display: flex;
   align-items: center;
   height: 26px;
-  padding: 0 10px 0 28px;
-  font-size: 11px;
+  padding: 0 8px;
+  font-size: 12px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #656d7e;
+  color: #60a5fa;
   user-select: none;
 }
 
@@ -920,7 +921,7 @@ button {
 .sv-provider-model-row {
   display: flex;
   align-items: center;
-  height: 28px;
+  height: 30px;
   padding: 0 8px 0 4px;
   border-radius: 6px;
   cursor: pointer;
@@ -929,16 +930,17 @@ button {
   gap: 6px;
 }
 
-.sv-provider-model-row:hover {
+.sv-provider-model-row:hover,
+.sv-provider-model-row.sv-hovered {
   background: rgba(255, 255, 255, 0.06);
 }
 
 .sv-provider-model-row.sv-active {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .sv-model-row-check {
-  width: 20px;
+  width: 18px;
   height: 100%;
   display: flex;
   align-items: center;
@@ -952,27 +954,117 @@ button {
   min-width: 0;
   display: flex;
   align-items: center;
+  gap: 6px;
+  overflow: hidden;
 }
 
 .sv-model-row-name {
-  font-size: 13px;
-  font-weight: 440;
+  font-size: 13.5px;
+  font-weight: 550;
   color: #f1f3f7;
+  white-space: nowrap;
+}
+
+.sv-model-row-provider-hint {
+  font-size: 12px;
+  color: #717888;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* OpenCode Dialog Footer */
-.sv-model-dialog-footer {
-  padding: 6px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  background: #101116;
+.sv-opencode-badge {
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #8b949e;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sv-model-row-variant-pill {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  color: #717888;
+  flex-shrink: 0;
+}
+
+.sv-provider-model-row:hover .sv-model-row-variant-pill,
+.sv-provider-model-row.sv-hovered .sv-model-row-variant-pill {
+  color: #d1d5db;
+}
+
+/* ==========================================================
+   OPENCODE FLYOUT MENU (ATTACHED RIGHT)
+   ========================================================== */
+.sv-model-flyout {
+  width: 176px;
+  background: #14151b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  animation: sv-flyout-in 0.1s ease-out;
+}
+
+@keyframes sv-flyout-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.sv-flyout-item {
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: #f1f3f7;
+  cursor: pointer;
+  transition: background 0.1s ease;
+  user-select: none;
+}
+
+.sv-flyout-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sv-flyout-item.sv-active {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.sv-flyout-keybind {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #717888;
+}
+
+.sv-flyout-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 4px 6px;
+}
+
+.sv-flyout-meta {
+  padding: 4px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sv-flyout-meta-line {
   font-size: 11px;
-  color: #656d7e;
+  color: #717888;
+  line-height: 15px;
 }
 
 /* ------------------------------------------------------------- */
