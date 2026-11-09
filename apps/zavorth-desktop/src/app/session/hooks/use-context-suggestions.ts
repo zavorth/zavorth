@@ -18,33 +18,31 @@ export function useContextSuggestions({
   currentCwd,
   gatewayState,
   requestGateway
-}: ContextSuggestionsOptions) {
-  const refresh = useCallback(async () => {
+}: ContextSuggestionsOptions): void {
+  const refreshSuggestions = useCallback(async () => {
     if (!activeSessionId) {
       setContextSuggestions([])
-
       return
     }
 
-    const sessionId = activeSessionId
-    const cwd = currentCwd || ''
+    const currentSessionId = activeSessionId
+    const targetCwd = currentCwd || ''
 
-    // Race guard: only commit if the session+cwd we sent for still match
-    // by the time the gateway responds.
-    const stillCurrent = () => activeSessionIdRef.current === sessionId && $currentCwd.get() === cwd
+    const isSessionConsistent = () =>
+      activeSessionIdRef.current === currentSessionId && $currentCwd.get() === targetCwd
 
     try {
-      const result = await requestGateway<{ items?: ContextSuggestion[] }>('complete.path', {
-        session_id: sessionId,
-        word: '@file:',
-        cwd: cwd || undefined
+      const response = await requestGateway<{ items?: ContextSuggestion[] }>('complete.path', {
+        cwd: targetCwd || undefined,
+        session_id: currentSessionId,
+        word: '@file:'
       })
 
-      if (stillCurrent()) {
-        setContextSuggestions((result.items || []).filter(i => i.text))
+      if (isSessionConsistent()) {
+        setContextSuggestions((response.items || []).filter(item => Boolean(item.text)))
       }
     } catch {
-      if (stillCurrent()) {
+      if (isSessionConsistent()) {
         setContextSuggestions([])
       }
     }
@@ -52,7 +50,7 @@ export function useContextSuggestions({
 
   useEffect(() => {
     if (gatewayState === 'open' && activeSessionId) {
-      void refresh()
+      void refreshSuggestions()
     }
-  }, [activeSessionId, gatewayState, refresh])
+  }, [activeSessionId, gatewayState, refreshSuggestions])
 }

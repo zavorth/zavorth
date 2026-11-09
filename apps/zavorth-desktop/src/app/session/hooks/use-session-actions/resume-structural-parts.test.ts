@@ -4,23 +4,16 @@ import type { ChatMessage } from '@/lib/chat-messages'
 
 import { reconcileResumeMessages } from './utils'
 
-const user = (id: string, text: string): ChatMessage => ({
+const createUserMessage = (id: string, text: string): ChatMessage => ({
   id,
   parts: [{ type: 'text', text }],
   role: 'user'
 })
 
-/**
- * Switching away from a running session and back re-hydrates it from
- * `session.activate`, whose transcript is TEXT-ONLY for the live turn (the
- * gateway's `inflight` projection carries `user`/`assistant` strings, nothing
- * structural). The renderer's cached state is the only carrier of the turn's
- * tool calls and reasoning, so reconcile must not drop them.
- */
-describe('reconcileResumeMessages — structural parts on a mid-turn switch', () => {
-  it('keeps tool-call parts the authoritative text-only row cannot carry', () => {
-    const cached: ChatMessage[] = [
-      user('u1', 'read the config'),
+describe('Session Actions: reconcileResumeMessages structural persistence', () => {
+  it('preserves cached tool-call and reasoning parts when authoritative row is flat text', () => {
+    const cachedState: ChatMessage[] = [
+      createUserMessage('u1', 'read the config'),
       {
         id: 'a1',
         parts: [
@@ -32,25 +25,22 @@ describe('reconcileResumeMessages — structural parts on a mid-turn switch', ()
       }
     ]
 
-    // What activate returns mid-turn: the same rows, but flattened to text and
-    // one delta further along, so the text no longer matches the cached copy.
-    const authoritative: ChatMessage[] = [
-      user('u1', 'read the config'),
-      { id: 'a1', parts: [{ type: 'text', text: 'Reading it now — found the key' }], role: 'assistant' }
+    const authoritativeState: ChatMessage[] = [
+      createUserMessage('u1', 'read the config'),
+      { id: 'a1', parts: [{ type: 'text', text: 'Reading it now - found the key' }], role: 'assistant' }
     ]
 
-    const [, assistant] = reconcileResumeMessages(authoritative, cached)
+    const [, assistantMessage] = reconcileResumeMessages(authoritativeState, cachedState)
 
-    expect(assistant.parts.filter(p => p.type === 'tool-call')).toHaveLength(1)
-    expect(assistant.parts.filter(p => p.type === 'reasoning')).toHaveLength(1)
-    // The newer authoritative text still wins.
-    expect(assistant.parts.filter(p => p.type === 'text').at(-1)).toMatchObject({
-      text: 'Reading it now — found the key'
+    expect(assistantMessage.parts.filter(p => p.type === 'tool-call')).toHaveLength(1)
+    expect(assistantMessage.parts.filter(p => p.type === 'reasoning')).toHaveLength(1)
+    expect(assistantMessage.parts.filter(p => p.type === 'text').at(-1)).toMatchObject({
+      text: 'Reading it now - found the key'
     })
   })
 
-  it('does not duplicate tool calls the authoritative row already carries', () => {
-    const cached: ChatMessage[] = [
+  it('prevents duplicating tool calls if authoritative row already includes them', () => {
+    const cachedState: ChatMessage[] = [
       {
         id: 'a1',
         parts: [{ type: 'tool-call', toolCallId: 'call-1', toolName: 'read_file', result: 'contents' }],
@@ -58,7 +48,7 @@ describe('reconcileResumeMessages — structural parts on a mid-turn switch', ()
       }
     ]
 
-    const authoritative: ChatMessage[] = [
+    const authoritativeState: ChatMessage[] = [
       {
         id: 'a1',
         parts: [
@@ -69,50 +59,45 @@ describe('reconcileResumeMessages — structural parts on a mid-turn switch', ()
       }
     ]
 
-    const [assistant] = reconcileResumeMessages(authoritative, cached)
+    const [assistantMessage] = reconcileResumeMessages(authoritativeState, cachedState)
 
-    expect(assistant.parts.filter(p => p.type === 'tool-call')).toHaveLength(1)
+    expect(assistantMessage.parts.filter(p => p.type === 'tool-call')).toHaveLength(1)
   })
 
-  it('keeps live-tail structure when the flat dump is not a strict text extension', () => {
-    // Mid-turn sandwich path: cache holds reasoning/tools; resume returns a
-    // longer non-extending dump. Structure source must be live-tail.
-    const cached: ChatMessage[] = [
+  it('preserves live structure when authoritative dump deviates from strict extension', () => {
+    const cachedState: ChatMessage[] = [
       {
         id: 'assistant-stream-1',
-        pending: true,
         parts: [
           { type: 'reasoning', text: 'thinking about tools' },
           { type: 'tool-call', toolCallId: 'c1', toolName: 'terminal', args: {} },
           { type: 'text', text: 'partial' }
         ],
+        pending: true,
         role: 'assistant'
       }
     ]
 
-    const authoritative: ChatMessage[] = [
+    const authoritativeState: ChatMessage[] = [
       {
         id: 'assistant-stream-1',
-        pending: true,
         parts: [{ type: 'text', text: 'thinking about tools\nRan terminal\npartial and more dump' }],
+        pending: true,
         role: 'assistant'
       }
     ]
 
-    const [assistant] = reconcileResumeMessages(authoritative, cached)
+    const [assistantMessage] = reconcileResumeMessages(authoritativeState, cachedState)
 
-    expect(assistant.parts.some(part => part.type === 'reasoning')).toBe(true)
-    expect(assistant.parts.some(part => part.type === 'tool-call')).toBe(true)
-    expect(assistant.parts.filter(part => part.type === 'text').map(part => ('text' in part ? part.text : ''))).toEqual(
+    expect(assistantMessage.parts.some(part => part.type === 'reasoning')).toBe(true)
+    expect(assistantMessage.parts.some(part => part.type === 'tool-call')).toBe(true)
+    expect(assistantMessage.parts.filter(part => part.type === 'text').map(part => ('text' in part ? part.text : ''))).toEqual(
       ['partial']
     )
   })
 
-  it('does not graft historical structure onto a live text-only row after compression rewrote ordinals', () => {
-    // Previous cache still has a completed structured assistant at ordinal 0.
-    // Resume after compression returns a new live text-only assistant at the
-    // same role ordinal for an unrelated turn — must not inherit foreign parts.
-    const cached: ChatMessage[] = [
+  it('prevents grafting historical structure across mismatched turn identifiers', () => {
+    const cachedState: ChatMessage[] = [
       {
         id: 'old-assistant',
         parts: [
@@ -124,19 +109,19 @@ describe('reconcileResumeMessages — structural parts on a mid-turn switch', ()
       }
     ]
 
-    const authoritative: ChatMessage[] = [
+    const authoritativeState: ChatMessage[] = [
       {
         id: 'assistant-stream-runtime-1',
-        pending: true,
         parts: [{ type: 'text', text: 'brand new partial' }],
+        pending: true,
         role: 'assistant'
       }
     ]
 
-    const [assistant] = reconcileResumeMessages(authoritative, cached)
+    const [assistantMessage] = reconcileResumeMessages(authoritativeState, cachedState)
 
-    expect(assistant.parts.some(part => part.type === 'reasoning')).toBe(false)
-    expect(assistant.parts.some(part => part.type === 'tool-call')).toBe(false)
-    expect(assistant.parts).toEqual([{ type: 'text', text: 'brand new partial' }])
+    expect(assistantMessage.parts.some(part => part.type === 'reasoning')).toBe(false)
+    expect(assistantMessage.parts.some(part => part.type === 'tool-call')).toBe(false)
+    expect(assistantMessage.parts).toEqual([{ type: 'text', text: 'brand new partial' }])
   })
 })

@@ -7,9 +7,9 @@ import { toRuntimeMessage } from '@/lib/chat-runtime'
 import { upsertToolPart } from './tool-parts'
 import type { ChatMessagePart } from './types'
 
-describe('live tool result evidence', () => {
-  it('preserves every JSON value and display hints through the real runtime adapter and replay', () => {
-    const values = [
+describe('Tool Result Evidence Preservation', () => {
+  it('preserves all JSON primitives, objects and arrays across runtime message adapters', () => {
+    const testValues = [
       'plain text\n',
       '',
       '{"answer":1}',
@@ -19,15 +19,15 @@ describe('live tool result evidence', () => {
       null,
       [],
       [1, false],
-      { summary: 'original', output: 'ok' }
+      { output: 'ok', summary: 'original' }
     ]
 
-    for (const [index, result] of values.entries()) {
-      const tool_id = `call-${index}`
+    for (const [index, testResult] of testValues.entries()) {
+      const toolCallId = `call-${index}`
 
       const parts = upsertToolPart(
         [],
-        { name: 'terminal', tool_id, result, summary: 'abbreviated', duration_s: 0 },
+        { duration_s: 0, name: 'terminal', result: testResult, summary: 'abbreviated', tool_id: toolCallId },
         'complete',
         2
       )
@@ -36,54 +36,66 @@ describe('live tool result evidence', () => {
       expect(part.type).toBe('tool-call')
 
       if (part.type !== 'tool-call') {
-        throw new Error('Missing tool call')
+        throw new Error('Tool call part expected')
       }
 
-      expect(part.result).toBe(result)
-      expect(part.toolResultMetadata).toMatchObject({ summary: 'abbreviated', duration_s: 0 })
+      expect(part.result).toBe(testResult)
+      expect(part.toolResultMetadata).toMatchObject({ duration_s: 0, summary: 'abbreviated' })
 
-      const replayed = upsertToolPart(parts, { name: 'terminal', tool_id, message: 'completed' }, 'complete', 3)
-      expect((replayed[0] as typeof part).result).toBe(result)
+      const replayedParts = upsertToolPart(
+        parts,
+        { message: 'completed', name: 'terminal', tool_id: toolCallId },
+        'complete',
+        3
+      )
+      expect((replayedParts[0] as typeof part).result).toBe(testResult)
 
-      const runtime = fromThreadMessageLike(
-        toRuntimeMessage({ id: tool_id, role: 'assistant', parts: replayed }),
-        tool_id,
+      const runtimeMessage = fromThreadMessageLike(
+        toRuntimeMessage({ id: toolCallId, parts: replayedParts, role: 'assistant' }),
+        toolCallId,
         getAutoStatus(false, false, false, false, undefined)
       )
 
-      const received = runtime.content[0] as typeof part
-      expect(received.result).toEqual(result)
-      expect(received.toolResultMetadata).toMatchObject({ summary: 'abbreviated', message: 'completed' })
+      const decodedPart = runtimeMessage.content[0] as typeof part
+      expect(decodedPart.result).toEqual(testResult)
+      expect(decodedPart.toolResultMetadata).toMatchObject({ message: 'completed', summary: 'abbreviated' })
 
-      if (typeof result === 'object' && result && 'summary' in result) {
-        expect((received.result as typeof result).summary).toBe(result.summary)
+      if (typeof testResult === 'object' && testResult && 'summary' in testResult) {
+        expect((decodedPart.result as typeof testResult).summary).toBe(testResult.summary)
       }
     }
   })
 
-  it('distinguishes a missing completion result from empty results and keeps parallel completions separate', () => {
-    let parts: ChatMessagePart[] = []
+  it('differentiates omitted results from empty string results across parallel invocations', () => {
+    let accumulatedParts: ChatMessagePart[] = []
 
-    for (const [tool_id, command] of [
-      ['a', 'echo a'],
-      ['b', 'echo b']
+    for (const [toolCallId, shellCommand] of [
+      ['call-a', 'echo alpha'],
+      ['call-b', 'echo beta']
     ]) {
-      parts = upsertToolPart(parts, { name: 'terminal', tool_id, args: { command } }, 'running', 1)
+      accumulatedParts = upsertToolPart(
+        accumulatedParts,
+        { args: { command: shellCommand }, name: 'terminal', tool_id: toolCallId },
+        'running',
+        1
+      )
     }
 
-    parts = upsertToolPart(parts, { name: 'terminal', tool_id: 'b', result: '' }, 'complete', 2)
-    parts = upsertToolPart(parts, { name: 'terminal', tool_id: 'a', summary: 'done' }, 'complete', 3)
-    expect(parts).toHaveLength(2)
-    const [missing, empty] = parts
+    accumulatedParts = upsertToolPart(accumulatedParts, { name: 'terminal', result: '', tool_id: 'call-b' }, 'complete', 2)
+    accumulatedParts = upsertToolPart(accumulatedParts, { name: 'terminal', summary: 'done', tool_id: 'call-a' }, 'complete', 3)
 
-    if (missing.type !== 'tool-call' || empty.type !== 'tool-call') {
-      throw new Error('Missing tool call')
+    expect(accumulatedParts).toHaveLength(2)
+    const [missingPart, emptyResultPart] = accumulatedParts
+
+    if (missingPart.type !== 'tool-call' || emptyResultPart.type !== 'tool-call') {
+      throw new Error('Tool call parts expected')
     }
 
-    expect(missing.result).toBeUndefined()
-    expect(missing.completedAt).toBe(3)
-    expect(buildToolView(missing, '').status).toBe('warning')
-    expect(empty.result).toBe('')
-    expect(buildToolView(empty, '').status).toBe('success')
+    expect(missingPart.result).toBeUndefined()
+    expect(missingPart.completedAt).toBe(3)
+    expect(buildToolView(missingPart, '').status).toBe('warning')
+
+    expect(emptyResultPart.result).toBe('')
+    expect(buildToolView(emptyResultPart, '').status).toBe('success')
   })
 })

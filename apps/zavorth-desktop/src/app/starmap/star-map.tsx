@@ -8,7 +8,7 @@ import { createRendererLoopPauseController } from '@/lib/renderer-loop-pause'
 import { createDoubleTapDetector, isSmartZoomWheel } from '@/lib/trackpad-gestures'
 import type { StarmapGraph } from '@/types/zavorth'
 
-import { CATEGORY_COLORS, computePalette, memoryInkFor, resolveRgb, rgba } from './color'
+import { computePalette, memoryInkFor, resolveRgb, rgba } from './color'
 import { RING_OUTER, TILT, ZOOM_MAX, ZOOM_MIN } from './constants'
 import { clamp, distToSegmentSq, fitScale, fitViewport, nodeRadius } from './geometry'
 import { NodeContextMenu, type NodeMenuTarget } from './node-context-menu'
@@ -19,7 +19,6 @@ import { ShareControls } from './share-controls'
 import { buildSimulation } from './simulation'
 import { formatDate } from './text'
 import { buildTimeAxis, dateAtReveal, type TimeAxis } from './time-axis'
-import { Timeline } from './timeline'
 import type { FadeBuckets, MemoryCard, Palette, Ring, RingLabelRect, SimLink, SimNode, Viewport } from './types'
 
 // How long a full play-through sweep takes (ms), reveal 0 → 1. Longer = the
@@ -62,38 +61,6 @@ function invCineEase(y: number): number {
   return (lo + hi) / 2
 }
 
-function revealText(axis: TimeAxis, reveal: number): string {
-  const date = dateAtReveal(axis, reveal)
-
-  return date !== null ? formatDate(date) : `${Math.round(reveal * axis.size)} / ${axis.size}`
-}
-
-function RevealLabel({ axis, revealStore }: { axis: TimeAxis; revealStore: WritableAtom<number> }) {
-  const labelRef = useRef<HTMLSpanElement | null>(null)
-
-  const sync = useCallback(
-    (reveal: number) => {
-      const el = labelRef.current
-
-      if (el) {
-        el.textContent = revealText(axis, reveal)
-      }
-    },
-    [axis]
-  )
-
-  useEffect(() => revealStore.subscribe(sync), [revealStore, sync])
-
-  useEffect(() => {
-    sync(revealStore.get())
-  }, [revealStore, sync])
-
-  return (
-    <span className="tabular-nums text-foreground/75" ref={labelRef}>
-      {revealText(axis, revealStore.get())}
-    </span>
-  )
-}
 
 // A tilted, top-down star map of what Zavorth has learned. Time is RADIAL: oldest
 // at the core, newest on the outer rings. This component owns the refs, effects
@@ -908,7 +875,6 @@ export function StarMap({
   }
 
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
 
   const onZoomIn = () => {
     const vp = viewportRef.current
@@ -925,20 +891,6 @@ export function StarMap({
     const cy = sizeRef.current.h / 2
     const k = clamp(vp.k * 0.77, ZOOM_MIN, ZOOM_MAX)
     viewportRef.current = { k, x: cx - ((cx - vp.x) / vp.k) * k, y: cy - ((cy - vp.y) / vp.k) * k }
-    invalidate()
-  }
-
-  const onSelectCluster = (cat: string | null) => {
-    setSelectedCategory(cat)
-    if (!cat) {
-      setSelectedId(null)
-      invalidate()
-      return
-    }
-    const match = nodesRef.current.find(n => (n.category || '').toLowerCase() === cat.toLowerCase())
-    if (match) {
-      setSelectedId(match.id)
-    }
     invalidate()
   }
 
@@ -982,58 +934,36 @@ export function StarMap({
         target={menuTarget}
       />
 
-      {/* Obsidian-Style Knowledge Graph HUD: Search & Cluster Filters */}
-      <div className="pointer-events-auto absolute inset-x-0 top-5 z-20 flex flex-col items-center gap-2 px-6 [-webkit-app-region:no-drag]">
-        <div className="flex items-center gap-2 rounded-full border border-border/40 bg-background/80 px-3.5 py-1.5 shadow-xl backdrop-blur-md">
-          <IconSearch className="size-4 text-muted-foreground" />
+      {/* Obsidian-Style Clean Top-Left Search */}
+      <div className="pointer-events-auto absolute top-3 left-3 z-20 flex items-center gap-2 [-webkit-app-region:no-drag]">
+        <div className="flex items-center gap-2 rounded border border-zinc-800 bg-zinc-950/80 px-2.5 py-1 text-xs text-zinc-300 shadow-sm backdrop-blur-sm focus-within:border-zinc-700 transition-colors">
+          <IconSearch className="size-3.5 text-zinc-500" />
           <input
-            className="w-44 bg-transparent text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none sm:w-56"
+            className="w-36 bg-transparent text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none sm:w-48"
             onChange={e => onSearchChange(e.target.value)}
-            placeholder="Search knowledge graph..."
+            placeholder="Search notes..."
             type="text"
             value={searchQuery}
           />
-          <div className="h-3.5 w-px bg-border/40" />
-          <button
-            className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[0.68rem] font-medium transition-colors ${
-              selectedCategory === null
-                ? 'border border-primary/40 bg-primary/20 text-primary'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => onSelectCluster(null)}
-            type="button"
-          >
-            All
-          </button>
-          {Object.entries(CATEGORY_COLORS).slice(0, 5).map(([catKey, catStyle]) => (
+          {searchQuery && (
             <button
-              className={`flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.68rem] font-medium transition-colors ${
-                selectedCategory === catKey
-                  ? 'border'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-              key={catKey}
-              onClick={() => onSelectCluster(selectedCategory === catKey ? null : catKey)}
-              style={
-                selectedCategory === catKey
-                  ? { backgroundColor: `${catStyle.hex}22`, borderColor: `${catStyle.hex}66`, color: catStyle.hex }
-                  : {}
-              }
+              aria-label="Clear search"
+              className="cursor-pointer text-[11px] text-zinc-500 hover:text-zinc-300"
+              onClick={() => onSearchChange('')}
               type="button"
             >
-              <span className="size-1.5 rounded-full" style={{ backgroundColor: catStyle.hex }} />
-              {catStyle.label}
+              ✕
             </button>
-          ))}
+          )}
         </div>
       </div>
 
       {/* Viewport Zoom & Fit Controls + Share Controls */}
       <div className="pointer-events-auto absolute bottom-3 right-3 z-20 flex items-center gap-2 [-webkit-app-region:no-drag]">
-        <div className="flex items-center rounded-lg border border-border/40 bg-background/80 p-0.5 shadow-lg backdrop-blur-md">
+        <div className="flex items-center rounded border border-zinc-800/80 bg-zinc-950/80 p-0.5 shadow-sm backdrop-blur-sm">
           <button
             aria-label="Zoom in"
-            className="cursor-pointer rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 transition-colors"
             onClick={onZoomIn}
             title="Zoom in"
             type="button"
@@ -1042,17 +972,17 @@ export function StarMap({
           </button>
           <button
             aria-label="Zoom out"
-            className="cursor-pointer rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 transition-colors"
             onClick={onZoomOut}
             title="Zoom out"
             type="button"
           >
             <IconMinus className="size-3.5" />
           </button>
-          <div className="my-1 h-3 w-px bg-border/40" />
+          <div className="my-1 h-3 w-px bg-zinc-800" />
           <button
             aria-label="Reset view"
-            className="cursor-pointer rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 transition-colors"
             onClick={resetView}
             title="Reset & Center View"
             type="button"
@@ -1063,21 +993,11 @@ export function StarMap({
         <ShareControls imported={imported} onImport={importCode} onResetMap={onResetMap} shareCode={shareCode} />
       </div>
 
-      {/* Obsidian-Style Cluster Legend */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-2.5 rounded-lg border border-border/30 bg-background/75 px-3 py-1.5 text-[0.68rem] text-muted-foreground shadow-lg backdrop-blur-md">
-        <span className="font-semibold text-foreground/80 mr-1">
-          {graph.nodes.length} nodes · {graph.edges.length} links
-        </span>
-        <div className="h-3 w-px bg-border/40" />
-        {Object.entries(CATEGORY_COLORS).slice(0, 5).map(([catKey, catStyle]) => (
-          <span className="flex items-center gap-1.5" key={catKey}>
-            <span
-              className="size-2 rounded-full"
-              style={{ backgroundColor: catStyle.hex, boxShadow: `0 0 6px ${catStyle.hex}88` }}
-            />
-            <span>{catStyle.label}</span>
-          </span>
-        ))}
+      {/* Obsidian-Style Clean Note/Link Stats */}
+      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded border border-zinc-800/80 bg-zinc-950/80 px-2.5 py-1 text-[11px] font-mono text-zinc-400 shadow-sm backdrop-blur-sm select-none [-webkit-app-region:no-drag]">
+        <span>{graph.nodes.length} notes</span>
+        <span className="text-zinc-600">·</span>
+        <span>{graph.edges.length} links</span>
       </div>
     </div>
   )

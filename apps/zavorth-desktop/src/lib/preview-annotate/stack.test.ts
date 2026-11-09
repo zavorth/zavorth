@@ -13,14 +13,14 @@ import {
   updateAnnotatePinNote
 } from './stack'
 
-const png = 'data:image/png;base64,AAAA'
+const TEST_PNG_DATA = 'data:image/png;base64,AAAA'
 
-function draft(note: string, kind: 'area' | 'element' = 'element'): AnnotatePinDraft {
+function createDraft(note: string, kind: 'area' | 'element' = 'element'): AnnotatePinDraft {
   return {
-    imageDataUrl: png,
+    imageDataUrl: TEST_PNG_DATA,
     kind,
     note,
-    pageTitle: 'Demo',
+    pageTitle: 'Demo Test Page',
     pageUrl: 'http://localhost:5174/',
     rect: { height: 24, width: 80, x: 10, y: 12 },
     identity:
@@ -36,11 +36,11 @@ function draft(note: string, kind: 'area' | 'element' = 'element'): AnnotatePinD
   }
 }
 
-describe('annotate pin stack', () => {
-  it('numbers click and area pins 1..N as they accumulate', () => {
+describe('PreviewAnnotate Stack Model', () => {
+  it('sequentially increments pin indices across elements and areas', () => {
     let stack = emptyAnnotateStack()
-    stack = addAnnotatePin(stack, draft('fix overflow'))
-    stack = addAnnotatePin(stack, draft('align this', 'area'))
+    stack = addAnnotatePin(stack, createDraft('Fix layout overflow'))
+    stack = addAnnotatePin(stack, createDraft('Align element rect', 'area'))
 
     expect(stack.pins.map(pin => pin.number)).toEqual([1, 2])
     expect(stack.pins[0]?.kind).toBe('element')
@@ -48,51 +48,52 @@ describe('annotate pin stack', () => {
     expect(stack.nextNumber).toBe(3)
   })
 
-  it('keeps numbers stable when a pin is removed', () => {
+  it('preserves established pin numbers when an item is removed', () => {
     let stack = emptyAnnotateStack()
-    stack = addAnnotatePin(stack, draft('one'))
-    stack = addAnnotatePin(stack, draft('two'))
-    stack = addAnnotatePin(stack, draft('three'))
+    stack = addAnnotatePin(stack, createDraft('Initial item'))
+    stack = addAnnotatePin(stack, createDraft('Second item'))
+    stack = addAnnotatePin(stack, createDraft('Third item'))
+
     stack = removeAnnotatePin(stack, stack.pins[1]!.id)
-    stack = addAnnotatePin(stack, draft('four'))
+    stack = addAnnotatePin(stack, createDraft('Fourth item'))
 
     expect(stack.pins.map(pin => pin.number)).toEqual([1, 3, 4])
   })
 
-  it('updates a note without sending anything', () => {
+  it('updates pin note text immutably', () => {
     let stack = emptyAnnotateStack()
-    stack = addAnnotatePin(stack, draft(''))
-    stack = updateAnnotatePinNote(stack, stack.pins[0]!.id, 'make the label wrap')
+    stack = addAnnotatePin(stack, createDraft(''))
+    stack = updateAnnotatePinNote(stack, stack.pins[0]!.id, 'Update label formatting')
 
-    expect(stack.pins[0]?.note).toBe('make the label wrap')
+    expect(stack.pins[0]?.note).toBe('Update label formatting')
   })
 
-  it('clear resets numbering', () => {
-    let stack = addAnnotatePin(emptyAnnotateStack(), draft('x'))
+  it('resets entire state and number counters on stack clear', () => {
+    let stack = addAnnotatePin(emptyAnnotateStack(), createDraft('Temporary item'))
     stack = clearAnnotateStack(stack)
-    stack = addAnnotatePin(stack, draft('fresh'))
+    stack = addAnnotatePin(stack, createDraft('Fresh item'))
 
     expect(stack.pins[0]?.number).toBe(1)
   })
 
-  it('clearing sent pins preserves numbering for the next comment batch', () => {
+  it('preserves incremental numbering counter when clearing completed pins', () => {
     let stack = emptyAnnotateStack()
-    stack = addAnnotatePin(stack, draft('one'))
-    stack = addAnnotatePin(stack, draft('two'))
+    stack = addAnnotatePin(stack, createDraft('Step 1'))
+    stack = addAnnotatePin(stack, createDraft('Step 2'))
     stack = clearAnnotatePins(stack)
-    stack = addAnnotatePin(stack, draft('three'))
+    stack = addAnnotatePin(stack, createDraft('Step 3'))
 
     expect(stack.pins.map(pin => pin.number)).toEqual([3])
   })
 })
 
-describe('annotate session mode', () => {
-  it('ending mode tears overlay state down and does not auto-send', () => {
+describe('PreviewAnnotate Session Lifecycle', () => {
+  it('tears down active overlay state on mode exit', () => {
     let session = beginAnnotateMode(emptyAnnotateSession())
     session = {
       ...session,
-      draft: draft('pending'),
-      stack: addAnnotatePin(session.stack, draft('saved'))
+      draft: createDraft('Inflight draft'),
+      stack: addAnnotatePin(session.stack, createDraft('Saved pin'))
     }
     session = endAnnotateMode(session)
 

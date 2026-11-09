@@ -13,8 +13,8 @@ export function handleControlEvent(ctx: GatewayEventContext): boolean {
     return true
   }
 
-  const control = payload && typeof payload === 'object' ? (payload as { control?: unknown }).control : undefined
-  applySessionControlUpdate(sessionId, control)
+  const controlPayload = payload && typeof payload === 'object' ? (payload as { control?: unknown }).control : undefined
+  applySessionControlUpdate(sessionId, controlPayload)
 
   return true
 }

@@ -1,13 +1,10 @@
-import { darken, getCategoryStyle, mixRgb, rgba } from './color'
-import { WHITE } from './constants'
-import { clamp, hash, nodeRadius, shapePath } from './geometry'
+import { getCategoryStyle, rgba } from './color'
+import { clamp, nodeRadius, shapePath } from './geometry'
 import { countLabel, metaBadges, nodeFooter, wrapText } from './text'
 import type {
   FadeBuckets,
   MemoryCard,
   Palette,
-  Rect,
-  Rgb,
   Ring,
   RingLabelRect,
   SimLink,
@@ -40,34 +37,6 @@ export interface Scene {
 export interface DrawResult {
   animating: boolean
   ringLabelRects: RingLabelRect[]
-}
-
-const STAR_COUNT = 90
-
-interface AmbientStar {
-  alpha: number
-  radius: number
-  x: number
-  y: number
-}
-
-let _ambientStars: AmbientStar[] | null = null
-
-function getAmbientStars(): AmbientStar[] {
-  if (_ambientStars) {
-    return _ambientStars
-  }
-
-  const stars: AmbientStar[] = []
-  for (let i = 0; i < STAR_COUNT; i += 1) {
-    const rx = (hash(`star:x:${i}`) % 2000) / 2000 - 0.5
-    const ry = (hash(`star:y:${i}`) % 2000) / 2000 - 0.5
-    const radius = 0.6 + ((hash(`star:r:${i}`) % 100) / 100) * 1.2
-    const alpha = 0.12 + ((hash(`star:a:${i}`) % 100) / 100) * 0.35
-    stars.push({ alpha, radius, x: rx * 1400, y: ry * 1000 })
-  }
-  _ambientStars = stars
-  return stars
 }
 
 function roundRect(
@@ -124,7 +93,7 @@ export function drawScene(scene: Scene): DrawResult {
       return targetAlpha
     }
 
-    const rate = targetAlpha > prev ? 0.25 : 0.2
+    const rate = targetAlpha > prev ? 0.28 : 0.22
     const next = prev + (targetAlpha - prev) * rate
 
     if (Math.abs(next - targetAlpha) < 0.01) {
@@ -143,54 +112,25 @@ export function drawScene(scene: Scene): DrawResult {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, w, h)
 
-  // 1. Deep space backdrop with radial gradient
-  const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, Math.max(w, h) * 0.75)
-  if (darkTheme) {
-    bgGrad.addColorStop(0, '#0f172a')
-    bgGrad.addColorStop(0.45, '#090d16')
-    bgGrad.addColorStop(1, '#05070a')
-  } else {
-    bgGrad.addColorStop(0, '#ffffff')
-    bgGrad.addColorStop(0.5, '#f8fafc')
-    bgGrad.addColorStop(1, '#f1f5f9')
-  }
-  ctx.fillStyle = bgGrad
+  // 1. Obsidian Pure Matte Background (#18181b / #1c1c1c in dark mode)
+  ctx.fillStyle = darkTheme ? '#18181b' : '#fafafa'
   ctx.fillRect(0, 0, w, h)
 
-  // 2. Cosmic ambient starry dust (depth parallax)
-  if (darkTheme) {
-    const stars = getAmbientStars()
-    for (const star of stars) {
-      const sx = projX(star.x * 0.4)
-      const sy = projY(star.y * 0.4)
-      if (sx < 0 || sx > w || sy < 0 || sy > h) continue
-
-      ctx.fillStyle = `rgba(226, 232, 240, ${star.alpha})`
-      ctx.beginPath()
-      ctx.arc(sx, sy, star.radius, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-
-  // 3. Subtle ethereal constellation cluster glow boundaries
   const focusSet = focusId ? (adjacency.get(focusId) ?? new Set<string>()) : null
 
-  // 4. Luminous Links / Filaments
+  // 2. Obsidian Thin Razor-Sharp Network Links
   for (const link of links) {
     const s = typeof link.source === 'object' ? link.source : byId.get(String(link.source))
     const t = typeof link.target === 'object' ? link.target : byId.get(String(link.target))
     if (!s || !t) continue
 
-    const sCat = getCategoryStyle(s.category, s.kind)
-    const tCat = getCategoryStyle(t.category, t.kind)
     const key = `${s.id}->${t.id}`
-
     const isConnectedToFocus =
       !!focusId &&
       (s.id === focusId || t.id === focusId || (!!focusSet && focusSet.has(s.id) && focusSet.has(t.id)))
 
     const isHovered = key === hoverLink
-    const targetAlpha = isConnectedToFocus ? 0.95 : isHovered ? 0.8 : focusId ? 0.08 : 0.22
+    const targetAlpha = isConnectedToFocus ? 0.75 : isHovered ? 0.6 : focusId ? 0.04 : 0.16
     const linkAlpha = fadeAlpha(fades.links, key, targetAlpha, isConnectedToFocus)
 
     if (linkAlpha < 0.005) continue
@@ -200,19 +140,22 @@ export function drawScene(scene: Scene): DrawResult {
     const x2 = projX(t.x)
     const y2 = projY(t.y)
 
-    const linkGrad = ctx.createLinearGradient(x1, y1, x2, y2)
-    linkGrad.addColorStop(0, rgba(sCat.color, linkAlpha))
-    linkGrad.addColorStop(1, rgba(tCat.color, linkAlpha))
+    ctx.strokeStyle = darkTheme
+      ? isConnectedToFocus
+        ? `rgba(244, 244, 245, ${linkAlpha})`
+        : `rgba(161, 161, 170, ${linkAlpha})`
+      : isConnectedToFocus
+        ? `rgba(39, 39, 42, ${linkAlpha})`
+        : `rgba(113, 113, 122, ${linkAlpha})`
 
-    ctx.strokeStyle = linkGrad
-    ctx.lineWidth = isConnectedToFocus ? 2.2 : isHovered ? 1.8 : 1.2
+    ctx.lineWidth = isConnectedToFocus ? 1.2 : 0.75
     ctx.beginPath()
     ctx.moveTo(x1, y1)
     ctx.lineTo(x2, y2)
     ctx.stroke()
   }
 
-  // 5. Celestial Nodes with Multi-Layer Atmospheric Bloom
+  // 3. Obsidian Flat Circular Nodes
   for (const n of nodes) {
     const catStyle = getCategoryStyle(n.category, n.kind)
     const isFocus = n.id === focusId
@@ -225,110 +168,54 @@ export function drawScene(scene: Scene): DrawResult {
 
     const sx = projX(n.x)
     const sy = projY(n.y)
-    const r = nodeRadius(n) * clamp(vp.k * 0.95, 0.7, 1.6)
+    const r = nodeRadius(n) * clamp(vp.k * 0.95, 0.75, 1.4)
 
-    // A. Multi-layer Atmospheric Bloom / Aura
-    const bloomRadius = r * (isHighlighted ? 3.4 : 2.5)
-    const bloomGrad = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, bloomRadius)
-    bloomGrad.addColorStop(0, isHighlighted ? catStyle.glow : rgba(catStyle.color, 0.4 * alpha))
-    bloomGrad.addColorStop(0.5, rgba(catStyle.color, 0.15 * alpha))
-    bloomGrad.addColorStop(1, 'rgba(0, 0, 0, 0)')
-
-    ctx.fillStyle = bloomGrad
+    // Flat 2D Obsidian dot (no heavy bloom, clean solid color)
+    ctx.fillStyle = rgba(catStyle.color, alpha)
     ctx.beginPath()
-    ctx.arc(sx, sy, bloomRadius, 0, Math.PI * 2)
+    ctx.arc(sx, sy, r, 0, Math.PI * 2)
     ctx.fill()
 
-    // B. Celestial Sphere Core
-    if (n.kind === 'memory') {
-      shapePath(ctx, 'diamond', sx, sy, r * 1.1)
-      ctx.fillStyle = rgba(catStyle.color, alpha)
-      ctx.fill()
-
-      // Specular highlight on diamond
-      shapePath(ctx, 'diamond', sx - r * 0.25, sy - r * 0.25, r * 0.45)
-      ctx.fillStyle = `rgba(255, 255, 255, ${0.7 * alpha})`
-      ctx.fill()
-    } else {
-      const orbGrad = ctx.createRadialGradient(
-        sx - r * 0.35,
-        sy - r * 0.35,
-        r * 0.08,
-        sx,
-        sy,
-        r
-      )
-      orbGrad.addColorStop(0, '#ffffff')
-      orbGrad.addColorStop(0.28, rgba(mixRgb(catStyle.color, WHITE, 0.45), alpha))
-      orbGrad.addColorStop(0.85, rgba(catStyle.color, alpha))
-      orbGrad.addColorStop(1, rgba(darken(catStyle.color, 0.45), alpha))
-
-      ctx.fillStyle = orbGrad
-      ctx.beginPath()
-      ctx.arc(sx, sy, r, 0, Math.PI * 2)
-      ctx.fill()
-    }
-
-    // C. Glowing focus ring when selected / hovered
+    // Highlight outline ring on focus or hover
     if (isFocus) {
-      ctx.strokeStyle = '#ffffff'
-      ctx.lineWidth = 2.0
+      ctx.strokeStyle = darkTheme ? '#ffffff' : '#000000'
+      ctx.lineWidth = 1.5
       ctx.beginPath()
-      ctx.arc(sx, sy, r + 4.5, 0, Math.PI * 2)
+      ctx.arc(sx, sy, r + 2.5, 0, Math.PI * 2)
       ctx.stroke()
     } else if (isNeighbor) {
-      ctx.strokeStyle = catStyle.glow
-      ctx.lineWidth = 1.4
+      ctx.strokeStyle = darkTheme ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.3)'
+      ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.arc(sx, sy, r + 3.5, 0, Math.PI * 2)
+      ctx.arc(sx, sy, r + 2, 0, Math.PI * 2)
       ctx.stroke()
     }
 
-    // D. Obsidian-Style Clean Node Label below the orb
-    const isMajor = n.pinned || n.useCount >= 25 || isHighlighted
+    // 4. Obsidian Pure Typography: Clean text rendered directly on canvas (NO pill boxes)
+    const isMajor = n.pinned || n.useCount >= 30 || isHighlighted
     const showLabel = vp.k > 0.65 || isMajor
     if (showLabel) {
       const labelText = n.label
       ctx.font = isHighlighted
-        ? '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-        : '500 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+        ? '500 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
+        : '400 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif'
 
-      const textMetrics = ctx.measureText(labelText)
-      const textW = textMetrics.width
-      const pillW = textW + 12
-      const pillH = 18
-      const pillX = sx - pillW / 2
-      const pillY = sy + r + 6
-
-      // Label background pill with subtle glass border
-      const pillAlpha = isHighlighted ? 0.95 : alpha * 0.75
-      ctx.fillStyle = darkTheme
-        ? `rgba(13, 17, 23, ${pillAlpha})`
-        : `rgba(255, 255, 255, ${pillAlpha})`
-      roundRect(ctx, pillX, pillY, pillW, pillH, 5)
-      ctx.fill()
-
-      ctx.strokeStyle = isHighlighted
-        ? catStyle.glow
-        : darkTheme
-          ? `rgba(255, 255, 255, ${0.12 * alpha})`
-          : `rgba(0, 0, 0, ${0.08 * alpha})`
-      ctx.lineWidth = 1
-      ctx.stroke()
-
-      // Label Text
-      ctx.fillStyle = isHighlighted
-        ? '#ffffff'
-        : darkTheme
-          ? `rgba(226, 232, 240, ${alpha * 0.9})`
-          : `rgba(30, 41, 59, ${alpha * 0.9})`
       ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(labelText, sx, pillY + pillH / 2)
+      ctx.textBaseline = 'top'
+
+      ctx.fillStyle = isHighlighted
+        ? darkTheme
+          ? '#ffffff'
+          : '#09090b'
+        : darkTheme
+          ? `rgba(212, 212, 216, ${alpha * 0.85})`
+          : `rgba(39, 39, 42, ${alpha * 0.85})`
+
+      ctx.fillText(labelText, sx, sy + r + 4)
     }
   }
 
-  // 6. Obsidian-Style Translucent Liquid Glass Inspection Card (When a node is focused)
+  // 5. Obsidian Minimalist Note Card (Only on focus/click, discreet and elegant)
   const tipNode = focusId ? byId.get(focusId) : null
   if (tipNode) {
     const tipCat = getCategoryStyle(tipNode.category, tipNode.kind)
@@ -341,72 +228,64 @@ export function drawScene(scene: Scene): DrawResult {
     const use = countLabel(tipNode)
     const footer = nodeFooter(tipNode)
 
-    ctx.font = '600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    const titleLines = wrapText(ctx, titleText, 320)
+    ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+    const titleLines = wrapText(ctx, titleText, 260)
     const titleW = Math.max(0, ...titleLines.map(l => ctx.measureText(l).width))
 
-    const cardW = Math.max(260, titleW + 28)
-    const cardH = 34 + titleLines.length * 18 + (footer ? 24 : 0)
+    const cardW = Math.max(220, titleW + 24)
+    const cardH = 30 + titleLines.length * 16 + (footer ? 20 : 0)
 
     const tipSx = projX(tipNode.x)
     const tipSy = projY(tipNode.y)
     const nodeR = nodeRadius(tipNode) * vp.k
     const cardX = clamp(tipSx - cardW / 2, 16, Math.max(16, w - cardW - 16))
-    const cardY = clamp(tipSy - nodeR - cardH - 12, 16, Math.max(16, h - cardH - 16))
+    const cardY = clamp(tipSy - nodeR - cardH - 10, 16, Math.max(16, h - cardH - 16))
 
-    // Card background: deep obsidian frosted glass
-    ctx.fillStyle = darkTheme ? 'rgba(11, 15, 22, 0.94)' : 'rgba(255, 255, 255, 0.96)'
-    roundRect(ctx, cardX, cardY, cardW, cardH, 9)
+    // Obsidian card: flat dark zinc with 1px hairline border
+    ctx.fillStyle = darkTheme ? '#27272a' : '#ffffff'
+    roundRect(ctx, cardX, cardY, cardW, cardH, 6)
     ctx.fill()
 
-    // Card border with category glow
-    ctx.strokeStyle = tipCat.border
-    ctx.lineWidth = 1.5
+    ctx.strokeStyle = darkTheme ? '#3f3f46' : '#e4e4e7'
+    ctx.lineWidth = 1
     ctx.stroke()
 
-    // Top Category Badge & Uses Pill
-    let curX = cardX + 14
-    const badgeY = cardY + 16
+    // Category Dot + Label
+    const curX = cardX + 12
+    const badgeY = cardY + 14
 
-    // Category Dot + Text
     ctx.fillStyle = tipCat.hex
     ctx.beginPath()
-    ctx.arc(curX + 4, badgeY - 1, 3.5, 0, Math.PI * 2)
+    ctx.arc(curX + 3, badgeY - 1, 3, 0, Math.PI * 2)
     ctx.fill()
 
-    ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+    ctx.font = '600 9px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+    ctx.fillStyle = darkTheme ? '#e4e4e7' : '#27272a'
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
-    ctx.fillText(tipCat.label.toUpperCase(), curX + 12, badgeY)
-    curX += ctx.measureText(tipCat.label.toUpperCase()).width + 24
-
-    // Meta Badges
-    ctx.font = '500 9.5px ui-monospace, SFMono-Regular, monospace'
-    ctx.fillStyle = darkTheme ? 'rgba(148, 163, 184, 0.9)' : 'rgba(100, 116, 139, 0.9)'
-    for (const badge of badges) {
-      ctx.fillText(badge, curX, badgeY)
-      curX += ctx.measureText(badge).width + 10
-    }
+    ctx.fillText(tipCat.label, curX + 10, badgeY)
 
     if (use) {
-      ctx.fillStyle = '#10b981'
-      ctx.fillText(use, curX, badgeY)
+      const useW = ctx.measureText(tipCat.label).width
+      ctx.font = '400 9px ui-monospace, monospace'
+      ctx.fillStyle = darkTheme ? '#a1a1aa' : '#71717a'
+      ctx.fillText(`· ${use}`, curX + 14 + useW, badgeY)
     }
 
-    // Card Title
-    ctx.font = '600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillStyle = darkTheme ? '#ffffff' : '#0f172a'
-    let titleY = cardY + 34
+    // Title
+    ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+    ctx.fillStyle = darkTheme ? '#ffffff' : '#09090b'
+    let titleY = cardY + 30
     for (const line of titleLines) {
-      ctx.fillText(line, cardX + 14, titleY)
-      titleY += 18
+      ctx.fillText(line, cardX + 12, titleY)
+      titleY += 16
     }
 
-    // Card Footer (interconnected links)
+    // Footer
     if (footer) {
-      ctx.font = '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-      ctx.fillStyle = darkTheme ? 'rgba(148, 163, 184, 0.8)' : 'rgba(100, 116, 139, 0.8)'
-      ctx.fillText(footer, cardX + 14, cardY + cardH - 12)
+      ctx.font = '400 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+      ctx.fillStyle = darkTheme ? '#a1a1aa' : '#71717a'
+      ctx.fillText(footer, cardX + 12, cardY + cardH - 10)
     }
   }
 
@@ -420,5 +299,5 @@ export function drawScramble(_args: {
   rings: Ring[]
   vp: Viewport
 }): void {
-  // Empty center scramble replaced with clean cosmic space
+  // Pure clean Obsidian canvas — no scramble or center noise
 }

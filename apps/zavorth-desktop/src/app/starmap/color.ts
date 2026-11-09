@@ -2,8 +2,6 @@ import { BLACK, MODE_DEFAULTS, WHITE } from './constants'
 import { clamp } from './geometry'
 import type { Palette, Rgb } from './types'
 
-// Theme tokens come through `color-mix()`/oklch, so getComputedStyle returns a
-// non-rgb() string. Rasterize through a 1x1 canvas to get real sRGB bytes.
 let _probe: CanvasRenderingContext2D | null = null
 
 export function resolveRgb(color: string): Rgb {
@@ -112,61 +110,62 @@ export interface CategoryStyle {
   label: string
 }
 
+// Obsidian-native refined color palette: subtle, elegant, matte tones (no loud neon/disco).
 export const CATEGORY_COLORS: Record<string, CategoryStyle> = {
   architecture: {
-    border: 'rgba(168, 85, 247, 0.35)',
-    color: { b: 247, g: 85, r: 168 },
-    glow: 'rgba(168, 85, 247, 0.5)',
-    hex: '#a855f7',
+    border: 'rgba(167, 139, 250, 0.4)',
+    color: { b: 250, g: 139, r: 167 },
+    glow: 'rgba(167, 139, 250, 0.25)',
+    hex: '#a78bfa',
     label: 'Architecture'
   },
   companion: {
-    border: 'rgba(16, 185, 129, 0.35)',
-    color: { b: 129, g: 185, r: 16 },
-    glow: 'rgba(16, 185, 129, 0.5)',
-    hex: '#10b981',
+    border: 'rgba(74, 222, 128, 0.4)',
+    color: { b: 128, g: 222, r: 74 },
+    glow: 'rgba(74, 222, 128, 0.25)',
+    hex: '#4ade80',
     label: 'Companion'
   },
   devops: {
-    border: 'rgba(14, 165, 233, 0.35)',
-    color: { b: 233, g: 165, r: 14 },
-    glow: 'rgba(14, 165, 233, 0.5)',
-    hex: '#0ea5e9',
+    border: 'rgba(45, 212, 191, 0.4)',
+    color: { b: 191, g: 212, r: 45 },
+    glow: 'rgba(45, 212, 191, 0.25)',
+    hex: '#2dd4bf',
     label: 'DevOps'
   },
   frontend: {
-    border: 'rgba(56, 189, 248, 0.35)',
-    color: { b: 248, g: 189, r: 56 },
-    glow: 'rgba(56, 189, 248, 0.5)',
-    hex: '#38bdf8',
+    border: 'rgba(129, 140, 248, 0.4)',
+    color: { b: 248, g: 140, r: 129 },
+    glow: 'rgba(129, 140, 248, 0.25)',
+    hex: '#818cf8',
     label: 'Design & UI'
   },
   memory: {
-    border: 'rgba(245, 158, 11, 0.35)',
-    color: { b: 11, g: 158, r: 245 },
-    glow: 'rgba(245, 158, 11, 0.5)',
-    hex: '#f59e0b',
+    border: 'rgba(251, 191, 36, 0.4)',
+    color: { b: 36, g: 191, r: 251 },
+    glow: 'rgba(251, 191, 36, 0.25)',
+    hex: '#fbbf24',
     label: 'Memory'
   },
   runtime: {
-    border: 'rgba(6, 182, 212, 0.35)',
-    color: { b: 212, g: 182, r: 6 },
-    glow: 'rgba(6, 182, 212, 0.5)',
-    hex: '#06b6d4',
+    border: 'rgba(56, 189, 248, 0.4)',
+    color: { b: 248, g: 189, r: 56 },
+    glow: 'rgba(56, 189, 248, 0.25)',
+    hex: '#38bdf8',
     label: 'Runtime'
   },
   security: {
-    border: 'rgba(244, 63, 94, 0.35)',
+    border: 'rgba(244, 63, 94, 0.4)',
     color: { b: 94, g: 63, r: 244 },
-    glow: 'rgba(244, 63, 94, 0.5)',
+    glow: 'rgba(244, 63, 94, 0.25)',
     hex: '#f43f5e',
     label: 'Security'
   },
   system: {
-    border: 'rgba(129, 140, 248, 0.35)',
-    color: { b: 248, g: 140, r: 129 },
-    glow: 'rgba(129, 140, 248, 0.5)',
-    hex: '#818cf8',
+    border: 'rgba(148, 163, 184, 0.4)',
+    color: { b: 184, g: 163, r: 148 },
+    glow: 'rgba(148, 163, 184, 0.25)',
+    hex: '#94a3b8',
     label: 'System'
   }
 }
@@ -186,18 +185,14 @@ export function computePalette(canvas: HTMLCanvasElement): Palette {
   const base: Rgb = darkTheme ? { b: 255, g: 255, r: 255 } : { b: 0, g: 0, r: 0 }
   const primary = resolveRgb(style.getPropertyValue('--theme-primary').trim() || style.color)
 
-  const bg = resolveRgb(
-    style.getPropertyValue('--background').trim() ||
-      style.getPropertyValue('--dt-background').trim() ||
-      (darkTheme ? '#0b0f14' : '#ffffff')
-  )
+  const bg = resolveRgb(darkTheme ? '#18181b' : '#fafafa')
 
   return {
     bandInk: mixRgb(primary, base, darkTheme ? 0.3 : 0),
     base,
     bg,
     c: MODE_DEFAULTS[darkTheme ? 'dark' : 'light'],
-    chipBg: darkTheme ? 'rgba(13,17,23,0.85)' : 'rgba(255,255,255,0.92)',
+    chipBg: darkTheme ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
     darkTheme,
     inkInv: darkTheme ? 'rgba(0,0,0,1)' : 'rgba(255,255,255,1)',
     memoryInk: memoryInkFor(primary, bg),

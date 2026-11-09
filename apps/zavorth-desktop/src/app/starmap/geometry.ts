@@ -21,12 +21,12 @@ export function hash(input: string): number {
 
 export function nodeRadius(n: StarmapNode): number {
   if (n.kind === 'memory') {
-    return 7 + Math.min(5, Math.sqrt(Math.max(0, n.useCount)) * 0.5)
+    return 4.2 + Math.min(3, Math.sqrt(Math.max(0, n.useCount)) * 0.35)
   }
 
-  const base = n.state === 'archived' || n.state === 'stale' ? 5.5 : 7.5
+  const base = n.state === 'archived' || n.state === 'stale' ? 3.2 : 4.2
 
-  return base + Math.min(10, Math.sqrt(Math.max(0, n.useCount)) * 0.8) + (n.pinned ? 2.5 : 0)
+  return base + Math.min(5.5, Math.sqrt(Math.max(0, n.useCount)) * 0.45) + (n.pinned ? 1.8 : 0)
 }
 
 // Smoothstep recency → ink alpha along the age gradient.

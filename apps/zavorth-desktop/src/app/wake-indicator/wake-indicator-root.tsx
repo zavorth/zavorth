@@ -6,17 +6,16 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { WakeIndicatorApp } from './wake-indicator-app'
 
 export function mountWakeIndicator(): void {
-  const style = document.createElement('style')
-  style.textContent = 'html,body,#root{background:transparent !important;overflow:hidden;}'
-  document.head.appendChild(style)
+  const transparentStyle = document.createElement('style')
+  transparentStyle.textContent = 'html,body,#root{background:transparent !important;overflow:hidden;}'
+  document.head.appendChild(transparentStyle)
 
-  const root = document.getElementById('root')
-
-  if (!root) {
+  const containerRoot = document.getElementById('root')
+  if (!containerRoot) {
     return
   }
 
-  createRoot(root).render(
+  createRoot(containerRoot).render(
     <StrictMode>
       <ErrorBoundary label="wake-indicator">
         <WakeIndicatorApp />

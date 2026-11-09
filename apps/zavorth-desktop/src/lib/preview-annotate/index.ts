@@ -1,6 +1,22 @@
-export { type AnnotateFlushPorts, type AnnotateFlushResult, flushAnnotateStack } from './flush'
-export { type AnnotateGroup, annotateSplitDepth, groupAnnotations } from './group'
-export { compactIdentity, type CompactIdentity, type ElementSnapshot, formatIdentityLine } from './identity'
+export {
+  type AnnotateFlushPorts,
+  type AnnotateFlushResult,
+  flushAnnotateStack
+} from './flush'
+
+export {
+  type AnnotateGroup,
+  annotateSplitDepth,
+  groupAnnotations
+} from './group'
+
+export {
+  compactIdentity,
+  type CompactIdentity,
+  type ElementSnapshot,
+  formatIdentityLine
+} from './identity'
+
 export {
   ANNOTATE_HOST_TAG,
   annotateInPage,
@@ -9,6 +25,7 @@ export {
   type AnnotatePageEvent,
   type AnnotatePinChrome
 } from './in-page'
+
 export {
   annotateFlushPrompt,
   type ComposerReadyAnnotation,
@@ -17,6 +34,7 @@ export {
   packageAnnotatePin,
   packageAnnotateStack
 } from './pack'
+
 export {
   addAnnotatePin,
   type AnnotateIdentity,
@@ -35,6 +53,7 @@ export {
   removeAnnotatePin,
   updateAnnotatePinNote
 } from './stack'
+
 export {
   ANNOTATE_BLUE,
   ANNOTATE_BLUE_FILL,

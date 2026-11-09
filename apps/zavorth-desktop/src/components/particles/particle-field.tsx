@@ -4,37 +4,20 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useStat
 
 import { cn } from '@/lib/utils'
 
-/**
- * Reusable float-up particle emitter. It owns the motion (rise + organic sway +
- * springy pop) and lifecycle (staggered burst, lifetime, cleanup); callers just
- * hand it a `glyph` (any element using `currentColor`) and `colors`, then place
- * it with `className` / `style`. See {@link VibeHearts} for the chat-hearts use.
- */
+type NumericRange = readonly [min: number, max: number]
 
-type Range = readonly [min: number, max: number]
-
-const rand = ([min, max]: Range) => min + Math.random() * (max - min)
-/** Sample a range along `t` (0→min, 1→max) — couples travel/lifetime to `life`. */
-const lerp = ([min, max]: Range, t: number) => min + (max - min) * t
+const randomRange = ([min, max]: NumericRange): number => min + Math.random() * (max - min)
+const lerpRange = ([min, max]: NumericRange, t: number): number => min + (max - min) * t
 
 export interface ParticleFieldConfig {
-  /** Particles per burst when `burst()` is called without a count. */
   count: number
-  /** Window (ms) over which a burst releases its particles — small = one poof. */
   spawnWindowMs: number
-  /** Glyph edge size (px), uniform. */
-  size: Range
-  /** Vertical travel before fade-out (% of field height), `life`-biased. */
-  rise: Range
-  /** Rise duration (ms), `life`-biased so short-lived particles also rise less. */
-  duration: Range
-  /** Sway amplitude each side of center (px), uniform. */
-  swayAmp: Range
-  /** Peak tilt into the sway (deg), uniform. */
-  bank: Range
-  /** Sway period (ms), uniform — independent of the rise so paths never repeat. */
-  swayDuration: Range
-  /** Cap on simultaneously-alive particles. */
+  size: NumericRange
+  rise: NumericRange
+  duration: NumericRange
+  swayAmp: NumericRange
+  bank: NumericRange
+  swayDuration: NumericRange
   maxAlive: number
 }
 
@@ -51,27 +34,25 @@ export const DEFAULT_PARTICLE_CONFIG: ParticleFieldConfig = {
 }
 
 export interface ParticleEmitter {
-  /** Fire a burst (defaults to the field's configured `count`). */
   burst: (count?: number) => void
-  /** Internal: field subscription. */
-  subscribe: (fn: (count?: number) => void) => () => void
+  subscribe: (handler: (count?: number) => void) => () => void
 }
 
-/** Create an emitter handle. `burst()` is safe to call from anywhere. */
 export function createParticleEmitter(): ParticleEmitter {
-  const listeners = new Set<(count?: number) => void>()
+  const subscribers = new Set<(count?: number) => void>()
 
   return {
-    burst: count => listeners.forEach(fn => fn(count)),
-    subscribe: fn => {
-      listeners.add(fn)
-
-      return () => void listeners.delete(fn)
+    burst: count => subscribers.forEach(fn => fn(count)),
+    subscribe: handler => {
+      subscribers.add(handler)
+      return () => {
+        subscribers.delete(handler)
+      }
     }
   }
 }
 
-interface Particle {
+interface ParticleInstance {
   id: number
   leftPct: number
   size: number
@@ -85,36 +66,32 @@ interface Particle {
   swayDelayMs: number
 }
 
-let nextId = 1
+let particleSequenceId = 1
 
-function spawn(cfg: ParticleFieldConfig, colors: readonly string[]): Particle {
-  // Short-lived particles fade out lower; a few live longer and rise higher.
-  const life = Math.random() ** 1.7
-  const swayDurationMs = Math.round(rand(cfg.swayDuration))
+function createParticle(config: ParticleFieldConfig, colors: readonly string[]): ParticleInstance {
+  const lifetimeWeight = Math.random() ** 1.7
+  const swayDurationMs = Math.round(randomRange(config.swayDuration))
 
   return {
-    id: nextId++,
-    // Spread edge to edge across the lane, not clustered near center.
+    id: particleSequenceId++,
     leftPct: 4 + Math.random() * 92,
-    size: rand(cfg.size),
-    color: colors[Math.floor(Math.random() * colors.length)]!,
+    size: randomRange(config.size),
+    color: colors[Math.floor(Math.random() * colors.length)] || '#ffffff',
     delayMs: Math.round(Math.random() * 120),
-    durationMs: Math.round(lerp(cfg.duration, life)),
-    rise: lerp(cfg.rise, life),
-    swayAmp: rand(cfg.swayAmp),
-    bank: rand(cfg.bank),
+    durationMs: Math.round(lerpRange(config.duration, lifetimeWeight)),
+    rise: lerpRange(config.rise, lifetimeWeight),
+    swayAmp: randomRange(config.swayAmp),
+    bank: randomRange(config.bank),
     swayDurationMs,
-    // Negative delay drops each particle in mid-swing (desynced phases).
     swayDelayMs: -Math.round(Math.random() * swayDurationMs)
   }
 }
 
-const prefersReducedMotion = () =>
+const checkReducedMotion = (): boolean =>
   typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
 export interface ParticleFieldProps {
   emitter: ParticleEmitter
-  /** Any element that paints with `currentColor` (SVG, glyph, …). */
   glyph: ReactNode
   colors: readonly string[]
   config?: Partial<ParticleFieldConfig>
@@ -123,45 +100,46 @@ export interface ParticleFieldProps {
 }
 
 export function ParticleField({ emitter, glyph, colors, config, className, style }: ParticleFieldProps) {
-  const cfg = useMemo(() => ({ ...DEFAULT_PARTICLE_CONFIG, ...config }), [config])
-  const [particles, setParticles] = useState<Particle[]>([])
-  const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set())
+  const resolvedConfig = useMemo(() => ({ ...DEFAULT_PARTICLE_CONFIG, ...config }), [config])
+  const [particles, setParticles] = useState<ParticleInstance[]>([])
+  const activeTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set())
 
   useEffect(() => {
-    const pool = timers.current
-    const add = () => setParticles(prev => [...prev, spawn(cfg, colors)].slice(-cfg.maxAlive))
+    const timerSet = activeTimers.current
+    const pushParticle = () => {
+      setParticles(prev => [...prev, createParticle(resolvedConfig, colors)].slice(-resolvedConfig.maxAlive))
+    }
 
-    // Release a burst across a tight window so it reads as one poof, each node
-    // with its own random birth time; reduced motion gets a single flash.
-    const onBurst = (count?: number) => {
-      const n = Math.max(1, Math.min(cfg.maxAlive, Math.round(count ?? cfg.count)))
+    const handleBurst = (count?: number) => {
+      const burstSize = Math.max(1, Math.min(resolvedConfig.maxAlive, Math.round(count ?? resolvedConfig.count)))
 
-      if (prefersReducedMotion()) {
-        add()
-
+      if (checkReducedMotion()) {
+        pushParticle()
         return
       }
 
-      for (let i = 0; i < n; i++) {
-        const timer = setTimeout(() => {
-          pool.delete(timer)
-          add()
-        }, Math.random() * cfg.spawnWindowMs)
+      for (let i = 0; i < burstSize; i++) {
+        const timerId = setTimeout(() => {
+          timerSet.delete(timerId)
+          pushParticle()
+        }, Math.random() * resolvedConfig.spawnWindowMs)
 
-        pool.add(timer)
+        timerSet.add(timerId)
       }
     }
 
-    const unsubscribe = emitter.subscribe(onBurst)
+    const unsubscribe = emitter.subscribe(handleBurst)
 
     return () => {
       unsubscribe()
-      pool.forEach(clearTimeout)
-      pool.clear()
+      timerSet.forEach(clearTimeout)
+      timerSet.clear()
     }
-  }, [cfg, colors, emitter])
+  }, [colors, emitter, resolvedConfig])
 
-  const remove = (id: number) => setParticles(prev => prev.filter(p => p.id !== id))
+  const dismissParticle = (id: number) => {
+    setParticles(prev => prev.filter(p => p.id !== id))
+  }
 
   if (particles.length === 0) {
     return null
@@ -173,10 +151,9 @@ export function ParticleField({ emitter, glyph, colors, config, className, style
         <span
           className="particle"
           key={p.id}
-          // Retire on the RISE track only (sway is infinite, pop is shorter).
-          onAnimationEnd={e => {
-            if (e.animationName === 'particle-rise' || e.animationName === 'particle-flash') {
-              remove(p.id)
+          onAnimationEnd={event => {
+            if (event.animationName === 'particle-rise' || event.animationName === 'particle-flash') {
+              dismissParticle(p.id)
             }
           }}
           style={

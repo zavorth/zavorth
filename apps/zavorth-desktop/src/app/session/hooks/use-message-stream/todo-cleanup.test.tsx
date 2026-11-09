@@ -6,96 +6,93 @@ import { $todosBySession, clearSessionTodos, setSessionTodos } from '@/store/tod
 
 import { type MessageStreamHarness, renderMessageStream } from './test-harness'
 
-const SID = 'session-1'
-const todo = (id: string, status: TodoItem['status']): TodoItem => ({ content: `task ${id}`, id, status })
+const TARGET_SESSION_ID = 'session-1'
+const createTodoItem = (id: string, status: TodoItem['status']): TodoItem => ({ content: `task ${id}`, id, status })
 
-let stream: MessageStreamHarness
+let harness: MessageStreamHarness
 
-function mountStream() {
-  stream = renderMessageStream(SID)
+function mountStream(): void {
+  harness = renderMessageStream(TARGET_SESSION_ID)
 }
 
-const complete = () =>
-  act(() => stream.handleEvent({ payload: { text: 'done' }, session_id: SID, type: 'message.complete' }))
+const emitCompleteEvent = () =>
+  act(() => harness.handleEvent({ payload: { text: 'done' }, session_id: TARGET_SESSION_ID, type: 'message.complete' }))
 
-describe('useMessageStream turn-end todo cleanup', () => {
+describe('Session Message Stream: task todo cleanup at turn completion', () => {
   beforeEach(() => {
-    clearSessionTodos(SID)
+    clearSessionTodos(TARGET_SESSION_ID)
   })
 
   afterEach(() => {
     cleanup()
-    clearSessionTodos(SID)
+    clearSessionTodos(TARGET_SESSION_ID)
     vi.restoreAllMocks()
   })
 
-  it('drops a still-active task list when the turn completes', () => {
+  it('drops in-progress task list when message turn finishes', () => {
     mountStream()
-    setSessionTodos(SID, [todo('a', 'completed'), todo('b', 'in_progress')])
+    setSessionTodos(TARGET_SESSION_ID, [createTodoItem('a', 'completed'), createTodoItem('b', 'in_progress')])
 
-    complete()
+    emitCompleteEvent()
 
-    expect($todosBySession.get()[SID]).toBeUndefined()
+    expect($todosBySession.get()[TARGET_SESSION_ID]).toBeUndefined()
   })
 
-  it('keeps a finished list on completion so its linger shows the final checkmarks', () => {
+  it('preserves fully completed tasks upon turn conclusion for user review', () => {
     mountStream()
-    setSessionTodos(SID, [todo('a', 'completed')])
+    setSessionTodos(TARGET_SESSION_ID, [createTodoItem('a', 'completed')])
 
-    complete()
+    emitCompleteEvent()
 
-    // Not cleared immediately — the finished-list linger still owns it.
-    expect($todosBySession.get()[SID]).toHaveLength(1)
+    expect($todosBySession.get()[TARGET_SESSION_ID]).toHaveLength(1)
   })
 
-  it('drops a still-active task list when the turn errors out', () => {
+  it('discards unfinished tasks when an error event interrupts stream', () => {
     mountStream()
-    setSessionTodos(SID, [todo('a', 'in_progress')])
+    setSessionTodos(TARGET_SESSION_ID, [createTodoItem('a', 'in_progress')])
 
-    act(() => stream.handleEvent({ payload: { message: 'boom' }, session_id: SID, type: 'error' }))
+    act(() => harness.handleEvent({ payload: { message: 'boom' }, session_id: TARGET_SESSION_ID, type: 'error' }))
 
-    expect($todosBySession.get()[SID]).toBeUndefined()
+    expect($todosBySession.get()[TARGET_SESSION_ID]).toBeUndefined()
   })
 
-  it('applies a dedicated todo snapshot immediately', () => {
+  it('hydrates todo snapshot immediately upon todo.updated event', () => {
     mountStream()
 
     act(() =>
-      stream.handleEvent({
-        payload: { revision: 3, todos: [todo('live', 'in_progress')] },
-        session_id: SID,
+      harness.handleEvent({
+        payload: { revision: 3, todos: [createTodoItem('live', 'in_progress')] },
+        session_id: TARGET_SESSION_ID,
         type: 'todo.updated'
       })
     )
 
-    expect($todosBySession.get()[SID]?.[0]?.id).toBe('live')
+    expect($todosBySession.get()[TARGET_SESSION_ID]?.[0]?.id).toBe('live')
   })
 })
 
-describe('useMessageStream todo tool naming', () => {
+describe('Session Message Stream: todo tool wire naming', () => {
   afterEach(() => {
     cleanup()
-    clearSessionTodos(SID)
+    clearSessionTodos(TARGET_SESSION_ID)
   })
 
-  // The backend renamed the tool to `todo_list` (core-tool deferral); the
-  // composer status stack must follow the wire name, not only the legacy alias.
-  it('feeds the task panel from a tool.complete named todo_list', () => {
+  it('updates session todo state from tool.complete events with todo_list identifier', () => {
     mountStream()
 
     act(() =>
-      stream.handleEvent({
+      harness.handleEvent({
         payload: {
           args: {},
           name: 'todo_list',
-          result: { revision: 2, todos: [todo('wire', 'in_progress')] },
+          result: { revision: 2, todos: [createTodoItem('wire', 'in_progress')] },
           tool_id: 'c1'
         },
-        session_id: SID,
+        session_id: TARGET_SESSION_ID,
         type: 'tool.complete'
       })
     )
 
-    expect($todosBySession.get()[SID]?.[0]?.id).toBe('wire')
+    expect($todosBySession.get()[TARGET_SESSION_ID]?.[0]?.id).toBe('wire')
   })
 })

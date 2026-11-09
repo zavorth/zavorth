@@ -4,33 +4,34 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type MessageStreamHarness, renderMessageStream } from './test-harness'
 import { STREAM_DELTA_FLUSH_MS } from './utils'
 
-const SID = 'stream-session'
+const TARGET_STREAM_SID = 'stream-session'
 
-let stream: MessageStreamHarness
+let harness: MessageStreamHarness
 
-describe('stream delta delivery', () => {
+describe('Session Message Stream: delta delivery and frame decoupling', () => {
   afterEach(() => {
     cleanup()
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
-  it('delivers a delta while animation frames are parked', async () => {
-    // An Electron renderer the compositor has parked: rAF accepts the callback
-    // but never runs it. A frame-gated flush strands the answer here until some
-    // later focus/input event wakes a frame.
+  it('delivers stream text deltas even when requestAnimationFrame is blocked', async () => {
     const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1)
     vi.useFakeTimers()
 
-    stream = renderMessageStream(SID)
+    harness = renderMessageStream(TARGET_STREAM_SID)
     await act(async () => {
       await Promise.resolve()
     })
 
-    // Reach the frame-gated branch: it is only taken once the coalescing floor
-    // has already elapsed since the previous flush. Send one delta, let it
-    // flush, then idle past the floor so the NEXT delta schedules immediately.
-    act(() => stream.handleEvent({ payload: { text: 'first ' }, session_id: SID, type: 'message.delta' }))
+    act(() =>
+      harness.handleEvent({
+        payload: { text: 'first ' },
+        session_id: TARGET_STREAM_SID,
+        type: 'message.delta'
+      })
+    )
+
     await act(async () => {
       await vi.advanceTimersByTimeAsync(STREAM_DELTA_FLUSH_MS)
     })
@@ -38,17 +39,19 @@ describe('stream delta delivery', () => {
       await vi.advanceTimersByTimeAsync(STREAM_DELTA_FLUSH_MS * 2)
     })
 
-    act(() => stream.handleEvent({ payload: { text: 'and the rest' }, session_id: SID, type: 'message.delta' }))
+    act(() =>
+      harness.handleEvent({
+        payload: { text: 'and the rest' },
+        session_id: TARGET_STREAM_SID,
+        type: 'message.delta'
+      })
+    )
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(STREAM_DELTA_FLUSH_MS)
     })
 
-    expect(stream.state()?.messages.at(-1)?.parts).toMatchObject([{ type: 'text', text: 'first and the rest' }])
-    // The flush must not have depended on a frame: this mock parks every rAF
-    // callback, yet the text arrived. runFlush still registers its
-    // adaptive-floor measurement callback here; that one is allowed to wait
-    // for a frame that may never come.
+    expect(harness.state()?.messages.at(-1)?.parts).toMatchObject([{ type: 'text', text: 'first and the rest' }])
     expect(rafSpy).toHaveBeenCalled()
   })
 })

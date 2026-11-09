@@ -6,110 +6,115 @@ import { chatMessageText } from '@/lib/chat-messages'
 
 import { type MessageStreamHarness, renderMessageStream } from './test-harness'
 
-const SID = 'session-1'
+const SESSION_TEST_ID = 'session-1'
 
-let stream: MessageStreamHarness
+let harness: MessageStreamHarness
 
-function mountStream() {
-  stream = renderMessageStream(SID)
+function mountStream(): void {
+  harness = renderMessageStream(SESSION_TEST_ID)
 }
 
-const start = () => act(() => stream.handleEvent({ payload: {}, session_id: SID, type: 'message.start' }))
+const sendStartEvent = () => act(() => harness.handleEvent({ payload: {}, session_id: SESSION_TEST_ID, type: 'message.start' }))
 
-const delta = (text: string) =>
-  act(() => stream.handleEvent({ payload: { text }, session_id: SID, type: 'message.delta' }))
+const sendDeltaEvent = (text: string) =>
+  act(() => harness.handleEvent({ payload: { text }, session_id: SESSION_TEST_ID, type: 'message.delta' }))
 
-const completeWithError = (payload: Record<string, unknown>) =>
-  act(() => stream.handleEvent({ payload: { status: 'error', ...payload }, session_id: SID, type: 'message.complete' }))
+const sendErrorCompleteEvent = (payload: Record<string, unknown>) =>
+  act(() =>
+    harness.handleEvent({
+      payload: { status: 'error', ...payload },
+      session_id: SESSION_TEST_ID,
+      type: 'message.complete'
+    })
+  )
 
-function getState(): ClientSessionState {
-  return stream.state()
+function getSessionState(): ClientSessionState {
+  return harness.state()
 }
 
-function lastAssistant() {
-  return [...getState().messages].reverse().find(m => m.role === 'assistant' && !m.hidden)
+function findLastAssistantMessage() {
+  return [...getSessionState().messages].reverse().find(m => m.role === 'assistant' && !m.hidden)
 }
 
-describe('terminal error message.complete frames', () => {
+describe('Session Message Stream: terminal error frames', () => {
   afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
   })
 
-  it('marks the bubble failed from the structured error field, not the text heuristic', async () => {
+  it('marks assistant turn failed using structured error field', async () => {
     mountStream()
-    await start()
-    await delta('…')
+    await sendStartEvent()
+    await sendDeltaEvent('…')
 
-    // "Error: <detail>" does not match the legacy completionErrorText regexes.
-    await completeWithError({ text: 'Error: invalid model slug', error: 'invalid model slug', recoverable: true })
+    await sendErrorCompleteEvent({ text: 'Error: invalid model slug', error: 'invalid model slug', recoverable: true })
 
-    const bubble = lastAssistant()
-    expect(bubble?.error).toBe('invalid model slug')
-    expect(getState().busy).toBe(false)
-    expect(getState().awaitingResponse).toBe(false)
+    const lastMessage = findLastAssistantMessage()
+    expect(lastMessage?.error).toBe('invalid model slug')
+    expect(getSessionState().busy).toBe(false)
+    expect(getSessionState().awaitingResponse).toBe(false)
   })
 
-  it('keeps streamed partial text visible on a partial failure', async () => {
+  it('preserves partial stream text across connection interruption', async () => {
     mountStream()
-    await start()
-    await delta('half an ans')
+    await sendStartEvent()
+    await sendDeltaEvent('half an ans')
 
-    await completeWithError({
-      text: 'half an ans',
+    await sendErrorCompleteEvent({
       error: 'connection reset mid-stream',
       partial: true,
-      recoverable: true
+      recoverable: true,
+      text: 'half an ans'
     })
 
-    const bubble = lastAssistant()
-    expect(bubble?.error).toBe('connection reset mid-stream')
-    expect(chatMessageText(bubble!)).toBe('half an ans')
-    expect(bubble?.pending).toBe(false)
+    const lastMessage = findLastAssistantMessage()
+    expect(lastMessage?.error).toBe('connection reset mid-stream')
+    expect(chatMessageText(lastMessage!)).toBe('half an ans')
+    expect(lastMessage?.pending).toBe(false)
   })
 
-  it('falls back to the frame text when no error field is present', async () => {
+  it('falls back to payload text when explicit error string is omitted', async () => {
     mountStream()
-    await start()
-    await delta('…')
+    await sendStartEvent()
+    await sendDeltaEvent('…')
 
-    await completeWithError({ text: 'Error: something broke' })
+    await sendErrorCompleteEvent({ text: 'Error: something broke' })
 
-    const bubble = lastAssistant()
-    expect(bubble?.error).toBe('Error: something broke')
+    const lastMessage = findLastAssistantMessage()
+    expect(lastMessage?.error).toBe('Error: something broke')
   })
 
-  it('attaches the structured error_surface descriptor to the failed bubble', async () => {
+  it('attaches valid error_surface descriptor to failed message', async () => {
     mountStream()
-    await start()
-    await delta('…')
+    await sendStartEvent()
+    await sendDeltaEvent('…')
 
-    await completeWithError({
-      text: 'Error: rate limited',
+    await sendErrorCompleteEvent({
       error: 'rate limited',
-      error_surface: { layer: 'provider', code: 'rate_limit', retryable: true },
-      recoverable: true
+      error_surface: { code: 'rate_limit', layer: 'provider', retryable: true },
+      recoverable: true,
+      text: 'Error: rate limited'
     })
 
-    const bubble = lastAssistant()
-    expect(bubble?.error).toBe('rate limited')
-    expect(bubble?.errorSurface).toEqual({ layer: 'provider', code: 'rate_limit', retryable: true })
+    const lastMessage = findLastAssistantMessage()
+    expect(lastMessage?.error).toBe('rate limited')
+    expect(lastMessage?.errorSurface).toEqual({ code: 'rate_limit', layer: 'provider', retryable: true })
   })
 
-  it('ignores a garbled error_surface payload (older/foreign backends)', async () => {
+  it('discards malformed error_surface definitions from legacy backends', async () => {
     mountStream()
-    await start()
-    await delta('…')
+    await sendStartEvent()
+    await sendDeltaEvent('…')
 
-    await completeWithError({
-      text: 'Error: kaput',
+    await sendErrorCompleteEvent({
       error: 'kaput',
-      error_surface: { layer: 'not-a-layer', code: 42 },
-      recoverable: true
+      error_surface: { code: 42, layer: 'not-a-layer' },
+      recoverable: true,
+      text: 'Error: kaput'
     })
 
-    const bubble = lastAssistant()
-    expect(bubble?.error).toBe('kaput')
-    expect(bubble?.errorSurface).toBeUndefined()
+    const lastMessage = findLastAssistantMessage()
+    expect(lastMessage?.error).toBe('kaput')
+    expect(lastMessage?.errorSurface).toBeUndefined()
   })
 })

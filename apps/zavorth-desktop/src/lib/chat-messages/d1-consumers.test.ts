@@ -7,51 +7,67 @@ import { sealOpenToolParts, upsertToolPart } from '@/lib/chat-messages'
 import { toRuntimeMessage } from '@/lib/chat-runtime'
 import { todosFromMessageContent } from '@/lib/todos'
 
-const normalize = (parts: ReturnType<typeof upsertToolPart>) =>
+const normalizeParts = (parts: ReturnType<typeof upsertToolPart>) =>
   fromThreadMessageLike(
-    toRuntimeMessage({ id: 'd1', role: 'assistant', parts }),
+    toRuntimeMessage({ id: 'd1', parts, role: 'assistant' }),
     'd1',
     getAutoStatus(false, false, false, false, undefined)
   ).content
 
-describe('D1 settlement and presentation consumers', () => {
-  it('seals unknown outcomes without fabricating success and remains idempotent', () => {
-    const messages = [
+describe('D1 Settlement and Presentation Consumers', () => {
+  it('seals unresolved tool calls without fabricating false success', () => {
+    const rawMessages = [
       {
         id: 'd1',
-        role: 'assistant' as const,
-        parts: upsertToolPart([], { name: 'terminal', tool_id: 'missing' }, 'running', 1)
+        parts: upsertToolPart([], { name: 'terminal', tool_id: 'missing' }, 'running', 1),
+        role: 'assistant' as const
       }
     ]
 
-    const sealed = sealOpenToolParts(messages)
-    const part = sealed[0].parts[0]
-    expect('result' in part ? part.result : undefined).toBeUndefined()
-    expect(part.completedAt).toBeDefined()
-    expect(buildToolView(part as never, '').status).toBe('warning')
-    expect(sealOpenToolParts(sealed)).toBe(sealed)
+    const sealedMessages = sealOpenToolParts(rawMessages)
+    const targetPart = sealedMessages[0].parts[0]
+
+    expect('result' in targetPart ? targetPart.result : undefined).toBeUndefined()
+    expect(targetPart.completedAt).toBeDefined()
+    expect(buildToolView(targetPart as never, '').status).toBe('warning')
+    expect(sealOpenToolParts(sealedMessages)).toBe(sealedMessages)
   })
-  it('keeps side-channel diffs in the changed-files consumer after normalization', () => {
+
+  it('preserves patch diff payloads inside changed-files consumer', () => {
     const parts = upsertToolPart(
       [],
       {
-        name: 'patch',
-        tool_id: 'patch',
         args: { path: '/tmp/a.ts' },
+        inline_diff: '--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new',
+        name: 'patch',
         result: 'ok',
-        inline_diff: '--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new'
+        tool_id: 'patch'
       },
       'complete',
       2
     )
 
-    expect(deriveChangedFiles(normalize(parts))).toEqual([{ path: '/tmp/a.ts', name: 'a.ts', added: 1, removed: 1 }])
+    expect(deriveChangedFiles(normalizeParts(parts))).toEqual([
+      { added: 1, name: 'a.ts', path: '/tmp/a.ts', removed: 1 }
+    ])
   })
-  it('keeps envelope-only todo completion and explicit clearing after normalization', () => {
-    const todos = [{ id: 'a', content: 'Do it', status: 'completed' }]
-    const parts = upsertToolPart([], { name: 'todo_list', tool_id: 'todos', result: 'ok', todos }, 'complete', 2)
-    expect(todosFromMessageContent(normalize(parts))).toEqual(todos)
-    const cleared = upsertToolPart(parts, { name: 'todo_list', tool_id: 'todos', todos: [] }, 'complete', 3)
-    expect(todosFromMessageContent(normalize(cleared))).toEqual([])
+
+  it('preserves envelope todo items and explicit clear commands after normalization', () => {
+    const todoList = [{ content: 'Complete task', id: 'a', status: 'completed' as const }]
+    const partsWithTodos = upsertToolPart(
+      [],
+      { name: 'todo_list', result: 'ok', todos: todoList, tool_id: 'todos' },
+      'complete',
+      2
+    )
+    expect(todosFromMessageContent(normalizeParts(partsWithTodos))).toEqual(todoList)
+
+    const clearedParts = upsertToolPart(
+      partsWithTodos,
+      { name: 'todo_list', todos: [], tool_id: 'todos' },
+      'complete',
+      3
+    )
+    expect(todosFromMessageContent(normalizeParts(clearedParts))).toEqual([])
   })
 })

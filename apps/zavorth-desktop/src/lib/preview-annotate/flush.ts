@@ -13,11 +13,6 @@ export interface AnnotateFlushResult {
   sent: false
 }
 
-/**
- * Attach every pin to the composer as a numbered crop plus the packed prompt.
- * Saving / flushing never submits a turn — `send` is accepted so tests can
- * prove it stays untouched.
- */
 export async function flushAnnotateStack(
   pins: readonly AnnotatePin[],
   ports: AnnotateFlushPorts,

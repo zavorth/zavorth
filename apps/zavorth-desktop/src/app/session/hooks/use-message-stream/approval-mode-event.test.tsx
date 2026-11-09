@@ -6,14 +6,14 @@ import { $activeGatewayProfile } from '@/store/profile'
 
 import { type MessageStreamHarness, renderMessageStream } from './test-harness'
 
-const ACTIVE_SID = 'session-active'
-let stream: MessageStreamHarness
+const TARGET_SESSION_ID = 'session-active'
+let harness: MessageStreamHarness
 
-function mountStream() {
-  stream = renderMessageStream(ACTIVE_SID)
+function mountStreamHarness(): void {
+  harness = renderMessageStream(TARGET_SESSION_ID)
 }
 
-describe('live session.info approval mode reconciliation', () => {
+describe('Session Message Stream: approval mode reconciliation', () => {
   beforeEach(() => {
     $approvalModes.set({})
     $activeGatewayProfile.set('work')
@@ -24,14 +24,14 @@ describe('live session.info approval mode reconciliation', () => {
     vi.restoreAllMocks()
   })
 
-  it('reconciles an active-session event under its source gateway profile', () => {
-    mountStream()
+  it('updates profile approval mode when event targets the active session', () => {
+    mountStreamHarness()
 
     act(() =>
-      stream.handleEvent({
+      harness.handleEvent({
         payload: { approval_mode: 'off' },
         profile: 'work',
-        session_id: ACTIVE_SID,
+        session_id: TARGET_SESSION_ID,
         type: 'session.info'
       })
     )
@@ -40,11 +40,11 @@ describe('live session.info approval mode reconciliation', () => {
     expect(approvalModeForProfile('default')).toBe('smart')
   })
 
-  it('ignores stale session.info from a non-active session on the active gateway', () => {
-    mountStream()
+  it('ignores events originating from non-active sessions', () => {
+    mountStreamHarness()
 
     act(() =>
-      stream.handleEvent({
+      harness.handleEvent({
         payload: { approval_mode: 'off' },
         profile: 'work',
         session_id: 'session-stale',
@@ -55,11 +55,17 @@ describe('live session.info approval mode reconciliation', () => {
     expect(approvalModeForProfile('work')).toBe('smart')
   })
 
-  it('does not cache an event under a different active profile when its source profile is absent', () => {
-    mountStream()
+  it('prevents attributing approval modes when source profile is omitted', () => {
+    mountStreamHarness()
     $activeGatewayProfile.set('personal')
 
-    act(() => stream.handleEvent({ payload: { approval_mode: 'off' }, session_id: ACTIVE_SID, type: 'session.info' }))
+    act(() =>
+      harness.handleEvent({
+        payload: { approval_mode: 'off' },
+        session_id: TARGET_SESSION_ID,
+        type: 'session.info'
+      })
+    )
 
     expect(approvalModeForProfile('personal')).toBe('smart')
     expect(approvalModeForProfile('work')).toBe('smart')

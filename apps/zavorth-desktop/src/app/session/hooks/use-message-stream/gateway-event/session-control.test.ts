@@ -5,7 +5,7 @@ import { $sessionControlBySession, clearAllSessionControl, type SessionControlSn
 import { handleControlEvent } from './session-control'
 import type { GatewayEventContext } from './types'
 
-const SNAPSHOT: SessionControlSnapshot = {
+const TEST_SNAPSHOT: SessionControlSnapshot = {
   goal: null,
   heartbeat: null,
   loop: null,
@@ -13,32 +13,32 @@ const SNAPSHOT: SessionControlSnapshot = {
   updated_at: 1_700_000_100
 }
 
-function context(overrides: Partial<GatewayEventContext> = {}): GatewayEventContext {
+function createEventContext(overrides: Partial<GatewayEventContext> = {}): GatewayEventContext {
   return {
     deps: {} as GatewayEventContext['deps'],
-    event: { payload: { control: SNAPSHOT }, session_id: 'event-session', type: 'session.control.update' },
+    event: { payload: { control: TEST_SNAPSHOT }, session_id: 'event-session', type: 'session.control.update' },
     explicitSid: 'event-session',
     fromActiveSource: () => true,
     isActiveEvent: true,
     occurredAt: 1_700_000_100,
-    payload: { control: SNAPSHOT } as GatewayEventContext['payload'],
+    payload: { control: TEST_SNAPSHOT } as GatewayEventContext['payload'],
     scheduleConfigRefresh: vi.fn(),
     sessionId: 'routed-session',
     ...overrides
   }
 }
 
-describe('handleControlEvent', () => {
+describe('Session Control Gateway Event Coordinator', () => {
   afterEach(() => {
     clearAllSessionControl()
   })
 
-  it('does not claim non-control events', () => {
-    expect(handleControlEvent(context({ event: { type: 'message.complete' } }))).toBe(false)
+  it('ignores non-control event types gracefully', () => {
+    expect(handleControlEvent(createEventContext({ event: { type: 'message.complete' } }))).toBe(false)
   })
 
-  it('applies a valid event to the routed session and proves it supported', () => {
-    expect(handleControlEvent(context())).toBe(true)
+  it('updates routed session snapshot when valid event arrives', () => {
+    expect(handleControlEvent(createEventContext())).toBe(true)
 
     expect($sessionControlBySession.get()).toMatchObject({
       'routed-session': { capability: 'supported', snapshot: { revision: 'event-revision' } }
@@ -46,23 +46,23 @@ describe('handleControlEvent', () => {
     expect($sessionControlBySession.get()['event-session']).toBeUndefined()
   })
 
-  it('claims malformed control events without replacing the last good state', () => {
-    handleControlEvent(context())
-    const first = $sessionControlBySession.get()['routed-session']
+  it('handles malformed control events without corrupting previous state', () => {
+    handleControlEvent(createEventContext())
+    const initialRecord = $sessionControlBySession.get()['routed-session']
 
     expect(
       handleControlEvent(
-        context({
-          payload: { control: { ...SNAPSHOT, updated_at: Number.POSITIVE_INFINITY } } as GatewayEventContext['payload']
+        createEventContext({
+          payload: { control: { ...TEST_SNAPSHOT, updated_at: Number.POSITIVE_INFINITY } } as GatewayEventContext['payload']
         })
       )
     ).toBe(true)
 
-    expect($sessionControlBySession.get()['routed-session']).toBe(first)
+    expect($sessionControlBySession.get()['routed-session']).toBe(initialRecord)
   })
 
-  it('claims an unscoped control event without creating state', () => {
-    expect(handleControlEvent(context({ sessionId: null }))).toBe(true)
+  it('handles unscoped control event without initializing orphaned session state', () => {
+    expect(handleControlEvent(createEventContext({ sessionId: null }))).toBe(true)
     expect($sessionControlBySession.get()).toEqual({})
   })
 })
