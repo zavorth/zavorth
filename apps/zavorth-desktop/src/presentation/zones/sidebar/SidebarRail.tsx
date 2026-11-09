@@ -8,9 +8,10 @@ import {
   IconClock,
   IconFolder,
   IconSettings,
-  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebar,
   IconAdjustmentsHorizontal,
   IconFolderPlus,
+  IconCompass,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
@@ -33,21 +34,21 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   );
 
   return (
-    <aside className="w-[240px] h-full bg-[#131416] border-r border-[#22242a] flex flex-col justify-between select-none text-[13px]">
+    <aside className="w-[240px] h-full bg-[#131416] border-r border-[#22242a] flex flex-col justify-between select-none text-[13px] shrink-0">
       {/* Top Header & Search */}
       <div className="p-3 pb-2 flex flex-col gap-3">
-        {/* Branding & Window/Sidebar Control */}
-        <div className="flex items-center justify-between pt-0.5">
+        {/* Branding & Window/Sidebar Collapse */}
+        <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-full bg-[#3b82f6] flex items-center justify-center text-white shadow-sm">
-              <span className="text-[11px] font-bold">Z</span>
+              <IconCompass size={13} className="stroke-[2.5]" />
             </div>
-            <div className="flex flex-col">
-              <span className="font-semibold text-[#ededef] text-[13px] leading-tight">
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-[#ededef] text-[13px] tracking-tight">
                 Zavorth
               </span>
-              <span className="text-[9.5px] font-mono text-[#676974] leading-none">
-                2.0.0-sovereign
+              <span className="text-[9.5px] font-mono text-[#8c8e98] px-1 py-0.2 rounded bg-[#1e2026] border border-[#272930]">
+                2.0-preview
               </span>
             </div>
           </div>
@@ -57,12 +58,12 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
             className="p-1 text-[#676974] hover:text-[#ededef] hover:bg-[#1a1b20] rounded transition-colors"
             title="Toggle Sidebar (⌘B)"
           >
-            <IconLayoutSidebarLeftCollapse size={16} />
+            <IconLayoutSidebar size={16} />
           </button>
         </div>
 
         {/* Search Pill (⌘K) */}
-        <div className="h-7 bg-[#1c1d22] border border-[#272930] hover:border-[#353742] rounded-md px-2 flex items-center justify-between text-[#80828e] cursor-pointer transition-colors">
+        <div className="h-7 bg-[#1a1b20] border border-[#262830] hover:border-[#353742] rounded-md px-2 flex items-center justify-between text-[#80828e] cursor-pointer transition-colors mt-0.5">
           <div className="flex items-center gap-1.5 w-full">
             <IconSearch size={13} className="shrink-0 text-[#676974]" />
             <input
@@ -73,13 +74,13 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
               className="bg-transparent border-0 outline-none text-[12px] text-[#ededef] placeholder-[#676974] w-full"
             />
           </div>
-          <span className="text-[10px] font-mono text-[#575963] px-1 py-0.5 rounded bg-[#24262d] shrink-0">
+          <span className="text-[10px] font-mono text-[#575963] px-1 py-0.5 rounded bg-[#22242c] shrink-0">
             ⌘K
           </span>
         </div>
 
         {/* Global Navigation Rows */}
-        <div className="flex flex-col gap-0.5 pt-1">
+        <div className="flex flex-col gap-0.5 pt-0.5">
           <button
             onClick={() => createNewSession()}
             className="h-7 px-2 rounded-md flex items-center gap-2 text-[#c4c6d0] hover:bg-[#1a1b20] hover:text-[#ededef] transition-colors font-medium text-[12.5px]"
@@ -154,6 +155,12 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
               );
             })}
           </div>
+        </div>
+
+        {/* Secondary Default Workspace */}
+        <div className="flex items-center gap-2 px-2 py-1 text-[#676974] hover:text-[#a0a2af] text-[12px] cursor-pointer mt-1">
+          <IconFolder size={14} className="text-[#555761]" />
+          <span className="truncate">Default workspace</span>
         </div>
       </div>
 
