@@ -15,59 +15,58 @@ import {
 } from './session'
 import { isBrowserWindow, isSecondaryWindow } from './windows'
 
-/**
- * PERSISTED UNREAD ("finished — unread" green dot) — the durable layer under
- * the transient `$unreadFinishedSessionIds` atom, ported from the webui's
- * proven design (sessions.js: viewed-count watermarks + completion markers).
- *
- * Two persisted records, both bucketed BY PROFILE and then keyed by the
- * DURABLE lineage id (sessionPinId) so state survives auto-compression's
- * session-id rotation — same durable-id rule as `$sessionColorOverrides`:
- *
- *  1. SEEN WATERMARKS — the message_count last acknowledged for a session
- *     (set when the user opens it, kept current while it stays selected, and
- *     seeded on FIRST SIGHT of an unknown session so a fresh install doesn't
- *     paint every row green). A row whose live `message_count` exceeds its
- *     watermark is unread — this is what reconstructs the green dot for a
- *     session that finished while the app was CLOSED, which the live
- *     busy→idle edge in session-states.ts can never replay after a restart.
- *
- *  2. EXPLICIT MARKERS — the live busy→idle edge, persisted. Covers the gap
- *     where a turn finishes in the background but the sidebar list hasn't
- *     refreshed its message_count yet (and any completion that adds no
- *     stored messages), so a restart right after a finish keeps the dot.
- *
- * PROFILE SCOPING is not optional: session ids are caller-supplied and each
- * remote-profile backend is its own namespace, so two profiles can hold the
- * same id — and the lists routinely mix profiles (cron/messaging are ALWAYS
- * cross-profile, `$sessions` is too in all-profiles mode). Unscoped keys let
- * one profile's watermark/marker paint (or silence) another's row. The bucket
- * is always the ROW's own `profile` (normalizeProfileKey, absent → "default"),
- * never the live gateway's. Only an id with NO loaded row has no profile to
- * read: it uses the caller's `profileHint` when there is one (a permanently
- * hidden session, e.g. a Bot Mode canonical chat, is never listed and can
- * belong to a profile the gateway isn't homed on), else `$activeGatewayProfile`
- * — the only place a live busy→idle edge can come from.
- *
- * Both records are BOUNDED: markers cap per profile (oldest evicted),
- * watermarks cap in total (unlisted, unmarked entries dropped first), and
- * deleting/archiving a session drops its entries outright via
- * {@link forgetSessionUnread}.
- *
- * Scope of watermark-based unread: chat + cron rows. Messaging rows get their
- * message_count bumped by inbound human messages, so count-over-watermark
- * would paint "finished — unread" on every new inbound text; they keep only
- * the explicit live-edge markers (now persisted across restarts too).
- */
+export type SeenCounts = Record<string, Record<string, number>>
+export type Markers = Record<string, string[]>
 
-/** profile key → durable id → last acknowledged message_count. */
-type SeenCounts = Record<string, Record<string, number>>
+const isPlainDictionary = (val: unknown): val is Record<string, unknown> =>
+  Boolean(val) && typeof val === 'object' && !Array.isArray(val)
 
-/** profile key → durable ids flagged by the live busy→idle edge. */
-type Markers = Record<string, string[]>
+export function sanitizeSeenCounts(payload: unknown): SeenCounts {
+  if (!isPlainDictionary(payload)) {
+    return {}
+  }
 
-const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+  const sanitized: SeenCounts = {}
+
+  for (const [profileName, profileBucket] of Object.entries(payload)) {
+    if (!isPlainDictionary(profileBucket)) {
+      continue
+    }
+
+    const filtered = Object.fromEntries(
+      Object.entries(profileBucket).filter(
+        (entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])
+      )
+    )
+
+    if (Object.keys(filtered).length > 0) {
+      sanitized[profileName] = filtered
+    }
+  }
+
+  return sanitized
+}
+
+export function sanitizeMarkers(payload: unknown): Markers {
+  if (!isPlainDictionary(payload)) {
+    return {}
+  }
+
+  const sanitized: Markers = {}
+
+  for (const [profileName, markerList] of Object.entries(payload)) {
+    if (!Array.isArray(markerList)) {
+      continue
+    }
+
+    const validIds = markerList.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    if (validIds.length > 0) {
+      sanitized[profileName] = validIds
+    }
+  }
+
+  return sanitized
+}
 
 export const $sessionSeenCounts = persistentAtom<SeenCounts>(
   'zavorth.orchestration.session_seen_counts',
@@ -81,501 +80,371 @@ export const $unreadFinishedMarkers = persistentAtom<Markers>(
   Codecs.json(sanitizeMarkers)
 )
 
-// Also the migration: a pre-profile-scoping flat record (durable id → number)
-// has non-object values, so it drops wholesale rather than mis-attributing
-// every id to a profile named after it. Dropped watermarks reseed on next
-// sight, which reads as "not unread" — the safe default.
-function sanitizeSeenCounts(value: unknown): SeenCounts {
-  if (!isPlainRecord(value)) {
-    return {}
+export class SessionUnreadWatermarkCoordinator {
+  public static readonly MAXIMUM_WATERMARK_ENTRIES = 2000
+  public static readonly MAXIMUM_PROFILE_MARKERS = 200
+
+  public static aggregateLoadedRows(): SessionInfo[] {
+    return [$sessions.get(), $cronSessions.get(), $messagingSessions.get()].flat()
   }
 
-  const next: SeenCounts = {}
+  public static isTargetRowSelected(row: SessionInfo, activeSelectedId: string | null): boolean {
+    return Boolean(activeSelectedId && sessionMatchesStoredId(row, activeSelectedId))
+  }
 
-  for (const [profile, bucket] of Object.entries(value)) {
-    if (!isPlainRecord(bucket)) {
-      continue
-    }
+  public static extractProfileKey(row: SessionInfo): string {
+    return normalizeProfileKey(row.profile)
+  }
 
-    const counts = Object.fromEntries(
-      Object.entries(bucket).filter(
-        (entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])
-      )
+  public static findMatchingRow(storedSessionId: string): SessionInfo | undefined {
+    const candidates = this.aggregateLoadedRows().filter(candidate =>
+      sessionMatchesStoredId(candidate, storedSessionId)
     )
 
-    if (Object.keys(counts).length) {
-      next[profile] = counts
+    if (candidates.length <= 1) {
+      return candidates[0]
+    }
+
+    const activeProfile = normalizeProfileKey($activeGatewayProfile.get())
+    return candidates.find(candidate => this.extractProfileKey(candidate) === activeProfile) ?? candidates[0]
+  }
+
+  public static resolveProfileScope(hint?: null | string): string {
+    return normalizeProfileKey((hint ?? '').trim() || $activeGatewayProfile.get())
+  }
+
+  public static determineRowProfile(storedSessionId: string): string {
+    const matched = this.findMatchingRow(storedSessionId)
+    return matched ? this.extractProfileKey(matched) : this.resolveProfileScope()
+  }
+
+  public static commitMarkerBucket(profile: string, targetIds: readonly string[]): void {
+    const current = $unreadFinishedMarkers.get()
+    const updated = { ...current }
+
+    if (targetIds.length > 0) {
+      updated[profile] = [...targetIds]
+    } else {
+      delete updated[profile]
+    }
+
+    $unreadFinishedMarkers.set(updated)
+  }
+
+  public static markUnread(storedSessionId: string, profileHint?: null | string): void {
+    const transientUnread = $unreadFinishedSessionIds.get()
+    if (!transientUnread.includes(storedSessionId)) {
+      $unreadFinishedSessionIds.set([...transientUnread, storedSessionId])
+    }
+
+    const matchedRow = this.findMatchingRow(storedSessionId)
+    const targetProfile = matchedRow ? this.extractProfileKey(matchedRow) : this.resolveProfileScope(profileHint)
+    const durableLineageId = matchedRow ? sessionPinId(matchedRow) : storedSessionId
+
+    const profileBucket = $unreadFinishedMarkers.get()[targetProfile] ?? []
+    if (profileBucket.includes(durableLineageId)) {
+      return
+    }
+
+    const concatenated = [...profileBucket, durableLineageId]
+    const clamped = concatenated.length > this.MAXIMUM_PROFILE_MARKERS
+      ? concatenated.slice(concatenated.length - this.MAXIMUM_PROFILE_MARKERS)
+      : concatenated
+
+    this.commitMarkerBucket(targetProfile, clamped)
+  }
+
+  public static acknowledgeRow(row: SessionInfo): void {
+    const targetProfile = this.extractProfileKey(row)
+    const durableLineageId = sessionPinId(row)
+
+    if (Number.isFinite(row.message_count)) {
+      const activeSeen = $sessionSeenCounts.get()
+      const bucket = activeSeen[targetProfile]
+
+      if (bucket?.[durableLineageId] !== row.message_count) {
+        $sessionSeenCounts.set({
+          ...activeSeen,
+          [targetProfile]: { ...bucket, [durableLineageId]: row.message_count }
+        })
+      }
+    }
+
+    const markerBucket = $unreadFinishedMarkers.get()[targetProfile]
+    if (!markerBucket) {
+      return
+    }
+
+    const remaining = markerBucket.filter(id => id !== durableLineageId && !sessionMatchesStoredId(row, id))
+    if (remaining.length !== markerBucket.length) {
+      this.commitMarkerBucket(targetProfile, remaining)
     }
   }
 
-  return next
-}
-
-// Same story for markers: the legacy flat shape was a bare string[], which is
-// not an object of arrays, so it decodes to {}.
-function sanitizeMarkers(value: unknown): Markers {
-  if (!isPlainRecord(value)) {
-    return {}
-  }
-
-  const next: Markers = {}
-
-  for (const [profile, bucket] of Object.entries(value)) {
-    if (!Array.isArray(bucket)) {
-      continue
+  public static acknowledgeStoredId(storedSessionId: string | null, profileHint?: null | string): void {
+    if (!storedSessionId) {
+      return
     }
 
-    const ids = bucket.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    const matchedRow = this.findMatchingRow(storedSessionId)
+    if (matchedRow) {
+      this.acknowledgeRow(matchedRow)
+      return
+    }
 
-    if (ids.length) {
-      next[profile] = ids
+    const targetProfile = this.resolveProfileScope(profileHint)
+    const markerBucket = $unreadFinishedMarkers.get()[targetProfile]
+    if (!markerBucket) {
+      return
+    }
+
+    const remaining = markerBucket.filter(id => id !== storedSessionId)
+    if (remaining.length !== markerBucket.length) {
+      this.commitMarkerBucket(targetProfile, remaining)
     }
   }
 
-  return next
-}
-
-// Watermarks accrete one entry per session ever seen; keep the record bounded.
-// Past the cap, entries for sessions no longer in any loaded list (and not
-// explicitly marked) are dropped — a pruned session reseeds on next sight,
-// which reads as "not unread", the safe default.
-const SEEN_COUNTS_CAP = 2000
-
-// Markers only matter while their session still exists, and a marker whose
-// session is gone is invisible (nothing paints it) but immortal — deletes we
-// never observed (another client, a wiped backend) would accrete forever. Cap
-// per profile and evict oldest-first: the freshest finishes are the ones the
-// user still cares about.
-const MARKERS_CAP = 200
-
-const rowsFor = (lists: readonly SessionInfo[][]): SessionInfo[] => lists.flat()
-
-const isSelected = (row: SessionInfo, selected: null | string): boolean =>
-  Boolean(selected && sessionMatchesStoredId(row, selected))
-
-/** The persistence bucket a row belongs to — its OWN profile, never the live
- *  gateway's (the lists are routinely cross-profile). */
-const profileKeyForRow = (row: SessionInfo): string => normalizeProfileKey(row.profile)
-
-/** The row a bare stored id refers to. Ids are caller-supplied and each
- *  profile's backend is its own namespace, so two profiles can hold the same
- *  id; a tie breaks toward the live gateway, since both opening a session and
- *  running one swap the gateway onto that session's profile. */
-function resolveLoadedRow(storedSessionId: string): SessionInfo | undefined {
-  const matches = rowsFor([$sessions.get(), $cronSessions.get(), $messagingSessions.get()]).filter(row =>
-    sessionMatchesStoredId(row, storedSessionId)
-  )
-
-  if (matches.length < 2) {
-    return matches[0]
+  public static acknowledgeAll(): void {
+    for (const row of this.aggregateLoadedRows()) {
+      this.acknowledgeRow(row)
+    }
   }
 
-  const gateway = normalizeProfileKey($activeGatewayProfile.get())
+  public static forget(
+    candidateIds: readonly (null | string | undefined)[],
+    profileScope?: null | string
+  ): void {
+    const filteredIds = new Set(candidateIds.filter((id): id is string => Boolean(id)))
+    if (filteredIds.size === 0) {
+      return
+    }
 
-  return matches.find(row => profileKeyForRow(row) === gateway) ?? matches[0]
-}
+    const targetKey = normalizeProfileKey(profileScope)
+    const currentSeen = $sessionSeenCounts.get()
+    const targetBucket = currentSeen[targetKey]
 
-/** Bucket for a stored id with NO loaded row. The live gateway's profile is
- *  the right answer for anything born of a live turn, but a permanently
- *  hidden session (a Bot Mode canonical chat) is never in any list and can
- *  belong to a profile the gateway isn't homed on — those callers pass the
- *  owning profile they already know. */
-const unlistedProfile = (hint?: null | string): string =>
-  normalizeProfileKey((hint ?? '').trim() || $activeGatewayProfile.get())
+    if (targetBucket) {
+      const keptCounts = Object.fromEntries(
+        Object.entries(targetBucket).filter(([id]) => !filteredIds.has(id))
+      )
 
-/** Bucket for a bare stored id: its row's profile, else the live gateway's. */
-const resolveProfile = (storedSessionId: string): string => {
-  const row = resolveLoadedRow(storedSessionId)
+      if (Object.keys(keptCounts).length !== Object.keys(targetBucket).length) {
+        const nextSeen = { ...currentSeen }
+        if (Object.keys(keptCounts).length > 0) {
+          nextSeen[targetKey] = keptCounts
+        } else {
+          delete nextSeen[targetKey]
+        }
+        $sessionSeenCounts.set(nextSeen)
+      }
+    }
 
-  return row ? profileKeyForRow(row) : unlistedProfile()
-}
+    const currentMarkers = $unreadFinishedMarkers.get()[targetKey]
+    if (currentMarkers) {
+      const keptMarkers = currentMarkers.filter(id => !filteredIds.has(id))
+      if (keptMarkers.length !== currentMarkers.length) {
+        this.commitMarkerBucket(targetKey, keptMarkers)
+      }
+    }
 
-/** Write a profile's marker bucket, dropping the key when it empties so we
- *  don't persist a graveyard of `[]`. */
-function setMarkerBucket(profile: string, ids: readonly string[]): void {
-  const markers = $unreadFinishedMarkers.get()
-  const next = { ...markers }
-
-  if (ids.length) {
-    next[profile] = [...ids]
-  } else {
-    delete next[profile]
+    const transientList = $unreadFinishedSessionIds.get()
+    const filteredTransient = transientList.filter(id => !filteredIds.has(id))
+    if (filteredTransient.length !== transientList.length) {
+      $unreadFinishedSessionIds.set(filteredTransient)
+    }
   }
 
-  $unreadFinishedMarkers.set(next)
+  public static ingestIncomingRows(rows: readonly SessionInfo[]): void {
+    const activeSelectedId = $selectedStoredSessionId.get()
+    const activeSelectedProfile = activeSelectedId ? this.determineRowProfile(activeSelectedId) : null
+    const currentSeen = $sessionSeenCounts.get()
+    let pendingSeenMutation: SeenCounts | null = null
+
+    const recordWatermark = (profile: string, durableId: string, count: number): void => {
+      pendingSeenMutation ??= { ...currentSeen }
+      pendingSeenMutation[profile] = { ...pendingSeenMutation[profile], [durableId]: count }
+    }
+
+    for (const row of rows) {
+      if (!Number.isFinite(row.message_count)) {
+        continue
+      }
+
+      const profile = this.extractProfileKey(row)
+      const durableId = sessionPinId(row)
+      const bucket = pendingSeenMutation?.[profile] ?? currentSeen[profile]
+
+      if (profile === activeSelectedProfile && this.isTargetRowSelected(row, activeSelectedId)) {
+        if (bucket?.[durableId] !== row.message_count) {
+          recordWatermark(profile, durableId, row.message_count)
+        }
+
+        const activeMarkers = $unreadFinishedMarkers.get()[profile]
+        if (activeMarkers) {
+          const retained = activeMarkers.filter(id => id !== durableId && !sessionMatchesStoredId(row, id))
+          if (retained.length !== activeMarkers.length) {
+            this.commitMarkerBucket(profile, retained)
+          }
+        }
+      } else if (!bucket || !(durableId in bucket)) {
+        recordWatermark(profile, durableId, row.message_count)
+      }
+    }
+
+    if (pendingSeenMutation) {
+      $sessionSeenCounts.set(this.pruneExcessiveWatermarks(pendingSeenMutation, rows))
+    }
+  }
+
+  public static pruneExcessiveWatermarks(seen: SeenCounts, rows: readonly SessionInfo[]): SeenCounts {
+    const totalEntries = Object.values(seen).reduce((accum, b) => accum + Object.keys(b).length, 0)
+    if (totalEntries <= this.MAXIMUM_WATERMARK_ENTRIES) {
+      return seen
+    }
+
+    const markersSnapshot = $unreadFinishedMarkers.get()
+    const retentionDirectory = new Map<string, Set<string>>()
+
+    const getRetentionSet = (profile: string): Set<string> => {
+      let bucket = retentionDirectory.get(profile)
+      if (!bucket) {
+        bucket = new Set(markersSnapshot[profile] ?? [])
+        retentionDirectory.set(profile, bucket)
+      }
+      return bucket
+    }
+
+    for (const row of rows) {
+      getRetentionSet(this.extractProfileKey(row)).add(sessionPinId(row))
+    }
+
+    const pruned: SeenCounts = {}
+    for (const [profile, bucket] of Object.entries(seen)) {
+      const allowedKeys = getRetentionSet(profile)
+      const filteredBucket = Object.fromEntries(
+        Object.entries(bucket).filter(([id]) => allowedKeys.has(id))
+      )
+
+      if (Object.keys(filteredBucket).length > 0) {
+        pruned[profile] = filteredBucket
+      }
+    }
+
+    return pruned
+  }
+
+  public static recalculateTransientUnread(): void {
+    const activeSelectedId = $selectedStoredSessionId.get()
+    const activeMarkers = $unreadFinishedMarkers.get()
+    const activeSeen = $sessionSeenCounts.get()
+    const detectedUnread: string[] = []
+
+    const isExplicitlyMarked = (row: SessionInfo, durableId: string): boolean => {
+      const bucket = activeMarkers[this.extractProfileKey(row)]
+      return Boolean(bucket?.includes(durableId) || bucket?.includes(row.id))
+    }
+
+    for (const row of [$sessions.get(), $cronSessions.get()].flat()) {
+      if (this.isTargetRowSelected(row, activeSelectedId)) {
+        continue
+      }
+
+      const durableId = sessionPinId(row)
+      const watermark = activeSeen[this.extractProfileKey(row)]?.[durableId]
+      const exceedsWatermark =
+        typeof watermark === 'number' && Number.isFinite(row.message_count) && row.message_count > watermark
+
+      if (exceedsWatermark || isExplicitlyMarked(row, durableId)) {
+        detectedUnread.push(row.id)
+      }
+    }
+
+    for (const row of $messagingSessions.get()) {
+      if (!this.isTargetRowSelected(row, activeSelectedId) && isExplicitlyMarked(row, sessionPinId(row))) {
+        detectedUnread.push(row.id)
+      }
+    }
+
+    const loadedUniverse = this.aggregateLoadedRows()
+    for (const existingId of $unreadFinishedSessionIds.get()) {
+      if (
+        existingId !== activeSelectedId &&
+        !detectedUnread.includes(existingId) &&
+        !loadedUniverse.some(row => sessionMatchesStoredId(row, existingId))
+      ) {
+        detectedUnread.push(existingId)
+      }
+    }
+
+    const currentTransient = $unreadFinishedSessionIds.get()
+    const stabilized = stableArray(currentTransient, detectedUnread)
+
+    if (stabilized !== currentTransient) {
+      $unreadFinishedSessionIds.set([...stabilized])
+    }
+  }
+
+  public static rehydratePersistedStateFromStorage(): void {
+    try {
+      const rawSeen = readKey('zavorth.orchestration.session_seen_counts')
+      const diskSeen = rawSeen ? sanitizeSeenCounts(JSON.parse(rawSeen) as unknown) : {}
+      const memorySeen = $sessionSeenCounts.get()
+      const mergedSeen: SeenCounts = { ...diskSeen }
+
+      for (const [profile, bucket] of Object.entries(memorySeen)) {
+        mergedSeen[profile] = { ...mergedSeen[profile], ...bucket }
+      }
+      $sessionSeenCounts.set(mergedSeen)
+
+      const rawMarkers = readKey('zavorth.orchestration.unread_finished_sessions')
+      const diskMarkers = rawMarkers ? sanitizeMarkers(JSON.parse(rawMarkers) as unknown) : {}
+      const memoryMarkers = $unreadFinishedMarkers.get()
+      const mergedMarkers: Markers = { ...diskMarkers }
+
+      for (const [profile, ids] of Object.entries(memoryMarkers)) {
+        mergedMarkers[profile] = Array.from(new Set([...(mergedMarkers[profile] ?? []), ...ids]))
+      }
+      $unreadFinishedMarkers.set(mergedMarkers)
+    } catch {
+      // Retain memory state on storage failure
+    }
+  }
 }
 
-/** UNREAD WRITER — the live busy→idle edge (session-states.ts) and any surface
- *  that learns out-of-band that a session produced something the user hasn't
- *  seen. Flags the transient atom (immediate paint) AND persists the marker so
- *  the dot survives a restart. The marker lands in the row's own profile; with
- *  no loaded row it lands in `profileHint`'s, falling back to the active
- *  gateway's — the only place a live edge can come from. */
 export function markSessionUnreadFinished(storedSessionId: string, profileHint?: null | string): void {
-  const current = $unreadFinishedSessionIds.get()
-
-  if (!current.includes(storedSessionId)) {
-    $unreadFinishedSessionIds.set([...current, storedSessionId])
-  }
-
-  const row = resolveLoadedRow(storedSessionId)
-  const profile = row ? profileKeyForRow(row) : unlistedProfile(profileHint)
-  const durableId = row ? sessionPinId(row) : storedSessionId
-  const bucket = $unreadFinishedMarkers.get()[profile] ?? []
-
-  if (bucket.includes(durableId)) {
-    return
-  }
-
-  const next = [...bucket, durableId]
-
-  setMarkerBucket(profile, next.length > MARKERS_CAP ? next.slice(next.length - MARKERS_CAP) : next)
+  SessionUnreadWatermarkCoordinator.markUnread(storedSessionId, profileHint)
 }
 
-/** ACK — the user opened (or is looking at) this session: watermark := its
- *  current message_count, and any explicit marker is retired. */
-function ackSessionRow(row: SessionInfo): void {
-  const profile = profileKeyForRow(row)
-  const durableId = sessionPinId(row)
-
-  if (Number.isFinite(row.message_count)) {
-    const seen = $sessionSeenCounts.get()
-    const bucket = seen[profile]
-
-    if (bucket?.[durableId] !== row.message_count) {
-      $sessionSeenCounts.set({ ...seen, [profile]: { ...bucket, [durableId]: row.message_count } })
-    }
-  }
-
-  const markers = $unreadFinishedMarkers.get()[profile]
-
-  if (!markers) {
-    return
-  }
-
-  const next = markers.filter(id => id !== durableId && !sessionMatchesStoredId(row, id))
-
-  if (next.length !== markers.length) {
-    setMarkerBucket(profile, next)
-  }
-}
-
-/** Clear persisted unread for a stored id even when its row isn't loaded —
- *  the marker alone can be retired; the watermark needs the row's count. With
- *  no row there is no profile to read, so we retire it from `profileHint`'s
- *  bucket, falling back to the active gateway's (the profile whose sessions
- *  you can actually be opening); other profiles' identically-named ids stay
- *  untouched. Pass the hint whenever the caller knows the owner — a hidden
- *  session can be opened without the gateway ever moving onto its profile,
- *  which would otherwise ack a bucket that never held the marker. */
 export function ackStoredSessionId(storedSessionId: null | string, profileHint?: null | string): void {
-  if (!storedSessionId) {
-    return
-  }
-
-  const row = resolveLoadedRow(storedSessionId)
-
-  if (row) {
-    ackSessionRow(row)
-
-    return
-  }
-
-  const profile = unlistedProfile(profileHint)
-  const markers = $unreadFinishedMarkers.get()[profile]
-
-  if (!markers) {
-    return
-  }
-
-  const next = markers.filter(id => id !== storedSessionId)
-
-  if (next.length !== markers.length) {
-    setMarkerBucket(profile, next)
-  }
+  SessionUnreadWatermarkCoordinator.acknowledgeStoredId(storedSessionId, profileHint)
 }
 
-/** Sidebar "Mark all as read" — ack every LOADED row (watermark := its current
- *  count, markers retired) so the persisted layer doesn't repaint the dots the
- *  user just dismissed on the next list refresh. Rows not loaded keep their
- *  state: an unseen session in a collapsed profile stays honestly unread. */
 export function ackAllSessionsRead(): void {
-  for (const row of rowsFor([$sessions.get(), $cronSessions.get(), $messagingSessions.get()])) {
-    ackSessionRow(row)
-  }
+  SessionUnreadWatermarkCoordinator.acknowledgeAll()
 }
 
-/** DELETE/ARCHIVE CLEANUP — the session is gone from the user's world, so its
- *  watermark and marker are dead weight. Drops every candidate id (stored id,
- *  live id, lineage root) from both persisted records in `profile`'s bucket
- *  and from the transient atom. Same-id sessions in other profiles survive. */
 export function forgetSessionUnread(
   candidateIds: readonly (null | string | undefined)[],
   profile?: null | string
 ): void {
-  const ids = new Set(candidateIds.filter((id): id is string => Boolean(id)))
-
-  if (!ids.size) {
-    return
-  }
-
-  const key = normalizeProfileKey(profile)
-  const seen = $sessionSeenCounts.get()
-  const counts = seen[key]
-
-  if (counts) {
-    const kept = Object.fromEntries(Object.entries(counts).filter(([id]) => !ids.has(id)))
-
-    if (Object.keys(kept).length !== Object.keys(counts).length) {
-      const next = { ...seen }
-
-      if (Object.keys(kept).length) {
-        next[key] = kept
-      } else {
-        delete next[key]
-      }
-
-      $sessionSeenCounts.set(next)
-    }
-  }
-
-  const markers = $unreadFinishedMarkers.get()[key]
-
-  if (markers) {
-    const kept = markers.filter(id => !ids.has(id))
-
-    if (kept.length !== markers.length) {
-      setMarkerBucket(key, kept)
-    }
-  }
-
-  const current = $unreadFinishedSessionIds.get()
-  const nextIds = current.filter(id => !ids.has(id))
-
-  if (nextIds.length !== current.length) {
-    $unreadFinishedSessionIds.set(nextIds)
-  }
+  SessionUnreadWatermarkCoordinator.forget(candidateIds, profile)
 }
 
-/** Seed/refresh watermarks from freshly loaded lists: the SELECTED session
- *  tracks its live count (it's on screen — nothing there is unread), and a
- *  session never seen before seeds at its current count instead of lighting
- *  up green on first sight. Known, unselected rows are left alone — the gap
- *  between their watermark and live count IS the unread signal. */
-function ingestRows(rows: readonly SessionInfo[]): void {
-  const selected = $selectedStoredSessionId.get()
-  // Only the OWNING profile's row counts as on-screen: a same-id row in
-  // another profile is a different session and keeps its unread gap.
-  const selectedProfile = selected ? resolveProfile(selected) : null
-  const seen = $sessionSeenCounts.get()
-  let next: null | SeenCounts = null
+let hasRehydratedStorage = false
 
-  const write = (profile: string, durableId: string, count: number): void => {
-    next ??= { ...seen }
-    next[profile] = { ...next[profile], [durableId]: count }
+function handleSessionListMutation(): void {
+  if (!hasRehydratedStorage) {
+    hasRehydratedStorage = true
+    SessionUnreadWatermarkCoordinator.rehydratePersistedStateFromStorage()
   }
 
-  for (const row of rows) {
-    if (!Number.isFinite(row.message_count)) {
-      continue
-    }
-
-    const profile = profileKeyForRow(row)
-    const durableId = sessionPinId(row)
-    const bucket = next?.[profile] ?? seen[profile]
-
-    if (profile === selectedProfile && isSelected(row, selected)) {
-      if (bucket?.[durableId] !== row.message_count) {
-        write(profile, durableId, row.message_count)
-      }
-
-      // Any lingering explicit marker for the on-screen session is stale.
-      const markers = $unreadFinishedMarkers.get()[profile]
-
-      if (markers) {
-        const kept = markers.filter(id => id !== durableId && !sessionMatchesStoredId(row, id))
-
-        if (kept.length !== markers.length) {
-          setMarkerBucket(profile, kept)
-        }
-      }
-    } else if (!bucket || !(durableId in bucket)) {
-      write(profile, durableId, row.message_count)
-    }
-  }
-
-  if (next) {
-    $sessionSeenCounts.set(pruneSeenCounts(next, rows))
-  }
+  SessionUnreadWatermarkCoordinator.ingestIncomingRows(SessionUnreadWatermarkCoordinator.aggregateLoadedRows())
+  SessionUnreadWatermarkCoordinator.recalculateTransientUnread()
 }
 
-function pruneSeenCounts(seen: SeenCounts, rows: readonly SessionInfo[]): SeenCounts {
-  const total = Object.values(seen).reduce((sum, bucket) => sum + Object.keys(bucket).length, 0)
-
-  if (total <= SEEN_COUNTS_CAP) {
-    return seen
-  }
-
-  const markers = $unreadFinishedMarkers.get()
-  const keep = new Map<string, Set<string>>()
-
-  const keepFor = (profile: string): Set<string> => {
-    let ids = keep.get(profile)
-
-    if (!ids) {
-      ids = new Set(markers[profile] ?? [])
-      keep.set(profile, ids)
-    }
-
-    return ids
-  }
-
-  for (const row of rows) {
-    keepFor(profileKeyForRow(row)).add(sessionPinId(row))
-  }
-
-  const next: SeenCounts = {}
-
-  for (const [profile, bucket] of Object.entries(seen)) {
-    const allowed = keepFor(profile)
-    const kept = Object.fromEntries(Object.entries(bucket).filter(([id]) => allowed.has(id)))
-
-    if (Object.keys(kept).length) {
-      next[profile] = kept
-    }
-  }
-
-  return next
-}
-
-/** Recompute the transient unread atom from persisted state + loaded rows.
- *  Runs after every list refresh — including the first one after a cold
- *  start, which is what brings green dots back from a restart. Stored ids
- *  already flagged by the live edge but not (yet) present in any list — a
- *  brand-new session's first turn isn't flushed to the list until persisted —
- *  are preserved, not dropped. */
-function recomputeUnread(): void {
-  const selected = $selectedStoredSessionId.get()
-  const markers = $unreadFinishedMarkers.get()
-  const seen = $sessionSeenCounts.get()
-  const unread: string[] = []
-
-  const isMarked = (row: SessionInfo, durableId: string): boolean => {
-    const bucket = markers[profileKeyForRow(row)]
-
-    return Boolean(bucket?.includes(durableId) || bucket?.includes(row.id))
-  }
-
-  // Watermark + marker unread for chat and cron rows. The selected skip stays
-  // profile-blind here (unlike the persisted writes): the paint layer is keyed
-  // by row id, so dotting a same-id row from another profile would just put a
-  // dot on the session you have open.
-  for (const row of rowsFor([$sessions.get(), $cronSessions.get()])) {
-    if (isSelected(row, selected)) {
-      continue
-    }
-
-    const durableId = sessionPinId(row)
-    const watermark = seen[profileKeyForRow(row)]?.[durableId]
-
-    const exceedsWatermark =
-      typeof watermark === 'number' && Number.isFinite(row.message_count) && row.message_count > watermark
-
-    if (exceedsWatermark || isMarked(row, durableId)) {
-      unread.push(row.id)
-    }
-  }
-
-  // Messaging rows: explicit (live-edge) markers only — see header comment.
-  for (const row of $messagingSessions.get()) {
-    if (!isSelected(row, selected) && isMarked(row, sessionPinId(row))) {
-      unread.push(row.id)
-    }
-  }
-
-  // Preserve live-edge ids whose row isn't loaded yet.
-  const loadedRows = rowsFor([$sessions.get(), $cronSessions.get(), $messagingSessions.get()])
-
-  for (const id of $unreadFinishedSessionIds.get()) {
-    if (id !== selected && !unread.includes(id) && !loadedRows.some(row => sessionMatchesStoredId(row, id))) {
-      unread.push(id)
-    }
-  }
-
-  const current = $unreadFinishedSessionIds.get()
-  const next = stableArray(current, unread)
-
-  if (next !== current) {
-    $unreadFinishedSessionIds.set([...next])
-  }
-}
-
-// COLD-BOOT REHYDRATE — module evaluation can race Chromium's storage-area
-// load: an early read comes back empty, the atoms seed their fallbacks, and
-// the first ingest would then re-seed every row and write that emptiness
-// back over the real record. By the time the first session list arrives
-// (seconds later, over IPC) storage is reliably readable, so re-read both
-// keys once right before the first ingest and adopt the disk state, keeping
-// any entry this window already wrote in the meantime (a live edge or an
-// ack beats the stale disk copy for its own key).
-let rehydratedFromDisk = false
-
-function rehydrateFromDiskOnce(): void {
-  if (rehydratedFromDisk) {
-    return
-  }
-
-  rehydratedFromDisk = true
-
-  try {
-    const rawSeen = readKey('zavorth.orchestration.session_seen_counts')
-    const diskSeen = rawSeen ? sanitizeSeenCounts(JSON.parse(rawSeen) as unknown) : {}
-    const memorySeen = $sessionSeenCounts.get()
-    const mergedSeen: SeenCounts = { ...diskSeen }
-
-    for (const [profile, bucket] of Object.entries(memorySeen)) {
-      mergedSeen[profile] = { ...mergedSeen[profile], ...bucket }
-    }
-
-    $sessionSeenCounts.set(mergedSeen)
-
-    const rawMarkers = readKey('zavorth.orchestration.unread_finished_sessions')
-    const diskMarkers = rawMarkers ? sanitizeMarkers(JSON.parse(rawMarkers) as unknown) : {}
-    const memoryMarkers = $unreadFinishedMarkers.get()
-    const merged: Markers = { ...diskMarkers }
-
-    for (const [profile, ids] of Object.entries(memoryMarkers)) {
-      merged[profile] = [...new Set([...(merged[profile] ?? []), ...ids])]
-    }
-
-    $unreadFinishedMarkers.set(merged)
-  } catch {
-    // Unreadable storage: keep the in-memory state — same fallback the
-    // atoms started from.
-  }
-}
-
-function onListChange(): void {
-  rehydrateFromDiskOnce()
-  ingestRows(rowsFor([$sessions.get(), $cronSessions.get(), $messagingSessions.get()]))
-  recomputeUnread()
-}
-
-// Wiring: module-scope listeners, same pattern as session-states.ts's
-// $selectedStoredSessionId listener. Loaded via session-states.ts (the live
-// edge imports markSessionUnreadFinished), so it's active wherever unread is.
-// ONLY the primary window maintains the persisted records: a secondary window
-// (single-chat pop-out, watch window) sees a sliver of the session lists, and
-// letting it seed/ack against that partial view would clobber the primary's
-// whole-record writes — same isolation rule as the persisted session tiles.
 if (!isSecondaryWindow() && !isBrowserWindow()) {
-  $sessions.listen(onListChange)
-  $cronSessions.listen(onListChange)
-  $messagingSessions.listen(onListChange)
-
-  // Opening a session acks it durably (the transient atom is already cleared
-  // synchronously by setSelectedStoredSessionId — this is the persisted half).
-  // Unary on purpose: nanostores hands a listener (value, oldValue), and the
-  // old selection would otherwise arrive as the profile hint.
+  $sessions.listen(handleSessionListMutation)
+  $cronSessions.listen(handleSessionListMutation)
+  $messagingSessions.listen(handleSessionListMutation)
   $selectedStoredSessionId.listen(id => ackStoredSessionId(id))
 }

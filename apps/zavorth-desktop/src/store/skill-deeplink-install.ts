@@ -6,57 +6,69 @@ import { $connectionsRegistry } from './connection-registry-state'
 import { HubInstallBlockedError, installHubSkill, notifyHubActionFailed } from './hub-actions'
 import { notify } from './notifications'
 
-/** The URL supplies only an identifier, never a destination profile or scan override. */
-export async function requestSkillInstallFromDeepLink(identifier: string): Promise<void> {
-  const connectionId = getApiRequestConnection()
-  const profile = getApiRequestProfile()
-  const scope: ProfileScope = { connectionId, profile }
-  const name = identifier.split('/').filter(Boolean).at(-1) || identifier
+export class SkillDeepLinkInstaller {
+  public static extractSkillName(sourceIdentifier: string): string {
+    const parts = sourceIdentifier.split('/').filter(Boolean)
+    return parts.at(-1) || sourceIdentifier
+  }
 
-  const connectionLabel = !connectionId || connectionId === 'local'
-    ? translateNow('catalog.thisComputer')
-    : $connectionsRegistry.get()?.connections.find(connection => connection.id === connectionId)?.label || connectionId
+  public static formatDestinationLabel(connectionIdentifier: string | null, profileName: string | null): string {
+    const registrySnapshot = $connectionsRegistry.get()
+    const activeConnection = registrySnapshot?.connections.find(conn => conn.id === connectionIdentifier)
 
-  const destination = `${connectionLabel} · ${profile || 'default'}`
+    const connectionTitle = !connectionIdentifier || connectionIdentifier === 'local'
+      ? translateNow('catalog.thisComputer')
+      : activeConnection?.label || connectionIdentifier
 
-  const assertDestination = () => {
-    if (connectionId !== getApiRequestConnection() || profile !== getApiRequestProfile()) {
+    return `${connectionTitle} · ${profileName || 'default'}`
+  }
+
+  public static verifyDestinationConsistency(initialConnection: string | null, initialProfile: string | null): void {
+    if (initialConnection !== getApiRequestConnection() || initialProfile !== getApiRequestProfile()) {
       throw new Error(translateNow('catalog.destinationChanged'))
     }
   }
 
-  await confirm({
-    title: translateNow('catalog.installTitle', name),
-    description: translateNow('catalog.installDescription'),
-    details: [
-      { label: translateNow('catalog.source'), value: identifier },
-      { label: translateNow('catalog.installTo'), value: destination }
-    ],
-    confirmLabel: translateNow('skills.hub.install'),
-    busyLabel: translateNow('catalog.installing'),
-    doneLabel: translateNow('catalog.installed'),
-    onConfirm: async () => {
-      // Recheck on retries too: a link must never follow a changed destination.
-      assertDestination()
+  public static async executeInstallationFlow(sourceIdentifier: string): Promise<void> {
+    const currentConnection = getApiRequestConnection()
+    const currentProfile = getApiRequestProfile()
+    const executionScope: ProfileScope = { connectionId: currentConnection, profile: currentProfile }
+    const skillName = this.extractSkillName(sourceIdentifier)
+    const formattedDestination = this.formatDestinationLabel(currentConnection, currentProfile)
 
-      try {
-        await installHubSkill(identifier, scope)
-      } catch (error) {
-        if (error instanceof HubInstallBlockedError) {
-          notifyHubActionFailed(error, translateNow('skills.hub.actionFailed'), name, scope)
+    await confirm({
+      title: translateNow('catalog.installTitle', skillName),
+      description: translateNow('catalog.installDescription'),
+      details: [
+        { label: translateNow('catalog.source'), value: sourceIdentifier },
+        { label: translateNow('catalog.installTo'), value: formattedDestination }
+      ],
+      confirmLabel: translateNow('skills.hub.install'),
+      busyLabel: translateNow('catalog.installing'),
+      doneLabel: translateNow('catalog.installed'),
+      onConfirm: async () => {
+        this.verifyDestinationConsistency(currentConnection, currentProfile)
+
+        try {
+          await installHubSkill(sourceIdentifier, executionScope)
+        } catch (installError) {
+          if (installError instanceof HubInstallBlockedError) {
+            notifyHubActionFailed(installError, translateNow('skills.hub.actionFailed'), skillName, executionScope)
+          }
+          throw installError
         }
 
-        throw error
+        this.verifyDestinationConsistency(currentConnection, currentProfile)
+        notify({
+          kind: 'success',
+          title: translateNow('catalog.installComplete', skillName),
+          message: translateNow('skills.changesApplyNewSessions')
+        })
       }
+    })
+  }
+}
 
-      // The hub abandons polling when the active profile changes. That is not
-      // proof of success, so do not show an Installed state in that case.
-      assertDestination()
-      notify({
-        kind: 'success',
-        title: translateNow('catalog.installComplete', name),
-        message: translateNow('skills.changesApplyNewSessions')
-      })
-    }
-  })
+export async function requestSkillInstallFromDeepLink(identifier: string): Promise<void> {
+  await SkillDeepLinkInstaller.executeInstallationFlow(identifier)
 }

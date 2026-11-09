@@ -55,15 +55,12 @@ export class ConfirmationModalCoordinator {
     }
 
     pendingInstance.phase = 'running'
-    $confirmRequest.set({ ...pendingInstance })
 
     try {
       await pendingInstance.onConfirm()
       pendingInstance.phase = 'done'
-      $confirmRequest.set({ ...pendingInstance })
     } catch (executionError) {
       delete pendingInstance.phase
-      $confirmRequest.set({ ...pendingInstance })
       throw executionError
     }
   }

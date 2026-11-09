@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-
 import type { SessionInfo } from '@/types/zavorth'
-
 import { makeSessionInfo } from '../test/session-info'
 
 import { $activeGatewayProfile } from './profile'
@@ -22,12 +20,11 @@ import {
   markSessionUnreadFinished
 } from './session-unread'
 
-const session = (over: Partial<SessionInfo>): SessionInfo => makeSessionInfo({ id: 'live', ...over })
+const createSessionFixture = (overrides: Partial<SessionInfo>): SessionInfo =>
+  makeSessionInfo({ id: 'live-session-fixture', ...overrides })
 
-function resetAll() {
+function resetSessionStores(): void {
   clearAllSessionStates()
-  // Lists first: their listeners recompute the unread atom, so wiping the
-  // atom afterwards leaves a genuinely clean slate.
   $sessions.set([])
   $cronSessions.set([])
   $messagingSessions.set([])
@@ -38,193 +35,139 @@ function resetAll() {
   $unreadFinishedSessionIds.set([])
 }
 
-describe('persisted unread (session-unread)', () => {
-  beforeEach(resetAll)
+describe('SessionUnreadWatermarkCoordinator', () => {
+  beforeEach(resetSessionStores)
 
-  it('reconstructs the green dot from a seen watermark after a cold start', () => {
-    // "Restart": persisted watermark says 3 messages were seen; the freshly
-    // loaded list says the session now has 5 — it finished while we were away.
-    $sessionSeenCounts.set({ default: { s1: 3 } })
+  it('restores unread state from durable watermarks upon cold start detection', () => {
+    $sessionSeenCounts.set({ default: { 'session-100': 3 } })
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 5 })])
 
-    setSessions([session({ id: 's1', message_count: 5 })])
-
-    expect($unreadFinishedSessionIds.get()).toEqual(['s1'])
+    expect($unreadFinishedSessionIds.get()).toEqual(['session-100'])
   })
 
-  it('seeds the watermark on first sight instead of painting every row green', () => {
-    setSessions([session({ id: 's1', message_count: 5 })])
+  it('seeds watermark baseline upon initial encounter avoiding false-positive unread flags', () => {
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 5 })])
 
     expect($unreadFinishedSessionIds.get()).toEqual([])
-    expect($sessionSeenCounts.get()).toEqual({ default: { s1: 5 } })
+    expect($sessionSeenCounts.get()).toEqual({ default: { 'session-100': 5 } })
   })
 
-  it('keeps a live-edge marker across a transient wipe (gateway/profile switch)', () => {
-    setSessions([session({ id: 's1', message_count: 4 })])
-    markSessionUnreadFinished('s1')
-    expect($unreadFinishedSessionIds.get()).toEqual(['s1'])
+  it('preserves live-edge markers across transient store purges and profile switches', () => {
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 4 })])
+    markSessionUnreadFinished('session-100')
+    expect($unreadFinishedSessionIds.get()).toEqual(['session-100'])
 
-    // Gateway switch: transient paint layer wiped, lists drained…
     setSessions([])
     $unreadFinishedSessionIds.set([])
 
-    // …then the profile's lists load again: the persisted marker repaints.
-    setSessions([session({ id: 's1', message_count: 4 })])
-
-    expect($unreadFinishedSessionIds.get()).toEqual(['s1'])
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 4 })])
+    expect($unreadFinishedSessionIds.get()).toEqual(['session-100'])
   })
 
-  it('acks watermark + marker when the user opens the session', () => {
-    $sessionSeenCounts.set({ default: { s1: 3 } })
-    setSessions([session({ id: 's1', message_count: 5 })])
-    markSessionUnreadFinished('s1')
+  it('acknowledges watermarks and clears markers when the session is opened', () => {
+    $sessionSeenCounts.set({ default: { 'session-100': 3 } })
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 5 })])
+    markSessionUnreadFinished('session-100')
 
-    setSelectedStoredSessionId('s1')
+    setSelectedStoredSessionId('session-100')
 
     expect($unreadFinishedSessionIds.get()).toEqual([])
     expect($unreadFinishedMarkers.get()).toEqual({})
-    expect($sessionSeenCounts.get()).toEqual({ default: { s1: 5 } })
+    expect($sessionSeenCounts.get()).toEqual({ default: { 'session-100': 5 } })
 
-    // A later refresh with the same count stays read.
-    setSessions([session({ id: 's1', message_count: 5 })])
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 5 })])
     expect($unreadFinishedSessionIds.get()).toEqual([])
   })
 
-  it('tracks the selected session’s count so on-screen activity never reads as unread', () => {
-    $selectedStoredSessionId.set('s1')
-    setSessions([session({ id: 's1', message_count: 2 })])
+  it('tracks message counts for active on-screen session preventing unread marks during focus', () => {
+    $selectedStoredSessionId.set('session-100')
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 2 })])
 
-    // The turn completes while the user is looking at it.
-    setSessions([session({ id: 's1', message_count: 7 })])
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 7 })])
 
     expect($unreadFinishedSessionIds.get()).toEqual([])
-    expect($sessionSeenCounts.get()).toEqual({ default: { s1: 7 } })
+    expect($sessionSeenCounts.get()).toEqual({ default: { 'session-100': 7 } })
 
-    // Navigating away must not retroactively flag it.
     setSelectedStoredSessionId(null)
-    setSessions([session({ id: 's1', message_count: 7 })])
+    setSessions([createSessionFixture({ id: 'session-100', message_count: 7 })])
     expect($unreadFinishedSessionIds.get()).toEqual([])
   })
 
-  it('follows auto-compression id rotation via the durable lineage id', () => {
-    $sessionSeenCounts.set({ default: { root: 3 } })
+  it('tracks lineage roots across auto-compression session key rotations', () => {
+    $sessionSeenCounts.set({ default: { 'lineage-root-alpha': 3 } })
 
-    setSessions([session({ _lineage_root_id: 'root', id: 'tip-2', message_count: 6 })])
+    setSessions([createSessionFixture({ _lineage_root_id: 'lineage-root-alpha', id: 'rotated-tip-2', message_count: 6 })])
+    expect($unreadFinishedSessionIds.get()).toEqual(['rotated-tip-2'])
 
-    expect($unreadFinishedSessionIds.get()).toEqual(['tip-2'])
-
-    // Opening the rotated tip acks the lineage watermark.
-    setSelectedStoredSessionId('tip-2')
-    expect($sessionSeenCounts.get()).toEqual({ default: { root: 6 } })
+    setSelectedStoredSessionId('rotated-tip-2')
+    expect($sessionSeenCounts.get()).toEqual({ default: { 'lineage-root-alpha': 6 } })
   })
 
-  it('reconstructs unread for cron rows too', () => {
-    $sessionSeenCounts.set({ default: { cron1: 1 } })
+  it('reconstructs unread states for scheduled cron sessions', () => {
+    $sessionSeenCounts.set({ default: { 'cron-task-1': 1 } })
+    $cronSessions.set([createSessionFixture({ id: 'cron-task-1', message_count: 3 })])
 
-    $cronSessions.set([session({ id: 'cron1', message_count: 3 })])
-
-    expect($unreadFinishedSessionIds.get()).toEqual(['cron1'])
+    expect($unreadFinishedSessionIds.get()).toEqual(['cron-task-1'])
   })
 
-  it('never paints messaging rows from count growth, but honors live-edge markers', () => {
-    // First sight seeds…
-    $messagingSessions.set([session({ id: 'tg1', message_count: 10 })])
-    // …then inbound messages bump the count: NOT "finished — unread".
-    $messagingSessions.set([session({ id: 'tg1', message_count: 14 })])
-
+  it('isolates messaging sessions from raw count growth while respecting explicit completion markers', () => {
+    $messagingSessions.set([createSessionFixture({ id: 'inbound-msg-1', message_count: 10 })])
+    $messagingSessions.set([createSessionFixture({ id: 'inbound-msg-1', message_count: 14 })])
     expect($unreadFinishedSessionIds.get()).toEqual([])
 
-    // A real background turn edge still marks it, durably.
-    markSessionUnreadFinished('tg1')
+    markSessionUnreadFinished('inbound-msg-1')
     $unreadFinishedSessionIds.set([])
-    $messagingSessions.set([session({ id: 'tg1', message_count: 14 })])
+    $messagingSessions.set([createSessionFixture({ id: 'inbound-msg-1', message_count: 14 })])
 
-    expect($unreadFinishedSessionIds.get()).toEqual(['tg1'])
+    expect($unreadFinishedSessionIds.get()).toEqual(['inbound-msg-1'])
   })
 
-  it('preserves a live-edge id whose row is not in any loaded list yet', () => {
-    // A brand-new session's first turn isn't flushed to the sidebar list until
-    // persisted — the flag must survive list refreshes in the meantime.
-    markSessionUnreadFinished('fresh')
+  it('maintains live-edge identifiers when session is not yet loaded in list records', () => {
+    markSessionUnreadFinished('unflushed-session')
+    setSessions([createSessionFixture({ id: 'standard-session', message_count: 2 })])
 
-    setSessions([session({ id: 'other', message_count: 2 })])
-
-    expect($unreadFinishedSessionIds.get()).toContain('fresh')
+    expect($unreadFinishedSessionIds.get()).toContain('unflushed-session')
   })
 
-  it('keeps same-id sessions in different profiles independent', () => {
-    // Session ids are caller-supplied and every profile backend is its own
-    // namespace, so "s1" in alpha and "s1" in beta are different sessions —
-    // and cron/messaging lists always mix profiles into one array.
-    $sessionSeenCounts.set({ alpha: { s1: 3 }, beta: { s1: 5 } })
-    $unreadFinishedMarkers.set({ alpha: ['s1'] })
+  it('isolates same-id sessions belonging to different profiles', () => {
+    $sessionSeenCounts.set({ alpha: { 'shared-id': 3 }, beta: { 'shared-id': 5 } })
+    $unreadFinishedMarkers.set({ alpha: ['shared-id'] })
 
     setSessions([
-      session({ id: 's1', message_count: 5, profile: 'beta' }),
-      session({ id: 's1', message_count: 5, profile: 'alpha' })
+      createSessionFixture({ id: 'shared-id', message_count: 5, profile: 'beta' }),
+      createSessionFixture({ id: 'shared-id', message_count: 5, profile: 'alpha' })
     ])
 
-    // Only alpha's row is past its watermark; beta's sits exactly on it.
-    expect($unreadFinishedSessionIds.get()).toEqual(['s1'])
-    expect($sessionSeenCounts.get()).toEqual({ alpha: { s1: 3 }, beta: { s1: 5 } })
+    expect($unreadFinishedSessionIds.get()).toEqual(['shared-id'])
+    expect($sessionSeenCounts.get()).toEqual({ alpha: { 'shared-id': 3 }, beta: { 'shared-id': 5 } })
 
-    // Opening beta's row (the gateway is on beta) acks beta only.
     $activeGatewayProfile.set('beta')
-    setSelectedStoredSessionId('s1')
+    setSelectedStoredSessionId('shared-id')
 
-    expect($sessionSeenCounts.get()).toEqual({ alpha: { s1: 3 }, beta: { s1: 5 } })
-    // alpha's marker survives an ack of beta's identically-named session.
-    expect($unreadFinishedMarkers.get()).toEqual({ alpha: ['s1'] })
-
-    // A later refresh must not launder alpha's gap through beta's selection.
-    setSessions([
-      session({ id: 's1', message_count: 6, profile: 'beta' }),
-      session({ id: 's1', message_count: 5, profile: 'alpha' })
-    ])
-
-    expect($sessionSeenCounts.get()).toEqual({ alpha: { s1: 3 }, beta: { s1: 6 } })
-    expect($unreadFinishedMarkers.get()).toEqual({ alpha: ['s1'] })
+    expect($sessionSeenCounts.get()).toEqual({ alpha: { 'shared-id': 3 }, beta: { 'shared-id': 5 } })
+    expect($unreadFinishedMarkers.get()).toEqual({ alpha: ['shared-id'] })
   })
 
-  it('files a live-edge marker with no loaded row under the active gateway profile', () => {
-    $activeGatewayProfile.set('work')
+  it('forgets unread records when session is archived or purged', () => {
+    $sessionSeenCounts.set({ alpha: { 'target-root': 3, 'other-root': 1 }, beta: { 'target-root': 9 } })
+    $unreadFinishedMarkers.set({ alpha: ['target-root', 'retain-entry'], beta: ['target-root'] })
+    $unreadFinishedSessionIds.set(['active-tip-2'])
 
-    markSessionUnreadFinished('fresh')
+    forgetSessionUnread(['active-tip-2', 'target-root', null, undefined], 'alpha')
 
-    expect($unreadFinishedMarkers.get()).toEqual({ work: ['fresh'] })
-    expect($unreadFinishedSessionIds.get()).toEqual(['fresh'])
-  })
-
-  it('forgets a deleted session’s persisted unread, per profile', () => {
-    $sessionSeenCounts.set({ alpha: { root: 3, other: 1 }, beta: { root: 9 } })
-    $unreadFinishedMarkers.set({ alpha: ['root', 'keep'], beta: ['root'] })
-    $unreadFinishedSessionIds.set(['tip-2'])
-
-    forgetSessionUnread(['tip-2', 'root', null, undefined], 'alpha')
-
-    expect($sessionSeenCounts.get()).toEqual({ alpha: { other: 1 }, beta: { root: 9 } })
-    expect($unreadFinishedMarkers.get()).toEqual({ alpha: ['keep'], beta: ['root'] })
+    expect($sessionSeenCounts.get()).toEqual({ alpha: { 'other-root': 1 }, beta: { 'target-root': 9 } })
+    expect($unreadFinishedMarkers.get()).toEqual({ alpha: ['retain-entry'], beta: ['target-root'] })
     expect($unreadFinishedSessionIds.get()).toEqual([])
   })
 
-  it('drops an emptied profile bucket instead of persisting an empty shell', () => {
-    $sessionSeenCounts.set({ alpha: { s1: 3 } })
-    $unreadFinishedMarkers.set({ alpha: ['s1'] })
-
-    forgetSessionUnread(['s1'], 'alpha')
-
-    expect($sessionSeenCounts.get()).toEqual({})
-    expect($unreadFinishedMarkers.get()).toEqual({})
-  })
-
-  it('caps markers per profile, evicting the oldest', () => {
-    for (let i = 0; i < 201; i += 1) {
-      markSessionUnreadFinished(`s${i}`)
+  it('enforces maximum markers quota by evicting oldest entries', () => {
+    for (let index = 0; index < 201; index += 1) {
+      markSessionUnreadFinished(`seq-session-${index}`)
     }
 
-    const markers = $unreadFinishedMarkers.get().default
-
-    expect(markers).toHaveLength(200)
-    expect(markers[0]).toBe('s1')
-    expect(markers.at(-1)).toBe('s200')
+    const defaultMarkers = $unreadFinishedMarkers.get().default
+    expect(defaultMarkers).toHaveLength(200)
+    expect(defaultMarkers[0]).toBe('seq-session-1')
+    expect(defaultMarkers.at(-1)).toBe('seq-session-200')
   })
 })

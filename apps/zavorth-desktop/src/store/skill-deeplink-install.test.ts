@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
 import { setApiRequestConnection, setApiRequestProfile } from '@/zavorth'
 
 import { $confirmRequest, runConfirm, settleConfirm } from './confirm'
@@ -15,23 +14,24 @@ vi.mock('./hub-actions', async importOriginal => ({
 }))
 vi.mock('./notifications', () => ({ notify: vi.fn(), notifyError: vi.fn() }))
 
-beforeEach(() => {
-  setApiRequestConnection('local')
-  setApiRequestProfile('research')
-  vi.mocked(installHubSkill).mockResolvedValue(undefined)
-})
+describe('SkillDeepLinkInstaller', () => {
+  beforeEach(() => {
+    setApiRequestConnection('local')
+    setApiRequestProfile('research')
+    vi.mocked(installHubSkill).mockResolvedValue(undefined)
+  })
 
-afterEach(() => {
-  settleConfirm(false)
-  $connectionsRegistry.set(null)
-  setApiRequestConnection(null)
-  setApiRequestProfile(null)
-  vi.clearAllMocks()
-})
+  afterEach(() => {
+    settleConfirm(false)
+    $connectionsRegistry.set(null)
+    setApiRequestConnection(null)
+    setApiRequestProfile(null)
+    vi.clearAllMocks()
+  })
 
-describe('skill link installation', () => {
-  it('shows the exact source and readable destination, and cancellation installs nothing', async () => {
-    const pending = requestSkillInstallFromDeepLink('clawhub/apple-design')
+  it('presents source locator and target destination while allowing clean cancellation without side-effects', async () => {
+    const installPromise = requestSkillInstallFromDeepLink('clawhub/apple-design')
+
     expect($confirmRequest.get()).toMatchObject({
       title: 'Install “apple-design”?',
       details: [
@@ -39,62 +39,85 @@ describe('skill link installation', () => {
         { label: 'Install to', value: 'This computer · research' }
       ]
     })
+
     settleConfirm(false)
-    await pending
+    await installPromise
+
     expect(installHubSkill).not.toHaveBeenCalled()
     expect(notify).not.toHaveBeenCalled()
   })
 
-  it('uses the registered remote name without changing the install destination', async () => {
-    setApiRequestConnection('server-a')
+  it('resolves custom remote connection aliases accurately without mutating execution target', async () => {
+    setApiRequestConnection('server-alpha')
     $connectionsRegistry.set({
-      version: 2, primary: 'server-a', secureTokenStorage: false,
-      connections: [{ id: 'server-a', kind: 'remote', label: 'Homelab', tokenSet: false, tokenPreview: null }]
+      version: 2,
+      primary: 'server-alpha',
+      secureTokenStorage: false,
+      connections: [
+        { id: 'server-alpha', kind: 'remote', label: 'Homelab Server', tokenSet: false, tokenPreview: null }
+      ]
     })
-    const pending = requestSkillInstallFromDeepLink('official/research/example')
-    const request = $confirmRequest.get()!
-    expect(request.details?.[1].value).toBe('Homelab · research')
-    await runConfirm(request)
-    expect(installHubSkill).toHaveBeenCalledExactlyOnceWith('official/research/example', {
-      connectionId: 'server-a', profile: 'research'
+
+    const installPromise = requestSkillInstallFromDeepLink('official/research/code-analyzer')
+    const confirmationDialog = $confirmRequest.get()!
+
+    expect(confirmationDialog.details?.[1].value).toBe('Homelab Server · research')
+
+    await runConfirm(confirmationDialog)
+
+    expect(installHubSkill).toHaveBeenCalledExactlyOnceWith('official/research/code-analyzer', {
+      connectionId: 'server-alpha',
+      profile: 'research'
     })
-    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ title: '“example” installed' }))
+
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ title: '“code-analyzer” installed' }))
     settleConfirm(true)
-    await pending
+    await installPromise
   })
 
-  it('keeps a failed action retryable without sending a success notification', async () => {
-    vi.mocked(installHubSkill).mockRejectedValueOnce(new Error('Download failed'))
-    const pending = requestSkillInstallFromDeepLink('clawhub/apple-design')
-    const request = $confirmRequest.get()!
-    await expect(runConfirm(request)).rejects.toThrow('Download failed')
-    expect($confirmRequest.get()).toBe(request)
-    expect(request.phase).toBeUndefined()
+  it('keeps action dialog retryable upon failure without triggering premature success toasts', async () => {
+    vi.mocked(installHubSkill).mockRejectedValueOnce(new Error('Payload download timed out'))
+
+    const installPromise = requestSkillInstallFromDeepLink('clawhub/apple-design')
+    const confirmationDialog = $confirmRequest.get()!
+
+    await expect(runConfirm(confirmationDialog)).rejects.toThrow('Payload download timed out')
+    expect($confirmRequest.get()).toBe(confirmationDialog)
+    expect(confirmationDialog.phase).toBeUndefined()
     expect(notify).not.toHaveBeenCalled()
-    await runConfirm(request)
-    expect(request.phase).toBe('done')
+
+    await runConfirm(confirmationDialog)
+    expect(confirmationDialog.phase).toBe('done')
     expect(notify).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: '“apple-design” installed' }))
+
     settleConfirm(true)
-    await pending
+    await installPromise
   })
 
-  it('refuses a changed destination before installation or retry', async () => {
-    const pending = requestSkillInstallFromDeepLink('clawhub/apple-design')
-    setApiRequestConnection('server-b')
+  it('refuses execution if active connection profile shifts before user confirms action', async () => {
+    const installPromise = requestSkillInstallFromDeepLink('clawhub/apple-design')
+    setApiRequestConnection('server-beta')
+
     await expect(runConfirm($confirmRequest.get()!)).rejects.toThrow('The destination changed')
     expect(installHubSkill).not.toHaveBeenCalled()
+
     settleConfirm(false)
-    await pending
+    await installPromise
   })
 
-  it('does not report completion when a profile switch abandons polling', async () => {
-    vi.mocked(installHubSkill).mockImplementationOnce(async () => { setApiRequestProfile('other') })
-    const pending = requestSkillInstallFromDeepLink('clawhub/apple-design')
-    const request = $confirmRequest.get()!
-    await expect(runConfirm(request)).rejects.toThrow('The destination changed')
-    expect(request.phase).toBeUndefined()
+  it('aborts completion notification if destination mutations occur mid-installation', async () => {
+    vi.mocked(installHubSkill).mockImplementationOnce(async () => {
+      setApiRequestProfile('divergent-profile')
+    })
+
+    const installPromise = requestSkillInstallFromDeepLink('clawhub/apple-design')
+    const confirmationDialog = $confirmRequest.get()!
+
+    await expect(runConfirm(confirmationDialog)).rejects.toThrow('The destination changed')
+    expect(confirmationDialog.phase).toBeUndefined()
     expect(notify).not.toHaveBeenCalled()
+
     settleConfirm(false)
-    await pending
+    await installPromise
   })
 })
