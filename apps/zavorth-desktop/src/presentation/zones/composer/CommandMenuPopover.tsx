@@ -1,9 +1,6 @@
 import React from 'react';
 import {
   IconPaperclip,
-  IconTarget,
-  IconFileText,
-  IconClock,
   IconShieldCheck,
   IconDatabase,
   IconDownload,
@@ -21,9 +18,9 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
   onClose,
 }) => {
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-[340px] bg-[#1d1c24] border border-[#2d2c3a] rounded-2xl shadow-2xl p-2 z-50 flex flex-col gap-1 text-[12.5px] text-[#f0edf5] select-none">
-      {/* Add Section (Image 1 Exact) */}
-      <div className="px-2 pt-1 pb-0.5 text-[10.5px] font-semibold text-[#6e6b78] uppercase tracking-wider">
+    <div className="absolute bottom-full left-0 mb-2 w-[260px] bg-[#1a1920] border border-[#2c2b36] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] text-[#ededef] select-none">
+      {/* Add Section */}
+      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-[#6c6978] uppercase tracking-wider">
         Add
       </div>
 
@@ -32,78 +29,30 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('file');
           onClose();
         }}
-        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
+        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
       >
-        <IconPaperclip size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-        <span className="font-medium text-[#f0edf5]">File</span>
+        <IconPaperclip size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
+        <span className="font-medium text-[#ededef]">File</span>
       </button>
 
-      <button
-        onClick={() => {
-          onSelectCommand('/goal');
-          onClose();
-        }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
-      >
-        <div className="flex items-center gap-2.5">
-          <IconTarget size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">Goal</span>
-        </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Set or view the goal for a long-running task
-        </span>
-      </button>
-
-      <button
-        onClick={() => {
-          onSelectCommand('/plan');
-          onClose();
-        }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
-      >
-        <div className="flex items-center gap-2.5">
-          <IconFileText size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">Plan</span>
-        </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Enter or leave plan mode
-        </span>
-      </button>
-
-      {/* Commands Section (Image 1 Exact) */}
-      <div className="px-2 pt-1.5 pb-0.5 text-[10.5px] font-semibold text-[#6e6b78] uppercase tracking-wider border-t border-[#282734] mt-1">
+      {/* Commands Section */}
+      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-[#6c6978] uppercase tracking-wider border-t border-[#23222a] mt-0.5">
         Commands
       </div>
-
-      <button
-        onClick={() => {
-          onSelectCommand('/compact');
-          onClose();
-        }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
-      >
-        <div className="flex items-center gap-2.5">
-          <IconClock size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">Compact</span>
-        </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Compact older conversation history
-        </span>
-      </button>
 
       <button
         onClick={() => {
           onSelectCommand('/permission');
           onClose();
         }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
       >
-        <div className="flex items-center gap-2.5">
-          <IconShieldCheck size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">Permission</span>
+        <div className="flex items-center gap-2">
+          <IconShieldCheck size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
+          <span className="font-medium text-[#ededef]">Permission</span>
         </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Switch the permission preset (sandbox mode + a...
+        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+          Sandbox presets
         </span>
       </button>
 
@@ -112,14 +61,14 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/model');
           onClose();
         }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
       >
-        <div className="flex items-center gap-2.5">
-          <IconDatabase size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">Model</span>
+        <div className="flex items-center gap-2">
+          <IconDatabase size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
+          <span className="font-medium text-[#ededef]">Model</span>
         </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Select the model for this conversation
+        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+          Switch engine
         </span>
       </button>
 
@@ -128,14 +77,14 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/export');
           onClose();
         }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
       >
-        <div className="flex items-center gap-2.5">
-          <IconDownload size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">Export</span>
+        <div className="flex items-center gap-2">
+          <IconDownload size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
+          <span className="font-medium text-[#ededef]">Export</span>
         </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Download this Session log as a ZIP archive
+        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+          ZIP archive
         </span>
       </button>
 
@@ -144,14 +93,14 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/preview-select');
           onClose();
         }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
       >
-        <div className="flex items-center gap-2.5">
-          <IconCrosshair size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">preview-select</span>
+        <div className="flex items-center gap-2">
+          <IconCrosshair size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
+          <span className="font-medium text-[#ededef]">preview-select</span>
         </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Attach the element picked in the Browser pane
+        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+          Attach element
         </span>
       </button>
 
@@ -160,14 +109,14 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/connectors');
           onClose();
         }}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-[#282734] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
       >
-        <div className="flex items-center gap-2.5">
-          <IconPlug size={14} className="text-[#8e8b9a] group-hover:text-[#f0edf5]" />
-          <span className="font-medium text-[#f0edf5]">Connectors</span>
+        <div className="flex items-center gap-2">
+          <IconPlug size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
+          <span className="font-medium text-[#ededef]">Connectors</span>
         </div>
-        <span className="text-[11px] text-[#6e6b78] truncate max-w-[190px]">
-          Turn MCP connectors on or off for this session
+        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+          MCP tools
         </span>
       </button>
     </div>

@@ -72,12 +72,12 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
 
         {/* Global Navigation Rows (Claude Desktop Exact) */}
         <div className="flex flex-col gap-0.5 pt-1">
-          {/* + New Button */}
+          {/* + New Button (Clean Action Row, Not Highlighted as an Active Tab) */}
           <button
             onClick={() => createNewSession()}
-            className="h-8 px-2.5 rounded-lg flex items-center gap-2 text-[#f0edf5] bg-[#222129] hover:bg-[#2a2833] border border-[#2d2b37] transition-all font-medium text-[13px] shadow-sm mb-1"
+            className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors font-medium text-[12.5px] cursor-pointer"
           >
-            <IconPlus size={15} className="text-[#a09da8]" />
+            <IconPlus size={14} className="text-[#787584]" />
             <span>New</span>
           </button>
 
@@ -208,11 +208,18 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                       <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] shrink-0" />
                     </div>
 
-                    {/* Active Selected Session: ENG-400 Credits (With Amber Dot) */}
-                    <div className="h-6 px-2 rounded flex items-center justify-between bg-[#2c2838] text-[#f0edf5] font-medium text-[12px] cursor-pointer">
+                    {/* Session: ENG-400 Credits */}
+                    <button
+                      onClick={() => setActiveSession('eng-400')}
+                      className={`h-6 px-2 rounded flex items-center justify-between transition-colors text-[12px] cursor-pointer text-left w-full ${
+                        activeSessionId === 'eng-400'
+                          ? 'bg-[#2a2835] text-[#f0edf5] font-medium'
+                          : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5]'
+                      }`}
+                    >
                       <span className="truncate">ENG-400 Credits</span>
                       <span className="w-1.5 h-1.5 rounded-full bg-[#e5a93c] shrink-0" />
-                    </div>
+                    </button>
 
                     <div className="h-6 px-2 rounded flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
                       <span className="truncate">ENG-411/414 Public site and...</span>
@@ -264,22 +271,24 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           <div className="px-2 py-1 text-[11px] font-semibold text-[#6e6b78] tracking-wide">
             Recents
           </div>
-          {sessions.map((session) => {
-            const isActive = session.id === activeSessionId;
-            return (
-              <button
-                key={session.id}
-                onClick={() => setActiveSession(session.id)}
-                className={`h-7 px-2.5 rounded-md flex items-center justify-between text-left transition-colors ${
-                  isActive
-                    ? 'bg-[#262530] text-[#f0edf5] font-medium'
-                    : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#c4c1d0]'
-                }`}
-              >
-                <span className="truncate text-[12.5px]">{session.title}</span>
-              </button>
-            );
-          })}
+          {sessions
+            .filter((session) => session.id !== 'eng-400')
+            .map((session) => {
+              const isActive = session.id === activeSessionId;
+              return (
+                <button
+                  key={session.id}
+                  onClick={() => setActiveSession(session.id)}
+                  className={`h-7 px-2.5 rounded-md flex items-center justify-between text-left transition-colors ${
+                    isActive
+                      ? 'bg-[#262530] text-[#f0edf5] font-medium'
+                      : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#c4c1d0]'
+                  }`}
+                >
+                  <span className="truncate text-[12.5px]">{session.title}</span>
+                </button>
+              );
+            })}
         </div>
       </div>
 

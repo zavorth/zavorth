@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import { useStore } from '@nanostores/react';
-import { sessionsStore, activeSessionIdStore } from '@/core/session/SessionBus';
 import { ChatStreamView } from './ChatStreamView';
-import { EmptySessionView } from './EmptySessionView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane } from './DevPreviewPane';
 import { SessionDetailsCard } from './SessionDetailsCard';
@@ -10,11 +7,6 @@ import { SessionDetailsCard } from './SessionDetailsCard';
 export const UnifiedWorkspace: React.FC = () => {
   const [isBrowserOpen, setIsBrowserOpen] = useState(true);
   const [composerPrompt, setComposerPrompt] = useState('');
-  const sessions = useStore(sessionsStore);
-  const activeSessionId = useStore(activeSessionIdStore);
-
-  const activeSession = sessions.find((s) => s.id === activeSessionId);
-  const isSessionEmpty = !activeSession || activeSession.messages.length === 0;
 
   const handleReplyQuote = (text: string) => {
     setComposerPrompt(`> ${text}\n\n`);
@@ -22,17 +14,13 @@ export const UnifiedWorkspace: React.FC = () => {
 
   return (
     <div className="flex-1 h-full flex overflow-hidden bg-[#161519]">
-      {/* Central Chat Column (Messages or Empty Mascot + Composer docked at bottom) */}
+      {/* Central Chat Column (Messages + Slim Composer docked at bottom) */}
       <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[460px] relative">
-        {isSessionEmpty ? (
-          <EmptySessionView />
-        ) : (
-          <ChatStreamView
-            onToggleBrowser={() => setIsBrowserOpen(!isBrowserOpen)}
-            isBrowserOpen={isBrowserOpen}
-            onReplyText={handleReplyQuote}
-          />
-        )}
+        <ChatStreamView
+          onToggleBrowser={() => setIsBrowserOpen(!isBrowserOpen)}
+          isBrowserOpen={isBrowserOpen}
+          onReplyText={handleReplyQuote}
+        />
         <TwoLineComposer initialPrompt={composerPrompt} />
       </div>
 

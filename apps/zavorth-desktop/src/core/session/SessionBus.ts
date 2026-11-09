@@ -3,8 +3,8 @@ import type { WorkspaceSession, WorkspaceMessage, SubagentSession } from './type
 
 export const sessionsStore = atom<readonly WorkspaceSession[]>([
   {
-    id: 'session-main',
-    title: 'Workspace Architecture & UI Cleanroom',
+    id: 'eng-400',
+    title: 'ENG-400 Credits',
     isPinned: true,
     createdAt: Date.now() - 3600000,
     updatedAt: Date.now(),
@@ -12,21 +12,21 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
       {
         id: 'msg-1',
         role: 'user',
-        content: 'Create the sovereign clean-room desktop for Zavorth with Claude Desktop layout and DevPreview.',
+        content: 'Quais são os modelos de imagem que eu tenho disponível no higgsfield?',
         timestamp: Date.now() - 3600000,
       },
       {
         id: 'msg-2',
         role: 'assistant',
-        content: 'I have preserved the legacy codebase in apps/zavorth-desktop-legacy and scaffolded the clean-room architecture with the authentic Claude Charcoal/Stone aesthetic.',
+        content: 'Loaded tools, used Higgsfield >\n\nSua conta no Higgsfield tem estes modelos de imagem, agrupados por uso:',
         timestamp: Date.now() - 3500000,
-        thoughts: 'Verifying cleanroom boundaries and eliminating ghost debt.',
+        thoughts: 'Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories...',
       },
     ],
     subagents: [
       {
         id: 'sub-1',
-        parentSessionId: 'session-main',
+        parentSessionId: 'eng-400',
         name: 'Worktree Code Generator',
         role: 'Cleanroom Refactorer',
         branchName: 'feat/cleanroom-core',
@@ -46,8 +46,8 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
     ],
   },
   {
-    id: 'session-research',
-    title: 'MNEMOS Codex Notebook Synthesis',
+    id: 'modelos-imagem',
+    title: 'Modelos de imagem disponíveis',
     isPinned: false,
     createdAt: Date.now() - 7200000,
     updatedAt: Date.now() - 1800000,
@@ -57,7 +57,7 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
   },
 ]);
 
-export const activeSessionIdStore = atom<string>('session-main');
+export const activeSessionIdStore = atom<string>('eng-400');
 
 export function getActiveSession(): WorkspaceSession | undefined {
   const activeId = activeSessionIdStore.get();
