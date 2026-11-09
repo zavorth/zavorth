@@ -2,26 +2,25 @@
 
 @layer base {
   :root {
-    --bg-window: #131416;
-    --bg-sidebar: #131416;
-    --bg-chat: #16171a;
-    --bg-card: #1a1b20;
-    --bg-card-hover: #212329;
-    --bg-active: #252730;
-    --bg-user-bubble: #202228;
+    --bg-window: #141316;
+    --bg-sidebar: #161519;
+    --bg-chat: #161519;
+    --bg-card: #1e1d24;
+    --bg-card-hover: #24232c;
+    --bg-active: #2a2833;
+    --bg-user-bubble: #222128;
     
-    --border-subtle: #22242a;
-    --border-card: #2a2c34;
-    --border-focus: #3e414d;
+    --border-subtle: #222129;
+    --border-card: #2c2b36;
+    --border-focus: #3e3c4a;
     
     --text-primary: #ededef;
     --text-secondary: #9da0ac;
     --text-muted: #676974;
     
-    --accent-blue: #3b82f6;
-    --accent-blue-hover: #2563eb;
-    --accent-amber: #d97706;
-    --accent-emerald: #10b981;
+    --accent-blue: #388bfd;
+    --accent-amber: #e5a93c;
+    --accent-emerald: #22c55e;
   }
 
   body {
@@ -37,7 +36,88 @@
   }
 }
 
-/* Calm hairline scrollbar */
+/* ==========================================================
+   DHARMA WHEEL MECHANICAL PHYSICS (STEPPED ROTATION & SNAP)
+   ========================================================== */
+@keyframes dharma-heavy-turn {
+  0%, 22% { 
+    transform: rotate(0deg); 
+    animation-timing-function: cubic-bezier(0.2, 0, 0.8, 0.3); 
+  }
+  30% { 
+    transform: rotate(7.5deg); 
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); 
+  }
+  36% { 
+    transform: rotate(3deg); 
+    animation-timing-function: linear; 
+  }
+  41% { 
+    transform: rotate(3.8deg); 
+    animation-timing-function: cubic-bezier(0.58, 0.02, 0.12, 1); 
+  }
+  75% { 
+    transform: rotate(92.4deg); 
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); 
+  }
+  82% { 
+    transform: rotate(89.5deg); 
+    animation-timing-function: ease-out; 
+  }
+  88%, 100% { 
+    transform: rotate(90deg); 
+  }
+}
+
+@keyframes dharma-adapt-snap {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(0.92) rotate(-8deg); }
+  75% { transform: scale(1.05) rotate(48deg); }
+  100% { transform: scale(1) rotate(45deg); }
+}
+
+.dharma-icon-running {
+  animation: dharma-heavy-turn 2.5s linear infinite;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.dharma-icon-snap {
+  animation: dharma-adapt-snap 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==========================================================
+   TEXT SHIMMER & MICRO SPINNER
+   ========================================================== */
+@keyframes text-soft-shimmer {
+  0% { background-position: -180% 0; }
+  100% { background-position: 180% 0; }
+}
+
+.thinking-shimmer {
+  background: linear-gradient(90deg, #6c6978 0%, #ededef 50%, #6c6978 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: text-soft-shimmer 2.8s linear infinite;
+}
+
+@keyframes devtool-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.step-spinner {
+  width: 13px;
+  height: 13px;
+  border: 1.3px solid rgba(113, 113, 122, 0.25);
+  border-top-color: #d4d4d8;
+  border-radius: 50%;
+  animation: devtool-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+/* Hairline scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -48,16 +128,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2b2d35;
+  background: #2b2a35;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3e414d;
-}
-
-/* Subtle fade mask at top of chat scroll */
-.chat-scroll-mask {
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+  background: #3e3c4a;
 }

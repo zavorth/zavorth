@@ -1,0 +1,251 @@
+import React, { useState } from 'react';
+import {
+  IconFileText,
+  IconFilePlus,
+  IconFileDiff,
+  IconSearch,
+  IconWorld,
+  IconTerminal2,
+  IconCopy,
+  IconCheck,
+  IconChevronRight,
+  IconChevronDown,
+  IconArrowBackUp,
+} from '@tabler/icons-react';
+import { openInStudio, rollbackFileChange } from '@/core/studio/StudioGateway';
+
+export interface DiffLine {
+  readonly num: number;
+  readonly type: 'add' | 'del' | 'same';
+  readonly code: string;
+}
+
+export interface MatchLine {
+  readonly file: string;
+  readonly line: number;
+  readonly snippet: string;
+}
+
+export interface ThinkingStep {
+  readonly id: string;
+  readonly type: 'search' | 'web_search' | 'read' | 'create' | 'edit' | 'execute';
+  readonly label: string;
+  readonly shortName?: string;
+  readonly path?: string;
+  readonly query?: string;
+  readonly sourceDomain?: string;
+  readonly summary?: string;
+  readonly matches?: readonly MatchLine[];
+  readonly codeSnippet?: string;
+  readonly diffLines?: readonly DiffLine[];
+  readonly addedLines?: number;
+  readonly removedLines?: number;
+  readonly command?: string;
+  readonly output?: string;
+  readonly status: 'running' | 'completed';
+}
+
+export interface ThinkingStepNodeProps {
+  readonly step: ThinkingStep;
+}
+
+export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [isRollbackDone, setIsRollbackDone] = useState(false);
+
+  const handleCopy = (text: string) => {
+    void navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
+  const handleRollback = async (e: React.MouseEvent, filePath: string) => {
+    e.stopPropagation();
+    const ok = await rollbackFileChange(filePath);
+    if (ok) {
+      setIsRollbackDone(true);
+      setTimeout(() => setIsRollbackDone(false), 2000);
+    }
+  };
+
+  const handleOpenStudio = (e: React.MouseEvent, filePath: string, action: 'read' | 'create' | 'edit') => {
+    e.stopPropagation();
+    openInStudio({
+      filePath,
+      action,
+      lineNumber: 1,
+    });
+  };
+
+  const renderIcon = () => {
+    if (step.status === 'running') {
+      return <div className="step-spinner" />;
+    }
+    switch (step.type) {
+      case 'search':
+        return <IconSearch size={13} className="text-[#6c6978]" />;
+      case 'web_search':
+        return <IconWorld size={13} className="text-[#6c6978]" />;
+      case 'read':
+        return <IconFileText size={13} className="text-[#6c6978]" />;
+      case 'create':
+        return <IconFilePlus size={13} className="text-[#6c6978]" />;
+      case 'edit':
+        return <IconFileDiff size={13} className="text-[#6c6978]" />;
+      case 'execute':
+        return <IconTerminal2 size={13} className="text-[#6c6978]" />;
+      default:
+        return <IconFileText size={13} className="text-[#6c6978]" />;
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-0.5 text-[12px] select-none">
+      {/* Trigger Row */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 py-0.5 text-[#726f7e] hover:text-[#dedbe8] transition-colors cursor-pointer text-left group"
+      >
+        <span className="shrink-0">{renderIcon()}</span>
+
+        {/* Step Label */}
+        <div className="flex items-center gap-1.5 truncate">
+          <span>{step.label}</span>
+          {step.shortName && (
+            <span className="font-mono text-[#dedbe8] text-[11.5px] group-hover:text-white transition-colors">
+              {step.shortName}
+            </span>
+          )}
+          {step.query && (
+            <span className="font-mono text-[#dedbe8] text-[11.5px] group-hover:text-white transition-colors">
+              &quot;{step.query}&quot;
+            </span>
+          )}
+          {step.type === 'edit' && step.addedLines !== undefined && (
+            <span className="font-mono text-[10.5px]">
+              <span className="text-[#4ade80]">+{step.addedLines}</span>{' '}
+              <span className="text-[#f43f5e]">-{step.removedLines}</span>
+            </span>
+          )}
+        </div>
+
+        {isOpen ? (
+          <IconChevronDown size={11} className="text-[#555260] group-hover:text-[#8e8b9a] shrink-0" />
+        ) : (
+          <IconChevronRight size={11} className="text-[#555260] group-hover:text-[#8e8b9a] shrink-0" />
+        )}
+      </button>
+
+      {/* Accordion Drawer */}
+      {isOpen && (
+        <div className="ml-5 mt-0.5 mb-1.5 p-2 bg-[#141317] border border-[#23222a] rounded-lg text-[11px] font-mono text-[#9da0ac] select-text">
+          {/* File Header Bar (If file-based step) */}
+          {step.path && (
+            <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[#1f1e25] text-[#6c6978] text-[10.5px]">
+              <span className="truncate pr-2">{step.path}</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => handleCopy(step.path ?? '')}
+                  className="p-1 hover:text-[#ededef] rounded transition-colors"
+                  title="Copy path"
+                >
+                  {copied ? <IconCheck size={11} className="text-[#4ade80]" /> : <IconCopy size={11} />}
+                </button>
+
+                {step.type === 'edit' && (
+                  <button
+                    onClick={(e) => handleRollback(e, step.path ?? '')}
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#2e2d38] text-[#8e8b9a] hover:text-[#f43f5e] hover:border-[#f43f5e]/30 transition-colors"
+                    title="Rollback change"
+                  >
+                    <IconArrowBackUp size={10} />
+                    <span>{isRollbackDone ? 'Reverted' : 'Rollback'}</span>
+                  </button>
+                )}
+
+                <button
+                  onClick={(e) =>
+                    handleOpenStudio(
+                      e,
+                      step.path ?? '',
+                      step.type === 'create' ? 'create' : step.type === 'edit' ? 'edit' : 'read'
+                    )
+                  }
+                  className="px-1.5 py-0.5 rounded border border-[#2e2d38] text-[#8e8b9a] hover:text-[#ededef] hover:border-[#403e4d] transition-colors"
+                  title="Open in Zavorth Studio"
+                >
+                  Studio
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Diff Lines View */}
+          {step.diffLines && (
+            <div className="flex flex-col text-[11px] leading-[1.6] overflow-x-auto">
+              {step.diffLines.map((line, idx) => (
+                <div
+                  key={idx}
+                  className={`flex px-1.5 py-0.2 rounded-sm ${
+                    line.type === 'add'
+                      ? 'bg-[#10b981]/10 text-[#a7f3d0]'
+                      : line.type === 'del'
+                      ? 'bg-[#f43f5e]/10 text-[#fecdd3]'
+                      : 'text-[#8e8b9a]'
+                  }`}
+                >
+                  <span className="w-5 text-right pr-2 text-[#555260] select-none text-[10px]">
+                    {line.num}
+                  </span>
+                  <span className="w-3 text-center select-none font-bold text-[10.5px]">
+                    {line.type === 'add' ? '+' : line.type === 'del' ? '-' : ' '}
+                  </span>
+                  <span className="whitespace-pre">{line.code}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Search Matches View */}
+          {step.matches && (
+            <div className="flex flex-col gap-1 text-[11px]">
+              {step.matches.map((m, idx) => (
+                <div key={idx} className="flex items-center justify-between text-[#8e8b9a]">
+                  <span className="truncate">
+                    <span className="text-[#dedbe8]">{m.file}</span>
+                    <span className="text-[#6c6978]">:{m.line}</span> {m.snippet}
+                  </span>
+                  <button
+                    onClick={() => handleCopy(`${m.file}:${m.line}`)}
+                    className="p-0.5 text-[#555260] hover:text-[#ededef] transition-colors shrink-0"
+                    title="Copy location"
+                  >
+                    <IconCopy size={11} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Code Snippet View */}
+          {step.codeSnippet && !step.diffLines && (
+            <pre className="p-1 text-[11px] leading-relaxed text-[#c4c1d2] overflow-x-auto">
+              {step.codeSnippet}
+            </pre>
+          )}
+
+          {/* Web Search Summary */}
+          {step.summary && (
+            <div className="flex flex-col gap-1 text-[11.5px] text-[#dedbe8]">
+              {step.sourceDomain && (
+                <span className="text-[10px] text-[#6c6978]">{step.sourceDomain}</span>
+              )}
+              <p className="leading-relaxed">{step.summary}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

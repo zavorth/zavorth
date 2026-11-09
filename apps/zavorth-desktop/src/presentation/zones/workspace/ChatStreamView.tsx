@@ -17,6 +17,8 @@ import { McpToolWidget } from './McpToolWidget';
 import { TaskExecutionTracker, TaskItem } from './TaskExecutionTracker';
 import { ToolLoadingIndicator } from './ToolLoadingIndicator';
 import { SideChatHoverBar } from './SideChatHoverBar';
+import { ThinkingTimeline } from './thinking/ThinkingTimeline';
+import { ThinkingStep } from './thinking/ThinkingStepNode';
 
 export interface ChatStreamViewProps {
   readonly onToggleBrowser?: () => void;
@@ -43,6 +45,45 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const duckTasks: TaskItem[] = [
     { id: 'task-1', label: 'Generate duck GIF on Higgsfield', status: 'completed' },
     { id: 'task-2', label: 'Wait for result and share it', status: 'in_progress' },
+  ];
+
+  const sampleThinkingSteps: readonly ThinkingStep[] = [
+    {
+      id: 'step-1',
+      type: 'search',
+      label: 'Searched',
+      query: 'higgsfield mcp models',
+      status: 'completed',
+      matches: [
+        { file: 'apps/zavorth-desktop/connectors/higgsfield.json', line: 12, snippet: 'models: ["GPT Image 2.6", "FLUX 3"]' },
+        { file: 'apps/zavorth-desktop/core/mcp/McpRegistry.ts', line: 45, snippet: 'registerProvider("higgsfield")' },
+      ],
+    },
+    {
+      id: 'step-2',
+      type: 'read',
+      label: 'Read',
+      shortName: 'StudioGateway.ts',
+      path: 'apps/zavorth-desktop/src/core/studio/StudioGateway.ts',
+      status: 'completed',
+      codeSnippet: 'export const studioStateStore = atom<StudioState>(initialStudioState);\nexport const openInStudio = (req: StudioNavigationRequest): void => {...};',
+    },
+    {
+      id: 'step-3',
+      type: 'edit',
+      label: 'Edited',
+      shortName: 'IpcContracts.ts',
+      path: 'apps/zavorth-desktop/electron/bridge/IpcContracts.ts',
+      addedLines: 8,
+      removedLines: 2,
+      status: 'completed',
+      diffLines: [
+        { num: 14, type: 'same', code: 'export interface SystemBridgeApi {' },
+        { num: 15, type: 'del', code: '-   readonly legacyChannel: any;' },
+        { num: 16, type: 'add', code: '+   readonly openStudioFile: (req: StudioNavigationRequest) => Promise<boolean>;' },
+        { num: 17, type: 'same', code: '}' },
+      ],
+    },
   ];
 
   return (
@@ -126,6 +167,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
             {/* Assistant Response 1 (Directly on Canvas) */}
             <div className="flex flex-col gap-2 mr-auto w-full select-text group relative">
+              {/* Stepped Dharma Wheel Thinking Timeline */}
+              <ThinkingTimeline
+                elapsedSeconds={3.4}
+                isCompleted={true}
+                thinkingText="Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories..."
+                steps={sampleThinkingSteps}
+              />
+
               {/* Tool Execution Chip */}
               <CollapsibleToolChip
                 label="Loaded tools, used Higgsfield"
