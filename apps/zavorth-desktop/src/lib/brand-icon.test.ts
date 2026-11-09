@@ -1,42 +1,38 @@
 import { describe, expect, it } from 'vitest'
-
 import { resolveBrandIcon } from './brand-icon'
 
-describe('resolveBrandIcon', () => {
-  it('resolves a registrable domain to a brand glyph', () => {
+describe('resolveBrandIcon Domain Resolver', () => {
+  it('locates brand glyph for canonical apex domains', () => {
     expect(resolveBrandIcon('github.com')).toBeTruthy()
     expect(resolveBrandIcon('gitlab.com')).toBeTruthy()
   })
 
-  it('ignores case and a leading www.', () => {
-    const github = resolveBrandIcon('github.com')
-
-    expect(resolveBrandIcon('WWW.GitHub.com')).toBe(github)
+  it('normalizes case variations and strips leading www subdomains', () => {
+    const canonical = resolveBrandIcon('github.com')
+    expect(resolveBrandIcon('WWW.GitHub.com')).toBe(canonical)
   })
 
-  it('inherits the parent brand on subdomains', () => {
-    const github = resolveBrandIcon('github.com')
-
-    expect(resolveBrandIcon('gist.github.com')).toBe(github)
-    expect(resolveBrandIcon('api.github.com')).toBe(github)
+  it('inherits apex branding across subdomain branches', () => {
+    const parentIcon = resolveBrandIcon('github.com')
+    expect(resolveBrandIcon('gist.github.com')).toBe(parentIcon)
+    expect(resolveBrandIcon('api.github.com')).toBe(parentIcon)
   })
 
-  it('prefers the longest matching suffix over its parent', () => {
-    const google = resolveBrandIcon('google.com')
-    const docs = resolveBrandIcon('docs.google.com')
+  it('prioritizes specific subdomain entries over generic apex matches', () => {
+    const googleIcon = resolveBrandIcon('google.com')
+    const docsIcon = resolveBrandIcon('docs.google.com')
 
-    expect(docs).toBeTruthy()
-    expect(docs).not.toBe(google)
+    expect(docsIcon).toBeTruthy()
+    expect(docsIcon).not.toBe(googleIcon)
   })
 
-  it('returns null for unknown hosts and bare labels', () => {
-    expect(resolveBrandIcon('example.com')).toBeNull()
+  it('returns null for unmapped domains, bare labels, and empty inputs', () => {
+    expect(resolveBrandIcon('unknown-service.io')).toBeNull()
     expect(resolveBrandIcon('localhost')).toBeNull()
     expect(resolveBrandIcon('')).toBeNull()
   })
 
-  it('never matches on a bare public suffix', () => {
-    // `github.io` is a real entry; a lone `io` must not inherit it.
+  it('safely rejects bare public suffixes without false-positive matching', () => {
     expect(resolveBrandIcon('io')).toBeNull()
     expect(resolveBrandIcon('com')).toBeNull()
   })

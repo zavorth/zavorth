@@ -1,9 +1,9 @@
 import { normalize } from '@/lib/text'
 
-const VALID_LANGUAGE_RE = /^[a-z0-9][a-z0-9+#-]*$/i
-const NON_CODE_FENCE_LANGUAGES = new Set(['', 'text', 'plain', 'plaintext', 'md', 'markdown'])
+const VALID_LANGUAGE_IDENTIFIER_PATTERN = /^[a-z0-9][a-z0-9+#-]*$/i
+const NON_CODE_LANGUAGE_TOKENS = new Set(['', 'text', 'plain', 'plaintext', 'md', 'markdown'])
 
-const COMMON_CODE_LANGUAGES = new Set([
+const STANDARD_PROGRAMMING_LANGUAGES = new Set([
   'bash',
   'c',
   'cpp',
@@ -35,7 +35,7 @@ const COMMON_CODE_LANGUAGES = new Set([
   'yml'
 ])
 
-interface CodeSignals {
+interface CodeStructureSignals {
   bulletLines: number
   codeSignals: number
   hasMarkdown: boolean
@@ -44,16 +44,16 @@ interface CodeSignals {
   urlLines: number
 }
 
-export function sanitizeLanguageTag(tag: string): string {
-  const trimmed = tag.trim()
-  const first = trimmed.split(/\s/, 1)[0] || ''
+export function sanitizeLanguageTag(tagInput: string): string {
+  const trimmed = tagInput.trim()
+  const initialWord = trimmed.split(/\s/, 1)[0] || ''
 
-  return VALID_LANGUAGE_RE.test(first) && first.length <= 16 ? first.toLowerCase() : ''
+  return VALID_LANGUAGE_IDENTIFIER_PATTERN.test(initialWord) && initialWord.length <= 16
+    ? initialWord.toLowerCase()
+    : ''
 }
 
-// Sanitized language tag → codicon glyph. Anything not listed falls back to
-// the generic `code` glyph, which matches what the tool-row icons use.
-const CODICON_BY_LANGUAGE: Record<string, string> = {
+const CODICON_BY_LANGUAGE_MAP: Record<string, string> = {
   bash: 'terminal',
   cmd: 'terminal',
   console: 'terminal',
@@ -107,13 +107,10 @@ const CODICON_BY_LANGUAGE: Record<string, string> = {
 }
 
 export function codiconForLanguage(language: string | undefined): string {
-  return CODICON_BY_LANGUAGE[sanitizeLanguageTag(language || '')] || 'code'
+  return CODICON_BY_LANGUAGE_MAP[sanitizeLanguageTag(language || '')] || 'code'
 }
 
-// File extension → language tag, so a filename can resolve to the same icon a
-// fenced code block of that language would get. Only extensions that map to a
-// non-generic codicon need an entry; everything else falls through to `code`.
-const LANGUAGE_BY_EXTENSION: Record<string, string> = {
+const EXTENSION_TO_LANGUAGE_MAP: Record<string, string> = {
   bash: 'bash',
   cfg: 'ini',
   conf: 'ini',
@@ -143,29 +140,19 @@ const LANGUAGE_BY_EXTENSION: Record<string, string> = {
   zsh: 'zsh'
 }
 
-// Pick an icon for a file path by its extension (or bare name like
-// `Dockerfile`), reusing the language→codicon map so file-edit rows and code
-// blocks share one visual vocabulary. Unknown / generic code files get `code`.
+function extractFileExtensionToken(filePath: string | undefined): string {
+  const normalizedPath = normalize((filePath || '').replace(/\\/g, '/').split('/').pop())
+  const lastDotPos = normalizedPath.lastIndexOf('.')
+  return lastDotPos > 0 ? normalizedPath.slice(lastDotPos + 1) : normalizedPath
+}
+
 export function codiconForFilename(path: string | undefined): string {
-  const token = filenameExtToken(path)
-  const language = LANGUAGE_BY_EXTENSION[token] || token
-
-  return codiconForLanguage(language)
+  const ext = extractFileExtensionToken(path)
+  const lang = EXTENSION_TO_LANGUAGE_MAP[ext] || ext
+  return codiconForLanguage(lang)
 }
 
-// Last path segment's extension (or the bare lowercased name for `Dockerfile`,
-// `Makefile`, …). Shared by the icon and Shiki-language resolvers.
-function filenameExtToken(path: string | undefined): string {
-  const base = normalize((path || '').replace(/\\/g, '/').split('/').pop())
-  const dot = base.lastIndexOf('.')
-
-  return dot > 0 ? base.slice(dot + 1) : base
-}
-
-// File extension → Shiki bundled-language id, for syntax-highlighting diffs in
-// the editing tool's own language. Unknown extensions return '' so callers fall
-// back to the plain color-only diff renderer.
-const SHIKI_LANGUAGE_BY_EXTENSION: Record<string, string> = {
+const SHIKI_SYNTAX_LANGUAGE_MAP: Record<string, string> = {
   astro: 'astro',
   bash: 'bash',
   c: 'c',
@@ -238,137 +225,103 @@ const SHIKI_LANGUAGE_BY_EXTENSION: Record<string, string> = {
 }
 
 export function shikiLanguageForFilename(path: string | undefined): string {
-  return SHIKI_LANGUAGE_BY_EXTENSION[filenameExtToken(path)] || ''
+  return SHIKI_SYNTAX_LANGUAGE_MAP[extractFileExtensionToken(path)] || ''
 }
 
-function proseLineCount(body: string): number {
-  return body.split('\n').filter(line => {
-    const trimmed = line.trim()
-
-    return Boolean(trimmed) && /^[A-Za-z0-9"'`*-]/.test(trimmed)
+function countProseLines(bodyText: string): number {
+  return bodyText.split('\n').filter(line => {
+    const trimmedLine = line.trim()
+    return Boolean(trimmedLine) && /^[A-Za-z0-9"'`*-]/.test(trimmedLine)
   }).length
 }
 
-const CODE_SIGNAL_RE = [
+const SYNTACTIC_CODE_PATTERNS = [
   /(^|\s)(const|let|var|function|class|import|export|return|if|for|while|switch)\b/gim,
   /=>|==|===|!=|!==|\{|\}|;|<\/?[a-z][^>]*>/gi,
   /^\s*(#include|SELECT|INSERT|UPDATE|DELETE|CREATE|DROP)\b/gim
 ]
 
-function codeSignalCount(body: string): number {
-  return CODE_SIGNAL_RE.reduce((total, pattern) => total + (body.match(pattern)?.length ?? 0), 0)
-}
+function computeCodeSignals(content: string): CodeStructureSignals {
+  const trimmed = content.trim()
+  const markdownTokensCount =
+    (trimmed.match(/\*\*[^*]+\*\*/g) || []).length + (trimmed.match(/`[^`\n]+`/g) || []).length
 
-function codeSignals(body: string): CodeSignals {
-  const trimmed = body.trim()
-  const markdownSignals = (trimmed.match(/\*\*[^*]+\*\*/g) || []).length + (trimmed.match(/`[^`\n]+`/g) || []).length
+  let totalCodeTokens = 0
+  for (const pattern of SYNTACTIC_CODE_PATTERNS) {
+    totalCodeTokens += trimmed.match(pattern)?.length ?? 0
+  }
 
   return {
     bulletLines: (trimmed.match(/^\s*[-*]\s+\S+/gm) || []).length,
-    codeSignals: codeSignalCount(trimmed),
-    hasMarkdown: markdownSignals > 0,
-    proseLines: proseLineCount(trimmed),
+    codeSignals: totalCodeTokens,
+    hasMarkdown: markdownTokensCount > 0,
+    proseLines: countProseLines(trimmed),
     trimmed,
     urlLines: (trimmed.match(/^\s*https?:\/\/\S+\s*$/gim) || []).length
   }
 }
 
-// A sentence-ending punctuation mark followed by whitespace or end-of-line.
-// Real wrapped prose has these; config/structured listings almost never do.
-const SENTENCE_PUNCTUATION_RE = /[.!?](?:\s|$)/
-// `Key: value` / `Key = value` — a settings/directive line with an explicit
-// separator. Unambiguous config shape.
-const CONFIG_SEPARATOR_LINE_RE = /^[A-Za-z0-9_][\w.-]*\s*[:=]\s*\S/
-// A bare identifier that could be a config key (`Host`, `Port`, `HostName`,
-// `API_KEY`). Used only for the short `Key value` directive form below.
-const CONFIG_KEY_RE = /^[A-Za-z0-9_][\w.-]*$/
+const SENTENCE_END_PATTERN = /[.!?](?:\s|$)/
+const CONFIG_KEY_VAL_PATTERN = /^[A-Za-z0-9_][\w.-]*\s*[:=]\s*\S/
+const BARE_CONFIG_KEY_PATTERN = /^[A-Za-z0-9_][\w.-]*$/
 
-// True when a single line looks like a config directive rather than prose.
-// Either an explicit `Key: value` / `Key = value`, or a short whitespace
-// directive of 2-3 tokens led by an identifier (`Host example`, `Port 22`,
-// `HostName 10.0.0.1`). The token cap is what separates it from prose — a
-// real sentence line has more words than a config directive, so a
-// punctuation-less prose fragment like `the quick brown fox jumps` (5 tokens)
-// is NOT treated as config.
-function isConfigDirectiveLine(line: string): boolean {
-  const trimmed = line.trim()
-
-  if (CONFIG_SEPARATOR_LINE_RE.test(trimmed)) {
+function isDirectiveConfigLine(textLine: string): boolean {
+  const line = textLine.trim()
+  if (CONFIG_KEY_VAL_PATTERN.test(line)) {
     return true
   }
 
-  const tokens = trimmed.split(/\s+/)
-
-  return tokens.length >= 2 && tokens.length <= 3 && CONFIG_KEY_RE.test(tokens[0])
+  const parts = line.split(/\s+/)
+  return parts.length >= 2 && parts.length <= 3 && BARE_CONFIG_KEY_PATTERN.test(parts[0])
 }
 
-/**
- * True when a fenced block looks like structured / config / tabular text
- * rather than wrapped prose. Such blocks (SSH config, .env dumps, INI-style
- * settings, key/value listings) trip the prose heuristics' "3+ plain lines,
- * no JS/SQL tokens" rule and get their fence stripped — rendering as a flat
- * paragraph instead of a code block. This veto keeps them fenced.
- *
- * Two signals, biased toward keeping the fence when ambiguous:
- *   - ANY indented continuation line (leading whitespace before content):
- *     prose is not indented line-by-line, but config stanzas are
- *     (`Host x` / `    HostName y`).
- *   - No sentence-ending punctuation AND a majority of lines are
- *     `Key value` / `Key: value` directives (see isConfigDirectiveLine).
- */
-export function isLikelyStructuredText(body: string): boolean {
-  const lines = body.split('\n').filter(line => line.trim())
-
-  if (lines.length < 2) {
+export function isLikelyStructuredText(content: string): boolean {
+  const nonBlankLines = content.split('\n').filter(l => l.trim())
+  if (nonBlankLines.length < 2) {
     return false
   }
 
-  if (lines.some(line => /^\s+\S/.test(line))) {
+  if (nonBlankLines.some(line => /^\s+\S/.test(line))) {
     return true
   }
 
-  if (lines.some(line => SENTENCE_PUNCTUATION_RE.test(line.trim()))) {
+  if (nonBlankLines.some(line => SENTENCE_END_PATTERN.test(line.trim()))) {
     return false
   }
 
-  const configLines = lines.filter(line => isConfigDirectiveLine(line)).length
-
-  return configLines >= Math.max(2, Math.ceil(lines.length * 0.6))
+  const detectedConfigDirectives = nonBlankLines.filter(line => isDirectiveConfigLine(line)).length
+  return detectedConfigDirectives >= Math.max(2, Math.ceil(nonBlankLines.length * 0.6))
 }
 
-export function isLikelyProseFence(info: string, body: string): boolean {
-  const trimmedInfo = info.trim()
-  const rawInfo = trimmedInfo.toLowerCase()
-  const language = sanitizeLanguageTag(info)
-  const infoToken = trimmedInfo.split(/\s+/, 1)[0] || ''
-  const hasInfoTail = Boolean(trimmedInfo) && trimmedInfo !== infoToken
+export function isLikelyProseFence(fenceInfo: string, fenceBody: string): boolean {
+  const trimmedInfo = fenceInfo.trim()
+  const lowerInfo = trimmedInfo.toLowerCase()
+  const cleanedLang = sanitizeLanguageTag(fenceInfo)
+  const initialWord = trimmedInfo.split(/\s+/, 1)[0] || ''
+  const hasExtraInfo = Boolean(trimmedInfo) && trimmedInfo !== initialWord
 
-  if (/^[-*+]\s/.test(rawInfo) || /^https?:\/\//.test(rawInfo)) {
+  if (/^[-*+]\s/.test(lowerInfo) || /^https?:\/\//.test(lowerInfo)) {
     return true
   }
 
-  const signals = codeSignals(body)
-
+  const signals = computeCodeSignals(fenceBody)
   if (!signals.trimmed) {
     return false
   }
 
   if (
-    hasInfoTail &&
+    hasExtraInfo &&
     signals.codeSignals <= 2 &&
     (signals.proseLines >= 2 || signals.bulletLines >= 1 || signals.urlLines >= 1)
   ) {
     return true
   }
 
-  if (!NON_CODE_FENCE_LANGUAGES.has(language)) {
+  if (!NON_CODE_LANGUAGE_TOKENS.has(cleanedLang)) {
     return false
   }
 
-  // Config / key-value / indented listings are not prose — keep their fence
-  // so an SSH config, .env, or INI block renders as a code block instead of
-  // being unwrapped into a paragraph.
-  if (isLikelyStructuredText(body)) {
+  if (isLikelyStructuredText(fenceBody)) {
     return false
   }
 
@@ -378,30 +331,28 @@ export function isLikelyProseFence(info: string, body: string): boolean {
   )
 }
 
-export function isLikelyProseCodeBlock(language: string | undefined, code: string | undefined): boolean {
-  const cleanLanguage = sanitizeLanguageTag(language || '')
-  const signals = codeSignals(code || '')
+export function isLikelyProseCodeBlock(
+  languageIdentifier: string | undefined,
+  codeText: string | undefined
+): boolean {
+  const langTag = sanitizeLanguageTag(languageIdentifier || '')
+  const signals = computeCodeSignals(codeText || '')
 
   if (!signals.trimmed || signals.codeSignals >= 3) {
     return false
   }
 
-  // A bullet list with markdown emphasis is prose even when it happens to be
-  // structured; the config veto below is only meant to protect config/kv
-  // listings, so let the bullet-prose case win first.
   if (signals.bulletLines >= 1 && (signals.hasMarkdown || signals.proseLines >= 2)) {
     return true
   }
 
-  // Config / key-value / indented listings are code, not prose — never
-  // unwrap them (SSH config, .env, INI, key/value tables).
-  if (isLikelyStructuredText(code || '')) {
+  if (isLikelyStructuredText(codeText || '')) {
     return false
   }
 
-  if (NON_CODE_FENCE_LANGUAGES.has(cleanLanguage)) {
+  if (NON_CODE_LANGUAGE_TOKENS.has(langTag)) {
     return signals.proseLines >= 3 && signals.codeSignals === 0
   }
 
-  return !COMMON_CODE_LANGUAGES.has(cleanLanguage) && signals.proseLines >= 2 && signals.codeSignals <= 1
+  return !STANDARD_PROGRAMMING_LANGUAGES.has(langTag) && signals.proseLines >= 2 && signals.codeSignals <= 1
 }

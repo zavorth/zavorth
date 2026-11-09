@@ -1,81 +1,63 @@
-// Ambient "thinking" sound for the desktop voice conversation. While the agent
-// works (status === 'thinking') no audio flows, which reads as "it died" during
-// long thinking/tool stretches. A calm, quiet, repeating pair of soft bubble
-// blips fills the gap — same WebAudio oscillator synthesis approach as
-// wake-sound.ts / completion-sound.ts (no asset to ship), mirroring the
-// backend's numpy-synthesized blips in tools/voice_mode.py so CLI and desktop
-// sound alike.
-//
-// Honours the shared sound-mute toggle ($hapticsMuted) and the
-// voice.thinking_sound config gate ($thinkingSoundEnabled). Stops instantly on
-// stopThinkingSound() — callers fire it the moment TTS starts, the mic re-arms,
-// or the conversation ends.
-
 import { getAudioContext } from '@/lib/audio-context'
 import { $hapticsMuted } from '@/store/haptics'
 import { $thinkingSoundEnabled } from '@/store/voice-prefs'
 
-let timer: number | null = null
-let blipIndex = 0
+let audioTimerHandle: number | null = null
+let soundIteration = 0
 
-// One soft "blub": short sine with a gentle downward pitch glide and a smooth
-// attack into an exponential decay — no clicks, deliberately quiet.
-function blub(ac: AudioContext, freq: number) {
-  const t0 = ac.currentTime + 0.01
-  const dur = 0.16
-  const osc = ac.createOscillator()
-  const env = ac.createGain()
+function emitGentleTone(context: AudioContext, frequencyHz: number): void {
+  const startTime = context.currentTime + 0.01
+  const noteDuration = 0.16
+  const oscillator = context.createOscillator()
+  const gainNode = context.createGain()
 
-  osc.type = 'sine'
-  osc.frequency.setValueAtTime(freq, t0)
-  osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t0 + dur)
+  oscillator.type = 'sine'
+  oscillator.frequency.setValueAtTime(frequencyHz, startTime)
+  oscillator.frequency.exponentialRampToValueAtTime(frequencyHz * 0.72, startTime + noteDuration)
 
-  env.gain.setValueAtTime(0.0001, t0)
-  env.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02)
-  env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  gainNode.gain.setValueAtTime(0.0001, startTime)
+  gainNode.gain.exponentialRampToValueAtTime(0.08, startTime + 0.02)
+  gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + noteDuration)
 
-  osc.connect(env)
-  env.connect(ac.destination)
-  osc.start(t0)
-  osc.stop(t0 + dur + 0.02)
+  oscillator.connect(gainNode)
+  gainNode.connect(context.destination)
+  oscillator.start(startTime)
+  oscillator.stop(startTime + noteDuration + 0.02)
 }
 
 export function isThinkingSoundActive(): boolean {
-  return timer !== null
+  return audioTimerHandle !== null
 }
 
-/** Start the repeating thinking blips (idempotent). Best-effort, never throws. */
 export function startThinkingSound(): void {
-  if (timer !== null || !$thinkingSoundEnabled.get()) {
+  if (audioTimerHandle !== null || !$thinkingSoundEnabled.get()) {
     return
   }
 
-  const tick = () => {
+  const triggerNextTone = () => {
     if ($hapticsMuted.get() === false) {
-      const ac = getAudioContext()
-
-      if (ac) {
+      const audioCtx = getAudioContext()
+      if (audioCtx) {
         try {
-          // Alternate two calm pitches (G4 / E4), matching the backend blips.
-          blub(ac, blipIndex % 2 === 0 ? 392 : 329.6)
+          const pitch = soundIteration % 2 === 0 ? 392 : 329.6
+          emitGentleTone(audioCtx, pitch)
         } catch {
-          // Audio backend unavailable — stay silent, keep the loop harmless.
+          // Keep loop non-crashing if WebAudio fails
         }
       }
     }
 
-    blipIndex += 1
-    // ~0.8-1.2s spacing with slight randomization so it reads organic.
-    timer = window.setTimeout(tick, 800 + Math.random() * 400)
+    soundIteration += 1
+    const randomInterval = 800 + Math.random() * 400
+    audioTimerHandle = window.setTimeout(triggerNextTone, randomInterval)
   }
 
-  timer = window.setTimeout(tick, 400)
+  audioTimerHandle = window.setTimeout(triggerNextTone, 400)
 }
 
-/** Stop the thinking blips instantly (idempotent). */
 export function stopThinkingSound(): void {
-  if (timer !== null) {
-    window.clearTimeout(timer)
-    timer = null
+  if (audioTimerHandle !== null) {
+    window.clearTimeout(audioTimerHandle)
+    audioTimerHandle = null
   }
 }

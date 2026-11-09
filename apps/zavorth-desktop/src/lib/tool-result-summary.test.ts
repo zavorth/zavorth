@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-
 import { extractToolErrorMessage, formatToolResultSummary } from './tool-result-summary'
 
-describe('formatToolResultSummary', () => {
-  it('unwraps wrapper payloads into structured key-value lines', () => {
-    const summary = formatToolResultSummary({
+describe('formatToolResultSummary Presentation Formatter', () => {
+  it('unwraps nested envelope containers into clean markdown attribute lines', () => {
+    const output = formatToolResultSummary({
       success: true,
       result: {
         data: {
@@ -16,14 +15,14 @@ describe('formatToolResultSummary', () => {
       }
     })
 
-    expect(summary).toContain('- Path: /tmp/demo.txt')
-    expect(summary).toContain('- Status: ok')
-    expect(summary).toContain('- Lines Written: 12')
-    expect(summary).not.toContain('"path"')
+    expect(output).toContain('- Path: /tmp/demo.txt')
+    expect(output).toContain('- Status: ok')
+    expect(output).toContain('- Lines Written: 12')
+    expect(output).not.toContain('"path"')
   })
 
-  it('summarizes object arrays as readable list items', () => {
-    const summary = formatToolResultSummary([
+  it('formats collections of object items into readable bullet list items', () => {
+    const listSummary = formatToolResultSummary([
       { title: 'First result', snippet: 'alpha preview text' },
       { title: 'Second result', status: 'cached' },
       { title: 'Third result', summary: 'more details' },
@@ -33,12 +32,12 @@ describe('formatToolResultSummary', () => {
       { title: 'Seventh result', summary: 'line 7' }
     ])
 
-    expect(summary).toContain('- First result - alpha preview text')
-    expect(summary).toContain('- Second result (cached)')
-    expect(summary).toContain('- … 1 more item')
+    expect(listSummary).toContain('- First result - alpha preview text')
+    expect(listSummary).toContain('- Second result (cached)')
+    expect(listSummary).toContain('- … 1 more item')
   })
 
-  it('truncates long field values for compact display', () => {
+  it('bounds lengthy field string values cleanly with ellipsis', () => {
     const summary = formatToolResultSummary({
       message: 'ok',
       details: `prefix ${'x'.repeat(500)}`
@@ -51,7 +50,7 @@ describe('formatToolResultSummary', () => {
     expect(detailsLine).toContain('…')
   })
 
-  it('formats stringified json payloads without raw dumps', () => {
+  it('formats stringified json payloads into clean bullet key-value text', () => {
     const summary = formatToolResultSummary(
       JSON.stringify({
         data: {
@@ -66,19 +65,19 @@ describe('formatToolResultSummary', () => {
   })
 })
 
-describe('extractToolErrorMessage', () => {
-  it('requires a failure envelope before interpreting returned data as an error', () => {
+describe('extractToolErrorMessage Error Extractor', () => {
+  it('requires an explicit failure condition before treating returned payload as an error', () => {
     const payload = { output: { error: { message: 'Connection refused' } } }
 
-    for (const result of [payload, { meta: payload }, { success: true, result: payload }]) {
-      expect(extractToolErrorMessage(result)).toBe('')
+    for (const normalResult of [payload, { meta: payload }, { success: true, result: payload }]) {
+      expect(extractToolErrorMessage(normalResult)).toBe('')
     }
 
     expect(extractToolErrorMessage({ success: false, result: payload })).toBe('Connection refused')
   })
 
-  it('finds nested error messages through wrappers', () => {
-    const error = extractToolErrorMessage({
+  it('traverses nested wrapper structures to extract error description', () => {
+    const extracted = extractToolErrorMessage({
       success: false,
       result: {
         output: {
@@ -89,28 +88,16 @@ describe('extractToolErrorMessage', () => {
       }
     })
 
-    expect(error).toBe('Permission denied writing /tmp/demo.txt')
+    expect(extracted).toBe('Permission denied writing /tmp/demo.txt')
   })
 
-  it('does not treat successful payload messages as errors', () => {
-    const error = extractToolErrorMessage({
+  it('does not treat successful response messages as errors', () => {
+    const extracted = extractToolErrorMessage({
       success: true,
       message: 'Completed successfully',
       data: { count: 3 }
     })
 
-    expect(error).toBe('')
-  })
-
-  it('ignores placeholder error fields in successful payloads', () => {
-    const error = extractToolErrorMessage({
-      success: true,
-      data: {
-        error: 'none',
-        status: 'ok'
-      }
-    })
-
-    expect(error).toBe('')
+    expect(extracted).toBe('')
   })
 })

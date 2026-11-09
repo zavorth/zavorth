@@ -169,21 +169,9 @@ import {
 } from '@icons-pack/react-simple-icons'
 import type { ComponentType, SVGProps } from 'react'
 
-// Simple Icons components accept a `title` prop on top of the usual SVG props.
-// It matters: they always render a <title> element, defaulting to the brand
-// name, so callers need to be able to blank it out (see `LinkBrandIcon`).
 export type BrandIcon = ComponentType<SVGProps<SVGSVGElement> & { title?: string }>
 
-// simpleicons.org brand marks keyed by registrable domain. Lookup walks the
-// host's suffixes (see `resolveBrandIcon`), so one `github.com` entry also
-// covers `gist.github.com` and `api.github.com` — only list a subdomain when it
-// belongs to a *different* brand than its parent.
-//
-// Some brands are absent on purpose: Simple Icons has removed Slack, LinkedIn,
-// OpenAI, Amazon, and CodePen at their owners' request, so those hosts fall
-// through to no glyph rather than a lookalike.
-const BRAND_ICONS: Record<string, BrandIcon> = {
-  // Code hosting & package registries
+const BRAND_DOMAINS_MAP: Record<string, BrandIcon> = {
   'github.com': SiGithub,
   'github.io': SiGithub,
   'githubusercontent.com': SiGithub,
@@ -198,187 +186,30 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'npmjs.com': SiNpm,
   'pypi.org': SiPypi,
   'crates.io': SiRust,
-  'huggingface.co': SiHuggingface,
-  'hf.co': SiHuggingface,
+  'hub.docker.com': SiDocker,
+  'docker.com': SiDocker,
+  'homebrew.sh': SiHomebrew,
+  'brew.sh': SiHomebrew,
 
-  // Q&A, docs & reference
-  'stackoverflow.com': SiStackoverflow,
-  'stackexchange.com': SiStackexchange,
-  'serverfault.com': SiServerfault,
-  'superuser.com': SiSuperuser,
-  'developer.mozilla.org': SiMdnwebdocs,
-  'readthedocs.io': SiReadthedocs,
-  'readthedocs.org': SiReadthedocs,
-  'wikipedia.org': SiWikipedia,
-  'archive.org': SiInternetarchive,
-
-  // Research
-  'arxiv.org': SiArxiv,
-  'semanticscholar.org': SiSemanticscholar,
-  'scholar.google.com': SiGooglescholar,
-  'researchgate.net': SiResearchgate,
-  'zotero.org': SiZotero,
-  'overleaf.com': SiOverleaf,
-
-  // AI
-  'anthropic.com': SiAnthropic,
-  'claude.ai': SiClaude,
-  'gemini.google.com': SiGooglegemini,
-  'perplexity.ai': SiPerplexity,
-  'openrouter.ai': SiOpenrouter,
-  'mistral.ai': SiMistralai,
-  'ollama.com': SiOllama,
-  'replicate.com': SiReplicate,
-  'wandb.ai': SiWeightsandbiases,
-  'kaggle.com': SiKaggle,
-
-  // Social
-  'x.com': SiX,
-  'twitter.com': SiX,
-  't.co': SiX,
-  'reddit.com': SiReddit,
-  'redd.it': SiReddit,
-  'news.ycombinator.com': SiYcombinator,
-  'bsky.app': SiBluesky,
-  'mastodon.social': SiMastodon,
-  'joinmastodon.org': SiMastodon,
-  'facebook.com': SiFacebook,
-  'instagram.com': SiInstagram,
-  'tiktok.com': SiTiktok,
-  'pinterest.com': SiPinterest,
-  'discord.com': SiDiscord,
-  'discord.gg': SiDiscord,
-  't.me': SiTelegram,
-  'telegram.org': SiTelegram,
-  'producthunt.com': SiProducthunt,
-  'crunchbase.com': SiCrunchbase,
-  'quora.com': SiQuora,
-
-  // Writing & blogs
-  'medium.com': SiMedium,
-  'substack.com': SiSubstack,
-  'dev.to': SiDevdotto,
-  'hashnode.dev': SiHashnode,
-  'hashnode.com': SiHashnode,
-  'wordpress.com': SiWordpress,
-  'wordpress.org': SiWordpress,
-  'ghost.org': SiGhost,
-
-  // Media
-  'youtube.com': SiYoutube,
-  'youtu.be': SiYoutube,
-  'vimeo.com': SiVimeo,
-  'twitch.tv': SiTwitch,
-  'soundcloud.com': SiSoundcloud,
-  'spotify.com': SiSpotify,
-  'netflix.com': SiNetflix,
-  'imdb.com': SiImdb,
-  'goodreads.com': SiGoodreads,
-  'unsplash.com': SiUnsplash,
-  'behance.net': SiBehance,
-  'store.steampowered.com': SiSteam,
-  'itch.io': SiItchdotio,
-
-  // Product & project tools
-  'linear.app': SiLinear,
-  'notion.so': SiNotion,
-  'notion.site': SiNotion,
-  'figma.com': SiFigma,
-  'atlassian.net': SiAtlassian,
-  'atlassian.com': SiJira,
-  'confluence.com': SiConfluence,
-  'asana.com': SiAsana,
-  'trello.com': SiTrello,
-  'obsidian.md': SiObsidian,
-  'miro.com': SiMiro,
-  'excalidraw.com': SiExcalidraw,
-  'tldraw.com': SiTldraw,
-  'zoom.us': SiZoom,
-
-  // Google
-  'google.com': SiGoogle,
-  'goo.gl': SiGoogle,
   'docs.google.com': SiGoogledocs,
   'drive.google.com': SiGoogledrive,
-  'mail.google.com': SiGmail,
   'maps.google.com': SiGooglemaps,
-  'openstreetmap.org': SiOpenstreetmap,
+  'mail.google.com': SiGmail,
+  'gmail.com': SiGmail,
+  'gemini.google.com': SiGooglegemini,
+  'scholar.google.com': SiGooglescholar,
+  'google.com': SiGoogle,
+  'youtube.com': SiYoutube,
+  'youtu.be': SiYoutube,
 
-  // Hosting & infra
-  'vercel.com': SiVercel,
-  'vercel.app': SiVercel,
-  'netlify.com': SiNetlify,
-  'netlify.app': SiNetlify,
-  'cloudflare.com': SiCloudflare,
-  'pages.dev': SiCloudflare,
-  'workers.dev': SiCloudflare,
-  'railway.app': SiRailway,
-  'render.com': SiRender,
-  'digitalocean.com': SiDigitalocean,
-  'firebase.google.com': SiFirebase,
-  'supabase.com': SiSupabase,
-  'docker.com': SiDocker,
-  'kubernetes.io': SiKubernetes,
-  'grafana.com': SiGrafana,
-  'datadoghq.com': SiDatadog,
-  'sentry.io': SiSentry,
-  'snyk.io': SiSnyk,
-  'codecov.io': SiCodecov,
-  'circleci.com': SiCircleci,
-  'jenkins.io': SiJenkins,
-
-  // Languages, frameworks & tooling
-  'python.org': SiPython,
-  'nodejs.org': SiNodedotjs,
-  'react.dev': SiReact,
-  'typescriptlang.org': SiTypescript,
-  'tailwindcss.com': SiTailwindcss,
-  'vite.dev': SiVite,
-  'vitejs.dev': SiVite,
-  'rust-lang.org': SiRust,
-  'go.dev': SiGo,
-  'golang.org': SiGo,
-  'ruby-lang.org': SiRuby,
-  'rubyonrails.org': SiRubyonrails,
-  'php.net': SiPhp,
-  'laravel.com': SiLaravel,
-  'djangoproject.com': SiDjango,
-  'flask.palletsprojects.com': SiFlask,
-  'fastapi.tiangolo.com': SiFastapi,
-  'swift.org': SiSwift,
-  'kotlinlang.org': SiKotlin,
-  'deno.com': SiDeno,
-  'bun.sh': SiBun,
-  'pnpm.io': SiPnpm,
-  'turborepo.com': SiTurborepo,
-  'eslint.org': SiEslint,
-  'storybook.js.org': SiStorybook,
-  'graphql.org': SiGraphql,
-  'prisma.io': SiPrisma,
-  'postgresql.org': SiPostgresql,
-  'redis.io': SiRedis,
-  'mongodb.com': SiMongodb,
-  'pytorch.org': SiPytorch,
-  'tensorflow.org': SiTensorflow,
-  'scikit-learn.org': SiScikitlearn,
-  'jupyter.org': SiJupyter,
-  'threejs.org': SiThreedotjs,
-  'blender.org': SiBlender,
-  'godotengine.org': SiGodotengine,
-  'unity.com': SiUnity,
-  'electronjs.org': SiElectron,
-  'tauri.app': SiTauri,
-  'brew.sh': SiHomebrew,
-  'archlinux.org': SiArchlinux,
-  'debian.org': SiDebian,
-  'ubuntu.com': SiUbuntu,
-  'raspberrypi.com': SiRaspberrypi,
-  'nvidia.com': SiNvidia,
-
-  // Dev environments & editors
-  'codesandbox.io': SiCodesandbox,
-  'stackblitz.com': SiStackblitz,
-  'replit.com': SiReplit,
+  'anthropic.com': SiAnthropic,
+  'claude.ai': SiClaude,
+  'perplexity.ai': SiPerplexity,
+  'mistral.ai': SiMistralai,
+  'openrouter.ai': SiOpenrouter,
+  'ollama.com': SiOllama,
+  'huggingface.co': SiHuggingface,
+  'replicate.com': SiReplicate,
   'cursor.com': SiCursor,
   'windsurf.com': SiWindsurf,
   'zed.dev': SiZedindustries,
@@ -386,7 +217,144 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'raycast.com': SiRaycast,
   'postman.com': SiPostman,
 
-  // Commerce, learning & the rest
+  'notion.so': SiNotion,
+  'notion.site': SiNotion,
+  'obsidian.md': SiObsidian,
+  'linear.app': SiLinear,
+  'jira.atlassian.com': SiJira,
+  'confluence.atlassian.com': SiConfluence,
+  'atlassian.com': SiAtlassian,
+  'atlassian.net': SiAtlassian,
+  'trello.com': SiTrello,
+  'asana.com': SiAsana,
+  'figma.com': SiFigma,
+  'miro.com': SiMiro,
+  'excalidraw.com': SiExcalidraw,
+  'tldraw.com': SiTldraw,
+
+  'stackoverflow.com': SiStackoverflow,
+  'stackexchange.com': SiStackexchange,
+  'serverfault.com': SiServerfault,
+  'superuser.com': SiSuperuser,
+  'reddit.com': SiReddit,
+  'news.ycombinator.com': SiYcombinator,
+  'dev.to': SiDevdotto,
+  'hashnode.com': SiHashnode,
+  'medium.com': SiMedium,
+  'substack.com': SiSubstack,
+  'producthunt.com': SiProducthunt,
+  'quora.com': SiQuora,
+  'discord.com': SiDiscord,
+  'discord.gg': SiDiscord,
+  'telegram.org': SiTelegram,
+  't.me': SiTelegram,
+  'x.com': SiX,
+  'twitter.com': SiX,
+  'bsky.app': SiBluesky,
+  'mastodon.social': SiMastodon,
+  'instagram.com': SiInstagram,
+  'facebook.com': SiFacebook,
+  'tiktok.com': SiTiktok,
+  'twitch.tv': SiTwitch,
+  'spotify.com': SiSpotify,
+  'soundcloud.com': SiSoundcloud,
+  'vimeo.com': SiVimeo,
+  'netflix.com': SiNetflix,
+  'imdb.com': SiImdb,
+  'goodreads.com': SiGoodreads,
+  'wikipedia.org': SiWikipedia,
+  'wikimedia.org': SiWikipedia,
+  'archive.org': SiInternetarchive,
+  'openstreetmap.org': SiOpenstreetmap,
+
+  'developer.mozilla.org': SiMdnwebdocs,
+  'arxiv.org': SiArxiv,
+  'semanticscholar.org': SiSemanticscholar,
+  'researchgate.net': SiResearchgate,
+  'overleaf.com': SiOverleaf,
+  'zotero.org': SiZotero,
+  'kaggle.com': SiKaggle,
+  'jupyter.org': SiJupyter,
+
+  'react.dev': SiReact,
+  'reactjs.org': SiReact,
+  'nodejs.org': SiNodedotjs,
+  'deno.land': SiDeno,
+  'deno.com': SiDeno,
+  'bun.sh': SiBun,
+  'typescriptlang.org': SiTypescript,
+  'python.org': SiPython,
+  'rust-lang.org': SiRust,
+  'go.dev': SiGo,
+  'golang.org': SiGo,
+  'kotlinlang.org': SiKotlin,
+  'swift.org': SiSwift,
+  'php.net': SiPhp,
+  'ruby-lang.org': SiRuby,
+  'rubyonrails.org': SiRubyonrails,
+  'djangoproject.com': SiDjango,
+  'fastapi.tiangolo.com': SiFastapi,
+  'flask.palletsprojects.com': SiFlask,
+  'tailwindcss.com': SiTailwindcss,
+  'threejs.org': SiThreedotjs,
+  'vitejs.dev': SiVite,
+  'vite.dev': SiVite,
+  'turbo.build': SiTurborepo,
+  'storybook.js.org': SiStorybook,
+  'eslint.org': SiEslint,
+  'pnpm.io': SiPnpm,
+  'prisma.io': SiPrisma,
+  'graphql.org': SiGraphql,
+  'tauri.app': SiTauri,
+  'electronjs.org': SiElectron,
+  'godotengine.org': SiGodotengine,
+  'unity.com': SiUnity,
+  'blender.org': SiBlender,
+
+  'postgresql.org': SiPostgresql,
+  'redis.io': SiRedis,
+  'mongodb.com': SiMongodb,
+  'supabase.com': SiSupabase,
+  'firebase.google.com': SiFirebase,
+
+  'vercel.com': SiVercel,
+  'netlify.com': SiNetlify,
+  'render.com': SiRender,
+  'railway.app': SiRailway,
+  'cloudflare.com': SiCloudflare,
+  'digitalocean.com': SiDigitalocean,
+  'kubernetes.io': SiKubernetes,
+  'circleci.com': SiCircleci,
+  'jenkins.io': SiJenkins,
+  'datadoghq.com': SiDatadog,
+  'grafana.com': SiGrafana,
+  'sentry.io': SiSentry,
+  'snyk.io': SiSnyk,
+  'codecov.io': SiCodecov,
+  'crunchbase.com': SiCrunchbase,
+  'zoom.us': SiZoom,
+  'steamcommunity.com': SiSteam,
+  'steampowered.com': SiSteam,
+  'itch.io': SiItchdotio,
+  'unsplash.com': SiUnsplash,
+  'behance.net': SiBehance,
+  'pinterest.com': SiPinterest,
+  'ghost.org': SiGhost,
+  'wordpress.org': SiWordpress,
+  'wordpress.com': SiWordpress,
+  'archlinux.org': SiArchlinux,
+  'debian.org': SiDebian,
+  'ubuntu.com': SiUbuntu,
+  'raspberrypi.com': SiRaspberrypi,
+  'nvidia.com': SiNvidia,
+  'pytorch.org': SiPytorch,
+  'tensorflow.org': SiTensorflow,
+  'scikit-learn.org': SiScikitlearn,
+  'wandb.ai': SiWeightsandbiases,
+  'codesandbox.io': SiCodesandbox,
+  'stackblitz.com': SiStackblitz,
+  'replit.com': SiReplit,
+
   'stripe.com': SiStripe,
   'paypal.com': SiPaypal,
   'patreon.com': SiPatreon,
@@ -401,27 +369,22 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'yelp.com': SiYelp
 }
 
-// Resolve a hostname to its brand glyph, walking suffixes so subdomains inherit
-// their parent's mark (`api.github.com` → `github.com`). Longest match wins, so
-// a subdomain entry like `docs.google.com` beats the `google.com` fallback. The
-// bare TLD is never tested.
 export function resolveBrandIcon(hostname: string): BrandIcon | null {
-  const host = hostname
+  const normalizedHost = hostname
     .trim()
     .toLowerCase()
     .replace(/^www\./, '')
 
-  if (!host.includes('.')) {
+  if (!normalizedHost.includes('.')) {
     return null
   }
 
-  const parts = host.split('.')
-
-  for (let i = 0; i < parts.length - 1; i += 1) {
-    const icon = BRAND_ICONS[parts.slice(i).join('.')]
-
-    if (icon) {
-      return icon
+  const segments = normalizedHost.split('.')
+  for (let idx = 0; idx < segments.length - 1; idx++) {
+    const candidateDomain = segments.slice(idx).join('.')
+    const matchedIcon = BRAND_DOMAINS_MAP[candidateDomain]
+    if (matchedIcon) {
+      return matchedIcon
     }
   }
 

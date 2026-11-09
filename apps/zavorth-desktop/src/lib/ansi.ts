@@ -1,13 +1,5 @@
-// Minimal ANSI SGR parser for rendering terminal output inside chat tool
-// cards. Only handles the SGR codes that show up in practice (color, bold,
-// reset); cursor motions and other CSI sequences are dropped silently.
-//
-// Returns a flat array of styled segments so callers can render them as
-// React spans without each consumer having to re-implement the parser.
-
 export interface AnsiSegment {
   bold: boolean
-  /** Tailwind text-color class or null for the default foreground. */
   fg: AnsiColor | null
   text: string
 }
@@ -30,7 +22,7 @@ export type AnsiColor =
   | 'bright-cyan'
   | 'bright-white'
 
-const FG_BY_CODE: Record<number, AnsiColor> = {
+const ANSI_COLOR_MAP: Record<number, AnsiColor> = {
   30: 'black',
   31: 'red',
   32: 'green',
@@ -49,102 +41,95 @@ const FG_BY_CODE: Record<number, AnsiColor> = {
   97: 'bright-white'
 }
 
-// CSI = ESC '[' params 'final'. We only care about SGR (final == 'm'); other
-// final bytes are matched and consumed so they don't leak into the rendered
-// text. Range covers the common CSI command set (A-Z / a-z / @).
 // eslint-disable-next-line no-control-regex
-const CSI_RE = /\x1b\[([\d;]*)([\x40-\x7e])/g
-// Other escape sequences (single-char OSC/SS3/etc.) — strip silently.
+const ANSI_CSI_PATTERN = /\x1b\[([\d;]*)([\x40-\x7e])/g
 // eslint-disable-next-line no-control-regex
-const OTHER_ESCAPE_RE = /\x1b[@-Z\\-_]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g
+const NON_CSI_ESCAPE_PATTERN = /\x1b[@-Z\\-_]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g
 
-export function parseAnsi(input: string): AnsiSegment[] {
-  if (!input) {
+export function parseAnsi(rawText: string): AnsiSegment[] {
+  if (!rawText) {
     return []
   }
 
-  // Strip non-CSI escapes upfront — none of them carry text we want to keep
-  // and CSI_RE wouldn't match them.
-  const cleaned = input.replace(OTHER_ESCAPE_RE, '')
+  const sanitized = rawText.replace(NON_CSI_ESCAPE_PATTERN, '')
+  const parsedSegments: AnsiSegment[] = []
+  let textIndex = 0
+  let isBoldActive = false
+  let activeFgColor: AnsiColor | null = null
 
-  const segments: AnsiSegment[] = []
-  let cursor = 0
-  let bold = false
-  let fg: AnsiColor | null = null
-
-  const pushText = (text: string) => {
-    if (!text) {
+  const emitSegment = (textChunk: string) => {
+    if (!textChunk) {
       return
     }
 
-    const last = segments.at(-1)
-
-    if (last && last.bold === bold && last.fg === fg) {
-      last.text += text
-
+    const previousSegment = parsedSegments.at(-1)
+    if (
+      previousSegment &&
+      previousSegment.bold === isBoldActive &&
+      previousSegment.fg === activeFgColor
+    ) {
+      previousSegment.text += textChunk
       return
     }
 
-    segments.push({ bold, fg, text })
+    parsedSegments.push({
+      bold: isBoldActive,
+      fg: activeFgColor,
+      text: textChunk
+    })
   }
 
-  CSI_RE.lastIndex = 0
-  let match: RegExpExecArray | null
+  ANSI_CSI_PATTERN.lastIndex = 0
+  let matchResult: RegExpExecArray | null
 
-  while ((match = CSI_RE.exec(cleaned)) !== null) {
-    const start = match.index
+  while ((matchResult = ANSI_CSI_PATTERN.exec(sanitized)) !== null) {
+    const matchStart = matchResult.index
 
-    if (start > cursor) {
-      pushText(cleaned.slice(cursor, start))
+    if (matchStart > textIndex) {
+      emitSegment(sanitized.slice(textIndex, matchStart))
     }
 
-    if (match[2] === 'm') {
-      const codes = match[1]
+    if (matchResult[2] === 'm') {
+      const codeSequence = matchResult[1]
         .split(';')
-        .map(part => (part === '' ? 0 : Number(part)))
-        .filter(value => Number.isFinite(value))
+        .map(token => (token === '' ? 0 : Number(token)))
+        .filter(num => Number.isFinite(num))
 
-      for (let i = 0; i < codes.length; i += 1) {
-        const code = codes[i]
+      for (let i = 0; i < codeSequence.length; i++) {
+        const currentCode = codeSequence[i]
 
-        if (code === 0) {
-          bold = false
-          fg = null
-        } else if (code === 1) {
-          bold = true
-        } else if (code === 22) {
-          bold = false
-        } else if (code === 39) {
-          fg = null
-        } else if (code in FG_BY_CODE) {
-          fg = FG_BY_CODE[code]
-        } else if (code === 38) {
-          // 256-color / truecolor — skip the trailing args we don't render.
-          if (codes[i + 1] === 5) {
+        if (currentCode === 0) {
+          isBoldActive = false
+          activeFgColor = null
+        } else if (currentCode === 1) {
+          isBoldActive = true
+        } else if (currentCode === 22) {
+          isBoldActive = false
+        } else if (currentCode === 39) {
+          activeFgColor = null
+        } else if (currentCode in ANSI_COLOR_MAP) {
+          activeFgColor = ANSI_COLOR_MAP[currentCode]
+        } else if (currentCode === 38) {
+          if (codeSequence[i + 1] === 5) {
             i += 2
-          } else if (codes[i + 1] === 2) {
+          } else if (codeSequence[i + 1] === 2) {
             i += 4
           }
         }
-        // Background colors (40-47, 100-107) and effects we don't render are
-        // intentionally ignored — the segment keeps the prior bold/fg state.
       }
     }
 
-    cursor = CSI_RE.lastIndex
+    textIndex = ANSI_CSI_PATTERN.lastIndex
   }
 
-  if (cursor < cleaned.length) {
-    pushText(cleaned.slice(cursor))
+  if (textIndex < sanitized.length) {
+    emitSegment(sanitized.slice(textIndex))
   }
 
-  return segments
+  return parsedSegments
 }
 
-const TAILWIND_BY_COLOR: Record<AnsiColor, string> = {
-  // Tuned for legibility against the muted bg-(--ui-bg-tertiary) surface used
-  // in tool cards. We don't paint pure ANSI colors (#000, #fff) because they
-  // disappear into the surface.
+const TAILWIND_COLOR_CLASSES: Record<AnsiColor, string> = {
   black: 'text-zinc-700 dark:text-zinc-300',
   red: 'text-red-700 dark:text-red-300',
   green: 'text-emerald-700 dark:text-emerald-300',
@@ -164,12 +149,10 @@ const TAILWIND_BY_COLOR: Record<AnsiColor, string> = {
 }
 
 export function ansiColorClass(color: AnsiColor): string {
-  return TAILWIND_BY_COLOR[color]
+  return TAILWIND_COLOR_CLASSES[color]
 }
 
-/** Returns true if the input contains at least one CSI sequence. Cheap check
- *  so callers can skip the parser for plain-ASCII output. */
-export function hasAnsiCodes(input: string): boolean {
+export function hasAnsiCodes(content: string): boolean {
   // eslint-disable-next-line no-control-regex
-  return /\x1b\[/.test(input)
+  return /\x1b\[/.test(content)
 }

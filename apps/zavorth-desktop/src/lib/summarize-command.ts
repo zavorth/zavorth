@@ -1,146 +1,139 @@
-// Adapted from condensed-milk-pi's command dispatcher: split compounds first,
-// strip pipe tails (`| head`, `| tail`, ...), then clean redirects/env prefixes
-// before deciding which segment is meaningful. This is display-only; the full
-// command remains available through Copy / detail.
-const SILENT_HEADS = new Set(['cd', 'pushd', 'popd', 'export', 'set', 'unset', 'source', '.', 'true', 'false', ':'])
-const PIPE_TAIL_HEADS = new Set(['head', 'tail', 'wc', 'sort', 'uniq'])
+const NOISE_COMMAND_HEADS = new Set([
+  'cd',
+  'pushd',
+  'popd',
+  'export',
+  'set',
+  'unset',
+  'source',
+  '.',
+  'true',
+  'false',
+  ':'
+])
 
-const basename = (head: string): string => head.split('/').pop() || head
+const FILTER_PIPE_HEADS = new Set(['head', 'tail', 'wc', 'sort', 'uniq'])
 
-// Split on command-chain separators, but NOT pipe. A pipe usually belongs to
-// the segment's output plumbing (`cmd 2>&1 | tail -20`); condensed-milk strips
-// that after segmenting instead of treating it as a separate producer.
+const extractBaseCommand = (head: string): string => head.split('/').pop() || head
+
 function splitCompoundCommand(input: string): string[] {
-  const segments: string[] = []
-  let buf = ''
-  let quote: '"' | "'" | null = null
+  const parts: string[] = []
+  let buffer = ''
+  let activeQuote: '"' | "'" | null = null
 
-  for (let i = 0; i < input.length; i += 1) {
-    const ch = input[i]!
+  for (let idx = 0; idx < input.length; idx++) {
+    const char = input[idx]!
 
-    if (quote) {
-      buf += ch
-
-      if (ch === quote && input[i - 1] !== '\\') {
-        quote = null
+    if (activeQuote) {
+      buffer += char
+      if (char === activeQuote && input[idx - 1] !== '\\') {
+        activeQuote = null
       }
-
       continue
     }
 
-    if (ch === '"' || ch === "'") {
-      quote = ch
-      buf += ch
-
+    if (char === '"' || char === "'") {
+      activeQuote = char
+      buffer += char
       continue
     }
 
-    const op =
-      input.startsWith('&&', i) || input.startsWith('||', i)
-        ? input.slice(i, i + 2)
-        : ch === ';' || ch === '\n'
-          ? ch
+    const operator =
+      input.startsWith('&&', idx) || input.startsWith('||', idx)
+        ? input.slice(idx, idx + 2)
+        : char === ';' || char === '\n'
+          ? char
           : ''
 
-    if (op) {
-      segments.push(buf)
-      buf = ''
-      i += op.length - 1
-
+    if (operator) {
+      parts.push(buffer)
+      buffer = ''
+      idx += operator.length - 1
       continue
     }
 
-    buf += ch
+    buffer += char
   }
 
-  segments.push(buf)
-
-  return segments.map(segment => stripPipeTail(segment.trim())).filter(Boolean)
+  parts.push(buffer)
+  return parts.map(part => stripTerminalPipes(part.trim())).filter(Boolean)
 }
 
-function splitWords(segment: string): string[] {
+function parseTokens(segment: string): string[] {
   const words: string[] = []
-  let buf = ''
-  let quote: '"' | "'" | null = null
+  let currentWord = ''
+  let quoteChar: '"' | "'" | null = null
 
-  for (let i = 0; i < segment.length; i += 1) {
+  for (let i = 0; i < segment.length; i++) {
     const ch = segment[i]!
 
-    if (quote) {
-      buf += ch
-
-      if (ch === quote && segment[i - 1] !== '\\') {
-        quote = null
+    if (quoteChar) {
+      currentWord += ch
+      if (ch === quoteChar && segment[i - 1] !== '\\') {
+        quoteChar = null
       }
-
       continue
     }
 
     if (ch === '"' || ch === "'") {
-      quote = ch
-      buf += ch
-
+      quoteChar = ch
+      currentWord += ch
       continue
     }
 
     if (/\s/.test(ch)) {
-      if (buf) {
-        words.push(buf)
-        buf = ''
+      if (currentWord) {
+        words.push(currentWord)
+        currentWord = ''
       }
-
       continue
     }
 
-    buf += ch
+    currentWord += ch
   }
 
-  if (buf) {
-    words.push(buf)
+  if (currentWord) {
+    words.push(currentWord)
   }
 
   return words
 }
 
-// The command word of a segment, skipping any `FOO=bar` env assignments.
-function headWord(segment: string): string {
-  const tokens = splitWords(segment)
-  let index = 0
+function resolveCommandHead(segment: string): string {
+  const tokens = parseTokens(segment)
+  let pos = 0
 
-  while (index < tokens.length && /^[A-Za-z_]\w*=/.test(tokens[index]!)) {
-    index += 1
+  while (pos < tokens.length && /^[A-Za-z_]\w*=/.test(tokens[pos]!)) {
+    pos++
   }
 
-  return basename(tokens[index] ?? '')
+  return extractBaseCommand(tokens[pos] ?? '')
 }
 
-function stripPipeTail(segment: string): string {
-  const words = splitWords(segment)
-  const out: string[] = []
+function stripTerminalPipes(segment: string): string {
+  const words = parseTokens(segment)
+  const result: string[] = []
 
-  for (let i = 0; i < words.length; i += 1) {
-    const word = words[i]!
-
-    if (word === '|' && PIPE_TAIL_HEADS.has(basename(words[i + 1] ?? ''))) {
+  for (let i = 0; i < words.length; i++) {
+    const current = words[i]!
+    if (current === '|' && FILTER_PIPE_HEADS.has(extractBaseCommand(words[i + 1] ?? ''))) {
       break
     }
-
-    out.push(word)
+    result.push(current)
   }
 
-  return out.join(' ').trim()
+  return result.join(' ').trim()
 }
 
-function cleanSegment(segment: string): string {
-  const words = splitWords(segment)
-  const out: string[] = []
+function sanitizeSegmentPlumbing(segment: string): string {
+  const words = parseTokens(segment)
+  const output: string[] = []
 
-  for (let i = 0; i < words.length; i += 1) {
+  for (let i = 0; i < words.length; i++) {
     const word = words[i]!
 
     if (/^\d*(?:>>?|<)$/.test(word)) {
       i += 1
-
       continue
     }
 
@@ -148,69 +141,48 @@ function cleanSegment(segment: string): string {
       continue
     }
 
-    out.push(word)
+    output.push(word)
   }
 
-  return out.join(' ').trim()
+  return output.join(' ').trim()
 }
 
-function isBoundaryEcho(segment: string): boolean {
-  const words = splitWords(segment)
-
-  if (basename(words[0] ?? '') !== 'echo') {
+function isTelemetryEcho(segment: string): boolean {
+  const words = parseTokens(segment)
+  if (extractBaseCommand(words[0] ?? '') !== 'echo') {
     return false
   }
 
-  // Banner/status echoes are UI plumbing. Do not treat arbitrary `echo $VALUE`
-  // as noise; it may be the command's actual output.
-  const rest = words.slice(1).join(' ')
-
-  return /-{2,}|_exit=|(?:^|\s|=)\$[?{]|PIPESTATUS/.test(rest)
+  const trailing = words.slice(1).join(' ')
+  return /-{2,}|_exit=|(?:^|\s|=)\$[?{]|PIPESTATUS/.test(trailing)
 }
 
-/**
- * Reduce a verbose shell command to the "main" command, for display only.
- *
- * Agents wrap real work in plumbing — `cd <dir> && <cmd> 2>&1 | tail -N; echo
- * "x_exit=${PIPESTATUS[0]}"` — which buries the command the user actually cares
- * about. This peels that wrapper off using small head-word allowlists instead of
- * one giant regex:
- *
- *   1. split into segments on top-level `&&` `||` `;` (quote-aware)
- *   2. strip trailing pipe tails (`| head`, `| tail`, `| wc`, ...)
- *   3. clean env var prefixes / redirects
- *   4. drop setup/banner/status segments
- *
- * If one real command survives, show it. If multiple real commands survive,
- * show a short `first command + N commands` label instead of flooding the row
- * with every probe. The full command is always still available via Copy/detail.
- */
-export function summarizeShellCommand(raw: string): string {
-  const original = (raw ?? '').trim()
-
-  if (!original) {
+export function summarizeShellCommand(commandString: string): string {
+  const cleanSource = (commandString ?? '').trim()
+  if (!cleanSource) {
     return ''
   }
 
-  const segments = splitCompoundCommand(original)
-
-  if (segments.length <= 1) {
-    return cleanSegment(original) || original
+  const statementSegments = splitCompoundCommand(cleanSource)
+  if (statementSegments.length <= 1) {
+    return sanitizeSegmentPlumbing(cleanSource) || cleanSource
   }
 
-  const core = segments.map(cleanSegment).filter(segment => {
-    const head = headWord(segment)
+  const meaningfulCommands = statementSegments
+    .map(sanitizeSegmentPlumbing)
+    .filter(segment => {
+      const head = resolveCommandHead(segment)
+      return segment && !NOISE_COMMAND_HEADS.has(head) && !isTelemetryEcho(segment)
+    })
 
-    return segment && !SILENT_HEADS.has(head) && !isBoundaryEcho(segment)
-  })
-
-  if (core.length === 0) {
-    return original
+  if (meaningfulCommands.length === 0) {
+    return cleanSource
   }
 
-  if (core.length === 1) {
-    return core[0]!
+  if (meaningfulCommands.length === 1) {
+    return meaningfulCommands[0]!
   }
 
-  return `${core[0]} + ${core.length - 1} ${core.length === 2 ? 'command' : 'commands'}`
+  const remaining = meaningfulCommands.length - 1
+  return `${meaningfulCommands[0]} + ${remaining} ${remaining === 1 ? 'command' : 'commands'}`
 }

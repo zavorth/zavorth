@@ -1,53 +1,42 @@
 import { describe, expect, it } from 'vitest'
-
 import { normalizeFilePreviewMath } from '@/lib/markdown-preprocess'
 
-describe('normalizeFilePreviewMath', () => {
-  it('leaves single-dollar inline math untouched', () => {
+describe('normalizeFilePreviewMath File Preview Math Transformer', () => {
+  it('preserves single-dollar inline math expressions untouched', () => {
     expect(normalizeFilePreviewMath('Price is $x^2 + y^2$ today')).toBe('Price is $x^2 + y^2$ today')
   })
 
-  it('escapes currency dollar amounts so they are not parsed as math', () => {
-    const output = normalizeFilePreviewMath('Rent $500 and utilities $150.')
-
-    expect(output).toContain('\\$500')
-    expect(output).toContain('\\$150')
+  it('escapes currency notation to prevent erroneous math parser triggers', () => {
+    const formatted = normalizeFilePreviewMath('Rent $500 and utilities $150.')
+    expect(formatted).toContain('\\$500')
+    expect(formatted).toContain('\\$150')
   })
 
-  it('does not escape dollars inside code fences', () => {
-    const input = ['Before', '```bash', 'echo $HOME', 'echo $PATH', '```', 'After'].join('\n')
-
-    expect(normalizeFilePreviewMath(input)).toBe(input)
+  it('preserves dollar tokens inside fenced code blocks', () => {
+    const fenced = ['Before', '```bash', 'echo $HOME', 'echo $PATH', '```', 'After'].join('\n')
+    expect(normalizeFilePreviewMath(fenced)).toBe(fenced)
   })
 
-  it('does not escape dollars inside inline code spans', () => {
+  it('preserves dollar tokens inside inline code spans', () => {
     expect(normalizeFilePreviewMath('Run `echo $HOME` now')).toBe('Run `echo $HOME` now')
   })
 
-  it('normalizes latex delimiters to dollar math', () => {
-    // `\(…\)` and `\[…\]` are rewritten to `$…$` / `$$…$$` so remark-math parses them.
+  it('normalizes bracketed latex delimiters into standard dollar syntax', () => {
     expect(normalizeFilePreviewMath('A formula \\(x + 1\\) inline.')).toBe('A formula $x + 1$ inline.')
   })
 
-  it('leaves ```math fences untouched (rehype renders language-math directly)', () => {
-    const input = ['```math', 'E = mc^2', '```'].join('\n')
-
-    expect(normalizeFilePreviewMath(input)).toBe(input)
+  it('preserves math language code blocks for direct renderer processing', () => {
+    const mathFence = ['```math', 'E = mc^2', '```'].join('\n')
+    expect(normalizeFilePreviewMath(mathFence)).toBe(mathFence)
   })
 
-  it('does not strip citation markers or autolink urls (chat-only transforms omitted)', () => {
-    const input = 'See [3] and https://example.com'
-
-    const output = normalizeFilePreviewMath(input)
-
-    // A chat message would autolink the URL and strip the [3] citation marker;
-    // a file's prose must stay verbatim.
-    expect(output).toBe(input)
+  it('retains prose citation references and bare urls verbatim', () => {
+    const rawProse = 'See [3] and https://example.com'
+    expect(normalizeFilePreviewMath(rawProse)).toBe(rawProse)
   })
 
-  it('does not strip reasoning blocks (author content, not model output)', () => {
-    const input = '<reasoning>keep me</reasoning>'
-
-    expect(normalizeFilePreviewMath(input)).toBe(input)
+  it('preserves explicit reasoning tags inside user file prose', () => {
+    const authorFile = '<reasoning>keep me</reasoning>'
+    expect(normalizeFilePreviewMath(authorFile)).toBe(authorFile)
   })
 })

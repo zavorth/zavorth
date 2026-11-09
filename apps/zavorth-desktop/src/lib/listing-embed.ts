@@ -1,31 +1,7 @@
-/**
- * LISTING EMBEDS — property/rental listings as native transcript cards.
- *
- * The rental portals (Zillow, Redfin, Compass, HAR, homes.com) publish no
- * embeddable surface: the public APIs are deprecated or broker-gated, there is
- * no oEmbed endpoint, and every listing page ships `X-Frame-Options`. So a URL
- * cannot be framed and there is nothing to steal at the transport layer.
- *
- * What IS available is the data the agent already gathered to answer the
- * question, plus the portals' own image CDNs (which serve hotlinked `<img>`
- * fine). So the embed is authored, not fetched: the agent emits a ```listing
- * fence holding normalized JSON and it renders as a browsable card — gallery,
- * facts, and the catches that decide a tour.
- *
- * This module is the pure half: parse + validate + normalize. It runs during
- * render, so it stays synchronous and dependency-free, and it treats every
- * field as untrusted model output — bad input degrades to a plain code block
- * rather than a broken card.
- */
-
-/** Cap the gallery so a pathological payload can't mount 400 `<img>` tags. */
-const MAX_IMAGES = 40
-/** Cap list-shaped fields (facts, catches) for the same reason. */
-const MAX_LIST_ITEMS = 12
-/** Cap a whole fence — several listings, not a database dump. */
-const MAX_LISTINGS = 24
-/** Longest single string we'll render; addresses and notes, not essays. */
-const MAX_TEXT = 400
+const CEILING_IMAGE_COUNT = 40
+const CEILING_LIST_COUNT = 12
+const CEILING_LISTINGS_COUNT = 24
+const MAXIMUM_STRING_LENGTH = 400
 
 export interface ListingLink {
   label: string
@@ -33,103 +9,81 @@ export interface ListingLink {
 }
 
 export interface Listing {
-  /** Street address / headline. The card's primary identity. */
   address: string
-  /** Formatted as given ("$12,500/mo") — the agent knows the market's units. */
   price?: string
   beds?: number
   baths?: number
-  /** Interior size, already formatted ("2,136 sqft"). */
   size?: string
-  /** Why this one is worth the tour — the agent's own pitch. */
   note?: string
-  /** Short amenity/spec chips ("private dock", "12-mo lease"). */
   facts: string[]
-  /** Risks worth verifying before touring — the honest half of the card. */
   catches: string[]
-  /** Gallery image URLs (https only). */
   images: string[]
-  /** Canonical detail-page links; multiple portals mirror one property. */
   links: ListingLink[]
-  /** Stable key for React lists. */
   id: string
 }
 
-function text(value: unknown): string | undefined {
-  if (typeof value !== 'string') {
+function cleanTextProperty(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') {
     return undefined
   }
-
-  const trimmed = value.trim().slice(0, MAX_TEXT)
-
-  return trimmed || undefined
+  const processed = raw.trim().slice(0, MAXIMUM_STRING_LENGTH)
+  return processed || undefined
 }
 
-/** Beds/baths accept `3` and `"3.5"` — models emit both. Rejects absurd counts. */
-function count(value: unknown): number | undefined {
-  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value.trim()) : NaN
-
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 99) {
+function parseNumericCount(raw: unknown): number | undefined {
+  const numeric = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw.trim()) : NaN
+  if (!Number.isFinite(numeric) || numeric <= 0 || numeric > 99) {
     return undefined
   }
-
-  // One decimal place: half-baths are real, quarter-baths are not.
-  return Math.round(parsed * 10) / 10
+  return Math.round(numeric * 10) / 10
 }
 
-/** Only absolute http(s) — a card must never smuggle `javascript:` into an href. */
-function webUrl(value: unknown): string | undefined {
-  const raw = text(value)
-
-  if (!raw) {
+function parseSecureWebUrl(raw: unknown): string | undefined {
+  const textVal = cleanTextProperty(raw)
+  if (!textVal) {
     return undefined
   }
 
   try {
-    const url = new URL(raw)
-
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : undefined
+    const parsedUri = new URL(textVal)
+    return parsedUri.protocol === 'https:' || parsedUri.protocol === 'http:'
+      ? parsedUri.toString()
+      : undefined
   } catch {
     return undefined
   }
 }
 
-function stringList(value: unknown, limit = MAX_LIST_ITEMS): string[] {
-  if (!Array.isArray(value)) {
-    // A single string is a one-item list — models drop the array constantly.
-    const single = text(value)
-
+function extractStringCollection(raw: unknown, maxItems = CEILING_LIST_COUNT): string[] {
+  if (!Array.isArray(raw)) {
+    const single = cleanTextProperty(raw)
     return single ? [single] : []
   }
 
-  const items: string[] = []
-
-  for (const entry of value) {
-    const item = text(entry)
-
+  const results: string[] = []
+  for (const entry of raw) {
+    const item = cleanTextProperty(entry)
     if (item) {
-      items.push(item)
+      results.push(item)
     }
-
-    if (items.length >= limit) {
+    if (results.length >= maxItems) {
       break
     }
   }
 
-  return items
+  return results
 }
 
-function urlList(value: unknown, limit = MAX_IMAGES): string[] {
+function extractUrlCollection(raw: unknown, maxItems = CEILING_IMAGE_COUNT): string[] {
   const urls: string[] = []
+  const candidates = Array.isArray(raw) ? raw : [raw]
 
-  for (const entry of Array.isArray(value) ? value : [value]) {
-    const url = webUrl(entry)
-
-    if (url && !urls.includes(url)) {
-      urls.push(url)
+  for (const item of candidates) {
+    const validUrl = parseSecureWebUrl(item)
+    if (validUrl && !urls.includes(validUrl)) {
+      urls.push(validUrl)
     }
-
-    if (urls.length >= limit) {
+    if (urls.length >= maxItems) {
       break
     }
   }
@@ -137,33 +91,6 @@ function urlList(value: unknown, limit = MAX_IMAGES): string[] {
   return urls
 }
 
-/** Links accept `["https://…"]` and `[{label, url}]`; the host is a fine
- *  default label when the model didn't name the portal. */
-function linkList(value: unknown): ListingLink[] {
-  const links: ListingLink[] = []
-
-  for (const entry of Array.isArray(value) ? value : [value]) {
-    const url = webUrl(typeof entry === 'object' && entry !== null ? (entry as { url?: unknown }).url : entry)
-
-    if (!url || links.some(existing => existing.url === url)) {
-      continue
-    }
-
-    const label =
-      (typeof entry === 'object' && entry !== null ? text((entry as { label?: unknown }).label) : undefined) ??
-      hostLabel(url)
-
-    links.push({ label, url })
-
-    if (links.length >= MAX_LIST_ITEMS) {
-      break
-    }
-  }
-
-  return links
-}
-
-/** `www.homes.com` → `homes.com`. Bare host reads as the portal's name. */
 export function hostLabel(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./i, '')
@@ -172,71 +99,93 @@ export function hostLabel(url: string): string {
   }
 }
 
-function normalizeListing(raw: unknown, index: number): Listing | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+function extractLinkCollection(raw: unknown): ListingLink[] {
+  const links: ListingLink[] = []
+  const items = Array.isArray(raw) ? raw : [raw]
+
+  for (const candidate of items) {
+    const targetUrl = parseSecureWebUrl(
+      typeof candidate === 'object' && candidate !== null
+        ? (candidate as { url?: unknown }).url
+        : candidate
+    )
+
+    if (!targetUrl || links.some(existing => existing.url === targetUrl)) {
+      continue
+    }
+
+    const title =
+      (typeof candidate === 'object' && candidate !== null
+        ? cleanTextProperty((candidate as { label?: unknown }).label)
+        : undefined) ?? hostLabel(targetUrl)
+
+    links.push({ label: title, url: targetUrl })
+
+    if (links.length >= CEILING_LIST_COUNT) {
+      break
+    }
+  }
+
+  return links
+}
+
+function assembleListingEntry(itemPayload: unknown, seqIndex: number): Listing | null {
+  if (typeof itemPayload !== 'object' || itemPayload === null || Array.isArray(itemPayload)) {
     return null
   }
 
-  const source = raw as Record<string, unknown>
-  // `title` is the common synonym when the property isn't street-addressed.
-  const address = text(source.address) ?? text(source.title)
+  const record = itemPayload as Record<string, unknown>
+  const headlineAddress = cleanTextProperty(record.address) ?? cleanTextProperty(record.title)
 
-  // A card with no identity is not a card. Everything else is optional, so a
-  // sparse listing still renders (and shows what it does have).
-  if (!address) {
+  if (!headlineAddress) {
     return null
   }
 
   return {
-    address,
-    baths: count(source.baths),
-    beds: count(source.beds),
-    catches: stringList(source.catches),
-    facts: stringList(source.facts),
-    id: text(source.id) ?? `${address}:${index}`,
-    images: urlList(source.images ?? source.image),
-    links: linkList(source.links ?? source.url),
-    note: text(source.note) ?? text(source.why),
-    price: text(source.price),
-    size: text(source.size) ?? text(source.sqft)
+    address: headlineAddress,
+    baths: parseNumericCount(record.baths),
+    beds: parseNumericCount(record.beds),
+    catches: extractStringCollection(record.catches),
+    facts: extractStringCollection(record.facts),
+    id: cleanTextProperty(record.id) ?? `${headlineAddress}:${seqIndex}`,
+    images: extractUrlCollection(record.images ?? record.image),
+    links: extractLinkCollection(record.links ?? record.url),
+    note: cleanTextProperty(record.note) ?? cleanTextProperty(record.why),
+    price: cleanTextProperty(record.price),
+    size: cleanTextProperty(record.size) ?? cleanTextProperty(record.sqft)
   }
 }
 
-/**
- * Parse a ```listing fence. Accepts a single object, a bare array, or
- * `{ listings: [...] }` — all three shapes show up in practice. Returns an
- * empty array on anything unparseable so the caller can fall back to the
- * plain code block.
- */
-export function parseListings(code: string): Listing[] {
-  let data: unknown
+export function parseListings(rawFence: string): Listing[] {
+  let parsedJson: unknown
 
   try {
-    data = JSON.parse(code)
+    parsedJson = JSON.parse(rawFence)
   } catch {
     return []
   }
 
-  const entries = Array.isArray(data)
-    ? data
-    : typeof data === 'object' && data !== null && Array.isArray((data as { listings?: unknown }).listings)
-      ? (data as { listings: unknown[] }).listings
-      : [data]
+  const rawListings = Array.isArray(parsedJson)
+    ? parsedJson
+    : typeof parsedJson === 'object' &&
+        parsedJson !== null &&
+        Array.isArray((parsedJson as { listings?: unknown }).listings)
+      ? (parsedJson as { listings: unknown[] }).listings
+      : [parsedJson]
 
-  const listings: Listing[] = []
+  const parsedListings: Listing[] = []
+  const boundedEntries = rawListings.slice(0, CEILING_LISTINGS_COUNT)
 
-  for (const [index, entry] of entries.slice(0, MAX_LISTINGS).entries()) {
-    const listing = normalizeListing(entry, index)
-
-    if (listing) {
-      listings.push(listing)
+  for (const [seq, item] of boundedEntries.entries()) {
+    const validatedListing = assembleListingEntry(item, seq)
+    if (validatedListing) {
+      parsedListings.push(validatedListing)
     }
   }
 
-  return listings
+  return parsedListings
 }
 
-/** The metadata line under the address: "3 bd · 2.5 ba · 2,136 sqft". */
 export function specLine(listing: Listing): string {
   const parts: string[] = []
 

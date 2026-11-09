@@ -1,5 +1,4 @@
 import type { HapticInput, TriggerOptions } from 'web-haptics'
-
 import { $hapticsMuted } from '@/store/haptics'
 
 export type HapticIntent =
@@ -16,40 +15,39 @@ export type HapticIntent =
   | 'tap'
   | 'warning'
 
-interface HapticConfig {
+interface HapticPreset {
   options?: TriggerOptions
   pattern: HapticInput
 }
 
-const airyTap = [{ duration: 16, intensity: 0.52 }]
+const AIRY_SELECTION = [{ duration: 16, intensity: 0.52 }]
+const CRISP_SELECTION = [{ duration: 10, intensity: 0.92 }]
 
-const crispTap = [{ duration: 10, intensity: 0.92 }]
-
-const friendlySuccess = [
+const AFFIRMATIVE_CHIME = [
   { duration: 28, intensity: 0.5 },
   { delay: 42, duration: 30, intensity: 0.68 },
   { delay: 48, duration: 38, intensity: 0.86 }
 ]
 
-const softArrive = [
+const SMOOTH_ENTER = [
   { duration: 18, intensity: 0.42 },
   { delay: 36, duration: 22, intensity: 0.66 }
 ]
 
-const softLeave = [
+const SMOOTH_EXIT = [
   { duration: 22, intensity: 0.58 },
   { delay: 32, duration: 16, intensity: 0.34 }
 ]
 
-const HAPTIC_INTENTS: Record<HapticIntent, HapticConfig> = {
+const HAPTIC_INTENT_REGISTRY: Record<HapticIntent, HapticPreset> = {
   cancel: {
     pattern: [
       { duration: 34, intensity: 0.72 },
       { delay: 54, duration: 26, intensity: 0.38 }
     ]
   },
-  close: { pattern: softLeave },
-  crisp: { pattern: crispTap },
+  close: { pattern: SMOOTH_EXIT },
+  crisp: { pattern: CRISP_SELECTION },
   error: {
     pattern: [
       { duration: 34, intensity: 0.82 },
@@ -57,9 +55,9 @@ const HAPTIC_INTENTS: Record<HapticIntent, HapticConfig> = {
       { delay: 58, duration: 44, intensity: 0.86 }
     ]
   },
-  open: { pattern: softArrive },
-  selection: { pattern: airyTap },
-  streamDone: { pattern: friendlySuccess },
+  open: { pattern: SMOOTH_ENTER },
+  selection: { pattern: AIRY_SELECTION },
+  streamDone: { pattern: AFFIRMATIVE_CHIME },
   streamStart: { pattern: [{ duration: 10, intensity: 0.32 }] },
   submit: {
     pattern: [
@@ -67,7 +65,7 @@ const HAPTIC_INTENTS: Record<HapticIntent, HapticConfig> = {
       { delay: 48, duration: 36, intensity: 0.82 }
     ]
   },
-  success: { pattern: friendlySuccess },
+  success: { pattern: AFFIRMATIVE_CHIME },
   tap: {
     pattern: [
       { duration: 14, intensity: 0.58 },
@@ -84,46 +82,39 @@ const HAPTIC_INTENTS: Record<HapticIntent, HapticConfig> = {
 
 export type HapticTrigger = (input?: HapticInput, options?: TriggerOptions) => Promise<void> | undefined
 
-let registeredTrigger: HapticTrigger | null = null
-let lastSelectionAt = 0
+let activeTriggerFunction: HapticTrigger | null = null
+let previousSelectionEpoch = 0
 
-// Global rolling rate-limit. A runaway upstream loop (auth-expiry error-toast
-// storms, reconnect flaps) can request dozens of haptics a second, which the
-// trackpad actuator renders as a frantic "clickity" buzz. Cap firings to
-// RATE_LIMIT per RATE_WINDOW so no source can machine-gun the actuator;
-// intentional UI haptics are human-paced and never approach the ceiling.
-const RATE_WINDOW = 1000
-const RATE_LIMIT = 5
-let recentFires: number[] = []
+const RATE_WINDOW_MS = 1000
+const MAX_RATE_PER_WINDOW = 5
+let triggerHistoryTimes: number[] = []
 
-export function registerHapticTrigger(trigger: HapticTrigger | null) {
-  registeredTrigger = trigger
+export function registerHapticTrigger(trigger: HapticTrigger | null): void {
+  activeTriggerFunction = trigger
 }
 
-export function triggerHaptic(intent: HapticIntent = 'selection') {
-  if ($hapticsMuted.get() || !registeredTrigger) {
+export function triggerHaptic(intent: HapticIntent = 'selection'): void {
+  if ($hapticsMuted.get() || !activeTriggerFunction) {
     return
   }
 
-  const now = performance.now()
+  const currentEpoch = performance.now()
 
   if (intent === 'selection') {
-    if (now - lastSelectionAt < 50) {
+    if (currentEpoch - previousSelectionEpoch < 50) {
       return
     }
-
-    lastSelectionAt = now
+    previousSelectionEpoch = currentEpoch
   }
 
-  recentFires = recentFires.filter(t => now - t < RATE_WINDOW)
+  triggerHistoryTimes = triggerHistoryTimes.filter(t => currentEpoch - t < RATE_WINDOW_MS)
 
-  if (recentFires.length >= RATE_LIMIT) {
+  if (triggerHistoryTimes.length >= MAX_RATE_PER_WINDOW) {
     return
   }
 
-  recentFires.push(now)
+  triggerHistoryTimes.push(currentEpoch)
 
-  const config = HAPTIC_INTENTS[intent]
-
-  void registeredTrigger(config.pattern, config.options)?.catch(() => undefined)
+  const preset = HAPTIC_INTENT_REGISTRY[intent]
+  void activeTriggerFunction(preset.pattern, preset.options)?.catch(() => undefined)
 }

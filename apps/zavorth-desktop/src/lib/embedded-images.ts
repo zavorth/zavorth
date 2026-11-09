@@ -1,11 +1,11 @@
-const DATA_URL_RE = /^data:([\w./+-]+);base64,(.*)$/i
+const DATA_URL_EXPRESSION = /^data:([\w./+-]+);base64,(.*)$/i
 const DATA_IMAGE_PREFIX = 'data:image/'
-const BASE64_MARKER = ';base64,'
-const MIN_EMBEDDED_IMAGE_BASE64_LENGTH = 64
-const JSON_IMAGE_OPEN_RE = /\{\s*"type"\s*:\s*"image_url"\s*,\s*"image_url"\s*:\s*\{\s*"url"\s*:\s*"$/
-const JSON_IMAGE_CLOSE_RE = /^"\s*\}\s*\}/
-const JSON_IMAGE_OPEN_MAX = 96
-const JSON_IMAGE_CLOSE_MAX = 16
+const BASE64_INDICATOR = ';base64,'
+const MINIMUM_BASE64_LENGTH = 64
+const JSON_IMAGE_HEAD_PATTERN = /\{\s*"type"\s*:\s*"image_url"\s*,\s*"image_url"\s*:\s*\{\s*"url"\s*:\s*"$/
+const JSON_IMAGE_TAIL_PATTERN = /^"\s*\}\s*\}/
+const JSON_HEAD_MAX_SCAN = 96
+const JSON_TAIL_MAX_SCAN = 16
 
 export const DATA_IMAGE_URL_RE = /^data:image\/[\w.+-]+;base64,/i
 
@@ -15,94 +15,95 @@ export interface EmbeddedImageExtraction {
 }
 
 export function dataUrlToBlob(dataUrl: string): Blob | null {
-  const match = DATA_URL_RE.exec(dataUrl.trim())
-
-  if (!match) {
+  const parsed = DATA_URL_EXPRESSION.exec(dataUrl.trim())
+  if (!parsed) {
     return null
   }
 
   try {
-    const bytes = atob(match[2])
-    const buffer = new Uint8Array(bytes.length)
+    const rawBinary = atob(parsed[2])
+    const byteStorage = new Uint8Array(rawBinary.length)
 
-    for (let i = 0; i < bytes.length; i += 1) {
-      buffer[i] = bytes.charCodeAt(i)
+    for (let idx = 0; idx < rawBinary.length; idx++) {
+      byteStorage[idx] = rawBinary.charCodeAt(idx)
     }
 
-    return new Blob([buffer], { type: match[1] })
+    return new Blob([byteStorage], { type: parsed[1] })
   } catch {
     return null
   }
 }
 
-function isImageMimeCode(code: number): boolean {
+function isValidImageMimeChar(charValue: number): boolean {
   return (
-    (code >= 48 && code <= 57) ||
-    (code >= 65 && code <= 90) ||
-    (code >= 97 && code <= 122) ||
-    code === 43 ||
-    code === 45 ||
-    code === 46 ||
-    code === 95
+    (charValue >= 48 && charValue <= 57) ||
+    (charValue >= 65 && charValue <= 90) ||
+    (charValue >= 97 && charValue <= 122) ||
+    charValue === 43 ||
+    charValue === 45 ||
+    charValue === 46 ||
+    charValue === 95
   )
 }
 
-function isBase64Code(code: number): boolean {
+function isValidBase64Char(charValue: number): boolean {
   return (
-    (code >= 48 && code <= 57) ||
-    (code >= 65 && code <= 90) ||
-    (code >= 97 && code <= 122) ||
-    code === 43 ||
-    code === 47 ||
-    code === 61
+    (charValue >= 48 && charValue <= 57) ||
+    (charValue >= 65 && charValue <= 90) ||
+    (charValue >= 97 && charValue <= 122) ||
+    charValue === 43 ||
+    charValue === 47 ||
+    charValue === 61
   )
 }
 
-function readDataImageUrl(text: string, start: number): { end: number; url: string } | null {
-  if (!text.startsWith(DATA_IMAGE_PREFIX, start)) {
+function scanDataImageUrl(content: string, offset: number): { end: number; url: string } | null {
+  if (!content.startsWith(DATA_IMAGE_PREFIX, offset)) {
     return null
   }
 
-  let cursor = start + DATA_IMAGE_PREFIX.length
-
-  while (cursor < text.length && isImageMimeCode(text.charCodeAt(cursor))) {
-    cursor += 1
+  let index = offset + DATA_IMAGE_PREFIX.length
+  while (index < content.length && isValidImageMimeChar(content.charCodeAt(index))) {
+    index++
   }
 
-  if (cursor === start + DATA_IMAGE_PREFIX.length || !text.startsWith(BASE64_MARKER, cursor)) {
+  if (index === offset + DATA_IMAGE_PREFIX.length || !content.startsWith(BASE64_INDICATOR, index)) {
     return null
   }
 
-  cursor += BASE64_MARKER.length
-  const base64Start = cursor
+  index += BASE64_INDICATOR.length
+  const base64Start = index
 
-  while (cursor < text.length && isBase64Code(text.charCodeAt(cursor))) {
-    cursor += 1
+  while (index < content.length && isValidBase64Char(content.charCodeAt(index))) {
+    index++
   }
 
-  if (cursor - base64Start < MIN_EMBEDDED_IMAGE_BASE64_LENGTH) {
+  if (index - base64Start < MINIMUM_BASE64_LENGTH) {
     return null
   }
 
-  return { end: cursor, url: text.slice(start, cursor) }
+  return {
+    end: index,
+    url: content.slice(offset, index)
+  }
 }
 
-function embeddedImageRemovalRange(text: string, dataStart: number, dataEnd: number): { end: number; start: number } {
-  let start = dataStart
-  let end = dataEnd
-  const openSearchStart = Math.max(0, dataStart - JSON_IMAGE_OPEN_MAX)
-  const openMatch = text.slice(openSearchStart, dataStart).match(JSON_IMAGE_OPEN_RE)
+function computeImageRemovalSpan(text: string, rawStart: number, rawEnd: number): { end: number; start: number } {
+  let startOffset = rawStart
+  let endOffset = rawEnd
 
-  if (openMatch?.index !== undefined) {
-    const close = text.slice(dataEnd, dataEnd + JSON_IMAGE_CLOSE_MAX).match(JSON_IMAGE_CLOSE_RE)
+  const searchHeadStart = Math.max(0, rawStart - JSON_HEAD_MAX_SCAN)
+  const headMatch = text.slice(searchHeadStart, rawStart).match(JSON_IMAGE_HEAD_PATTERN)
 
-    if (close) {
-      start = openSearchStart + openMatch.index
-      end = dataEnd + close[0].length
+  if (headMatch?.index !== undefined) {
+    const tailMatch = text.slice(rawEnd, rawEnd + JSON_TAIL_MAX_SCAN).match(JSON_IMAGE_TAIL_PATTERN)
+    if (tailMatch) {
+      startOffset = searchHeadStart + headMatch.index
+      endOffset = rawEnd + tailMatch[0].length
     }
   }
 
-  return { end, start }
+  return { end: endOffset, start: startOffset }
 }
 
 export function extractEmbeddedImages(text: string): EmbeddedImageExtraction {
@@ -110,40 +111,40 @@ export function extractEmbeddedImages(text: string): EmbeddedImageExtraction {
     return { cleanedText: text, images: [] }
   }
 
-  const images: string[] = []
-  const pieces: string[] = []
-  let appendCursor = 0
-  let searchCursor = 0
+  const collectedImages: string[] = []
+  const textSegments: string[] = []
+  let writeOffset = 0
+  let searchOffset = 0
 
-  while (searchCursor < text.length) {
-    const dataStart = text.indexOf(DATA_IMAGE_PREFIX, searchCursor)
-
-    if (dataStart === -1) {
+  while (searchOffset < text.length) {
+    const nextStart = text.indexOf(DATA_IMAGE_PREFIX, searchOffset)
+    if (nextStart === -1) {
       break
     }
 
-    const dataUrl = readDataImageUrl(text, dataStart)
-
-    if (!dataUrl) {
-      searchCursor = dataStart + DATA_IMAGE_PREFIX.length
-
+    const detected = scanDataImageUrl(text, nextStart)
+    if (!detected) {
+      searchOffset = nextStart + DATA_IMAGE_PREFIX.length
       continue
     }
 
-    const range = embeddedImageRemovalRange(text, dataStart, dataUrl.end)
-    pieces.push(text.slice(appendCursor, range.start))
-    images.push(dataUrl.url)
-    appendCursor = range.end
-    searchCursor = range.end
+    const boundary = computeImageRemovalSpan(text, nextStart, detected.end)
+    textSegments.push(text.slice(writeOffset, boundary.start))
+    collectedImages.push(detected.url)
+    writeOffset = boundary.end
+    searchOffset = boundary.end
   }
 
-  if (!images.length) {
+  if (collectedImages.length === 0) {
     return { cleanedText: text, images: [] }
   }
 
-  pieces.push(text.slice(appendCursor))
+  textSegments.push(text.slice(writeOffset))
 
-  return { cleanedText: pieces.join(''), images }
+  return {
+    cleanedText: textSegments.join(''),
+    images: collectedImages
+  }
 }
 
 export function embeddedImageUrls(text: string): string[] {
@@ -154,44 +155,23 @@ export function textWithoutEmbeddedImages(text: string): string {
   return extractEmbeddedImages(text).cleanedText
 }
 
-// The gateway persists attached images as `@image:<path>` directive lines
-// (see tui_gateway/server.py's persist-time rewrite), prepended before the
-// user's own text. The composer's own optimistic/local turn never carries
-// this prefix — it keeps the attachment as separate `attachmentRefs`
-// metadata, not inline text. The turn-equality comparisons in
-// preserveLocalPendingTurnMessages / appendLiveSessionProjection strip ALL
-// reference-directive lines (not just images) via
-// `textWithoutReferenceLines` in components/assistant-ui/reference-kinds.ts;
-// IMAGE_REF_LINE_RE remains here for extractImageRefs below, which moves the
-// image directives into attachmentRefs metadata.
-const IMAGE_REF_LINE_RE = /^@image:[^\n]*\n?/gm
-
-// Same directive lines as IMAGE_REF_LINE_RE, but keeps them instead of
-// discarding — used when converting persisted server messages into
-// ChatMessage/ThreadMessageLike shape, where `@image:<path>` refs need to
-// move from inline text into the `attachmentRefs` metadata field (mirroring
-// how the local optimistic composer represents attachments) rather than stay
-// embedded in the bubble's clamped text body, where a large inline thumbnail
-// pushes the caption text out of the clamp's visible area.
-// Native-vision turns are stored as a parts list, which the session store
-// flattens by replacing each image part with a literal `[screenshot]` line. The
-// `@image:` ref describes that same attachment, so keeping both renders the
-// placeholder as stray text under the thumbnail. Drop it only when a ref was
-// actually lifted, so a `[screenshot]` in a message without attachments stays.
-const SCREENSHOT_PLACEHOLDER_LINE_RE = /^\[screenshot\]\n?/gm
+const IMAGE_DIRECTIVE_LINE_PATTERN = /^@image:[^\n]*\n?/gm
+const SCREENSHOT_LINE_PATTERN = /^\[screenshot\]\n?/gm
 
 export function extractImageRefs(text: string): { cleanedText: string; refs: string[] } {
-  const refs: string[] = []
+  const discoveredRefs: string[] = []
 
-  let cleanedText = text.replace(IMAGE_REF_LINE_RE, match => {
-    refs.push(match.trim())
-
+  let strippedText = text.replace(IMAGE_DIRECTIVE_LINE_PATTERN, matched => {
+    discoveredRefs.push(matched.trim())
     return ''
   })
 
-  if (refs.length) {
-    cleanedText = cleanedText.replace(SCREENSHOT_PLACEHOLDER_LINE_RE, '')
+  if (discoveredRefs.length > 0) {
+    strippedText = strippedText.replace(SCREENSHOT_LINE_PATTERN, '')
   }
 
-  return { cleanedText, refs }
+  return {
+    cleanedText: strippedText,
+    refs: discoveredRefs
+  }
 }
