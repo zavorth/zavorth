@@ -2,7 +2,7 @@
  * Sovereign Gateway Client & State Adapter
  * Clean-room DDD Infrastructure Layer:
  * Connects to OpenClaw / Zavorth Gateway RPC for dynamic model catalogs,
- * active provider rosters, session trees, and live runtime telemetries.
+ * active provider rosters, session trees, recent models tracking, and live runtime telemetries.
  */
 
 import { createSignal, createMemo } from "solid-js";
@@ -14,7 +14,6 @@ export interface SovereignModelSpec {
   name: string;
   provider: string;
   providerName: string;
-  badge?: string;
   variant?: string;
   context: string;
   contextTokens: number;
@@ -28,6 +27,7 @@ export interface SovereignProviderGroup {
   providerId: string;
   providerName: string;
   isCustom?: boolean;
+  enabled?: boolean;
   models: SovereignModelSpec[];
 }
 
@@ -48,11 +48,38 @@ export interface SovereignSystemMetrics {
   memoryUsageMb: number;
 }
 
+const RECENT_KEY = "zavorth:cockpit:recent-models";
+const HIDDEN_KEY = "zavorth:cockpit:hidden-models";
+
+function loadSavedRecent(): string[] {
+  if (typeof window === "undefined") return ["gemini-2.5-pro", "claude-3-7-sonnet", "gpt-4o"];
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return ["gemini-2.5-pro", "claude-3-7-sonnet", "gpt-4o"];
+}
+
+function loadSavedHidden(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(HIDDEN_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [];
+}
+
 class SovereignGatewayAdapterSingleton {
   private _connection = createSignal<GatewayConnectionState>("connected");
   private _selectedModelId = createSignal<string>("gemini-2.5-pro");
   private _selectedEffort = createSignal<string>("High");
   private _activeSessionId = createSignal<string>("s-active");
+
+  private _recentModelIds = createSignal<string[]>(loadSavedRecent());
+  private _hiddenModelIds = createSignal<string[]>(loadSavedHidden());
 
   private _metrics = createSignal<SovereignSystemMetrics>({
     pingMs: 12,
@@ -66,6 +93,7 @@ class SovereignGatewayAdapterSingleton {
     {
       providerId: "google-deepmind",
       providerName: "Google DeepMind",
+      enabled: true,
       models: [
         {
           id: "gemini-2.5-pro",
@@ -108,6 +136,7 @@ class SovereignGatewayAdapterSingleton {
     {
       providerId: "anthropic",
       providerName: "Anthropic",
+      enabled: true,
       models: [
         {
           id: "claude-3-7-sonnet",
@@ -150,6 +179,7 @@ class SovereignGatewayAdapterSingleton {
     {
       providerId: "openai",
       providerName: "OpenAI",
+      enabled: true,
       models: [
         {
           id: "gpt-4o",
@@ -192,13 +222,13 @@ class SovereignGatewayAdapterSingleton {
     {
       providerId: "opencode-local",
       providerName: "Local & Open Weights",
+      enabled: true,
       models: [
         {
           id: "deepseek-r1-671b",
           name: "DeepSeek R1 (671B)",
           provider: "opencode",
           providerName: "Open Weights",
-          badge: "Open Weights",
           variant: "High",
           context: "128 mil context",
           contextTokens: 131072,
@@ -211,7 +241,6 @@ class SovereignGatewayAdapterSingleton {
           name: "DeepSeek V3",
           provider: "opencode",
           providerName: "Open Weights",
-          badge: "Fast",
           variant: "Padrão",
           context: "128 mil context",
           contextTokens: 131072,
@@ -224,7 +253,6 @@ class SovereignGatewayAdapterSingleton {
           name: "Zavorth Sovereign 32B",
           provider: "zavorth",
           providerName: "Sovereign GGUF",
-          badge: "Offline",
           variant: "Padrão",
           context: "64 mil context",
           contextTokens: 65536,
@@ -388,19 +416,58 @@ class SovereignGatewayAdapterSingleton {
     return this._activeSessionId[0];
   }
 
-  // Current selected model spec memo
-  currentModelSpec = createMemo<SovereignModelSpec>(() => {
-    const id = this._selectedModelId[0]();
+  useRecentModelIds() {
+    return this._recentModelIds[0];
+  }
+
+  useHiddenModelIds() {
+    return this._hiddenModelIds[0];
+  }
+
+  // Find a model by ID across all providers
+  findModelById(id: string): SovereignModelSpec | undefined {
     for (const group of this._providers[0]()) {
       const match = group.models.find((m) => m.id === id);
       if (match) return match;
     }
+    return undefined;
+  }
+
+  // Current selected model spec memo
+  currentModelSpec = createMemo<SovereignModelSpec>(() => {
+    const id = this._selectedModelId[0]();
+    const match = this.findModelById(id);
+    if (match) return match;
     return this._providers[0]()[0].models[0];
+  });
+
+  // Recent models memo (real SovereignModelSpec array with correct provider)
+  recentModels = createMemo<SovereignModelSpec[]>(() => {
+    const ids = this._recentModelIds[0]();
+    const result: SovereignModelSpec[] = [];
+    for (const id of ids) {
+      const model = this.findModelById(id);
+      if (model && !result.some((m) => m.id === model.id)) {
+        result.push(model);
+      }
+    }
+    return result;
   });
 
   // Mutators
   setSelectedModel(id: string) {
     this._selectedModelId[1](id);
+    // Push to recent models list (capped at 5)
+    this._recentModelIds[1]((prev) => {
+      const filtered = prev.filter((item) => item !== id);
+      const next = [id, ...filtered].slice(0, 5);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+        } catch {}
+      }
+      return next;
+    });
   }
 
   setSelectedEffort(effort: string) {
@@ -419,8 +486,36 @@ class SovereignGatewayAdapterSingleton {
     this._metrics[1]((prev) => ({ ...prev, ...partial }));
   }
 
+  toggleModelVisibility(modelId: string) {
+    this._hiddenModelIds[1]((prev) => {
+      const next = prev.includes(modelId)
+        ? prev.filter((id) => id !== modelId)
+        : [...prev, modelId];
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+        } catch {}
+      }
+      return next;
+    });
+  }
+
+  isModelVisible(modelId: string): boolean {
+    return !this._hiddenModelIds[0]().includes(modelId);
+  }
+
+  toggleProviderEnabled(providerId: string) {
+    this._providers[1]((prev) =>
+      prev.map((group) =>
+        group.providerId === providerId
+          ? { ...group, enabled: !group.enabled }
+          : group
+      )
+    );
+  }
+
   /**
-   * Dynamically add or update a provider from the backend or user authentication
+   * Dynamically add or update a provider from user action or backend discovery
    */
   registerProvider(group: SovereignProviderGroup) {
     this._providers[1]((prev) => {
