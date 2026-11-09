@@ -38,13 +38,7 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
 
   return (
     <div class="sv-chat-turn-asst">
-      {/* Clean author header without square avatars */}
-      <div class="sv-asst-author-bar">
-        <span class="sv-asst-name">{props.message.model ?? "Zavorth"}</span>
-        <span class="sv-asst-meta">{props.message.timestamp}</span>
-      </div>
-
-      {/* Advanced Dharma Thinking Component (Conceito 1) */}
+      {/* Advanced Dharma Thinking Component (Conceito 1) - No redundant header */}
       <Show when={props.message.isWaiting || props.message.thoughtLog}>
         <div style={{ display: "flex", "flex-direction": "column" }}>
           <button
@@ -75,7 +69,7 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
         </div>
       </Show>
 
-      {/* Assistant Body Text */}
+      {/* Assistant Body Text directly */}
       <div class="sv-chat-asst-text">
         {props.message.content}
       </div>
