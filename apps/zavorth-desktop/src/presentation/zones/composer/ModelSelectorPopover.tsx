@@ -68,32 +68,32 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
     <div
       role="dialog"
       aria-label="Model and effort selector"
-      className="absolute bottom-full right-0 mb-2 w-[310px] bg-[#17161f] border border-[#272635] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full right-0 mb-2 w-[260px] bg-[#17161f] border border-[#272635] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
-      {/* Intelligent Search Input with Magnifying Glass */}
-      <div className="relative px-1 pt-1 pb-1">
-        <IconSearch size={13} className="absolute left-3.5 top-3.5 text-[#716e7e]" />
+      {/* Compact Search Input with Magnifying Glass */}
+      <div className="relative px-1 pt-0.5 pb-1">
+        <IconSearch size={12} className="absolute left-3 top-2.5 text-[#716e7e]" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search models or providers..."
-          className="w-full bg-[#1b1a23] border border-[#272635] focus:border-[#388bfd] rounded-lg pl-8 pr-2.5 py-1.5 text-[12px] text-[#ededef] placeholder-[#646272] outline-none transition-colors"
+          className="w-full bg-[#1b1a23] border border-[#252431] focus:border-[#388bfd] rounded-lg pl-7 pr-2 py-1 text-[11px] text-[#ededef] placeholder-[#646272] outline-none transition-colors"
           autoFocus
         />
       </div>
 
-      {/* Model List Grouped by Provider (Clean Names, Zero Subtitles) */}
-      <div className="flex flex-col gap-2 max-h-[280px] overflow-y-auto custom-scrollbar p-1">
+      {/* Compact Model List Grouped by Provider (Clean Names, Zero Subtitles) */}
+      <div className="flex flex-col gap-1.5 max-h-[190px] overflow-y-auto custom-scrollbar px-1 py-0.5">
         {groupedByProvider.length === 0 ? (
-          <div className="text-center py-6 text-[11.5px] text-[#716e7e]">
-            No matching models found
+          <div className="text-center py-4 text-[11px] text-[#716e7e]">
+            No matching models
           </div>
         ) : (
           groupedByProvider.map(([providerName, models]) => (
             <div key={providerName} className="flex flex-col gap-0.5">
               {/* Provider Category Header */}
-              <div className="px-2 py-1 text-[10px] font-semibold text-[#656372] uppercase tracking-wider">
+              <div className="px-2 pt-0.5 pb-0.5 text-[9px] font-semibold text-[#656372] uppercase tracking-wider">
                 {providerName}
               </div>
 
@@ -108,14 +108,14 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                       onSelectModel(m);
                       onClose();
                     }}
-                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                    className={`flex items-center justify-between px-2 py-1 rounded-md text-left transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-[#22212e] text-[#f4f4f5] font-medium'
                         : 'text-[#9e9aa8] hover:bg-[#1c1b24] hover:text-[#f4f4f5]'
                     }`}
                   >
-                    <span className="text-[12.5px] tracking-tight">{m.name}</span>
-                    {isSelected && <IconCheck size={14} className="text-[#388bfd] shrink-0" />}
+                    <span className="text-[11.5px] tracking-tight">{m.name}</span>
+                    {isSelected && <IconCheck size={12} className="text-[#388bfd] shrink-0" />}
                   </button>
                 );
               })}
@@ -124,25 +124,25 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
         )}
       </div>
 
-      {/* Thinking Effort Section (Codex Standard) */}
+      {/* Thinking Effort Section (Compact Codex Standard) */}
       <div className="border-t border-[#23222e] pt-1 mt-0.5 flex flex-col gap-1">
         <button
           type="button"
           onClick={() => setIsEffortExpanded(!isEffortExpanded)}
-          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#8c8998] hover:text-[#f4f4f5] hover:bg-[#1c1b24] transition-colors cursor-pointer"
+          className="flex items-center justify-between px-2 py-1 rounded-md text-left text-[#8c8998] hover:text-[#f4f4f5] hover:bg-[#1c1b24] transition-colors cursor-pointer"
         >
-          <span className="font-medium text-[12px] text-[#ededef]">Effort</span>
-          <div className="flex items-center gap-1 text-[11.5px] text-[#71717a]">
+          <span className="font-medium text-[11.5px] text-[#ededef]">Effort</span>
+          <div className="flex items-center gap-1 text-[11px] text-[#71717a]">
             <span>{currentEffort}</span>
             {isEffortExpanded ? (
-              <IconChevronDown size={13} className="text-[#555260]" />
+              <IconChevronDown size={11} className="text-[#555260]" />
             ) : (
-              <IconChevronRight size={13} className="text-[#555260]" />
+              <IconChevronRight size={11} className="text-[#555260]" />
             )}
           </div>
         </button>
 
-        {/* Codex Gradient Slider */}
+        {/* Compact Codex Gradient Slider */}
         {isEffortExpanded && (
           <div className="px-1 pb-1 pt-0.5">
             <EffortSlider
