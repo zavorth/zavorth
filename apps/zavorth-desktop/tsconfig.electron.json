@@ -17,5 +17,11 @@
     "outDir": "build/electron-types"
   },
   "include": ["electron", "../shared/src/data-url-read-max.ts", "../shared/src/translucency.ts"],
-  "exclude": ["src", "electron/**/*.e2e.mts"]
+  "exclude": [
+    "src",
+    "electron/**/*.e2e.mts",
+    "electron/companion/**/*",
+    "electron/wire-protocol/**/*",
+    "electron/ui-extension-ipc.ts"
+  ]
 }
