@@ -193,7 +193,7 @@ export function drawScene(scene: Scene): DrawResult {
 
     // 4. Obsidian Pure Typography: Clean text rendered directly on canvas (NO pill boxes)
     const isMajor = n.pinned || n.useCount >= 30 || isHighlighted
-    const showLabel = vp.k > 0.65 || isMajor
+    const showLabel = (vp.k > 0.65 || isMajor) && !isFocus
     if (showLabel) {
       const labelText = n.label
       ctx.font = isHighlighted
@@ -239,7 +239,8 @@ export function drawScene(scene: Scene): DrawResult {
     const tipSy = projY(tipNode.y)
     const nodeR = nodeRadius(tipNode) * vp.k
     const cardX = clamp(tipSx - cardW / 2, 16, Math.max(16, w - cardW - 16))
-    const cardY = clamp(tipSy - nodeR - cardH - 10, 16, Math.max(16, h - cardH - 16))
+    const preferredY = tipSy - nodeR - cardH - 14
+    const cardY = clamp(preferredY < 48 ? tipSy + nodeR + 22 : preferredY, 16, Math.max(16, h - cardH - 16))
 
     // Obsidian card: flat dark zinc with 1px hairline border
     ctx.fillStyle = darkTheme ? '#27272a' : '#ffffff'

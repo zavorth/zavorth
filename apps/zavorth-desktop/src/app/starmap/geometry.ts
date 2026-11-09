@@ -89,22 +89,17 @@ export function fitViewport(w: number, h: number, outer: number = RING_OUTER): V
     return { k: 1, x: w / 2, y: h / 2 }
   }
 
-  // Fit zoom for a disk of radius r into this viewport (capped at 2.2× zoom-in).
+  // Fit zoom for a disk of radius r into this viewport (capped at 1.35× zoom-in for Obsidian layout).
   const kFor = (r: number): number => {
-    const spanX = (r + 30) * 2
+    const spanX = (r + 40) * 2
 
-    return Math.min((w - FIT_PADDING * 2) / spanX, (h - FIT_PADDING * 2) / (spanX * TILT), 2.2)
+    return Math.min((w - FIT_PADDING * 2) / spanX, (h - FIT_PADDING * 2) / (spanX * TILT), 1.35)
   }
 
-  // Never zoom out past the reference (RING_OUTER / 5-ring) extent: a bigger map
-  // renders at that constant scale and overflows — you pan it — instead of
-  // shrinking every node to fit. Smaller extents (few rings, or the playback
-  // core) still fit tightly / zoom in.
-  const k = clamp(Math.max(kFor(outer), kFor(RING_OUTER)), ZOOM_MIN, ZOOM_MAX)
+  const k = clamp(kFor(outer), ZOOM_MIN, ZOOM_MAX)
 
-  // Bias the center down a touch — the timeline along the top adds visual weight
-  // up there, so true-center reads as sitting high.
-  return { k, x: w / 2, y: h / 2 + h * 0.05 }
+  // Perfect geometric viewport centering
+  return { k, x: w / 2, y: h / 2 }
 }
 
 // Target radius for a node at recency `rec` (oldest at the core), scaled to a

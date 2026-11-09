@@ -29,14 +29,14 @@ interface Point {
 
 // Category cluster centroids for organic galaxy layout (Obsidian-style knowledge clusters).
 const CLUSTER_CENTROIDS: Record<string, Point> = {
-  architecture: { x: -160, y: -110 },
-  companion: { x: 170, y: 100 },
-  devops: { x: -190, y: 0 },
-  frontend: { x: 190, y: 0 },
-  memory: { x: 0, y: 170 },
-  runtime: { x: -150, y: 120 },
-  security: { x: 150, y: -120 },
-  system: { x: 0, y: -160 }
+  architecture: { x: -210, y: -130 },
+  companion: { x: 210, y: 130 },
+  devops: { x: -230, y: 30 },
+  frontend: { x: 230, y: -20 },
+  memory: { x: -20, y: 210 },
+  runtime: { x: -180, y: 160 },
+  security: { x: 190, y: -140 },
+  system: { x: 0, y: -210 }
 }
 
 function getClusterAnchor(category: string | undefined, kind: 'memory' | 'skill'): Point {
@@ -87,38 +87,38 @@ export function buildSimulation(graph: StarmapGraph, onTick: () => void): BuiltS
     .map(e => ({ source: e.source, target: e.target }))
 
   const sim = forceSimulation(nodes)
-    .alphaDecay(0.03)
-    .velocityDecay(0.55)
+    .alphaDecay(0.025)
+    .velocityDecay(0.5)
     .force(
       'charge',
-      forceManyBody<SimNode>().strength(n => -160 - Math.min(100, ((n as StarmapNode).useCount || 0) * 1.5))
+      forceManyBody<SimNode>().strength(n => -240 - Math.min(120, ((n as StarmapNode).useCount || 0) * 1.5))
     )
     .force(
       'link',
       forceLink<SimNode, SimLink>(links)
         .id(n => n.id)
-        .distance(55)
-        .strength(0.35)
+        .distance(75)
+        .strength(0.3)
     )
     .force(
       'collide',
       forceCollide<SimNode>()
-        .radius(n => nodeRadius(n) + 12)
-        .iterations(3)
+        .radius(n => nodeRadius(n) + 22)
+        .iterations(4)
     )
     .force('center', forceCenter<SimNode>(0, 0))
     .force(
       'clusterX',
-      forceX<SimNode>(n => getClusterAnchor((n as StarmapNode).category, (n as StarmapNode).kind).x).strength(0.065)
+      forceX<SimNode>(n => getClusterAnchor((n as StarmapNode).category, (n as StarmapNode).kind).x).strength(0.05)
     )
     .force(
       'clusterY',
-      forceY<SimNode>(n => getClusterAnchor((n as StarmapNode).category, (n as StarmapNode).kind).y).strength(0.065)
+      forceY<SimNode>(n => getClusterAnchor((n as StarmapNode).category, (n as StarmapNode).kind).y).strength(0.05)
     )
     .on('tick', onTick)
 
   // Run a few warm-up ticks so initial render starts in an already pleasant constellation
-  for (let i = 0; i < 40; i += 1) {
+  for (let i = 0; i < 50; i += 1) {
     sim.tick()
   }
 
