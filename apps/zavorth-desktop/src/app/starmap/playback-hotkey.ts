@@ -1,33 +1,33 @@
-/**
- * Decide whether a window-level Space keydown should be ignored by the Star
- * Map playback toggle. Ignored when the key is not Space, when something
- * already handled it (`defaultPrevented`), when the user is typing or the
- * focused element handles Space natively (inputs, buttons), or when focus is
- * inside a menu — Radix menu items are `div[role=menuitem]`, so the tag check
- * alone would let Space both activate the item and toggle playback.
- */
 export function shouldIgnorePlaybackHotkey(
-  e: Pick<KeyboardEvent, 'code' | 'defaultPrevented' | 'key' | 'target'>,
+  event: Pick<KeyboardEvent, 'code' | 'defaultPrevented' | 'key' | 'target'>,
   activeElement: Element | null
 ): boolean {
-  if (e.code !== 'Space' && e.key !== ' ') {
+  if (event.code !== 'Space' && event.key !== ' ') {
     return true
   }
 
-  if (e.defaultPrevented) {
+  if (event.defaultPrevented) {
     return true
   }
 
-  const el = activeElement as HTMLElement | null
-  const tag = el?.tagName
+  const activeHtmlElement = activeElement as HTMLElement | null
+  const elementName = activeHtmlElement?.tagName
 
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || el?.isContentEditable) {
+  if (
+    elementName === 'INPUT' ||
+    elementName === 'TEXTAREA' ||
+    elementName === 'BUTTON' ||
+    activeHtmlElement?.isContentEditable
+  ) {
     return true
   }
 
-  const target = e.target as HTMLElement | null
+  const targetElement = event.target as HTMLElement | null
 
-  if (target?.closest?.('[role=menu]') || el?.closest?.('[role=menu]')) {
+  if (
+    targetElement?.closest?.('[role=menu]') ||
+    activeHtmlElement?.closest?.('[role=menu]')
+  ) {
     return true
   }
 

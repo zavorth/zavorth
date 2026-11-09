@@ -1,70 +1,74 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { registry } from '../registry'
-
 import { Slot } from './slot'
 
-const disposers: Array<() => void> = []
+const activeSubscriptions: Array<() => void> = []
 
 afterEach(() => {
   cleanup()
-  disposers.splice(0).forEach(dispose => dispose())
+  activeSubscriptions.splice(0).forEach(unsubscribe => unsubscribe())
   vi.restoreAllMocks()
 })
 
-describe('Slot contribution render boundary', () => {
-  it('hot-mounts and replaces hook-using plugin renders without changing the host hook order', () => {
-    const area = 'test.plugin-hook-boundary'
-    const id = 'stateful-plugin'
+describe('Slot contribution render isolation', () => {
+  it('mounts and hot-reloads hook-based contribution renders cleanly', () => {
+    const areaId = 'test.plugin-hook-boundary'
+    const contributionId = 'stateful-plugin'
 
-    function FirstPluginRender() {
+    function PrimaryComponent() {
       const [count, setCount] = useState(0)
-
-      return <button onClick={() => setCount(value => value + 1)}>first:{count}</button>
-    }
-
-    function ReloadedPluginRender() {
-      const [count, setCount] = useState(10)
-      const [suffix] = useState('ready')
-
       return (
-        <button onClick={() => setCount(value => value + 1)}>
-          reloaded:{count}:{suffix}
+        <button onClick={() => setCount(val => val + 1)}>
+          first:{count}
         </button>
       )
     }
 
-    render(<Slot area={area} />)
+    function UpdatedComponent() {
+      const [count, setCount] = useState(10)
+      const [status] = useState('ready')
+      return (
+        <button onClick={() => setCount(val => val + 1)}>
+          reloaded:{count}:{status}
+        </button>
+      )
+    }
+
+    render(<Slot area={areaId} />)
 
     act(() => {
-      disposers.push(registry.register({ area, id, render: FirstPluginRender, source: 'disk' }))
+      activeSubscriptions.push(
+        registry.register({ area: areaId, id: contributionId, render: PrimaryComponent, source: 'disk' })
+      )
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'first:0' }))
     expect(screen.getByRole('button', { name: 'first:1' })).toBeTruthy()
 
     act(() => {
-      disposers.push(registry.register({ area, id, render: ReloadedPluginRender, source: 'disk' }))
+      activeSubscriptions.push(
+        registry.register({ area: areaId, id: contributionId, render: UpdatedComponent, source: 'disk' })
+      )
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'reloaded:10:ready' }))
     expect(screen.getByRole('button', { name: 'reloaded:11:ready' })).toBeTruthy()
   })
 
-  it('lets the contribution boundary contain a render-time plugin failure', () => {
-    const area = 'test.plugin-error-boundary'
-    const id = 'broken-plugin'
+  it('contains render exceptions safely within individual slot boundaries', () => {
+    const areaId = 'test.plugin-error-boundary'
+    const contributionId = 'broken-plugin'
 
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    render(<Slot area={area} />)
+    render(<Slot area={areaId} />)
 
     act(() => {
-      disposers.push(
+      activeSubscriptions.push(
         registry.register({
-          area,
-          id,
+          area: areaId,
+          id: contributionId,
           render: () => {
             throw new Error('plugin render failed')
           },
@@ -73,6 +77,6 @@ describe('Slot contribution render boundary', () => {
       )
     })
 
-    expect(screen.getByRole('button', { name: id })).toBeTruthy()
+    expect(screen.getByRole('button', { name: contributionId })).toBeTruthy()
   })
 })

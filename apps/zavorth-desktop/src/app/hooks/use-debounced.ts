@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 
-/** Debounce a fast-changing value (search input, slider, …) so effects/queries
- *  keyed on it only fire once the value settles. */
 export function useDebounced<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value)
+  const [debouncedValue, setDebouncedValue] = useState(value)
 
   useEffect(() => {
-    const handle = setTimeout(() => setDebounced(value), delayMs)
+    const timerHandle = setTimeout(() => {
+      setDebouncedValue(value)
+    }, delayMs)
 
-    return () => clearTimeout(handle)
+    return () => {
+      clearTimeout(timerHandle)
+    }
   }, [value, delayMs])
 
-  return debounced
+  return debouncedValue
 }

@@ -1,24 +1,23 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-
 import { ShareControls } from './share-controls'
 
-describe('ShareControls', () => {
+describe('ShareControls dialog integration', () => {
   afterEach(() => {
     cleanup()
   })
 
-  it('opens its dialog when the trigger has a tooltip', async () => {
+  it('reveals modal dialog upon activating button affordance', async () => {
     render(<ShareControls shareCode="map-code" />)
 
-    const trigger = screen.getByRole('button', { name: 'Import / export map' })
+    const triggerElement = screen.getByRole('button', { name: 'Import / export map' })
 
-    fireEvent.pointerMove(trigger, { pointerType: 'mouse' })
+    fireEvent.pointerMove(triggerElement, { pointerType: 'mouse' })
     expect((await screen.findByRole('tooltip')).textContent).toContain('Import / export map')
 
-    fireEvent.click(trigger)
+    fireEvent.click(triggerElement)
 
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('heading', { name: 'Import / export map' })).toBeTruthy()
+    const dialogElement = await screen.findByRole('dialog')
+    expect(within(dialogElement).getByRole('heading', { name: 'Import / export map' })).toBeTruthy()
   })
 })

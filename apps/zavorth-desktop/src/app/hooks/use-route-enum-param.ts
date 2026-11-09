@@ -1,38 +1,37 @@
 import { useCallback, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-// Read/write an enum-shaped URL search param (e.g. ?tab=foo). Used to make
-// tabbed views survive a refresh. Always navigates with replace so tab clicks
-// don't pile up in history.
 export function useRouteEnumParam<T extends string>(
   key: string,
   values: readonly T[],
   fallback: T
 ): [T, (next: T) => void] {
   const { hash, pathname, search } = useLocation()
-  const navigate = useNavigate()
+  const navigateDispatcher = useNavigate()
 
-  const value = useMemo<T>(() => {
-    const raw = new URLSearchParams(search).get(key)
-
-    return raw && values.includes(raw as T) ? (raw as T) : fallback
+  const currentValue = useMemo<T>(() => {
+    const rawParam = new URLSearchParams(search).get(key)
+    return rawParam && values.includes(rawParam as T) ? (rawParam as T) : fallback
   }, [fallback, key, search, values])
 
-  const setValue = useCallback(
+  const setCurrentValue = useCallback(
     (next: T) => {
-      const params = new URLSearchParams(search)
+      const searchParams = new URLSearchParams(search)
 
       if (next === fallback) {
-        params.delete(key)
+        searchParams.delete(key)
       } else {
-        params.set(key, next)
+        searchParams.set(key, next)
       }
 
-      const qs = params.toString()
-      navigate({ hash, pathname, search: qs ? `?${qs}` : '' }, { replace: true })
+      const queryString = searchParams.toString()
+      navigateDispatcher(
+        { hash, pathname, search: queryString ? `?${queryString}` : '' },
+        { replace: true }
+      )
     },
-    [fallback, hash, key, navigate, pathname, search]
+    [fallback, hash, key, navigateDispatcher, pathname, search]
   )
 
-  return [value, setValue]
+  return [currentValue, setCurrentValue]
 }
