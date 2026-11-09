@@ -18,6 +18,8 @@ export function SovereignChatView(): JSX.Element {
       role: "assistant",
       content: "I compare public software releases using official release notes, changelogs, and linked pull requests, then summarize consequential changes, breaking changes, and migration steps with source links and clear uncertainty. I may read public sources and write workspace drafts, but must ask before posting, changing repositories, connecting accounts, or running system-mutating commands.",
       timestamp: "3m ago",
+      thoughtDuration: "2.8s",
+      thoughtLog: "Parsed release-scout domain rules. Checked repository boundary constraints against policy contracts. Verified public versus workspace mutation permissions.",
     },
     {
       id: "m-3",
@@ -31,6 +33,8 @@ export function SovereignChatView(): JSX.Element {
       content: "Prepared clean-room sovereign definition and exported domain contracts for verification. The architectural boundary isolates domain models from infrastructure adapters.",
       isWaiting: true,
       timestamp: "Just now",
+      thoughtDuration: "3.4s",
+      thoughtLog: "Decomposing prompt into domain invariants: validating DDD bounded contexts, establishing sovereign zero-vendor abstraction layers, and verifying mechanical turn physics.",
     },
   ]);
 
