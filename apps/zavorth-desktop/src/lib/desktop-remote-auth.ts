@@ -5,22 +5,22 @@ export interface RemoteAuthProviderShape {
   providerLabel: string
 }
 
-function providerDisplayName(provider: DesktopAuthProvider): string {
+function resolveProviderName(provider: DesktopAuthProvider): string {
   return provider.displayName || provider.name
 }
 
 export function deriveRemoteAuthProviderShape(
   providers: DesktopAuthProvider[] | null | undefined,
-  fallback = 'your identity provider'
+  fallbackLabel = 'your identity provider'
 ): RemoteAuthProviderShape {
-  const list = providers ?? []
+  const providerList = providers ?? []
 
-  if (list.length === 0) {
-    return { isPassword: false, providerLabel: fallback }
+  if (providerList.length === 0) {
+    return { isPassword: false, providerLabel: fallbackLabel }
   }
 
   return {
-    isPassword: list.every(provider => Boolean(provider.supportsPassword)),
-    providerLabel: list.map(providerDisplayName).join(' / ')
+    isPassword: providerList.every(provider => Boolean(provider.supportsPassword)),
+    providerLabel: providerList.map(resolveProviderName).join(' / ')
   }
 }

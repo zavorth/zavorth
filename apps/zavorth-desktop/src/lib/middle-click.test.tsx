@@ -1,86 +1,83 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { middleClickHandlers } from './middle-click'
 
 afterEach(cleanup)
 
-/** A middle click as a real three-button mouse delivers it. Chromium on
- *  Windows/Linux swallows the trailing `auxclick` when the press starts
- *  autoscroll, so the gesture may NOT depend on that event. */
-function middleClick(element: Element, upOn: Element = element) {
+function dispatchMiddleClick(element: Element, upElement: Element = element) {
   fireEvent.mouseDown(element, { button: 1 })
   fireEvent.pointerDown(element, { button: 1 })
-  fireEvent.pointerUp(upOn, { button: 1 })
+  fireEvent.pointerUp(upElement, { button: 1 })
 }
 
-function Target({ action, id = 'target' }: { action?: () => void; id?: string }) {
+function TargetButton({ onAction, label = 'target' }: { onAction?: () => void; label?: string }) {
   return (
-    <button {...middleClickHandlers(action)} id={id} type="button">
-      {id}
+    <button {...middleClickHandlers(onAction)} id={label} type="button">
+      {label}
     </button>
   )
 }
 
-describe('middleClickHandlers', () => {
-  it('fires without an auxclick — the event Chromium eats when autoscroll starts', () => {
-    const action = vi.fn()
-    render(<Target action={action} />)
+describe('middleClickHandlers Gesture Controller', () => {
+  it('dispatches action through pointer sequence without needing auxclick', () => {
+    const actionSpy = vi.fn()
+    render(<TargetButton label="target" onAction={actionSpy} />)
 
-    middleClick(screen.getByText('target'))
-    expect(action).toHaveBeenCalledTimes(1)
+    dispatchMiddleClick(screen.getByText('target'))
+    expect(actionSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('cancels mousedown so the autoscroll pan widget never appears', () => {
-    render(<Target action={vi.fn()} />)
+  it('prevents default mousedown to stop autoscroll widget appearance', () => {
+    render(<TargetButton label="target" onAction={vi.fn()} />)
 
-    const down = fireEvent.mouseDown(screen.getByText('target'), { button: 1 })
-    expect(down).toBe(false) // preventDefault() called
+    const isAllowed = fireEvent.mouseDown(screen.getByText('target'), { button: 1 })
+    expect(isAllowed).toBe(false)
   })
 
-  it('cancels the middle mousedown even with no action — the surface owns the button', () => {
-    render(<Target />)
+  it('prevents mousedown even when action is undefined to protect container', () => {
+    render(<TargetButton label="target" />)
 
     expect(fireEvent.mouseDown(screen.getByText('target'), { button: 1 })).toBe(false)
   })
 
-  it('ignores left and right buttons', () => {
-    const action = vi.fn()
-    render(<Target action={action} />)
+  it('ignores left and right mouse button clicks', () => {
+    const actionSpy = vi.fn()
+    render(<TargetButton label="target" onAction={actionSpy} />)
 
-    const target = screen.getByText('target')
-    fireEvent.pointerDown(target, { button: 0 })
-    fireEvent.pointerUp(target, { button: 0 })
-    fireEvent.pointerDown(target, { button: 2 })
-    fireEvent.pointerUp(target, { button: 2 })
-    expect(action).not.toHaveBeenCalled()
+    const targetEl = screen.getByText('target')
+    fireEvent.pointerDown(targetEl, { button: 0 })
+    fireEvent.pointerUp(targetEl, { button: 0 })
+    fireEvent.pointerDown(targetEl, { button: 2 })
+    fireEvent.pointerUp(targetEl, { button: 2 })
+
+    expect(actionSpy).not.toHaveBeenCalled()
   })
 
-  it('does nothing when the release lands on a different element', () => {
-    const pressed = vi.fn()
-    const released = vi.fn()
+  it('suppresses action when pointer release occurs over an unrelated target', () => {
+    const pressSpy = vi.fn()
+    const releaseSpy = vi.fn()
     render(
       <>
-        <Target action={pressed} id="pressed" />
-        <Target action={released} id="released" />
+        <TargetButton label="pressed" onAction={pressSpy} />
+        <TargetButton label="released" onAction={releaseSpy} />
       </>
     )
 
-    middleClick(screen.getByText('pressed'), screen.getByText('released'))
-    expect(pressed).not.toHaveBeenCalled()
-    expect(released).not.toHaveBeenCalled()
+    dispatchMiddleClick(screen.getByText('pressed'), screen.getByText('released'))
+    expect(pressSpy).not.toHaveBeenCalled()
+    expect(releaseSpy).not.toHaveBeenCalled()
   })
 
-  it('a press with no action cannot arm the NEXT element it releases over', () => {
-    const action = vi.fn()
+  it('does not cross-arm unrelated items when previous press had no handler', () => {
+    const actionSpy = vi.fn()
     render(
       <>
-        <Target id="inert" />
-        <Target action={action} id="live" />
+        <TargetButton label="inert" />
+        <TargetButton label="live" onAction={actionSpy} />
       </>
     )
 
-    middleClick(screen.getByText('inert'), screen.getByText('live'))
-    expect(action).not.toHaveBeenCalled()
+    dispatchMiddleClick(screen.getByText('inert'), screen.getByText('live'))
+    expect(actionSpy).not.toHaveBeenCalled()
   })
 })

@@ -1,31 +1,27 @@
 import { describe, expect, it } from 'vitest'
-
 import { lastInputModality } from './input-modality'
 
-describe('lastInputModality', () => {
-  it('defaults to keyboard before any input', () => {
+describe('lastInputModality Tracker', () => {
+  it('initializes to keyboard modality prior to interaction', () => {
     expect(lastInputModality()).toBe('keyboard')
   })
 
-  it('tracks the device behind the last interaction', () => {
+  it('updates modality dynamically based on the most recent event', () => {
     document.dispatchEvent(new Event('pointerdown'))
-
     expect(lastInputModality()).toBe('pointer')
 
     document.dispatchEvent(new Event('keydown'))
-
     expect(lastInputModality()).toBe('keyboard')
   })
 
-  it('sees events a handler stops from bubbling (capture phase)', () => {
-    const target = document.createElement('button')
+  it('detects events intercepted by child stopPropagation via capture phase', () => {
+    const buttonElement = document.createElement('button')
+    document.body.append(buttonElement)
 
-    document.body.append(target)
-    target.addEventListener('pointerdown', event => event.stopPropagation())
-    target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    buttonElement.addEventListener('pointerdown', evt => evt.stopPropagation())
+    buttonElement.dispatchEvent(new Event('pointerdown', { bubbles: true }))
 
     expect(lastInputModality()).toBe('pointer')
-
-    target.remove()
+    buttonElement.remove()
   })
 })

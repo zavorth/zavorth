@@ -3,8 +3,8 @@ import type { SessionOwnerRoute } from '@/store/session-request-router'
 interface ModelPickerOwnerInput {
   ambientConnectionId?: string
   ambientProfile: string
-  focusedStoredSessionId: null | string
-  selectedStoredSessionId: null | string
+  focusedStoredSessionId: string | null
+  selectedStoredSessionId: string | null
   sessionTiles: readonly {
     ownerRoute?: SessionOwnerRoute
     storedSessionId: string
@@ -17,8 +17,6 @@ export interface ModelPickerOwner {
   route?: SessionOwnerRoute
 }
 
-/** Resolve one coherent owner for every picker operation. A tile route wins
- * only when the tile, rather than the primary session, owns keyboard focus. */
 export function resolveModelPickerOwner({
   ambientConnectionId,
   ambientProfile,
@@ -26,14 +24,14 @@ export function resolveModelPickerOwner({
   selectedStoredSessionId,
   sessionTiles
 }: ModelPickerOwnerInput): ModelPickerOwner {
-  const route =
+  const activeTileRoute =
     focusedStoredSessionId && focusedStoredSessionId !== selectedStoredSessionId
       ? sessionTiles.find(tile => tile.storedSessionId === focusedStoredSessionId)?.ownerRoute
       : undefined
 
   return {
-    connectionId: route?.connectionId || ambientConnectionId,
-    profile: route?.targetProfile || route?.profile || ambientProfile,
-    route
+    connectionId: activeTileRoute?.connectionId || ambientConnectionId,
+    profile: activeTileRoute?.targetProfile || activeTileRoute?.profile || ambientProfile,
+    route: activeTileRoute
   }
 }

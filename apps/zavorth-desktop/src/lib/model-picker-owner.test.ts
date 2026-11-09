@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-
 import { resolveModelPickerOwner } from './model-picker-owner'
 
-describe('resolveModelPickerOwner', () => {
-  it('keeps an active-A focused-B picker on the focused tile owner', () => {
+describe('resolveModelPickerOwner Route Resolver', () => {
+  it('assigns picker ownership to focused tile owner when tile has keyboard focus', () => {
     expect(
       resolveModelPickerOwner({
         ambientConnectionId: 'connection-a',
@@ -32,7 +31,7 @@ describe('resolveModelPickerOwner', () => {
     })
   })
 
-  it('uses the ambient owner when the primary session is focused', () => {
+  it('defaults to ambient owner when the primary window session is focused', () => {
     expect(
       resolveModelPickerOwner({
         ambientConnectionId: 'connection-a',
