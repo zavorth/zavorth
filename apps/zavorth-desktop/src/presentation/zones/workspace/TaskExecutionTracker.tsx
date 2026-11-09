@@ -13,33 +13,33 @@ export interface TaskExecutionTrackerProps {
 
 export const TaskExecutionTracker: React.FC<TaskExecutionTrackerProps> = ({ tasks }) => {
   return (
-    <div className="flex flex-col gap-2 py-1 select-none">
+    <div className="flex flex-col gap-1.5 py-1 select-none">
       {tasks.map((task) => {
         return (
-          <div key={task.id} className="flex items-center gap-2.5 text-[13px] leading-snug">
+          <div key={task.id} className="flex items-center gap-2 text-[12.5px] leading-snug">
             {task.status === 'completed' && (
-              <div className="w-4 h-4 rounded-full bg-[#1e231e] border border-[#2d402e] flex items-center justify-center shrink-0">
-                <IconCheck size={11} className="text-[#4ade80] stroke-[2.5]" />
+              <div className="w-3.5 h-3.5 rounded-full bg-[#1b221b] border border-[#263b27] flex items-center justify-center shrink-0">
+                <IconCheck size={9} className="text-[#4ade80] stroke-[2.5]" />
               </div>
             )}
 
             {task.status === 'in_progress' && (
-              <div className="w-4 h-4 rounded-full border border-[#e5a93c] flex items-center justify-center shrink-0 relative">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#e5a93c] animate-pulse" />
+              <div className="w-3.5 h-3.5 rounded-full border border-[#c4923b] flex items-center justify-center shrink-0">
+                <span className="w-1 h-1 rounded-full bg-[#c4923b] animate-pulse" />
               </div>
             )}
 
             {task.status === 'pending' && (
-              <div className="w-4 h-4 rounded-full border border-[#484554] bg-transparent shrink-0" />
+              <div className="w-3.5 h-3.5 rounded-full border border-[#3c3947] bg-transparent shrink-0" />
             )}
 
             <span
               className={`transition-colors ${
                 task.status === 'completed'
-                  ? 'text-[#d4d1de]'
+                  ? 'text-[#c4c1d0]'
                   : task.status === 'in_progress'
-                  ? 'text-[#f0edf5] font-medium'
-                  : 'text-[#827f8e]'
+                  ? 'text-[#f0edf5]'
+                  : 'text-[#726f7e]'
               }`}
             >
               {task.label}

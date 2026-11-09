@@ -3,7 +3,6 @@ import {
   IconExternalLink,
   IconArrowsMaximize,
   IconMinus,
-  IconSparkles,
   IconPlayerPlay,
   IconPlayerPause,
 } from '@tabler/icons-react';
@@ -25,148 +24,116 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
 }) => {
   const [status, setStatus] = useState<'in_progress' | 'complete'>(initialStatus);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <div className="w-full bg-[#1b1a20] border border-[#2b2a34] rounded-2xl overflow-hidden shadow-2xl my-2 select-none transition-all">
-      {/* MCP Header Bar (Claude Desktop Exact) */}
-      <div className="px-4 py-2.5 border-b border-[#262530] flex items-center justify-between text-[12px] bg-[#1e1d24]">
-        <div className="flex items-center gap-2">
-          <span className="text-[#f0edf5] font-medium">Widget from {serverName}</span>
-          <span className="text-[#8e8b9a]">{toolName}</span>
+    <div className="w-full bg-[#18171d] border border-[#26252f] rounded-xl overflow-hidden my-2 select-none transition-all">
+      {/* Sleek Integrated Header Bar (Claude Desktop Exact) */}
+      <div className="h-7 px-3 border-b border-[#222129] flex items-center justify-between text-[11.5px] bg-[#1a1920]/80">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[#d8d5e2] font-medium">Widget from {serverName}</span>
+          <span className="text-[#6c6978]">{toolName}</span>
         </div>
 
-        <div className="flex items-center gap-2 text-[#787584]">
+        <div className="flex items-center gap-1 text-[#6c6978]">
           <button
-            className="p-1 hover:text-[#f0edf5] hover:bg-[#282732] rounded transition-colors"
+            className="p-1 hover:text-[#d8d5e2] rounded transition-colors"
             title="Open in new window"
           >
-            <IconExternalLink size={14} />
+            <IconExternalLink size={12} />
           </button>
           <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="p-1 hover:text-[#f0edf5] hover:bg-[#282732] rounded transition-colors"
+            className="p-1 hover:text-[#d8d5e2] rounded transition-colors"
             title="Maximize"
           >
-            <IconArrowsMaximize size={14} />
+            <IconArrowsMaximize size={12} />
           </button>
           <button
-            className="p-1 hover:text-[#f0edf5] hover:bg-[#282732] rounded transition-colors"
+            className="p-1 hover:text-[#d8d5e2] rounded transition-colors"
             title="Minimize"
           >
-            <IconMinus size={14} />
+            <IconMinus size={12} />
           </button>
         </div>
       </div>
 
-      {/* Main Interactive Generative Canvas Frame */}
-      <div
-        className={`relative w-full ${
-          isExpanded ? 'h-[440px]' : 'h-[280px]'
-        } bg-[#121115] overflow-hidden flex flex-col justify-between p-4 transition-all duration-300`}
-      >
-        {/* Ambient Subtle Generative Shimmer / Glow */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-[#16141d] via-[#1a1824] to-[#121117] opacity-80" />
-        
-        {/* Subtle Scanline Grid Backdrop */}
-        <div
-          className="absolute inset-0 opacity-[0.03] pointer-events-none"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-          }}
-        />
+      {/* Seamless Integrated Media Canvas */}
+      <div className="relative w-full h-[190px] bg-[#111014] overflow-hidden flex flex-col justify-between p-3">
+        {/* Subtle Ambient Film Grain / Vignette */}
+        <div className="absolute inset-0 bg-radial from-transparent via-[#111014]/40 to-[#0d0c10] pointer-events-none" />
 
-        {/* Top Floating Badge Bar */}
+        {/* Top Floating Discreet Status Chip */}
         <div className="relative z-10 flex items-center justify-between">
           <button
             onClick={() => setStatus(status === 'in_progress' ? 'complete' : 'in_progress')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border shadow-md transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-medium transition-all ${
               status === 'in_progress'
-                ? 'bg-[#332717] border-[#4d3a20] text-[#fcd34d]'
-                : 'bg-[#1a2d1e] border-[#294a2f] text-[#4ade80]'
+                ? 'bg-[#262217] border border-[#3d3420] text-[#e0a842]'
+                : 'bg-[#18261b] border border-[#25402a] text-[#4ade80]'
             }`}
-            title="Click to toggle status preview"
+            title="Toggle status"
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                status === 'in_progress' ? 'bg-[#fcd34d] animate-pulse' : 'bg-[#4ade80]'
+                status === 'in_progress' ? 'bg-[#e0a842] animate-pulse' : 'bg-[#4ade80]'
               }`}
             />
-            <span>{status === 'in_progress' ? 'In progress' : 'Ready · 60 frames'}</span>
+            <span>{status === 'in_progress' ? 'In progress' : 'Ready'}</span>
           </button>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1e1d24]/80 backdrop-blur-md border border-[#2b2a34] text-[10.5px] font-mono text-[#a09da8]">
-            <IconSparkles size={12} className="text-[#c084fc]" />
-            <span>Higgsfield AOT</span>
-          </div>
+          <span className="text-[10px] font-mono text-[#585564]">
+            ID: hg-90681604
+          </span>
         </div>
 
-        {/* Center Canvas Preview: Elegant Cinematic Rendering Stage */}
-        <div className="relative z-10 self-center my-auto flex flex-col items-center justify-center gap-3 text-center">
+        {/* Center Canvas Preview: Minimal, Realistic Generative Stage */}
+        <div className="relative z-10 self-center my-auto flex flex-col items-center justify-center gap-2 text-center">
           {status === 'in_progress' ? (
-            <div className="flex flex-col items-center gap-3">
-              {/* Animated Generative Orb / Waveform */}
-              <div className="relative w-16 h-16 rounded-2xl bg-[#1e1d26] border border-[#323040] flex items-center justify-center shadow-xl">
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-[#e5a93c]/10 to-[#c084fc]/10 animate-pulse" />
-                <span className="text-3xl filter drop-shadow-md">🦆</span>
+            <div className="flex flex-col items-center gap-2">
+              <div className="w-10 h-10 rounded-xl bg-[#1a1922] border border-[#282736] flex items-center justify-center shadow-md">
+                <span className="text-xl">🦆</span>
               </div>
-
-              {/* Progress Text & Dynamic Frame Bar */}
-              <div className="flex flex-col items-center gap-1.5">
-                <span className="text-[12px] font-mono text-[#c4c1d2] font-medium">
+              <div className="flex flex-col items-center gap-1">
+                <span className="text-[11px] font-mono text-[#8a8798]">
                   Rendering diffusion frames (24/60)
                 </span>
-                <div className="w-48 h-1 rounded-full bg-[#262430] overflow-hidden">
-                  <div className="w-[40%] h-full bg-gradient-to-r from-[#e5a93c] to-[#c084fc] rounded-full animate-pulse" />
+                <div className="w-32 h-0.5 rounded-full bg-[#201f2a] overflow-hidden">
+                  <div className="w-[40%] h-full bg-[#c4923b] rounded-full animate-pulse" />
                 </div>
-                <span className="text-[10.5px] font-mono text-[#6e6b78]">
-                  Sampling steps: 28/35 · Latency 1.2s
-                </span>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2">
-              <div className="relative group cursor-pointer">
-                <div className="w-20 h-20 rounded-2xl bg-[#1e1d26] border border-[#323040] flex items-center justify-center shadow-2xl">
-                  <span className="text-4xl filter drop-shadow-lg">🦆</span>
-                </div>
-                <button
-                  onClick={() => setIsPlaying(!isPlaying)}
-                  className="absolute inset-0 bg-black/40 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  {isPlaying ? (
-                    <IconPlayerPause size={20} className="text-white" />
-                  ) : (
-                    <IconPlayerPlay size={20} className="text-white" />
-                  )}
-                </button>
+            <div className="relative group cursor-pointer">
+              <div className="w-12 h-12 rounded-xl bg-[#1a1922] border border-[#282736] flex items-center justify-center shadow-lg">
+                <span className="text-2xl">🦆</span>
               </div>
-              <span className="text-[11.5px] font-mono text-[#4ade80]">
-                Generation finalized (4.2MB GIF)
-              </span>
+              <button
+                onClick={() => setIsPlaying(!isPlaying)}
+                className="absolute inset-0 bg-black/40 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                {isPlaying ? (
+                  <IconPlayerPause size={14} className="text-white" />
+                ) : (
+                  <IconPlayerPlay size={14} className="text-white" />
+                )}
+              </button>
             </div>
           )}
         </div>
 
-        {/* Bottom Metadata Inside Canvas (Claude Desktop Exact) */}
-        <div className="relative z-10 flex items-center justify-between text-[11px] text-[#787584] select-none pt-2 border-t border-white/[0.04]">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-[#a09da8]">{modelName}</span>
+        {/* Bottom Metadata Inside Canvas (Minimal & Discreet) */}
+        <div className="relative z-10 flex items-center justify-between text-[10.5px] text-[#636070] select-none">
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-[#8a8798]">{modelName}</span>
             <span>👁 1k</span>
             <span>⤢ 1:1</span>
-            <span>24 fps</span>
           </div>
 
-          <span className="font-mono text-[10px] text-[#555260]">
-            ID: hg-90681604
-          </span>
+          <span className="font-mono text-[10px] text-[#585564]">24 fps</span>
         </div>
       </div>
 
-      {/* Description / Caption Bar Underneath Canvas (Claude Desktop Exact) */}
-      <div className="p-3.5 border-t border-[#262530] text-[12.5px] leading-relaxed text-[#8e8b9a] bg-[#1a191f]">
+      {/* Caption Description Underneath */}
+      <div className="p-2.5 border-t border-[#222129] text-[11.5px] leading-relaxed text-[#827f8e] bg-[#18171d]">
         {promptDescription}
       </div>
     </div>

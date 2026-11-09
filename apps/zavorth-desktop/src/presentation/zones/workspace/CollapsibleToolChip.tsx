@@ -20,23 +20,23 @@ export const CollapsibleToolChip: React.FC<CollapsibleToolChipProps> = ({
     <div className="flex flex-col gap-1 select-none">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 text-[12px] text-[#8e8b9a] hover:text-[#f0edf5] transition-colors py-0.5 group w-fit"
+        className="flex items-center gap-1 text-[11.5px] text-[#706d7d] hover:text-[#c4c1d2] transition-colors py-0.5 group w-fit"
       >
         <span>{label}</span>
         {isOpen ? (
-          <IconChevronDown size={13} className="text-[#6e6b78] group-hover:text-[#a09da8]" />
+          <IconChevronDown size={11} className="text-[#555260] group-hover:text-[#8e8b9a]" />
         ) : (
-          <IconChevronRight size={13} className="text-[#6e6b78] group-hover:text-[#a09da8]" />
+          <IconChevronRight size={11} className="text-[#555260] group-hover:text-[#8e8b9a]" />
         )}
       </button>
 
       {isOpen && (
-        <div className="p-3 bg-[#1c1b21] border border-[#2a2933] rounded-xl text-[11.5px] font-mono text-[#a09da8] leading-relaxed select-text shadow-inner">
-          <div className="flex items-center justify-between pb-1 mb-1 border-b border-[#25242d] text-[#6e6b78] text-[10.5px]">
+        <div className="p-2.5 bg-[#18171d] border border-[#24232c] rounded-lg text-[11px] font-mono text-[#8a8798] leading-relaxed select-text shadow-sm">
+          <div className="flex items-center justify-between pb-1 mb-1 border-b border-[#201f28] text-[#555260] text-[10px]">
             <span>MCP Tool: {toolName}</span>
             <span>{latencyMs}ms</span>
           </div>
-          <pre className="overflow-x-auto text-[#c0bdd0]">
+          <pre className="overflow-x-auto text-[#b4b1c2]">
             {JSON.stringify(params, null, 2)}
           </pre>
         </div>
