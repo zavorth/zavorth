@@ -4,3 +4,4 @@ export * from './companion-window.js';
 export * from './ElectronCompanionWindowAdapter.js';
 export * from './DesktopScreenCaptureAdapter.js';
 export * from './companion-ipc.js';
+export * from './companion-settings.js';

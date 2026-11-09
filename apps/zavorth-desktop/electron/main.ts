@@ -450,6 +450,16 @@ import { createRuntimeVoiceDictationConsent } from './voice-dictation-consent'
 import { createVoiceDictationHost } from './voice-dictation-host'
 import { resolveVoiceRuntimeRoot } from './voice-runtime-root'
 import { createWakeIndicatorWindowController } from './wake-indicator-window'
+import {
+  createCompanionWindowController,
+  createCompanionShortcutController,
+  DesktopScreenCaptureAdapter,
+  registerCompanionIpc,
+  readCompanionSettings,
+  writeCompanionSettings,
+  sanitizeCompanionSettings,
+  type CompanionSettings
+} from './companion/index.js'
 import { enumerateWindowsFrontToBack, enumerationFailed, readWindowBelow } from './window-below'
 import {
   registrySshPoolScopeByConnectionId,
@@ -13867,6 +13877,34 @@ const introRevealController = createIntroRevealWindowController({
   wireWindow: window => wireCommonWindowHandlers(window, zoomWiringForWindowKind('petOverlay'))
 })
 
+const companionWindowController = createCompanionWindowController({
+  devServer: DEV_SERVER,
+  isMac: IS_MAC,
+  loadWindowUrl,
+  log: rememberLog,
+  preloadPath: PRELOAD_PATH,
+  rendererIndex: resolveRendererIndex,
+  wireWindow: window => wireCommonWindowHandlers(window, zoomWiringForWindowKind('wakeIndicator'))
+})
+
+const desktopScreenCaptureAdapter = new DesktopScreenCaptureAdapter({
+  log: rememberLog
+})
+
+const companionShortcutController = createCompanionShortcutController(globalShortcut, () => {
+  companionWindowController.toggle()
+})
+
+function applyCompanionSettings(settings: CompanionSettings) {
+  const state = companionShortcutController.apply(settings.shortcut, settings.enabled)
+
+  if (!settings.enabled) {
+    companionWindowController.hide()
+  }
+
+  return { ...state, enabled: settings.enabled }
+}
+
 registerChatOnboardingWindow({
   enabled: GUEST_ONBOARDING,
   mainWindow: () => mainWindow
@@ -14952,6 +14990,8 @@ function createWindow() {
     wakeIndicatorController.close()
     islandWindowController.destroy()
     introRevealController.destroy()
+  companionShortcutController.dispose()
+  companionWindowController.destroy()
 
     if (mainWindow === createdMainWindow) {
       mainWindow = null
@@ -15428,6 +15468,49 @@ registerPetOverlayIpc({
 registerIslandIpc({
   getMainWindow: () => mainWindow,
   getIslandController: () => islandWindowController
+})
+
+// --- Sovereign Floating Companion Surface — see companion-ipc.ts. ---------
+registerCompanionIpc({
+  getWindowController: () => companionWindowController,
+  onCaptureScreen: async () => {
+    const result = await desktopScreenCaptureAdapter.captureActiveDisplay()
+
+    return {
+      thumbnailDataUrl: result.thumbnailDataUrl,
+      byteSize: result.byteSize
+    }
+  },
+  onDispatchPrompt: async (prompt, attachmentIds) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('zavorth:companion:action', { prompt, attachmentIds })
+    }
+
+    return { turnId: crypto.randomUUID() }
+  },
+  log: rememberLog
+})
+
+ipcMain.handle('zavorth:companion:settings:get', () => {
+  const settings = readCompanionSettings(app.getPath('userData'))
+  const current = companionShortcutController.current()
+
+  return {
+    enabled: settings.enabled,
+    shortcut: settings.shortcut,
+    registered: current.registered,
+    error: current.error
+  }
+})
+
+ipcMain.handle('zavorth:companion:settings:set', async (_event, patch) => {
+  const userData = app.getPath('userData')
+  const current = readCompanionSettings(userData)
+  const next = sanitizeCompanionSettings({ ...current, ...patch })
+
+  writeCompanionSettings(userData, next)
+
+  return applyCompanionSettings(next)
 })
 
 // --- Voice dictation — see voice-dictation-ipc.ts. --------------------------
@@ -18553,6 +18636,7 @@ app.whenReady().then(() => {
   // it without the renderer visiting Settings. A failed registration is logged
   // here and surfaced in Settings via the IPC state (never silent).
   applyQuickEntrySettings(readQuickEntrySettings())
+  applyCompanionSettings(readCompanionSettings(app.getPath('userData')))
 
   if (IS_MAC) {
     const reposition = () => wakeIndicatorController.reposition()
