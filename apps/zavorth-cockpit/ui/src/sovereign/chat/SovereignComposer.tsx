@@ -1,6 +1,7 @@
 import type { JSX } from "solid-js";
 import { createSignal, createMemo, Show, For } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
+import { SovereignProviderBrandIcon } from "../ui/SovereignProviderBrandIcon.tsx";
 import {
   SovereignGatewayAdapter,
   type SovereignModelSpec,
@@ -11,102 +12,93 @@ export interface SovereignComposerProps {
   disabled?: boolean;
 }
 
-interface CatalogProviderOption {
+interface ProviderCatalogItem {
   id: string;
   name: string;
-  type: string;
-  category: "local" | "aggregator" | "frontier" | "custom";
+  badge: "API key" | "Local" | "Endpoint";
+  group: "Popular" | "Local Engines" | "Custom";
   defaultEndpoint?: string;
   placeholderKey?: string;
   isLocal?: boolean;
 }
 
-const PROVIDER_CATALOG: CatalogProviderOption[] = [
-  // Local & Open Weights
+const PROVIDER_ITEMS: ProviderCatalogItem[] = [
+  // Popular Cloud & Frontier
+  {
+    id: "google-deepmind",
+    name: "Google Gemini",
+    badge: "API key",
+    group: "Popular",
+    placeholderKey: "AIzaSy...",
+  },
+  {
+    id: "anthropic",
+    name: "Anthropic Claude",
+    badge: "API key",
+    group: "Popular",
+    placeholderKey: "sk-ant-api03-...",
+  },
+  {
+    id: "openai",
+    name: "OpenAI",
+    badge: "API key",
+    group: "Popular",
+    placeholderKey: "sk-proj-...",
+  },
+  {
+    id: "openrouter",
+    name: "OpenRouter",
+    badge: "API key",
+    group: "Popular",
+    placeholderKey: "sk-or-v1-...",
+  },
   {
     id: "ollama",
     name: "Ollama",
-    type: "Local Engine",
-    category: "local",
+    badge: "Local",
+    group: "Popular",
     defaultEndpoint: "http://localhost:11434",
     isLocal: true,
   },
   {
+    id: "groq",
+    name: "Groq",
+    badge: "API key",
+    group: "Popular",
+    placeholderKey: "gsk_...",
+  },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    badge: "API key",
+    group: "Popular",
+    placeholderKey: "sk-...",
+  },
+
+  // Local Engines
+  {
     id: "lm-studio",
     name: "LM Studio / vLLM",
-    type: "Local Server",
-    category: "local",
+    badge: "Local",
+    group: "Local Engines",
     defaultEndpoint: "http://localhost:1234/v1",
     isLocal: true,
   },
   {
     id: "zavorth-core",
     name: "Zavorth Sovereign Core",
-    type: "Offline GGUF",
-    category: "local",
+    badge: "Local",
+    group: "Local Engines",
     defaultEndpoint: "local-engine://embedded",
     isLocal: true,
   },
 
-  // Aggregators & High-Speed
-  {
-    id: "openrouter",
-    name: "OpenRouter",
-    type: "Aggregator",
-    category: "aggregator",
-    placeholderKey: "sk-or-v1-...",
-  },
-  {
-    id: "groq",
-    name: "Groq",
-    type: "Fast LPU",
-    category: "aggregator",
-    placeholderKey: "gsk_...",
-  },
-  {
-    id: "deepseek",
-    name: "DeepSeek",
-    type: "Cloud API",
-    category: "aggregator",
-    placeholderKey: "sk-...",
-  },
-  {
-    id: "mistral",
-    name: "Mistral AI",
-    type: "Cloud API",
-    category: "aggregator",
-    placeholderKey: "...",
-  },
-
-  // Frontier Clouds
-  {
-    id: "google-deepmind",
-    name: "Google Gemini",
-    type: "Frontier Cloud",
-    category: "frontier",
-    placeholderKey: "AIzaSy...",
-  },
-  {
-    id: "anthropic",
-    name: "Anthropic Claude",
-    type: "Frontier Cloud",
-    category: "frontier",
-    placeholderKey: "sk-ant-api03-...",
-  },
-  {
-    id: "openai",
-    name: "OpenAI",
-    type: "Frontier Cloud",
-    category: "frontier",
-    placeholderKey: "sk-proj-...",
-  },
-
-  // Custom Endpoint
+  // Custom
   {
     id: "custom",
     name: "Custom OpenAI-Compatible",
-    type: "Custom Proxy",
-    category: "custom",
+    badge: "Endpoint",
+    group: "Custom",
     defaultEndpoint: "https://api.internal/v1",
   },
 ];
@@ -123,8 +115,8 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   // Connect Provider Flow State
   const [connectStep, setConnectStep] = createSignal<"picker" | "configure">("picker");
   const [connectSearch, setConnectSearch] = createSignal("");
-  const [selectedCatalogProvider, setSelectedCatalogProvider] = createSignal<CatalogProviderOption>(
-    PROVIDER_CATALOG[0]
+  const [selectedCatalogProvider, setSelectedCatalogProvider] = createSignal<ProviderCatalogItem>(
+    PROVIDER_ITEMS[0]
   );
   const [endpointInput, setEndpointInput] = createSignal("http://localhost:11434");
   const [apiKeyInput, setApiKeyInput] = createSignal("");
@@ -152,8 +144,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
           if (!q) return true;
           return (
             m.name.toLowerCase().includes(q) ||
-            m.providerName.toLowerCase().includes(q) ||
-            m.capabilities.toLowerCase().includes(q)
+            m.providerName.toLowerCase().includes(q)
           );
         });
         return {
@@ -172,8 +163,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     return list.filter(
       (m) =>
         m.name.toLowerCase().includes(q) ||
-        m.providerName.toLowerCase().includes(q) ||
-        m.capabilities.toLowerCase().includes(q)
+        m.providerName.toLowerCase().includes(q)
     );
   });
 
@@ -187,10 +177,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
       .map((group) => {
         const matchesGroup = group.providerName.toLowerCase().includes(q);
         const matchingModels = group.models.filter(
-          (m) =>
-            matchesGroup ||
-            m.name.toLowerCase().includes(q) ||
-            m.capabilities.toLowerCase().includes(q)
+          (m) => matchesGroup || m.name.toLowerCase().includes(q)
         );
         return {
           ...group,
@@ -200,16 +187,29 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
       .filter((group) => group.models.length > 0);
   });
 
-  // Filter catalog options in Connect Provider picker
+  // Filter items in Connect Provider picker
   const filteredCatalog = createMemo(() => {
     const q = connectSearch().trim().toLowerCase();
-    if (!q) return PROVIDER_CATALOG;
-    return PROVIDER_CATALOG.filter(
+    if (!q) return PROVIDER_ITEMS;
+    return PROVIDER_ITEMS.filter(
       (item) =>
         item.name.toLowerCase().includes(q) ||
-        item.type.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
+        item.badge.toLowerCase().includes(q) ||
+        item.group.toLowerCase().includes(q)
     );
+  });
+
+  const catalogGroups = createMemo(() => {
+    const items = filteredCatalog();
+    const groups: { title: string; items: ProviderCatalogItem[] }[] = [];
+    const popular = items.filter((i) => i.group === "Popular");
+    const local = items.filter((i) => i.group === "Local Engines");
+    const custom = items.filter((i) => i.group === "Custom");
+
+    if (popular.length > 0) groups.push({ title: "Popular", items: popular });
+    if (local.length > 0) groups.push({ title: "Local Engines", items: local });
+    if (custom.length > 0) groups.push({ title: "Custom", items: custom });
+    return groups;
   });
 
   const handleSend = () => {
@@ -236,7 +236,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     setShowEffortMenu(false);
   };
 
-  const openConnectProvider = (option?: CatalogProviderOption) => {
+  const openConnectProvider = (option?: ProviderCatalogItem) => {
     if (option) {
       setSelectedCatalogProvider(option);
       setEndpointInput(option.defaultEndpoint || "");
@@ -257,10 +257,11 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
     const target = selectedCatalogProvider();
     setTimeout(() => {
+      const category = target.isLocal ? "local" : target.group === "Custom" ? "custom" : "cloud";
       SovereignGatewayAdapter.connectProvider({
         providerId: target.id === "custom" ? `custom-${Date.now()}` : target.id,
         providerName: customNameInput().trim() || target.name,
-        category: target.category,
+        category,
         endpoint: endpointInput().trim() || target.defaultEndpoint,
         apiKey: apiKeyInput().trim(),
         modelIdentifier: customModelInput().trim(),
@@ -311,7 +312,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               <SovereignIcon name="chevron-down" size={12} />
             </button>
 
-            {/* Effort Selector Chip & Dropdown */}
+            {/* Effort Selector Chip & Dropdown (Effort is adjusted exclusively here in composer) */}
             <div style={{ position: "relative" }}>
               <button
                 type="button"
@@ -366,7 +367,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </div>
 
-      {/* 4. Modern, Intelligent & Unified Model Selector Modal */}
+      {/* 4. Elegant, Minimalist Model Selector Modal (Effort & Number Badges Removed) */}
       <Show when={showModelModal()}>
         <div
           class="sv-modal-backdrop"
@@ -376,13 +377,13 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             class="sv-model-palette"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Top Search Bar with Direct Action Icons */}
+            {/* Top Search Bar */}
             <div class="sv-palette-search-header">
-              <SovereignIcon name="search" size={15} color="#7d8590" />
+              <SovereignIcon name="search" size={15} color="#6e7681" />
               <input
                 type="text"
                 class="sv-palette-search-input"
-                placeholder="Search models, providers or capabilities..."
+                placeholder="Search models..."
                 value={modelSearch()}
                 onInput={(e) => setModelSearch(e.currentTarget.value)}
                 autofocus
@@ -390,15 +391,14 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               <div class="sv-palette-header-actions">
                 <button
                   type="button"
-                  class="sv-palette-action-btn"
+                  class="sv-palette-icon-btn"
                   title="Connect Provider"
                   onClick={() => {
                     setShowModelModal(false);
                     openConnectProvider();
                   }}
                 >
-                  <SovereignIcon name="plus" size={14} />
-                  <span>Connect</span>
+                  <SovereignIcon name="plus" size={15} />
                 </button>
                 <button
                   type="button"
@@ -409,40 +409,17 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                     setShowManageModal(true);
                   }}
                 >
-                  <SovereignIcon name="sliders" size={14} />
+                  <SovereignIcon name="sliders" size={15} />
                 </button>
               </div>
             </div>
 
-            {/* Intelligent Active Model & Inline Effort Bar */}
-            <div class="sv-model-active-bar">
-              <div class="sv-active-model-info">
-                <span class="sv-active-status-dot" />
-                <span class="sv-active-model-name">{currentModelSpec().name}</span>
-                <span class="sv-active-provider-label">{currentModelSpec().providerName}</span>
-              </div>
-              <div class="sv-effort-segment-pill">
-                <span class="sv-effort-segment-label">Effort</span>
-                <For each={effortLevels}>
-                  {(lvl) => (
-                    <button
-                      type="button"
-                      class={`sv-effort-tab ${selectedEffort() === lvl ? "sv-active" : ""}`}
-                      onClick={() => selectEffort(lvl)}
-                    >
-                      {lvl}
-                    </button>
-                  )}
-                </For>
-              </div>
-            </div>
-
-            {/* Clean Model List */}
+            {/* Clean Model List (No Numbers, No Badges, Pure Typography) */}
             <div class="sv-palette-body">
               {/* Recent Models */}
               <Show when={filteredRecent().length > 0}>
                 <div class="sv-palette-section">
-                  <div class="sv-palette-section-title">RECENT</div>
+                  <div class="sv-palette-section-title">Recent</div>
                   <div class="sv-palette-list">
                     <For each={filteredRecent()}>
                       {(item) => {
@@ -460,12 +437,6 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                             <div class="sv-row-main-wrap">
                               <span class="sv-row-model-name">{item.name}</span>
                               <span class="sv-row-provider-tag">{item.providerName}</span>
-                            </div>
-                            <div class="sv-row-meta-wrap">
-                              <span class="sv-row-context-chip">{item.context.split(" ")[0]}</span>
-                              <Show when={item.supportsReasoning}>
-                                <span class="sv-row-feature-chip">Reasoning</span>
-                              </Show>
                             </div>
                           </div>
                         );
@@ -497,12 +468,6 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                               <div class="sv-row-main-wrap">
                                 <span class="sv-row-model-name">{item.name}</span>
                               </div>
-                              <div class="sv-row-meta-wrap">
-                                <span class="sv-row-context-chip">{item.context.split(" ")[0]}</span>
-                                <Show when={item.supportsReasoning}>
-                                  <span class="sv-row-feature-chip">Reasoning</span>
-                                </Show>
-                              </div>
                             </div>
                           );
                         }}
@@ -522,7 +487,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </Show>
 
-      {/* 5. Minimalist, Professional Connect Provider Modal */}
+      {/* 5. Minimalist Connect Provider Dialog (Clean Brand Icons, Grouped, Inspired by OpenCode Simplicity) */}
       <Show when={showConnectModal()}>
         <div
           class="sv-modal-backdrop"
@@ -535,7 +500,10 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             {/* Step 1: Provider Picker */}
             <Show when={connectStep() === "picker"}>
               <div class="sv-connect-header">
-                <span class="sv-connect-title">Connect Model Provider</span>
+                <div>
+                  <h3 class="sv-connect-title">Integrations</h3>
+                  <p class="sv-connect-sub">Connect services so Zavorth can use them.</p>
+                </div>
                 <button
                   type="button"
                   class="sv-close-x-btn"
@@ -546,11 +514,11 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               </div>
 
               <div class="sv-connect-search-wrap">
-                <SovereignIcon name="search" size={14} color="#7d8590" />
+                <SovereignIcon name="search" size={14} color="#6e7681" />
                 <input
                   type="text"
                   class="sv-connect-search-input"
-                  placeholder="Filter providers..."
+                  placeholder="Buscar"
                   value={connectSearch()}
                   onInput={(e) => setConnectSearch(e.currentTarget.value)}
                   autofocus
@@ -558,22 +526,29 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               </div>
 
               <div class="sv-connect-body">
-                <div class="sv-provider-flat-list">
-                  <For each={filteredCatalog()}>
-                    {(item) => (
-                      <div
-                        class="sv-provider-flat-row"
-                        onClick={() => openConnectProvider(item)}
-                      >
-                        <span class="sv-provider-row-name">{item.name}</span>
-                        <div class="sv-provider-row-right">
-                          <span class="sv-provider-row-type">{item.type}</span>
-                          <SovereignIcon name="chevron-right" size={13} color="#6e7681" />
-                        </div>
+                <For each={catalogGroups()}>
+                  {(cat) => (
+                    <div class="sv-connect-group-section">
+                      <div class="sv-connect-group-label">{cat.title}</div>
+                      <div class="sv-connect-group-items">
+                        <For each={cat.items}>
+                          {(item) => (
+                            <div
+                              class="sv-provider-flat-row"
+                              onClick={() => openConnectProvider(item)}
+                            >
+                              <div class="sv-provider-row-left">
+                                <SovereignProviderBrandIcon id={item.id} size={15} />
+                                <span class="sv-provider-row-name">{item.name}</span>
+                              </div>
+                              <span class="sv-provider-badge-pill">{item.badge}</span>
+                            </div>
+                          )}
+                        </For>
                       </div>
-                    )}
-                  </For>
-                </div>
+                    </div>
+                  )}
+                </For>
               </div>
             </Show>
 
@@ -627,23 +602,23 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                   </div>
                 </Show>
 
-                {/* Cloud / Aggregator API Key */}
-                <Show when={!selectedCatalogProvider().isLocal && selectedCatalogProvider().category !== "custom"}>
+                {/* Cloud API Key */}
+                <Show when={!selectedCatalogProvider().isLocal && selectedCatalogProvider().group !== "Custom"}>
                   <div class="sv-field-block">
-                    <label class="sv-field-label">API Key / Token</label>
+                    <label class="sv-field-label">API Key</label>
                     <input
                       type="password"
                       class="sv-field-input"
                       value={apiKeyInput()}
                       onInput={(e) => setApiKeyInput(e.currentTarget.value)}
-                      placeholder={selectedCatalogProvider().placeholderKey || "Enter secret API key"}
+                      placeholder={selectedCatalogProvider().placeholderKey || "Enter API key"}
                       required
                     />
                   </div>
                 </Show>
 
                 {/* Custom Endpoint */}
-                <Show when={selectedCatalogProvider().category === "custom"}>
+                <Show when={selectedCatalogProvider().group === "Custom"}>
                   <div class="sv-field-block">
                     <label class="sv-field-label">Provider Name</label>
                     <input
@@ -675,7 +650,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                       class="sv-field-input"
                       value={apiKeyInput()}
                       onInput={(e) => setApiKeyInput(e.currentTarget.value)}
-                      placeholder="Optional secret token"
+                      placeholder="Optional API key"
                     />
                   </div>
                 </Show>
@@ -702,7 +677,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </Show>
 
-      {/* 6. Ultra-Clean Manage Models Modal (Zero Cards, Monochrome Micro-Toggles) */}
+      {/* 6. Linear-Style Manage Models Modal (Flat, Subtle Hairlines, Apple Micro-Toggles) */}
       <Show when={showManageModal()}>
         <div
           class="sv-modal-backdrop"
@@ -714,7 +689,10 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
           >
             {/* Header */}
             <div class="sv-manage-header-row">
-              <span class="sv-manage-title">Models & Providers</span>
+              <div>
+                <h3 class="sv-manage-title">Manage Models</h3>
+                <p class="sv-manage-sub">Toggle model visibility in your workspace.</p>
+              </div>
               <div class="sv-manage-actions">
                 <button
                   type="button"
@@ -739,7 +717,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
             {/* Search Input */}
             <div class="sv-manage-search-row">
-              <SovereignIcon name="search" size={14} color="#7d8590" />
+              <SovereignIcon name="search" size={14} color="#6e7681" />
               <input
                 type="text"
                 class="sv-manage-search-input"
