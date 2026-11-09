@@ -11,14 +11,12 @@ export interface ProviderCatalogModel {
   id: string;
   name: string;
   provider: string;
-  description: string;
-  contextWindow: string;
-  tags: { label: string; color?: "green" | "blue" | "purple" }[];
 }
 
 export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [text, setText] = createSignal("");
   const [selectedModel, setSelectedModel] = createSignal<string>("Gemini 2.5 Pro");
+  const [selectedProvider, setSelectedProvider] = createSignal<string>("Google");
   const [effort, setEffort] = createSignal("High");
   const [showModelModal, setShowModelModal] = createSignal(false);
   const [showEffortMenu, setShowEffortMenu] = createSignal(false);
@@ -26,106 +24,31 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
   const catalog: { provider: string; models: ProviderCatalogModel[] }[] = [
     {
-      provider: "Google DeepMind",
+      provider: "Google",
       models: [
-        {
-          id: "gemini-2.5-pro",
-          name: "Gemini 2.5 Pro",
-          provider: "Google DeepMind",
-          description: "Premier frontier reasoning model for complex architectural synthesis.",
-          contextWindow: "2M Context",
-          tags: [
-            { label: "Reasoning", color: "green" },
-            { label: "2M Tokens", color: "blue" },
-            { label: "Vision", color: "purple" },
-          ],
-        },
-        {
-          id: "gemini-2.5-flash",
-          name: "Gemini 2.5 Flash",
-          provider: "Google DeepMind",
-          description: "Ultra-low latency multimodal model optimized for sub-second agent loops.",
-          contextWindow: "1M Context",
-          tags: [
-            { label: "Fast", color: "blue" },
-            { label: "1M Tokens" },
-          ],
-        },
+        { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", provider: "Google" },
+        { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", provider: "Google" },
       ],
     },
     {
       provider: "Anthropic",
       models: [
-        {
-          id: "claude-3.7-sonnet",
-          name: "Claude 3.7 Sonnet",
-          provider: "Anthropic",
-          description: "Hybrid architecture supporting dynamically steered cognitive passes.",
-          contextWindow: "200k Context",
-          tags: [
-            { label: "Hybrid Reasoning", color: "green" },
-            { label: "Code Expert", color: "purple" },
-          ],
-        },
-        {
-          id: "claude-3.5-haiku",
-          name: "Claude 3.5 Haiku",
-          provider: "Anthropic",
-          description: "Swift and efficient model for localized diff generation.",
-          contextWindow: "200k Context",
-          tags: [{ label: "Fast", color: "blue" }],
-        },
+        { id: "claude-3.7-sonnet", name: "Claude 3.7 Sonnet", provider: "Anthropic" },
+        { id: "claude-3.5-haiku", name: "Claude 3.5 Haiku", provider: "Anthropic" },
       ],
     },
     {
       provider: "OpenAI",
       models: [
-        {
-          id: "gpt-4o",
-          name: "GPT-4o",
-          provider: "OpenAI",
-          description: "Omni model integrating text, vision, and advanced reasoning.",
-          contextWindow: "128k Context",
-          tags: [
-            { label: "Multimodal", color: "purple" },
-            { label: "128k Tokens" },
-          ],
-        },
-        {
-          id: "o3-mini",
-          name: "o3-mini",
-          provider: "OpenAI",
-          description: "Compact STEM and competitive coding reasoning specialist.",
-          contextWindow: "200k Context",
-          tags: [{ label: "Reasoning", color: "green" }],
-        },
+        { id: "gpt-4o", name: "GPT-4o", provider: "OpenAI" },
+        { id: "o3-mini", name: "o3-mini", provider: "OpenAI" },
       ],
     },
     {
-      provider: "Local / OpenCode & Sovereign Weights",
+      provider: "Local / OpenCode",
       models: [
-        {
-          id: "deepseek-r1-671b",
-          name: "DeepSeek R1 (671B)",
-          provider: "Local / OpenCode",
-          description: "Open-weights frontier reasoning engine running self-hosted or via local proxy.",
-          contextWindow: "128k Context",
-          tags: [
-            { label: "Open Weights", color: "green" },
-            { label: "Full Reasoning", color: "purple" },
-          ],
-        },
-        {
-          id: "zavorth-sovereign-32b",
-          name: "Zavorth Sovereign 32B",
-          provider: "Local / OpenCode",
-          description: "Offline native GGUF engine tuned for zero-leakage enterprise boundaries.",
-          contextWindow: "32k Context",
-          tags: [
-            { label: "Offline", color: "green" },
-            { label: "Local GGUF", color: "blue" },
-          ],
-        },
+        { id: "deepseek-r1-671b", name: "DeepSeek R1", provider: "Local / OpenCode" },
+        { id: "zavorth-sovereign-32b", name: "Zavorth Sovereign 32B", provider: "Local / OpenCode" },
       ],
     },
   ];
@@ -140,16 +63,10 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         models: cat.models.filter(
           (m) =>
             m.name.toLowerCase().includes(q) ||
-            m.provider.toLowerCase().includes(q) ||
-            m.description.toLowerCase().includes(q) ||
-            m.tags.some((t) => t.label.toLowerCase().includes(q)),
+            m.provider.toLowerCase().includes(q),
         ),
       }))
       .filter((cat) => cat.models.length > 0);
-  });
-
-  const totalModelsCount = createMemo(() => {
-    return catalog.reduce((acc, cat) => acc + cat.models.length, 0);
   });
 
   const effortLevels = ["Off", "Low", "Medium", "High"];
@@ -185,7 +102,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             class="sv-composer-textarea"
           />
 
-          {/* Bottom Bar: Action Controls (OpenClaw Standard) */}
+          {/* Bottom Bar: Action Controls (OpenClaw / OpenCode Standard) */}
           <div class="sv-composer-bottom-bar">
             <div class="sv-composer-actions-left">
               {/* Clean ghost + button (no cards or circles) */}
@@ -199,7 +116,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             </div>
 
             <div class="sv-composer-actions-right">
-              {/* Clean Model Selector Button (Opens Center Screen Dialog like OpenCode) */}
+              {/* OpenCode-Style Model Selector Button with Provider slash */}
               <button
                 type="button"
                 class={`sv-clean-dropdown-trigger ${showModelModal() ? "sv-open" : ""}`}
@@ -207,8 +124,10 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                   setShowModelModal(true);
                   setShowEffortMenu(false);
                 }}
-                title="Select AI Model and Provider"
+                title="Select Model"
               >
+                <span style={{ color: "#717888", "margin-right": "2px" }}>{selectedProvider()}</span>
+                <span style={{ color: "#555c6d", "margin-right": "4px" }}>/</span>
                 <span>{selectedModel()}</span>
                 <SovereignIcon name="chevron-down" size={11} />
               </button>
@@ -269,7 +188,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </div>
 
-      {/* OpenCode-Style Center Screen Model Selection Modal Dialog */}
+      {/* OpenCode Real Command-Palette Model Selection Dialog (480px) */}
       <Show when={showModelModal()}>
         <div
           class="sv-modal-backdrop"
@@ -285,25 +204,41 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               <input
                 type="text"
                 class="sv-model-dialog-search-input"
-                placeholder="Search models, providers or capabilities..."
+                placeholder="Search models..."
                 value={modelSearch()}
                 onInput={(e) => setModelSearch(e.currentTarget.value)}
                 autofocus
               />
-              <span class="sv-model-dialog-esc-badge">Esc</span>
+              <div class="sv-model-dialog-actions">
+                <button
+                  type="button"
+                  class="sv-model-dialog-action-btn"
+                  title="Connect provider"
+                  onClick={() => {}}
+                >
+                  <SovereignIcon name="plus" size={13} />
+                </button>
+                <button
+                  type="button"
+                  class="sv-model-dialog-action-btn"
+                  title="Manage models"
+                  onClick={() => {}}
+                >
+                  <SovereignIcon name="settings" size={13} />
+                </button>
+              </div>
             </div>
 
-            {/* Dialog Body with Provider Sections */}
+            {/* Dialog Body with OpenCode Sections & Single-line Rows */}
             <div class="sv-model-dialog-body">
               <For each={filteredCatalog()}>
                 {(cat) => (
                   <div class="sv-provider-section">
                     <div class="sv-provider-header">
                       <span>{cat.provider}</span>
-                      <span style={{ "font-size": "10px", color: "#52525b" }}>{cat.models.length} models</span>
                     </div>
 
-                    <div style={{ display: "flex", "flex-direction": "column", gap: "2px" }}>
+                    <div style={{ display: "flex", "flex-direction": "column", gap: "1px" }}>
                       <For each={cat.models}>
                         {(item) => {
                           const isCurrent = () => selectedModel() === item.name;
@@ -312,37 +247,18 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                               class={`sv-provider-model-row ${isCurrent() ? "sv-active" : ""}`}
                               onClick={() => {
                                 setSelectedModel(item.name);
+                                setSelectedProvider(item.provider);
                                 setShowModelModal(false);
                               }}
                             >
-                              <div class="sv-model-row-left">
-                                <div class="sv-model-row-title-line">
-                                  <span class="sv-model-row-title">{item.name}</span>
-                                  <For each={item.tags}>
-                                    {(tag) => (
-                                      <span
-                                        class={`sv-model-feature-tag ${
-                                          tag.color === "green"
-                                            ? "sv-tag-green"
-                                            : tag.color === "blue"
-                                            ? "sv-tag-blue"
-                                            : tag.color === "purple"
-                                            ? "sv-tag-purple"
-                                            : ""
-                                        }`}
-                                      >
-                                        {tag.label}
-                                      </span>
-                                    )}
-                                  </For>
-                                </div>
-                                <span class="sv-model-row-desc">{item.description}</span>
+                              <div class="sv-model-row-check">
+                                {isCurrent() && (
+                                  <SovereignIcon name="check" size={12} color="#f1f3f7" />
+                                )}
                               </div>
 
-                              <div class="sv-model-row-right">
-                                {isCurrent() && (
-                                  <SovereignIcon name="check" size={14} color="#10b981" />
-                                )}
+                              <div class="sv-model-row-name-wrap">
+                                <span class="sv-model-row-name">{item.name}</span>
                               </div>
                             </div>
                           );
@@ -356,8 +272,8 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
             {/* Dialog Footer */}
             <div class="sv-model-dialog-footer">
-              <span>{totalModelsCount()} models available across connected providers</span>
-              <span>Press <strong style={{ color: "#a1a1aa" }}>↵ Enter</strong> to select, <strong style={{ color: "#a1a1aa" }}>Esc</strong> to dismiss</span>
+              <span>Press <strong style={{ color: "#a1a1aa" }}>↵</strong> to select</span>
+              <span><strong style={{ color: "#a1a1aa" }}>Esc</strong> to dismiss</span>
             </div>
           </div>
         </div>
