@@ -287,10 +287,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({ isRunning = false, on
               {isRunning ? (
                 <button
                   onClick={onStop}
-                  className="w-7 h-7 rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb] flex items-center justify-center shadow-sm transition-all"
+                  className="w-7 h-7 rounded-full bg-[#ededef] text-[#131416] hover:bg-white flex items-center justify-center shadow-sm transition-all"
                   title="Stop agent run"
                 >
-                  <IconPlayerStop size={12} className="fill-white" />
+                  <IconPlayerStop size={12} className="fill-[#131416]" />
                 </button>
               ) : (
                 <button
@@ -298,8 +298,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({ isRunning = false, on
                   onClick={handleSend}
                   className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                     prompt.trim()
-                      ? 'bg-[#3b82f6] text-white hover:bg-[#2563eb] shadow-sm'
-                      : 'bg-[#252731] text-[#555763] cursor-not-allowed'
+                      ? 'bg-[#ededef] text-[#131416] hover:bg-white shadow-sm'
+                      : 'bg-[#23252d] text-[#555763] cursor-not-allowed'
                   }`}
                   title="Send message (Enter)"
                 >
@@ -338,8 +338,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({ isRunning = false, on
                 cy="8"
                 r={radius}
                 fill="none"
-                stroke="#3b82f6"
-                strokeWidth="2"
+                stroke="#a0a2ae"
+                strokeWidth="1.8"
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeOffset}
                 strokeLinecap="round"

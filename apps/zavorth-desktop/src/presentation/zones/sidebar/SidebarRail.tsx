@@ -40,8 +40,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         {/* Branding & Window/Sidebar Collapse */}
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-full bg-[#3b82f6] flex items-center justify-center text-white shadow-sm">
-              <IconCompass size={13} className="stroke-[2.5]" />
+            <div className="w-5 h-5 rounded-md bg-[#22242c] border border-[#2d303a] flex items-center justify-center text-[#ededef] shadow-sm">
+              <IconCompass size={13} className="stroke-[2.2]" />
             </div>
             <div className="flex items-center gap-1.5">
               <span className="font-semibold text-[#ededef] text-[13px] tracking-tight">
@@ -123,7 +123,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         {/* Workspace Root Folder */}
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2 px-2 py-1 text-[#a0a2af] text-[12px] font-medium">
-            <IconFolder size={14} className="text-[#3b82f6]" />
+            <IconFolder size={14} className="text-[#80828e]" />
             <span className="truncate">zavorth-workspace</span>
           </div>
 

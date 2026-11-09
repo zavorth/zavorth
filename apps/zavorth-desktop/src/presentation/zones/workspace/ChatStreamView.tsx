@@ -77,7 +77,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <button
               onClick={onToggleBrowser}
               className={`p-1.5 rounded hover:text-[#ededef] hover:bg-[#252730] transition-colors ${
-                isBrowserOpen ? 'text-[#3b82f6] bg-[#252730]' : ''
+                isBrowserOpen ? 'text-[#ededef] bg-[#252730]' : ''
               }`}
               title="Toggle DevPreview Browser"
             >
@@ -114,7 +114,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           >
             <span>Chat</span>
             {activeTab === 'chat' && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#3b82f6] rounded-full" />
+              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#ededef] rounded-full" />
             )}
           </button>
           <button
@@ -125,7 +125,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           >
             <span>Trajectory</span>
             {activeTab === 'trajectory' && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#3b82f6] rounded-full" />
+              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#ededef] rounded-full" />
             )}
           </button>
         </div>
@@ -192,7 +192,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 <div className="text-[13.5px] leading-[22px] text-[#d0d2db] flex flex-col gap-3 font-normal">
                   <p>
                     Yes — the sovereign clean-room desktop architecture is active and running. The legacy
-                    codebase has been safely preserved in <code className="text-[#3b82f6] px-1 py-0.5 rounded bg-[#1f2128] font-mono text-[12px]">apps/zavorth-desktop-legacy</code>.
+                    codebase has been safely preserved in <code className="text-[#d0d2db] px-1.5 py-0.5 rounded bg-[#202228] border border-[#2b2d36] font-mono text-[11.5px]">apps/zavorth-desktop-legacy</code>.
                   </p>
 
                   <div className="flex flex-col gap-1.5 pl-1">

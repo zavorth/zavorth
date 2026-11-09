@@ -28,7 +28,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({ onClose }) => {
       <div className="h-8 px-2 bg-[#131416] border-b border-[#22242a] flex items-center justify-between">
         {/* Active Tab */}
         <div className="flex items-center gap-1.5 px-3 py-1 bg-[#1a1b20] border-t border-x border-[#262830] rounded-t-md text-[#ededef] text-[12px] font-medium max-w-[240px]">
-          <IconWorld size={13} className="text-[#3b82f6] shrink-0" />
+          <IconWorld size={13} className="text-[#9da0ac] shrink-0" />
           <span className="truncate">Hello App</span>
           <button className="p-0.5 text-[#676974] hover:text-[#ededef] rounded ml-1">
             <IconX size={11} />
@@ -121,7 +121,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({ onClose }) => {
               setIsAnnotating(false);
             }}
             className={`p-1.5 rounded-full transition-colors ${
-              isPicking ? 'bg-[#3b82f6] text-white' : 'hover:text-[#ededef] hover:bg-[#252731]'
+              isPicking ? 'bg-[#ededef] text-[#131416]' : 'hover:text-[#ededef] hover:bg-[#252731]'
             }`}
             title="Pick element (⌥⇧S)"
           >
@@ -134,7 +134,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({ onClose }) => {
               setIsPicking(false);
             }}
             className={`p-1.5 rounded-full transition-colors ${
-              isAnnotating ? 'bg-[#3b82f6] text-white' : 'hover:text-[#ededef] hover:bg-[#252731]'
+              isAnnotating ? 'bg-[#ededef] text-[#131416]' : 'hover:text-[#ededef] hover:bg-[#252731]'
             }`}
             title="Annotate screenshot"
           >
