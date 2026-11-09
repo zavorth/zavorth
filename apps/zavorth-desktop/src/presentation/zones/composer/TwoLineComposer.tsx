@@ -27,7 +27,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   onTriggerPick,
 }) => {
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [mode, setMode] = useState('Workspace Write');
+  const [mode, setMode] = useState('Auto');
+  const [effort, setEffort] = useState('High');
   const [selectedModel, setSelectedModel] = useState<ModelOption>(AVAILABLE_MODELS[0]);
 
   // Popover toggle states
@@ -188,7 +189,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           <div ref={modelRef}>
             <ModelSelectorPopover
               currentModelId={selectedModel.id}
+              currentEffort={effort}
               onSelectModel={(m) => setSelectedModel(m)}
+              onSelectEffort={(eff) => setEffort(eff)}
               onClose={() => setIsModelOpen(false)}
             />
           </div>
@@ -356,7 +359,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               className="flex items-center gap-1 text-[11px] font-medium text-[#7e7a8e] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#201f28] transition-colors cursor-pointer"
             >
               <span>{selectedModel.name}</span>
-              <span className="text-[9.5px] text-[#555260] font-mono">{selectedModel.variant}</span>
+              <span className="text-[10px] text-[#6c6978] font-mono">{effort}</span>
               <IconChevronDown size={10} className="text-[#555260]" />
             </button>
           </div>

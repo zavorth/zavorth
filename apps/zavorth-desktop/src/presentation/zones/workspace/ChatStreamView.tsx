@@ -166,7 +166,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
         {messages.length === 0 ? (
           <EmptySessionView
-            onSelectWaitingSession={() => setActiveSession('eng-400')}
+            onSelectSuggestion={onReplyText}
           />
         ) : activeSessionId === 'eng-400' ? (
           <div className="max-w-[768px] mx-auto flex flex-col gap-7">

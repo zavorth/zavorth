@@ -1,96 +1,93 @@
 import React from 'react';
-import { IconCheck, IconCpu, IconSparkles } from '@tabler/icons-react';
+import { IconCheck } from '@tabler/icons-react';
 
 export interface ModelOption {
   readonly id: string;
   readonly name: string;
-  readonly variant: string;
-  readonly description: string;
   readonly provider: string;
 }
 
 export interface ModelSelectorPopoverProps {
   readonly currentModelId: string;
+  readonly currentEffort?: string;
   readonly onSelectModel: (model: ModelOption) => void;
+  readonly onSelectEffort?: (effort: string) => void;
   readonly onClose: () => void;
 }
 
 export const AVAILABLE_MODELS: readonly ModelOption[] = [
-  {
-    id: 'deepseek-v4',
-    name: 'DeepSeek-V4.1-Flash',
-    variant: 'High',
-    description: 'Ultra-fast sovereign local/cloud reasoning',
-    provider: 'DeepSeek',
-  },
-  {
-    id: 'claude-37-sonnet',
-    name: 'Claude 3.7 Sonnet',
-    variant: 'High',
-    description: 'Hybrid analytical & coding agent engine',
-    provider: 'Anthropic',
-  },
-  {
-    id: 'claude-opus-35',
-    name: 'Opus 3.5',
-    variant: 'Medium Auto',
-    description: 'Deep architectural synthesis & multi-file refactoring',
-    provider: 'Anthropic',
-  },
-  {
-    id: 'ollama-local',
-    name: 'Ollama Qwen-32B',
-    variant: 'Local Offline',
-    description: 'Zero external egress, air-gapped execution',
-    provider: 'Local',
-  },
+  { id: 'claude-37-sonnet', name: 'Claude 3.7 Sonnet', provider: 'Anthropic' },
+  { id: 'claude-opus-35', name: 'Opus 3.5', provider: 'Anthropic' },
+  { id: 'claude-35-haiku', name: 'Claude 3.5 Haiku', provider: 'Anthropic' },
+  { id: 'deepseek-v4', name: 'DeepSeek-V4.1-Flash', provider: 'DeepSeek' },
+  { id: 'ollama-local', name: 'Ollama Qwen-32B', provider: 'Local' },
 ];
+
+export const EFFORT_LEVELS = ['Low', 'Medium', 'High', 'Max'] as const;
 
 export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   currentModelId,
+  currentEffort = 'High',
   onSelectModel,
+  onSelectEffort,
   onClose,
 }) => {
   return (
-    <div className="absolute bottom-full right-0 mb-2 w-[320px] bg-[#1d1c24] border border-[#2d2c3a] rounded-2xl shadow-2xl p-2 z-50 flex flex-col gap-1 text-[12.5px] text-[#f0edf5] select-none">
-      <div className="px-2.5 pt-1 pb-1 text-[10.5px] font-semibold text-[#6e6b78] uppercase tracking-wider flex items-center justify-between">
-        <span>Reasoning Engine</span>
-        <IconSparkles size={12} className="text-[#c084fc]" />
+    <div className="absolute bottom-full right-0 mb-2 w-[240px] bg-[#1a1921] border border-[#2c2a38] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-1 text-[12.5px] select-none animate-in fade-in zoom-in-95 duration-100">
+      {/* Model Section */}
+      <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-semibold text-[#656372] uppercase tracking-wider">
+        Model
       </div>
 
-      <div className="flex flex-col gap-1">
-        {AVAILABLE_MODELS.map((model) => {
-          const isSelected = currentModelId === model.id;
+      <div className="flex flex-col gap-0.5">
+        {AVAILABLE_MODELS.map((m) => {
+          const isSelected = currentModelId === m.id;
           return (
             <button
-              key={model.id}
+              key={m.id}
               onClick={() => {
-                onSelectModel(model);
-                onClose();
+                onSelectModel(m);
               }}
-              className={`flex items-start justify-between px-2.5 py-2 rounded-xl transition-colors text-left group ${
+              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[#262532] text-[#f0edf5]'
-                  : 'hover:bg-[#22212c] text-[#8e8b9a] hover:text-[#dedbe8]'
+                  ? 'bg-[#272534] text-[#ededef] font-medium'
+                  : 'text-[#8c8998] hover:bg-[#201f29] hover:text-[#ededef]'
               }`}
             >
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-1.5">
-                  <IconCpu size={13} className={isSelected ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
-                  <span className="font-medium text-[#f0edf5] text-[12.5px]">{model.name}</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#201f29] border border-[#2d2c3a] font-mono text-[#a09da8]">
-                    {model.variant}
-                  </span>
-                </div>
-                <span className="text-[11px] text-[#6c6978] leading-tight pl-5">
-                  {model.description}
-                </span>
-              </div>
-
-              {isSelected && <IconCheck size={14} className="text-[#388bfd] shrink-0 mt-0.5" />}
+              <span>{m.name}</span>
+              {isSelected && <IconCheck size={13} className="text-[#388bfd]" />}
             </button>
           );
         })}
+      </div>
+
+      {/* Thinking Effort Customizer Section */}
+      <div className="border-t border-[#262432] pt-1.5 px-2.5 pb-1 flex flex-col gap-1.5 mt-0.5">
+        <div className="flex items-center justify-between text-[10px] font-semibold text-[#656372] uppercase tracking-wider">
+          <span>Effort</span>
+          <span className="text-[#a09da8] font-mono lowercase">{currentEffort}</span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1 p-0.5 bg-[#141318] rounded-lg border border-[#23222a]">
+          {EFFORT_LEVELS.map((eff) => {
+            const isEffortActive = currentEffort.toLowerCase() === eff.toLowerCase();
+            return (
+              <button
+                key={eff}
+                onClick={() => {
+                  onSelectEffort?.(eff);
+                }}
+                className={`py-1 text-center rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                  isEffortActive
+                    ? 'bg-[#2a2838] text-white shadow-sm'
+                    : 'text-[#6c6978] hover:text-[#ededef]'
+                }`}
+              >
+                {eff}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
