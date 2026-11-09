@@ -27,31 +27,43 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   return (
     <div class="sv-composer-outer">
       <div class="sv-composer-card">
-        {/* Upper Region: Writing Surface */}
+        {/* Upper Region: Clean Writing Surface */}
         <textarea
           rows={2}
           value={text()}
           onInput={(e) => setText(e.currentTarget.value)}
           onKeyDown={handleKeyDown}
           disabled={props.disabled}
-          placeholder="Message Zavorth... (Enter to send, Shift+Enter for new line)"
+          placeholder="Message Zavorth..."
           class="sv-composer-textarea"
         />
 
-        {/* Lower Region: Docked Action Row */}
+        {/* Lower Region: Docked Action Controls (100% OpenClaw layout) */}
         <div class="sv-composer-dock">
           <div class="sv-composer-controls-left">
             <button
               type="button"
-              class="sv-composer-attach-btn"
+              class="sv-composer-round-btn"
               title="Attach File"
             >
-              <SovereignIcon name="paperclip" size={16} />
+              <SovereignIcon name="plus" size={16} />
             </button>
 
             <button
               type="button"
-              class="sv-composer-chip"
+              class="sv-composer-round-btn"
+              title="Safety & Verification Active"
+            >
+              <SovereignIcon name="shield" size={15} />
+            </button>
+          </div>
+
+          <div class="sv-composer-controls-right">
+            <div style={{ width: "8px", height: "8px", "border-radius": "50%", background: "#4ade80", "box-shadow": "0 0 6px rgba(74,222,128,0.5)" }} title="Engine Ready" />
+
+            <button
+              type="button"
+              class="sv-composer-pill-select"
               title="Select Model"
             >
               <SovereignIcon name="sparkles" size={13} />
@@ -61,15 +73,21 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
             <button
               type="button"
-              class="sv-composer-chip"
+              class="sv-composer-pill-select"
               title="Reasoning Effort"
             >
-              <SovereignIcon name="zap" size={12} />
-              <span>Deep Thinking</span>
+              <span>Medium</span>
+              <SovereignIcon name="chevron-down" size={10} />
             </button>
-          </div>
 
-          <div class="sv-composer-controls-right">
+            <button
+              type="button"
+              class="sv-composer-round-btn"
+              title="Dictate / Microphone"
+            >
+              <SovereignIcon name="pulse" size={15} />
+            </button>
+
             <button
               type="button"
               class="sv-composer-send-btn"
@@ -77,7 +95,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               onClick={handleSend}
               title="Send message"
             >
-              <SovereignIcon name="send" size={15} />
+              <SovereignIcon name="send" size={14} />
             </button>
           </div>
         </div>

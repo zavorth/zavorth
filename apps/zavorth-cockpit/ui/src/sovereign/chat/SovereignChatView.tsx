@@ -10,43 +10,28 @@ export function SovereignChatView(): JSX.Element {
     {
       id: "m-1",
       role: "user",
-      content: "Initialize clean-room sovereign architecture for Zavorth Cockpit with DDD boundaries and refined obsidian palette.",
-      timestamp: "10:40 AM",
+      content: "For this sample conversation, describe your reusable release-research job and what you are allowed to do. Keep it to two sentences.",
+      timestamp: "4m ago",
     },
     {
       id: "m-2",
       role: "assistant",
-      content: "I have initialized the Sovereign Clean-Room system for Zavorth Cockpit. The architecture establishes strict Domain-Driven Design boundaries, zero legacy bloat, and a quiet, refined surface hierarchy modeled on the desktop benchmark.\n\nHere are the active verification receipts and telemetry metrics from the runtime:",
-      timestamp: "10:40 AM",
-      model: "Gemini 2.5 Pro",
-      durationMs: 142,
-      tokens: 418,
-      tools: [
-        {
-          id: "t-1",
-          toolName: "verify_sovereign_tokens",
-          status: "completed",
-          durationMs: 24,
-          args: { theme: "refined-obsidian", glassmorphism: false },
-          output: "Tokens validated: 34 design tokens loaded with 0 CSS syntax violations.",
-        },
-        {
-          id: "t-2",
-          toolName: "audit_clean_room_similarity",
-          status: "completed",
-          durationMs: 68,
-          args: { targetDirectory: "ui/src/sovereign/", donorReference: "openclaw" },
-          output: "Audit complete: 0.00% similarity, 0 shared lines. 100% original clean-room code.",
-        },
-        {
-          id: "t-3",
-          toolName: "compile_solid_primitives",
-          status: "completed",
-          durationMs: 42,
-          args: { components: ["SovereignButton", "SovereignCard", "SovereignIcon"] },
-          output: "Compiled successfully with 0 type errors.",
-        },
-      ],
+      content: "I compare public software releases using official release notes, changelogs, and linked pull requests, then summarize consequential changes, breaking changes, and migration steps with source links and clear uncertainty. I may read public sources and write workspace drafts, but must ask before posting, changing repositories, connecting accounts, or running system-mutating commands, and must never disclose private information.",
+      timestamp: "3m ago",
+    },
+    {
+      id: "m-3",
+      role: "user",
+      content: "Turn this agent into a shareable Sovereign Module with clean-room DDD boundaries.",
+      timestamp: "1m ago",
+    },
+    {
+      id: "m-4",
+      role: "assistant",
+      content: "Prepared clean-room sovereign definition and exported domain contracts for verification.",
+      commandSnippet: "Draft: { id: \"3d390a71\", spec: \"sovereign-agent.json\" }",
+      isWaiting: true,
+      timestamp: "Just now",
     },
   ]);
 
@@ -55,7 +40,7 @@ export function SovereignChatView(): JSX.Element {
       id: `m-${Date.now()}`,
       role: "user",
       content,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: "Just now",
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -64,21 +49,9 @@ export function SovereignChatView(): JSX.Element {
       const assistantMsg: ChatMessageData = {
         id: `m-${Date.now() + 1}`,
         role: "assistant",
-        content: `Executing autonomous mission: "${content}". Sovereign agents dispatched across the reactive workspace.`,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        model: "Gemini 2.5 Pro",
-        durationMs: 115,
-        tokens: 184,
-        tools: [
-          {
-            id: `t-${Date.now()}`,
-            toolName: "dispatch_sovereign_agent",
-            status: "completed",
-            durationMs: 38,
-            args: { mission: content, priority: "high" },
-            output: "Agent dispatched with task id: sv-8492. Output streamed to session thread.",
-          },
-        ],
+        content: `Executing sovereign workflow for "${content}". Clean-room agents synchronized.`,
+        isWaiting: true,
+        timestamp: "Just now",
       };
       setMessages((prev) => [...prev, assistantMsg]);
     }, 600);
@@ -99,27 +72,43 @@ export function SovereignChatView(): JSX.Element {
       onNavigate={handleNavigate}
     >
       <div class="sv-chat-page">
-        {/* Header */}
+        {/* Header matching OpenClaw main-chat.png */}
         <header class="sv-chat-header">
-          <div style={{ display: "flex", "align-items": "center", gap: "10px" }}>
-            <span class="sv-chat-header-title">Cockpit Clean-Room Architecture</span>
-            <div class="sv-chat-header-chip">
-              <SovereignIcon name="sparkles" size={12} />
-              <span>Gemini 2.5 Pro</span>
+          <div class="sv-chat-header-left">
+            <span class="sv-chat-header-title">
+              <SovereignIcon name="channels" size={15} />
+              <span>release-scout / main</span>
+            </span>
+
+            <div class="sv-avatar-pile">
+              <div class="sv-avatar-pile-item">Z</div>
+              <div class="sv-avatar-pile-item">A</div>
             </div>
           </div>
 
           <div class="sv-chat-header-actions">
-            <button type="button" class="sv-ghost-btn" title="Share Session">
-              <SovereignIcon name="channels" size={15} />
+            <button type="button" class="sv-chat-header-action-btn" title="Share Session">
+              <SovereignIcon name="agent" size={13} />
+              <span>Share</span>
             </button>
-            <button type="button" class="sv-ghost-btn" title="Session Settings">
-              <SovereignIcon name="settings" size={15} />
+
+            <button type="button" class="sv-chat-header-action-btn" title="Split Layout">
+              <SovereignIcon name="workboard" size={13} />
+              <span>Layout</span>
+            </button>
+
+            <button type="button" class="sv-chat-header-action-btn" title="More Options">
+              <span>···</span>
+            </button>
+
+            <button type="button" class="sv-chat-header-action-btn" title="Session Details">
+              <SovereignIcon name="settings" size={13} />
+              <span>Details</span>
             </button>
           </div>
         </header>
 
-        {/* Stream */}
+        {/* Chat Transcript Stream */}
         <div class="sv-chat-stream">
           <div class="sv-chat-thread-container">
             <For each={messages()}>
@@ -128,7 +117,7 @@ export function SovereignChatView(): JSX.Element {
           </div>
         </div>
 
-        {/* Floating OpenClaw Composer */}
+        {/* OpenClaw Two-Region Floating Composer */}
         <SovereignComposer onSend={handleSendMessage} />
       </div>
     </SovereignShellLayout>

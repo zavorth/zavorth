@@ -1,7 +1,6 @@
 import type { JSX } from "solid-js";
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
-import { SovereignToolPill, type ToolCallExecution } from "./SovereignToolPill.tsx";
 
 export interface ChatMessageData {
   id: string;
@@ -9,9 +8,8 @@ export interface ChatMessageData {
   content: string;
   timestamp: string;
   model?: string;
-  tools?: ToolCallExecution[];
-  tokens?: number;
-  durationMs?: number;
+  commandSnippet?: string;
+  isWaiting?: boolean;
 }
 
 export interface SovereignMessageBubbleProps {
@@ -24,13 +22,23 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   if (isUser()) {
     return (
       <div class="sv-chat-turn-user">
-        <div>
-          <div class="sv-chat-bubble-user">
-            {props.message.content}
-          </div>
-          <div class="sv-chat-user-meta">
-            {props.message.timestamp}
-          </div>
+        <div class="sv-chat-bubble-user">
+          {props.message.content}
+        </div>
+
+        {/* Action icons row like OpenClaw main-chat.png */}
+        <div class="sv-chat-user-actions-row">
+          <span class="sv-user-action-icon" title="Reply">
+            <SovereignIcon name="chat" size={13} />
+          </span>
+          <span class="sv-user-action-icon" title="Copy Message">
+            <SovereignIcon name="check" size={13} />
+          </span>
+          <span style={{ display: "inline-flex", "align-items": "center", gap: "4px" }}>
+            <SovereignIcon name="clock" size={12} />
+            <span>{props.message.timestamp}</span>
+          </span>
+          <span style={{ color: "#8b8b94" }}>Message</span>
         </div>
       </div>
     );
@@ -39,27 +47,26 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   return (
     <div class="sv-chat-turn-asst">
       <div class="sv-chat-asst-avatar">
-        <SovereignIcon name="sparkles" size={17} />
+        <SovereignIcon name="sparkles" size={15} />
       </div>
 
       <div class="sv-chat-asst-body-wrap">
-        <div class="sv-chat-asst-header">
-          <span class="sv-chat-asst-name">Zavorth</span>
-          <Show when={props.message.model}>
-            <span class="sv-chat-asst-model">· {props.message.model}</span>
-          </Show>
-          <span class="sv-chat-asst-time">{props.message.timestamp}</span>
-        </div>
-
         <div class="sv-chat-asst-text">
           {props.message.content}
         </div>
 
-        <Show when={props.message.tools && props.message.tools.length > 0}>
-          <div class="sv-tool-list">
-            <For each={props.message.tools}>
-              {(tool) => <SovereignToolPill tool={tool} />}
-            </For>
+        <Show when={props.message.commandSnippet}>
+          <div class="sv-chat-command-pill">
+            <span style={{ color: "#f87171" }}>/skill create-sovereign</span>{" "}
+            {props.message.commandSnippet}{" "}
+            <span class="sv-chat-command-link">Review: Inspect Sovereign Matrix</span>
+          </div>
+        </Show>
+
+        <Show when={props.message.isWaiting}>
+          <div class="sv-status-narration">
+            <div class="sv-coral-spinner" />
+            <span>Waiting for a response · 2s</span>
           </div>
         </Show>
       </div>
