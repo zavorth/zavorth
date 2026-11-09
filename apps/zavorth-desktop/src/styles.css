@@ -37,9 +37,9 @@
 }
 
 /* ==========================================================
-   DHARMA WHEEL MECHANICAL PHYSICS (STEPPED ROTATION & SNAP)
+   STEPPED MECHANICAL INERTIA GEAR (STEPPED ROTATION & SNAP)
    ========================================================== */
-@keyframes dharma-heavy-turn {
+@keyframes stepped-gear-turn {
   0%, 22% { 
     transform: rotate(0deg); 
     animation-timing-function: cubic-bezier(0.2, 0, 0.8, 0.3); 
@@ -69,21 +69,21 @@
   }
 }
 
-@keyframes dharma-adapt-snap {
+@keyframes gear-adapt-snap {
   0% { transform: scale(1) rotate(0deg); }
   35% { transform: scale(0.92) rotate(-8deg); }
   75% { transform: scale(1.05) rotate(48deg); }
   100% { transform: scale(1) rotate(45deg); }
 }
 
-.dharma-icon-running {
-  animation: dharma-heavy-turn 2.5s linear infinite;
+.reasoning-gear-running {
+  animation: stepped-gear-turn 2.5s linear infinite;
   transform-origin: 50% 50%;
   will-change: transform;
 }
 
-.dharma-icon-snap {
-  animation: dharma-adapt-snap 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.reasoning-gear-snap {
+  animation: gear-adapt-snap 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* ==========================================================

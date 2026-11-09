@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
-import { DharmaWheelIcon } from './DharmaWheelIcon';
+import { ReasoningWheelIcon } from './ReasoningWheelIcon';
 import { ThinkingStepNode, ThinkingStep } from './ThinkingStepNode';
 
 export interface ThinkingTimelineProps {
@@ -24,12 +24,12 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
 
   return (
     <div className="flex flex-col gap-1 select-none text-[12.5px] py-0.5">
-      {/* Trigger Row: Stepped Dharma Wheel + Shimmer Label + Timer */}
+      {/* Trigger Row: Stepped Mechanical Gear + Shimmer Label + Timer */}
       <button
         onClick={() => setIsThoughtOpen(!isThoughtOpen)}
         className="flex items-center gap-2 py-0.5 text-[#6c6978] hover:text-[#dedbe8] transition-colors cursor-pointer w-fit group"
       >
-        <DharmaWheelIcon
+        <ReasoningWheelIcon
           isRunning={!isCompleted}
           isPulse={isDharmaPulse}
           size={14}

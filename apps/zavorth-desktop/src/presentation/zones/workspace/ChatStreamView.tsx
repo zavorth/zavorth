@@ -11,23 +11,26 @@ import {
   IconCheck,
   IconLayoutColumns,
 } from '@tabler/icons-react';
-import { sessionsStore, activeSessionIdStore } from '@/core/session/SessionBus';
+import { sessionsStore, activeSessionIdStore, createNewSession } from '@/core/session/SessionBus';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
 import { McpToolWidget } from './McpToolWidget';
 import { TaskExecutionTracker, TaskItem } from './TaskExecutionTracker';
 import { ToolLoadingIndicator } from './ToolLoadingIndicator';
 import { SideChatHoverBar } from './SideChatHoverBar';
+import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
 
 export interface ChatStreamViewProps {
   readonly onToggleBrowser?: () => void;
   readonly isBrowserOpen?: boolean;
+  readonly onReplyText?: (text: string) => void;
 }
 
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   onToggleBrowser,
   isBrowserOpen,
+  onReplyText,
 }) => {
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
@@ -137,7 +140,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       </header>
 
       {/* Message Stream Canvas (Claude Desktop Exact) */}
-      <div id="chat-messages-container" className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none">
+      <div id="chat-messages-container" className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative">
+        {/* Floating Contextual Selection Toolbar (Image 4 Parity) */}
+        <SelectionToolbar
+          onReply={onReplyText}
+          onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
+        />
+
         <div className="max-w-[768px] mx-auto flex flex-col gap-7">
           
           {/* ============================================================== */}

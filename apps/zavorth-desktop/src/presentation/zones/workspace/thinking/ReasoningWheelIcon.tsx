@@ -1,22 +1,22 @@
 import React from 'react';
 
-export interface DharmaWheelIconProps {
+export interface ReasoningWheelIconProps {
   readonly isRunning?: boolean;
   readonly isPulse?: boolean;
   readonly size?: number;
   readonly className?: string;
 }
 
-export const DharmaWheelIcon: React.FC<DharmaWheelIconProps> = ({
+export const ReasoningWheelIcon: React.FC<ReasoningWheelIconProps> = ({
   isRunning = true,
   isPulse = false,
   size = 14,
   className = '',
 }) => {
   const animClass = isPulse
-    ? 'dharma-icon-snap'
+    ? 'reasoning-gear-snap'
     : isRunning
-    ? 'dharma-icon-running'
+    ? 'reasoning-gear-running'
     : 'opacity-50';
 
   return (
@@ -24,7 +24,7 @@ export const DharmaWheelIcon: React.FC<DharmaWheelIconProps> = ({
       width={size}
       height={size}
       viewBox="0 0 100 100"
-      aria-label="Reasoning Dharma Wheel"
+      aria-label="Mechanical Reasoning Wheel"
       className={`shrink-0 ${animClass} ${className}`}
     >
       {/* 8 Chamfered Spokes in Matte Graphite */}
