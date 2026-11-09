@@ -4,13 +4,10 @@ import {
   IconArrowUp,
   IconChevronDown,
   IconMicrophone,
-  IconDeviceDesktop,
-  IconFolder,
   IconEdit,
   IconPlayerStop,
 } from '@tabler/icons-react';
 import { addMessageToActiveSession } from '@/core/session/SessionBus';
-import { EnvironmentPopover } from './EnvironmentPopover';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
 
@@ -26,18 +23,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   initialPrompt = '',
 }) => {
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [environment, setEnvironment] = useState('This computer');
-  const [folder, setFolder] = useState('zavorth-workspace');
   const [mode, setMode] = useState('Workspace Write');
   const [selectedModel, setSelectedModel] = useState<ModelOption>(AVAILABLE_MODELS[0]);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
-  const [isEnvOpen, setIsEnvOpen] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
-  const envRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,9 +44,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       const target = e.target as Node;
       if (commandRef.current && !commandRef.current.contains(target)) {
         setIsCommandMenuOpen(false);
-      }
-      if (envRef.current && !envRef.current.contains(target)) {
-        setIsEnvOpen(false);
       }
       if (modelRef.current && !modelRef.current.contains(target)) {
         setIsModelOpen(false);
@@ -77,7 +67,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
     setPrompt('');
     setIsCommandMenuOpen(false);
-    setIsEnvOpen(false);
     setIsModelOpen(false);
 
     // Simulate Agent execution
@@ -129,17 +118,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Environment Popover */}
-        {isEnvOpen && (
-          <div ref={envRef} className="absolute bottom-10 left-0 z-50">
-            <EnvironmentPopover
-              currentEnv={environment}
-              onSelectEnv={(env) => setEnvironment(env)}
-              onClose={() => setIsEnvOpen(false)}
-            />
-          </div>
-        )}
-
         {/* Model Selector Popover */}
         {isModelOpen && (
           <div ref={modelRef}>
@@ -170,7 +148,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               <button
                 onClick={() => {
                   setIsCommandMenuOpen(!isCommandMenuOpen);
-                  setIsEnvOpen(false);
                   setIsModelOpen(false);
                 }}
                 className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
@@ -207,14 +184,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 <IconMicrophone size={13} />
               </button>
 
-              {/* Send or Stop Button */}
+              {/* Send or Stop Button (Harness Studio app-dark.png Exact Blue Accent) */}
               {isRunning ? (
                 <button
                   onClick={onStop}
-                  className="w-6 h-6 rounded-full bg-[#ededef] text-[#141316] hover:bg-white flex items-center justify-center shadow-md transition-all"
+                  className="w-6 h-6 rounded-full bg-[#f87171] text-white hover:bg-[#ef4444] flex items-center justify-center shadow-md transition-all"
                   title="Stop agent run"
                 >
-                  <IconPlayerStop size={11} className="fill-[#141316]" />
+                  <IconPlayerStop size={11} className="fill-white" />
                 </button>
               ) : (
                 <button
@@ -222,7 +199,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   onClick={handleSend}
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
                     prompt.trim()
-                      ? 'bg-[#ededef] text-[#141316] hover:bg-white shadow-md cursor-pointer'
+                      ? 'bg-[#388bfd] text-white hover:bg-[#4393ff] shadow-md cursor-pointer'
                       : 'bg-[#222129] text-[#4d4a58] cursor-not-allowed'
                   }`}
                   title="Send message (Enter)"
@@ -234,43 +211,58 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         </div>
 
-        {/* Sub-bar Below Composer: Environment + Folder on Left, Model Selector + Token Gauge on Right */}
+        {/* Sub-bar Below Composer (Harness Studio app-dark.png Exact): Live Session Stats on Left, Model Badge on Right */}
         <div className="flex items-center justify-between text-[11px] text-[#6c6978] select-none px-1">
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => {
-                setIsEnvOpen(!isEnvOpen);
-                setIsCommandMenuOpen(false);
-                setIsModelOpen(false);
-              }}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-[#201f28] hover:text-[#dedbe8] transition-colors"
-            >
-              <IconDeviceDesktop size={12} className="text-[#555260]" />
-              <span>{environment}</span>
-              <IconChevronDown size={10} className="text-[#555260]" />
-            </button>
+          {/* Left: Authentic Session Telemetry */}
+          <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-[#726f80]">
+            <span className="text-[#8e8b9d] flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd]" />
+              2 turns 21 steps
+            </span>
+            <span className="text-[#413f4d]">·</span>
+            <span>219 tok/s</span>
+            <span className="text-[#413f4d]">·</span>
+            <span>915K tok</span>
+            <span className="text-[#413f4d]">·</span>
+            <span>Cache hit 94%</span>
+            <span className="text-[#413f4d]">·</span>
 
-            <button
-              onClick={() => {
-                const folders = ['zavorth-workspace', 'quantbrasil', 'programeai'];
-                const next = folders[(folders.indexOf(folder) + 1) % folders.length];
-                setFolder(next);
-              }}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-[#201f28] hover:text-[#dedbe8] transition-colors"
+            {/* Radial Context Token Gauge (Harness Studio Exact) */}
+            <div
+              className="flex items-center gap-1 text-[#726f80] font-mono text-[10.5px]"
+              title="Session context token consumption"
             >
-              <IconFolder size={12} className="text-[#555260]" />
-              <span>{folder}</span>
-              <IconChevronDown size={10} className="text-[#555260]" />
-            </button>
+              <svg className="w-3 h-3 -rotate-90 shrink-0" viewBox="0 0 16 16">
+                <circle
+                  cx="8"
+                  cy="8"
+                  r={radius}
+                  fill="none"
+                  stroke="#24232c"
+                  strokeWidth="2"
+                />
+                <circle
+                  cx="8"
+                  cy="8"
+                  r={radius}
+                  fill="none"
+                  stroke="#7e7a8e"
+                  strokeWidth="1.8"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeOffset}
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>{contextUsedPercent}%</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {/* Model Badge */}
+          {/* Right: Model Badge (Harness Studio Exact) */}
+          <div className="flex items-center gap-2">
             <button
               onClick={() => {
                 setIsModelOpen(!isModelOpen);
                 setIsCommandMenuOpen(false);
-                setIsEnvOpen(false);
               }}
               className="flex items-center gap-1 text-[11px] font-medium text-[#7e7a8e] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#201f28] transition-colors"
             >
@@ -278,35 +270,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               <span className="text-[9.5px] text-[#555260] font-mono">{selectedModel.variant}</span>
               <IconChevronDown size={10} className="text-[#555260]" />
             </button>
-
-            {/* Radial Context Token Gauge */}
-            <div
-              className="flex items-center gap-1 text-[#726f80] font-mono text-[10.5px]"
-              title="Session context token consumption"
-            >
-            <svg className="w-3 h-3 -rotate-90 shrink-0" viewBox="0 0 16 16">
-              <circle
-                cx="8"
-                cy="8"
-                r={radius}
-                fill="none"
-                stroke="#24232c"
-                strokeWidth="2"
-              />
-              <circle
-                cx="8"
-                cy="8"
-                r={radius}
-                fill="none"
-                stroke="#7e7a8e"
-                strokeWidth="1.8"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeOffset}
-                strokeLinecap="round"
-              />
-            </svg>
-              <span>{contextUsedPercent}% ctx</span>
-            </div>
           </div>
         </div>
       </div>

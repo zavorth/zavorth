@@ -10,13 +10,13 @@ import {
   IconDots,
   IconCheck,
   IconLayoutColumns,
+  IconLayoutSidebar,
 } from '@tabler/icons-react';
 import { sessionsStore, activeSessionIdStore, createNewSession } from '@/core/session/SessionBus';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
 import { McpToolWidget } from './McpToolWidget';
 import { TaskExecutionTracker, TaskItem } from './TaskExecutionTracker';
 import { ToolLoadingIndicator } from './ToolLoadingIndicator';
-import { SideChatHoverBar } from './SideChatHoverBar';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
@@ -24,12 +24,16 @@ import { ThinkingStep } from './thinking/ThinkingStepNode';
 export interface ChatStreamViewProps {
   readonly onToggleBrowser?: () => void;
   readonly isBrowserOpen?: boolean;
+  readonly onToggleSession?: () => void;
+  readonly isSessionOpen?: boolean;
   readonly onReplyText?: (text: string) => void;
 }
 
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   onToggleBrowser,
-  isBrowserOpen,
+  isBrowserOpen = true,
+  onToggleSession,
+  isSessionOpen = true,
   onReplyText,
 }) => {
   const sessions = useStore(sessionsStore);
@@ -101,13 +105,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           <IconChevronDown size={12} className="text-[#6c6978]" />
         </div>
 
-        {/* Action Icons Group (Clean, Modern, Delicate 13px) */}
+        {/* Action Icons Group (Harness Studio app-dark.png Exact) */}
         <div className="flex items-center gap-0.5 text-[#6c6978]">
           <button
-            className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
-            title="Split View"
+            onClick={onToggleSession}
+            className={`p-1.5 rounded transition-colors ${
+              isSessionOpen ? 'text-[#388bfd] bg-[#1e2333]' : 'hover:text-[#ededef] hover:bg-[#1f1e26]'
+            }`}
+            title="Session Details"
           >
-            <IconLayoutColumns size={13} />
+            <IconLayoutSidebar size={13} />
           </button>
           <button
             className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
@@ -117,8 +124,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </button>
           <button
             onClick={onToggleBrowser}
-            className={`p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors ${
-              isBrowserOpen ? 'text-[#ededef] bg-[#1f1e26]' : ''
+            className={`p-1.5 rounded transition-colors ${
+              isBrowserOpen ? 'text-[#388bfd] bg-[#1e2333]' : 'hover:text-[#ededef] hover:bg-[#1f1e26]'
             }`}
             title="DevPreview Browser"
           >
@@ -191,9 +198,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 params={{ filter: 'available_models', account: 'programeai' }}
                 latencyMs={298}
               />
-
-              {/* Floating Contextual Hover Bar (Screenshot 3 Exact) */}
-              <SideChatHoverBar />
 
               {/* Response Body Typography */}
               <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2.5 font-normal">

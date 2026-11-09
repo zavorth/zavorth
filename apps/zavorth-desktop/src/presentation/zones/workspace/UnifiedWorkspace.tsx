@@ -6,11 +6,14 @@ import { SessionDetailsCard } from './SessionDetailsCard';
 
 export const UnifiedWorkspace: React.FC = () => {
   const [isBrowserOpen, setIsBrowserOpen] = useState(true);
+  const [isSessionOpen, setIsSessionOpen] = useState(true);
   const [composerPrompt, setComposerPrompt] = useState('');
 
   const handleReplyQuote = (text: string) => {
     setComposerPrompt(`> ${text}\n\n`);
   };
+
+  const isAnyRightPaneOpen = isBrowserOpen || isSessionOpen;
 
   return (
     <div className="flex-1 h-full flex overflow-hidden bg-[#161519]">
@@ -19,23 +22,29 @@ export const UnifiedWorkspace: React.FC = () => {
         <ChatStreamView
           onToggleBrowser={() => setIsBrowserOpen(!isBrowserOpen)}
           isBrowserOpen={isBrowserOpen}
+          onToggleSession={() => setIsSessionOpen(!isSessionOpen)}
+          isSessionOpen={isSessionOpen}
           onReplyText={handleReplyQuote}
         />
         <TwoLineComposer initialPrompt={composerPrompt} />
       </div>
 
-      {/* Right Side Panes: Stacked Browser + Session Details */}
-      {isBrowserOpen && (
-        <div className="w-[460px] h-full flex flex-col shrink-0 border-l border-[#23222a]">
-          {/* Top Half: Browser / Terminal Pane */}
-          <div className="h-[55%] flex flex-col overflow-hidden">
-            <DevPreviewPane onClose={() => setIsBrowserOpen(false)} />
-          </div>
+      {/* Right Side Panes: Stacked Browser + Session Details (Harness Studio app-dark.png Exact) */}
+      {isAnyRightPaneOpen && (
+        <div className="w-[440px] h-full flex flex-col shrink-0 border-l border-[#23222a]">
+          {/* Top Half: Browser Pane */}
+          {isBrowserOpen && (
+            <div className={isSessionOpen ? 'h-[52%] flex flex-col overflow-hidden' : 'h-full flex flex-col overflow-hidden'}>
+              <DevPreviewPane onClose={() => setIsBrowserOpen(false)} />
+            </div>
+          )}
 
           {/* Bottom Half: Session Details Card */}
-          <div className="h-[45%] flex flex-col overflow-hidden">
-            <SessionDetailsCard onClose={() => setIsBrowserOpen(false)} />
-          </div>
+          {isSessionOpen && (
+            <div className={isBrowserOpen ? 'h-[48%] flex flex-col overflow-hidden' : 'h-full flex flex-col overflow-hidden'}>
+              <SessionDetailsCard onClose={() => setIsSessionOpen(false)} />
+            </div>
+          )}
         </div>
       )}
     </div>

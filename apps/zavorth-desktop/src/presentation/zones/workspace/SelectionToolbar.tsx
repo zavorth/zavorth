@@ -15,7 +15,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleSelectionChange = () => {
+    const updateSelection = () => {
       const selection = window.getSelection();
       if (!selection || selection.isCollapsed || !selection.toString().trim()) {
         setPosition(null);
@@ -29,6 +29,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         return;
       }
 
+      if (selection.rangeCount === 0) return;
       const range = selection.getRangeAt(0);
       const container = document.getElementById('chat-messages-container');
       if (!container || !container.contains(range.commonAncestorContainer)) {
@@ -39,16 +40,24 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
       const rect = range.getBoundingClientRect();
       const containerRect = container.getBoundingClientRect();
 
-      // Position directly above the selected text
+      // Position directly above the selected text within container coordinate space
       setPosition({
-        top: rect.top - containerRect.top + container.scrollTop - 36,
+        top: Math.max(8, rect.top - containerRect.top + container.scrollTop - 38),
         left: rect.left - containerRect.left + rect.width / 2,
       });
       setSelectedText(text);
     };
 
-    document.addEventListener('selectionchange', handleSelectionChange);
-    return () => document.removeEventListener('selectionchange', handleSelectionChange);
+    const handleMouseUp = () => {
+      setTimeout(updateSelection, 20);
+    };
+
+    document.addEventListener('selectionchange', updateSelection);
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('selectionchange', updateSelection);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
   }, []);
 
   if (!position || !selectedText) return null;
@@ -61,31 +70,33 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         left: `${position.left}px`,
         transform: 'translateX(-50%)',
       }}
-      className="absolute z-50 flex items-center gap-1 bg-[#222129] border border-[#302f3c] rounded-xl px-1.5 py-1 shadow-2xl text-[11px] font-medium text-[#c4c1d2] select-none pointer-events-auto"
+      className="absolute z-50 flex items-center gap-1 bg-[#1a1921] border border-[#2d2c39] rounded-lg px-1.5 py-1 shadow-2xl text-[11px] font-medium text-[#c4c1d2] select-none pointer-events-auto transition-opacity duration-150 animate-in fade-in"
     >
       <button
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           onStartSideChat?.(selectedText);
           window.getSelection()?.removeAllRanges();
           setPosition(null);
         }}
-        className="flex items-center gap-1 px-2 py-0.5 rounded-lg hover:bg-[#2c2a38] hover:text-[#f0edf5] transition-colors"
+        className="flex items-center gap-1 px-2 py-0.5 rounded hover:bg-[#252430] hover:text-[#ededef] transition-colors cursor-pointer"
       >
-        <IconMessagePlus size={12} className="text-[#8e8b9a]" />
+        <IconMessagePlus size={12} className="text-[#8e8b9d]" />
         <span>Start a side chat</span>
       </button>
 
-      <span className="w-[1px] h-3 bg-[#302f3c] mx-0.5" />
+      <span className="w-[1px] h-3 bg-[#2d2c39] mx-0.5" />
 
       <button
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           onReply?.(selectedText);
           window.getSelection()?.removeAllRanges();
           setPosition(null);
         }}
-        className="flex items-center gap-1 px-2 py-0.5 rounded-lg hover:bg-[#2c2a38] hover:text-[#f0edf5] transition-colors"
+        className="flex items-center gap-1 px-2 py-0.5 rounded hover:bg-[#252430] hover:text-[#ededef] transition-colors cursor-pointer"
       >
-        <IconArrowBackUp size={12} className="text-[#8e8b9a]" />
+        <IconArrowBackUp size={12} className="text-[#8e8b9d]" />
         <span>Reply</span>
       </button>
     </div>
