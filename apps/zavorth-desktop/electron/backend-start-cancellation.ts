@@ -1,24 +1,36 @@
-/** Cancel a startup wait, and check ownership before invoking its continuation. */
-export async function runBackendStartStep<T>(signal: AbortSignal | undefined, run: () => T | Promise<T>): Promise<T> {
-  signal?.throwIfAborted()
+export class CancellableTaskRunner {
+  public static async executeWithSignal<T>(
+    signal: AbortSignal | undefined,
+    operation: () => T | Promise<T>
+  ): Promise<T> {
+    signal?.throwIfAborted()
 
-  if (!signal) {
-    return run()
+    if (!signal) {
+      return operation()
+    }
+
+    let abortCleanup: (() => void) | undefined
+    const abortWatcher = new Promise<never>((_, reject) => {
+      const handleAbort = (): void => {
+        reject(signal.reason ?? new Error('Operation cancelled'))
+      }
+      abortCleanup = () => signal.removeEventListener('abort', handleAbort)
+      signal.addEventListener('abort', handleAbort, { once: true })
+    })
+
+    try {
+      const outcome = await Promise.race([operation(), abortWatcher])
+      signal.throwIfAborted()
+      return outcome
+    } finally {
+      abortCleanup?.()
+    }
   }
+}
 
-  let onAbort: () => void = () => {}
-
-  const cancelled = new Promise<never>((_resolve, reject) => {
-    onAbort = () => reject(signal.reason)
-    signal.addEventListener('abort', onAbort, { once: true })
-  })
-
-  try {
-    const result = await Promise.race([run(), cancelled])
-    signal.throwIfAborted()
-
-    return result
-  } finally {
-    signal.removeEventListener('abort', onAbort)
-  }
+export async function runBackendStartStep<T>(
+  signal: AbortSignal | undefined,
+  run: () => T | Promise<T>
+): Promise<T> {
+  return CancellableTaskRunner.executeWithSignal(signal, run)
 }

@@ -1,45 +1,41 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect } from 'vitest'
+import { buildHudWindowUrl, HudWindowUrlResolver } from './hud-url'
 
-import { test } from 'vitest'
+describe('HUD Window URL Formulation & Hash-Router Interop', () => {
+  it('positions win=hud query flag strictly before hash fragment route on dev server', () => {
+    const generatedUrl = buildHudWindowUrl('sess_123', { devServer: 'http://localhost:5173' })
+    expect(generatedUrl).toBe('http://localhost:5173/?win=hud#/sess_123')
+    expect(generatedUrl.indexOf('?win=hud')).toBeLessThan(generatedUrl.indexOf('#/'))
+  })
 
-import { buildHudWindowUrl } from './hud-url'
+  it('embeds isolated backend profile query argument prior to router hash', () => {
+    const profileUrl = buildHudWindowUrl('sess_alpha', { devServer: 'http://localhost:5173', profile: 'work' })
+    expect(profileUrl).toBe('http://localhost:5173/?win=hud&profile=work#/sess_alpha')
+    expect(profileUrl.indexOf('profile=work')).toBeLessThan(profileUrl.indexOf('#/'))
+  })
 
-test('buildHudWindowUrl puts win=hud before the hash route (dev server)', () => {
-  const url = buildHudWindowUrl('abc123', { devServer: 'http://localhost:5173' })
+  it('encodes special characters and whitespace in profile and conversation identifiers', () => {
+    const specialUrl = HudWindowUrlResolver.resolveUrl('a b/c', {
+      devServer: 'http://localhost:5173',
+      profile: 'dev team'
+    })
+    expect(specialUrl).toBe('http://localhost:5173/?win=hud&profile=dev%20team#/a%20b%2Fc')
+  })
 
-  assert.equal(url, 'http://localhost:5173/?win=hud#/abc123')
-  assert.ok(url.indexOf('?win=hud') < url.indexOf('#'))
-})
+  it('sanitizes trailing slashes on development host URI', () => {
+    const cleanUrl = buildHudWindowUrl('abc', { devServer: 'http://localhost:5173/', profile: 'work' })
+    expect(cleanUrl).toBe('http://localhost:5173/?win=hud&profile=work#/abc')
+  })
 
-test('buildHudWindowUrl carries the handoff profile in the query before the hash', () => {
-  const url = buildHudWindowUrl('sess-1', { devServer: 'http://localhost:5173', profile: 'work' })
+  it('discards empty and whitespace-only profile strings', () => {
+    expect(buildHudWindowUrl('abc', { devServer: 'http://localhost:5173', profile: '   ' })).toBe(
+      'http://localhost:5173/?win=hud#/abc'
+    )
+    expect(buildHudWindowUrl(null, { devServer: 'http://localhost:5173' })).toBe('http://localhost:5173/?win=hud#/')
+  })
 
-  assert.equal(url, 'http://localhost:5173/?win=hud&profile=work#/sess-1')
-  assert.ok(url.indexOf('profile=work') < url.indexOf('#'))
-})
-
-test('buildHudWindowUrl encodes the profile and the session id', () => {
-  const url = buildHudWindowUrl('a b/c', { devServer: 'http://localhost:5173', profile: 'my profile' })
-
-  assert.equal(url, 'http://localhost:5173/?win=hud&profile=my%20profile#/a%20b%2Fc')
-})
-
-test('buildHudWindowUrl avoids a double slash when the dev server has a trailing slash', () => {
-  const url = buildHudWindowUrl('abc', { devServer: 'http://localhost:5173/', profile: 'work' })
-
-  assert.equal(url, 'http://localhost:5173/?win=hud&profile=work#/abc')
-})
-
-test('buildHudWindowUrl omits an empty profile — no override, legacy boot', () => {
-  assert.equal(
-    buildHudWindowUrl('abc', { devServer: 'http://localhost:5173', profile: '  ' }),
-    'http://localhost:5173/?win=hud#/abc'
-  )
-  assert.equal(buildHudWindowUrl(null, { devServer: 'http://localhost:5173' }), 'http://localhost:5173/?win=hud#/')
-})
-
-test('buildHudWindowUrl builds a packaged file URL with the flags before the hash', () => {
-  const url = buildHudWindowUrl('abc', { profile: 'coder', rendererIndexPath: '/opt/app/index.html' })
-
-  assert.match(url, /^file:\/\/.*index\.html\?win=hud&profile=coder#\/abc$/)
+  it('generates fully compliant file URI in packaged production mode', () => {
+    const fileUrl = buildHudWindowUrl('session_9', { profile: 'analyst', rendererIndexPath: '/opt/app/index.html' })
+    expect(fileUrl).toMatch(/^file:\/\/.*index\.html\?win=hud&profile=analyst#\/session_9$/)
+  })
 })

@@ -1,39 +1,37 @@
-// HUD mode's renderer URL. The pure, Electron-free piece lives here so it can
-// be unit-tested (same split as session-windows.ts, and for the same reason:
-// the contract below is invisible until it breaks at runtime).
-
 import { pathToFileURL } from 'node:url'
 
-/**
- * Build the renderer URL for the HUD window.
- *
- * Same query-before-hash contract as `buildSessionWindowUrl`: `?win=hud` and
- * the optional `profile=` MUST sit in the search string before the '#', or
- * HashRouter swallows them as part of the route.
- *
- * The profile is what the HUD renderer adopts at boot. Session ids are scoped
- * per profile, so without it a HUD opened on a non-primary conversation
- * resolves the id against the primary backend, misses, and falls back to that
- * backend's last session. Absent/blank means no override — ordinary
- * single-profile boots are unchanged.
- */
+export interface HudWindowUrlOptions {
+  readonly devServer?: null | string
+  readonly profile?: null | string
+  readonly rendererIndexPath?: string
+}
+
+export class HudWindowUrlResolver {
+  public static resolveUrl(
+    sessionId: null | string | undefined,
+    options: HudWindowUrlOptions = {}
+  ): string {
+    const rawProfile = typeof options.profile === 'string' ? options.profile.trim() : ''
+    const profileParam = rawProfile ? `&profile=${encodeURIComponent(rawProfile)}` : ''
+    const queryString = `?win=hud${profileParam}`
+
+    const trimmedSession = typeof sessionId === 'string' ? sessionId.trim() : ''
+    const hashFragment = trimmedSession ? `#/${encodeURIComponent(trimmedSession)}` : '#/'
+
+    if (options.devServer) {
+      const sanitizedServerBase = options.devServer.replace(/\/+$/, '')
+      return `${sanitizedServerBase}/${queryString}${hashFragment}`
+    }
+
+    const localIndexPath = options.rendererIndexPath || ''
+    const baseTargetUrl = pathToFileURL(localIndexPath).toString()
+    return `${baseTargetUrl}${queryString}${hashFragment}`
+  }
+}
+
 export function buildHudWindowUrl(
   sessionId: null | string | undefined,
-  {
-    devServer,
-    profile,
-    rendererIndexPath
-  }: { devServer?: null | string; profile?: null | string; rendererIndexPath?: string } = {}
+  options: HudWindowUrlOptions = {}
 ): string {
-  const profileKey = typeof profile === 'string' ? profile.trim() : ''
-  const query = `?win=hud${profileKey ? `&profile=${encodeURIComponent(profileKey)}` : ''}`
-  const route = sessionId ? `#/${encodeURIComponent(sessionId)}` : '#/'
-
-  if (devServer) {
-    const base = devServer.endsWith('/') ? devServer.slice(0, -1) : devServer
-
-    return `${base}/${query}${route}`
-  }
-
-  return `${pathToFileURL(rendererIndexPath!).toString()}${query}${route}`
+  return HudWindowUrlResolver.resolveUrl(sessionId, options)
 }

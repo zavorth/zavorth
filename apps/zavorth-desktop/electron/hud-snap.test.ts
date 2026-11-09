@@ -1,34 +1,43 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect } from 'vitest'
+import {
+  clampHudOrigin,
+  snapHudBounds,
+  windowOriginForCursorAnchor,
+  HudSnapAnchorCalculator
+} from './hud-snap'
 
-import { test } from 'vitest'
+const DISPLAY_WORK_AREA = { x: 0, y: 25, width: 1440, height: 875 }
+const HUD_WINDOW_SIZE = { width: 620, height: 320 }
 
-import { clampHudOrigin, snapHudBounds, windowOriginForCursorAnchor } from './hud-snap'
-
-const WORK = { x: 0, y: 25, width: 1440, height: 875 }
-const SIZE = { width: 620, height: 320 }
-
-test('anchor under cursor at zoom 1', () => {
-  assert.deepEqual(windowOriginForCursorAnchor({ x: 500, y: 400 }, { x: 310, y: 48 }, 1), { x: 190, y: 352 })
-})
-
-test('anchor scales with page zoom', () => {
-  assert.deepEqual(windowOriginForCursorAnchor({ x: 500, y: 400 }, { x: 100, y: 50 }, 0.9), {
-    x: Math.round(500 - 100 * 0.9),
-    y: Math.round(400 - 50 * 0.9)
+describe('HUD Window Snapping Geometry & Display Boundary Constraints', () => {
+  it('positions anchor directly under cursor coordinate at standard 1.0 zoom level', () => {
+    const origin = windowOriginForCursorAnchor({ x: 500, y: 400 }, { x: 310, y: 48 }, 1)
+    expect(origin).toEqual({ x: 190, y: 352 })
+    expect(HudSnapAnchorCalculator.calculateAnchorOrigin({ x: 500, y: 400 }, { x: 310, y: 48 }, 1)).toEqual({
+      x: 190,
+      y: 352
+    })
   })
-})
 
-test('clamp keeps a sliver visible when the anchor would park off-screen', () => {
-  const origin = windowOriginForCursorAnchor({ x: 10, y: 30 }, { x: 310, y: 48 }, 1)
-  const clamped = clampHudOrigin(origin, SIZE, WORK)
+  it('scales anchor offset proportionally according to page zoom factor', () => {
+    const scaledOrigin = windowOriginForCursorAnchor({ x: 500, y: 400 }, { x: 100, y: 50 }, 0.9)
+    expect(scaledOrigin).toEqual({
+      x: Math.round(500 - 100 * 0.9),
+      y: Math.round(400 - 50 * 0.9)
+    })
+  })
 
-  assert.ok(clamped.x >= WORK.x + 40 - SIZE.width)
-  assert.ok(clamped.y >= WORK.y + 40 - SIZE.height)
-})
+  it('guarantees visible sliver on screen when cursor lands near edge of display work area', () => {
+    const initialOrigin = windowOriginForCursorAnchor({ x: 10, y: 30 }, { x: 310, y: 48 }, 1)
+    const constrainedOrigin = clampHudOrigin(initialOrigin, HUD_WINDOW_SIZE, DISPLAY_WORK_AREA)
 
-test('snapHudBounds composes origin + clamp', () => {
-  const point = snapHudBounds({ x: 720, y: 450 }, { x: 310, y: 48 }, SIZE, 1, WORK)
+    expect(constrainedOrigin.x).toBeGreaterThanOrEqual(DISPLAY_WORK_AREA.x + 40 - HUD_WINDOW_SIZE.width)
+    expect(constrainedOrigin.y).toBeGreaterThanOrEqual(DISPLAY_WORK_AREA.y + 40 - HUD_WINDOW_SIZE.height)
+  })
 
-  assert.equal(point.x, 410)
-  assert.equal(point.y, 402)
+  it('composes anchor coordinate projection and boundary clamp seamlessly via snapHudBounds', () => {
+    const snappedPoint = snapHudBounds({ x: 720, y: 450 }, { x: 310, y: 48 }, HUD_WINDOW_SIZE, 1, DISPLAY_WORK_AREA)
+    expect(snappedPoint.x).toBe(410)
+    expect(snappedPoint.y).toBe(402)
+  })
 })

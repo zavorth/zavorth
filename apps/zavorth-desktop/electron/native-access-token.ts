@@ -1,134 +1,145 @@
 import type { NativeTokenSet } from './native-oauth'
 
 export interface NativeAccessTokenOptions {
-  forceRefresh?: boolean
-  /** A late 401 must reuse a concurrent rotation rather than rotate its winner again. */
-  rejectedAccessToken?: string
+  readonly forceRefresh?: boolean
+  readonly rejectedAccessToken?: string
 }
 
 export interface NativeAccessTokenCoordinatorDeps {
-  clearTokens: (baseUrl: string) => void
-  isRefreshAuthRejection: (error: unknown) => boolean
-  loadTokens: (baseUrl: string) => NativeTokenSet | null
-  normalizeBaseUrl: (baseUrl: string) => string
-  nowSeconds?: () => number
-  refreshTokens: (baseUrl: string, tokens: NativeTokenSet) => Promise<NativeTokenSet>
-  storeTokens: (baseUrl: string, tokens: NativeTokenSet) => void
-  tokenNeedsRefresh: (tokens: NativeTokenSet, nowSeconds: number) => boolean
+  readonly clearTokens: (baseUrl: string) => void
+  readonly isRefreshAuthRejection: (error: unknown) => boolean
+  readonly loadTokens: (baseUrl: string) => NativeTokenSet | null
+  readonly normalizeBaseUrl: (baseUrl: string) => string
+  readonly nowSeconds?: () => number
+  readonly refreshTokens: (baseUrl: string, tokens: NativeTokenSet) => Promise<NativeTokenSet>
+  readonly storeTokens: (baseUrl: string, tokens: NativeTokenSet) => void
+  readonly tokenNeedsRefresh: (tokens: NativeTokenSet, nowSeconds: number) => boolean
 }
 
 export class NativeAuthChangedError extends Error {
   constructor() {
     super('Authentication changed while the request was in progress. Try again.')
+    this.name = 'NativeAuthChangedError'
   }
 }
 
-/**
- * One owner for refresh flights and explicit native-token mutations. Per-host
- * token epochs fence refreshes; login epochs order pending browser flows without
- * discarding a valid rotation if a login is abandoned. Other hosts are independent.
- */
-export function createNativeAccessTokenCoordinator(deps: NativeAccessTokenCoordinatorDeps) {
-  const refreshFlights = new Map<string, Promise<string | null>>()
-  const authEpochs = new Map<string, number>()
-  const loginEpochs = new Map<string, number>()
-  const epochFor = (baseUrl: string) => authEpochs.get(baseUrl) ?? 0
+export interface INativeAccessTokenCoordinator {
+  ensure(rawBaseUrl: string, options?: NativeAccessTokenOptions): Promise<string | null>
+  beginLogin(rawBaseUrl: string): () => boolean
+  storeTokens(rawBaseUrl: string, tokens: NativeTokenSet): void
+  clearTokens(rawBaseUrl: string): void
+}
 
-  function beginLogin(rawBaseUrl: string): () => boolean {
-    const baseUrl = deps.normalizeBaseUrl(rawBaseUrl)
-    const epoch = (loginEpochs.get(baseUrl) ?? 0) + 1
-    loginEpochs.set(baseUrl, epoch)
+export class NativeAccessTokenFlightCoordinator implements INativeAccessTokenCoordinator {
+  private readonly pendingRefreshFlights = new Map<string, Promise<string | null>>()
+  private readonly authenticationEpochs = new Map<string, number>()
+  private readonly loginEpochs = new Map<string, number>()
 
-    return () => loginEpochs.get(baseUrl) === epoch
+  constructor(private readonly dependencies: NativeAccessTokenCoordinatorDeps) {}
+
+  private getAuthEpoch(baseUrl: string): number {
+    return this.authenticationEpochs.get(baseUrl) ?? 0
   }
 
-  function beginExplicitAuthChange(baseUrl: string): void {
-    beginLogin(baseUrl)
-    authEpochs.set(baseUrl, epochFor(baseUrl) + 1)
-    refreshFlights.delete(baseUrl)
+  public beginLogin(rawBaseUrl: string): () => boolean {
+    const canonicalBaseUrl = this.dependencies.normalizeBaseUrl(rawBaseUrl)
+    const currentEpoch = (this.loginEpochs.get(canonicalBaseUrl) ?? 0) + 1
+    this.loginEpochs.set(canonicalBaseUrl, currentEpoch)
+
+    return () => this.loginEpochs.get(canonicalBaseUrl) === currentEpoch
   }
 
-  async function ensure(rawBaseUrl: string, options: NativeAccessTokenOptions = {}): Promise<string | null> {
-    const baseUrl = deps.normalizeBaseUrl(rawBaseUrl)
-    const existingFlight = refreshFlights.get(baseUrl)
+  private triggerExplicitStateInvalidation(baseUrl: string): void {
+    this.beginLogin(baseUrl)
+    this.authenticationEpochs.set(baseUrl, this.getAuthEpoch(baseUrl) + 1)
+    this.pendingRefreshFlights.delete(baseUrl)
+  }
 
-    if (existingFlight) {
-      return existingFlight
+  public async ensure(rawBaseUrl: string, options: NativeAccessTokenOptions = {}): Promise<string | null> {
+    const canonicalBaseUrl = this.dependencies.normalizeBaseUrl(rawBaseUrl)
+    const activeFlight = this.pendingRefreshFlights.get(canonicalBaseUrl)
+
+    if (activeFlight) {
+      return activeFlight
     }
 
-    const tokens = deps.loadTokens(baseUrl)
-
-    if (!tokens) {
+    const currentTokens = this.dependencies.loadTokens(canonicalBaseUrl)
+    if (!currentTokens) {
       return null
     }
 
-    const nowSeconds = deps.nowSeconds?.() ?? Math.floor(Date.now() / 1_000)
-    const rejectedCurrentToken = !options.rejectedAccessToken || options.rejectedAccessToken === tokens.accessToken
+    const currentTimestampSeconds =
+      this.dependencies.nowSeconds?.() ?? Math.floor(Date.now() / 1000)
 
-    if (!(options.forceRefresh && rejectedCurrentToken) && !deps.tokenNeedsRefresh(tokens, nowSeconds)) {
-      return tokens.accessToken
+    const isTargetTokenMatchingRejection =
+      !options.rejectedAccessToken || options.rejectedAccessToken === currentTokens.accessToken
+
+    const requiresForcedRefresh = Boolean(options.forceRefresh && isTargetTokenMatchingRejection)
+    const requiresExpirationRefresh = this.dependencies.tokenNeedsRefresh(currentTokens, currentTimestampSeconds)
+
+    if (!requiresForcedRefresh && !requiresExpirationRefresh) {
+      return currentTokens.accessToken
     }
 
-    if (!tokens.refreshToken) {
-      deps.clearTokens(baseUrl)
-
+    if (!currentTokens.refreshToken) {
+      this.dependencies.clearTokens(canonicalBaseUrl)
       return null
     }
 
-    const flightEpoch = epochFor(baseUrl)
-
-    const assertCurrent = () => {
-      if (epochFor(baseUrl) !== flightEpoch) {
+    const expectedEpochAtStart = this.getAuthEpoch(canonicalBaseUrl)
+    const verifyEpochUnchanged = (): void => {
+      if (this.getAuthEpoch(canonicalBaseUrl) !== expectedEpochAtStart) {
         throw new NativeAuthChangedError()
       }
     }
 
-    const refreshFlight = (async (): Promise<string | null> => {
-      let rotated: NativeTokenSet
+    const refreshExecutionPromise = (async (): Promise<string | null> => {
+      let renewedTokenSet: NativeTokenSet
 
       try {
-        rotated = await deps.refreshTokens(baseUrl, tokens)
-      } catch (error) {
-        assertCurrent()
+        renewedTokenSet = await this.dependencies.refreshTokens(canonicalBaseUrl, currentTokens)
+      } catch (rotationError: unknown) {
+        verifyEpochUnchanged()
 
-        if (deps.isRefreshAuthRejection(error)) {
-          deps.clearTokens(baseUrl)
-
+        if (this.dependencies.isRefreshAuthRejection(rotationError)) {
+          this.dependencies.clearTokens(canonicalBaseUrl)
           return null
         }
 
-        throw error
+        throw rotationError
       }
 
-      assertCurrent()
-      deps.storeTokens(baseUrl, rotated)
-
-      return rotated.accessToken
+      verifyEpochUnchanged()
+      this.dependencies.storeTokens(canonicalBaseUrl, renewedTokenSet)
+      return renewedTokenSet.accessToken
     })()
 
-    refreshFlights.set(baseUrl, refreshFlight)
+    this.pendingRefreshFlights.set(canonicalBaseUrl, refreshExecutionPromise)
 
     try {
-      return await refreshFlight
+      return await refreshExecutionPromise
     } finally {
-      if (refreshFlights.get(baseUrl) === refreshFlight) {
-        refreshFlights.delete(baseUrl)
+      if (this.pendingRefreshFlights.get(canonicalBaseUrl) === refreshExecutionPromise) {
+        this.pendingRefreshFlights.delete(canonicalBaseUrl)
       }
     }
   }
 
-  return {
-    ensure,
-    beginLogin,
-    storeTokens: (rawBaseUrl: string, tokens: NativeTokenSet) => {
-      const baseUrl = deps.normalizeBaseUrl(rawBaseUrl)
-      beginExplicitAuthChange(baseUrl)
-      deps.storeTokens(baseUrl, tokens)
-    },
-    clearTokens: (rawBaseUrl: string) => {
-      const baseUrl = deps.normalizeBaseUrl(rawBaseUrl)
-      beginExplicitAuthChange(baseUrl)
-      deps.clearTokens(baseUrl)
-    }
+  public storeTokens(rawBaseUrl: string, tokens: NativeTokenSet): void {
+    const canonicalBaseUrl = this.dependencies.normalizeBaseUrl(rawBaseUrl)
+    this.triggerExplicitStateInvalidation(canonicalBaseUrl)
+    this.dependencies.storeTokens(canonicalBaseUrl, tokens)
   }
+
+  public clearTokens(rawBaseUrl: string): void {
+    const canonicalBaseUrl = this.dependencies.normalizeBaseUrl(rawBaseUrl)
+    this.triggerExplicitStateInvalidation(canonicalBaseUrl)
+    this.dependencies.clearTokens(canonicalBaseUrl)
+  }
+}
+
+export function createNativeAccessTokenCoordinator(
+  deps: NativeAccessTokenCoordinatorDeps
+): INativeAccessTokenCoordinator {
+  return new NativeAccessTokenFlightCoordinator(deps)
 }

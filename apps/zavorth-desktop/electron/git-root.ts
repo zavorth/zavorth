@@ -1,50 +1,71 @@
 import fs from 'node:fs'
 import path from 'node:path'
-
 import { resolveRequestedPathForIpc } from './hardening'
 
-function findGitRoot(start, fsImpl = fs) {
-  let dir = start
+export interface GitRootOptions {
+  readonly fs?: typeof fs
+}
 
-  for (let i = 0; i < 50; i += 1) {
-    try {
-      if (fsImpl.existsSync(path.join(dir, '.git'))) {
-        return dir
+export class GitRepositoryResolver {
+  private static readonly MAXIMUM_DIRECTORY_TRAVERSAL_DEPTH = 50
+
+  public static locateGitRoot(
+    startingDirectory: string,
+    fileSystem: typeof fs = fs
+  ): string | null {
+    let currentDir = startingDirectory
+
+    for (let depth = 0; depth < this.MAXIMUM_DIRECTORY_TRAVERSAL_DEPTH; depth += 1) {
+      try {
+        const potentialGitPath = path.join(currentDir, '.git')
+        if (fileSystem.existsSync(potentialGitPath)) {
+          return currentDir
+        }
+      } catch {
+        return null
       }
+
+      const parentDir = path.dirname(currentDir)
+      if (parentDir === currentDir) {
+        return null
+      }
+
+      currentDir = parentDir
+    }
+
+    return null
+  }
+
+  public static async resolveForIpc(
+    targetPath: string,
+    options: GitRootOptions = {}
+  ): Promise<string | null> {
+    const fileSystem = options.fs || fs
+
+    let verifiedPath: string
+    try {
+      verifiedPath = resolveRequestedPathForIpc(targetPath, { purpose: 'Git root' })
     } catch {
       return null
     }
 
-    const parent = path.dirname(dir)
-
-    if (parent === dir) {
-      return null
+    try {
+      const pathStats = await fileSystem.promises.stat(verifiedPath)
+      const initialDirectory = pathStats.isDirectory() ? verifiedPath : path.dirname(verifiedPath)
+      return this.locateGitRoot(initialDirectory, fileSystem)
+    } catch {
+      return this.locateGitRoot(verifiedPath, fileSystem)
     }
-
-    dir = parent
-  }
-
-  return null
-}
-
-async function gitRootForIpc(startPath, options: { fs?: typeof fs } = {}) {
-  const fsImpl = options.fs || fs
-  let resolved
-
-  try {
-    resolved = resolveRequestedPathForIpc(startPath, { purpose: 'Git root' })
-  } catch {
-    return null
-  }
-
-  try {
-    const stat = await fsImpl.promises.stat(resolved)
-    const start = stat.isDirectory() ? resolved : path.dirname(resolved)
-
-    return findGitRoot(start, fsImpl)
-  } catch {
-    return findGitRoot(resolved, fsImpl)
   }
 }
 
-export { findGitRoot, gitRootForIpc }
+export function findGitRoot(start: string, fsImpl: typeof fs = fs): string | null {
+  return GitRepositoryResolver.locateGitRoot(start, fsImpl)
+}
+
+export async function gitRootForIpc(
+  startPath: string,
+  options: GitRootOptions = {}
+): Promise<string | null> {
+  return GitRepositoryResolver.resolveForIpc(startPath, options)
+}

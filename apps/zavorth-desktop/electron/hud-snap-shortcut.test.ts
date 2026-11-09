@@ -1,54 +1,59 @@
 import { describe, expect, it, vi } from 'vitest'
-
-import { createHudSnapShortcut, DEFAULT_HUD_SNAP_SHORTCUT } from './hud-snap-shortcut'
+import {
+  createHudSnapShortcut,
+  DEFAULT_HUD_SNAP_SHORTCUT,
+  HudSnapShortcutManager
+} from './hud-snap-shortcut'
 import type { GlobalShortcutLike } from './quick-entry'
 
-function fakeGlobalShortcut(options: { register?: boolean; taken?: string[] } = {}) {
-  const held = new Set(options.taken ?? [])
+function createMockGlobalShortcut(initialState: { allowRegister?: boolean; activeChords?: string[] } = {}) {
+  const registeredChords = new Set<string>(initialState.activeChords ?? [])
 
-  const globalShortcut: GlobalShortcutLike = {
-    isRegistered: vi.fn((accelerator: string) => held.has(accelerator)),
-    register: vi.fn((accelerator: string, _callback: () => void) => {
-      if (options.register === false || held.has(accelerator)) {
+  const globalShortcutMock: GlobalShortcutLike = {
+    isRegistered: vi.fn((chord: string) => registeredChords.has(chord)),
+    register: vi.fn((chord: string, _handler: () => void) => {
+      if (initialState.allowRegister === false || registeredChords.has(chord)) {
         return false
       }
-
-      held.add(accelerator)
-
+      registeredChords.add(chord)
       return true
     }),
-    unregister: vi.fn((accelerator: string) => void held.delete(accelerator))
+    unregister: vi.fn((chord: string) => {
+      registeredChords.delete(chord)
+    })
   }
 
-  return { globalShortcut, held }
+  return { globalShortcutMock, registeredChords }
 }
 
-describe('createHudSnapShortcut', () => {
-  it('registers CommandOrControl+Shift+G while the HUD is up', () => {
-    const snap = vi.fn<() => void>()
-    const { globalShortcut } = fakeGlobalShortcut()
+describe('HUD Snap Shortcut Registration & Conflict Management', () => {
+  it('successfully binds default system accelerator when available', () => {
+    const onTrigger = vi.fn()
+    const { globalShortcutMock } = createMockGlobalShortcut()
 
-    const controller = createHudSnapShortcut(globalShortcut, snap)
+    const shortcutController = createHudSnapShortcut(globalShortcutMock, onTrigger)
+    const success = shortcutController.register()
 
-    expect(controller.register()).toBe(true)
-    expect(globalShortcut.isRegistered(DEFAULT_HUD_SNAP_SHORTCUT)).toBe(true)
+    expect(success).toBe(true)
+    expect(globalShortcutMock.isRegistered(DEFAULT_HUD_SNAP_SHORTCUT)).toBe(true)
   })
 
-  it('dispose releases the accelerator', () => {
-    const snap = vi.fn<() => void>()
-    const { globalShortcut } = fakeGlobalShortcut()
-    const controller = createHudSnapShortcut(globalShortcut, snap)
+  it('unregisters active accelerator upon disposal', () => {
+    const onTrigger = vi.fn()
+    const { globalShortcutMock } = createMockGlobalShortcut()
+    const shortcutManager = new HudSnapShortcutManager(globalShortcutMock, onTrigger)
 
-    controller.register()
-    controller.dispose()
+    shortcutManager.register()
+    expect(globalShortcutMock.isRegistered(DEFAULT_HUD_SNAP_SHORTCUT)).toBe(true)
 
-    expect(globalShortcut.isRegistered(DEFAULT_HUD_SNAP_SHORTCUT)).toBe(false)
+    shortcutManager.dispose()
+    expect(globalShortcutMock.isRegistered(DEFAULT_HUD_SNAP_SHORTCUT)).toBe(false)
   })
 
-  it('register fails when the chord is already taken', () => {
-    const snap = vi.fn<() => void>()
-    const { globalShortcut } = fakeGlobalShortcut({ taken: [DEFAULT_HUD_SNAP_SHORTCUT] })
-    const controller = createHudSnapShortcut(globalShortcut, snap)
+  it('declines registration gracefully when shortcut accelerator is already reserved', () => {
+    const onTrigger = vi.fn()
+    const { globalShortcutMock } = createMockGlobalShortcut({ activeChords: [DEFAULT_HUD_SNAP_SHORTCUT] })
+    const controller = createHudSnapShortcut(globalShortcutMock, onTrigger)
 
     expect(controller.register()).toBe(false)
   })

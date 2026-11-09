@@ -1,60 +1,82 @@
-/**
- * HUD snap-to-pointer math — where to park the window so a chosen anchor on
- * the bar (usually the composer center) sits under the OS cursor.
- *
- * Kept pure so the two unit mismatches (screen vs window origin, DIP vs CSS)
- * cannot drift from the Linux cursor feed in hud-cursor.ts.
- */
-
-interface Point {
-  x: number
-  y: number
+export interface Point2D {
+  readonly x: number
+  readonly y: number
 }
 
-interface Rect {
-  x: number
-  y: number
-  width: number
-  height: number
+export interface Rect2D {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
 }
 
-/**
- * Window top-left in screen space (DIP) that places `anchor` — a point in the
- * window's CSS pixels — under `cursor` (screen DIP).
- */
-export function windowOriginForCursorAnchor(cursor: Point, anchor: Point, zoomFactor: number): Point {
-  const scale = Number.isFinite(zoomFactor) && zoomFactor > 0 ? zoomFactor : 1
+export interface Dimension2D {
+  readonly width: number
+  readonly height: number
+}
 
-  return {
-    x: Math.round(cursor.x - anchor.x * scale),
-    y: Math.round(cursor.y - anchor.y * scale)
+export class HudSnapAnchorCalculator {
+  private static readonly MINIMUM_ONSCREEN_MARGIN_PX = 40
+
+  public static calculateAnchorOrigin(
+    cursor: Point2D,
+    anchor: Point2D,
+    zoomFactor: number
+  ): Point2D {
+    const scale = Number.isFinite(zoomFactor) && zoomFactor > 0 ? zoomFactor : 1
+
+    return {
+      x: Math.round(cursor.x - anchor.x * scale),
+      y: Math.round(cursor.y - anchor.y * scale)
+    }
+  }
+
+  public static constrainWithinDisplayWorkArea(
+    candidateOrigin: Point2D,
+    windowDimensions: Dimension2D,
+    workArea: Rect2D
+  ): Point2D {
+    const boundMaxX = workArea.x + workArea.width - this.MINIMUM_ONSCREEN_MARGIN_PX
+    const boundMinX = workArea.x + this.MINIMUM_ONSCREEN_MARGIN_PX - windowDimensions.width
+    const boundMaxY = workArea.y + workArea.height - this.MINIMUM_ONSCREEN_MARGIN_PX
+    const boundMinY = workArea.y + this.MINIMUM_ONSCREEN_MARGIN_PX - windowDimensions.height
+
+    return {
+      x: Math.min(Math.max(candidateOrigin.x, boundMinX), boundMaxX),
+      y: Math.min(Math.max(candidateOrigin.y, boundMinY), boundMaxY)
+    }
+  }
+
+  public static computeSnappingBounds(
+    cursor: Point2D,
+    anchor: Point2D,
+    windowDimensions: Dimension2D,
+    zoomFactor: number,
+    workArea: Rect2D
+  ): Point2D {
+    const unconstrainedOrigin = this.calculateAnchorOrigin(cursor, anchor, zoomFactor)
+    return this.constrainWithinDisplayWorkArea(unconstrainedOrigin, windowDimensions, workArea)
   }
 }
 
-/**
- * Keep as much of the window on-screen as possible while preserving the anchor
- * under the cursor when there is room; when there is not, clamp the origin so
- * at least a sliver of the window stays in the work area.
- */
-export function clampHudOrigin(origin: Point, windowSize: Pick<Rect, 'width' | 'height'>, workArea: Rect): Point {
-  const minVisible = 40
-  const maxX = workArea.x + workArea.width - minVisible
-  const minX = workArea.x + minVisible - windowSize.width
-  const maxY = workArea.y + workArea.height - minVisible
-  const minY = workArea.y + minVisible - windowSize.height
+export function windowOriginForCursorAnchor(cursor: Point2D, anchor: Point2D, zoomFactor: number): Point2D {
+  return HudSnapAnchorCalculator.calculateAnchorOrigin(cursor, anchor, zoomFactor)
+}
 
-  return {
-    x: Math.min(Math.max(origin.x, minX), maxX),
-    y: Math.min(Math.max(origin.y, minY), maxY)
-  }
+export function clampHudOrigin(
+  origin: Point2D,
+  windowSize: Pick<Rect2D, 'width' | 'height'>,
+  workArea: Rect2D
+): Point2D {
+  return HudSnapAnchorCalculator.constrainWithinDisplayWorkArea(origin, windowSize, workArea)
 }
 
 export function snapHudBounds(
-  cursor: Point,
-  anchor: Point,
-  windowSize: Pick<Rect, 'width' | 'height'>,
+  cursor: Point2D,
+  anchor: Point2D,
+  windowSize: Pick<Rect2D, 'width' | 'height'>,
   zoomFactor: number,
-  workArea: Rect
-): Point {
-  return clampHudOrigin(windowOriginForCursorAnchor(cursor, anchor, zoomFactor), windowSize, workArea)
+  workArea: Rect2D
+): Point2D {
+  return HudSnapAnchorCalculator.computeSnappingBounds(cursor, anchor, windowSize, zoomFactor, workArea)
 }

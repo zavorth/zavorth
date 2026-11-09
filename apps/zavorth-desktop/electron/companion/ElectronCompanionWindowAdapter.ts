@@ -1,8 +1,8 @@
 import type {
   Dimension,
   ScreenCoordinates,
-} from '../../../../src/domain/surface/companion/domain/value-objects/ScreenCoordinates.js';
-import type { ICompanionWindowPort } from '../../../../src/domain/surface/companion/application/ports/ICompanionWindowPort.js';
+  ICompanionWindowPort,
+} from './companion-ports.js';
 import type { CompanionWindowController } from './companion-window.js';
 
 /**

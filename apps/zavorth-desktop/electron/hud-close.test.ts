@@ -1,69 +1,82 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect, vi } from 'vitest'
+import {
+  HUD_CLOSE_GRACE_MS,
+  type HudCloseWindowLike,
+  requestHudClose,
+  HudWindowTerminationManager
+} from './hud-close'
 
-import { test, vi } from 'vitest'
+class MockHudWindow implements HudCloseWindowLike {
+  public closeInvocations = 0
+  public destroyInvocations = 0
+  private destroyedState = false
+  private closedHandler: (() => void) | null = null
 
-import { HUD_CLOSE_GRACE_MS, type HudCloseWindowLike, requestHudClose } from './hud-close'
-
-function fakeWindow() {
-  let destroyed = false
-  let closedListener: (() => void) | null = null
-
-  const win: HudCloseWindowLike & { closeCalls: number; destroyCalls: number; emitClosed(): void } = {
-    closeCalls: 0,
-    destroyCalls: 0,
-    close() {
-      this.closeCalls += 1
-    },
-    destroy() {
-      this.destroyCalls += 1
-      destroyed = true
-      closedListener?.()
-    },
-    isDestroyed: () => destroyed,
-    once(_event, listener) {
-      closedListener = listener
-    },
-    emitClosed() {
-      destroyed = true
-      closedListener?.()
-    }
+  public close(): void {
+    this.closeInvocations += 1
   }
 
-  return win
+  public destroy(): void {
+    this.destroyInvocations += 1
+    this.destroyedState = true
+    this.closedHandler?.()
+  }
+
+  public isDestroyed(): boolean {
+    return this.destroyedState
+  }
+
+  public once(_event: 'closed', listener: () => void): void {
+    this.closedHandler = listener
+  }
+
+  public simulateRendererClosed(): void {
+    this.destroyedState = true
+    this.closedHandler?.()
+  }
 }
 
-test('a renderer that answers the close is never destroyed', () => {
-  vi.useFakeTimers()
+describe('HUD Window Lifecycle & Termination Safety', () => {
+  it('does not invoke forceful destruction if renderer cooperates and emits closed event', () => {
+    vi.useFakeTimers()
+    try {
+      const windowMock = new MockHudWindow()
 
-  try {
-    const win = fakeWindow()
+      requestHudClose(windowMock)
+      expect(windowMock.closeInvocations).toBe(1)
 
-    requestHudClose(win)
-    assert.equal(win.closeCalls, 1)
+      windowMock.simulateRendererClosed()
+      vi.advanceTimersByTime(HUD_CLOSE_GRACE_MS * 3)
 
-    win.emitClosed()
-    vi.advanceTimersByTime(HUD_CLOSE_GRACE_MS * 2)
+      expect(windowMock.destroyInvocations).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
-    assert.equal(win.destroyCalls, 0)
-  } finally {
-    vi.useRealTimers()
-  }
-})
+  it('forcefully terminates unresponsive HUD window once grace period deadline expires', () => {
+    vi.useFakeTimers()
+    try {
+      const windowMock = new MockHudWindow()
 
-test('a renderer that never answers is destroyed at the grace deadline', () => {
-  vi.useFakeTimers()
+      HudWindowTerminationManager.terminateWithGracePeriod(windowMock)
+      expect(windowMock.closeInvocations).toBe(1)
 
-  try {
-    const win = fakeWindow()
+      vi.advanceTimersByTime(HUD_CLOSE_GRACE_MS - 50)
+      expect(windowMock.destroyInvocations).toBe(0)
 
-    requestHudClose(win)
-    vi.advanceTimersByTime(HUD_CLOSE_GRACE_MS - 1)
-    assert.equal(win.destroyCalls, 0)
+      vi.advanceTimersByTime(100)
+      expect(windowMock.destroyInvocations).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
-    vi.advanceTimersByTime(1)
-    assert.equal(win.destroyCalls, 1)
-    assert.equal(win.isDestroyed(), true)
-  } finally {
-    vi.useRealTimers()
-  }
+  it('no-ops immediately when invoked against an already destroyed window reference', () => {
+    const windowMock = new MockHudWindow()
+    windowMock.destroy()
+
+    requestHudClose(windowMock)
+    expect(windowMock.closeInvocations).toBe(0)
+  })
 })

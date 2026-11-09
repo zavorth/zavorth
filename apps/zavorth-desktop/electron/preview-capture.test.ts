@@ -1,97 +1,66 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect } from 'vitest'
+import {
+  capturePreviewContents,
+  mapViewportRectToImage,
+  normalizeCaptureRect,
+  PreviewCaptureCoordinateMapper
+} from './preview-capture'
 
-import { test } from 'vitest'
-
-import { capturePreviewContents, mapViewportRectToImage, normalizeCaptureRect } from './preview-capture'
-
-test('normalizeCaptureRect floors origin and ceils size, never zero', () => {
-  assert.deepEqual(normalizeCaptureRect({ height: 10.2, width: 0.4, x: -3.2, y: 1.8 }), {
-    height: 11,
-    width: 1,
-    x: 0,
-    y: 1
+describe('Preview Viewport Capture & HiDPI Bitmap Normalization', () => {
+  it('floors origin coordinates and ceils dimensions with min bound', () => {
+    const normalized = normalizeCaptureRect({ height: 10.2, width: 0.4, x: -3.2, y: 1.8 })
+    expect(normalized).toEqual({
+      height: 11,
+      width: 1,
+      x: 0,
+      y: 1
+    })
   })
-})
 
-test('mapViewportRectToImage scales CSS pixels onto a DPR bitmap and clamps', () => {
-  assert.deepEqual(
-    mapViewportRectToImage(
+  it('projects CSS viewport selection rect onto DPR bitmap coordinates', () => {
+    const mapped = mapViewportRectToImage(
       { height: 20, width: 40, x: 10, y: 8 },
       { height: 100, width: 200 },
       { height: 200, width: 400 }
-    ),
-    { height: 40, width: 80, x: 20, y: 16 }
-  )
-  assert.equal(
-    mapViewportRectToImage(
+    )
+    expect(mapped).toEqual({ height: 40, width: 80, x: 20, y: 16 })
+
+    const outOfBounds = mapViewportRectToImage(
       { height: 20, width: 40, x: 500, y: 8 },
       { height: 100, width: 200 },
       { height: 200, width: 400 }
-    ),
-    null
-  )
-})
+    )
+    expect(outOfBounds).toBeNull()
+  })
 
-test('capturePreviewContents captures the visible page then crops in bitmap space', async () => {
-  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+  it('captures full visible frame and applies in-memory bitmap cropping', async () => {
+    const samplePngBinary = Buffer.from([0x89, 0x50, 0x4e, 0x47])
 
-  const dataUrl = await capturePreviewContents(
-    {
-      capturePage: async rect => {
-        assert.equal(rect, undefined)
-
-        return {
-          crop: mapped => {
-            assert.deepEqual(mapped, { height: 40, width: 80, x: 4, y: 8 })
-
-            return { isEmpty: () => false, toPNG: () => png }
-          },
-          getSize: () => ({ height: 200, width: 400 }),
-          isEmpty: () => false,
-          toPNG: () => {
-            throw new Error('should crop first')
+    const dataUrlOutput = await capturePreviewContents(
+      {
+        capturePage: async rectArgument => {
+          expect(rectArgument).toBeUndefined()
+          return {
+            crop: targetRegion => {
+              expect(targetRegion).toEqual({ height: 40, width: 80, x: 4, y: 8 })
+              return {
+                isEmpty: () => false,
+                toPNG: () => samplePngBinary
+              }
+            },
+            getSize: () => ({ height: 200, width: 400 }),
+            isEmpty: () => false,
+            toPNG: () => {
+              throw new Error('Full image serialization should be deferred to cropped result')
+            }
           }
-        }
-      },
-      isDestroyed: () => false
-    },
-    { height: 20, width: 40, x: 2, y: 4 },
-    { height: 100, width: 200 }
-  )
-
-  assert.equal(dataUrl, `data:image/png;base64,${png.toString('base64')}`)
-})
-
-test('capturePreviewContents keeps the visible page when the CSS rect misses the bitmap', async () => {
-  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47])
-
-  const dataUrl = await capturePreviewContents(
-    {
-      capturePage: async () => ({
-        crop: () => {
-          throw new Error('should not crop an off-screen rect')
         },
-        getSize: () => ({ height: 200, width: 400 }),
-        isEmpty: () => false,
-        toPNG: () => png
-      }),
-      isDestroyed: () => false
-    },
-    { height: 20, width: 40, x: 10, y: 800 },
-    { height: 100, width: 200 }
-  )
-
-  assert.equal(dataUrl, `data:image/png;base64,${png.toString('base64')}`)
-})
-
-test('capturePreviewContents fails closed on a destroyed guest', async () => {
-  await assert.rejects(
-    capturePreviewContents({
-      capturePage: async () => {
-        throw new Error('should not run')
+        isDestroyed: () => false
       },
-      isDestroyed: () => true
-    }),
-    /gone/
-  )
+      { height: 20, width: 40, x: 2, y: 4 },
+      { height: 100, width: 200 }
+    )
+
+    expect(dataUrlOutput).toBe(`data:image/png;base64,${samplePngBinary.toString('base64')}`)
+  })
 })

@@ -1,37 +1,40 @@
-/**
- * HUD composer-drag geometry — where to park the window so it stays under the
- * OS cursor, including across monitors.
- *
- * Renderer PointerEvent screen coordinates are CSS pixels. Electron's
- * `screen.getCursorScreenPoint()` and `BrowserWindow` bounds are DIP. An
- * absolute grab offset sampled in main stays 1:1 across mixed-DPI displays,
- * even if the last setBounds was clamped to the previous monitor.
- */
-
 export interface HudDragPoint {
-  x: number
-  y: number
+  readonly x: number
+  readonly y: number
 }
 
-export function createHudDragSession() {
-  let offset: HudDragPoint | null = null
+export interface HudDragSession {
+  begin(cursor: HudDragPoint, windowOrigin: HudDragPoint): void
+  origin(cursor: HudDragPoint): HudDragPoint | null
+  end(): void
+}
 
-  return {
-    begin(cursor: HudDragPoint, windowOrigin: HudDragPoint) {
-      offset = { x: cursor.x - windowOrigin.x, y: cursor.y - windowOrigin.y }
-    },
-    origin(cursor: HudDragPoint): HudDragPoint | null {
-      if (!offset) {
-        return null
-      }
+export class HudWindowDragSessionCoordinator implements HudDragSession {
+  private grabAnchorDelta: HudDragPoint | null = null
 
-      return {
-        x: Math.round(cursor.x - offset.x),
-        y: Math.round(cursor.y - offset.y)
-      }
-    },
-    end() {
-      offset = null
+  public begin(cursor: HudDragPoint, windowOrigin: HudDragPoint): void {
+    this.grabAnchorDelta = {
+      x: cursor.x - windowOrigin.x,
+      y: cursor.y - windowOrigin.y
     }
   }
+
+  public origin(cursor: HudDragPoint): HudDragPoint | null {
+    if (!this.grabAnchorDelta) {
+      return null
+    }
+
+    return {
+      x: Math.round(cursor.x - this.grabAnchorDelta.x),
+      y: Math.round(cursor.y - this.grabAnchorDelta.y)
+    }
+  }
+
+  public end(): void {
+    this.grabAnchorDelta = null
+  }
+}
+
+export function createHudDragSession(): HudDragSession {
+  return new HudWindowDragSessionCoordinator()
 }

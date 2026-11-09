@@ -1,22 +1,32 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect } from 'vitest'
+import {
+  resolveNotificationAction,
+  NotificationActionResolver
+} from './notification-actions'
 
-import { test } from 'vitest'
-
-import { resolveNotificationAction } from './notification-actions'
-
-const actions = [
-  { id: 'approve', text: 'Approve' },
-  { id: 'reject', text: 'Reject' }
+const TEST_NOTIFICATION_ACTIONS = [
+  { id: 'confirm', text: 'Confirm' },
+  { id: 'dismiss', text: 'Dismiss' }
 ]
 
-test('prefers Electron event details and supports the legacy positional index', () => {
-  assert.deepEqual(resolveNotificationAction(actions, { actionIndex: 1 }, undefined), actions[1])
-  assert.deepEqual(resolveNotificationAction(actions, {}, 0), actions[0])
-  assert.deepEqual(resolveNotificationAction(actions, { actionIndex: 1 }, 0), actions[1])
-})
+describe('Desktop Notification Action Resolution', () => {
+  it('prioritizes structured action payload index over positional index argument', () => {
+    expect(
+      resolveNotificationAction(TEST_NOTIFICATION_ACTIONS, { actionIndex: 1 }, undefined)
+    ).toEqual(TEST_NOTIFICATION_ACTIONS[1])
 
-test('ignores missing and out-of-range action indexes', () => {
-  assert.equal(resolveNotificationAction(actions, {}, undefined), null)
-  assert.equal(resolveNotificationAction(actions, { actionIndex: -1 }, undefined), null)
-  assert.equal(resolveNotificationAction(actions, { actionIndex: 2 }, undefined), null)
+    expect(
+      resolveNotificationAction(TEST_NOTIFICATION_ACTIONS, {}, 0)
+    ).toEqual(TEST_NOTIFICATION_ACTIONS[0])
+
+    expect(
+      NotificationActionResolver.resolveFromList(TEST_NOTIFICATION_ACTIONS, { actionIndex: 1 }, 0)
+    ).toEqual(TEST_NOTIFICATION_ACTIONS[1])
+  })
+
+  it('safely yields null when index is omitted or falls outside boundary', () => {
+    expect(resolveNotificationAction(TEST_NOTIFICATION_ACTIONS, {}, undefined)).toBeNull()
+    expect(resolveNotificationAction(TEST_NOTIFICATION_ACTIONS, { actionIndex: -1 }, undefined)).toBeNull()
+    expect(resolveNotificationAction(TEST_NOTIFICATION_ACTIONS, { actionIndex: 5 }, undefined)).toBeNull()
+  })
 })

@@ -1,39 +1,33 @@
-/**
- * Tests for OAuth-session Electron net.request helpers.
- *
- * Run with: node --test electron/oauth-net-request.test.ts
- */
+import { describe, it, expect } from 'vitest'
+import {
+  serializeJsonBody,
+  setJsonRequestHeaders,
+  OAuthNetworkProtocolHelper
+} from './oauth-net-request'
 
-import assert from 'node:assert/strict'
+describe('OAuth Network Request Protocol Helpers', () => {
+  it('safely passes undefined when request body is not specified', () => {
+    expect(serializeJsonBody(undefined)).toBeUndefined()
+  })
 
-import { test } from 'vitest'
+  it('converts serializable objects into utf-8 binary buffers', () => {
+    const serialized = serializeJsonBody({ enabled: true, code: 200 })
+    expect(Buffer.isBuffer(serialized)).toBe(true)
+    expect(serialized?.toString('utf8')).toBe('{"enabled":true,"code":200}')
+  })
 
-import { serializeJsonBody, setJsonRequestHeaders } from './oauth-net-request'
-
-test('serializeJsonBody returns undefined for absent bodies', () => {
-  assert.equal(serializeJsonBody(undefined), undefined)
-})
-
-test('serializeJsonBody JSON-encodes request bodies', () => {
-  const body = serializeJsonBody({ archived: true })
-  assert.ok(Buffer.isBuffer(body))
-  assert.equal(body.toString('utf8'), '{"archived":true}')
-})
-
-test('setJsonRequestHeaders does not set Electron-restricted Content-Length', () => {
-  const headers = []
-
-  const request = {
-    setHeader(name, value) {
-      headers.push([name, value])
+  it('configures Content-Type application/json without injecting restricted Content-Length', () => {
+    const recordedHeaders: Array<[string, string]> = []
+    const mockRequest = {
+      setHeader(headerName: string, headerValue: string) {
+        recordedHeaders.push([headerName, headerValue])
+      }
     }
-  }
 
-  setJsonRequestHeaders(request)
+    setJsonRequestHeaders(mockRequest)
 
-  assert.deepEqual(headers, [['Content-Type', 'application/json']])
-  assert.equal(
-    headers.some(([name]) => name.toLowerCase() === 'content-length'),
-    false
-  )
+    expect(recordedHeaders).toEqual([['Content-Type', 'application/json']])
+    const hasContentLength = recordedHeaders.some(([name]) => name.toLowerCase() === 'content-length')
+    expect(hasContentLength).toBe(false)
+  })
 })

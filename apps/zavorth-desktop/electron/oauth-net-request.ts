@@ -1,17 +1,24 @@
-/**
- * Helpers for Electron net.request calls that ride the OAuth session partition.
- *
- * Electron's ClientRequest forbids app-set restricted headers such as
- * Content-Length. Let Chromium frame the body itself; only set the JSON content
- * type here.
- */
-
-function serializeJsonBody(body) {
-  return body === undefined ? undefined : Buffer.from(JSON.stringify(body))
+export interface HeaderSettableRequest {
+  setHeader(name: string, value: string): void
 }
 
-function setJsonRequestHeaders(request) {
-  request.setHeader('Content-Type', 'application/json')
+export class OAuthNetworkProtocolHelper {
+  public static serializePayload(payload: unknown): Buffer | undefined {
+    if (payload === undefined) {
+      return undefined
+    }
+    return Buffer.from(JSON.stringify(payload))
+  }
+
+  public static applyStandardJsonHeaders(targetRequest: HeaderSettableRequest): void {
+    targetRequest.setHeader('Content-Type', 'application/json')
+  }
 }
 
-export { serializeJsonBody, setJsonRequestHeaders }
+export function serializeJsonBody(body: unknown): Buffer | undefined {
+  return OAuthNetworkProtocolHelper.serializePayload(body)
+}
+
+export function setJsonRequestHeaders(request: HeaderSettableRequest): void {
+  OAuthNetworkProtocolHelper.applyStandardJsonHeaders(request)
+}

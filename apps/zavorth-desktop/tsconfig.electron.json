@@ -20,7 +20,6 @@
   "exclude": [
     "src",
     "electron/**/*.e2e.mts",
-    "electron/companion/**/*",
     "electron/wire-protocol/**/*",
     "electron/ui-extension-ipc.ts"
   ]

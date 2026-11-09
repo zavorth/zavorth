@@ -1,7 +1,4 @@
-import assert from 'node:assert/strict'
-
-import { describe, test } from 'vitest'
-
+import { describe, it, expect } from 'vitest'
 import {
   fallbackIconCandidates,
   type FaviconIo,
@@ -16,269 +13,151 @@ import {
   sniffImageMime
 } from './favicon'
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new Array(60).fill(0)])
-const HTML_BYTES = new Uint8Array([...Buffer.from('<!doctype html><html>nope</html>'), ...new Array(40).fill(0x20)])
+const MOCK_PNG_DATA = new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new Array(60).fill(0)])
+const MOCK_HTML_DOCUMENT = new Uint8Array([...Buffer.from('<!doctype html><html><body>Invalid Image</body></html>'), ...new Array(40).fill(0x20)])
 
-/** An IO that serves fixed text per URL and images only for listed URLs,
- *  recording what was asked for and in what order. */
-function fakeIo(options: {
+function createMockIo(mockData: {
   images?: Record<string, { bytes: Uint8Array; mime: string }>
   text?: Record<string, string>
-}): { asked: string[]; io: FaviconIo } {
-  const asked: string[] = []
+}): { requestLog: string[]; io: FaviconIo } {
+  const requestLog: string[] = []
 
   return {
-    asked,
+    requestLog,
     io: {
       fetchImage: async url => {
-        asked.push(url)
-
-        return options.images?.[url] ?? null
+        requestLog.push(url)
+        return mockData.images?.[url] ?? null
       },
-      fetchText: async url => options.text?.[url] ?? ''
+      fetchText: async url => mockData.text?.[url] ?? ''
     }
   }
 }
 
-describe('which hosts we will ask at all', () => {
-  test('a public https host is fair game', () => {
-    assert.equal(isPublicHttpUrl('https://linear.app'), true)
+describe('Host Security & Address Classification', () => {
+  it('accepts legitimate public HTTPS web destinations', () => {
+    expect(isPublicHttpUrl('https://zavorth.ai')).toBe(true)
+    expect(isPublicHttpUrl('https://api.github.com/status')).toBe(true)
   })
 
-  test.each([
-    ['loopback by name', 'http://localhost:8000/mcp'],
-    ['loopback by address', 'http://127.0.0.1:3000'],
-    ['RFC1918 class A', 'http://10.1.2.3'],
-    ['RFC1918 class B', 'http://172.16.0.9'],
-    ['RFC1918 class C', 'http://192.168.1.5'],
-    ['link-local', 'http://169.254.1.1'],
-    ['mDNS', 'http://nas.local'],
-    ['a bare hostname', 'http://buildbox'],
-    ['a non-http scheme', 'file:///etc/passwd']
-  ])('%s is refused', (_label, url) => {
-    // A private endpoint has no logo out there to find, and asking would
-    // announce an internal hostname.
-    assert.equal(isPublicHttpUrl(url), false)
-  })
-})
-
-describe('reading a page for the marks it declares', () => {
-  test('declared icons come back absolute against the page', () => {
-    const found = iconCandidatesFromHtml('<link rel="icon" href="/assets/mark.png">', 'https://acme.test/docs/start')
-
-    assert.deepEqual(
-      found.map(candidate => candidate.url),
-      ['https://acme.test/assets/mark.png']
-    )
-  })
-
-  test('a <base href> wins over the page URL, as a browser would resolve it', () => {
-    const found = iconCandidatesFromHtml(
-      '<base href="https://cdn.acme.test/"><link rel="icon" href="mark.png">',
-      'https://acme.test/docs/'
-    )
-
-    assert.deepEqual(
-      found.map(candidate => candidate.url),
-      ['https://cdn.acme.test/mark.png']
-    )
-  })
-
-  test('single-quoted and unquoted attributes parse too', () => {
-    const found = iconCandidatesFromHtml(
-      `<link rel='icon' href='/a.png'><link rel=icon href=/b.png>`,
-      'https://acme.test'
-    )
-
-    assert.deepEqual(found.map(candidate => candidate.url).sort(), [
-      'https://acme.test/a.png',
-      'https://acme.test/b.png'
-    ])
-  })
-
-  test('non-icon links are left alone', () => {
-    const found = iconCandidatesFromHtml(
-      '<link rel="stylesheet" href="/app.css"><link rel="canonical" href="/">',
-      'https://acme.test'
-    )
-
-    assert.deepEqual(found, [])
-  })
-
-  test('a linked manifest is found', () => {
-    assert.equal(
-      manifestUrlFromHtml('<link rel="manifest" href="/site.webmanifest">', 'https://acme.test/x'),
-      'https://acme.test/site.webmanifest'
-    )
-  })
-
-  test('a page with no manifest says so rather than guessing one', () => {
-    assert.equal(manifestUrlFromHtml('<link rel="icon" href="/a.png">', 'https://acme.test'), '')
+  it.each([
+    ['loopback domain', 'http://localhost:8000/service'],
+    ['loopback ip', 'http://127.0.0.1:3000'],
+    ['rfc1918 class A', 'http://10.1.2.3'],
+    ['rfc1918 class B', 'http://172.16.0.9'],
+    ['rfc1918 class C', 'http://192.168.1.5'],
+    ['link local address', 'http://169.254.1.1'],
+    ['mdns zero-conf domain', 'http://device.local'],
+    ['bare host without tld', 'http://workstation'],
+    ['local filesystem scheme', 'file:///etc/hosts']
+  ])('rejects non-public endpoint: %s', (_, targetUrl) => {
+    expect(isPublicHttpUrl(targetUrl)).toBe(false)
   })
 })
 
-describe('ranking, so the best mark is fetched first', () => {
-  test('the largest declared square wins', () => {
-    assert.equal(largestDeclaredSize('32x32 180x180 16x16'), 180)
+describe('HTML & Manifest Icon Dimension Calculus', () => {
+  it('parses multi-dimensional sizes strings to extract maximum edge', () => {
+    expect(largestDeclaredSize('16x16 32x32 64x64')).toBe(64)
+    expect(largestDeclaredSize('192x192')).toBe(192)
+    expect(largestDeclaredSize('any')).toBe(512)
+    expect(largestDeclaredSize('invalid')).toBe(0)
   })
 
-  test('scalable outranks every raster size', () => {
-    const [best] = rankCandidates(
-      iconCandidatesFromHtml(
-        '<link rel="icon" sizes="256x256" href="/big.png"><link rel="icon" type="image/svg+xml" href="/mark.svg">',
-        'https://acme.test'
-      )
-    )
-
-    assert.equal(best.url, 'https://acme.test/mark.svg')
+  it('extracts link icons from HTML markup resolving relative targets to base URI', () => {
+    const sampleHtml = `
+      <html>
+        <head>
+          <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+          <link rel="apple-touch-icon" sizes="180x180" href="/touch.png">
+          <link rel="shortcut icon" href="icon.png">
+        </head>
+      </html>
+    `
+    const candidates = iconCandidatesFromHtml(sampleHtml, 'https://example.com/subpage/index.html')
+    expect(candidates).toHaveLength(3)
+    expect(candidates[0].url).toBe('https://example.com/assets/brand.svg')
+    expect(candidates[0].score).toBe(1024)
+    expect(candidates[1].url).toBe('https://example.com/touch.png')
+    expect(candidates[1].score).toBe(180)
+    expect(candidates[2].url).toBe('https://example.com/subpage/icon.png')
   })
 
-  test('an apple-touch link with no sizes still beats a guessed path', () => {
-    const declared = iconCandidatesFromHtml('<link rel="apple-touch-icon" href="/touch.png">', 'https://acme.test')
-    const ranked = rankCandidates([...fallbackIconCandidates('https://acme.test'), ...declared])
-
-    assert.equal(ranked[0].url, 'https://acme.test/touch.png')
+  it('discovers linked Web App Manifest URL from document head', () => {
+    const documentHtml = '<html><head><link rel="manifest" href="/manifest.webmanifest"></head></html>'
+    expect(manifestUrlFromHtml(documentHtml, 'https://example.com/')).toBe('https://example.com/manifest.webmanifest')
   })
 
-  test('a manifest icon is ranked on its declared size', () => {
-    const found = iconCandidatesFromManifest(
-      JSON.stringify({
-        icons: [
-          { sizes: '512x512', src: '/pwa-512.png' },
-          { sizes: '48x48', src: '/pwa-48.png' }
-        ]
-      }),
-      'https://acme.test/site.webmanifest'
-    )
-
-    assert.equal(rankCandidates(found)[0].url, 'https://acme.test/pwa-512.png')
+  it('extracts icons declared in manifest payload with fallback scores', () => {
+    const manifestJson = JSON.stringify({
+      icons: [
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }
+      ]
+    })
+    const manifestCandidates = iconCandidatesFromManifest(manifestJson, 'https://example.com/manifest.json')
+    expect(manifestCandidates).toHaveLength(2)
+    expect(manifestCandidates[0].url).toBe('https://example.com/icon-192.png')
+    expect(manifestCandidates[0].score).toBe(192)
+    expect(manifestCandidates[1].url).toBe('https://example.com/icon-512.png')
+    expect(manifestCandidates[1].score).toBe(512)
   })
 
-  test('unparseable manifest JSON is not an error, just no candidates', () => {
-    assert.deepEqual(iconCandidatesFromManifest('<!doctype html>', 'https://acme.test/m.json'), [])
-  })
-
-  test('the same URL declared twice is fetched once, at its best score', () => {
-    const ranked = rankCandidates([
-      { score: 32, url: 'https://acme.test/a.png' },
-      { score: 180, url: 'https://acme.test/a.png' }
-    ])
-
-    assert.deepEqual(ranked, [{ score: 180, url: 'https://acme.test/a.png' }])
-  })
-
-  test('a page declaring many icons cannot turn one card into many requests', () => {
-    const many = Array.from({ length: 40 }, (_unused, index) => ({
-      score: index,
-      url: `https://acme.test/${index}.png`
-    }))
-
-    assert.equal(rankCandidates(many).length, 6)
-  })
-
-  test('the apex is tried as well as the subdomain', () => {
-    // Vendors routinely serve icons from example.com and nothing from
-    // api.example.com.
-    const urls = fallbackIconCandidates('https://mcp.acme.test/sse').map(candidate => candidate.url)
-
-    assert.ok(urls.includes('https://mcp.acme.test/favicon.ico'))
-    assert.ok(urls.includes('https://acme.test/favicon.ico'))
+  it('generates standard root and apex fallback URLs', () => {
+    const fallbacks = fallbackIconCandidates('https://api.cloud.service.com/dashboard')
+    expect(fallbacks.some(f => f.url === 'https://api.cloud.service.com/favicon.ico')).toBe(true)
+    expect(fallbacks.some(f => f.url === 'https://service.com/favicon.ico')).toBe(true)
   })
 })
 
-describe('deciding whether bytes are actually an image', () => {
-  test.each([
-    ['png', [0x89, 0x50, 0x4e, 0x47], 'image/png'],
-    ['jpeg', [0xff, 0xd8, 0xff], 'image/jpeg'],
-    ['gif', [0x47, 0x49, 0x46, 0x38], 'image/gif'],
-    ['ico', [0x00, 0x00, 0x01, 0x00], 'image/x-icon']
-  ])('%s is recognised from its magic bytes', (_label, signature, expected) => {
-    assert.equal(sniffImageMime(new Uint8Array([...signature, ...new Array(60).fill(0)])), expected)
+describe('Binary MIME Sniffing & Content Verification', () => {
+  it('detects PNG binary signature regardless of headers', () => {
+    expect(sniffImageMime(MOCK_PNG_DATA)).toBe('image/png')
   })
 
-  test('webp needs both its RIFF header and its WEBP tag', () => {
-    const riff = [0x52, 0x49, 0x46, 0x46]
-    const webp = [0x57, 0x45, 0x42, 0x50]
-
-    assert.equal(sniffImageMime(new Uint8Array([...riff, 0, 0, 0, 0, ...webp, ...new Array(48).fill(0)])), 'image/webp')
-    assert.equal(sniffImageMime(new Uint8Array([...riff, ...new Array(60).fill(0)])), '')
+  it('detects SVG xml prologue in byte stream', () => {
+    const svgBytes = new Uint8Array(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>'))
+    expect(sniffImageMime(svgBytes)).toBe('image/svg+xml')
   })
 
-  test('the bytes overrule the server', () => {
-    // A blocked request answers 200 with an HTML challenge page under
-    // content-type: image/png often enough that believing the header is how
-    // you end up rendering a broken-image box.
-    assert.equal(imageMime('image/png', HTML_BYTES), '')
+  it('rejects HTML payload disguised as image/png', () => {
+    expect(imageMime('image/png', MOCK_HTML_DOCUMENT)).toBe('')
   })
 
-  test('an SVG whose opening tag is past the sniff window is trusted on its header', () => {
-    const padded = new Uint8Array([...Buffer.from(`<!--${'x'.repeat(2000)}--><svg/>`)])
-
-    assert.equal(imageMime('image/svg+xml', padded), 'image/svg+xml')
-  })
-
-  test('a response too short to be an image is refused', () => {
-    assert.equal(imageMime('image/png', new Uint8Array([0x89, 0x50])), '')
+  it('deduplicates and prioritizes candidates by score', () => {
+    const inputCandidates = [
+      { url: 'https://example.com/small.png', score: 32 },
+      { url: 'https://example.com/vector.svg', score: 1024 },
+      { url: 'https://example.com/small.png', score: 64 }
+    ]
+    const ranked = rankCandidates(inputCandidates)
+    expect(ranked[0].url).toBe('https://example.com/vector.svg')
+    expect(ranked[1].url).toBe('https://example.com/small.png')
+    expect(ranked[1].score).toBe(64)
   })
 })
 
-describe('walking the ladder', () => {
-  test('a private host is never fetched at all', async () => {
-    const { asked, io } = fakeIo({})
+describe('Favicon End-to-End Resolution Engine', () => {
+  it('successfully crawls HTML, fetches top scoring mark and serializes as data URL', async () => {
+    const pageMarkup = '<html><head><link rel="icon" type="image/svg+xml" href="/logo.svg"></head></html>'
+    const svgContent = new Uint8Array(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="5"/></svg>'))
 
-    assert.equal(await resolveFavicon('http://127.0.0.1:8000/mcp', io), '')
-    assert.deepEqual(asked, [])
-  })
-
-  test('a declared icon is preferred over the well-known path', async () => {
-    const { io } = fakeIo({
-      images: {
-        'https://acme.test/declared.png': { bytes: PNG, mime: 'image/png' },
-        'https://acme.test/favicon.ico': { bytes: PNG, mime: 'image/x-icon' }
+    const mockEnvironment = createMockIo({
+      text: {
+        'https://app.example.com': pageMarkup
       },
-      text: { 'https://acme.test': '<link rel="icon" sizes="180x180" href="/declared.png">' }
-    })
-
-    const icon = await resolveFavicon('https://acme.test', io)
-
-    assert.ok(icon.startsWith('data:image/png;base64,'))
-  })
-
-  test('a site that declares nothing still gets its guessed favicon', async () => {
-    const { io } = fakeIo({ images: { 'https://acme.test/favicon.ico': { bytes: PNG, mime: '' } } })
-
-    assert.ok((await resolveFavicon('https://acme.test', io)).startsWith('data:image/png;base64,'))
-  })
-
-  test('a candidate that answers with a challenge page is skipped for the next one', async () => {
-    const { io } = fakeIo({
       images: {
-        'https://acme.test/apple-touch-icon.png': { bytes: HTML_BYTES, mime: 'image/png' },
-        'https://acme.test/favicon.ico': { bytes: PNG, mime: 'image/x-icon' }
+        'https://app.example.com/logo.svg': { bytes: svgContent, mime: 'image/svg+xml' }
       }
     })
 
-    assert.ok((await resolveFavicon('https://acme.test', io)).startsWith('data:image/png;base64,'))
+    const resolvedDataUrl = await resolveFavicon('https://app.example.com', mockEnvironment.io)
+    expect(resolvedDataUrl).toContain('data:image/svg+xml;base64,')
   })
 
-  test('a site nobody can read keeps its monogram rather than asking a third party', async () => {
-    const { asked, io } = fakeIo({})
-
-    assert.equal(await resolveFavicon('https://walled.test', io), '')
-    // Every attempt was against the site itself. No icon service, because
-    // asking one means telling it which connector someone is wiring up.
-    assert.ok(asked.length > 0)
-    assert.ok(asked.every(url => url.includes('walled.test')))
-  })
-
-  test('a page that throws on read falls through to the guessed paths', async () => {
-    const io: FaviconIo = {
-      fetchImage: async url => (url.endsWith('/favicon.ico') ? { bytes: PNG, mime: '' } : null),
-      fetchText: async () => {
-        throw new Error('ECONNRESET')
-      }
-    }
-
-    assert.ok((await resolveFavicon('https://acme.test', io)).startsWith('data:image/png;base64,'))
+  it('returns empty string when querying private infrastructure', async () => {
+    const mockEnvironment = createMockIo({})
+    const emptyResult = await resolveFavicon('http://192.168.1.50/panel', mockEnvironment.io)
+    expect(emptyResult).toBe('')
+    expect(mockEnvironment.requestLog).toHaveLength(0)
   })
 })

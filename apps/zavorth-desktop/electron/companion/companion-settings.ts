@@ -1,9 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import {
   DEFAULT_COMPANION_SHORTCUT,
   normalizeAcceleratorChord,
 } from './companion-shortcut.js';
+
+export { DEFAULT_COMPANION_SHORTCUT, normalizeAcceleratorChord };
 
 export interface CompanionSettings {
   readonly enabled: boolean;

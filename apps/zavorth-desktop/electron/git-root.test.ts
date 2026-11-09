@@ -1,42 +1,45 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { gitRootForIpc, GitRepositoryResolver, findGitRoot } from './git-root'
 
-import { test } from 'vitest'
-
-import { gitRootForIpc } from './git-root'
-
-function mkTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-git-root-'))
+function createSandboxDirectory(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-git-isolation-'))
 }
 
-test('gitRootForIpc returns null for invalid and device paths', async () => {
-  assert.equal(await gitRootForIpc(''), null)
-  assert.equal(await gitRootForIpc('   '), null)
-  assert.equal(await gitRootForIpc(null), null)
-  assert.equal(await gitRootForIpc('\\\\?\\C:\\secret'), null)
-  assert.equal(await gitRootForIpc('file:///%E0%A4%A'), null)
-})
+describe('Git Repository Discovery & Boundary Resolver', () => {
+  it('rejects invalid inputs, empty tokens, and non-canonical device paths', async () => {
+    expect(await gitRootForIpc('')).toBeNull()
+    expect(await gitRootForIpc('   ')).toBeNull()
+    expect(await gitRootForIpc(null as unknown as string)).toBeNull()
+    expect(await gitRootForIpc('\\\\?\\C:\\device')).toBeNull()
+    expect(await gitRootForIpc('file:///%E0%A4%A')).toBeNull()
+  })
 
-test('gitRootForIpc resolves directories files missing descendants and file URLs', async () => {
-  const root = mkTmpDir()
+  it('traverses directory hierarchies to locate closest .git repository boundary', async () => {
+    const sandboxRoot = createSandboxDirectory()
 
-  try {
-    const gitDir = path.join(root, '.git')
-    const srcDir = path.join(root, 'src')
-    const filePath = path.join(srcDir, 'index.ts')
-    fs.mkdirSync(gitDir)
-    fs.mkdirSync(srcDir)
-    fs.writeFileSync(filePath, 'export {}\n', 'utf8')
+    try {
+      const gitDirectory = path.join(sandboxRoot, '.git')
+      const nestedModuleDir = path.join(sandboxRoot, 'packages', 'core', 'src')
+      const targetSourceFile = path.join(nestedModuleDir, 'entry.ts')
 
-    assert.equal(await gitRootForIpc(root), root)
-    assert.equal(await gitRootForIpc(srcDir), root)
-    assert.equal(await gitRootForIpc(filePath), root)
-    assert.equal(await gitRootForIpc(pathToFileURL(filePath).toString()), root)
-    assert.equal(await gitRootForIpc(path.join(srcDir, 'missing.ts')), root)
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true })
-  }
+      fs.mkdirSync(gitDirectory, { recursive: true })
+      fs.mkdirSync(nestedModuleDir, { recursive: true })
+      fs.writeFileSync(targetSourceFile, 'export const active = true;\n', 'utf8')
+
+      expect(await gitRootForIpc(sandboxRoot)).toBe(sandboxRoot)
+      expect(await gitRootForIpc(nestedModuleDir)).toBe(sandboxRoot)
+      expect(await gitRootForIpc(targetSourceFile)).toBe(sandboxRoot)
+      expect(await gitRootForIpc(pathToFileURL(targetSourceFile).toString())).toBe(sandboxRoot)
+      expect(await gitRootForIpc(path.join(nestedModuleDir, 'uncreated-file.ts'))).toBe(sandboxRoot)
+
+      expect(findGitRoot(nestedModuleDir)).toBe(sandboxRoot)
+      expect(GitRepositoryResolver.locateGitRoot(nestedModuleDir)).toBe(sandboxRoot)
+    } finally {
+      fs.rmSync(sandboxRoot, { recursive: true, force: true })
+    }
+  })
 })

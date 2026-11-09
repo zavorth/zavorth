@@ -1,57 +1,60 @@
-import assert from 'node:assert/strict'
-
-import { test } from 'vitest'
-
+import { describe, it, expect } from 'vitest'
 import { createTerminalOutputGate } from './terminal-output-gate'
 
-test('holds the initial shell prompt until the renderer attaches', () => {
-  const events: string[] = []
+describe('Terminal Output Gate & Renderer Synchronization', () => {
+  it('buffers initial shell terminal output until renderer consumer completes attachment', () => {
+    const journal: string[] = []
 
-  const gate = createTerminalOutputGate({
-    onExitFlushed: () => events.push('cleanup'),
-    sendData: data => events.push(`data:${data}`),
-    sendExit: payload => events.push(`exit:${payload.code}`)
+    const outputGate = createTerminalOutputGate({
+      onExitFlushed: () => journal.push('disposed'),
+      sendData: chunk => journal.push(`chunk:${chunk}`),
+      sendExit: status => journal.push(`exit_code:${status.code}`)
+    })
+
+    outputGate.data('$ ')
+    expect(journal).toEqual([])
+
+    outputGate.attach()
+    expect(journal).toEqual(['chunk:$ '])
+
+    outputGate.data('ls -la\r\n')
+    expect(journal).toEqual(['chunk:$ ', 'chunk:ls -la\r\n'])
   })
 
-  gate.data('$ ')
-  assert.deepEqual(events, [])
+  it('flushes queued standard output preceding early shell termination notice', () => {
+    const journal: string[] = []
 
-  gate.attach()
-  assert.deepEqual(events, ['data:$ '])
+    const gate = createTerminalOutputGate({
+      onExitFlushed: () => journal.push('on_exit_flushed'),
+      sendData: chunk => journal.push(`data:${chunk}`),
+      sendExit: status => journal.push(`exit:${status.code}:${status.signal}`)
+    })
 
-  gate.data('pwd\r\n')
-  assert.deepEqual(events, ['data:$ ', 'data:pwd\r\n'])
-})
+    gate.data('fatal configuration missing\r\n')
+    gate.exit({ code: 1, signal: null })
+    expect(journal).toEqual([])
 
-test('flushes buffered output before an early shell exit', () => {
-  const events: string[] = []
-
-  const gate = createTerminalOutputGate({
-    onExitFlushed: () => events.push('cleanup'),
-    sendData: data => events.push(`data:${data}`),
-    sendExit: payload => events.push(`exit:${payload.code}:${payload.signal}`)
+    gate.attach()
+    expect(journal).toEqual([
+      'data:fatal configuration missing\r\n',
+      'exit:1:null',
+      'on_exit_flushed'
+    ])
   })
 
-  gate.data('startup failed\r\n')
-  gate.exit({ code: 1, signal: null })
-  assert.deepEqual(events, [])
+  it('guarantees idempotency on repeated attachment invocations', () => {
+    const journal: string[] = []
 
-  gate.attach()
-  assert.deepEqual(events, ['data:startup failed\r\n', 'exit:1:null', 'cleanup'])
-})
+    const gate = createTerminalOutputGate({
+      onExitFlushed: () => journal.push('flush_done'),
+      sendData: chunk => journal.push(`data:${chunk}`),
+      sendExit: status => journal.push(`exit:${status.code}`)
+    })
 
-test('attach is idempotent and never replays startup output twice', () => {
-  const events: string[] = []
+    gate.data('zavorth-cli ready> ')
+    gate.attach()
+    gate.attach()
 
-  const gate = createTerminalOutputGate({
-    onExitFlushed: () => events.push('cleanup'),
-    sendData: data => events.push(`data:${data}`),
-    sendExit: payload => events.push(`exit:${payload.code}`)
+    expect(journal).toEqual(['data:zavorth-cli ready> '])
   })
-
-  gate.data('$ ')
-  gate.attach()
-  gate.attach()
-
-  assert.deepEqual(events, ['data:$ '])
 })

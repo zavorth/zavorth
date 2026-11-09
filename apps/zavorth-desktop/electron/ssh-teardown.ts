@@ -1,38 +1,59 @@
 import { waitForTeardown } from './local-backend-lifecycle'
 
-/** Retain transports removed from routing until their remote kill has settled. */
-export function createSshTeardownTracker() {
-  const pending = new Map<Promise<void>, { close: () => Promise<unknown> }>()
+export interface SshClosableTransport {
+  close: () => Promise<unknown>
+}
 
-  return {
-    hasPending: () => pending.size > 0,
-    track(ssh: { close: () => Promise<unknown> }, teardown: () => Promise<void>): Promise<void> {
-      const promise = Promise.resolve().then(teardown)
-      pending.set(promise, ssh)
-      void promise.then(
-        () => pending.delete(promise),
-        () => pending.delete(promise)
-      )
+export interface SshTeardownTracker {
+  hasPending(): boolean
+  track(ssh: SshClosableTransport, teardown: () => Promise<void>): Promise<void>
+  finish(
+    bootstraps: Promise<unknown>[],
+    forceCleanup: () => Promise<unknown>,
+    graceMs?: number,
+    forceMs?: number
+  ): Promise<void>
+}
 
-      return promise
-    },
-    async finish(
-      bootstraps: Promise<unknown>[],
-      forceCleanup: () => Promise<unknown>,
-      graceMs = 6_000,
-      forceMs = 1_000
-    ) {
-      await waitForTeardown([...pending.keys(), ...bootstraps], graceMs)
-      // Only abandon the transport after the existing remote-kill grace period.
-      // Closing SSH unblocks a wedged exec; both close and bootstrap force cleanup
-      // are bounded too, not an unbounded await after a nominal timeout.
-      await waitForTeardown(
-        [
-          Promise.resolve().then(forceCleanup),
-          ...[...new Set(pending.values())].map(ssh => Promise.resolve().then(() => ssh.close()))
-        ],
-        forceMs
-      )
-    }
+export class SshTeardownSessionTracker implements SshTeardownTracker {
+  private readonly pendingOperations = new Map<Promise<void>, SshClosableTransport>()
+
+  public hasPending(): boolean {
+    return this.pendingOperations.size > 0
   }
+
+  public track(ssh: SshClosableTransport, teardown: () => Promise<void>): Promise<void> {
+    const teardownExecution = Promise.resolve().then(teardown)
+    this.pendingOperations.set(teardownExecution, ssh)
+
+    const cleanupOperation = (): void => {
+      this.pendingOperations.delete(teardownExecution)
+    }
+
+    void teardownExecution.then(cleanupOperation, cleanupOperation)
+
+    return teardownExecution
+  }
+
+  public async finish(
+    bootstraps: Promise<unknown>[],
+    forceCleanup: () => Promise<unknown>,
+    graceMs = 6000,
+    forceMs = 1000
+  ): Promise<void> {
+    const activeTeardowns = Array.from(this.pendingOperations.keys())
+    await waitForTeardown([...activeTeardowns, ...bootstraps], graceMs)
+
+    const distinctTransports = Array.from(new Set(this.pendingOperations.values()))
+    const forcefulActions = [
+      Promise.resolve().then(forceCleanup),
+      ...distinctTransports.map(transport => Promise.resolve().then(() => transport.close()))
+    ]
+
+    await waitForTeardown(forcefulActions, forceMs)
+  }
+}
+
+export function createSshTeardownTracker(): SshTeardownTracker {
+  return new SshTeardownSessionTracker()
 }

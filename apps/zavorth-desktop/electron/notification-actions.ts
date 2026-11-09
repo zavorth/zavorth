@@ -1,17 +1,32 @@
-function isActionIndex(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value)
-}
-
-function notificationActionIndex(actionEvent: unknown, legacyIndex: unknown): number | null {
-  if (actionEvent && typeof actionEvent === 'object' && 'actionIndex' in actionEvent) {
-    const { actionIndex } = actionEvent as { actionIndex?: unknown }
-
-    if (isActionIndex(actionIndex)) {
-      return actionIndex
+export class NotificationActionResolver {
+  public static extractIndex(actionPayload: unknown, fallbackPosition: unknown): number | null {
+    if (actionPayload && typeof actionPayload === 'object' && 'actionIndex' in actionPayload) {
+      const candidateIndex = (actionPayload as { actionIndex?: unknown }).actionIndex
+      if (typeof candidateIndex === 'number' && Number.isInteger(candidateIndex)) {
+        return candidateIndex
+      }
     }
+
+    if (typeof fallbackPosition === 'number' && Number.isInteger(fallbackPosition)) {
+      return fallbackPosition
+    }
+
+    return null
   }
 
-  return isActionIndex(legacyIndex) ? legacyIndex : null
+  public static resolveFromList<T>(
+    registeredActions: readonly T[],
+    actionPayload: unknown,
+    fallbackPosition: unknown
+  ): T | null {
+    const targetIndex = this.extractIndex(actionPayload, fallbackPosition)
+
+    if (targetIndex === null || targetIndex < 0 || targetIndex >= registeredActions.length) {
+      return null
+    }
+
+    return registeredActions[targetIndex] ?? null
+  }
 }
 
 export function resolveNotificationAction<T>(
@@ -19,11 +34,5 @@ export function resolveNotificationAction<T>(
   actionEvent: unknown,
   legacyIndex: unknown
 ): T | null {
-  const index = notificationActionIndex(actionEvent, legacyIndex)
-
-  if (index === null || index < 0 || index >= actions.length) {
-    return null
-  }
-
-  return actions[index] ?? null
+  return NotificationActionResolver.resolveFromList(actions, actionEvent, legacyIndex)
 }

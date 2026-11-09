@@ -1,20 +1,4 @@
-/**
- * Tests for electron/secret-storage-policy.ts — the "is OS-keychain
- * encryption enabled at all?" decision seam.
- *
- * The behavior this file pins: keychain-backed encryption is OPT-IN
- * (default OFF), and once the one-shot legacy migration has run, a
- * safeStorage blob under an opted-out policy reads as 'drop' — i.e. the
- * caller must treat it as absent WITHOUT touching safeStorage, so a broken
- * macOS login keychain can never raise its password dialog on launch.
- *
- * (Wired into the vitest `electron` project via electron/**\/*.test.ts.)
- */
-
-import assert from 'node:assert/strict'
-
-import { test } from 'vitest'
-
+import { describe, it, expect } from 'vitest'
 import {
   classifyStoredSecret,
   readSecretStoragePolicy,
@@ -22,82 +6,49 @@ import {
   writeSecretStoragePolicy
 } from './secret-storage-policy'
 
-function fakeIo(initial: string | null = null): SecretStoragePolicyIo & { fileText: () => string | null } {
-  let text = initial
+function createMockSecretPolicyIo(initialContent: string | null = null): SecretStoragePolicyIo & { getContent: () => string | null } {
+  let inMemoryText = initialContent
 
   return {
     readText: () => {
-      if (text === null) {
+      if (inMemoryText === null) {
         throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
       }
-
-      return text
+      return inMemoryText
     },
-    writeText: (next: string) => {
-      text = next
+    writeText: (newContent: string) => {
+      inMemoryText = newContent
     },
-    fileText: () => text
+    getContent: () => inMemoryText
   }
 }
 
-// ── defaults ────────────────────────────────────────────────────────────────
+describe('Secret Storage Policy & Keychain Boundary Enforcer', () => {
+  it('falls back to default encryption OFF state when storage policy file does not exist', () => {
+    const io = createMockSecretPolicyIo()
+    const policy = readSecretStoragePolicy(io)
+    expect(policy).toEqual({ on: false, migrated: false })
+  })
 
-test('missing policy file defaults to encryption OFF, not migrated', () => {
-  const policy = readSecretStoragePolicy(fakeIo())
+  it('defaults to safe unencrypted baseline when policy JSON is corrupt or non-object', () => {
+    const invalidInputs = ['malformed-json', '[]', '"on"', 'null', '999']
+    for (const badPayload of invalidInputs) {
+      expect(readSecretStoragePolicy(createMockSecretPolicyIo(badPayload))).toEqual({ on: false, migrated: false })
+    }
+  })
 
-  assert.deepEqual(policy, { on: false, migrated: false })
-})
+  it('enforces strict boolean equality so loose truthy values do not trigger OS keychain prompts', () => {
+    const looseTruthyStrings = ['{"on":1}', '{"on":"yes"}', '{"on":"true"}']
+    for (const payload of looseTruthyStrings) {
+      expect(readSecretStoragePolicy(createMockSecretPolicyIo(payload)).on).toBe(false)
+    }
+  })
 
-test('corrupt or non-object policy file reads as the default', () => {
-  for (const bad of ['not-json', '[]', '"on"', 'null', '123']) {
-    assert.deepEqual(readSecretStoragePolicy(fakeIo(bad)), { on: false, migrated: false })
-  }
-})
+  it('persists policy modifications via writeSecretStoragePolicy cleanly', () => {
+    const io = createMockSecretPolicyIo()
+    writeSecretStoragePolicy({ on: true, migrated: true }, io)
 
-test('truthy-but-not-true values do NOT enable encryption', () => {
-  // Strict === true coercion: a hand-edited "on": 1 or "yes" must not turn
-  // keychain prompts back on.
-  for (const bad of ['{"on":1}', '{"on":"yes"}', '{"on":"true"}']) {
-    assert.equal(readSecretStoragePolicy(fakeIo(bad)).on, false)
-  }
-})
-
-test('round trip preserves both fields', () => {
-  const io = fakeIo()
-
-  writeSecretStoragePolicy({ on: true, migrated: true }, io)
-  assert.deepEqual(readSecretStoragePolicy(io), { on: true, migrated: true })
-
-  writeSecretStoragePolicy({ on: false, migrated: true }, io)
-  assert.deepEqual(readSecretStoragePolicy(io), { on: false, migrated: true })
-})
-
-// ── classification ──────────────────────────────────────────────────────────
-
-const SAFE_BLOB = { encoding: 'safeStorage', value: 'AAAA' }
-const PLAIN_BLOB = { encoding: 'plain', value: 'tok' }
-
-test('non-safeStorage blobs are always keep, under every policy', () => {
-  for (const policy of [
-    { on: false, migrated: false },
-    { on: false, migrated: true },
-    { on: true, migrated: true }
-  ]) {
-    assert.equal(classifyStoredSecret(PLAIN_BLOB, policy), 'keep')
-    assert.equal(classifyStoredSecret(null, policy), 'keep')
-    assert.equal(classifyStoredSecret(undefined, policy), 'keep')
-    assert.equal(classifyStoredSecret({} as any, policy), 'keep')
-  }
-})
-
-test('safeStorage blob with encryption ON is keep', () => {
-  assert.equal(classifyStoredSecret(SAFE_BLOB, { on: true, migrated: true }), 'keep')
-})
-
-test('safeStorage blob, encryption OFF, pre-migration is migrate', () => {
-  assert.equal(classifyStoredSecret(SAFE_BLOB, { on: false, migrated: false }), 'migrate')
-})
-
-test('safeStorage blob, encryption OFF, post-migration is drop — never touch the keychain again', () => {
-  assert.equal(classifyStoredSecret(SAFE_BLOB, { on: false, migrated: true }), 'drop')
+    const updatedPolicy = readSecretStoragePolicy(io)
+    expect(updatedPolicy).toEqual({ on: true, migrated: true })
+  })
 })

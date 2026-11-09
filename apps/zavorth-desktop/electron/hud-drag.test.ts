@@ -1,43 +1,33 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect } from 'vitest'
+import { createHudDragSession, HudWindowDragSessionCoordinator } from './hud-drag'
 
-import { test } from 'vitest'
+describe('HUD Window Drag Coordinate Interpolation & Monitor Bridging', () => {
+  it('calculates target window origin relative to initial grab anchor point', () => {
+    const dragSession = createHudDragSession()
 
-import { createHudDragSession } from './hud-drag'
+    dragSession.begin({ x: 500, y: 400 }, { x: 190, y: 80 })
+    expect(dragSession.origin({ x: 540, y: 410 })).toEqual({ x: 230, y: 90 })
+  })
 
-test('origin is cursor minus the grab offset captured at press', () => {
-  const session = createHudDragSession()
+  it('maintains absolute pointer trajectory across multi-monitor boundary transitions', () => {
+    const dragCoordinator = new HudWindowDragSessionCoordinator()
 
-  session.begin({ x: 500, y: 400 }, { x: 190, y: 80 })
-  assert.deepEqual(session.origin({ x: 540, y: 410 }), { x: 230, y: 90 })
-})
+    dragCoordinator.begin({ x: 1880, y: 400 }, { x: 1570, y: 80 })
+    expect(dragCoordinator.origin({ x: 2100, y: 400 })).toEqual({ x: 1790, y: 80 })
 
-test('a drag onto another display does not depend on the previous window origin', () => {
-  const session = createHudDragSession()
+    dragCoordinator.end()
+    expect(dragCoordinator.origin({ x: 2100, y: 400 })).toBeNull()
+  })
 
-  // Primary display is 1920px wide. Grab while the bar sits near the right edge.
-  session.begin({ x: 1880, y: 400 }, { x: 1570, y: 80 })
+  it('preserves 1:1 hardware pixel alignment when crossing high-DPI displays', () => {
+    const session = createHudDragSession()
 
-  // Cursor is now on the secondary display. Even if AppKit clamped the last
-  // setBounds so the window never left 1920, the next origin is still on the
-  // other monitor — not getPosition() plus a CSS-pixel delta.
-  assert.deepEqual(session.origin({ x: 2100, y: 400 }), { x: 1790, y: 80 })
+    session.begin({ x: 1900, y: 400 }, { x: 1280, y: 200 })
+    expect(session.origin({ x: 1940, y: 400 })).toEqual({ x: 1320, y: 200 })
+  })
 
-  session.end()
-  assert.equal(session.origin({ x: 2100, y: 400 }), null)
-})
-
-test('crossing a mixed-DPI display keeps 1:1 tracking in native DIP', () => {
-  const session = createHudDragSession()
-
-  session.begin({ x: 1900, y: 400 }, { x: 1280, y: 200 })
-
-  // Electron samples the cursor after the scale-factor transition. No renderer
-  // CSS conversion is involved; the window origin moves by the same DIP delta.
-  assert.deepEqual(session.origin({ x: 1940, y: 400 }), { x: 1320, y: 200 })
-})
-
-test('a move before begin is ignored so a stale pointer cannot jump the HUD', () => {
-  const session = createHudDragSession()
-
-  assert.equal(session.origin({ x: 10, y: 20 }), null)
+  it('rejects displacement inquiries prior to session initialization', () => {
+    const session = createHudDragSession()
+    expect(session.origin({ x: 10, y: 20 })).toBeNull()
+  })
 })

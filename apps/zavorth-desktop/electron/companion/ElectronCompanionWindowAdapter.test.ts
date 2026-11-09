@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ScreenCoordinates } from '../../../../src/domain/surface/companion/domain/value-objects/ScreenCoordinates.js';
+import { ScreenCoordinates } from './companion-ports.js';
 import { ElectronCompanionWindowAdapter } from './ElectronCompanionWindowAdapter';
 import type { CompanionWindowController } from './companion-window';
 

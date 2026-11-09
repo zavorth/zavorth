@@ -2,7 +2,7 @@ import { desktopCapturer, screen as electronScreen } from 'electron';
 import type {
   ICompanionScreenCapturePort,
   ScreenCaptureResult,
-} from '../../../../src/domain/surface/companion/application/ports/ICompanionScreenCapturePort.js';
+} from './companion-ports.js';
 
 export interface NativeImageLike {
   toPNG(): Buffer;

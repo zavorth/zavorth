@@ -1,48 +1,47 @@
-import assert from 'node:assert/strict'
-
-import { test } from 'vitest'
-
+import { describe, it, expect } from 'vitest'
 import { LAUNCHER_READY_FD_ENV, notifyLauncherWindowRevealed } from './linux-launcher-ready'
 
-function createIo() {
-  const writes: Array<[number, string]> = []
-  const closes: number[] = []
+function createMockIoPipes() {
+  const recordedWrites: Array<[number, string]> = []
+  const recordedCloses: number[] = []
 
   return {
-    closes,
+    recordedCloses,
+    recordedWrites,
     io: {
       closeSync: (fd: number) => {
-        closes.push(fd)
+        recordedCloses.push(fd)
       },
       writeSync: (fd: number, data: string) => {
-        writes.push([fd, data])
-
+        recordedWrites.push([fd, data])
         return data.length
       }
-    },
-    writes
+    }
   }
 }
 
-test('writes one byte to the launcher fd, closes it and consumes the variable', () => {
-  const env: NodeJS.ProcessEnv = { [LAUNCHER_READY_FD_ENV]: '7' }
-  const { closes, io, writes } = createIo()
+describe('Linux Launcher Ready File-Descriptor Handshake', () => {
+  it('signals ready token to descriptor pipe, closes handle, and unsets process env', () => {
+    const environmentMock: NodeJS.ProcessEnv = { [LAUNCHER_READY_FD_ENV]: '7' }
+    const { recordedCloses, recordedWrites, io } = createMockIoPipes()
 
-  assert.equal(notifyLauncherWindowRevealed(env, io), true)
-  assert.deepEqual(writes, [[7, 'r']])
-  assert.deepEqual(closes, [7])
-  assert.equal(LAUNCHER_READY_FD_ENV in env, false)
+    const outcome = notifyLauncherWindowRevealed(environmentMock, io)
+    expect(outcome).toBe(true)
+    expect(recordedWrites).toEqual([[7, 'r']])
+    expect(recordedCloses).toEqual([7])
+    expect(LAUNCHER_READY_FD_ENV in environmentMock).toBe(false)
 
-  // A second reveal must not touch fd 7 again: the number may now belong to another file.
-  assert.equal(notifyLauncherWindowRevealed(env, io), false)
-  assert.equal(writes.length, 1)
-})
+    // Secondary invocation must safely no-op
+    expect(notifyLauncherWindowRevealed(environmentMock, io)).toBe(false)
+    expect(recordedWrites).toHaveLength(1)
+  })
 
-test('a launch without the variable, or with a garbage value, is a no-op', () => {
-  const { io, writes } = createIo()
+  it('no-ops safely when file descriptor is absent or malformed', () => {
+    const { io, recordedWrites } = createMockIoPipes()
 
-  assert.equal(notifyLauncherWindowRevealed({}, io), false)
-  assert.equal(notifyLauncherWindowRevealed({ [LAUNCHER_READY_FD_ENV]: 'seven' }, io), false)
-  assert.equal(notifyLauncherWindowRevealed({ [LAUNCHER_READY_FD_ENV]: '-1' }, io), false)
-  assert.deepEqual(writes, [])
+    expect(notifyLauncherWindowRevealed({}, io)).toBe(false)
+    expect(notifyLauncherWindowRevealed({ [LAUNCHER_READY_FD_ENV]: 'invalid' }, io)).toBe(false)
+    expect(notifyLauncherWindowRevealed({ [LAUNCHER_READY_FD_ENV]: '-1' }, io)).toBe(false)
+    expect(recordedWrites).toHaveLength(0)
+  })
 })

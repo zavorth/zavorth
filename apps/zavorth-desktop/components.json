@@ -1,5 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema.json",
+  "name": "zavorth-desktop-ui",
   "style": "new-york",
   "rsc": false,
   "tsx": true,
@@ -15,7 +16,9 @@
     "utils": "@/lib/utils",
     "ui": "@/components/ui",
     "lib": "@/lib",
-    "hooks": "@/hooks"
+    "hooks": "@/hooks",
+    "domain": "@/domain",
+    "application": "@/application"
   },
   "iconLibrary": "tabler"
 }

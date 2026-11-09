@@ -1,55 +1,57 @@
-import assert from 'node:assert/strict'
+import { describe, it, expect, vi } from 'vitest'
+import { createSshTeardownTracker, SshTeardownSessionTracker } from './ssh-teardown'
 
-import { test, vi } from 'vitest'
-
-import { createSshTeardownTracker } from './ssh-teardown'
-
-function deferred() {
-  let resolve!: () => void
-
+function createDeferredPromise(): { promise: Promise<void>; resolve: () => void } {
+  let resolver!: () => void
   const promise = new Promise<void>(done => {
-    resolve = done
+    resolver = done
   })
-
-  return { promise, resolve }
+  return { promise, resolve: resolver }
 }
 
-test('quit joins teardown whose SSH routing entry was already removed', async () => {
-  const exit = deferred()
-  const tracker = createSshTeardownTracker()
-  const close = vi.fn(async () => {})
-  const stopped = tracker.track({ close }, () => exit.promise)
-  let done = false
-
-  const quit = tracker
-    .finish([], async () => {})
-    .then(() => {
-      done = true
-    })
-
-  await Promise.resolve()
-  assert.equal(done, false)
-  assert.equal(tracker.hasPending(), true)
-  exit.resolve()
-  await Promise.all([stopped, quit])
-  assert.equal(tracker.hasPending(), false)
-})
-
-test('a stuck SSH teardown and force cleanup cannot hang quit forever', async () => {
-  vi.useFakeTimers()
-
-  try {
+describe('SSH Remote Connection Teardown & Lifecycle Tracker', () => {
+  it('waits for ongoing teardown operations even when routing records are detached', async () => {
+    const exitBarrier = createDeferredPromise()
     const tracker = createSshTeardownTracker()
-    const close = vi.fn(() => new Promise<void>(() => {}))
-    void tracker.track({ close }, () => new Promise<void>(() => {}))
-    const force = vi.fn(() => new Promise<void>(() => {}))
-    const quit = tracker.finish([], force, 20, 10)
-    await vi.advanceTimersByTimeAsync(30)
-    await quit
-    assert.equal(close.mock.calls.length, 1)
-    assert.equal(force.mock.calls.length, 1)
-    assert.equal(vi.getTimerCount(), 0)
-  } finally {
-    vi.useRealTimers()
-  }
+    const mockClose = vi.fn(async () => {})
+
+    const trackedOperation = tracker.track({ close: mockClose }, () => exitBarrier.promise)
+    let terminationCompleted = false
+
+    const terminationPromise = tracker
+      .finish([], async () => {})
+      .then(() => {
+        terminationCompleted = true
+      })
+
+    await Promise.resolve()
+    expect(terminationCompleted).toBe(false)
+    expect(tracker.hasPending()).toBe(true)
+
+    exitBarrier.resolve()
+    await Promise.all([trackedOperation, terminationPromise])
+    expect(tracker.hasPending()).toBe(false)
+  })
+
+  it('bounds hung teardown actions and executes force cleanup after grace threshold', async () => {
+    vi.useFakeTimers()
+    try {
+      const sessionTracker = new SshTeardownSessionTracker()
+      const stubbornClose = vi.fn(() => new Promise<void>(() => {}))
+
+      void sessionTracker.track({ close: stubbornClose }, () => new Promise<void>(() => {}))
+
+      const mockForceCleanup = vi.fn(() => new Promise<void>(() => {}))
+      const quitOperation = sessionTracker.finish([], mockForceCleanup, 20, 10)
+
+      await vi.advanceTimersByTimeAsync(30)
+      await quitOperation
+
+      expect(stubbornClose).toHaveBeenCalledOnce()
+      expect(mockForceCleanup).toHaveBeenCalledOnce()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

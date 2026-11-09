@@ -1,136 +1,122 @@
-/**
- * HUD windowing profile — one object for every operation that used to
- * special-case OS / Ozone / compositor.
- *
- * The Ozone backend (not the login session) is the normalizer: Electron 20+
- * prefers a native Wayland surface on a Wayland session, so `setBounds`
- * position is a no-op there and ignore-mouse restore works. X11 is the
- * inverse. macOS and Windows keep the click-through + renderer-drag design.
- *
- * Capabilities are derived once. Callers ask the profile, they do not
- * re-derive "linux && click-through".
- */
-
 export type HudOzoneBackend = 'wayland' | 'x11'
 export type HudWindowingBackend = 'cocoa' | 'win32' | HudOzoneBackend
 export type HudInput = 'click-through' | 'solid'
 export type HudMove = 'native-drag' | 'renderer'
 
 export interface HudWindowing {
-  backend: HudWindowingBackend
-  /** Whether the window may ignore the mouse (restore is known to work). */
-  ignoreMouse: boolean
-  input: HudInput
-  move: HudMove
-  /** Client can set global x/y. Native Wayland cannot. */
-  clientPlacement: boolean
-  /** Immediate Ctrl+primary-button grab (X11 renderer drag). */
-  controlDrag: boolean
-  /** Temporary all-workspaces during a renderer grab (X11/KWin). */
-  workspaceTransfer: boolean
-  /** Main must poll the cursor; `{ forward: true }` is unavailable. */
-  cursorFeed: boolean
+  readonly backend: HudWindowingBackend
+  readonly ignoreMouse: boolean
+  readonly input: HudInput
+  readonly move: HudMove
+  readonly clientPlacement: boolean
+  readonly controlDrag: boolean
+  readonly workspaceTransfer: boolean
+  readonly cursorFeed: boolean
 }
 
-/** Slice the renderer is allowed to see. */
 export interface HudWindowingView {
-  clientPlacement: boolean
-  controlDrag: boolean
-  nativeDrag: boolean
-  /** The OS window cannot punch click-through holes (Linux X11). */
-  solid: boolean
-  workspaceTransfer: boolean
+  readonly clientPlacement: boolean
+  readonly controlDrag: boolean
+  readonly nativeDrag: boolean
+  readonly solid: boolean
+  readonly workspaceTransfer: boolean
 }
 
-function requestedOzonePlatform(env: NodeJS.ProcessEnv, argv: readonly string[]): null | string {
-  let explicit: null | string = null
-  let hint: null | string = null
+export class HudPlatformProfileResolver {
+  public static extractOzonePlatformFromArgs(
+    environment: NodeJS.ProcessEnv,
+    argumentsList: readonly string[]
+  ): string | null {
+    let explicitFlag: string | null = null
+    let hintFlag: string | null = null
 
-  for (const arg of argv) {
-    const match = /^--ozone-platform(-hint)?=(.+)$/.exec(arg)
+    for (const argument of argumentsList) {
+      const match = /^--ozone-platform(-hint)?=(.+)$/.exec(argument)
+      if (!match) continue
 
-    if (!match) {
-      continue
+      if (match[1]) {
+        hintFlag = match[2]!.toLowerCase()
+      } else {
+        explicitFlag = match[2]!.toLowerCase()
+      }
     }
 
-    if (match[1]) {
-      hint = match[2].toLowerCase()
-    } else {
-      explicit = match[2].toLowerCase()
+    return explicitFlag ?? hintFlag ?? environment.ELECTRON_OZONE_PLATFORM_HINT?.toLowerCase() ?? null
+  }
+
+  public static isWaylandDisplaySession(environment: NodeJS.ProcessEnv): boolean {
+    return environment.XDG_SESSION_TYPE === 'wayland' || (Boolean(environment.WAYLAND_DISPLAY) && !environment.DISPLAY)
+  }
+
+  public static detectLinuxOzoneBackend(
+    environment: NodeJS.ProcessEnv,
+    argumentsList: readonly string[]
+  ): HudOzoneBackend {
+    const requested = this.extractOzonePlatformFromArgs(environment, argumentsList)
+
+    if (requested === 'x11') return 'x11'
+    if (requested === 'wayland') return 'wayland'
+
+    return this.isWaylandDisplaySession(environment) ? 'wayland' : 'x11'
+  }
+
+  public static resolveProfile(
+    platformName: string,
+    environment: NodeJS.ProcessEnv,
+    argumentsList: readonly string[]
+  ): HudWindowing {
+    if (platformName === 'darwin' || platformName === 'win32') {
+      const backendTag = platformName === 'darwin' ? 'cocoa' : 'win32'
+      return {
+        backend: backendTag,
+        ignoreMouse: true,
+        input: 'click-through',
+        move: 'renderer',
+        clientPlacement: true,
+        controlDrag: false,
+        workspaceTransfer: false,
+        cursorFeed: false
+      }
+    }
+
+    const ozoneBackend = this.detectLinuxOzoneBackend(environment, argumentsList)
+    const isWayland = ozoneBackend === 'wayland'
+
+    return {
+      backend: ozoneBackend,
+      ignoreMouse: isWayland,
+      input: isWayland ? 'click-through' : 'solid',
+      move: isWayland ? 'native-drag' : 'renderer',
+      clientPlacement: !isWayland,
+      controlDrag: !isWayland,
+      workspaceTransfer: !isWayland,
+      cursorFeed: isWayland
     }
   }
 
-  return explicit ?? hint ?? env.ELECTRON_OZONE_PLATFORM_HINT?.toLowerCase() ?? null
+  public static projectViewSlice(profile: HudWindowing): HudWindowingView {
+    return {
+      clientPlacement: profile.clientPlacement,
+      controlDrag: profile.controlDrag,
+      nativeDrag: profile.move === 'native-drag',
+      solid: profile.input === 'solid',
+      workspaceTransfer: profile.workspaceTransfer
+    }
+  }
 }
 
-function sessionIsWayland(env: NodeJS.ProcessEnv): boolean {
-  return env.XDG_SESSION_TYPE === 'wayland' || (Boolean(env.WAYLAND_DISPLAY) && !env.DISPLAY)
-}
-
-/**
- * The Ozone platform Electron will actually use on Linux.
- *
- * Unset / `auto` follows the session. An explicit `--ozone-platform=x11`
- * (or `desktop.ozone_platform_hint: x11`) is the COSMIC always-on-top escape
- * hatch and lands on the solid / renderer-drag path.
- */
 export function linuxOzoneBackend(env: NodeJS.ProcessEnv, argv: readonly string[]): HudOzoneBackend {
-  const requested = requestedOzonePlatform(env, argv)
-
-  if (requested === 'x11') {
-    return 'x11'
-  }
-
-  if (requested === 'wayland') {
-    return 'wayland'
-  }
-
-  return sessionIsWayland(env) ? 'wayland' : 'x11'
+  return HudPlatformProfileResolver.detectLinuxOzoneBackend(env, argv)
 }
 
-function desktopWindowing(backend: 'cocoa' | 'win32'): HudWindowing {
-  return {
-    backend,
-    ignoreMouse: true,
-    input: 'click-through',
-    move: 'renderer',
-    clientPlacement: true,
-    controlDrag: false,
-    workspaceTransfer: false,
-    cursorFeed: false
-  }
-}
-
-export function resolveHudWindowing(platform: string, env: NodeJS.ProcessEnv, argv: readonly string[]): HudWindowing {
-  if (platform === 'darwin') {
-    return desktopWindowing('cocoa')
-  }
-
-  if (platform === 'win32') {
-    return desktopWindowing('win32')
-  }
-
-  const backend = linuxOzoneBackend(env, argv)
-  const wayland = backend === 'wayland'
-
-  return {
-    backend,
-    ignoreMouse: wayland,
-    input: wayland ? 'click-through' : 'solid',
-    move: wayland ? 'native-drag' : 'renderer',
-    clientPlacement: !wayland,
-    controlDrag: !wayland,
-    workspaceTransfer: !wayland,
-    cursorFeed: wayland
-  }
+export function resolveHudWindowing(
+  platform: string,
+  env: NodeJS.ProcessEnv,
+  argv: readonly string[]
+): HudWindowing {
+  return HudPlatformProfileResolver.resolveProfile(platform, env, argv)
 }
 
 export function hudWindowingView(windowing: HudWindowing): HudWindowingView {
-  return {
-    clientPlacement: windowing.clientPlacement,
-    controlDrag: windowing.controlDrag,
-    nativeDrag: windowing.move === 'native-drag',
-    solid: windowing.input === 'solid',
-    workspaceTransfer: windowing.workspaceTransfer
-  }
+  return HudPlatformProfileResolver.projectViewSlice(windowing)
 }

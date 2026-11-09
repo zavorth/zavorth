@@ -1,175 +1,195 @@
-/**
- * ssh-config.ts
- *
- * Pure, electron-free helpers for reading the user's OpenSSH client config:
- * `Host` aliases for the settings UI's suggestions, `Include` traversal
- * (read-only), and `ssh -G` output parsing. No `import 'electron'` so it's
- * unit-testable without Electron; main.ts wires the fs + `ssh -G` exec in.
- */
-
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-function parseSshConfigHosts(text) {
-  const hosts: string[] = []
-  const seen = new Set()
+export interface SshHostResolutionOutcome {
+  hostname: string | null
+  user: string | null
+  port: number | null
+  identityFile: string | null
+}
 
-  for (const rawLine of String(text || '').split('\n')) {
-    const line = rawLine.trim()
+export interface SshConfigHostResolutionDeps {
+  readFile?: (filePath: string) => string | null
+  homeDir?: string
+  globSync?: (pattern: string) => string[]
+}
 
-    if (!line || line.startsWith('#')) {
-      continue
-    }
+export class OpenSshConfigurationParser {
+  private static readonly MAX_INCLUDE_TRAVERSAL_DEPTH = 8
 
-    const m = /^host\s+(.+)$/i.exec(line)
+  public static parseHostDeclarations(configText: string | null | undefined): string[] {
+    const identifiedHosts: string[] = []
+    const recordedHostKeys = new Set<string>()
 
-    if (!m) {
-      continue
-    }
+    const rawLines = String(configText ?? '').split('\n')
 
-    for (const pattern of m[1].split(/\s+/)) {
-      if (!pattern || pattern.includes('*') || pattern.includes('?') || pattern.startsWith('!')) {
+    for (const rawLine of rawLines) {
+      const cleanLine = rawLine.trim()
+      if (!cleanLine || cleanLine.startsWith('#')) {
         continue
       }
 
-      if (!seen.has(pattern)) {
-        seen.add(pattern)
-        hosts.push(pattern)
+      const hostLineMatch = /^host\s+(.+)$/i.exec(cleanLine)
+      if (!hostLineMatch || !hostLineMatch[1]) {
+        continue
+      }
+
+      const patternTokens = hostLineMatch[1].split(/\s+/)
+      for (const token of patternTokens) {
+        if (!token || token.includes('*') || token.includes('?') || token.startsWith('!')) {
+          continue
+        }
+
+        if (!recordedHostKeys.has(token)) {
+          recordedHostKeys.add(token)
+          identifiedHosts.push(token)
+        }
       }
     }
+
+    return identifiedHosts
   }
 
-  return hosts
+  public static parseIncludeDirectives(configText: string | null | undefined): string[] {
+    const includeTargets: string[] = []
+    const rawLines = String(configText ?? '').split('\n')
+
+    for (const rawLine of rawLines) {
+      const cleanLine = rawLine.trim()
+      if (!cleanLine || cleanLine.startsWith('#')) {
+        continue
+      }
+
+      const matchDirective = /^include\s+(.+)$/i.exec(cleanLine)
+      if (!matchDirective || !matchDirective[1]) {
+        continue
+      }
+
+      const tokens = matchDirective[1].split(/\s+/)
+      for (const token of tokens) {
+        if (token) {
+          includeTargets.push(token)
+        }
+      }
+    }
+
+    return includeTargets
+  }
+
+  public static traverseAndCollectHosts(
+    rootPath = '',
+    deps: SshConfigHostResolutionDeps = {}
+  ): string[] {
+    const fileReader =
+      deps.readFile ??
+      ((targetFile: string): string | null => {
+        try {
+          return fs.readFileSync(targetFile, 'utf8')
+        } catch {
+          return null
+        }
+      })
+
+    const homeDirectory = deps.homeDir ?? os.homedir()
+    const entryConfigPath = rootPath || path.join(homeDirectory, '.ssh', 'config')
+    const defaultSshDirectory = path.join(homeDirectory, '.ssh')
+
+    const aggregateHosts: string[] = []
+    const uniqueHostKeys = new Set<string>()
+    const processedFiles = new Set<string>()
+
+    const resolvePathTarget = (includeToken: string): string => {
+      if (includeToken.startsWith('~/')) {
+        return path.join(homeDirectory, includeToken.slice(2))
+      }
+      if (path.isAbsolute(includeToken)) {
+        return includeToken
+      }
+      return path.join(defaultSshDirectory, includeToken)
+    }
+
+    const walkHierarchy = (currentFile: string, currentDepth: number): void => {
+      if (currentDepth > this.MAX_INCLUDE_TRAVERSAL_DEPTH || processedFiles.has(currentFile)) {
+        return
+      }
+
+      processedFiles.add(currentFile)
+      const fileContents = fileReader(currentFile)
+      if (fileContents == null) {
+        return
+      }
+
+      const discovered = this.parseHostDeclarations(fileContents)
+      for (const host of discovered) {
+        if (!uniqueHostKeys.has(host)) {
+          uniqueHostKeys.add(host)
+          aggregateHosts.push(host)
+        }
+      }
+
+      const nestedIncludes = this.parseIncludeDirectives(fileContents)
+      for (const includePattern of nestedIncludes) {
+        const resolvedTarget = resolvePathTarget(includePattern)
+        const matchedFiles = deps.globSync ? deps.globSync(resolvedTarget) : [resolvedTarget]
+
+        for (const targetPath of matchedFiles) {
+          walkHierarchy(targetPath, currentDepth + 1)
+        }
+      }
+    }
+
+    walkHierarchy(entryConfigPath, 0)
+    return aggregateHosts
+  }
+
+  public static parseSshVerboseQueryOutput(rawOutputText: string | null | undefined): SshHostResolutionOutcome {
+    const resolutionOutcome: SshHostResolutionOutcome = {
+      hostname: null,
+      user: null,
+      port: null,
+      identityFile: null
+    }
+
+    const outputLines = String(rawOutputText ?? '').split('\n')
+
+    for (const rawLine of outputLines) {
+      const trimmed = rawLine.trim()
+      if (!trimmed) continue
+
+      const separatorIndex = trimmed.indexOf(' ')
+      if (separatorIndex === -1) continue
+
+      const attributeName = trimmed.slice(0, separatorIndex).toLowerCase()
+      const attributeValue = trimmed.slice(separatorIndex + 1).trim()
+
+      if (attributeName === 'hostname' && !resolutionOutcome.hostname) {
+        resolutionOutcome.hostname = attributeValue
+      } else if (attributeName === 'user' && !resolutionOutcome.user) {
+        resolutionOutcome.user = attributeValue
+      } else if (attributeName === 'port' && !resolutionOutcome.port) {
+        resolutionOutcome.port = Number.parseInt(attributeValue, 10) || null
+      } else if (attributeName === 'identityfile' && !resolutionOutcome.identityFile) {
+        resolutionOutcome.identityFile = attributeValue
+      }
+    }
+
+    return resolutionOutcome
+  }
 }
 
-function parseSshConfigIncludes(text) {
-  const includes: string[] = []
-
-  for (const rawLine of String(text || '').split('\n')) {
-    const line = rawLine.trim()
-
-    if (!line || line.startsWith('#')) {
-      continue
-    }
-
-    const m = /^include\s+(.+)$/i.exec(line)
-
-    if (!m) {
-      continue
-    }
-
-    for (const token of m[1].split(/\s+/)) {
-      if (token) {
-        includes.push(token)
-      }
-    }
-  }
-
-  return includes
+export function parseSshConfigHosts(text: string | null | undefined): string[] {
+  return OpenSshConfigurationParser.parseHostDeclarations(text)
 }
 
-function collectSshConfigHosts(rootPath = '', deps: any = {}) {
-  const readFile =
-    deps.readFile ||
-    (p => {
-      try {
-        return fs.readFileSync(p, 'utf8')
-      } catch {
-        return null
-      }
-    })
-
-  const homeDir = deps.homeDir || os.homedir()
-  const root = rootPath || path.join(homeDir, '.ssh', 'config')
-  const sshDir = path.join(homeDir, '.ssh')
-
-  const out: string[] = []
-  const seen = new Set()
-  const visited = new Set()
-
-  const resolveIncludePath = token => {
-    if (token.startsWith('~/')) {
-      return path.join(homeDir, token.slice(2))
-    }
-
-    if (path.isAbsolute(token)) {
-      return token
-    }
-
-    return path.join(sshDir, token)
-  }
-
-  const walk = (filePath, depth) => {
-    if (depth > 8 || visited.has(filePath)) {
-      return
-    }
-
-    visited.add(filePath)
-    const text = readFile(filePath)
-
-    if (text == null) {
-      return
-    }
-
-    for (const host of parseSshConfigHosts(text)) {
-      if (!seen.has(host)) {
-        seen.add(host)
-        out.push(host)
-      }
-    }
-
-    for (const token of parseSshConfigIncludes(text)) {
-      const target = resolveIncludePath(token)
-      const expanded = deps.globSync ? deps.globSync(target) : [target]
-
-      for (const p of expanded) {
-        walk(p, depth + 1)
-      }
-    }
-  }
-
-  walk(root, 0)
-
-  return out
+export function parseSshConfigIncludes(text: string | null | undefined): string[] {
+  return OpenSshConfigurationParser.parseIncludeDirectives(text)
 }
 
-function parseSshGOutput(text) {
-  const out: { hostname: string | null; user: string | null; port: number | null; identityFile: string | null } = {
-    hostname: null,
-    user: null,
-    port: null,
-    identityFile: null
-  }
-
-  for (const rawLine of String(text || '').split('\n')) {
-    const line = rawLine.trim()
-
-    if (!line) {
-      continue
-    }
-
-    const sp = line.indexOf(' ')
-
-    if (sp === -1) {
-      continue
-    }
-
-    const key = line.slice(0, sp).toLowerCase()
-    const value = line.slice(sp + 1).trim()
-
-    if (key === 'hostname' && !out.hostname) {
-      out.hostname = value
-    } else if (key === 'user' && !out.user) {
-      out.user = value
-    } else if (key === 'port' && !out.port) {
-      out.port = Number.parseInt(value, 10) || null
-    } else if (key === 'identityfile' && !out.identityFile) {
-      out.identityFile = value
-    }
-  }
-
-  return out
+export function collectSshConfigHosts(rootPath = '', deps: SshConfigHostResolutionDeps = {}): string[] {
+  return OpenSshConfigurationParser.traverseAndCollectHosts(rootPath, deps)
 }
 
-export { collectSshConfigHosts, parseSshConfigHosts, parseSshConfigIncludes, parseSshGOutput }
+export function parseSshGOutput(text: string | null | undefined): SshHostResolutionOutcome {
+  return OpenSshConfigurationParser.parseSshVerboseQueryOutput(text)
+}

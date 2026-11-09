@@ -26,6 +26,6 @@ export default defineConfig({
     hookTimeout: 15_000,
     isolate: false,
     pool: "threads",
-    include: ["**/*.test.ts"],
+    include: ["**/*.test.ts", "**/*.test.tsx"],
   },
 });

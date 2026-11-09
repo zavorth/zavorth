@@ -1,157 +1,134 @@
-/**
- * Hyprland (Omarchy, etc.) tiles a new Electron toplevel by default.
- * `alwaysOnTop` is compositor-owned on native Wayland, and `xdg_toplevel.move`
- * — the native HUD drag path — is ignored on a tiled window. The bar then
- * sits in the layout instead of over the user's work, which is the whole HUD.
- *
- * We already speak Hyprland's command socket for `read_window_below`. After
- * the HUD maps, ask that same socket to float and pin this title. Pin is the
- * always-on-top analogue (all workspaces, above tiled clients).
- *
- * Hyprland 0.55+ on a Lua config evaluates `dispatch` as Lua, so the classic
- * `setfloating` / `pin` strings fail there and the `hl.dsp.*` forms fail on a
- * hyprlang session. Which grammar a session speaks is only discoverable by
- * trying; we probe once and cache it.
- */
-
 import { hyprlandRequest, hyprlandSocketPath } from './hyprland'
 
 export type HyprlandDispatchReply = 'ok' | 'wrong-syntax' | 'failed'
 
-export type HudHyprlandClient = {
-  address: string
-  floating: boolean
-  pinned: boolean
+export interface HudHyprlandClient {
+  readonly address: string
+  readonly floating: boolean
+  readonly pinned: boolean
 }
 
-type HyprlandDispatchSyntax = 'legacy' | 'lua'
+type HyprlandGrammarFlavor = 'legacy' | 'lua'
 
-export type HyprlandRequestFn = (socketPath: string, command: string) => Promise<null | string>
+export type HyprlandRequestFn = (socketPath: string, command: string) => Promise<string | null>
 
-const DEFAULT_ATTEMPTS = 24
-const DEFAULT_DELAY_MS = 100
+const MAX_PROMOTION_ATTEMPTS = 24
+const RETRY_INTERVAL_MS = 100
 
-let cachedSyntax: null | HyprlandDispatchSyntax = null
+let activeGrammarCache: HyprlandGrammarFlavor | null = null
 
 export function resetHyprlandDispatchSyntax(): void {
-  cachedSyntax = null
+  activeGrammarCache = null
 }
 
-/**
- * Hyprland's textual reply to a `dispatch`. "ok" applied. A Lua parse error or
- * "Invalid dispatcher" means we used the other grammar. Anything else is the
- * right grammar aimed at a missing window — retry the lookup, not the syntax.
- *
- * Reply strings are what Hyprland 0.54 (hyprlang) and 0.56 (Lua config) actually
- * write; they are the probe, not a guess.
- */
 export function classifyHyprlandDispatchReply(reply: string): HyprlandDispatchReply {
-  const text = reply.trim()
+  const normalizedText = reply.trim()
 
-  if (text === 'ok') {
+  if (normalizedText === 'ok') {
     return 'ok'
   }
 
-  if (text.startsWith('Invalid dispatcher') || text.startsWith('error:')) {
+  if (normalizedText.startsWith('Invalid dispatcher') || normalizedText.startsWith('error:')) {
     return 'wrong-syntax'
   }
 
   return 'failed'
 }
 
-function windowAddress(raw: string): string {
-  return raw.startsWith('0x') || raw.startsWith('0X') ? raw : `0x${raw}`
+function normalizeWindowAddress(rawAddress: string): string {
+  return rawAddress.startsWith('0x') || rawAddress.startsWith('0X') ? rawAddress : `0x${rawAddress}`
 }
 
-/** First mapped client whose title is exactly the HUD's. */
-export function parseHudHyprlandClient(payload: string, title: string): HudHyprlandClient | null {
-  let raw: unknown
+export function parseHudHyprlandClient(payload: string, targetTitle: string): HudHyprlandClient | null {
+  let deserialized: unknown
 
   try {
-    raw = JSON.parse(payload)
+    deserialized = JSON.parse(payload)
   } catch {
     return null
   }
 
-  if (!Array.isArray(raw)) {
+  if (!Array.isArray(deserialized)) {
     return null
   }
 
-  for (const entry of raw) {
-    if (!entry || typeof entry !== 'object') {
+  for (const clientItem of deserialized) {
+    if (!clientItem || typeof clientItem !== 'object') {
       continue
     }
 
-    const client = entry as { address?: unknown; floating?: unknown; pinned?: unknown; title?: unknown }
+    const candidate = clientItem as {
+      address?: unknown
+      floating?: unknown
+      pinned?: unknown
+      title?: unknown
+    }
 
-    if (client.title !== title || typeof client.address !== 'string' || client.address.length === 0) {
+    const isTargetTitle = candidate.title === targetTitle
+    const hasValidAddress = typeof candidate.address === 'string' && candidate.address.length > 0
+
+    if (!isTargetTitle || !hasValidAddress) {
       continue
     }
 
     return {
-      address: windowAddress(client.address),
-      floating: client.floating === true,
-      pinned: client.pinned === true
+      address: normalizeWindowAddress(candidate.address as string),
+      floating: candidate.floating === true,
+      pinned: candidate.pinned === true
     }
   }
 
   return null
 }
 
-export function hudOverlayCommands(address: string, action: 'float' | 'pin'): { legacy: string; lua: string } {
-  const selector = `address:${address}`
+export function hudOverlayCommands(
+  windowAddress: string,
+  targetAction: 'float' | 'pin'
+): { legacy: string; lua: string } {
+  const windowSelector = `address:${windowAddress}`
 
-  if (action === 'float') {
+  if (targetAction === 'float') {
     return {
-      legacy: `dispatch setfloating ${selector}`,
-      lua: `dispatch hl.dsp.window.float({ action = "enable", window = "${selector}" })`
+      legacy: `dispatch setfloating ${windowSelector}`,
+      lua: `dispatch hl.dsp.window.float({ action = "enable", window = "${windowSelector}" })`
     }
   }
 
   return {
-    legacy: `dispatch pin ${selector}`,
-    lua: `dispatch hl.dsp.window.pin({ action = "enable", window = "${selector}" })`
+    legacy: `dispatch pin ${windowSelector}`,
+    lua: `dispatch hl.dsp.window.pin({ action = "enable", window = "${windowSelector}" })`
   }
 }
 
-async function dispatchWithFallback(
-  request: HyprlandRequestFn,
-  socketPath: string,
-  pair: { legacy: string; lua: string }
+async function executeDispatchWithFallback(
+  requestSender: HyprlandRequestFn,
+  socketFilePath: string,
+  commandVariants: { legacy: string; lua: string }
 ): Promise<HyprlandDispatchReply> {
-  const order: HyprlandDispatchSyntax[] = cachedSyntax === 'lua' ? ['lua', 'legacy'] : ['legacy', 'lua']
+  const executionOrder: HyprlandGrammarFlavor[] =
+    activeGrammarCache === 'lua' ? ['lua', 'legacy'] : ['legacy', 'lua']
 
-  for (const syntax of order) {
-    const command = syntax === 'legacy' ? pair.legacy : pair.lua
-    const reply = await request(socketPath, command)
+  for (const grammar of executionOrder) {
+    const activeCommand = grammar === 'legacy' ? commandVariants.legacy : commandVariants.lua
+    const replyOutput = await requestSender(socketFilePath, activeCommand)
 
-    if (reply == null) {
+    if (replyOutput == null) {
       return 'failed'
     }
 
-    const kind = classifyHyprlandDispatchReply(reply)
+    const classification = classifyHyprlandDispatchReply(replyOutput)
 
-    if (kind === 'wrong-syntax') {
+    if (classification === 'wrong-syntax') {
       continue
     }
 
-    cachedSyntax = syntax
-
-    return kind
+    activeGrammarCache = grammar
+    return classification
   }
 
   return 'wrong-syntax'
 }
 
-async function defaultSleep(ms: number): Promise<void> {
-  await new Promise(resolve => setTimeout(resolve, ms))
-}
-
-/**
- * Float and pin the HUD on Hyprland. No-op on every other compositor.
- * Fire-and-forget from the HUD reveal path; retries because `j/clients` can
- * lag the first frame.
- */
 export async function promoteHudOnHyprland(options: {
   title: string
   attempts?: number
@@ -161,48 +138,52 @@ export async function promoteHudOnHyprland(options: {
   sleep?: (ms: number) => Promise<void>
   uid?: number
 }): Promise<boolean> {
-  const env = options.env ?? process.env
-  const uid = options.uid ?? process.getuid?.() ?? 0
-  const socketPath = hyprlandSocketPath(env, uid)
+  const activeEnv = options.env ?? process.env
+  const targetUid = options.uid ?? process.getuid?.() ?? 0
+  const socketPath = hyprlandSocketPath(activeEnv, targetUid)
 
   if (!socketPath) {
     return false
   }
 
-  const request = options.request ?? hyprlandRequest
-  const sleep = options.sleep ?? defaultSleep
-  const attempts = options.attempts ?? DEFAULT_ATTEMPTS
-  const delayMs = options.delayMs ?? DEFAULT_DELAY_MS
+  const sendRequest = options.request ?? hyprlandRequest
+  const delayExecution = options.sleep ?? (ms => new Promise(r => setTimeout(r, ms)))
+  const totalAttempts = options.attempts ?? MAX_PROMOTION_ATTEMPTS
+  const intervalMs = options.delayMs ?? RETRY_INTERVAL_MS
 
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    if (attempt > 0 && delayMs > 0) {
-      await sleep(delayMs)
+  for (let currentAttempt = 0; currentAttempt < totalAttempts; currentAttempt++) {
+    if (currentAttempt > 0 && intervalMs > 0) {
+      await delayExecution(intervalMs)
     }
 
-    const payload = await request(socketPath, 'j/clients')
-
-    if (!payload) {
+    const clientsPayload = await sendRequest(socketPath, 'j/clients')
+    if (!clientsPayload) {
       continue
     }
 
-    const client = parseHudHyprlandClient(payload, options.title)
-
-    if (!client) {
+    const matchingClient = parseHudHyprlandClient(clientsPayload, options.title)
+    if (!matchingClient) {
       continue
     }
 
-    if (!client.floating) {
-      const floated = await dispatchWithFallback(request, socketPath, hudOverlayCommands(client.address, 'float'))
-
-      if (floated !== 'ok') {
+    if (!matchingClient.floating) {
+      const floatResult = await executeDispatchWithFallback(
+        sendRequest,
+        socketPath,
+        hudOverlayCommands(matchingClient.address, 'float')
+      )
+      if (floatResult !== 'ok') {
         continue
       }
     }
 
-    if (!client.pinned) {
-      const pinned = await dispatchWithFallback(request, socketPath, hudOverlayCommands(client.address, 'pin'))
-
-      if (pinned !== 'ok') {
+    if (!matchingClient.pinned) {
+      const pinResult = await executeDispatchWithFallback(
+        sendRequest,
+        socketPath,
+        hudOverlayCommands(matchingClient.address, 'pin')
+      )
+      if (pinResult !== 'ok') {
         continue
       }
     }

@@ -1,29 +1,13 @@
-/**
- * Crop a preview webview via webContents.capturePage.
- *
- * Electron's rect argument is unreliable on guest webviews (empty NativeImage
- * on Windows, DPI-shifted crops). Capture the visible viewport, then crop in
- * bitmap space from CSS viewport coordinates.
- *
- * Missing/destroyed guests fail closed — never a blank PNG that would look
- * like a successful shot of nothing.
- */
-
 export interface CaptureRect {
-  height: number
-  width: number
-  x: number
-  y: number
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
 }
 
 export interface CaptureViewport {
-  height: number
-  width: number
-}
-
-export interface CaptureGuest {
-  capturePage: (rect?: CaptureRect) => Promise<CaptureImage>
-  isDestroyed: () => boolean
+  readonly width: number
+  readonly height: number
 }
 
 export interface CaptureImage {
@@ -33,52 +17,78 @@ export interface CaptureImage {
   toPNG: () => Buffer
 }
 
-export function normalizeCaptureRect(rect?: CaptureRect): CaptureRect | undefined {
-  if (!rect) {
-    return undefined
+export interface CaptureGuest {
+  capturePage: (rect?: CaptureRect) => Promise<CaptureImage>
+  isDestroyed: () => boolean
+}
+
+export class PreviewCaptureCoordinateMapper {
+  public static normalizeBounds(targetRect?: CaptureRect): CaptureRect | undefined {
+    if (!targetRect) {
+      return undefined
+    }
+
+    return {
+      x: Math.max(0, Math.floor(targetRect.x)),
+      y: Math.max(0, Math.floor(targetRect.y)),
+      width: Math.max(1, Math.ceil(targetRect.width)),
+      height: Math.max(1, Math.ceil(targetRect.height))
+    }
   }
 
-  return {
-    height: Math.max(1, Math.ceil(rect.height)),
-    width: Math.max(1, Math.ceil(rect.width)),
-    x: Math.max(0, Math.floor(rect.x)),
-    y: Math.max(0, Math.floor(rect.y))
+  public static projectViewportToBitmap(
+    selectionRect: CaptureRect,
+    viewportDimension: CaptureViewport,
+    sourceBitmapDimension: CaptureViewport
+  ): CaptureRect | null {
+    const validViewportWidth = Math.max(1, viewportDimension.width)
+    const validViewportHeight = Math.max(1, viewportDimension.height)
+
+    const horizontalDprScale = sourceBitmapDimension.width / validViewportWidth
+    const verticalDprScale = sourceBitmapDimension.height / validViewportHeight
+
+    const pixelLeft = selectionRect.x * horizontalDprScale
+    const pixelTop = selectionRect.y * verticalDprScale
+    const pixelRight = (selectionRect.x + selectionRect.width) * horizontalDprScale
+    const pixelBottom = (selectionRect.y + selectionRect.height) * verticalDprScale
+
+    const boundedX = Math.max(0, Math.floor(pixelLeft))
+    const boundedY = Math.max(0, Math.floor(pixelTop))
+    const boundedLimitX = Math.min(sourceBitmapDimension.width, Math.ceil(pixelRight))
+    const boundedLimitY = Math.min(sourceBitmapDimension.height, Math.ceil(pixelBottom))
+
+    const calculatedWidth = boundedLimitX - boundedX
+    const calculatedHeight = boundedLimitY - boundedY
+
+    if (calculatedWidth < 1 || calculatedHeight < 1) {
+      return null
+    }
+
+    return {
+      x: boundedX,
+      y: boundedY,
+      width: calculatedWidth,
+      height: calculatedHeight
+    }
   }
 }
 
-/** Map a CSS-pixel viewport rect onto a (possibly DPR-scaled) bitmap. */
+export function normalizeCaptureRect(rect?: CaptureRect): CaptureRect | undefined {
+  return PreviewCaptureCoordinateMapper.normalizeBounds(rect)
+}
+
 export function mapViewportRectToImage(
   rect: CaptureRect,
   viewport: CaptureViewport,
   image: CaptureViewport
 ): CaptureRect | null {
-  const viewW = Math.max(1, viewport.width)
-  const viewH = Math.max(1, viewport.height)
-  const scaleX = image.width / viewW
-  const scaleY = image.height / viewH
-  const left = rect.x * scaleX
-  const top = rect.y * scaleY
-  const right = (rect.x + rect.width) * scaleX
-  const bottom = (rect.y + rect.height) * scaleY
-  const x = Math.max(0, Math.floor(left))
-  const y = Math.max(0, Math.floor(top))
-  const maxX = Math.min(image.width, Math.ceil(right))
-  const maxY = Math.min(image.height, Math.ceil(bottom))
-  const width = maxX - x
-  const height = maxY - y
-
-  if (width < 1 || height < 1) {
-    return null
-  }
-
-  return { height, width, x, y }
+  return PreviewCaptureCoordinateMapper.projectViewportToBitmap(rect, viewport, image)
 }
 
-function toDataUrl(image: CaptureImage): string {
+function serializeToPngDataUrl(image: CaptureImage): string {
   if (!image || image.isEmpty()) {
     throw new Error('preview capture was empty')
   }
-
   return `data:image/png;base64,${image.toPNG().toString('base64')}`
 }
 
@@ -91,41 +101,37 @@ export async function capturePreviewContents(
     throw new Error('preview guest is gone')
   }
 
-  const image = await guest.capturePage()
-
-  if (!image || image.isEmpty()) {
+  const primaryImage = await guest.capturePage()
+  if (!primaryImage || primaryImage.isEmpty()) {
     throw new Error('preview capture was empty')
   }
 
-  const crop = normalizeCaptureRect(rect)
-
-  if (!crop) {
-    return toDataUrl(image)
+  const normalizedCrop = normalizeCaptureRect(rect)
+  if (!normalizedCrop) {
+    return serializeToPngDataUrl(primaryImage)
   }
 
-  const size = image.getSize?.()
-  const view = viewport && viewport.width > 0 && viewport.height > 0 ? viewport : size
+  const bitmapDimensions = primaryImage.getSize?.()
+  const effectiveViewport =
+    viewport && viewport.width > 0 && viewport.height > 0 ? viewport : bitmapDimensions
 
-  if (size && view && typeof image.crop === 'function') {
-    const mapped = mapViewportRectToImage(crop, view, size)
+  if (bitmapDimensions && effectiveViewport && typeof primaryImage.crop === 'function') {
+    const bitmapCropRegion = mapViewportRectToImage(normalizedCrop, effectiveViewport, bitmapDimensions)
 
-    if (mapped) {
-      const cropped = image.crop(mapped)
-
-      if (cropped && !cropped.isEmpty()) {
-        return toDataUrl(cropped)
+    if (bitmapCropRegion) {
+      const croppedImage = primaryImage.crop(bitmapCropRegion)
+      if (croppedImage && !croppedImage.isEmpty()) {
+        return serializeToPngDataUrl(croppedImage)
       }
     }
 
-    // Off-screen CSS rects (document Y after scroll, DPI mismatch) used to
-    // throw here and the composer kept the stale pick-time crop. The visible
-    // page is a better fallback than the wrong slice of the article.
-    return toDataUrl(image)
+    return serializeToPngDataUrl(primaryImage)
   }
 
   try {
-    return toDataUrl(await guest.capturePage(crop))
+    const directCapture = await guest.capturePage(normalizedCrop)
+    return serializeToPngDataUrl(directCapture)
   } catch {
-    return toDataUrl(image)
+    return serializeToPngDataUrl(primaryImage)
   }
 }

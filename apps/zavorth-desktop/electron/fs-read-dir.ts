@@ -1,14 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
-
 import { resolveDirectoryForIpc } from './hardening'
 import { resolveLocalReadPath } from './wsl-path-bridge'
 
-const FS_READDIR_STAT_CONCURRENCY = 16
+const MAXIMUM_CONCURRENT_STAT_OPERATIONS = 16
 
-// Always-hidden noise (covers non-git projects too; gitignore catches many of
-// these, but the project tree should keep the same hygiene without one).
-const FS_READDIR_HIDDEN = new Set([
+const IGNORED_DIRECTORY_NAMES = new Set<string>([
   '.git',
   '.hg',
   '.svn',
@@ -24,88 +21,130 @@ const FS_READDIR_HIDDEN = new Set([
   'venv'
 ])
 
-function direntIsDirectory(dirent) {
-  return typeof dirent.isDirectory === 'function' && dirent.isDirectory()
+export interface DirectoryEntryItem {
+  readonly name: string
+  readonly path: string
+  readonly isDirectory: boolean
 }
 
-function direntIsFile(dirent) {
-  return typeof dirent.isFile === 'function' && dirent.isFile()
+export interface ReadDirResult {
+  readonly entries: DirectoryEntryItem[]
+  readonly error?: string
 }
 
-function direntIsSymbolicLink(dirent) {
-  return typeof dirent.isSymbolicLink === 'function' && dirent.isSymbolicLink()
+export interface ReadDirOptions {
+  readonly fs?: any
 }
 
-function shouldStatDirent(dirent) {
-  if (direntIsDirectory(dirent)) {
-    return false
+export class DirectoryTreeInspector {
+  private static isDirentDirectory(dirent: any): boolean {
+    return typeof dirent?.isDirectory === 'function' && dirent.isDirectory()
   }
 
-  return direntIsSymbolicLink(dirent) || !direntIsFile(dirent)
-}
+  private static isDirentFile(dirent: any): boolean {
+    return typeof dirent?.isFile === 'function' && dirent.isFile()
+  }
 
-async function entryForDirent(dirent, resolved, fsImpl) {
-  const fullPath = path.join(resolved, dirent.name)
-  let isDirectory = direntIsDirectory(dirent)
+  private static isDirentSymlink(dirent: any): boolean {
+    return typeof dirent?.isSymbolicLink === 'function' && dirent.isSymbolicLink()
+  }
 
-  if (!isDirectory && shouldStatDirent(dirent)) {
+  private static async inspectEntry(
+    dirent: any,
+    baseDirectory: string,
+    fileSystem: any
+  ): Promise<DirectoryEntryItem> {
+    const targetPath = path.join(baseDirectory, dirent.name)
+    let isDirectory = this.isDirentDirectory(dirent)
+
+    if (!isDirectory && (this.isDirentSymlink(dirent) || !this.isDirentFile(dirent))) {
+      try {
+        const stats = await fileSystem.promises.stat(targetPath)
+        isDirectory = stats.isDirectory()
+      } catch {
+        isDirectory = false
+      }
+    }
+
+    return {
+      name: dirent.name,
+      path: targetPath,
+      isDirectory
+    }
+  }
+
+  private static async executeWithConcurrencyPool<T, R>(
+    items: readonly T[],
+    concurrencyLimit: number,
+    transformer: (item: T) => Promise<R>
+  ): Promise<R[]> {
+    const results: R[] = new Array(items.length)
+    let cursor = 0
+
+    const executeWorker = async (): Promise<void> => {
+      while (cursor < items.length) {
+        const currentIndex = cursor
+        cursor += 1
+        results[currentIndex] = await transformer(items[currentIndex]!)
+      }
+    }
+
+    const workerPool = Array.from(
+      { length: Math.min(concurrencyLimit, items.length) },
+      () => executeWorker()
+    )
+
+    await Promise.all(workerPool)
+    return results
+  }
+
+  public static async inspectDirectory(
+    rawPath: string | null | undefined,
+    options: ReadDirOptions = {}
+  ): Promise<ReadDirResult> {
+    const fileSystem = options.fs || fs
+    const resolvedInputPath = resolveLocalReadPath(String(rawPath ?? ''))
+
+    let verifiedDirectory: string
     try {
-      isDirectory = (await fsImpl.promises.stat(fullPath)).isDirectory()
-    } catch {
-      isDirectory = false
+      const securityCheck = await resolveDirectoryForIpc(resolvedInputPath, {
+        fs: fileSystem,
+        purpose: 'Directory read'
+      })
+      verifiedDirectory = securityCheck.resolvedPath
+    } catch (err: unknown) {
+      const errorCode = (err as { code?: string })?.code || 'read-error'
+      return { entries: [], error: errorCode }
+    }
+
+    try {
+      const rawDirents = await fileSystem.promises.readdir(verifiedDirectory, { withFileTypes: true })
+      const filteredDirents = rawDirents.filter((entry: any) => !IGNORED_DIRECTORY_NAMES.has(entry.name))
+
+      const inspectedEntries = await this.executeWithConcurrencyPool(
+        filteredDirents,
+        MAXIMUM_CONCURRENT_STAT_OPERATIONS,
+        (dirent: any) => this.inspectEntry(dirent, verifiedDirectory, fileSystem)
+      )
+
+      inspectedEntries.sort((a, b) => {
+        if (a.isDirectory !== b.isDirectory) {
+          return a.isDirectory ? -1 : 1
+        }
+        return a.name.localeCompare(b.name)
+      })
+
+      return { entries: inspectedEntries }
+    } catch (err: unknown) {
+      const errorCode = (err as { code?: string })?.code || 'read-error'
+      return { entries: [], error: errorCode }
     }
   }
-
-  return { name: dirent.name, path: fullPath, isDirectory }
 }
 
-async function mapWithStatConcurrency(items, mapper) {
-  const results = new Array(items.length)
-  let nextIndex = 0
-
-  async function runWorker() {
-    while (nextIndex < items.length) {
-      const index = nextIndex
-      nextIndex += 1
-      results[index] = await mapper(items[index])
-    }
-  }
-
-  const workerCount = Math.min(FS_READDIR_STAT_CONCURRENCY, items.length)
-  const workers = Array.from({ length: workerCount } as any, () => runWorker())
-  await Promise.all(workers)
-
-  return results
+export async function readDirForIpc(
+  dirPath: string | null | undefined,
+  options: ReadDirOptions = {}
+): Promise<ReadDirResult> {
+  return DirectoryTreeInspector.inspectDirectory(dirPath, options)
 }
-
-async function readDirForIpc(dirPath, options: any = {}) {
-  const fsImpl = options.fs || fs
-  let resolved
-
-  // On a Windows host with a WSL backend, a WSL/POSIX cwd (`/home/...`,
-  // `/mnt/c/...`) isn't readable as-is; bridge it to a UNC/drive form first.
-  const readPath = resolveLocalReadPath(String(dirPath ?? ''))
-
-  try {
-    ;({ resolvedPath: resolved } = await resolveDirectoryForIpc(readPath, {
-      fs: fsImpl,
-      purpose: 'Directory read'
-    }))
-  } catch (error) {
-    return { entries: [], error: error?.code || 'read-error' }
-  }
-
-  try {
-    const dirents = await fsImpl.promises.readdir(resolved, { withFileTypes: true })
-    const visibleDirents = dirents.filter(dirent => !FS_READDIR_HIDDEN.has(dirent.name))
-    const entries = await mapWithStatConcurrency(visibleDirents, dirent => entryForDirent(dirent, resolved, fsImpl))
-
-    entries.sort((a, b) => Number(b.isDirectory) - Number(a.isDirectory) || a.name.localeCompare(b.name))
-
-    return { entries }
-  } catch (error) {
-    return { entries: [], error: error?.code || 'read-error' }
-  }
-}
-
-export { readDirForIpc }

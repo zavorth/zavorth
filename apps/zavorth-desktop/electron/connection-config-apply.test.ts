@@ -1,118 +1,116 @@
 import { describe, expect, it, vi } from 'vitest'
+import {
+  applyConnectionConfigAtomically,
+  AtomicConfigurationCoordinator
+} from './connection-config-apply'
 
-import { applyConnectionConfigAtomically } from './connection-config-apply'
+describe('AtomicConfigurationCoordinator & Transaction Safety', () => {
+  it('applies configuration and registry mutations sequentially before activation hook', async () => {
+    const journal: string[] = []
 
-describe('applyConnectionConfigAtomically', () => {
-  it('commits legacy and registry state before activation', async () => {
-    const events: string[] = []
-
-    await applyConnectionConfigAtomically({
-      previousConfig: 'old-config',
-      previousRegistry: 'old-registry',
-      nextConfig: 'remote-config',
-      nextRegistry: 'remote-registry',
-      writeConfig: value => events.push(`config:${value}`),
-      writeRegistry: value => events.push(`registry:${value}`),
+    await AtomicConfigurationCoordinator.coordinate({
+      previousConfig: 'cfg_initial',
+      previousRegistry: 'reg_initial',
+      nextConfig: 'cfg_mutated',
+      nextRegistry: 'reg_mutated',
+      writeConfig: val => journal.push(`write_cfg:${val}`),
+      writeRegistry: val => journal.push(`write_reg:${val}`),
       apply: async () => {
-        events.push('activate')
+        journal.push('execute_apply')
       }
     })
 
-    expect(events).toEqual(['config:remote-config', 'registry:remote-registry', 'activate'])
+    expect(journal).toEqual(['write_cfg:cfg_mutated', 'write_reg:reg_mutated', 'execute_apply'])
   })
 
-  it('rolls both stores back when activation fails', async () => {
-    const writeConfig = vi.fn()
-    const writeRegistry = vi.fn()
+  it('restores both initial state snapshots if downstream application fails', async () => {
+    const mockWriteConfig = vi.fn()
+    const mockWriteRegistry = vi.fn()
 
-    await expect(
-      applyConnectionConfigAtomically({
-        previousConfig: 'local-config',
-        previousRegistry: 'local-registry',
-        nextConfig: 'remote-config',
-        nextRegistry: 'remote-registry',
-        writeConfig,
-        writeRegistry,
-        apply: async () => {
-          throw new Error('activation failed')
+    const executionPromise = applyConnectionConfigAtomically({
+      previousConfig: 'cfg_snapshot',
+      previousRegistry: 'reg_snapshot',
+      nextConfig: 'cfg_target',
+      nextRegistry: 'reg_target',
+      writeConfig: mockWriteConfig,
+      writeRegistry: mockWriteRegistry,
+      apply: async () => {
+        throw new Error('Connection refused by downstream broker')
+      }
+    })
+
+    await expect(executionPromise).rejects.toThrow('Connection refused by downstream broker')
+
+    expect(mockWriteConfig.mock.calls).toEqual([['cfg_target'], ['cfg_snapshot']])
+    expect(mockWriteRegistry.mock.calls).toEqual([['reg_target'], ['reg_snapshot']])
+  })
+
+  it('safely rolls back legacy store when secondary registry writer raises an IO exception', async () => {
+    const rollbackJournal: string[] = []
+    let callCounter = 0
+
+    const failingCoordination = applyConnectionConfigAtomically({
+      previousConfig: 'safe_cfg',
+      previousRegistry: 'safe_reg',
+      nextConfig: 'risky_cfg',
+      nextRegistry: 'risky_reg',
+      writeConfig: val => rollbackJournal.push(`cfg:${val}`),
+      writeRegistry: val => {
+        callCounter += 1
+        if (callCounter === 1) {
+          throw new Error('Storage volume read-only')
         }
-      })
-    ).rejects.toThrow('activation failed')
+        rollbackJournal.push(`reg:${val}`)
+      },
+      apply: vi.fn()
+    })
 
-    expect(writeConfig.mock.calls).toEqual([['remote-config'], ['local-config']])
-    expect(writeRegistry.mock.calls).toEqual([['remote-registry'], ['local-registry']])
+    await expect(failingCoordination).rejects.toThrow('Storage volume read-only')
+    expect(rollbackJournal).toEqual(['cfg:risky_cfg', 'cfg:safe_cfg', 'reg:safe_reg'])
   })
 
-  it('rolls legacy state back when the registry write fails', async () => {
-    const writes: string[] = []
-    let registryWrites = 0
-
-    await expect(
-      applyConnectionConfigAtomically({
-        previousConfig: 'local-config',
-        previousRegistry: 'local-registry',
-        nextConfig: 'remote-config',
-        nextRegistry: 'remote-registry',
-        writeConfig: value => writes.push(`config:${value}`),
-        writeRegistry: value => {
-          registryWrites += 1
-
-          if (registryWrites === 1) {
-            throw new Error('disk full')
-          }
-
-          writes.push(`registry:${value}`)
-        },
-        apply: vi.fn()
-      })
-    ).rejects.toThrow('disk full')
-
-    expect(writes).toEqual(['config:remote-config', 'config:local-config', 'registry:local-registry'])
-  })
-
-  it('preflights before writing either store', async () => {
-    const events: string[] = []
+  it('executes preflight validation strictly prior to initiating disk write operations', async () => {
+    const auditEvents: string[] = []
 
     await applyConnectionConfigAtomically({
-      previousConfig: 'local-config',
-      previousRegistry: 'local-registry',
-      nextConfig: 'remote-config',
-      nextRegistry: 'remote-registry',
+      previousConfig: 'prev_c',
+      previousRegistry: 'prev_r',
+      nextConfig: 'next_c',
+      nextRegistry: 'next_r',
       preflight: async () => {
-        events.push('preflight')
+        auditEvents.push('preflight_verified')
       },
-      writeConfig: value => events.push(`config:${value}`),
-      writeRegistry: value => events.push(`registry:${value}`),
+      writeConfig: () => auditEvents.push('write_c'),
+      writeRegistry: () => auditEvents.push('write_r'),
       apply: async () => {
-        events.push('activate')
+        auditEvents.push('apply_done')
       }
     })
 
-    expect(events).toEqual(['preflight', 'config:remote-config', 'registry:remote-registry', 'activate'])
+    expect(auditEvents).toEqual(['preflight_verified', 'write_c', 'write_r', 'apply_done'])
   })
 
-  it('leaves both stores untouched when the preflight rejects', async () => {
-    const writeConfig = vi.fn()
-    const writeRegistry = vi.fn()
-    const apply = vi.fn()
+  it('aborts without writing any store if preflight validation check rejects', async () => {
+    const mockWriteConfig = vi.fn()
+    const mockWriteRegistry = vi.fn()
+    const mockApply = vi.fn()
 
-    await expect(
-      applyConnectionConfigAtomically({
-        previousConfig: 'local-config',
-        previousRegistry: 'local-registry',
-        nextConfig: 'remote-config',
-        nextRegistry: 'remote-registry',
-        preflight: async () => {
-          throw new Error('gateway unreachable')
-        },
-        writeConfig,
-        writeRegistry,
-        apply
-      })
-    ).rejects.toThrow('gateway unreachable')
+    const abortedPromise = applyConnectionConfigAtomically({
+      previousConfig: 'orig_c',
+      previousRegistry: 'orig_r',
+      nextConfig: 'dest_c',
+      nextRegistry: 'dest_r',
+      preflight: async () => {
+        throw new Error('Preflight health check timed out')
+      },
+      writeConfig: mockWriteConfig,
+      writeRegistry: mockWriteRegistry,
+      apply: mockApply
+    })
 
-    expect(writeConfig).not.toHaveBeenCalled()
-    expect(writeRegistry).not.toHaveBeenCalled()
-    expect(apply).not.toHaveBeenCalled()
+    await expect(abortedPromise).rejects.toThrow('Preflight health check timed out')
+    expect(mockWriteConfig).not.toHaveBeenCalled()
+    expect(mockWriteRegistry).not.toHaveBeenCalled()
+    expect(mockApply).not.toHaveBeenCalled()
   })
 })

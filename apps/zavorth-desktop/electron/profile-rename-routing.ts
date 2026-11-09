@@ -1,138 +1,155 @@
 import { profileNameFromPath } from './profile-delete-routing'
 
 export interface ProfileRenameRequest {
-  body?: unknown
-  method?: unknown
-  path?: unknown
+  readonly body?: unknown
+  readonly method?: unknown
+  readonly path?: unknown
 }
 
 export interface ProfileRename {
-  newName: string
-  oldName: string
+  readonly newName: string
+  readonly oldName: string
 }
 
 export interface ProfileRenameLifecycleDeps {
-  isValidProfileName: (profile: string) => boolean
-  primaryProfileKey: () => string
-  reloadPrimaryWindow: () => void
-  restartPrimaryBackend: () => Promise<void>
-  teardownPoolBackendAndWait: (profile: string) => Promise<void>
-  teardownPrimaryBackendAndWait: () => Promise<void>
-  writeActiveDesktopProfile: (profile: string) => void
+  readonly isValidProfileName: (profile: string) => boolean
+  readonly primaryProfileKey: () => string
+  readonly reloadPrimaryWindow: () => void
+  readonly restartPrimaryBackend: () => Promise<void>
+  readonly teardownPoolBackendAndWait: (profile: string) => Promise<void>
+  readonly teardownPrimaryBackendAndWait: () => Promise<void>
+  readonly writeActiveDesktopProfile: (profile: string) => void
 }
 
 export interface ProfileRenameLifecycle {
-  complete: () => Promise<void>
-  kind: 'pool' | 'primary'
-  rename: ProfileRename
-  rollback: () => Promise<void>
-  routeProfile: null
+  readonly complete: () => Promise<void>
+  readonly kind: 'pool' | 'primary'
+  readonly rename: ProfileRename
+  readonly rollback: () => Promise<void>
+  readonly routeProfile: null
 }
 
-function parseJsonBody(body: unknown): Record<string, unknown> {
-  if (body == null || body === '') {
-    return {}
+export class ProfileRenameCoordinator {
+  public static parseRequestBody(rawBody: unknown): Record<string, unknown> {
+    if (rawBody == null || rawBody === '') {
+      return {}
+    }
+
+    if (typeof rawBody === 'object' && !Array.isArray(rawBody)) {
+      return rawBody as Record<string, unknown>
+    }
+
+    try {
+      const parsed = JSON.parse(String(rawBody))
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch {
+      return {}
+    }
   }
 
-  if (typeof body === 'object' && !Array.isArray(body)) {
-    return body as Record<string, unknown>
+  public static extractRenameSpecification(
+    request: ProfileRenameRequest | null | undefined
+  ): ProfileRename | null {
+    if (!request) return null
+
+    const methodUpper = String(request.method || 'GET').toUpperCase()
+    if (methodUpper !== 'PATCH') return null
+
+    const extractedOldName = profileNameFromPath(request.path)
+    if (!extractedOldName || extractedOldName === 'default') {
+      return null
+    }
+
+    const parsedJson = this.parseRequestBody(request.body)
+    const normalizedNewName = String(parsedJson.new_name || '')
+      .trim()
+      .toLowerCase()
+
+    if (!normalizedNewName || normalizedNewName === 'default') {
+      return null
+    }
+
+    return {
+      oldName: extractedOldName,
+      newName: normalizedNewName
+    }
   }
 
-  try {
-    const parsed = JSON.parse(String(body))
+  public static async prepareLifecycle(
+    request: ProfileRenameRequest | null | undefined,
+    deps: ProfileRenameLifecycleDeps
+  ): Promise<ProfileRenameLifecycle | null> {
+    const renameSpec = this.extractRenameSpecification(request)
 
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
-  } catch {
-    return {}
+    if (
+      !renameSpec ||
+      !deps.isValidProfileName(renameSpec.oldName) ||
+      !deps.isValidProfileName(renameSpec.newName)
+    ) {
+      return null
+    }
+
+    const currentPrimary = deps.primaryProfileKey()
+
+    if (renameSpec.oldName !== currentPrimary) {
+      await deps.teardownPoolBackendAndWait(renameSpec.oldName)
+
+      return {
+        complete: async () => {},
+        kind: 'pool',
+        rename: renameSpec,
+        rollback: async () => {},
+        routeProfile: null
+      }
+    }
+
+    deps.writeActiveDesktopProfile('default')
+
+    try {
+      await deps.teardownPrimaryBackendAndWait()
+    } catch (teardownErr) {
+      deps.writeActiveDesktopProfile(renameSpec.oldName)
+      try {
+        await deps.restartPrimaryBackend()
+      } catch {
+        // Retain original teardown failure
+      }
+      throw teardownErr
+    }
+
+    return {
+      complete: async () => {
+        deps.writeActiveDesktopProfile(renameSpec.newName)
+        try {
+          await deps.teardownPrimaryBackendAndWait()
+        } finally {
+          deps.reloadPrimaryWindow()
+        }
+      },
+      kind: 'primary',
+      rename: renameSpec,
+      rollback: async () => {
+        deps.writeActiveDesktopProfile(renameSpec.oldName)
+        try {
+          await deps.teardownPrimaryBackendAndWait()
+        } finally {
+          await deps.restartPrimaryBackend()
+        }
+      },
+      routeProfile: null
+    }
   }
 }
 
-export function profileRenameFromRequest(request: ProfileRenameRequest | null | undefined): ProfileRename | null {
-  if (!request || String(request.method || 'GET').toUpperCase() !== 'PATCH') {
-    return null
-  }
-
-  const oldName = profileNameFromPath(request.path)
-
-  if (!oldName || oldName === 'default') {
-    return null
-  }
-
-  const body = parseJsonBody(request.body)
-
-  const newName = String(body.new_name || '')
-    .trim()
-    .toLowerCase()
-
-  if (!newName || newName === 'default') {
-    return null
-  }
-
-  return { newName, oldName }
+export function profileRenameFromRequest(
+  request: ProfileRenameRequest | null | undefined
+): ProfileRename | null {
+  return ProfileRenameCoordinator.extractRenameSpecification(request)
 }
 
 export async function prepareProfileRenameLifecycle(
   request: ProfileRenameRequest | null | undefined,
   deps: ProfileRenameLifecycleDeps
 ): Promise<ProfileRenameLifecycle | null> {
-  const rename = profileRenameFromRequest(request)
-
-  if (!rename || !deps.isValidProfileName(rename.oldName) || !deps.isValidProfileName(rename.newName)) {
-    return null
-  }
-
-  if (rename.oldName !== deps.primaryProfileKey()) {
-    await deps.teardownPoolBackendAndWait(rename.oldName)
-
-    return {
-      complete: async () => {},
-      kind: 'pool',
-      rename,
-      rollback: async () => {},
-      routeProfile: null
-    }
-  }
-
-  // Make `default` the temporary primary before stopping the old backend.
-  // Concurrent primary requests then share the temporary connection instead
-  // of respawning the old profile and recreating its directory mid-rename.
-  deps.writeActiveDesktopProfile('default')
-
-  try {
-    await deps.teardownPrimaryBackendAndWait()
-  } catch (error) {
-    deps.writeActiveDesktopProfile(rename.oldName)
-
-    try {
-      await deps.restartPrimaryBackend()
-    } catch {
-      // Preserve the teardown error that prevented the rename from starting.
-    }
-
-    throw error
-  }
-
-  return {
-    complete: async () => {
-      deps.writeActiveDesktopProfile(rename.newName)
-
-      try {
-        await deps.teardownPrimaryBackendAndWait()
-      } finally {
-        deps.reloadPrimaryWindow()
-      }
-    },
-    kind: 'primary',
-    rename,
-    rollback: async () => {
-      deps.writeActiveDesktopProfile(rename.oldName)
-
-      try {
-        await deps.teardownPrimaryBackendAndWait()
-      } finally {
-        await deps.restartPrimaryBackend()
-      }
-    },
-    routeProfile: null
-  }
+  return ProfileRenameCoordinator.prepareLifecycle(request, deps)
 }
