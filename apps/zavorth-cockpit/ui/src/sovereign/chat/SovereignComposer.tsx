@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignButton } from "../ui/SovereignButton.tsx";
 
@@ -32,15 +32,14 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   };
 
   return (
-    <div class="p-4 bg-gradient-to-t from-[#06090e] via-[#06090e]/95 to-transparent relative z-20 flex flex-col gap-2.5 max-w-4xl mx-auto w-full">
-      {/* Quick Prompt Suggestions */}
-      <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar select-none">
+    <div class="sv-composer-wrapper">
+      <div class="sv-quick-prompts-row">
         <For each={quickPrompts}>
           {(prompt) => (
             <button
               type="button"
               onClick={() => setText(prompt)}
-              class="px-3 py-1 rounded-full text-xs text-slate-400 hover:text-emerald-300 bg-white/[0.03] hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/30 whitespace-nowrap transition-all duration-200 cursor-pointer"
+              class="sv-quick-chip"
             >
               ✦ {prompt}
             </button>
@@ -48,8 +47,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </For>
       </div>
 
-      {/* Main Glass Composer Bar */}
-      <div class="relative rounded-2xl bg-[rgba(15,23,36,0.75)] backdrop-blur-2xl border border-[rgba(255,255,255,0.1)] focus-within:border-emerald-500/40 focus-within:ring-2 focus-within:ring-emerald-500/20 shadow-[0_8px_32px_rgba(0,0,0,0.4)] transition-all duration-200 p-2.5">
+      <div class="sv-composer-box">
         <textarea
           rows={2}
           value={text()}
@@ -57,28 +55,32 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
           onKeyDown={handleKeyDown}
           disabled={props.disabled}
           placeholder="Message Zavorth Sovereign... (Enter to send, Shift+Enter for new line)"
-          class="w-full bg-transparent text-sm text-slate-100 placeholder:text-slate-500 outline-none resize-none px-2 py-1 leading-relaxed"
+          class="sv-composer-textarea"
         />
 
-        {/* Toolbar Controls */}
-        <div class="flex items-center justify-between pt-2 border-t border-[rgba(255,255,255,0.05)] mt-1">
-          {/* Left Actions: Attach, Model Chip */}
-          <div class="flex items-center gap-2">
+        <div class="sv-composer-toolbar">
+          <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
             <button
               type="button"
               title="Attach File"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              style={{
+                background: "transparent",
+                border: "none",
+                color: "#64748b",
+                cursor: "pointer",
+                padding: "4px",
+                display: "flex",
+              }}
             >
               <SovereignIcon name="paperclip" size={16} />
             </button>
 
-            <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] text-xs text-slate-300 border border-white/5">
-              <SovereignIcon name="sparkles" size={13} class="text-emerald-400" />
+            <div style={{ display: "flex", "align-items": "center", gap: "6px", padding: "4px 8px", "border-radius": "6px", background: "rgba(255,255,255,0.04)", "font-size": "11px", color: "#94a3b8" }}>
+              <SovereignIcon name="sparkles" size={12} color="#34d399" />
               <span>Sovereign 2.5 Pro</span>
             </div>
           </div>
 
-          {/* Right Action: Send Button */}
           <SovereignButton
             variant="emerald"
             size="sm"

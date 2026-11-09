@@ -2,7 +2,6 @@ import type { JSX } from "solid-js";
 import { createSignal, Show } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignButton } from "../ui/SovereignButton.tsx";
-import { SovereignInput } from "../ui/SovereignInput.tsx";
 import type { TaskPriority, WorkboardTask } from "./SovereignTaskCard.tsx";
 
 export interface SovereignTaskModalProps {
@@ -42,64 +41,64 @@ export function SovereignTaskModal(props: SovereignTaskModalProps): JSX.Element 
 
   return (
     <Show when={props.isOpen}>
-      <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md select-none sovereign-animate-fade-in">
-        <div class="w-full max-w-lg rounded-3xl bg-[rgba(15,23,36,0.92)] backdrop-blur-2xl border border-[rgba(255,255,255,0.12)] p-6 shadow-[0_24px_48px_rgba(0,0,0,0.6)]">
-          {/* Header */}
-          <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/5">
-            <div class="flex items-center gap-2.5">
-              <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                <SovereignIcon name="plus" size={18} />
+      <div class="sv-modal-backdrop">
+        <div class="sv-modal-box">
+          <div style={{ display: "flex", "align-items": "center", "justify-content": "space-between", "border-bottom": "1px solid rgba(255,255,255,0.06)", "padding-bottom": "12px" }}>
+            <div style={{ display: "flex", "align-items": "center", gap: "10px" }}>
+              <div style={{ padding: "8px", "border-radius": "10px", background: "rgba(16,185,129,0.15)", color: "#34d399" }}>
+                <SovereignIcon name="plus" size={16} />
               </div>
               <div>
-                <h3 class="text-base font-bold text-white tracking-tight">Create Sovereign Mission Task</h3>
-                <p class="text-xs text-slate-400">Dispatch an autonomous work item to the Prism Board</p>
+                <h3 style={{ margin: 0, "font-size": "15px", "font-weight": "700", color: "#ffffff" }}>Create Sovereign Task</h3>
+                <span style={{ "font-size": "12px", color: "#64748b" }}>Dispatch an autonomous work item to the Prism Board</span>
               </div>
             </div>
 
             <button
               type="button"
               onClick={props.onClose}
-              class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer", padding: "4px" }}
             >
               <SovereignIcon name="trash" size={16} />
             </button>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} class="space-y-4">
+          <form onSubmit={handleSubmit} style={{ display: "flex", "flex-direction": "column", gap: "12px" }}>
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label style={{ display: "block", "font-size": "11px", "font-weight": "600", "text-transform": "uppercase", color: "#94a3b8", "margin-bottom": "6px" }}>
                 Task Title
               </label>
-              <SovereignInput
+              <input
+                type="text"
                 value={title()}
-                onInput={setTitle}
+                onInput={(e) => setTitle(e.currentTarget.value)}
                 placeholder="e.g. Audit WebSocket reconnect backoff policy"
+                style={{ width: "100%", padding: "10px 12px", "border-radius": "10px", background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.1)", color: "#ffffff", "font-size": "13px", outline: "none", "box-sizing": "border-box" }}
               />
             </div>
 
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Description / Mission Objective
+              <label style={{ display: "block", "font-size": "11px", "font-weight": "600", "text-transform": "uppercase", color: "#94a3b8", "margin-bottom": "6px" }}>
+                Description
               </label>
               <textarea
                 rows={3}
                 value={description()}
                 onInput={(e) => setDescription(e.currentTarget.value)}
-                placeholder="Specify execution goals, invariants, and acceptance criteria..."
-                class="w-full bg-[rgba(15,23,36,0.7)] text-sm text-slate-100 placeholder:text-slate-500 rounded-xl border border-[rgba(255,255,255,0.08)] p-3 outline-none focus:border-emerald-500/45 focus:ring-2 focus:ring-emerald-500/20 resize-none"
+                placeholder="Specify execution goals and acceptance criteria..."
+                style={{ width: "100%", padding: "10px 12px", "border-radius": "10px", background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.1)", color: "#ffffff", "font-size": "13px", outline: "none", resize: "none", "box-sizing": "border-box" }}
               />
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div style={{ display: "grid", "grid-template-columns": "1fr 1fr", gap: "12px" }}>
               <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label style={{ display: "block", "font-size": "11px", "font-weight": "600", "text-transform": "uppercase", color: "#94a3b8", "margin-bottom": "6px" }}>
                   Priority
                 </label>
                 <select
                   value={priority()}
                   onChange={(e) => setPriority(e.currentTarget.value as TaskPriority)}
-                  class="w-full bg-[rgba(15,23,36,0.7)] text-sm text-slate-200 rounded-xl border border-[rgba(255,255,255,0.08)] p-2.5 outline-none focus:border-emerald-500/40"
+                  style={{ width: "100%", padding: "8px 10px", "border-radius": "8px", background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.1)", color: "#ffffff", "font-size": "12px" }}
                 >
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -109,13 +108,13 @@ export function SovereignTaskModal(props: SovereignTaskModalProps): JSX.Element 
               </div>
 
               <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label style={{ display: "block", "font-size": "11px", "font-weight": "600", "text-transform": "uppercase", color: "#94a3b8", "margin-bottom": "6px" }}>
                   Assigned Agent
                 </label>
                 <select
                   value={assignedAgent()}
                   onChange={(e) => setAssignedAgent(e.currentTarget.value)}
-                  class="w-full bg-[rgba(15,23,36,0.7)] text-sm text-slate-200 rounded-xl border border-[rgba(255,255,255,0.08)] p-2.5 outline-none focus:border-emerald-500/40"
+                  style={{ width: "100%", padding: "8px 10px", "border-radius": "8px", background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.1)", color: "#ffffff", "font-size": "12px" }}
                 >
                   <option value="Zavorth Sovereign Arch">Zavorth Sovereign Arch</option>
                   <option value="Clean-Room Refactor Bot">Clean-Room Refactor Bot</option>
@@ -124,8 +123,7 @@ export function SovereignTaskModal(props: SovereignTaskModalProps): JSX.Element 
               </div>
             </div>
 
-            {/* Actions */}
-            <div class="flex items-center justify-end gap-2 pt-4 border-t border-white/5">
+            <div style={{ display: "flex", "justify-content": "flex-end", gap: "10px", "margin-top": "8px", "padding-top": "12px", "border-top": "1px solid rgba(255,255,255,0.06)" }}>
               <SovereignButton variant="glass" size="md" onClick={props.onClose}>
                 Cancel
               </SovereignButton>

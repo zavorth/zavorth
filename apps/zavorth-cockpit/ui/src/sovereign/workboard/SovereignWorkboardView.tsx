@@ -3,8 +3,6 @@ import { createSignal, For } from "solid-js";
 import { SovereignShellLayout } from "../shell/SovereignShellLayout.tsx";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignButton } from "../ui/SovereignButton.tsx";
-import { SovereignBadge } from "../ui/SovereignBadge.tsx";
-import { SovereignInput } from "../ui/SovereignInput.tsx";
 import { SovereignKanbanColumn, type KanbanColumnDef } from "./SovereignKanbanColumn.tsx";
 import { SovereignTaskModal } from "./SovereignTaskModal.tsx";
 import type { WorkboardTask } from "./SovereignTaskCard.tsx";
@@ -185,7 +183,6 @@ export function SovereignWorkboardView(): JSX.Element {
     }
   };
 
-  // Metric computations
   const totalCount = () => tasks().length;
   const inFlightCount = () => tasks().filter((t) => t.status === "in_flight").length;
   const reviewCount = () => tasks().filter((t) => t.status === "review").length;
@@ -200,73 +197,76 @@ export function SovereignWorkboardView(): JSX.Element {
       activeModel="Gemini 2.5 Pro Sovereign"
       onNewSession={() => handleOpenAddModal("backlog")}
     >
-      <div class="flex-1 flex flex-col h-full overflow-hidden p-6 md:p-8">
-        {/* Top Metric Stats Summary Chips */}
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3.5 mb-6 select-none">
-          <div class="sovereign-glass-panel p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-xl bg-white/[0.04] text-slate-300">
+      <div class="sv-workboard-page">
+        {/* Metric Cards Grid */}
+        <div class="sv-metrics-row">
+          <div class="sv-metric-card">
+            <div class="sv-metric-icon-box" style={{ background: "rgba(255,255,255,0.04)", color: "#cbd5e1" }}>
               <SovereignIcon name="workboard" size={18} />
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Total Tasks</span>
-              <span class="text-lg font-bold text-white font-mono">{totalCount()}</span>
+              <div class="sv-metric-label">Total Tasks</div>
+              <div class="sv-metric-val">{totalCount()}</div>
             </div>
           </div>
 
-          <div class="sovereign-glass-panel p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-xl bg-teal-500/15 text-teal-400 border border-teal-500/20">
+          <div class="sv-metric-card">
+            <div class="sv-metric-icon-box" style={{ background: "rgba(20,184,166,0.15)", color: "#2dd4bf" }}>
               <SovereignIcon name="zap" size={18} />
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-teal-400 font-semibold block">In Flight</span>
-              <span class="text-lg font-bold text-white font-mono">{inFlightCount()}</span>
+              <div class="sv-metric-label" style={{ color: "#2dd4bf" }}>In Flight</div>
+              <div class="sv-metric-val">{inFlightCount()}</div>
             </div>
           </div>
 
-          <div class="sovereign-glass-panel p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/20">
+          <div class="sv-metric-card">
+            <div class="sv-metric-icon-box" style={{ background: "rgba(245,158,11,0.15)", color: "#fbbf24" }}>
               <SovereignIcon name="shield" size={18} />
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold block">Verification</span>
-              <span class="text-lg font-bold text-white font-mono">{reviewCount()}</span>
+              <div class="sv-metric-label" style={{ color: "#fbbf24" }}>Verification</div>
+              <div class="sv-metric-val">{reviewCount()}</div>
             </div>
           </div>
 
-          <div class="sovereign-glass-panel p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+          <div class="sv-metric-card">
+            <div class="sv-metric-icon-box" style={{ background: "rgba(16,185,129,0.15)", color: "#34d399" }}>
               <SovereignIcon name="check" size={18} />
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold block">Completed</span>
-              <span class="text-lg font-bold text-emerald-400 font-mono">{completedCount()}</span>
+              <div class="sv-metric-label" style={{ color: "#34d399" }}>Completed</div>
+              <div class="sv-metric-val" style={{ color: "#34d399" }}>{completedCount()}</div>
             </div>
           </div>
 
-          <div class="hidden lg:flex sovereign-glass-panel p-3.5 items-center gap-3">
-            <div class="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
+          <div class="sv-metric-card">
+            <div class="sv-metric-icon-box" style={{ background: "rgba(99,102,241,0.15)", color: "#818cf8" }}>
               <SovereignIcon name="pulse" size={18} />
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-indigo-400 font-semibold block">Velocity</span>
-              <span class="text-lg font-bold text-white font-mono">94.8%</span>
+              <div class="sv-metric-label" style={{ color: "#818cf8" }}>Velocity</div>
+              <div class="sv-metric-val">94.8%</div>
             </div>
           </div>
         </div>
 
-        {/* Toolbar & Filter Bar */}
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6 select-none">
-          <div class="w-full sm:w-80">
-            <SovereignInput
+        {/* Toolbar */}
+        <div class="sv-workboard-toolbar">
+          <div style={{ width: "320px", position: "relative" }}>
+            <input
+              type="text"
               value={searchQuery()}
-              onInput={setSearchQuery}
+              onInput={(e) => setSearchQuery(e.currentTarget.value)}
               placeholder="Filter tasks by name, tag, or keyword..."
-              icon="search"
-              clearable={true}
+              style={{ width: "100%", padding: "8px 12px", "padding-left": "32px", "border-radius": "10px", background: "rgba(15,23,36,0.7)", border: "1px solid rgba(255,255,255,0.08)", color: "#ffffff", "font-size": "13px", outline: "none", "box-sizing": "border-box" }}
             />
+            <div style={{ position: "absolute", left: "10px", top: "10px", color: "#64748b" }}>
+              <SovereignIcon name="search" size={14} />
+            </div>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div style={{ display: "flex", gap: "8px" }}>
             <SovereignButton variant="glass" size="md" icon="filter">
               Filter
             </SovereignButton>
@@ -276,8 +276,8 @@ export function SovereignWorkboardView(): JSX.Element {
           </div>
         </div>
 
-        {/* Kanban Matrix Layout */}
-        <div class="flex-1 overflow-x-auto pb-4 flex gap-4 items-stretch">
+        {/* Kanban Board */}
+        <div class="sv-kanban-board">
           <For each={columns()}>
             {(col) => (
               <SovereignKanbanColumn
@@ -289,7 +289,6 @@ export function SovereignWorkboardView(): JSX.Element {
         </div>
       </div>
 
-      {/* Task Creation Modal */}
       <SovereignTaskModal
         isOpen={modalOpen()}
         onClose={() => setModalOpen(false)}

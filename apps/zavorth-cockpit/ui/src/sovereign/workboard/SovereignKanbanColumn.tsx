@@ -20,16 +20,11 @@ export interface SovereignKanbanColumnProps {
 
 export function SovereignKanbanColumn(props: SovereignKanbanColumnProps): JSX.Element {
   return (
-    <div class="flex-1 min-w-[280px] max-w-[340px] flex flex-col rounded-2xl bg-[rgba(10,16,26,0.6)] backdrop-blur-xl border border-[rgba(255,255,255,0.06)] p-3.5 h-full">
-      {/* Column Header */}
-      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/5 select-none">
-        <div class="flex items-center gap-2">
-          <div class="text-slate-300">
-            <SovereignIcon name={props.column.icon} size={16} />
-          </div>
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-200">
-            {props.column.title}
-          </span>
+    <div class="sv-kanban-lane">
+      <div class="sv-lane-header">
+        <div class="sv-lane-title-group">
+          <SovereignIcon name={props.column.icon} size={15} color="#94a3b8" />
+          <span>{props.column.title}</span>
           <SovereignBadge tone={props.column.tone}>
             {props.column.tasks.length}
           </SovereignBadge>
@@ -39,20 +34,25 @@ export function SovereignKanbanColumn(props: SovereignKanbanColumnProps): JSX.El
           type="button"
           onClick={() => props.onAddTask?.(props.column.id)}
           title={`Add task to ${props.column.title}`}
-          class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+          style={{
+            background: "transparent",
+            border: "none",
+            color: "#64748b",
+            cursor: "pointer",
+            padding: "2px",
+            display: "flex",
+          }}
         >
           <SovereignIcon name="plus" size={14} />
         </button>
       </div>
 
-      {/* Column Cards Stream */}
-      <div class="flex-1 overflow-y-auto pr-1 space-y-2">
+      <div class="sv-lane-cards-scroll">
         <For
           each={props.column.tasks}
           fallback={
-            <div class="h-32 flex flex-col items-center justify-center text-center p-4 border border-dashed border-white/5 rounded-xl">
-              <span class="text-xs text-slate-500 font-medium">No tasks in this lane</span>
-              <span class="text-[10px] text-slate-600 mt-0.5">Click + to add a mission task</span>
+            <div style={{ height: "100px", display: "flex", "flex-direction": "column", "align-items": "center", "justify-content": "center", border: "1px dashed rgba(255,255,255,0.08)", "border-radius": "12px", color: "#64748b", "font-size": "12px" }}>
+              <span>No tasks in this lane</span>
             </div>
           }
         >

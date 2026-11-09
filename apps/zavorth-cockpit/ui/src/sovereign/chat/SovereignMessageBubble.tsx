@@ -24,15 +24,12 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
 
   if (isUser()) {
     return (
-      <div class="flex justify-end mb-6 w-full sovereign-animate-fade-in">
-        <div class="max-w-[80%] md:max-w-[70%] flex flex-col items-end">
-          {/* User Message Glass Bubble */}
-          <div class="relative p-4 rounded-2xl rounded-tr-sm bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-slate-900/80 backdrop-blur-xl border border-emerald-500/30 text-white text-sm shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-            <p class="whitespace-pre-wrap leading-relaxed">{props.message.content}</p>
+      <div class="sv-msg-user-row">
+        <div style={{ "max-width": "70%", display: "flex", "flex-direction": "column", "align-items": "flex-end" }}>
+          <div class="sv-msg-user-bubble">
+            <p style={{ margin: 0, "white-space": "pre-wrap" }}>{props.message.content}</p>
           </div>
-
-          {/* Timestamp */}
-          <span class="text-[11px] text-slate-500 mt-1 font-mono pr-1">
+          <span style={{ "font-size": "11px", color: "#64748b", "margin-top": "4px", "font-family": "monospace" }}>
             {props.message.timestamp}
           </span>
         </div>
@@ -41,40 +38,31 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   }
 
   return (
-    <div class="flex items-start gap-3.5 mb-6 w-full sovereign-animate-fade-in">
-      {/* Assistant Avatar with Emerald Breathing Glow */}
-      <div class="relative flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-500/10 border border-emerald-500/40 shadow-[0_0_14px_rgba(16,185,129,0.3)]">
-        <SovereignIcon name="sparkles" size={18} class="text-emerald-400" />
+    <div class="sv-msg-asst-row">
+      <div class="sv-asst-avatar">
+        <SovereignIcon name="sparkles" size={18} />
       </div>
 
-      {/* Assistant Content Container */}
-      <div class="flex-1 max-w-[88%] md:max-w-[80%] flex flex-col">
-        {/* Header Metadata */}
-        <div class="flex items-center gap-2 mb-1.5 select-none">
-          <span class="text-xs font-semibold text-white tracking-tight">
-            Zavorth Sovereign
-          </span>
+      <div class="sv-msg-asst-container">
+        <div class="sv-msg-asst-header">
+          <span class="sv-msg-asst-name">Zavorth Sovereign</span>
           <Show when={props.message.model}>
-            <span class="text-[11px] text-slate-400 font-mono">
-              · {props.message.model}
-            </span>
+            <span style={{ color: "#64748b", "font-family": "monospace" }}>· {props.message.model}</span>
           </Show>
           <SovereignBadge tone="emerald">Verified</SovereignBadge>
-          <span class="text-[11px] text-slate-500 font-mono ml-auto">
+          <span style={{ "font-size": "11px", color: "#64748b", "font-family": "monospace", "margin-left": "auto" }}>
             {props.message.timestamp}
           </span>
         </div>
 
-        {/* Bubble Surface */}
-        <div class="sovereign-glass-panel p-4.5 rounded-2xl rounded-tl-sm text-slate-100 text-sm leading-relaxed border border-[rgba(255,255,255,0.08)] bg-[rgba(15,23,36,0.7)] shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
-          <div class="whitespace-pre-wrap space-y-3">
+        <div class="sv-msg-asst-card">
+          <div style={{ "white-space": "pre-wrap", display: "flex", "flex-direction": "column", gap: "10px" }}>
             {props.message.content}
           </div>
 
-          {/* Nested Tool Execution Accordions */}
           <Show when={props.message.tools && props.message.tools.length > 0}>
-            <div class="mt-4 pt-3 border-t border-[rgba(255,255,255,0.06)]">
-              <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-2">
+            <div style={{ "margin-top": "14px", "padding-top": "12px", "border-top": "1px solid rgba(255,255,255,0.06)" }}>
+              <span style={{ "font-size": "11px", "font-weight": "600", color: "#64748b", "text-transform": "uppercase", display: "block", "margin-bottom": "6px" }}>
                 Autonomous Tool Invocations ({props.message.tools!.length})
               </span>
               <For each={props.message.tools}>
@@ -83,14 +71,12 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
             </div>
           </Show>
 
-          {/* Telemetry Metrics Footer */}
           <Show when={props.message.tokens || props.message.durationMs}>
-            <div class="mt-3 pt-2.5 border-t border-[rgba(255,255,255,0.04)] flex items-center gap-3 text-[11px] text-slate-500 font-mono select-none">
+            <div style={{ "margin-top": "10px", "padding-top": "8px", "border-top": "1px solid rgba(255,255,255,0.04)", display: "flex", gap: "12px", "font-size": "11px", color: "#64748b", "font-family": "monospace" }}>
               <Show when={props.message.durationMs}>
                 <span>Latency: {props.message.durationMs}ms</span>
               </Show>
               <Show when={props.message.tokens}>
-                <span>·</span>
                 <span>Tokens: {props.message.tokens}</span>
               </Show>
             </div>

@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { SovereignShellLayout } from "../shell/SovereignShellLayout.tsx";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignButton } from "../ui/SovereignButton.tsx";
@@ -16,7 +16,7 @@ export interface ChatSessionPreview {
 }
 
 export function SovereignChatView(): JSX.Element {
-  const [sessions, setSessions] = createSignal<ChatSessionPreview[]>([
+  const [sessions] = createSignal<ChatSessionPreview[]>([
     { id: "s-1", title: "Cockpit Clean-Room Architecture", timestamp: "Just now", messageCount: 8, active: true },
     { id: "s-2", title: "Domain Model DDD Refactoring", timestamp: "2h ago", messageCount: 14 },
     { id: "s-3", title: "Playwright Automated Test Suite", timestamp: "Yesterday", messageCount: 22 },
@@ -118,33 +118,25 @@ export function SovereignChatView(): JSX.Element {
       subtitle="Sovereign Agent Command Center"
       activeModel="Gemini 2.5 Pro Sovereign"
     >
-      <div class="flex-1 flex overflow-hidden relative">
-        {/* Left Session Drawer */}
-        <aside class="hidden md:flex flex-col w-72 border-r border-[rgba(255,255,255,0.06)] bg-[rgba(9,14,23,0.5)] backdrop-blur-xl p-3">
-          <div class="flex items-center justify-between pb-3 mb-2 border-b border-white/5">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Active Missions
-            </span>
+      <div class="sv-chat-split">
+        {/* Left Sessions Drawer */}
+        <aside class="sv-chat-sessions-drawer">
+          <div class="sv-sessions-header">
+            <span class="sv-sessions-title">Active Missions</span>
             <SovereignBadge tone="emerald">{sessions().length}</SovereignBadge>
           </div>
 
-          <div class="flex-1 overflow-y-auto space-y-1.5 pr-1">
+          <div class="sv-sessions-list">
             <For each={sessions()}>
               {(s) => (
                 <button
                   type="button"
-                  class={`w-full text-left p-3 rounded-xl transition-all duration-200 cursor-pointer ${
-                    s.active
-                      ? "bg-gradient-to-r from-emerald-500/15 to-transparent border border-emerald-500/30 text-white shadow-[0_4px_16px_rgba(16,185,129,0.1)]"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.03] border border-transparent"
-                  }`}
+                  class={`sv-session-card ${s.active ? "sv-active" : ""}`}
                 >
-                  <div class="flex items-center justify-between mb-1">
-                    <span class="text-xs font-medium truncate flex-1">{s.title}</span>
-                  </div>
-                  <div class="flex items-center justify-between text-[11px] text-slate-500">
+                  <div class="sv-session-card-title">{s.title}</div>
+                  <div class="sv-session-card-meta">
                     <span>{s.timestamp}</span>
-                    <span class="font-mono">{s.messageCount} msgs</span>
+                    <span>{s.messageCount} msgs</span>
                   </div>
                 </button>
               )}
@@ -152,25 +144,25 @@ export function SovereignChatView(): JSX.Element {
           </div>
         </aside>
 
-        {/* Center Conversation Thread */}
-        <div class="flex-1 flex flex-col h-full overflow-hidden relative">
-          <div class="flex-1 overflow-y-auto p-6 md:p-8 max-w-4xl mx-auto w-full">
-            {/* Hero Welcome Banner */}
-            <div class="mb-8 p-6 rounded-3xl sovereign-glass-panel bg-gradient-to-br from-emerald-950/30 via-slate-900/60 to-transparent border border-emerald-500/25 flex flex-col md:flex-row items-center justify-between gap-6">
-              <div class="space-y-2 text-center md:text-left">
-                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs font-medium text-emerald-400">
-                  <SovereignIcon name="sparkles" size={13} />
-                  <span>Sovereign Clean-Room Active</span>
+        {/* Center Conversation Feed */}
+        <div class="sv-chat-feed-container">
+          <div class="sv-chat-scroll-area">
+            {/* Hero Welcome Card */}
+            <div class="sv-hero-welcome">
+              <div class="sv-hero-left">
+                <div style={{ display: "inline-flex", "align-items": "center", gap: "6px" }}>
+                  <SovereignBadge tone="emerald">
+                    <SovereignIcon name="sparkles" size={12} />
+                    Sovereign Clean-Room Active
+                  </SovereignBadge>
                 </div>
-                <h2 class="text-xl md:text-2xl font-bold text-white tracking-tight">
-                  Welcome to Zavorth Cockpit
-                </h2>
-                <p class="text-xs md:text-sm text-slate-300 max-w-lg leading-relaxed">
+                <h2 class="sv-hero-title">Welcome to Zavorth Cockpit</h2>
+                <p class="sv-hero-desc">
                   Your autonomous engineering command center. Powered by genuine Clean-Room architecture, DDD isolation, and deep telemetry.
                 </p>
               </div>
 
-              <div class="flex flex-col gap-2 w-full md:w-auto">
+              <div class="sv-hero-actions">
                 <SovereignButton variant="emerald" size="sm" icon="zap" onClick={() => handleSendMessage("Run full system health and security diagnostics")}>
                   Run Diagnostics
                 </SovereignButton>
@@ -180,15 +172,15 @@ export function SovereignChatView(): JSX.Element {
               </div>
             </div>
 
-            {/* Live Message Thread */}
-            <div class="space-y-2">
+            {/* Messages */}
+            <div style={{ display: "flex", "flex-direction": "column", gap: "16px" }}>
               <For each={messages()}>
                 {(msg) => <SovereignMessageBubble message={msg} />}
               </For>
             </div>
           </div>
 
-          {/* Bottom Floating Composer */}
+          {/* Floating Composer */}
           <SovereignComposer onSend={handleSendMessage} />
         </div>
       </div>

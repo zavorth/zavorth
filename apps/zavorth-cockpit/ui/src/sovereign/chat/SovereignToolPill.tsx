@@ -31,59 +31,53 @@ export function SovereignToolPill(props: SovereignToolPillProps): JSX.Element {
   };
 
   return (
-    <div class="my-2 rounded-xl bg-[rgba(15,23,36,0.65)] border border-[rgba(255,255,255,0.08)] overflow-hidden transition-all duration-200">
-      {/* Pill Header Bar */}
+    <div class="sv-tool-pill">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        class="w-full px-3.5 py-2 flex items-center justify-between text-left hover:bg-white/[0.03] transition-colors cursor-pointer select-none"
+        class="sv-tool-pill-header"
       >
-        <div class="flex items-center gap-2.5">
-          <div class="text-emerald-400">
-            <SovereignIcon name="zap" size={15} />
-          </div>
-          <span class="text-xs font-mono font-medium text-slate-200">
+        <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
+          <SovereignIcon name="zap" size={14} color="#34d399" />
+          <span style={{ "font-family": "monospace", "font-weight": "500" }}>
             {props.tool.toolName}
           </span>
           <Show when={props.tool.durationMs}>
-            <span class="text-[10px] text-slate-400 font-mono">
+            <span style={{ "font-size": "10px", color: "#64748b", "font-family": "monospace" }}>
               {props.tool.durationMs}ms
             </span>
           </Show>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
           {statusBadge()}
           <SovereignIcon
             name={expanded() ? "chevron-down" : "chevron-right"}
-            size={14}
-            class="text-slate-400"
+            size={12}
+            color="#64748b"
           />
         </div>
       </button>
 
-      {/* Expandable Details Drawer */}
       <Show when={expanded()}>
-        <div class="p-3 bg-[rgba(9,14,23,0.7)] border-t border-[rgba(255,255,255,0.06)] text-xs font-mono space-y-2">
+        <div class="sv-tool-details">
           <Show when={props.tool.args}>
-            <div>
-              <span class="text-[10px] uppercase tracking-wider text-slate-500 font-sans block mb-1">
+            <div style={{ "margin-bottom": "8px" }}>
+              <span style={{ color: "#64748b", "text-transform": "uppercase", "font-size": "10px", display: "block", "margin-bottom": "4px" }}>
                 Arguments:
               </span>
-              <pre class="p-2 rounded-lg bg-black/40 text-emerald-300 overflow-x-auto text-[11px]">
-                {typeof props.tool.args === "string"
-                  ? props.tool.args
-                  : JSON.stringify(props.tool.args, null, 2)}
+              <pre style={{ margin: 0, padding: "8px", "border-radius": "8px", background: "rgba(0,0,0,0.4)", color: "#6ee7b7", "overflow-x": "auto" }}>
+                {typeof props.tool.args === "string" ? props.tool.args : JSON.stringify(props.tool.args, null, 2)}
               </pre>
             </div>
           </Show>
 
           <Show when={props.tool.output}>
             <div>
-              <span class="text-[10px] uppercase tracking-wider text-slate-500 font-sans block mb-1">
+              <span style={{ color: "#64748b", "text-transform": "uppercase", "font-size": "10px", display: "block", "margin-bottom": "4px" }}>
                 Output:
               </span>
-              <pre class="p-2 rounded-lg bg-black/40 text-slate-300 overflow-x-auto text-[11px] max-h-48">
+              <pre style={{ margin: 0, padding: "8px", "border-radius": "8px", background: "rgba(0,0,0,0.4)", color: "#cbd5e1", "overflow-x": "auto", "max-height": "160px" }}>
                 {props.tool.output}
               </pre>
             </div>

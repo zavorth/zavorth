@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import { SovereignSidebar } from "./SovereignSidebar.tsx";
 import { SovereignTopBar } from "./SovereignTopBar.tsx";
-import "../theme/sovereign-tokens.css";
+import "../theme/sovereign.css";
 
 export interface SovereignShellLayoutProps {
   currentPath?: string;
@@ -15,18 +15,15 @@ export interface SovereignShellLayoutProps {
 
 export function SovereignShellLayout(props: SovereignShellLayoutProps): JSX.Element {
   return (
-    <div class="sovereign-viewport">
-      {/* Background Ambient Mesh Gradients */}
-      <div class="sovereign-ambient-mesh" />
+    <div class="sv-viewport">
+      <div class="sv-ambient-mesh" />
 
-      {/* Sovereign Collapsible Sidebar */}
       <SovereignSidebar
         currentPath={props.currentPath}
         onNavigate={props.onNavigate}
       />
 
-      {/* Main Viewport Container */}
-      <div class="flex-1 flex flex-col h-full overflow-hidden relative z-10">
+      <div class="sv-main-container">
         <SovereignTopBar
           title={props.title}
           subtitle={props.subtitle}
@@ -34,8 +31,7 @@ export function SovereignShellLayout(props: SovereignShellLayoutProps): JSX.Elem
           onNewSession={props.onNewSession}
         />
 
-        {/* Dynamic Page Outlet with Fade-In Animation */}
-        <main class="flex-1 overflow-auto sovereign-animate-fade-in relative flex flex-col">
+        <main class="sv-page-outlet">
           {props.children}
         </main>
       </div>

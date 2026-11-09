@@ -36,55 +36,39 @@ export function SovereignTaskCard(props: SovereignTaskCardProps): JSX.Element {
   const priority = () => priorityConfig[props.task.priority];
 
   return (
-    <div
-      onClick={props.onClick}
-      class="sovereign-glass-panel p-4 mb-3 rounded-2xl bg-[rgba(15,23,36,0.7)] hover:bg-[rgba(22,33,51,0.8)] border border-[rgba(255,255,255,0.07)] hover:border-emerald-500/35 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(16,185,129,0.12)] transition-all duration-200 cursor-pointer select-none group"
-    >
-      {/* Top Meta: Priority + Assignee */}
-      <div class="flex items-center justify-between mb-2.5">
+    <div onClick={props.onClick} class="sv-task-card">
+      <div style={{ display: "flex", "align-items": "center", "justify-content": "space-between" }}>
         <SovereignBadge tone={priority().tone} pulse={props.task.priority === "critical"}>
           {priority().label}
         </SovereignBadge>
 
-        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/5 text-[11px] text-slate-300">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          <span class="truncate max-w-[100px]">{props.task.assignedAgent}</span>
+        <div style={{ display: "flex", "align-items": "center", gap: "6px", "font-size": "11px", color: "#94a3b8" }}>
+          <span style={{ width: "6px", height: "6px", "border-radius": "50%", background: "#10b981" }} />
+          <span>{props.task.assignedAgent}</span>
         </div>
       </div>
 
-      {/* Task Title & Summary */}
-      <h4 class="text-sm font-semibold text-white group-hover:text-emerald-300 transition-colors tracking-tight mb-1.5">
-        {props.task.title}
-      </h4>
-      <p class="text-xs text-slate-400 leading-relaxed mb-3 line-clamp-2">
-        {props.task.description}
-      </p>
+      <h4 class="sv-task-title">{props.task.title}</h4>
+      <p class="sv-task-desc">{props.task.description}</p>
 
-      {/* Progress Bar */}
-      <div class="w-full bg-slate-800/80 rounded-full h-1.5 mb-3 overflow-hidden">
-        <div
-          class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300 rounded-full"
-          style={{ width: `${props.task.progressPercent}%` }}
-        />
+      <div class="sv-progress-track">
+        <div class="sv-progress-fill" style={{ width: `${props.task.progressPercent}%` }} />
       </div>
 
-      {/* Footer Meta: Tags + Subtask Checklist */}
-      <div class="flex items-center justify-between pt-2 border-t border-[rgba(255,255,255,0.04)] text-[11px] text-slate-400">
-        <div class="flex items-center gap-1.5 overflow-hidden">
+      <div class="sv-task-footer">
+        <div style={{ display: "flex", gap: "6px" }}>
           <For each={props.task.tags.slice(0, 2)}>
             {(tag) => (
-              <span class="px-1.5 py-0.5 rounded bg-white/[0.03] text-slate-400 font-mono text-[10px]">
+              <span style={{ padding: "2px 6px", "border-radius": "4px", background: "rgba(255,255,255,0.04)", "font-size": "10px", "font-family": "monospace", color: "#64748b" }}>
                 {tag}
               </span>
             )}
           </For>
         </div>
 
-        <div class="flex items-center gap-1 font-mono text-[10px] text-slate-400">
-          <SovereignIcon name="check" size={12} class="text-emerald-400" />
-          <span>
-            {props.task.subtasksCompleted}/{props.task.subtasksTotal}
-          </span>
+        <div style={{ display: "flex", "align-items": "center", gap: "4px", "font-family": "monospace", "font-size": "11px" }}>
+          <SovereignIcon name="check" size={12} color="#10b981" />
+          <span>{props.task.subtasksCompleted}/{props.task.subtasksTotal}</span>
         </div>
       </div>
     </div>
