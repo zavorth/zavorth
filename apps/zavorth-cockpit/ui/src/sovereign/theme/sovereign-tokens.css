@@ -1,0 +1,137 @@
+/**
+ * Zavorth Sovereign Design System - Token Definitions
+ * Clean-Room Glassmorphism, Deep Obsidian & Emerald Radiance
+ */
+
+:root {
+  /* Surface Color Palette */
+  --zv-bg-space: #06090e;
+  --zv-bg-canvas: #090e17;
+  --zv-bg-surface: #0f1724;
+  --zv-bg-glass: rgba(15, 23, 36, 0.72);
+  --zv-bg-glass-elevated: rgba(22, 33, 51, 0.65);
+  --zv-bg-glass-active: rgba(27, 42, 65, 0.82);
+  --zv-bg-card: rgba(17, 26, 40, 0.6);
+
+  /* Border & Specular Highlights */
+  --zv-border-subtle: rgba(255, 255, 255, 0.07);
+  --zv-border-glass: rgba(255, 255, 255, 0.12);
+  --zv-border-glow: rgba(16, 185, 129, 0.35);
+  --zv-specular-edge: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --zv-specular-emerald: linear-gradient(135deg, rgba(16, 185, 129, 0.4) 0%, rgba(20, 184, 166, 0.08) 100%);
+
+  /* Sovereign Emerald Accents */
+  --zv-emerald-50: #ecfdf5;
+  --zv-emerald-100: #d1fae5;
+  --zv-emerald-200: #a7f3d0;
+  --zv-emerald-300: #6ee7b7;
+  --zv-emerald-400: #34d399;
+  --zv-emerald-500: #10b981;
+  --zv-emerald-600: #059669;
+  --zv-emerald-700: #047857;
+  --zv-emerald-800: #065f46;
+  --zv-emerald-900: #064e3b;
+  --zv-emerald-950: #022c22;
+  --zv-emerald-glow: 0 0 24px rgba(16, 185, 129, 0.28);
+  --zv-emerald-glow-sm: 0 0 12px rgba(16, 185, 129, 0.35);
+
+  /* Secondary & Telemetry Accents */
+  --zv-teal: #14b8a6;
+  --zv-cyan: #06b6d4;
+  --zv-blue: #3b82f6;
+  --zv-indigo: #6366f1;
+  --zv-violet: #8b5cf6;
+  --zv-amber: #f59e0b;
+  --zv-rose: #f43f5e;
+
+  /* Typography Colors */
+  --zv-text-primary: #f8fafc;
+  --zv-text-secondary: #94a3b8;
+  --zv-text-muted: #64748b;
+  --zv-text-emerald: #34d399;
+
+  /* Geometry & Physics */
+  --zv-radius-sm: 8px;
+  --zv-radius-md: 12px;
+  --zv-radius-lg: 16px;
+  --zv-radius-xl: 22px;
+  --zv-radius-full: 9999px;
+  --zv-transition-smooth: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  --zv-transition-spring: all 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --zv-backdrop-blur: blur(20px) saturate(190%);
+}
+
+/* Ambient Radiant Background */
+.sovereign-viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--zv-bg-space);
+  color: var(--zv-text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  display: flex;
+  flex-direction: row;
+}
+
+.sovereign-ambient-mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 82% 88%, rgba(20, 184, 166, 0.06) 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.03) 0%, transparent 60%);
+  background-repeat: no-repeat;
+}
+
+/* Glass Surface Primitives */
+.sovereign-glass-panel {
+  background: var(--zv-bg-glass);
+  backdrop-filter: var(--zv-backdrop-blur);
+  -webkit-backdrop-filter: var(--zv-backdrop-blur);
+  border: 1px solid var(--zv-border-subtle);
+  border-radius: var(--zv-radius-lg);
+  position: relative;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.36);
+}
+
+.sovereign-glass-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--zv-specular-edge);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Pulse Animation for Sovereign Mascot HUD */
+@keyframes sovereign-pulse-glow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.65);
+  }
+}
+
+@keyframes sovereign-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes sovereign-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sovereign-animate-fade-in {
+  animation: sovereign-fade-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

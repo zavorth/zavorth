@@ -86,6 +86,12 @@ const QuestionPage = lazy(() => import("../pages/question/question-page.tsx"), {
 const LoginGate = lazy(() => import("../components/login-gate-solid.tsx"), {
   export: "LoginGate",
 });
+const SovereignChatView = lazy(() =>
+  import("../sovereign/chat/SovereignChatView.tsx").then((m) => ({ default: m.SovereignChatView })),
+);
+const SovereignWorkboardView = lazy(() =>
+  import("../sovereign/workboard/SovereignWorkboardView.tsx").then((m) => ({ default: m.SovereignWorkboardView })),
+);
 
 /** Mount into index.html's plain host; the returned disposer owns this application epoch. */
 export function mountZavorthApp(host: HTMLElement, runtime = bootstrapApplication()): () => void {
@@ -124,6 +130,14 @@ function ZavorthApp(host: HTMLElement, runtime: ApplicationRuntime): SolidJSX.El
     focusTarget?.kind === "terminal" || focusTarget?.kind === "desktop" ? focusTarget : null;
   const onboarding = resolveOnboardingMode(globalThis.location?.search ?? "");
   const [startupPending, setStartupPending] = createSignal(true);
+  const [activeLocation, setActiveLocation] = createSignal(
+    globalThis.location?.pathname.replace(/\/+$/, "") || "/",
+  );
+  if (typeof globalThis.addEventListener === "function") {
+    globalThis.addEventListener("popstate", () => {
+      setActiveLocation(globalThis.location?.pathname.replace(/\/+$/, "") || "/");
+    });
+  }
   // A submitted login keeps ownership until the Gateway admits the connection.
   const [loginGatePinned, setLoginGatePinned] = createSignal<boolean>(
     (previous) => !connected() && (previous ?? false),
@@ -546,6 +560,13 @@ function ZavorthApp(host: HTMLElement, runtime: ApplicationRuntime): SolidJSX.El
     );
   }
   function Shell(): SolidJSX.Element {
+    const loc = () => activeLocation();
+    if (loc() === "" || loc() === "/" || loc().startsWith("/chat")) {
+      return <SovereignChatView />;
+    }
+    if (loc() === "/workboard" || loc().startsWith("/workboard")) {
+      return <SovereignWorkboardView />;
+    }
     return (
       <zavorth-link-reader-hovercard-provider
         prop:client={snapshot().client}
