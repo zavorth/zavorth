@@ -71,13 +71,13 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
     }
     if (c.status === 'connected') {
       return {
-        dotClass: 'bg-[#34d399]',
+        dotClass: 'bg-[#34d399] shadow-[0_0_6px_rgba(52,211,153,0.4)]',
         text: `Connected · ${c.toolsCount ?? 0} tools`,
       };
     }
     if (c.status === 'needs-auth') {
       return {
-        dotClass: 'bg-[#fbbf24]',
+        dotClass: 'bg-[#fbbf24] shadow-[0_0_6px_rgba(251,191,36,0.35)]',
         text: c.detail ?? 'Needs sign-in',
       };
     }
@@ -97,13 +97,13 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
     <div
       role="dialog"
       aria-label="Connectors in session"
-      className="absolute bottom-full left-0 mb-2 w-[320px] bg-[#16151c] border border-[#272635] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full left-0 mb-2 w-[310px] bg-[#17161f] border border-[#272635] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-[#22212d]">
         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717a] uppercase tracking-wider">
           <IconPlug size={12} className="text-[#a1a1aa]" />
-          <span>Connectors in Session</span>
+          <span>Connectors</span>
         </div>
         <span className="text-[10px] text-[#71717a] font-mono">
           {connectors.filter((c) => c.enabledInSession).length}/{connectors.length} active
@@ -118,10 +118,12 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
           return (
             <div
               key={c.id}
-              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#1c1b24] transition-colors"
+              className="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-[#1c1b24] transition-colors"
             >
               <div className="flex flex-col min-w-0 pr-2">
-                <span className="font-medium text-[12.5px] text-[#f4f4f5] truncate">{c.name}</span>
+                <span className="font-medium text-[12.5px] text-[#f4f4f5] tracking-tight truncate">
+                  {c.name}
+                </span>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${status.dotClass}`} />
                   <span className="text-[10.5px] text-[#71717a] truncate font-normal">
@@ -136,7 +138,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
                 role="switch"
                 aria-checked={c.enabledInSession}
                 onClick={() => toggleConnector(c.id)}
-                className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 border ${
+                className={`w-8 h-4.5 rounded-full transition-colors duration-150 relative cursor-pointer shrink-0 border ${
                   c.enabledInSession
                     ? 'bg-[#388bfd] border-[#388bfd]'
                     : 'bg-[#22212d] border-[#333242]'
@@ -157,17 +159,19 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
       {/* Footer Actions */}
       <div className="border-t border-[#22212d] pt-1.5 px-2 pb-0.5 mt-0.5 flex items-center justify-between text-[11px] text-[#71717a]">
         <button
+          type="button"
           onClick={() => {
             onClose();
             onOpenSettings?.();
           }}
-          className="flex items-center gap-1 text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors cursor-pointer"
+          className="flex items-center gap-1 text-[#8c8998] hover:text-[#f4f4f5] transition-colors cursor-pointer"
         >
           <IconSettings size={11} />
           <span>Manage in Settings…</span>
         </button>
 
         <button
+          type="button"
           onClick={onClose}
           className="flex items-center gap-0.5 text-[#388bfd] hover:text-[#58a6ff] transition-colors cursor-pointer font-medium"
         >

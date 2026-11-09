@@ -4,13 +4,11 @@ import {
   IconArrowUp,
   IconChevronDown,
   IconMicrophone,
-  IconEdit,
   IconPlayerStop,
 } from '@tabler/icons-react';
 import { addMessageToActiveSession, getActiveSession } from '@/core/session/SessionBus';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
-import { EffortPopover } from './EffortPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 
@@ -30,18 +28,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [prompt, setPrompt] = useState(initialPrompt);
   const [mode, setMode] = useState('Workspace Auto');
   const [effort, setEffort] = useState('High');
-  const [selectedModel, setSelectedModel] = useState<ModelOption>(AVAILABLE_MODELS[3]); // Default to DeepSeek-V4.1-Flash
+  const [selectedModel, setSelectedModel] = useState<ModelOption>(AVAILABLE_MODELS[0]); // Default to DeepSeek-V4.1-Flash
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
-  const [isEffortOpen, setIsEffortOpen] = useState(false);
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
-  const effortRef = useRef<HTMLDivElement>(null);
   const permissionRef = useRef<HTMLDivElement>(null);
   const connectorsRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -61,9 +57,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       if (modelRef.current && !modelRef.current.contains(target)) {
         setIsModelOpen(false);
       }
-      if (effortRef.current && !effortRef.current.contains(target)) {
-        setIsEffortOpen(false);
-      }
       if (permissionRef.current && !permissionRef.current.contains(target)) {
         setIsPermissionOpen(false);
       }
@@ -79,7 +72,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const closeAllPopovers = () => {
     setIsCommandMenuOpen(false);
     setIsModelOpen(false);
-    setIsEffortOpen(false);
     setIsPermissionOpen(false);
     setIsConnectorsOpen(false);
   };
@@ -167,14 +159,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   };
 
-  // Radial context gauge (12% like in screenshot)
+  // Radial context gauge (12% like in Claude Desktop Image 1 & 7)
   const contextUsedPercent = 12;
-  const radius = 6;
+  const radius = 5.5;
   const circumference = 2 * Math.PI * radius;
   const strokeOffset = circumference * (1 - contextUsedPercent / 100);
 
   return (
-    <div className="relative px-6 pb-3 pt-1 shrink-0 bg-[#161519] select-none">
+    <div className="relative px-6 pb-4 pt-1 shrink-0 bg-[#161519] select-none">
       {/* Hidden File Picker Input */}
       <input
         type="file"
@@ -184,7 +176,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         className="hidden"
       />
 
-      <div className="max-w-[700px] mx-auto flex flex-col gap-1.5 relative">
+      <div className="max-w-[700px] mx-auto flex flex-col gap-2 relative">
         {/* Command Menu Popover (+ Button) */}
         {isCommandMenuOpen && (
           <div ref={commandRef}>
@@ -195,24 +187,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Model Selector Popover */}
+        {/* Model & Effort Selector Popover (Claude Desktop Image 2 & Codex Images 3 & 4) */}
         {isModelOpen && (
           <div ref={modelRef}>
             <ModelSelectorPopover
               currentModelId={selectedModel.id}
-              onSelectModel={(m) => setSelectedModel(m)}
-              onClose={() => setIsModelOpen(false)}
-            />
-          </div>
-        )}
-
-        {/* Thinking Effort Popover */}
-        {isEffortOpen && (
-          <div ref={effortRef}>
-            <EffortPopover
               currentEffort={effort}
+              onSelectModel={(m) => setSelectedModel(m)}
               onSelectEffort={(eff) => setEffort(eff)}
-              onClose={() => setIsEffortOpen(false)}
+              onClose={() => setIsModelOpen(false)}
             />
           </div>
         )}
@@ -235,7 +218,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Slim Floating Composer Card */}
+        {/* Slim Floating Composer Card (Claude Desktop / Codex Image 2 Standard) */}
         <div className="bg-[#1b1a21] border border-[#282734] focus-within:border-[#383648] rounded-2xl p-2.5 shadow-xl transition-all flex flex-col gap-1.5">
           {/* Upper Textarea */}
           <textarea
@@ -247,42 +230,25 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             className="w-full bg-transparent border-0 outline-none resize-none text-[13px] leading-[19px] text-[#ededef] placeholder-[#646272] font-normal"
           />
 
-          {/* Bottom Controls Inside Composer */}
+          {/* Bottom Controls Inside Composer: Only + on Left, Mic & Send on Right */}
           <div className="flex items-center justify-between pt-0.5">
-            {/* Left Controls: Plus Button & Access Mode */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const nextState = !isCommandMenuOpen;
-                  closeAllPopovers();
-                  setIsCommandMenuOpen(nextState);
-                }}
-                className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                  isCommandMenuOpen
-                    ? 'bg-[#262531] text-[#ededef]'
-                    : 'text-[#827f90] hover:text-[#ededef] hover:bg-[#23222d]'
-                }`}
-                title="Add file, commands, or tools"
-              >
-                <IconPlus size={14} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const nextState = !isPermissionOpen;
-                  closeAllPopovers();
-                  setIsPermissionOpen(nextState);
-                }}
-                className="flex items-center gap-1 text-[11.5px] font-medium text-[#827f90] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#23222d] transition-colors cursor-pointer"
-                title="Change permission preset"
-              >
-                <IconEdit size={12} className="text-[#646272]" />
-                <span>{mode}</span>
-                <IconChevronDown size={10} className="text-[#555260]" />
-              </button>
-            </div>
+            {/* Left Controls: Plus Button */}
+            <button
+              type="button"
+              onClick={() => {
+                const nextState = !isCommandMenuOpen;
+                closeAllPopovers();
+                setIsCommandMenuOpen(nextState);
+              }}
+              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                isCommandMenuOpen
+                  ? 'bg-[#262531] text-[#ededef]'
+                  : 'text-[#827f90] hover:text-[#ededef] hover:bg-[#23222d]'
+              }`}
+              title="Add file, commands, or tools"
+            >
+              <IconPlus size={14} />
+            </button>
 
             {/* Right Controls: Dictation + Send Button */}
             <div className="flex items-center gap-1.5">
@@ -324,55 +290,29 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         </div>
 
-        {/* Sub-bar Below Composer: Live Session Telemetry on Left, Model and Effort on Right */}
-        <div className="flex items-center justify-between text-[11px] text-[#6c6978] select-none px-1">
-          {/* Left: Authentic Session Telemetry */}
-          <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-[#726f80]">
-            <span className="text-[#8e8b9d] flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd]" />
-              2 turns 21 steps
-            </span>
-            <span className="text-[#413f4d]">·</span>
-            <span>219 tok/s</span>
-            <span className="text-[#413f4d]">·</span>
-            <span>915K tok</span>
-            <span className="text-[#413f4d]">·</span>
-            <span>Cache hit 94%</span>
-            <span className="text-[#413f4d]">·</span>
+        {/* Clean Sub-bar Below Composer (Directly on Background, No Clunky Card Border) */}
+        <div className="flex items-center justify-between text-[11px] text-[#716e7e] select-none px-1">
+          {/* Left: Execution Permission Mode (Moved from inside composer as requested) */}
+          <button
+            type="button"
+            onClick={() => {
+              const nextState = !isPermissionOpen;
+              closeAllPopovers();
+              setIsPermissionOpen(nextState);
+            }}
+            className="flex items-center gap-1 text-[11.5px] font-medium text-[#827f90] hover:text-[#ededef] px-1 py-0.5 rounded transition-colors cursor-pointer"
+            title="Change execution permission preset"
+          >
+            <span>{mode}</span>
+            <IconChevronDown size={10} className="text-[#555260]" />
+          </button>
 
-            {/* Radial Context Token Gauge */}
-            <div
-              className="flex items-center gap-1 text-[#726f80] font-mono text-[10.5px]"
-              title="Session context token consumption"
-            >
-              <svg className="w-3 h-3 -rotate-90 shrink-0" viewBox="0 0 16 16">
-                <circle
-                  cx="8"
-                  cy="8"
-                  r={radius}
-                  fill="none"
-                  stroke="#24232c"
-                  strokeWidth="2"
-                />
-                <circle
-                  cx="8"
-                  cy="8"
-                  r={radius}
-                  fill="none"
-                  stroke="#7e7a8e"
-                  strokeWidth="1.8"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeOffset}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span>{contextUsedPercent}%</span>
-            </div>
-          </div>
+          {/* Right: Unified Model + Effort Button, Context Ring, and Turn Info (Claude Desktop Image 1 Standard) */}
+          <div className="flex items-center gap-3 font-mono text-[11px]">
+            {/* Subtle Turn Counter */}
+            <span className="text-[#656372] text-[10.5px]">2 turns</span>
 
-          {/* Right: Distinct Model and Effort Pickers (Claude Desktop Standard) */}
-          <div className="flex items-center gap-1.5">
-            {/* Model Picker Button */}
+            {/* Unified Model + Effort Button (Claude Desktop Image 2 & Codex Images 3 & 4) */}
             <button
               type="button"
               onClick={() => {
@@ -380,27 +320,42 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 closeAllPopovers();
                 setIsModelOpen(nextState);
               }}
-              className="flex items-center gap-1 text-[11px] font-medium text-[#7e7a8e] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#201f28] transition-colors cursor-pointer"
-              title="Select model"
+              className="flex items-center gap-1.5 text-[11px] font-sans font-medium text-[#8c8998] hover:text-[#ededef] px-1 py-0.5 rounded transition-colors cursor-pointer"
+              title="Select model and thinking effort"
             >
               <span>{selectedModel.name}</span>
+              <span className="text-[#a1a1aa] font-mono text-[10.5px]">{effort}</span>
               <IconChevronDown size={10} className="text-[#555260]" />
             </button>
 
-            {/* Thinking Effort Picker Button */}
-            <button
-              type="button"
-              onClick={() => {
-                const nextState = !isEffortOpen;
-                closeAllPopovers();
-                setIsEffortOpen(nextState);
-              }}
-              className="flex items-center gap-0.5 text-[10.5px] font-mono text-[#a1a1aa] hover:text-[#ededef] px-1.5 py-0.5 rounded-md bg-[#1d1c25] hover:bg-[#252431] border border-[#2b2a3a] transition-colors cursor-pointer"
-              title="Set thinking effort"
+            {/* Radial Context Token Gauge with Percent */}
+            <div
+              className="flex items-center gap-1 text-[#726f80] text-[10.5px]"
+              title="Session context token consumption"
             >
-              <span>{effort}</span>
-              <IconChevronDown size={9} className="text-[#555260]" />
-            </button>
+              <svg className="w-3 h-3 -rotate-90 shrink-0" viewBox="0 0 14 14">
+                <circle
+                  cx="7"
+                  cy="7"
+                  r={radius}
+                  fill="none"
+                  stroke="#24232c"
+                  strokeWidth="1.8"
+                />
+                <circle
+                  cx="7"
+                  cy="7"
+                  r={radius}
+                  fill="none"
+                  stroke="#7e7a8e"
+                  strokeWidth="1.6"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeOffset}
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>{contextUsedPercent}%</span>
+            </div>
           </div>
         </div>
       </div>
