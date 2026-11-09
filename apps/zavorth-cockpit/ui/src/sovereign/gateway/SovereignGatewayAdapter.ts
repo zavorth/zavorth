@@ -6,6 +6,7 @@
  */
 
 import { createSignal, createMemo } from "solid-js";
+import type { ChatMessageData } from "../chat/SovereignMessageBubble.tsx";
 
 export type GatewayConnectionState = "connected" | "connecting" | "disconnected" | "reconnecting";
 
@@ -286,6 +287,114 @@ class SovereignGatewayAdapterSingleton {
     memoryUsageMb: 84.2,
   });
 
+  private _sessionTranscripts = createSignal<Record<string, ChatMessageData[]>>({
+    "s-active": [
+      {
+        id: "m-1",
+        role: "user",
+        content: "For this sample conversation, describe your reusable release-research job and what you are allowed to do. Keep it to two sentences.",
+        timestamp: "4m ago",
+      },
+      {
+        id: "m-2",
+        role: "assistant",
+        content: "I compare public software releases using official release notes, changelogs, and linked pull requests, then summarize consequential changes, breaking changes, and migration steps with source links and clear uncertainty. I may read public sources and write workspace drafts, but must ask before posting, changing repositories, connecting accounts, or running system-mutating commands.",
+        timestamp: "3m ago",
+        thoughtDuration: "2.8s",
+        thoughtLog: "Parsed release-scout domain rules. Checked repository boundary constraints against policy contracts. Verified public versus workspace mutation permissions.",
+      },
+      {
+        id: "m-3",
+        role: "user",
+        content: "Turn this agent into a shareable Sovereign Module with clean-room DDD boundaries.",
+        timestamp: "1m ago",
+      },
+      {
+        id: "m-4",
+        role: "assistant",
+        content: "Prepared clean-room sovereign definition and exported domain contracts for verification. The architectural boundary isolates domain models from infrastructure adapters.",
+        isWaiting: false,
+        timestamp: "Just now",
+        thoughtDuration: "3.4s",
+        thoughtLog: "Decomposing prompt into domain invariants: validating DDD bounded contexts, establishing sovereign zero-vendor abstraction layers, and verifying mechanical turn physics.",
+        tools: [
+          {
+            id: "t-1",
+            toolName: "verify_sovereign_tokens",
+            status: "completed",
+            durationMs: 24,
+            args: { mode: "strict-cleanroom", scope: "domain-models" },
+            output: "Tokens validated: 0 legacy bloat, 100% DDD boundaries confirmed.",
+          },
+          {
+            id: "t-2",
+            toolName: "audit_clean_room_similarity",
+            status: "completed",
+            durationMs: 68,
+            args: { target: "sovereign-core", tolerance: 0.0 },
+            output: "Isolation score: 100% sovereign cleanroom verified.",
+          },
+        ],
+      },
+    ],
+    "s-todo": [
+      {
+        id: "td-1",
+        role: "user",
+        content: "Qual o checklist de pendências críticas para o cockpit soberano?",
+        timestamp: "10m ago",
+      },
+      {
+        id: "td-2",
+        role: "assistant",
+        content: "1. Finalizar hierarquia da árvore de sessões e projetos estilo VS Code.\n2. Conectar stream real do gateway RPC para telemetria e execução.\n3. Integrar motor local sovereign GGUF sem dependências externas.",
+        timestamp: "9m ago",
+      },
+    ],
+    "pin-1": [
+      {
+        id: "gh-1",
+        role: "user",
+        content: "Rastreie mudanças nos repositórios do ecossistema e identifique quebras de compatibilidade.",
+        timestamp: "6d ago",
+      },
+      {
+        id: "gh-2",
+        role: "assistant",
+        content: "Varredura executada em 14 repositórios. Identificado update no protocolo de streaming de eventos e contrato de sessões.",
+        timestamp: "6d ago",
+      },
+    ],
+    "pin-2": [
+      {
+        id: "rust-1",
+        role: "user",
+        content: "Como resolver o handshake timeout no bridge IPC do daemon Rust?",
+        timestamp: "2mo ago",
+      },
+      {
+        id: "rust-2",
+        role: "assistant",
+        content: "O timeout ocorria por conta de bloqueio síncrono no loop tokio. A solução foi isolar o listener em thread dedicada com crossbeam channel.",
+        timestamp: "2mo ago",
+      },
+    ],
+    "s-hermes": [
+      {
+        id: "herm-1",
+        role: "user",
+        content: "Qual a diferença arquitetural entre o Hermes Agent e o Zavorth Sovereign?",
+        timestamp: "4h ago",
+      },
+      {
+        id: "herm-2",
+        role: "assistant",
+        content: "O Hermes Agent opera como runtime reativo monoprocesso. O Zavorth Sovereign utiliza isolamento hexagonal DDD, barramento ontológico local-first e suporte multi-provedor sem vendor lock-in.",
+        timestamp: "4h ago",
+      },
+    ],
+  });
+
   // Dynamic Provider & Model Registry (Populated dynamically via Gateway models.list RPC)
   private _providers = createSignal<SovereignProviderGroup[]>([
     ...DEFAULT_PROVIDERS,
@@ -441,6 +550,105 @@ class SovereignGatewayAdapterSingleton {
 
   useActiveSessionId() {
     return this._activeSessionId[0];
+  }
+
+  activeSession = createMemo<SovereignSessionItem>(() => {
+    const id = this._activeSessionId[0]();
+    return (
+      this._sessions[0]().find((s) => s.id === id) || {
+        id,
+        title: "Session",
+        workspace: "DEV WORKSPACE",
+      }
+    );
+  });
+
+  useActiveSession() {
+    return this.activeSession;
+  }
+
+  activeMessages = createMemo<ChatMessageData[]>(() => {
+    const id = this._activeSessionId[0]();
+    const transcripts = this._sessionTranscripts[0]();
+    if (transcripts[id]) {
+      return transcripts[id];
+    }
+    const current = this.activeSession();
+    return [
+      {
+        id: `init-${id}`,
+        role: "assistant",
+        content: `Session "${current.title}" ready in ${current.workspace}. Sovereign workspace agent initialized.`,
+        timestamp: current.timeAgo || "Just now",
+      },
+    ];
+  });
+
+  useActiveMessages() {
+    return this.activeMessages;
+  }
+
+  createConversation(): string {
+    const newId = `s-${Date.now()}`;
+    const newSession: SovereignSessionItem = {
+      id: newId,
+      title: "New Conversation",
+      workspace: "DEV WORKSPACE",
+      timeAgo: "Just now",
+      hasDragHandle: true,
+    };
+    this._sessions[1]((prev) => [newSession, ...prev]);
+    this._sessionTranscripts[1]((prev) => ({
+      ...prev,
+      [newId]: [],
+    }));
+    this.setActiveSession(newId);
+    return newId;
+  }
+
+  sendMessageToActiveSession(content: string) {
+    const activeId = this.activeSessionId;
+    const userMsg: ChatMessageData = {
+      id: `m-${Date.now()}`,
+      role: "user",
+      content,
+      timestamp: "Just now",
+    };
+
+    this._sessionTranscripts[1]((prev) => ({
+      ...prev,
+      [activeId]: [...(prev[activeId] || []), userMsg],
+    }));
+
+    // If the session was titled "New Conversation", update its title
+    this._sessions[1]((prev) =>
+      prev.map((s) => {
+        if (s.id === activeId && s.title === "New Conversation") {
+          const titleSnippet = content.length > 28 ? content.slice(0, 28) + "..." : content;
+          return { ...s, title: titleSnippet, timeAgo: "Just now" };
+        }
+        if (s.id === activeId) {
+          return { ...s, timeAgo: "Just now" };
+        }
+        return s;
+      })
+    );
+
+    setTimeout(() => {
+      const assistantMsg: ChatMessageData = {
+        id: `m-${Date.now() + 1}`,
+        role: "assistant",
+        content: `Executing sovereign mission: "${content}". Sovereign agents dispatched across the workspace.`,
+        isWaiting: false,
+        timestamp: "Just now",
+        thoughtDuration: "1.2s",
+        thoughtLog: "Plan synthesized. Verified safety boundary invariants and dispatched clean-room agent task.",
+      };
+      this._sessionTranscripts[1]((prev) => ({
+        ...prev,
+        [activeId]: [...(prev[activeId] || []), assistantMsg],
+      }));
+    }, 500);
   }
 
   useRecentModelIds() {

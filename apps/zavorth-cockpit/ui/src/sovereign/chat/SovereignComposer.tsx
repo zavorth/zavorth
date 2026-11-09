@@ -558,11 +558,11 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 <div class="sv-connect-header-left">
                   <button
                     type="button"
-                    class="sv-back-link"
+                    class="sv-connect-back-btn"
                     onClick={() => setConnectStep("picker")}
+                    title="Back to providers"
                   >
-                    <SovereignIcon name="chevron-down" size={12} style={{ transform: "rotate(90deg)" }} />
-                    <span>Back</span>
+                    <SovereignIcon name="arrow-left" size={14} />
                   </button>
                   <span class="sv-connect-title">Connect {selectedCatalogProvider().name}</span>
                 </div>
