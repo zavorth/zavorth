@@ -132,10 +132,18 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           <div class="sv-panel-header">
             <span class="sv-panel-sessions-title">Sessions</span>
             <div class="sv-panel-header-icons">
-              <button type="button" class="sv-ghost-btn" title="Filter">
+              <button
+                type="button"
+                class="sv-panel-icon-btn"
+                title="Filter Sessions"
+              >
                 <SovereignIcon name="filter" size={13} />
               </button>
-              <button type="button" class="sv-ghost-btn" title="Collapse">
+              <button
+                type="button"
+                class="sv-panel-icon-btn"
+                title="Collapse Drawer"
+              >
                 <SovereignIcon name="collapse" size={13} />
               </button>
             </div>

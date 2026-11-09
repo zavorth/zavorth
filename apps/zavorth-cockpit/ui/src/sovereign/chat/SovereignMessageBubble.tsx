@@ -1,6 +1,5 @@
 import type { JSX } from "solid-js";
 import { Show } from "solid-js";
-import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 
 export interface ChatMessageData {
   id: string;
@@ -21,7 +20,7 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   if (isUser()) {
     return (
       <div class="sv-chat-turn-user">
-        {/* Smoky translucent dark card requested by user */}
+        {/* Smoky translucent dark glass card */}
         <div class="sv-chat-bubble-user">
           {props.message.content}
         </div>
@@ -35,22 +34,27 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
 
   return (
     <div class="sv-chat-turn-asst">
-      <div class="sv-chat-asst-avatar">
-        <SovereignIcon name="sparkles" size={14} />
+      {/* Clean author header without square avatars */}
+      <div class="sv-asst-author-bar">
+        <span class="sv-asst-name">{props.message.model ?? "Zavorth"}</span>
+        <span class="sv-asst-meta">{props.message.timestamp}</span>
       </div>
 
-      <div class="sv-chat-asst-body-wrap">
-        <div class="sv-chat-asst-text">
-          {props.message.content}
-        </div>
+      <div class="sv-chat-asst-text">
+        {props.message.content}
+      </div>
 
-        <Show when={props.message.isWaiting}>
-          <div class="sv-status-narration">
-            <div class="sv-status-dot-pulse" />
-            <span>Waiting for response · 2s</span>
+      <Show when={props.message.isWaiting}>
+        <div class="sv-thinking-box">
+          <div class="sv-wave-cluster">
+            <div class="sv-wave-bar" />
+            <div class="sv-wave-bar" />
+            <div class="sv-wave-bar" />
+            <div class="sv-wave-bar" />
           </div>
-        </Show>
-      </div>
+          <span class="sv-thinking-label">Thinking...</span>
+        </div>
+      </Show>
     </div>
   );
 }
