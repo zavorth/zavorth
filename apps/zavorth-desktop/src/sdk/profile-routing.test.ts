@@ -1123,7 +1123,7 @@ describe('profile-aware plugin session opens', () => {
     })
 
     expect(openSessionCore).toHaveBeenCalledTimes(2)
-    // The overlay in apps/desktop/src/app/chat/index.tsx is gated purely on
+    // The overlay in src/app/chat/index.tsx is gated purely on
     // this atom equalling the routed session id — if it were ever set here,
     // the user would land on "Couldn't load this session" even though the
     // retry above succeeded underneath, since only a manual resumeSession()

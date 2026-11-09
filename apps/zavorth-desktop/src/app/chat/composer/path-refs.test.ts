@@ -6,7 +6,7 @@ import { composerPlainText, RICH_INPUT_SLOT } from './rich-editor'
 
 /**
  * Tab-descending into a folder from the `@` popover leaves a bare
- * `@apps/desktop/` in the editor. That is not a reference — the backend's
+ * `@apps/zavorth-desktop/` in the editor. That is not a reference — the backend's
  * REFERENCE_PATTERN only matches `@kind:value` — so it used to submit as plain
  * text and silently attach nothing.
  */
@@ -32,7 +32,7 @@ const spaceOn = (text: string) => {
 
 describe('pathifyRefs', () => {
   it('promotes a Tab-descended folder token', () => {
-    expect(pathifyRefs('look at @apps/desktop/')).toBe('look at @folder:`apps/desktop`')
+    expect(pathifyRefs('look at @apps/zavorth-desktop/')).toBe('look at @folder:`apps/zavorth-desktop`')
   })
 
   it('promotes a typed file path', () => {
@@ -40,11 +40,11 @@ describe('pathifyRefs', () => {
   })
 
   it('promotes every bare path in one message', () => {
-    expect(pathifyRefs('@apps/desktop/ and @src/main.ts')).toBe('@folder:`apps/desktop` and @file:`src/main.ts`')
+    expect(pathifyRefs('@apps/zavorth-desktop/ and @src/main.ts')).toBe('@folder:`apps/zavorth-desktop` and @file:`src/main.ts`')
   })
 
   it('leaves an already-typed directive alone', () => {
-    const text = 'look at @folder:`apps/desktop` ok'
+    const text = 'look at @folder:`apps/zavorth-desktop` ok'
 
     expect(pathifyRefs(text)).toBe(text)
   })
@@ -68,16 +68,16 @@ describe('pathifyRefs', () => {
 
 describe('chipTypedPathOnSpace', () => {
   it('chips a Tab-descended folder token into a real @folder: chip', () => {
-    const { editor, event } = spaceOn('look at @apps/desktop/')
+    const { editor, event } = spaceOn('look at @apps/zavorth-desktop/')
 
     expect(chipTypedPathOnSpace(event)).toBe(true)
 
     const chip = editor.querySelector('[data-ref-text]')
 
     expect(chip?.getAttribute('data-ref-kind')).toBe('folder')
-    expect(chip?.getAttribute('data-ref-id')).toBe('apps/desktop')
+    expect(chip?.getAttribute('data-ref-id')).toBe('apps/zavorth-desktop')
     expect(chip?.textContent).toContain('desktop')
-    expect(composerPlainText(editor)).toBe('look at @folder:`apps/desktop` ')
+    expect(composerPlainText(editor)).toBe('look at @folder:`apps/zavorth-desktop` ')
   })
 
   it('chips a typed file path', () => {
@@ -96,7 +96,7 @@ describe('chipTypedPathOnSpace', () => {
   })
 
   it('leaves an already-typed ref alone', () => {
-    const { event } = spaceOn('look at @folder:`apps/desktop`')
+    const { event } = spaceOn('look at @folder:`apps/zavorth-desktop`')
 
     expect(chipTypedPathOnSpace(event)).toBe(false)
   })

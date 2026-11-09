@@ -779,7 +779,7 @@ export function clearFreeTierIntro() {
 // Open a sign-in URL via the desktop bridge, falling back to window.open
 // when the bridge isn't present (e.g. the web dashboard / dev preview) so
 // the flow never silently stalls in a waiting state. Mirrors the pattern in
-// apps/desktop/src/app/artifacts/index.tsx.
+// src/app/artifacts/index.tsx.
 async function openSignInUrl(url: string) {
   if (window.zavorthDesktop?.openExternal) {
     try {

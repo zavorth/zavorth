@@ -26,7 +26,7 @@ const createdAt = new Date('2026-05-01T00:00:00.000Z')
 const sessionId = 'session-68634'
 
 // This shape mirrors the `/steer` note appended by appendSessionTextMessage
-// in apps/desktop/src/app/session/hooks/use-prompt-actions/index.ts.
+// in src/app/session/hooks/use-prompt-actions/index.ts.
 function systemMessage(id: string, text: string): ThreadMessage {
   return {
     id,

@@ -1,6 +1,6 @@
 /**
  * Wire contract for the Bot Screen live view (Zavorth desktop parity with the
- * hermes desktop's Screen panel).
+ * sovereign desktop's Screen panel).
  *
  * Two transports, one truth:
  *  - The JSON-RPC gateway socket carries commands and state

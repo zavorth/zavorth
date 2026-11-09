@@ -2,7 +2,7 @@
  * Bot Screen module entry.
  *
  * The live view of the agent's browser plus the operator's wheel — the Zavorth
- * desktop's counterpart of the hermes desktop's Screen panel.
+ * desktop's counterpart of the sovereign Screen panel.
  *
  * Layers, in dependency order:
  *   - `@/lib/bot-screen-types`     wire contracts + pure narrowing + the

@@ -77,10 +77,10 @@ describe('Composer @ Folder Navigation and Autocomplete', () => {
     const { editor, result } = setupEditorEnvironment('@apps/desk')
 
     act(() => {
-      result.current.replaceTriggerWithChip(createFolderItemFixture('apps/desktop'), { descend: true })
+      result.current.replaceTriggerWithChip(createFolderItemFixture('apps/zavorth-desktop'), { descend: true })
     })
 
-    expect(composerPlainText(editor)).toBe('@apps/desktop/')
+    expect(composerPlainText(editor)).toBe('@apps/zavorth-desktop/')
   })
 
   it('Enter on a folder commits it as a chip instead of descending', () => {
@@ -120,7 +120,7 @@ describe('Composer @ Folder Navigation and Autocomplete', () => {
   })
 
   it('Backspace climbs out one segment at a time', () => {
-    const { editor, result } = setupEditorEnvironment('@apps/desktop/')
+    const { editor, result } = setupEditorEnvironment('@apps/zavorth-desktop/')
 
     let isHandled = false
     act(() => {

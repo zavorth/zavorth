@@ -346,7 +346,7 @@ export function useComposerTrigger({
     if (descendInto) {
       const path = descendInto.endsWith('/') ? descendInto : `${descendInto}/`
       // Carry the browse scope down with the path. Dropping it turned an
-      // explicit `@folder:` browse into a bare `@apps/desktop/` token halfway
+      // explicit `@folder:` browse into a bare `@apps/zavorth-desktop/` token halfway
       // through, so the next completion silently widened back to files and the
       // committed chip had to re-guess the kind from a trailing slash.
       const scope = trigger.scope ? `${trigger.scope}:` : ''

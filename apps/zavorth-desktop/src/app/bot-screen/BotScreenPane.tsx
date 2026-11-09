@@ -1,6 +1,6 @@
 /**
  * BOT SCREEN PANE — the desktop's live view of the agent's browser, plus the
- * human's wheel (Zavorth desktop parity with the hermes desktop's Screen).
+ * human's wheel (Zavorth desktop live interactive display screen).
  *
  * What this pane is allowed to do is deliberately narrow. It paints frames,
  * it asks the backend who holds the wheel, and it relays the operator's

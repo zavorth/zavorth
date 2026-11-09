@@ -54,7 +54,7 @@ describe('@ and / are one menu', () => {
     const at = render(
       <ComposerTriggerPopover
         activeIndex={0}
-        items={[atItem('folder', 'apps/desktop/', '@folder:apps/desktop/', 'dir')]}
+        items={[atItem('folder', 'apps/zavorth-desktop/', '@folder:apps/zavorth-desktop/', 'dir')]}
         kind="@"
         loading={false}
         onHover={noop}

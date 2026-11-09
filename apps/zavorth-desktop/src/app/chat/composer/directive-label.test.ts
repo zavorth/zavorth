@@ -69,9 +69,9 @@ function sentLabel(draft: string) {
 describe('one label per reference, on every surface', () => {
   it('the popover row, the committed chip, and the sent chip all read the same', () => {
     const cases = [
-      { text: '@folder:apps/desktop/', display: 'desktop/', meta: 'dir' },
-      { text: '@file:apps/desktop/src/main.tsx', display: 'main.tsx', meta: 'apps/desktop/src' },
-      { text: '@folder:apps/desktop/src/', display: 'src/', meta: 'dir' }
+      { text: '@folder:apps/zavorth-desktop/', display: 'desktop/', meta: 'dir' },
+      { text: '@file:apps/zavorth-desktop/src/main.tsx', display: 'main.tsx', meta: 'apps/zavorth-desktop/src' },
+      { text: '@folder:apps/zavorth-desktop/src/', display: 'src/', meta: 'dir' }
     ]
 
     for (const entry of cases) {
@@ -107,29 +107,29 @@ describe('one label per reference, on every surface', () => {
   it('a folder pick reads as its path, not a bare basename', () => {
     // `src` and `desktop` repeat all over a repo — the row you picked said
     // where it was, and the chip has to keep saying it.
-    const item = backendRow('@folder:apps/desktop/', 'desktop/', 'dir')
+    const item = backendRow('@folder:apps/zavorth-desktop/', 'desktop/', 'dir')
 
-    expect(item.label).toBe('apps/desktop/')
+    expect(item.label).toBe('apps/zavorth-desktop/')
 
     const { editor, result } = typed('@desk')
 
     act(() => result.current.replaceTriggerWithChip(item))
 
-    expect(editor.querySelector('[data-ref-text]')?.textContent).toBe('apps/desktop/')
+    expect(editor.querySelector('[data-ref-text]')?.textContent).toBe('apps/zavorth-desktop/')
   })
 
   it('Tab-descend leaves the live query, and the scope when there is one', () => {
     const { editor, result } = typed('@folder:desk')
 
     act(() =>
-      result.current.replaceTriggerWithChip(backendRow('@folder:apps/desktop/', 'desktop/', 'dir'), {
+      result.current.replaceTriggerWithChip(backendRow('@folder:apps/zavorth-desktop/', 'desktop/', 'dir'), {
         descend: true
       })
     )
 
     // Mid-browse the editor holds the live query, scope included — that's the
     // path being typed, not a label, and it's what the next completion reads.
-    expect(composerPlainText(editor)).toBe('@folder:apps/desktop/')
+    expect(composerPlainText(editor)).toBe('@folder:apps/zavorth-desktop/')
   })
 
   it('a url still reads host + path on every surface', () => {

@@ -273,8 +273,8 @@ registry.registerMany([
     id: 'bot-screen',
     area: 'panes',
     title: 'botScreen',
-    // Live view of the agent's browser (Zavorth desktop parity with the hermes
-    // desktop's Screen panel). Docked right beside the main workspace so the
+    // Live view of the agent's browser (Zavorth desktop sovereign parity with the
+    // host Screen panel). Docked right beside the main workspace so the
     // operator can watch what the agent does and take the wheel at any time.
     data: {
       placement: 'right',

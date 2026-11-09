@@ -293,7 +293,7 @@ function parseDirectiveText(text: string): Unstable_DirectiveSegment[] {
  *
  *  Paths keep their directory for the reason links keep theirs: a bare
  *  basename can't tell two references apart (`src`, `index.ts`, `main.tsx`
- *  repeat all over a repo), and browsing into `apps/desktop/` only to be
+ *  repeat all over a repo), and browsing into `packages/core/` only to be
  *  handed a chip reading `desktop` throws away the context you navigated for.
  *  The chip's `truncate` cuts the overflow. */
 export function refChipLabel(type: string, id: string): string {

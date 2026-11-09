@@ -723,7 +723,7 @@ export interface DesktopVersionInfo {
   /** True when the running renderer bundle predates desktop changes in the
    *  installed source tree (runtime updated, app binary not rebuilt/swapped). */
   bundleOutOfSync?: boolean
-  /** Commits under apps/desktop/ the running bundle is missing (null unknown). */
+  /** Commits under desktop workspace the running bundle is missing (null unknown). */
   bundleCommitsBehind?: null | number
   /** True when the bundle on disk is newer than the running process — a plain
    *  app restart (no rebuild, no installer) is enough to load it. */

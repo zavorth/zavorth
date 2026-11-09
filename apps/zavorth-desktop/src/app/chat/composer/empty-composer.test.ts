@@ -187,8 +187,8 @@ function chip(): HTMLSpanElement {
   const el = document.createElement('span')
 
   el.contentEditable = 'false'
-  el.dataset.refText = '@folder:`apps/desktop/`'
-  el.append(document.createTextNode('apps/desktop/'))
+  el.dataset.refText = '@folder:`apps/zavorth-desktop/`'
+  el.append(document.createTextNode('apps/zavorth-desktop/'))
 
   return el
 }

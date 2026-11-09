@@ -93,7 +93,7 @@ function classify(entry: CompletionEntry): {
       // `__label = item.label`); our wire format is `@kind:value`, which can't
       // carry a label the way their `:type[label]{name=id}` does, so the same
       // invariant is held by deriving both ends from refChipLabel. Without
-      // this the list said `desktop/`, the editor said `apps/desktop/`, and
+      // this the list said `desktop/`, the editor said `apps/zavorth-desktop/`, and
       // the chip said `desktop` — three names for one folder.
       display: rest ? refChipLabel(kind, rest) : textValue(entry.display, `@${kind}:`),
       meta: textValue(entry.meta)

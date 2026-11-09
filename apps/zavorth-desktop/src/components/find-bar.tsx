@@ -24,7 +24,7 @@ import {
  * user gets the native browser-like incremental search (highlight, step,
  * Escape to clear) over the rendered chat transcript + editor panels. Multi-
  * window routing is handled in the main process — see
- * apps/desktop/electron/find-in-page.ts.
+ * electron/find-in-page.ts.
  *
  * Accelerators, matching the platform convention (and Claude Desktop's set):
  * ⌘F opens (via the `view.findInPage` keybind), ⌘G / ⌘⇧G step next/previous

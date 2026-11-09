@@ -75,14 +75,14 @@ describe('directive scope is a browse mode, not text to maintain', () => {
 
     expect(result.current.trigger).toMatchObject({ kind: '@', scope: 'folder', value: 'apps/deskt' })
 
-    act(() => result.current.replaceTriggerWithChip(folderItem('apps/desktop'), { descend: true }))
+    act(() => result.current.replaceTriggerWithChip(folderItem('apps/zavorth-desktop'), { descend: true }))
 
-    expect(composerPlainText(editor)).toBe('@folder:apps/desktop/')
+    expect(composerPlainText(editor)).toBe('@folder:apps/zavorth-desktop/')
   })
 
   it('Backspace climbs the path, then drops the whole scope', () => {
-    const editor = typed('@folder:apps/desktop/')
-    const result = withTrigger(editor, '@folder:apps/desktop/')
+    const editor = typed('@folder:apps/zavorth-desktop/')
+    const result = withTrigger(editor, '@folder:apps/zavorth-desktop/')
 
     act(() => result.current.ascendTriggerPath())
     expect(composerPlainText(editor)).toBe('@folder:apps/')
@@ -115,9 +115,9 @@ describe('directive scope is a browse mode, not text to maintain', () => {
     const editor = typed('@folder:apps/deskt and some trailing words', 24)
     const result = withTrigger(editor, '@folder:apps/deskt and some trailing words')
 
-    act(() => result.current.replaceTriggerWithChip(folderItem('apps/desktop')))
+    act(() => result.current.replaceTriggerWithChip(folderItem('apps/zavorth-desktop')))
 
-    expect(composerPlainText(editor)).toBe('@folder:`apps/desktop/` and some trailing words')
+    expect(composerPlainText(editor)).toBe('@folder:`apps/zavorth-desktop/` and some trailing words')
     expect(editor.querySelector('[data-ref-kind="folder"]')).not.toBeNull()
   })
 
@@ -126,7 +126,7 @@ describe('directive scope is a browse mode, not text to maintain', () => {
 
     paste(editor, 'https://github.com/Zavorth/zavorth/pull/74533')
 
-    expect(composerPlainText(editor)).toBe('refer to @url:`https://github.com/Zavorth/zavorth-agent/pull/74533`')
+    expect(composerPlainText(editor)).toBe('refer to @url:`https://github.com/Zavorth/zavorth/pull/74533`')
     expect(editor.textContent).not.toContain('@url:@url:')
   })
 
@@ -152,10 +152,10 @@ describe('directive scope is a browse mode, not text to maintain', () => {
   })
 
   it('chips stay atomic to scope detection', () => {
-    const editor = typed('@folder:apps/desktop/')
-    const result = withTrigger(editor, '@folder:apps/desktop/')
+    const editor = typed('@folder:apps/zavorth-desktop/')
+    const result = withTrigger(editor, '@folder:apps/zavorth-desktop/')
 
-    act(() => result.current.replaceTriggerWithChip(folderItem('apps/desktop')))
+    act(() => result.current.replaceTriggerWithChip(folderItem('apps/zavorth-desktop')))
 
     // A committed chip is one object-replacement char, so a fresh `@` typed
     // after it opens an unscoped browse rather than inheriting the old scope.

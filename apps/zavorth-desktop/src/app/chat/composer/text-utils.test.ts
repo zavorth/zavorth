@@ -73,11 +73,11 @@ describe('ComposerTriggerLexer: detectTrigger', () => {
       tokenLength: 11,
       value: '/usr/local'
     })
-    expect(detectTrigger('@apps/desktop/src')).toEqual({
+    expect(detectTrigger('@apps/zavorth-desktop/src')).toEqual({
       kind: '@',
-      query: 'apps/desktop/src',
-      tokenLength: 17,
-      value: 'apps/desktop/src'
+      query: 'apps/zavorth-desktop/src',
+      tokenLength: 25,
+      value: 'apps/zavorth-desktop/src'
     })
   })
 
@@ -125,11 +125,11 @@ describe('ComposerTriggerLexer: detectTrigger', () => {
 
   it('terminates at-mention token scanning upon hitting whitespace', () => {
     expect(detectTrigger('@./src and more')).toBeNull()
-    expect(detectTrigger('look at @apps/desktop')).toEqual({
+    expect(detectTrigger('look at @apps/zavorth-desktop')).toEqual({
       kind: '@',
-      query: 'apps/desktop',
-      tokenLength: 13,
-      value: 'apps/desktop'
+      query: 'apps/zavorth-desktop',
+      tokenLength: 21,
+      value: 'apps/zavorth-desktop'
     })
   })
 

@@ -24,9 +24,9 @@ describe('a sent reference renders as the chip the composer showed', () => {
   })
 
   it('chips a backtick-quoted @file: path with spaces', () => {
-    render(<UserMessageText text="see @file:`apps/desktop/my notes.md` please" />)
+    render(<UserMessageText text="see @file:`apps/zavorth-desktop/my notes.md` please" />)
 
-    expect(screen.queryByTitle('apps/desktop/my notes.md')).not.toBeNull()
+    expect(screen.queryByTitle('apps/zavorth-desktop/my notes.md')).not.toBeNull()
     expect(document.body.textContent).not.toContain('@file:')
   })
 
@@ -47,10 +47,10 @@ describe('a sent reference renders as the chip the composer showed', () => {
   })
 
   it('renders code and a reference side by side', () => {
-    render(<UserMessageText text="run `npm test` on @file:`apps/desktop/a b.ts` now" />)
+    render(<UserMessageText text="run `npm test` on @file:`apps/zavorth-desktop/a b.ts` now" />)
 
     expect(document.querySelector('[data-slot="aui_user-inline-code"]')?.textContent).toBe('npm test')
-    expect(screen.queryByTitle('apps/desktop/a b.ts')).not.toBeNull()
+    expect(screen.queryByTitle('apps/zavorth-desktop/a b.ts')).not.toBeNull()
   })
 
   it('leaves a fenced block alone', () => {

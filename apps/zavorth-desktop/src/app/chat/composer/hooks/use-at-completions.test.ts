@@ -56,7 +56,7 @@ describe('Composer @ Path Completions Cache and Debounce', () => {
 
     expect(calls.length).toBe(1)
 
-    await simulateTypeSequence(result, ['apps/desktop/', 'apps/', 'apps/desktop/', 'apps/'], 0)
+    await simulateTypeSequence(result, ['apps/zavorth-desktop/', 'apps/', 'apps/zavorth-desktop/', 'apps/'], 0)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200)
     })

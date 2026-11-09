@@ -236,8 +236,8 @@ function assistantTerminalMessage(): ThreadMessage {
         type: 'tool-call',
         toolCallId: 'terminal-1',
         toolName: 'terminal',
-        args: { command: 'npm run check --workspace=apps/desktop' },
-        argsText: JSON.stringify({ command: 'npm run check --workspace=apps/desktop' }),
+        args: { command: 'npm run check --workspace=apps/zavorth-desktop' },
+        argsText: JSON.stringify({ command: 'npm run check --workspace=apps/zavorth-desktop' }),
         result: { exit_code: 0, stdout: 'all checks passed' }
       }
     ],
@@ -865,7 +865,7 @@ describe('assistant-ui streaming renderer', () => {
     fireEvent.click(container.querySelector('[data-tool-row] button')!)
 
     await waitFor(() => {
-      expect(container.textContent).toContain('$ npm run check --workspace=apps/desktop')
+      expect(container.textContent).toContain('$ npm run check --workspace=apps/zavorth-desktop')
       expect(container.textContent).toContain('exit 0')
       expect(container.textContent).toContain('all checks passed')
     })

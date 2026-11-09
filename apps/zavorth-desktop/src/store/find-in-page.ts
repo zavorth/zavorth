@@ -20,7 +20,7 @@ export const $findInPage = atom<FindInPageState>({ ...EMPTY })
  * means a mid-search route change can't silently re-home the highlights onto
  * a different session — the FindBar's `useLocation` cleanup closes the bar
  * before the route flips, so the scope the user actually sees in the input
- * is the only one ever searched. See apps/desktop/src/components/find-bar.tsx
+ * is the only one ever searched. See src/components/find-bar.tsx
  * for the route-change close logic; see lib/find-in-page-scope.ts for the
  * "current view" predicate.
  */

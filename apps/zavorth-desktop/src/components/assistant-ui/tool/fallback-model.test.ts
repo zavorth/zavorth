@@ -30,9 +30,9 @@ describe('buildToolView image handling', () => {
   // vision_analyze reports the input image as a local path; an <img> pointed at
   // a bare path resolves against the renderer origin and 404s, so we render the
   // tool codicon instead of a broken image.
-  it('drops bare filesystem paths', () => {
-    expect(buildToolView(part({ args: { path: '/Users/me/shot.png' } }), '').imageUrl).toBe('')
-    expect(buildToolView(part({ result: { image_path: '/tmp/out.jpg' } }), '').imageUrl).toBe('')
+  it('drops non-image filesystem paths', () => {
+    expect(buildToolView(part({ args: { path: '/Users/me/notes.txt' } }), '').imageUrl).toBe('')
+    expect(buildToolView(part({ result: { file_path: '/tmp/out.json' } }), '').imageUrl).toBe('')
   })
 
   it('keeps fetchable data URLs', () => {
@@ -79,14 +79,14 @@ describe('buildToolView terminal exit-code status', () => {
   it('keeps the command and exit code for the terminal transcript', () => {
     const view = buildToolView(
       part({
-        args: { command: 'npm run check --workspace=apps/desktop' },
+        args: { command: 'npm run check --workspace=apps/zavorth-desktop' },
         result: { exit_code: 0, output: 'done' },
         toolName: 'terminal'
       }),
       ''
     )
 
-    expect(view.terminalCommand).toBe('npm run check --workspace=apps/desktop')
+    expect(view.terminalCommand).toBe('npm run check --workspace=apps/zavorth-desktop')
     expect(view.terminalExitCode).toBe(0)
   })
 })
