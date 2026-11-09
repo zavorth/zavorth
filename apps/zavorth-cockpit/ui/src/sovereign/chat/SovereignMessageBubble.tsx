@@ -20,13 +20,30 @@ export interface SovereignMessageBubbleProps {
 export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.Element {
   const isUser = () => props.message.role === "user";
   const [showThoughts, setShowThoughts] = createSignal(false);
+  const [copied, setCopied] = createSignal(false);
+
+  const handleCopy = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(props.message.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }
+  };
 
   if (isUser()) {
     return (
       <div class="sv-chat-turn-user">
-        {/* Smoky translucent dark glass card */}
+        {/* Darker Gray Glass Card with Copy on Hover */}
         <div class="sv-chat-bubble-user">
           {props.message.content}
+          <button
+            type="button"
+            class="sv-user-bubble-copy"
+            onClick={handleCopy}
+            title={copied() ? "Copied to clipboard!" : "Copy message"}
+          >
+            <SovereignIcon name={copied() ? "check" : "copy"} size={12} />
+          </button>
         </div>
 
         <div class="sv-chat-user-meta">
@@ -38,7 +55,7 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
 
   return (
     <div class="sv-chat-turn-asst">
-      {/* Advanced Dharma Thinking Component (Conceito 1) - No redundant header */}
+      {/* Free-Floating Dharma Thinking Indicator (Conceito 1 - Livre sem card) */}
       <Show when={props.message.isWaiting || props.message.thoughtLog}>
         <div style={{ display: "flex", "flex-direction": "column" }}>
           <button
