@@ -1,0 +1,5 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "channels": ["slack"]
+}
