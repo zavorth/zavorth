@@ -1,17 +1,51 @@
-/** Keep `prev`'s reference when it's element-equal to `next`, so a nanostores
- *  `computed` (notifies on `!==`) skips the emit when its projected list didn't
- *  actually change — e.g. status-id sets recomputed on every stream delta.
- *  `next` is frozen: the ref is shared across ticks, so an in-place mutation
- *  would corrupt the cache — fail loud instead. */
-export const stableArray = <T>(prev: readonly T[], next: T[]): readonly T[] =>
-  prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : Object.freeze(next)
+export function stableArray<TItem>(
+  previousList: readonly TItem[],
+  nextCandidate: TItem[]
+): readonly TItem[] {
+  if (previousList === nextCandidate) {
+    return previousList
+  }
 
-/** {@link stableArray} for a keyed projection. */
-export const stableRecord = <T>(
-  prev: Readonly<Record<string, T>>,
-  next: Record<string, T>
-): Readonly<Record<string, T>> => {
-  const keys = Object.keys(next)
+  const length = previousList.length
+  if (length === nextCandidate.length) {
+    let identical = true
+    for (let i = 0; i < length; i++) {
+      if (!Object.is(previousList[i], nextCandidate[i])) {
+        identical = false
+        break
+      }
+    }
+    if (identical) {
+      return previousList
+    }
+  }
 
-  return keys.length === Object.keys(prev).length && keys.every(k => prev[k] === next[k]) ? prev : Object.freeze(next)
+  return Object.freeze([...nextCandidate])
+}
+
+export function stableRecord<TValue>(
+  previousRecord: Readonly<Record<string, TValue>>,
+  nextCandidate: Record<string, TValue>
+): Readonly<Record<string, TValue>> {
+  if (previousRecord === nextCandidate) {
+    return previousRecord
+  }
+
+  const nextKeys = Object.keys(nextCandidate)
+  const prevKeys = Object.keys(previousRecord)
+
+  if (nextKeys.length === prevKeys.length) {
+    let identical = true
+    for (const key of nextKeys) {
+      if (!Object.is(previousRecord[key], nextCandidate[key])) {
+        identical = false
+        break
+      }
+    }
+    if (identical) {
+      return previousRecord
+    }
+  }
+
+  return Object.freeze({ ...nextCandidate })
 }

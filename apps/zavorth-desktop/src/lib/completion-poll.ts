@@ -1,41 +1,38 @@
-interface CompletionPollOptions<T> {
+export interface CompletionPollConfig<TData> {
   delayMs: number
-  poll: () => Promise<T>
-  publish: (value: T) => void
+  poll: () => Promise<TData>
+  publish: (data: TData) => void
 }
 
-/**
- * Poll immediately, then wait one full cadence AFTER each request settles.
- *
- * `setInterval` fires on the wall clock, so a request slower than the cadence
- * overlaps the next one and a stalled backend piles up concurrent requests.
- * Rescheduling from settlement keeps the poll single-flight. The returned stop
- * function drops the pending timer and suppresses a late publish.
- */
-export function startCompletionPoll<T>({ delayMs, poll, publish }: CompletionPollOptions<T>): () => void {
-  let stopped = false
-  let timer: number | undefined
+export function startCompletionPoll<TData>({
+  delayMs,
+  poll,
+  publish
+}: CompletionPollConfig<TData>): () => void {
+  let isTerminated = false
+  let timerId: number | undefined
 
-  const run = async () => {
+  async function executePollCycle(): Promise<void> {
     try {
-      const value = await poll()
-
-      if (!stopped) {
-        publish(value)
+      const result = await poll()
+      if (!isTerminated) {
+        publish(result)
       }
     } catch {
-      // A transient producer failure keeps the previous value visible.
+      // Retain previous state upon transient poll failure
     }
 
-    if (!stopped) {
-      timer = window.setTimeout(() => void run(), delayMs)
+    if (!isTerminated) {
+      timerId = window.setTimeout(() => void executePollCycle(), Math.max(0, delayMs))
     }
   }
 
-  void run()
+  void executePollCycle()
 
   return () => {
-    stopped = true
-    window.clearTimeout(timer)
+    isTerminated = true
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId)
+    }
   }
 }

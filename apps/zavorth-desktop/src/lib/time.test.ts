@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-
 import {
   calendarBucket,
   DAY,
@@ -13,7 +12,7 @@ import {
   sessionBucketLabel
 } from './time'
 
-const labels = {
+const DURATION_LABELS = {
   ageNow: 'now',
   ageSeconds: (s: number) => `${s}s ago`,
   ageMinutes: (m: number) => `${m}m ago`,
@@ -21,94 +20,86 @@ const labels = {
   ageDays: (d: number) => `${d}d ago`
 }
 
-const now = 1_000 * DAY
-const ago = (delta: number) => formatAgo(now - delta, labels, now)
+const BASELINE_EPOCH = 1_000 * DAY
+const getRelativeAgo = (delta: number) => formatAgo(BASELINE_EPOCH - delta, DURATION_LABELS, BASELINE_EPOCH)
 
-describe('formatAgo', () => {
-  it('reads "now" under two seconds, then seconds', () => {
-    expect(ago(0)).toBe('now')
-    expect(ago(1.5 * SECOND)).toBe('now')
-    expect(ago(5 * SECOND)).toBe('5s ago')
+describe('formatAgo Relative Duration Formatter', () => {
+  it('renders "now" for durations under two seconds and scales to seconds thereafter', () => {
+    expect(getRelativeAgo(0)).toBe('now')
+    expect(getRelativeAgo(1.5 * SECOND)).toBe('now')
+    expect(getRelativeAgo(5 * SECOND)).toBe('5s ago')
   })
 
-  it('buckets to the coarsest unit, floored', () => {
-    expect(ago(3 * MINUTE)).toBe('3m ago')
-    expect(ago(2 * HOUR + 59 * MINUTE)).toBe('2h ago')
-    expect(ago(5 * DAY)).toBe('5d ago')
+  it('partitions into floored, coarse temporal units', () => {
+    expect(getRelativeAgo(3 * MINUTE)).toBe('3m ago')
+    expect(getRelativeAgo(2 * HOUR + 59 * MINUTE)).toBe('2h ago')
+    expect(getRelativeAgo(5 * DAY)).toBe('5d ago')
   })
 
-  it('clamps future timestamps to "now"', () => {
-    expect(ago(-HOUR)).toBe('now')
+  it('clamps future event timestamps safely to "now"', () => {
+    expect(getRelativeAgo(-HOUR)).toBe('now')
   })
 })
 
-// Thursday 18 Jun 2026, local noon (15 Jun 2026 is a Monday).
-const THU_NOON = new Date(2026, 5, 18, 12, 0, 0).getTime()
+const THURSDAY_NOON_EPOCH = new Date(2026, 5, 18, 12, 0, 0).getTime()
 
-const secondsAt = (year: number, month: number, day: number, hour = 10) =>
+const dateToSeconds = (year: number, month: number, day: number, hour = 10) =>
   Math.floor(new Date(year, month, day, hour, 0, 0).getTime() / 1000)
 
-describe('nominalDayStart', () => {
-  it('rolls the day boundary at 4 AM, not midnight', () => {
-    // 1 AM Saturday still belongs to Friday's run.
+describe('nominalDayStart Boundary Rollover', () => {
+  it('preserves nighttime activity before 4 AM within preceding day cluster', () => {
     expect(nominalDayStart(new Date(2026, 5, 20, 1, 30).getTime())).toBe(new Date(2026, 5, 19).getTime())
     expect(nominalDayStart(new Date(2026, 5, 20, 4, 30).getTime())).toBe(new Date(2026, 5, 20).getTime())
   })
 })
 
-describe('calendarBucket', () => {
-  // Monday week start: the current week began Mon 15 Jun, last week is Jun 8-14.
-  const MONDAY = 1
+describe('calendarBucket Temporal Partitioning', () => {
+  const MONDAY_WEEK_START = 1
 
-  const kindAt = (year: number, month: number, day: number, hour = 10) =>
-    calendarBucket(secondsAt(year, month, day, hour), THU_NOON, MONDAY).kind
+  const getBucketKindAt = (year: number, month: number, day: number, hour = 10) =>
+    calendarBucket(dateToSeconds(year, month, day, hour), THURSDAY_NOON_EPOCH, MONDAY_WEEK_START).kind
 
-  it('buckets the current day (and, defensively, the future) as today', () => {
-    // The head run normally absorbs these; "Earlier today" covers the rest.
-    expect(kindAt(2026, 5, 18, 5)).toBe('today')
-    expect(kindAt(2026, 5, 18, 23)).toBe('today')
-    expect(kindAt(2026, 5, 19)).toBe('today')
+  it('classifies same-day and future points into the today partition', () => {
+    expect(getBucketKindAt(2026, 5, 18, 5)).toBe('today')
+    expect(getBucketKindAt(2026, 5, 18, 23)).toBe('today')
+    expect(getBucketKindAt(2026, 5, 19)).toBe('today')
   })
 
-  it('assigns the small hours to the previous evening', () => {
-    // 1 AM today (before the 4 AM rollover) is part of yesterday's run.
-    expect(kindAt(2026, 5, 18, 1)).toBe('yesterday')
+  it('associates early morning hours with the previous working day', () => {
+    expect(getBucketKindAt(2026, 5, 18, 1)).toBe('yesterday')
 
-    // And viewed at 00:58, last evening's sessions are still the current day.
-    const smallHours = new Date(2026, 5, 19, 0, 58).getTime()
-
-    expect(calendarBucket(secondsAt(2026, 5, 18, 23), smallHours, MONDAY).kind).toBe('today')
-    expect(calendarBucket(secondsAt(2026, 5, 18, 10), smallHours, MONDAY).kind).toBe('today')
-    expect(calendarBucket(secondsAt(2026, 5, 17, 15), smallHours, MONDAY).kind).toBe('yesterday')
+    const earlyMorningEpoch = new Date(2026, 5, 19, 0, 58).getTime()
+    expect(calendarBucket(dateToSeconds(2026, 5, 18, 23), earlyMorningEpoch, MONDAY_WEEK_START).kind).toBe('today')
+    expect(calendarBucket(dateToSeconds(2026, 5, 18, 10), earlyMorningEpoch, MONDAY_WEEK_START).kind).toBe('today')
+    expect(calendarBucket(dateToSeconds(2026, 5, 17, 15), earlyMorningEpoch, MONDAY_WEEK_START).kind).toBe('yesterday')
   })
 
-  it('uses coarse, non-overlapping ranges that coarsen with age', () => {
-    expect(kindAt(2026, 5, 17)).toBe('yesterday')
-    expect(kindAt(2026, 5, 16)).toBe('thisWeek') // Tue this week
-    expect(kindAt(2026, 5, 15)).toBe('thisWeek') // Mon this week
-    expect(kindAt(2026, 5, 14)).toBe('lastWeek') // Sun last week
-    expect(kindAt(2026, 5, 8)).toBe('lastWeek') // Mon last week
-    expect(kindAt(2026, 5, 7)).toBe('thisMonth') // earlier in June
-    expect(kindAt(2026, 5, 1)).toBe('thisMonth')
-    expect(kindAt(2026, 4, 28)).toBe('month') // May, same year
-    expect(kindAt(2025, 11, 3)).toBe('monthYear') // December, prior year
+  it('coarsens ranges progressively from yesterday to month and multi-year', () => {
+    expect(getBucketKindAt(2026, 5, 17)).toBe('yesterday')
+    expect(getBucketKindAt(2026, 5, 16)).toBe('thisWeek')
+    expect(getBucketKindAt(2026, 5, 15)).toBe('thisWeek')
+    expect(getBucketKindAt(2026, 5, 14)).toBe('lastWeek')
+    expect(getBucketKindAt(2026, 5, 8)).toBe('lastWeek')
+    expect(getBucketKindAt(2026, 5, 7)).toBe('thisMonth')
+    expect(getBucketKindAt(2026, 5, 1)).toBe('thisMonth')
+    expect(getBucketKindAt(2026, 4, 28)).toBe('month')
+    expect(getBucketKindAt(2025, 11, 3)).toBe('monthYear')
   })
 
-  it('respects a Sunday week start', () => {
-    // With the week starting Sun 14 Jun, that Sunday is this week, not last.
-    expect(calendarBucket(secondsAt(2026, 5, 14), THU_NOON, 0).kind).toBe('thisWeek')
-    expect(calendarBucket(secondsAt(2026, 5, 13), THU_NOON, 0).kind).toBe('lastWeek')
+  it('honors Sunday as explicit calendar week origin', () => {
+    expect(calendarBucket(dateToSeconds(2026, 5, 14), THURSDAY_NOON_EPOCH, 0).kind).toBe('thisWeek')
+    expect(calendarBucket(dateToSeconds(2026, 5, 13), THURSDAY_NOON_EPOCH, 0).kind).toBe('lastWeek')
   })
 
-  it('keys same-month sessions together and disambiguates across years', () => {
-    expect(calendarBucket(secondsAt(2026, 2, 3), THU_NOON, MONDAY).key).toBe('m-2026-2')
-    expect(calendarBucket(secondsAt(2026, 2, 20), THU_NOON, MONDAY).key).toBe('m-2026-2')
-    expect(calendarBucket(secondsAt(2025, 2, 3), THU_NOON, MONDAY).key).toBe('my-2025-2')
+  it('groups items within same calendar month and separates cross-year collisions', () => {
+    expect(calendarBucket(dateToSeconds(2026, 2, 3), THURSDAY_NOON_EPOCH, MONDAY_WEEK_START).key).toBe('m-2026-2')
+    expect(calendarBucket(dateToSeconds(2026, 2, 20), THURSDAY_NOON_EPOCH, MONDAY_WEEK_START).key).toBe('m-2026-2')
+    expect(calendarBucket(dateToSeconds(2025, 2, 3), THURSDAY_NOON_EPOCH, MONDAY_WEEK_START).key).toBe('my-2025-2')
   })
 })
 
-describe('sessionBucketLabel', () => {
-  const labels = {
+describe('sessionBucketLabel i18n Presentation Renderer', () => {
+  const LOCALIZED_BUCKET_TITLES = {
     lastWeek: 'Last week',
     thisMonth: 'Earlier this month',
     thisWeek: 'Earlier this week',
@@ -116,36 +107,30 @@ describe('sessionBucketLabel', () => {
     yesterday: 'Yesterday'
   }
 
-  const labelAt = (year: number, month: number, day: number) =>
-    sessionBucketLabel(calendarBucket(secondsAt(year, month, day), THU_NOON, 1), labels)
+  const renderLabel = (year: number, month: number, day: number) =>
+    sessionBucketLabel(calendarBucket(dateToSeconds(year, month, day), THURSDAY_NOON_EPOCH, 1), LOCALIZED_BUCKET_TITLES)
 
-  it('uses fixed labels for the relative buckets', () => {
-    expect(labelAt(2026, 5, 18)).toBe('Earlier today')
-    expect(labelAt(2026, 5, 17)).toBe('Yesterday')
-    expect(labelAt(2026, 5, 16)).toBe('Earlier this week')
-    expect(labelAt(2026, 5, 10)).toBe('Last week')
-    expect(labelAt(2026, 5, 2)).toBe('Earlier this month')
+  it('renders configured labels for designated relative buckets', () => {
+    expect(renderLabel(2026, 5, 18)).toBe('Earlier today')
+    expect(renderLabel(2026, 5, 17)).toBe('Yesterday')
+    expect(renderLabel(2026, 5, 16)).toBe('Earlier this week')
+    expect(renderLabel(2026, 5, 10)).toBe('Last week')
+    expect(renderLabel(2026, 5, 2)).toBe('Earlier this month')
   })
 
-  it('formats month (same year) and month + year (prior year) via Intl', () => {
-    // Locale-agnostic contract: same-year month buckets render via fmtMonth,
-    // prior-year buckets via fmtMonthYear. Assert against the shared
-    // formatters instead of frozen en-US strings so the test passes under
-    // any host locale (the formatters intentionally use the runtime locale).
-    const monthBucket = calendarBucket(secondsAt(2026, 2, 3), THU_NOON, 1)
-
-    if (monthBucket.kind !== 'month') {
-      throw new Error(`expected month bucket, got ${monthBucket.kind}`)
+  it('formats month and prior-year buckets dynamically through Intl standard engines', () => {
+    const monthPartition = calendarBucket(dateToSeconds(2026, 2, 3), THURSDAY_NOON_EPOCH, 1)
+    if (monthPartition.kind !== 'month') {
+      throw new Error(`Unexpected partition type: ${monthPartition.kind}`)
     }
+    expect(sessionBucketLabel(monthPartition, LOCALIZED_BUCKET_TITLES)).toBe(fmtMonth.format(monthPartition.at))
 
-    expect(sessionBucketLabel(monthBucket, labels)).toBe(fmtMonth.format(monthBucket.at))
-
-    const monthYearBucket = calendarBucket(secondsAt(2025, 11, 3), THU_NOON, 1)
-
-    if (monthYearBucket.kind !== 'monthYear') {
-      throw new Error(`expected monthYear bucket, got ${monthYearBucket.kind}`)
+    const historicalYearPartition = calendarBucket(dateToSeconds(2025, 11, 3), THURSDAY_NOON_EPOCH, 1)
+    if (historicalYearPartition.kind !== 'monthYear') {
+      throw new Error(`Unexpected partition type: ${historicalYearPartition.kind}`)
     }
-
-    expect(sessionBucketLabel(monthYearBucket, labels)).toBe(fmtMonthYear.format(monthYearBucket.at))
+    expect(sessionBucketLabel(historicalYearPartition, LOCALIZED_BUCKET_TITLES)).toBe(
+      fmtMonthYear.format(historicalYearPartition.at)
+    )
   })
 })

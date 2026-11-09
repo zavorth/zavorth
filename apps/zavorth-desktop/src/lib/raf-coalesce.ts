@@ -1,34 +1,45 @@
-/** Coalesce a stream of values (pointermove positions, resize deltas) to one
- *  `apply` per animation frame, so a drag can't drive several layouts per frame.
- *  `push` records the latest value and schedules a frame; `finish` commits the
- *  last value and cancels any pending frame (call it on pointerup/cancel).
- *  `null` is the empty sentinel, so `T` must never legitimately be `null`. */
-export function rafCoalesce<T>(apply: (value: T) => void): { finish: () => void; push: (value: T) => void } {
-  let frame: null | number = null
-  let pending: null | T = null
+export interface FrameCoalescer<TValue> {
+  push(value: TValue): void
+  finish(): void
+  cancel(): void
+}
 
-  const flush = () => {
-    frame = null
+export function rafCoalesce<TValue>(
+  commitUpdate: (value: TValue) => void
+): { finish: () => void; push: (value: TValue) => void } {
+  let pendingFrameId: number | null = null
+  let queuedValue: TValue | null = null
 
-    if (pending !== null) {
-      apply(pending)
+  const flush = (): void => {
+    pendingFrameId = null
+    if (queuedValue !== null) {
+      const valueToApply = queuedValue
+      queuedValue = null
+      commitUpdate(valueToApply)
+    }
+  }
+
+  const push = (incoming: TValue): void => {
+    queuedValue = incoming
+    if (pendingFrameId === null) {
+      pendingFrameId = requestAnimationFrame(flush)
+    }
+  }
+
+  const finish = (): void => {
+    if (pendingFrameId !== null) {
+      cancelAnimationFrame(pendingFrameId)
+      pendingFrameId = null
+    }
+    if (queuedValue !== null) {
+      const lastValue = queuedValue
+      queuedValue = null
+      commitUpdate(lastValue)
     }
   }
 
   return {
-    finish() {
-      if (frame !== null) {
-        cancelAnimationFrame(frame)
-        frame = null
-      }
-
-      if (pending !== null) {
-        apply(pending)
-      }
-    },
-    push(value) {
-      pending = value
-      frame ??= requestAnimationFrame(flush)
-    }
+    push,
+    finish
   }
 }

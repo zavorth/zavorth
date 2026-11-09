@@ -1,144 +1,141 @@
 import { fromThreadMessageLike, getAutoStatus, MessageRepository } from '@assistant-ui/core/internal'
 import type { ExportedMessageRepository, ThreadMessage } from '@assistant-ui/react'
 import { describe, expect, it, vi } from 'vitest'
-
 import { syncRepositoryIncrementally } from './incremental-external-store-runtime'
 
-const STATUS = getAutoStatus(false, false, false, false, undefined)
+const DEFAULT_STATUS = getAutoStatus(false, false, false, false, undefined)
 
-function message(id: string, text: string): ThreadMessage {
-  return fromThreadMessageLike({ role: 'assistant', content: [{ type: 'text', text }] }, id, STATUS)
+function buildTestMessage(id: string, text: string): ThreadMessage {
+  return fromThreadMessageLike({ role: 'assistant', content: [{ type: 'text', text }] }, id, DEFAULT_STATUS)
 }
 
-/** A real MessageRepository behind the same shape syncRepositoryIncrementally drives. */
-function runtimeWith(items: { message: ThreadMessage; parentId: string | null }[]) {
-  const repository = new MessageRepository()
+function assembleRuntimeCore(items: { message: ThreadMessage; parentId: string | null }[]) {
+  const repo = new MessageRepository()
 
-  for (const { message: item, parentId } of items) {
-    repository.addOrUpdateMessage(parentId, item)
+  for (const { message, parentId } of items) {
+    repo.addOrUpdateMessage(parentId, message)
   }
 
   if (items.length > 0) {
-    repository.resetHead(items.at(-1)?.message.id ?? null)
+    repo.resetHead(items.at(-1)?.message.id ?? null)
   }
 
-  return { repository } as unknown as Parameters<typeof syncRepositoryIncrementally>[0]
+  return { repository: repo } as unknown as Parameters<typeof syncRepositoryIncrementally>[0]
 }
 
-function chain(messages: ThreadMessage[]) {
-  return messages.map((item, index) => ({
+function linkSequence(messages: ThreadMessage[]) {
+  return messages.map((item, idx) => ({
     message: item,
-    parentId: index === 0 ? null : messages[index - 1].id
+    parentId: idx === 0 ? null : messages[idx - 1].id
   }))
 }
 
-function exported(items: { message: ThreadMessage; parentId: string | null }[]): ExportedMessageRepository {
-  return { headId: items.at(-1)?.message.id ?? null, messages: items }
+function toExportedRepository(items: { message: ThreadMessage; parentId: string | null }[]): ExportedMessageRepository {
+  return {
+    headId: items.at(-1)?.message.id ?? null,
+    messages: items
+  }
 }
 
-describe('syncRepositoryIncrementally', () => {
-  it('writes only the changed tail instead of the whole transcript', () => {
-    const settled = Array.from({ length: 200 }, (_, index) => message(`m-${index}`, `body ${index}`))
-    const items = chain(settled)
-    const runtime = runtimeWith(items)
-    const repository = (runtime as unknown as { repository: MessageRepository }).repository
+describe('syncRepositoryIncrementally Optimization Engine', () => {
+  it('updates only the modified tail node instead of reconstructing full transcript', () => {
+    const historicalMessages = Array.from({ length: 200 }, (_, i) => buildTestMessage(`m-${i}`, `content ${i}`))
+    const initialChain = linkSequence(historicalMessages)
+    const runtime = assembleRuntimeCore(initialChain)
+    const repo = (runtime as unknown as { repository: MessageRepository }).repository
 
-    const addOrUpdate = vi.spyOn(repository, 'addOrUpdateMessage')
-    const resetHead = vi.spyOn(repository, 'resetHead')
+    const updateSpy = vi.spyOn(repo, 'addOrUpdateMessage')
+    const resetHeadSpy = vi.spyOn(repo, 'resetHead')
 
-    // One streamed delta: the tail grows, every settled message keeps identity.
-    const nextTail = message('m-199', 'body 199 + delta')
-    const nextItems = [...items.slice(0, -1), { message: nextTail, parentId: 'm-198' }]
+    const streamedTail = buildTestMessage('m-199', 'content 199 + delta chunk')
+    const updatedChain = [...initialChain.slice(0, -1), { message: streamedTail, parentId: 'm-198' }]
 
-    const result = syncRepositoryIncrementally(runtime, exported(nextItems))
+    const result = syncRepositoryIncrementally(runtime, toExportedRepository(updatedChain))
 
-    expect(addOrUpdate).toHaveBeenCalledTimes(1)
-    expect(addOrUpdate).toHaveBeenCalledWith('m-198', nextTail)
-    // The head did not move, so the descendant-pruning reset is skipped.
-    expect(resetHead).not.toHaveBeenCalled()
+    expect(updateSpy).toHaveBeenCalledTimes(1)
+    expect(updateSpy).toHaveBeenCalledWith('m-198', streamedTail)
+    expect(resetHeadSpy).not.toHaveBeenCalled()
     expect(result).toHaveLength(200)
-    expect(result.at(-1)).toBe(nextTail)
+    expect(result.at(-1)).toBe(streamedTail)
   })
 
-  it('does nothing at all when the transcript is unchanged', () => {
-    const items = chain([message('a', 'one'), message('b', 'two')])
-    const runtime = runtimeWith(items)
-    const repository = (runtime as unknown as { repository: MessageRepository }).repository
+  it('performs zero repository writes when transcript state is identical', () => {
+    const staticChain = linkSequence([buildTestMessage('msg-1', 'hello'), buildTestMessage('msg-2', 'world')])
+    const runtime = assembleRuntimeCore(staticChain)
+    const repo = (runtime as unknown as { repository: MessageRepository }).repository
 
-    const addOrUpdate = vi.spyOn(repository, 'addOrUpdateMessage')
-    const deleteMessage = vi.spyOn(repository, 'deleteMessage')
+    const updateSpy = vi.spyOn(repo, 'addOrUpdateMessage')
+    const deleteSpy = vi.spyOn(repo, 'deleteMessage')
 
-    syncRepositoryIncrementally(runtime, exported(items))
+    syncRepositoryIncrementally(runtime, toExportedRepository(staticChain))
 
-    expect(addOrUpdate).not.toHaveBeenCalled()
-    expect(deleteMessage).not.toHaveBeenCalled()
+    expect(updateSpy).not.toHaveBeenCalled()
+    expect(deleteSpy).not.toHaveBeenCalled()
   })
 
-  it('appends a new message through the full path', () => {
-    const first = message('a', 'one')
-    const items = chain([first])
-    const runtime = runtimeWith(items)
+  it('correctly appends new message entries onto the active repository chain', () => {
+    const initial = buildTestMessage('step-1', 'start')
+    const runtime = assembleRuntimeCore(linkSequence([initial]))
 
-    const second = message('b', 'two')
-    const result = syncRepositoryIncrementally(runtime, exported(chain([first, second])))
+    const followup = buildTestMessage('step-2', 'finish')
+    const outcome = syncRepositoryIncrementally(runtime, toExportedRepository(linkSequence([initial, followup])))
 
-    expect(result.map(item => item.id)).toEqual(['a', 'b'])
+    expect(outcome.map(m => m.id)).toEqual(['step-1', 'step-2'])
   })
 
-  it('honours an authoritative deletion', () => {
-    const a = message('a', 'one')
-    const b = message('b', 'two')
-    const c = message('c', 'three')
-    const runtime = runtimeWith(chain([a, b, c]))
+  it('correctly reflects message deletions from upstream store', () => {
+    const a = buildTestMessage('a', 'one')
+    const b = buildTestMessage('b', 'two')
+    const c = buildTestMessage('c', 'three')
+    const runtime = assembleRuntimeCore(linkSequence([a, b, c]))
 
-    const result = syncRepositoryIncrementally(runtime, exported(chain([a, b])))
+    const outcome = syncRepositoryIncrementally(runtime, toExportedRepository(linkSequence([a, b])))
 
-    expect(result.map(item => item.id)).toEqual(['a', 'b'])
+    expect(outcome.map(m => m.id)).toEqual(['a', 'b'])
   })
 
-  it('rebuilds cleanly when a disjoint transcript is swapped in', () => {
-    const runtime = runtimeWith(chain([message('old-1', 'one'), message('old-2', 'two')]))
+  it('performs complete tree rebuild when completely disjoint conversation transcript arrives', () => {
+    const runtime = assembleRuntimeCore(linkSequence([buildTestMessage('old-1', 'x'), buildTestMessage('old-2', 'y')]))
 
-    const next = chain([message('new-1', 'alpha'), message('new-2', 'beta')])
-    const result = syncRepositoryIncrementally(runtime, exported(next))
+    const freshChain = linkSequence([buildTestMessage('fresh-1', 'alpha'), buildTestMessage('fresh-2', 'beta')])
+    const outcome = syncRepositoryIncrementally(runtime, toExportedRepository(freshChain))
 
-    expect(result.map(item => item.id)).toEqual(['new-1', 'new-2'])
+    expect(outcome.map(m => m.id)).toEqual(['fresh-1', 'fresh-2'])
   })
 
-  it('re-parents a message when its branch parent changes', () => {
-    const root = message('root', 'root')
-    const a = message('a', 'a')
-    const b = message('b', 'b')
+  it('updates parent pointers when branch hierarchy shifts', () => {
+    const origin = buildTestMessage('origin', 'start')
+    const branchA = buildTestMessage('br-a', 'path A')
+    const branchB = buildTestMessage('br-b', 'path B')
 
-    const runtime = runtimeWith([
-      { message: root, parentId: null },
-      { message: a, parentId: 'root' },
-      { message: b, parentId: 'a' }
+    const runtime = assembleRuntimeCore([
+      { message: origin, parentId: null },
+      { message: branchA, parentId: 'origin' },
+      { message: branchB, parentId: 'br-a' }
     ])
 
-    // Same ids and same message objects, but `b` moves onto a sibling branch.
-    const result = syncRepositoryIncrementally(runtime, {
-      headId: 'b',
+    const reparented = syncRepositoryIncrementally(runtime, {
+      headId: 'br-b',
       messages: [
-        { message: root, parentId: null },
-        { message: a, parentId: 'root' },
-        { message: b, parentId: 'root' }
+        { message: origin, parentId: null },
+        { message: branchA, parentId: 'origin' },
+        { message: branchB, parentId: 'origin' }
       ]
     })
 
-    expect(result.map(item => item.id)).toEqual(['root', 'b'])
+    expect(reparented.map(m => m.id)).toEqual(['origin', 'br-b'])
   })
 
-  it('moves the head when an explicit headId rewinds the branch', () => {
-    const a = message('a', 'one')
-    const b = message('b', 'two')
-    const runtime = runtimeWith(chain([a, b]))
+  it('relocates active head pointer when explicit headId rewinds history branch', () => {
+    const first = buildTestMessage('first', '1')
+    const second = buildTestMessage('second', '2')
+    const runtime = assembleRuntimeCore(linkSequence([first, second]))
 
-    const result = syncRepositoryIncrementally(runtime, {
-      headId: 'a',
-      messages: chain([a, b])
+    const rewound = syncRepositoryIncrementally(runtime, {
+      headId: 'first',
+      messages: linkSequence([first, second])
     })
 
-    expect(result.map(item => item.id)).toEqual(['a'])
+    expect(rewound.map(m => m.id)).toEqual(['first'])
   })
 })

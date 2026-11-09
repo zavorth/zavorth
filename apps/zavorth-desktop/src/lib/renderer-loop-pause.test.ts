@@ -1,31 +1,30 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { installRendererAnimationPauseState, RENDERER_ANIMATIONS_PAUSED_ATTRIBUTE } from './renderer-loop-pause'
 
-describe('installRendererAnimationPauseState', () => {
+describe('installRendererAnimationPauseState Host Animation Loop Controller', () => {
   afterEach(() => {
     document.documentElement.removeAttribute(RENDERER_ANIMATIONS_PAUSED_ATTRIBUTE)
     vi.restoreAllMocks()
   })
 
-  it('keeps visible animations running across blur and focus, and cleans up its root state', () => {
-    let focused = true
-    vi.spyOn(document, 'hasFocus').mockImplementation(() => focused)
+  it('keeps visible animations operating across focus/blur cycles and releases root state on teardown', () => {
+    let windowHasFocus = true
+    vi.spyOn(document, 'hasFocus').mockImplementation(() => windowHasFocus)
 
-    const dispose = installRendererAnimationPauseState()
+    const teardown = installRendererAnimationPauseState()
     expect(document.documentElement.hasAttribute(RENDERER_ANIMATIONS_PAUSED_ATTRIBUTE)).toBe(false)
 
-    focused = false
+    windowHasFocus = false
     window.dispatchEvent(new Event('blur'))
     expect(document.documentElement.hasAttribute(RENDERER_ANIMATIONS_PAUSED_ATTRIBUTE)).toBe(false)
 
-    focused = true
+    windowHasFocus = true
     window.dispatchEvent(new Event('focus'))
     expect(document.documentElement.hasAttribute(RENDERER_ANIMATIONS_PAUSED_ATTRIBUTE)).toBe(false)
 
-    focused = false
+    windowHasFocus = false
     window.dispatchEvent(new Event('blur'))
-    dispose()
+    teardown()
     expect(document.documentElement.hasAttribute(RENDERER_ANIMATIONS_PAUSED_ATTRIBUTE)).toBe(false)
   })
 })

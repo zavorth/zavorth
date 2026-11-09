@@ -1,54 +1,60 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { startCompletionPoll } from './completion-poll'
 
-function deferred<T>() {
+function createPromiseResolver<T>() {
   let resolve!: (value: T) => void
-
-  const promise = new Promise<T>(done => {
-    resolve = done
+  const promise = new Promise<T>(handler => {
+    resolve = handler
   })
-
   return { promise, resolve }
 }
 
-describe('startCompletionPoll', () => {
+describe('startCompletionPoll Single-Flight Scheduler', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  it('keeps a slow producer single-flight and resumes cadence after completion', async () => {
+  it('maintains single-flight execution for slow providers and respects cadence after resolution', async () => {
     vi.useFakeTimers()
-    const first = deferred<string>()
-    const poll = vi.fn(() => first.promise)
-    const publish = vi.fn()
+    const deferredOperation = createPromiseResolver<string>()
+    const pollFn = vi.fn(() => deferredOperation.promise)
+    const publishFn = vi.fn()
 
-    const stop = startCompletionPoll({ delayMs: 2_000, poll, publish })
+    const cancelPoll = startCompletionPoll({ delayMs: 2_000, poll: pollFn, publish: publishFn })
     await vi.advanceTimersByTimeAsync(20_000)
-    expect(poll).toHaveBeenCalledTimes(1)
+    expect(pollFn).toHaveBeenCalledTimes(1)
 
-    first.resolve('tail')
+    deferredOperation.resolve('result-data')
     await Promise.resolve()
-    expect(publish).toHaveBeenCalledWith('tail')
+    expect(publishFn).toHaveBeenCalledWith('result-data')
+
     await vi.advanceTimersByTimeAsync(1_999)
-    expect(poll).toHaveBeenCalledTimes(1)
+    expect(pollFn).toHaveBeenCalledTimes(1)
+
     await vi.advanceTimersByTimeAsync(1)
-    expect(poll).toHaveBeenCalledTimes(2)
-    stop()
+    expect(pollFn).toHaveBeenCalledTimes(2)
+
+    cancelPoll()
   })
 
-  it('stop suppresses a late publish and leaves no timer behind', async () => {
+  it('disposal cleanly suppresses pending callbacks and clears scheduled timers', async () => {
     vi.useFakeTimers()
-    const first = deferred<string>()
-    const publish = vi.fn()
+    const inFlightOp = createPromiseResolver<string>()
+    const publishFn = vi.fn()
 
-    const stop = startCompletionPoll({ delayMs: 2_000, poll: () => first.promise, publish })
+    const cancelPoll = startCompletionPoll({
+      delayMs: 2_000,
+      poll: () => inFlightOp.promise,
+      publish: publishFn
+    })
+
     await Promise.resolve()
-    stop()
+    cancelPoll()
 
-    first.resolve('stale')
+    inFlightOp.resolve('orphaned-value')
     await vi.advanceTimersByTimeAsync(0)
-    expect(publish).not.toHaveBeenCalled()
+
+    expect(publishFn).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
   })
 })

@@ -1,66 +1,57 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-
 import { Codecs, persistentAtom } from './persisted'
 
-// Unique key per test run — persistentAtom instances are singletons per call,
-// so tests mint fresh keys instead of sharing one.
-let counter = 0
-const freshKey = () => `test.persisted.${++counter}`
+let uniqueKeyCounter = 0
+const generateUniqueStorageKey = () => `test.persisted.seq.${++uniqueKeyCounter}`
 
-describe('persistentAtom', () => {
+describe('persistentAtom Reactive Storage Adapter', () => {
   beforeEach(() => {
     window.localStorage.clear()
   })
 
-  it('seeds from a stored value', () => {
-    const key = freshKey()
-    window.localStorage.setItem(key, JSON.stringify({ a: 1 }))
+  it('hydrates initial state from pre-existing stored payload', () => {
+    const storageKey = generateUniqueStorageKey()
+    window.localStorage.setItem(storageKey, JSON.stringify({ count: 42 }))
 
-    const $value = persistentAtom<Record<string, number>>(key, {})
+    const stateAtom = persistentAtom<Record<string, number>>(storageKey, {})
 
-    expect($value.get()).toEqual({ a: 1 })
+    expect(stateAtom.get()).toEqual({ count: 42 })
   })
 
-  it('does NOT write at creation — an empty read must never clobber storage', () => {
-    // A cold boot can evaluate the bundle against a storage snapshot that has
-    // not caught up yet (early hidden/boot load). If creation echoed the
-    // fallback back out, that load would overwrite the real record other
-    // loads are about to read. Creation must be read-only.
-    const key = freshKey()
-    persistentAtom<Record<string, number>>(key, {})
+  it('performs zero write operations during instantiation to preserve offline storage integrity', () => {
+    const storageKey = generateUniqueStorageKey()
+    persistentAtom<Record<string, number>>(storageKey, {})
 
-    expect(window.localStorage.getItem(key)).toBeNull()
+    expect(window.localStorage.getItem(storageKey)).toBeNull()
   })
 
-  it('leaves an existing stored value untouched at creation even when it fails to decode', () => {
-    const key = freshKey()
-    window.localStorage.setItem(key, 'not json')
+  it('retains corrupt storage entries intact on load rather than clobbering with defaults', () => {
+    const storageKey = generateUniqueStorageKey()
+    window.localStorage.setItem(storageKey, '{ invalid: json ]')
 
-    const $value = persistentAtom<Record<string, number>>(key, { fallback: 1 })
+    const stateAtom = persistentAtom<Record<string, number>>(storageKey, { fallbackValue: 10 })
 
-    expect($value.get()).toEqual({ fallback: 1 })
-    // The corrupt value survives until a real write replaces it — creation
-    // never writes.
-    expect(window.localStorage.getItem(key)).toBe('not json')
+    expect(stateAtom.get()).toEqual({ fallbackValue: 10 })
+    expect(window.localStorage.getItem(storageKey)).toBe('{ invalid: json ]')
   })
 
-  it('persists real changes', () => {
-    const key = freshKey()
-    const $value = persistentAtom<Record<string, number>>(key, {})
+  it('writes updated values to storage upon state mutation', () => {
+    const storageKey = generateUniqueStorageKey()
+    const stateAtom = persistentAtom<Record<string, number>>(storageKey, {})
 
-    $value.set({ b: 2 })
+    stateAtom.set({ activeCount: 99 })
 
-    expect(window.localStorage.getItem(key)).toBe(JSON.stringify({ b: 2 }))
+    expect(window.localStorage.getItem(storageKey)).toBe(JSON.stringify({ activeCount: 99 }))
   })
 
-  it('removes the key when the codec encodes null', () => {
-    const key = freshKey()
-    window.localStorage.setItem(key, JSON.stringify(['x']))
+  it('removes the storage key when codec yields null encoding', () => {
+    const storageKey = generateUniqueStorageKey()
+    window.localStorage.setItem(storageKey, JSON.stringify(['initial']))
 
-    const $value = persistentAtom<string[]>(key, [], Codecs.stringArray)
+    const stateAtom = persistentAtom<string[]>(storageKey, [], Codecs.stringArray)
 
-    $value.set([])
+    stateAtom.set([])
 
-    expect(window.localStorage.getItem(key)).toBeNull()
+    expect(window.localStorage.getItem(storageKey)).toBeNull()
   })
 })

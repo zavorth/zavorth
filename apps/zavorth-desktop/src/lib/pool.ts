@@ -1,20 +1,27 @@
-/**
- * `Promise.all(items.map(fn))` with a concurrency cap: at most `limit` calls run
- * at once, results stay in input order. Keeps a many-repo probe from spawning a
- * `git` process per repo all at once.
- */
-export async function mapPool<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out = new Array<R>(items.length)
-  let next = 0
+export async function mapPool<TInput, TOutput>(
+  items: readonly TInput[],
+  concurrencyLimit: number,
+  mapper: (item: TInput, index: number) => Promise<TOutput>
+): Promise<TOutput[]> {
+  const totalCount = items.length
+  if (totalCount === 0) {
+    return []
+  }
 
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++
-      out[i] = await fn(items[i])
+  const results = new Array<TOutput>(totalCount)
+  const maxWorkers = Math.max(1, Math.min(Math.floor(concurrencyLimit), totalCount))
+  let cursor = 0
+
+  async function executeWorker(): Promise<void> {
+    while (cursor < totalCount) {
+      const currentIndex = cursor
+      cursor += 1
+      results[currentIndex] = await mapper(items[currentIndex], currentIndex)
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(Math.max(1, limit), items.length) }, worker))
+  const workers = Array.from({ length: maxWorkers }, () => executeWorker())
+  await Promise.all(workers)
 
-  return out
+  return results
 }

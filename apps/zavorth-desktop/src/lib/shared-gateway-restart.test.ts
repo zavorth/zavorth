@@ -1,23 +1,16 @@
 import { describe, expect, it } from 'vitest'
-
 import { sharedGatewayProfiles } from './shared-gateway-restart'
 
-describe('sharedGatewayProfiles', () => {
-  it('lists every bot the shared multiplexer carries, default first, when the profile is served', () => {
-    expect(sharedGatewayProfiles({ gateway_shared_with: ['beta', 'alpha', 'default'] })).toEqual([
-      'default',
-      'alpha',
-      'beta'
-    ])
+describe('sharedGatewayProfiles Cluster Resolver', () => {
+  it('enumerates multiplexed instances placing default gateway first when available', () => {
+    const clusterConfig = { gateway_shared_with: ['secondary', 'auxiliary', 'default'] }
+    expect(sharedGatewayProfiles(clusterConfig)).toEqual(['default', 'auxiliary', 'secondary'])
   })
 
-  it('keeps the plain restart for standalone gateways and older backends', () => {
-    // Standalone profile: the backend answers null.
+  it('safely handles standalone gateways, empty configurations, and legacy responses', () => {
     expect(sharedGatewayProfiles({ gateway_shared_with: null })).toBeNull()
-    // Older backend: the key does not exist at all.
     expect(sharedGatewayProfiles({})).toBeNull()
     expect(sharedGatewayProfiles(null)).toBeNull()
-    // A multiplexer carrying nobody else restarts only itself: no "all bots" copy.
     expect(sharedGatewayProfiles({ gateway_shared_with: ['default'] })).toBeNull()
   })
 })

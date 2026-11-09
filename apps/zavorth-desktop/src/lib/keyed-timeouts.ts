@@ -1,29 +1,47 @@
-/** Per-key setTimeout registry for "let this linger, then drop it" UI state.
- *  Scheduling a key replaces its pending timer, and an entry removes itself
- *  when it fires, so the map never accumulates dead keys. */
-export function keyedTimeouts() {
-  const timers = new Map<string, ReturnType<typeof setTimeout>>()
+export interface KeyedTimerController {
+  cancel(key: string): boolean
+  schedule(key: string, delayMs: number, action: () => void): void
+  has(key: string): boolean
+  dispose(): void
+}
 
-  const cancel = (key: string) => {
-    const timer = timers.get(key)
+export function keyedTimeouts(): KeyedTimerController {
+  const activeTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
-    if (timer !== undefined) {
-      clearTimeout(timer)
-      timers.delete(key)
+  const cancel = (key: string): boolean => {
+    const handle = activeTimers.get(key)
+    if (handle !== undefined) {
+      clearTimeout(handle)
+      activeTimers.delete(key)
+      return true
     }
+    return false
+  }
+
+  const schedule = (key: string, delayMs: number, action: () => void): void => {
+    cancel(key)
+
+    const handle = setTimeout(() => {
+      activeTimers.delete(key)
+      action()
+    }, Math.max(0, delayMs))
+
+    activeTimers.set(key, handle)
+  }
+
+  const has = (key: string): boolean => activeTimers.has(key)
+
+  const dispose = (): void => {
+    for (const handle of activeTimers.values()) {
+      clearTimeout(handle)
+    }
+    activeTimers.clear()
   }
 
   return {
     cancel,
-    schedule(key: string, delayMs: number, run: () => void) {
-      cancel(key)
-      timers.set(
-        key,
-        setTimeout(() => {
-          timers.delete(key)
-          run()
-        }, delayMs)
-      )
-    }
+    schedule,
+    has,
+    dispose
   }
 }
