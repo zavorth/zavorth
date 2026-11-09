@@ -10,7 +10,7 @@ import {
   IconPlus,
   IconLayoutColumns,
   IconPointer,
-  IconPencil,
+  IconTerminal2,
 } from '@tabler/icons-react';
 
 export interface DevPreviewPaneProps {
@@ -18,39 +18,56 @@ export interface DevPreviewPaneProps {
 }
 
 export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({ onClose }) => {
-  const [url, setUrl] = useState('http://127.0.0.1:5174');
+  const [activePaneTab, setActivePaneTab] = useState<'browser' | 'terminal'>('browser');
+  const [url, setUrl] = useState('quantbrasil.com.br/feed');
   const [isPicking, setIsPicking] = useState(false);
-  const [isAnnotating, setIsAnnotating] = useState(false);
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-[#16171a] border-l border-[#22242a] select-none text-[12px] overflow-hidden">
-      {/* Top Browser Tab Bar */}
-      <div className="h-8 px-2 bg-[#131416] border-b border-[#22242a] flex items-center justify-between">
-        {/* Active Tab */}
-        <div className="flex items-center gap-1.5 px-3 py-1 bg-[#1a1b20] border-t border-x border-[#262830] rounded-t-md text-[#ededef] text-[12px] font-medium max-w-[240px]">
-          <IconWorld size={13} className="text-[#9da0ac] shrink-0" />
-          <span className="truncate">Hello App</span>
-          <button className="p-0.5 text-[#676974] hover:text-[#ededef] rounded ml-1">
-            <IconX size={11} />
+    <div className="flex-1 h-full flex flex-col bg-[#161519] border-l border-[#23222a] select-none text-[12px] overflow-hidden">
+      {/* Top Tab Bar (Claude Desktop Exact) */}
+      <div className="h-8 px-2 bg-[#141316] border-b border-[#23222a] flex items-center justify-between">
+        {/* Tab Group */}
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setActivePaneTab('browser')}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-t-md text-[12px] font-medium transition-colors ${
+              activePaneTab === 'browser'
+                ? 'bg-[#1e1d24] text-[#f0edf5] border-t border-x border-[#2c2b36]'
+                : 'text-[#8c8998] hover:text-[#f0edf5]'
+            }`}
+          >
+            <IconWorld size={13} className="text-[#8c8998]" />
+            <span className="truncate max-w-[140px]">Feed Quantitativo</span>
+            <span className="text-[10px] text-[#6e6b78]">✕</span>
+          </button>
+
+          <button
+            onClick={() => setActivePaneTab('terminal')}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-t-md text-[12px] font-medium transition-colors ${
+              activePaneTab === 'terminal'
+                ? 'bg-[#1e1d24] text-[#f0edf5] border-t border-x border-[#2c2b36]'
+                : 'text-[#8c8998] hover:text-[#f0edf5]'
+            }`}
+          >
+            <IconTerminal2 size={13} className="text-[#8c8998]" />
+            <span>Terminal</span>
+            <IconPlus size={11} className="text-[#6e6b78]" />
           </button>
         </div>
 
-        {/* Tab Bar Actions */}
-        <div className="flex items-center gap-0.5 text-[#80828e]">
-          <button className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded" title="New Tab">
-            <IconPlus size={13} />
-          </button>
-          <button className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded" title="Split Pane">
+        {/* Tab Controls */}
+        <div className="flex items-center gap-1 text-[#8c8998]">
+          <button className="p-1 hover:text-[#f0edf5] hover:bg-[#201f26] rounded" title="Split Pane">
             <IconLayoutColumns size={13} />
           </button>
-          <button className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded" title="Expand">
+          <button className="p-1 hover:text-[#f0edf5] hover:bg-[#201f26] rounded" title="Expand">
             <IconArrowsMaximize size={13} />
           </button>
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1 hover:text-[#ededef] hover:bg-[#202228] rounded"
-              title="Close Browser"
+              className="p-1 hover:text-[#f0edf5] hover:bg-[#201f26] rounded"
+              title="Close"
             >
               <IconX size={13} />
             </button>
@@ -58,103 +75,107 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({ onClose }) => {
         </div>
       </div>
 
-      {/* Navigation URL Bar */}
-      <div className="h-9 px-3 bg-[#16171a] border-b border-[#22242a] flex items-center gap-2">
-        <div className="flex items-center gap-1 text-[#676974]">
-          <button className="p-1 hover:text-[#ededef] rounded transition-colors" title="Back">
-            <IconArrowLeft size={13} />
-          </button>
-          <button className="p-1 hover:text-[#ededef] rounded transition-colors" title="Forward">
-            <IconArrowRight size={13} />
-          </button>
-          <button className="p-1 hover:text-[#ededef] rounded transition-colors" title="Reload">
-            <IconRefresh size={13} />
-          </button>
-        </div>
+      {activePaneTab === 'browser' ? (
+        <>
+          {/* Navigation URL Bar (Claude Desktop Exact) */}
+          <div className="h-9 px-3 bg-[#18171c] border-b border-[#23222a] flex items-center gap-2">
+            <div className="flex items-center gap-1 text-[#6e6b78]">
+              <button className="p-1 hover:text-[#f0edf5] rounded transition-colors" title="Back">
+                <IconArrowLeft size={13} />
+              </button>
+              <button className="p-1 hover:text-[#f0edf5] rounded transition-colors" title="Forward">
+                <IconArrowRight size={13} />
+              </button>
+              <button className="p-1 hover:text-[#f0edf5] rounded transition-colors" title="Reload">
+                <IconRefresh size={13} />
+              </button>
+            </div>
 
-        {/* URL Input */}
-        <div className="flex-1 h-6 bg-[#1a1b20] border border-[#262830] rounded-md px-2 flex items-center justify-between text-[#ededef]">
-          <span className="font-mono text-[11.5px] truncate text-[#9da0ac]">{url}</span>
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[#676974] hover:text-[#ededef] p-0.5"
-            title="Open in default browser"
-          >
-            <IconExternalLink size={12} />
-          </a>
-        </div>
-      </div>
+            {/* URL Input */}
+            <div className="flex-1 h-6 bg-[#1e1d24] border border-[#2c2b36] rounded-md px-2 flex items-center justify-between text-[#f0edf5]">
+              <span className="font-mono text-[11.5px] truncate text-[#a09da8]">{url}</span>
+              <a
+                href={`https://${url}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#6e6b78] hover:text-[#f0edf5] p-0.5"
+                title="Open in external browser"
+              >
+                <IconExternalLink size={12} />
+              </a>
+            </div>
 
-      {/* Frame Container with Floating Tool Pill (Harness Studio Exact) */}
-      <div className="flex-1 bg-[#101113] relative overflow-hidden flex flex-col items-center justify-center p-6 text-center select-none">
-        <div className="max-w-xs flex flex-col items-center gap-3 text-[#676974]">
-          <div className="w-12 h-12 rounded-2xl bg-[#16171a] border border-[#22242a] flex items-center justify-center text-[#80828e] shadow-sm">
-            <IconWorld size={24} className="stroke-[1.5]" />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <h4 className="text-[13px] font-semibold text-[#ededef]">
-              Local App Preview
-            </h4>
-            <p className="text-[11.5px] leading-relaxed text-[#80828e]">
-              Open your local dev server in this pane to pick elements, inspect styling, and test UI directly.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 pt-1">
-            <button className="px-3 py-1.5 rounded-lg bg-[#202228] border border-[#2a2c34] hover:border-[#3e414d] text-[#ededef] text-[12px] font-medium transition-colors">
-              Detect dev server
+            {/* Element Picker */}
+            <button
+              onClick={() => setIsPicking(!isPicking)}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11.5px] font-medium border transition-colors ${
+                isPicking
+                  ? 'bg-[#388bfd] text-white border-transparent'
+                  : 'bg-[#201f26] text-[#8c8998] border-[#2c2b36] hover:text-[#f0edf5]'
+              }`}
+            >
+              <IconPointer size={12} />
+              <span>Pick</span>
             </button>
-            <span className="text-[11px] font-mono text-[#555761]">
-              port 5174
-            </span>
           </div>
+
+          {/* Browser Content Canvas */}
+          <div className="flex-1 bg-[#121114] relative overflow-hidden flex flex-col justify-between p-4 select-none">
+            {/* Feed Quantitativo Preview (Screenshot 4 Parity) */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#23222a]">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded-full bg-[#22c55e]/10 flex items-center justify-center text-[#22c55e]">
+                    📈
+                  </div>
+                  <span className="font-semibold text-[#f0edf5] text-[13px]">Feed Quantitativo</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#6e6b78]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#f43f5e]" />
+                  <span>Desconectado</span>
+                </div>
+              </div>
+
+              {/* Data Rows */}
+              <div className="flex flex-col gap-2 font-mono text-[11.5px]">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-[#18171c] border border-[#23222a]">
+                  <span className="text-[#8c8998]">WINFUT</span>
+                  <span className="text-[#f0edf5] font-semibold">170.720</span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-[#18171c] border border-[#23222a]">
+                  <span className="text-[#8c8998]">WDOFUT</span>
+                  <span className="text-[#f0edf5] font-semibold">5.529</span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-[#18171c] border border-[#23222a]">
+                  <span className="text-[#8c8998]">PETR4</span>
+                  <span className="text-[#f0edf5] font-semibold">45,36</span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-[#18171c] border border-[#23222a]">
+                  <span className="text-[#8c8998]">VALE3</span>
+                  <span className="text-[#f0edf5] font-semibold">64,04</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="text-center text-[11px] text-[#6e6b78] pt-2">
+              Dev server running on port 5174
+            </div>
+          </div>
+        </>
+      ) : (
+        /* Terminal Canvas */
+        <div className="flex-1 bg-[#121114] p-3 font-mono text-[11.5px] text-[#22c55e] flex flex-col gap-1 overflow-y-auto">
+          <div className="text-[#8c8998]">~ sovereign-desktop (zavorth-workspace)</div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#388bfd]">$</span>
+            <span className="text-[#f0edf5]">npm run dev</span>
+          </div>
+          <div className="text-[#8c8998]">vite v6.2.0 dev server running at:</div>
+          <div className="text-[#388bfd]">&gt; Local: http://localhost:5174/</div>
+          <div className="text-[#8c8998]">&gt; Network: use --host to expose</div>
+          <div className="text-[#22c55e] pt-1">ready in 184ms.</div>
         </div>
-
-        {/* Floating Tool Pill at Bottom (Harness Studio / Claude DevPreview exact) */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-[#1c1d22] border border-[#2a2c34] rounded-full px-2 py-1 shadow-2xl flex items-center gap-1.5 text-[#80828e]">
-          <button
-            onClick={() => {
-              setIsPicking(!isPicking);
-              setIsAnnotating(false);
-            }}
-            className={`p-1.5 rounded-full transition-colors ${
-              isPicking ? 'bg-[#ededef] text-[#131416]' : 'hover:text-[#ededef] hover:bg-[#252731]'
-            }`}
-            title="Pick element (⌥⇧S)"
-          >
-            <IconPointer size={14} />
-          </button>
-
-          <button
-            onClick={() => {
-              setIsAnnotating(!isAnnotating);
-              setIsPicking(false);
-            }}
-            className={`p-1.5 rounded-full transition-colors ${
-              isAnnotating ? 'bg-[#ededef] text-[#131416]' : 'hover:text-[#ededef] hover:bg-[#252731]'
-            }`}
-            title="Annotate screenshot"
-          >
-            <IconPencil size={14} />
-          </button>
-
-          <span className="w-[1px] h-3 bg-[#2a2c34] mx-0.5" />
-
-          <button
-            onClick={() => {
-              setIsPicking(false);
-              setIsAnnotating(false);
-            }}
-            className="p-1.5 rounded-full hover:text-[#ededef] hover:bg-[#252731] transition-colors"
-            title="Cancel"
-          >
-            <IconX size={14} />
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
 };
