@@ -6,3 +6,4 @@ export type AvatarDataUrlResult = _Contracts.AvatarDataUrlResult;
 export const fileToAvatarDataUrl = _AvatarImageDomain.fileToAvatarDataUrl;
 export const imageToAvatarDataUrl = _AvatarImageDomain.imageToAvatarDataUrl;
 export const svgToAvatarDataUrl = _AvatarImageDomain.svgToAvatarDataUrl;
+export const convertSvgToPngDataUrl = _AvatarImageDomain.convertSvgToPngDataUrl;

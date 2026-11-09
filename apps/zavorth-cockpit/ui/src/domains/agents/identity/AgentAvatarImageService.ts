@@ -124,3 +124,5 @@ export async function svgToAvatarDataUrl(vectorSvgMarkup: string): Promise<Avata
   await domImage.decode();
   return imageToAvatarDataUrl(domImage, domImage.naturalWidth, domImage.naturalHeight);
 }
+
+export const convertSvgToPngDataUrl = svgToAvatarDataUrl;
