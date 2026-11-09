@@ -1,0 +1,5 @@
+export * from './companion-position.js';
+export * from './companion-shortcut.js';
+export * from './companion-window.js';
+export * from './ElectronCompanionWindowAdapter.js';
+export * from './companion-ipc.js';
