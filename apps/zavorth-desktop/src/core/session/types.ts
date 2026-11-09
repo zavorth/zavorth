@@ -48,6 +48,9 @@ export interface WorkspaceSession {
   readonly id: string;
   readonly title: string;
   readonly isPinned: boolean;
+  readonly workspaceId?: string;
+  readonly workspaceName?: string;
+  readonly statusIndicator?: 'blue' | 'amber' | 'green' | 'none';
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly messages: readonly WorkspaceMessage[];

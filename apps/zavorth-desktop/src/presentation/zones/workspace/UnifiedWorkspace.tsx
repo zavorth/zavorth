@@ -13,6 +13,11 @@ export const UnifiedWorkspace: React.FC = () => {
     setComposerPrompt(`> ${text}\n\n`);
   };
 
+  const handleTriggerPick = () => {
+    setIsBrowserOpen(true);
+    setComposerPrompt((prev) => `${prev.trim()} [Pick: Click element in DevPreview] `.trimStart());
+  };
+
   const isAnyRightPaneOpen = isBrowserOpen || isSessionOpen;
 
   return (
@@ -26,7 +31,10 @@ export const UnifiedWorkspace: React.FC = () => {
           isSessionOpen={isSessionOpen}
           onReplyText={handleReplyQuote}
         />
-        <TwoLineComposer initialPrompt={composerPrompt} />
+        <TwoLineComposer
+          initialPrompt={composerPrompt}
+          onTriggerPick={handleTriggerPick}
+        />
       </div>
 
       {/* Right Side Panes: Stacked Browser + Session Details (Harness Studio app-dark.png Exact) */}

@@ -9,11 +9,13 @@ import {
 export interface EmptySessionViewProps {
   readonly onSelectEnvironment?: (env: string) => void;
   readonly activeEnv?: string;
+  readonly onSelectWaitingSession?: () => void;
 }
 
 export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   onSelectEnvironment,
   activeEnv = 'programeai',
+  onSelectWaitingSession,
 }) => {
   const [selected, setSelected] = useState(activeEnv);
   const [isEnvListOpen, setIsEnvListOpen] = useState(false);
@@ -96,7 +98,11 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
         </div>
 
         {/* Waiting Status Notification (Image 2 Parity) */}
-        <div className="flex items-center gap-2 text-[12px] text-[#8e8b9a] bg-[#1a1921] border border-[#282734] px-3.5 py-1.5 rounded-full shadow-md">
+        <div
+          onClick={onSelectWaitingSession}
+          className="flex items-center gap-2 text-[12px] text-[#8e8b9a] bg-[#1a1921] border border-[#282734] px-3.5 py-1.5 rounded-full shadow-md cursor-pointer hover:border-[#3d3b4e] hover:text-[#ededef] transition-all"
+          title="Click to view ENG-400 Credits"
+        >
           <span className="w-1.5 h-1.5 rounded-full bg-[#e5a93c] animate-pulse" />
           <span className="text-[#e5a93c] font-medium">Waiting</span>
           <span className="text-[#f0edf5]">ENG-400 Credits</span>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconPlus,
@@ -13,14 +13,19 @@ import {
   IconChevronLeft,
   IconSettings,
   IconCode,
-  IconGitBranch,
+  IconPin,
+  IconPinFilled,
+  IconFolder,
+  IconMessageCircle,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
   activeSessionIdStore,
   setActiveSession,
   createNewSession,
+  togglePinSession,
 } from '@/core/session/SessionBus';
+import type { WorkspaceSession } from '@/core/session/types';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
@@ -30,9 +35,71 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isProjectsOpen, setIsProjectsOpen] = useState(true);
-  const [isDevThreadsOpen, setIsDevThreadsOpen] = useState(true);
   const [isPinnedOpen, setIsPinnedOpen] = useState(true);
+  const [isWorkspacesOpen, setIsWorkspacesOpen] = useState(true);
+  const [isDirectOpen, setIsDirectOpen] = useState(true);
+  const [openWorkspaces, setOpenWorkspaces] = useState<Record<string, boolean>>({
+    quantbrasil: true,
+    'zavorth-core': true,
+  });
+
+  const toggleWorkspace = (id: string) => {
+    setOpenWorkspaces((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  // Filtered lists
+  const filteredSessions = useMemo(() => {
+    if (!searchQuery.trim()) return sessions;
+    const q = searchQuery.toLowerCase();
+    return sessions.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        (s.workspaceName && s.workspaceName.toLowerCase().includes(q))
+    );
+  }, [sessions, searchQuery]);
+
+  // 1. Pinned conversations
+  const pinnedSessions = useMemo(
+    () => filteredSessions.filter((s) => s.isPinned),
+    [filteredSessions]
+  );
+
+  // 2. Workspaces with their grouped sessions
+  const workspaceGroups = useMemo(() => {
+    const groups: Record<string, { id: string; name: string; sessions: WorkspaceSession[] }> = {};
+    for (const s of filteredSessions) {
+      if (!s.isPinned && s.workspaceId) {
+        if (!groups[s.workspaceId]) {
+          groups[s.workspaceId] = {
+            id: s.workspaceId,
+            name: s.workspaceName ?? s.workspaceId,
+            sessions: [],
+          };
+        }
+        groups[s.workspaceId].sessions.push(s);
+      }
+    }
+    return Object.values(groups);
+  }, [filteredSessions]);
+
+  // 3. Direct standalone sessions (sem projeto / workspace)
+  const directSessions = useMemo(
+    () => filteredSessions.filter((s) => !s.isPinned && !s.workspaceId),
+    [filteredSessions]
+  );
+
+  const renderStatusDot = (indicator?: 'blue' | 'amber' | 'green' | 'none') => {
+    if (!indicator || indicator === 'none') return null;
+    const colors = {
+      blue: 'bg-[#388bfd]',
+      amber: 'bg-[#e5a93c]',
+      green: 'bg-[#4ade80]',
+    };
+    return <span className={`w-1.5 h-1.5 rounded-full ${colors[indicator]} shrink-0`} />;
+  };
 
   return (
     <aside className="w-[250px] h-full bg-[#161519] border-r border-[#23222a] flex flex-col justify-between select-none text-[13px] shrink-0">
@@ -72,7 +139,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
 
         {/* Global Navigation Rows (Claude Desktop Exact) */}
         <div className="flex flex-col gap-0.5 pt-1">
-          {/* + New Button (Clean Action Row, Not Highlighted as an Active Tab) */}
+          {/* + New Button (Clean Action Row) */}
           <button
             onClick={() => createNewSession()}
             className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors font-medium text-[12.5px] cursor-pointer"
@@ -129,170 +196,183 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         </div>
       </div>
 
-      {/* Center: Pinned Workspaces & Project Tree (Claude Desktop Exact) */}
+      {/* Center Scrollable Area: 3 Sovereign Sections */}
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
-        {/* Pinned Section */}
+        {/* ========================================================================= */}
+        {/* SECTION 1: PINNED CONVERSATIONS */}
+        {/* ========================================================================= */}
         <div className="flex flex-col gap-0.5">
           <button
             onClick={() => setIsPinnedOpen(!isPinnedOpen)}
             className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide"
           >
-            <span>Pinned</span>
+            <div className="flex items-center gap-1.5">
+              <span>Pinned</span>
+              {pinnedSessions.length > 0 && (
+                <span className="text-[10px] font-mono text-[#524f60]">({pinnedSessions.length})</span>
+              )}
+            </div>
             {isPinnedOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
           </button>
 
           {isPinnedOpen && (
             <div className="flex flex-col gap-0.5">
-              <div className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] cursor-pointer">
-                <span className="text-[#787584] text-[12px] font-mono">#</span>
-                <span className="truncate">Programe.ai Logo Identity</span>
-              </div>
-
-              <div className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] cursor-pointer">
-                <IconCode size={13} className="text-[#787584]" />
-                <span className="truncate">Brain</span>
-              </div>
-
-              <div className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] cursor-pointer">
-                <IconCode size={13} className="text-[#787584]" />
-                <span className="truncate">YouTube Manager</span>
-              </div>
-
-              <div className="h-7 px-2.5 rounded-md flex items-center gap-2 text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] cursor-pointer">
-                <IconCode size={13} className="text-[#787584]" />
-                <span className="truncate">Workshop</span>
-              </div>
-
-              <div className="h-7 px-2.5 rounded-md flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] cursor-pointer">
-                <div className="flex items-center gap-2 truncate">
-                  <IconCode size={13} className="text-[#787584]" />
-                  <span className="truncate">Programe.ai Watcher</span>
-                </div>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] shrink-0" />
-              </div>
-
-              {/* Nested Project: QuantBrasil Redesign */}
-              <div className="flex flex-col gap-0.5 pt-0.5">
-                <button
-                  onClick={() => setIsProjectsOpen(!isProjectsOpen)}
-                  className="h-7 px-2 rounded-md flex items-center gap-1.5 text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] font-medium"
-                >
-                  {isProjectsOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
-                  <IconCode size={13} className="text-[#787584]" />
-                  <span className="truncate">QuantBrasil Redesign</span>
-                </button>
-
-                {isProjectsOpen && (
-                  <div className="flex flex-col gap-0.5 ml-3 pl-2 border-l border-[#23222a]">
-                    <div className="h-6 px-2 rounded flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                      <span className="truncate">ENG-387/388 Renewal pric...</span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] shrink-0" />
+              {pinnedSessions.map((session) => {
+                const isActive = session.id === activeSessionId;
+                return (
+                  <div
+                    key={session.id}
+                    onClick={() => setActiveSession(session.id)}
+                    className={`h-7 px-2 rounded-md flex items-center justify-between text-[12.5px] cursor-pointer group transition-colors ${
+                      isActive
+                        ? 'bg-[#2a2835] text-[#ededef] font-medium'
+                        : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#ededef]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="text-[#787584] text-[11px] font-mono shrink-0">#</span>
+                      <span className="truncate">{session.title}</span>
                     </div>
 
-                    <div className="h-6 px-2 rounded flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                      <span className="truncate">ENG-342 Meta Pixel and priv...</span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] shrink-0" />
-                    </div>
-
-                    <div className="h-6 px-2 rounded flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                      <span className="truncate">Upgrade the backend web st...</span>
-                    </div>
-
-                    <div className="h-6 px-2 rounded flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                      <span className="truncate">ENG-399/413 Sign-up and o...</span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] shrink-0" />
-                    </div>
-
-                    <div className="h-6 px-2 rounded flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                      <span className="truncate">ENG-412 App redesign</span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] shrink-0" />
-                    </div>
-
-                    {/* Session: ENG-400 Credits */}
                     <button
-                      onClick={() => setActiveSession('eng-400')}
-                      className={`h-6 px-2 rounded flex items-center justify-between transition-colors text-[12px] cursor-pointer text-left w-full ${
-                        activeSessionId === 'eng-400'
-                          ? 'bg-[#2a2835] text-[#f0edf5] font-medium'
-                          : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5]'
-                      }`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        togglePinSession(session.id);
+                      }}
+                      className="p-1 text-[#6c6978] hover:text-[#f0edf5] opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Unpin conversation"
                     >
-                      <span className="truncate">ENG-400 Credits</span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#e5a93c] shrink-0" />
+                      <IconPinFilled size={11} className="text-[#c084fc]" />
                     </button>
-
-                    <div className="h-6 px-2 rounded flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                      <span className="truncate">ENG-411/414 Public site and...</span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] shrink-0" />
-                    </div>
                   </div>
-                )}
-              </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Dev Threads Section */}
+        {/* ========================================================================= */}
+        {/* SECTION 2: WORKSPACES / PROJECTS */}
+        {/* ========================================================================= */}
         <div className="flex flex-col gap-0.5">
           <button
-            onClick={() => setIsDevThreadsOpen(!isDevThreadsOpen)}
+            onClick={() => setIsWorkspacesOpen(!isWorkspacesOpen)}
             className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide"
           >
-            <span>Dev Threads</span>
-            {isDevThreadsOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
+            <span>Workspaces</span>
+            {isWorkspacesOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
           </button>
 
-          {isDevThreadsOpen && (
-            <div className="flex flex-col gap-0.5">
-              <div className="h-7 px-2.5 rounded-md flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                <span className="truncate">QuantBrasil Dev Thread</span>
-                <span className="text-[11px] font-mono text-[#6e6b78] flex items-center gap-1">
-                  <IconGitBranch size={11} /> 9
-                </span>
-              </div>
-              <div className="h-7 px-2.5 rounded-md flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                <span className="truncate">YT Central Dev Thread</span>
-                <span className="text-[11px] font-mono text-[#6e6b78] flex items-center gap-1">
-                  <IconGitBranch size={11} /> 8
-                </span>
-              </div>
-              <div className="h-7 px-2.5 rounded-md flex items-center justify-between text-[#8c8998] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12px] cursor-pointer">
-                <span className="truncate">Programe.ai Dev Thread</span>
-                <span className="text-[11px] font-mono text-[#6e6b78] flex items-center gap-1">
-                  <IconGitBranch size={11} /> 2
-                </span>
-              </div>
+          {isWorkspacesOpen && (
+            <div className="flex flex-col gap-1.5">
+              {workspaceGroups.map((group) => {
+                const isGroupOpen = openWorkspaces[group.id] ?? true;
+                return (
+                  <div key={group.id} className="flex flex-col gap-0.5">
+                    {/* Workspace Header */}
+                    <button
+                      onClick={() => toggleWorkspace(group.id)}
+                      className="h-7 px-2 rounded-md flex items-center justify-between text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] font-medium"
+                    >
+                      <div className="flex items-center gap-1.5 truncate">
+                        {isGroupOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
+                        <IconCode size={13} className="text-[#787584]" />
+                        <span className="truncate">{group.name}</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-[#524f60]">{group.sessions.length}</span>
+                    </button>
+
+                    {/* Sessions inside this Workspace */}
+                    {isGroupOpen && (
+                      <div className="flex flex-col gap-0.5 ml-3 pl-2 border-l border-[#23222a]">
+                        {group.sessions.map((session) => {
+                          const isActive = session.id === activeSessionId;
+                          return (
+                            <div
+                              key={session.id}
+                              onClick={() => setActiveSession(session.id)}
+                              className={`h-6 px-2 rounded-md flex items-center justify-between transition-colors text-[12px] cursor-pointer group ${
+                                isActive
+                                  ? 'bg-[#2a2835] text-[#ededef] font-medium'
+                                  : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#ededef]'
+                              }`}
+                            >
+                              <span className="truncate pr-1">{session.title}</span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    togglePinSession(session.id);
+                                  }}
+                                  className="p-0.5 text-[#6c6978] hover:text-[#ededef] opacity-0 group-hover:opacity-100 transition-opacity"
+                                  title="Pin conversation"
+                                >
+                                  <IconPin size={11} />
+                                </button>
+                                {renderStatusDot(session.statusIndicator)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Recents Section */}
+        {/* ========================================================================= */}
+        {/* SECTION 3: DIRECT SESSIONS (Ad-hoc / Sem Workspace) */}
+        {/* ========================================================================= */}
         <div className="flex flex-col gap-0.5">
-          <div className="px-2 py-1 text-[11px] font-semibold text-[#6e6b78] tracking-wide">
-            Recents
-          </div>
-          {sessions
-            .filter((session) => session.id !== 'eng-400')
-            .map((session) => {
-              const isActive = session.id === activeSessionId;
-              return (
-                <button
-                  key={session.id}
-                  onClick={() => setActiveSession(session.id)}
-                  className={`h-7 px-2.5 rounded-md flex items-center justify-between text-left transition-colors ${
-                    isActive
-                      ? 'bg-[#262530] text-[#f0edf5] font-medium'
-                      : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#c4c1d0]'
-                  }`}
-                >
-                  <span className="truncate text-[12.5px]">{session.title}</span>
-                </button>
-              );
-            })}
+          <button
+            onClick={() => setIsDirectOpen(!isDirectOpen)}
+            className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#6e6b78] hover:text-[#a09da8] transition-colors tracking-wide"
+          >
+            <span>Direct Sessions</span>
+            {isDirectOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
+          </button>
+
+          {isDirectOpen && (
+            <div className="flex flex-col gap-0.5">
+              {directSessions.map((session) => {
+                const isActive = session.id === activeSessionId;
+                return (
+                  <div
+                    key={session.id}
+                    onClick={() => setActiveSession(session.id)}
+                    className={`h-7 px-2.5 rounded-md flex items-center justify-between text-left transition-colors cursor-pointer group ${
+                      isActive
+                        ? 'bg-[#2a2835] text-[#ededef] font-medium'
+                        : 'text-[#8c8998] hover:bg-[#201f26] hover:text-[#c4c1d0]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 truncate">
+                      <IconMessageCircle size={13} className="text-[#6c6978] shrink-0" />
+                      <span className="truncate text-[12.5px]">{session.title}</span>
+                    </div>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        togglePinSession(session.id);
+                      }}
+                      className="p-1 text-[#6c6978] hover:text-[#f0edf5] opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Pin conversation"
+                    >
+                      <IconPin size={11} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Bottom Profile Row (Claude Desktop Exact) */}
+      {/* Bottom Profile Row (Claude Desktop / Harness Studio Exact) */}
       <div className="p-3 border-t border-[#23222a] flex items-center justify-between bg-[#161519]">
         <div className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
           <div className="w-6 h-6 rounded-full bg-[#3d324f] border border-[#52446d] flex items-center justify-center text-[#d8b4fe] text-[11.5px] font-semibold">

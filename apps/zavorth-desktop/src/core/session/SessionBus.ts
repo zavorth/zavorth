@@ -2,10 +2,219 @@ import { atom } from 'nanostores';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession } from './types.js';
 
 export const sessionsStore = atom<readonly WorkspaceSession[]>([
+  // =========================================================================
+  // 1. PINNED CONVERSATIONS
+  // =========================================================================
+  {
+    id: 'pinned-logo',
+    title: 'Programe.ai Logo Identity',
+    isPinned: true,
+    createdAt: Date.now() - 14400000,
+    updatedAt: Date.now() - 7200000,
+    messages: [
+      {
+        id: 'msg-logo-1',
+        role: 'user',
+        content: 'Review the vector logos in brand assets and suggest SVG optimization for dark theme.',
+        timestamp: Date.now() - 14400000,
+      },
+      {
+        id: 'msg-logo-2',
+        role: 'assistant',
+        content: 'Optimized 4 SVG variants: reduced stroke weights to 1.2px, embedded pure CSS custom properties for dark mode `#ededef`, and exported lossless minified paths.',
+        timestamp: Date.now() - 14300000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'pinned-brain',
+    title: 'Brain Architecture',
+    isPinned: true,
+    createdAt: Date.now() - 10800000,
+    updatedAt: Date.now() - 3600000,
+    messages: [
+      {
+        id: 'msg-brain-1',
+        role: 'user',
+        content: 'Audit session bus memory isolation and verify IPC message boundaries.',
+        timestamp: Date.now() - 10800000,
+      },
+      {
+        id: 'msg-brain-2',
+        role: 'assistant',
+        content: 'Verified NanoStores reactive atom tree. Zero memory leaks across active sessions, atomic IPC communication with electron main process.',
+        timestamp: Date.now() - 10700000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'pinned-yt',
+    title: 'YouTube Manager Agent',
+    isPinned: true,
+    createdAt: Date.now() - 86400000,
+    updatedAt: Date.now() - 43200000,
+    messages: [
+      {
+        id: 'msg-yt-1',
+        role: 'user',
+        content: 'Check latest channel metrics and generate draft descriptions for video publishing.',
+        timestamp: Date.now() - 86400000,
+      },
+      {
+        id: 'msg-yt-2',
+        role: 'assistant',
+        content: 'Draft descriptions generated with timestamps and SEO tags. Video publishing queue is ready for review.',
+        timestamp: Date.now() - 86300000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+
+  // =========================================================================
+  // 2. WORKSPACES: QuantBrasil Redesign
+  // =========================================================================
+  {
+    id: 'eng-387',
+    title: 'ENG-387/388 Renewal pric...',
+    isPinned: false,
+    workspaceId: 'quantbrasil',
+    workspaceName: 'QuantBrasil Redesign',
+    statusIndicator: 'blue',
+    createdAt: Date.now() - 18000000,
+    updatedAt: Date.now() - 9000000,
+    messages: [
+      {
+        id: 'msg-387-1',
+        role: 'user',
+        content: 'Update the pricing card renewal logic for enterprise subscribers.',
+        timestamp: Date.now() - 18000000,
+      },
+      {
+        id: 'msg-387-2',
+        role: 'assistant',
+        content: 'Adjusted discount tiers and localized Brazilian Real currency formatting (R$). Verified checkout redirects.',
+        timestamp: Date.now() - 17900000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'eng-342',
+    title: 'ENG-342 Meta Pixel and priv...',
+    isPinned: false,
+    workspaceId: 'quantbrasil',
+    workspaceName: 'QuantBrasil Redesign',
+    statusIndicator: 'blue',
+    createdAt: Date.now() - 14400000,
+    updatedAt: Date.now() - 7200000,
+    messages: [
+      {
+        id: 'msg-342-1',
+        role: 'user',
+        content: 'Implement privacy sandbox compliance and defer Meta Pixel initialization.',
+        timestamp: Date.now() - 14400000,
+      },
+      {
+        id: 'msg-342-2',
+        role: 'assistant',
+        content: 'Pixel is now deferred until user consent is granted via the GDPR/LGPD banner. Zero unconsented telemetry tracking.',
+        timestamp: Date.now() - 14300000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'eng-backend',
+    title: 'Upgrade the backend web st...',
+    isPinned: false,
+    workspaceId: 'quantbrasil',
+    workspaceName: 'QuantBrasil Redesign',
+    statusIndicator: 'none',
+    createdAt: Date.now() - 10800000,
+    updatedAt: Date.now() - 5400000,
+    messages: [
+      {
+        id: 'msg-back-1',
+        role: 'user',
+        content: 'Migrate Node.js microservices to Fastify v5 with strict TypeScript contracts.',
+        timestamp: Date.now() - 10800000,
+      },
+      {
+        id: 'msg-back-2',
+        role: 'assistant',
+        content: 'Completed Fastify schema migration. Benchmark indicates a 32% latency reduction on the quote feed API.',
+        timestamp: Date.now() - 10700000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'eng-399',
+    title: 'ENG-399/413 Sign-up and o...',
+    isPinned: false,
+    workspaceId: 'quantbrasil',
+    workspaceName: 'QuantBrasil Redesign',
+    statusIndicator: 'blue',
+    createdAt: Date.now() - 7200000,
+    updatedAt: Date.now() - 3600000,
+    messages: [
+      {
+        id: 'msg-399-1',
+        role: 'user',
+        content: 'Redesign onboarding step 2 with passwordless SMS and email OTP confirmation.',
+        timestamp: Date.now() - 7200000,
+      },
+      {
+        id: 'msg-399-2',
+        role: 'assistant',
+        content: 'Step 2 updated with automatic focus progression and 6-digit PIN input. Clean keyboard navigation verified.',
+        timestamp: Date.now() - 7100000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'eng-412',
+    title: 'ENG-412 App redesign',
+    isPinned: false,
+    workspaceId: 'quantbrasil',
+    workspaceName: 'QuantBrasil Redesign',
+    statusIndicator: 'blue',
+    createdAt: Date.now() - 5400000,
+    updatedAt: Date.now() - 2700000,
+    messages: [
+      {
+        id: 'msg-412-1',
+        role: 'user',
+        content: 'Align the navigation rail and mobile drawer with Claude Charcoal tokens.',
+        timestamp: Date.now() - 5400000,
+      },
+      {
+        id: 'msg-412-2',
+        role: 'assistant',
+        content: 'Drawer and rail updated with `#161519` background, `#23222a` borders, and responsive breakpoint transitions.',
+        timestamp: Date.now() - 5300000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
   {
     id: 'eng-400',
     title: 'ENG-400 Credits',
-    isPinned: true,
+    isPinned: false,
+    workspaceId: 'quantbrasil',
+    workspaceName: 'QuantBrasil Redesign',
+    statusIndicator: 'amber',
     createdAt: Date.now() - 3600000,
     updatedAt: Date.now(),
     messages: [
@@ -21,6 +230,12 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
         content: 'Loaded tools, used Higgsfield >\n\nSua conta no Higgsfield tem estes modelos de imagem, agrupados por uso:',
         timestamp: Date.now() - 3500000,
         thoughts: 'Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories...',
+      },
+      {
+        id: 'msg-3',
+        role: 'user',
+        content: 'Please make a gif of a duck trying fly',
+        timestamp: Date.now() - 600000,
       },
     ],
     subagents: [
@@ -46,12 +261,101 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
     ],
   },
   {
-    id: 'modelos-imagem',
+    id: 'eng-411',
+    title: 'ENG-411/414 Public site and...',
+    isPinned: false,
+    workspaceId: 'quantbrasil',
+    workspaceName: 'QuantBrasil Redesign',
+    statusIndicator: 'blue',
+    createdAt: Date.now() - 1800000,
+    updatedAt: Date.now() - 900000,
+    messages: [
+      {
+        id: 'msg-411-1',
+        role: 'user',
+        content: 'Check SEO open-graph tags and social cards for the public landing page.',
+        timestamp: Date.now() - 1800000,
+      },
+      {
+        id: 'msg-411-2',
+        role: 'assistant',
+        content: 'Meta tags verified: twitter:card, og:image (1200x630), and title tags generated dynamically per route.',
+        timestamp: Date.now() - 1700000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+
+  // =========================================================================
+  // 3. DIRECT SESSIONS (Ad-hoc / Sem Workspace)
+  // =========================================================================
+  {
+    id: 'direct-models',
     title: 'Modelos de imagem disponíveis',
     isPinned: false,
     createdAt: Date.now() - 7200000,
     updatedAt: Date.now() - 1800000,
-    messages: [],
+    messages: [
+      {
+        id: 'msg-dir-1',
+        role: 'user',
+        content: 'Explorar modelos de geração de vídeo e imagem com suporte a motion control.',
+        timestamp: Date.now() - 7200000,
+      },
+      {
+        id: 'msg-dir-2',
+        role: 'assistant',
+        content: 'Catalogados Kling O1, Seedream 5.0 Pro e FLUX.2 com suporte a multi-referência e câmeras direcionais.',
+        timestamp: Date.now() - 7100000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'direct-benchmark',
+    title: 'Subagent Worktree Benchmark',
+    isPinned: false,
+    createdAt: Date.now() - 14400000,
+    updatedAt: Date.now() - 7200000,
+    messages: [
+      {
+        id: 'msg-bench-1',
+        role: 'user',
+        content: 'Benchmark isolated worktree branch creation speed across 10 subagents.',
+        timestamp: Date.now() - 14400000,
+      },
+      {
+        id: 'msg-bench-2',
+        role: 'assistant',
+        content: 'Average spawn latency: 120ms per worktree. Zero filesystem contention observed.',
+        timestamp: Date.now() - 14300000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+  {
+    id: 'direct-codex',
+    title: 'MNEMOS Codex Notebook Synthesis',
+    isPinned: false,
+    createdAt: Date.now() - 28800000,
+    updatedAt: Date.now() - 14400000,
+    messages: [
+      {
+        id: 'msg-codex-1',
+        role: 'user',
+        content: 'Draft research outline for persistent agent memory and cross-session knowledge graphs.',
+        timestamp: Date.now() - 28800000,
+      },
+      {
+        id: 'msg-codex-2',
+        role: 'assistant',
+        content: 'Outline synthesized: SQLite vector embeddings + Markdown frontmatter index + localized semantic clustering.',
+        timestamp: Date.now() - 28700000,
+      },
+    ],
     subagents: [],
     activeTasks: [],
   },
@@ -66,6 +370,19 @@ export function getActiveSession(): WorkspaceSession | undefined {
 
 export function setActiveSession(id: string): void {
   activeSessionIdStore.set(id);
+}
+
+export function togglePinSession(id: string): void {
+  const current = sessionsStore.get();
+  sessionsStore.set(
+    current.map((session) => {
+      if (session.id !== id) return session;
+      return {
+        ...session,
+        isPinned: !session.isPinned,
+      };
+    })
+  );
 }
 
 export function addMessageToActiveSession(message: WorkspaceMessage): void {
@@ -89,6 +406,7 @@ export function createNewSession(title = 'New Session'): string {
     id,
     title,
     isPinned: false,
+    statusIndicator: 'none',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     messages: [],

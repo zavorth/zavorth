@@ -12,7 +12,13 @@ import {
   IconLayoutColumns,
   IconLayoutSidebar,
 } from '@tabler/icons-react';
-import { sessionsStore, activeSessionIdStore, createNewSession } from '@/core/session/SessionBus';
+import {
+  sessionsStore,
+  activeSessionIdStore,
+  setActiveSession,
+  createNewSession,
+} from '@/core/session/SessionBus';
+import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
 import { McpToolWidget } from './McpToolWidget';
 import { TaskExecutionTracker, TaskItem } from './TaskExecutionTracker';
@@ -53,6 +59,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     { id: 'task-1', label: 'Generate duck GIF on Higgsfield', status: 'completed' },
     { id: 'task-2', label: 'Wait for result and share it', status: 'in_progress' },
   ];
+
+  const formatTime = (ts: number): string => {
+    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
 
   const sampleThinkingSteps: readonly ThinkingStep[] = [
     {
@@ -154,220 +164,296 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
         />
 
-        <div className="max-w-[768px] mx-auto flex flex-col gap-7">
-          
-          {/* ============================================================== */}
-          {/* TURN 1: Models Catalog Query (Screenshot 3 Parity) */}
-          {/* ============================================================== */}
-          <div className="flex flex-col gap-3.5">
-            {/* User Message 1 */}
-            <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-              <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
-                Quais são os modelos de imagem que eu tenho disponível no higgsfield?
-              </div>
-              <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1">
-                <span>13:57</span>
-                <button
-                  onClick={() => handleCopy('user-turn1', 'Quais são os modelos de imagem que eu tenho disponível no higgsfield?')}
-                  className="p-0.5 hover:text-[#ededef] transition-colors"
-                  title="Copy"
-                >
-                  {copiedId === 'user-turn1' ? (
-                    <IconCheck size={10} className="text-[#4ade80]" />
-                  ) : (
-                    <IconCopy size={10} />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Assistant Response 1 (Directly on Canvas) */}
-            <div className="flex flex-col gap-2 mr-auto w-full select-text group relative">
-              {/* Stepped Dharma Wheel Thinking Timeline */}
-              <ThinkingTimeline
-                elapsedSeconds={3.4}
-                isCompleted={true}
-                thinkingText="Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories..."
-                steps={sampleThinkingSteps}
-              />
-
-              {/* Tool Execution Chip */}
-              <CollapsibleToolChip
-                label="Loaded tools, used Higgsfield"
-                toolName="higgsfield_list_models"
-                params={{ filter: 'available_models', account: 'programeai' }}
-                latencyMs={298}
-              />
-
-              {/* Response Body Typography */}
-              <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2.5 font-normal">
-                <p>
-                  Sua conta no Higgsfield tem estes modelos de imagem, agrupados por uso:
-                </p>
-
-                <ul className="flex flex-col gap-1.5 pl-1">
-                  <li>
-                    <strong className="text-[#ededef] font-medium">GPT Image 2.6 (OpenAI):</strong> o padrão da plataforma. Lida bem com texto na imagem e gera até 4K. Também exporta GIF e SVG. Existe ainda a variante 2.6 Flare.
-                  </li>
-                  <li>
-                    <strong className="text-[#ededef] font-medium">OpenAI Hazel:</strong> o mais forte da OpenAI para editar e escrever texto em imagens (logos, infográficos).
-                  </li>
-                  <li>
-                    <strong className="text-[#ededef] font-medium">Nano Banana 2.1, 2, 2 Lite, Pro e Nano Banana (Google):</strong> o Pro é o de melhor qualidade, bom para diagramas e texto. O 2.1 aceita vídeo como referência.
-                  </li>
-                  <li>
-                    <strong className="text-[#ededef] font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite e 4.5 (ByteDance):</strong> edição a partir de instruções. O 4.5 chega a cerca de 8K no modo &apos;high&apos;.
-                  </li>
-                  <li>
-                    <strong className="text-[#ededef] font-medium">FLUX 3 Image</strong> (até 10 imagens de referência), <strong className="text-[#ededef] font-medium">FLUX.2</strong> e <strong className="text-[#ededef] font-medium">Flux Kontext</strong>.
-                  </li>
-                  <li>
-                    <strong className="text-[#ededef] font-medium">Grok Image 2.0 e Grok Image (xAI):</strong> estilo expressivo, de alto contraste.
-                  </li>
-                  <li>
-                    <strong className="text-[#ededef] font-medium">Ideogram 4.5:</strong> forte em tipografia.
-                  </li>
-                </ul>
-
-                {/* Sub-sections */}
-                <div className="pt-1.5 flex flex-col gap-1">
-                  <h4 className="text-[12.5px] font-medium text-[#ededef]">Vetor, logos e marca</h4>
-                  <ul className="flex flex-col gap-1 pl-1 text-[12.5px]">
-                    <li>• <strong className="text-[#ededef]">Ideogram Vector:</strong> gera SVG ou vetoriza uma imagem existente.</li>
-                    <li>• <strong className="text-[#ededef]">Recraft V4.1:</strong> standard, vector, utility e utility_vector.</li>
-                  </ul>
+        {messages.length === 0 ? (
+          <EmptySessionView
+            onSelectWaitingSession={() => setActiveSession('eng-400')}
+          />
+        ) : activeSessionId === 'eng-400' ? (
+          <div className="max-w-[768px] mx-auto flex flex-col gap-7">
+            {/* ============================================================== */}
+            {/* TURN 1: Models Catalog Query (Screenshot 3 Parity) */}
+            {/* ============================================================== */}
+            <div className="flex flex-col gap-3.5">
+              {/* User Message 1 */}
+              <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
+                <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
+                  Quais são os modelos de imagem que eu tenho disponível no higgsfield?
+                </div>
+                <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1">
+                  <span>13:57</span>
+                  <button
+                    onClick={() => handleCopy('user-turn1', 'Quais são os modelos de imagem que eu tenho disponível no higgsfield?')}
+                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    title="Copy"
+                  >
+                    {copiedId === 'user-turn1' ? (
+                      <IconCheck size={10} className="text-[#4ade80]" />
+                    ) : (
+                      <IconCopy size={10} />
+                    )}
+                  </button>
                 </div>
               </div>
 
-              {/* Turn 1 Footer (Discreet, Plain Typography, No Chunky Cards) */}
-              <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1.5 select-none font-mono">
-                <button
-                  onClick={() => handleCopy('assistant-turn1', 'Models list response')}
-                  className="p-0.5 hover:text-[#ededef] transition-colors"
-                  title="Copy response"
-                >
-                  <IconCopy size={11} />
-                </button>
-                <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
-                  <IconShare size={11} />
-                </button>
-                <span>Usage 454K tok</span>
-                <span>·</span>
-                <span>13:57</span>
+              {/* Assistant Response 1 (Directly on Canvas) */}
+              <div className="flex flex-col gap-2 mr-auto w-full select-text group relative">
+                {/* Stepped Dharma Wheel Thinking Timeline */}
+                <ThinkingTimeline
+                  elapsedSeconds={3.4}
+                  isCompleted={true}
+                  thinkingText="Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories..."
+                  steps={sampleThinkingSteps}
+                />
+
+                {/* Tool Execution Chip */}
+                <CollapsibleToolChip
+                  label="Loaded tools, used Higgsfield"
+                  toolName="higgsfield_list_models"
+                  params={{ filter: 'available_models', account: 'programeai' }}
+                  latencyMs={298}
+                />
+
+                {/* Response Body Typography */}
+                <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2.5 font-normal">
+                  <p>
+                    Sua conta no Higgsfield tem estes modelos de imagem, agrupados por uso:
+                  </p>
+
+                  <ul className="flex flex-col gap-1.5 pl-1">
+                    <li>
+                      <strong className="text-[#ededef] font-medium">GPT Image 2.6 (OpenAI):</strong> o padrão da plataforma. Lida bem com texto na imagem e gera até 4K. Também exporta GIF e SVG. Existe ainda a variante 2.6 Flare.
+                    </li>
+                    <li>
+                      <strong className="text-[#ededef] font-medium">OpenAI Hazel:</strong> o mais forte da OpenAI para editar e escrever texto em imagens (logos, infográficos).
+                    </li>
+                    <li>
+                      <strong className="text-[#ededef] font-medium">Nano Banana 2.1, 2, 2 Lite, Pro e Nano Banana (Google):</strong> o Pro é o de melhor qualidade, bom para diagramas e texto. O 2.1 aceita vídeo como referência.
+                    </li>
+                    <li>
+                      <strong className="text-[#ededef] font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite e 4.5 (ByteDance):</strong> edição a partir de instruções. O 4.5 chega a cerca de 8K no modo &apos;high&apos;.
+                    </li>
+                    <li>
+                      <strong className="text-[#ededef] font-medium">FLUX 3 Image</strong> (até 10 imagens de referência), <strong className="text-[#ededef] font-medium">FLUX.2</strong> e <strong className="text-[#ededef] font-medium">Flux Kontext</strong>.
+                    </li>
+                    <li>
+                      <strong className="text-[#ededef] font-medium">Grok Image 2.0 e Grok Image (xAI):</strong> estilo expressivo, de alto contraste.
+                    </li>
+                    <li>
+                      <strong className="text-[#ededef] font-medium">Ideogram 4.5:</strong> forte em tipografia.
+                    </li>
+                  </ul>
+
+                  {/* Sub-sections */}
+                  <div className="pt-1.5 flex flex-col gap-1">
+                    <h4 className="text-[12.5px] font-medium text-[#ededef]">Vetor, logos e marca</h4>
+                    <ul className="flex flex-col gap-1 pl-1 text-[12.5px]">
+                      <li>• <strong className="text-[#ededef]">Ideogram Vector:</strong> gera SVG ou vetoriza uma imagem existente.</li>
+                      <li>• <strong className="text-[#ededef]">Recraft V4.1:</strong> standard, vector, utility e utility_vector.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Turn 1 Footer (Discreet, Plain Typography, No Chunky Cards) */}
+                <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1.5 select-none font-mono">
+                  <button
+                    onClick={() => handleCopy('assistant-turn1', 'Models list response')}
+                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    title="Copy response"
+                  >
+                    <IconCopy size={11} />
+                  </button>
+                  <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
+                    <IconShare size={11} />
+                  </button>
+                  <span>Usage 454K tok</span>
+                  <span>·</span>
+                  <span>13:57</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* ============================================================== */}
-          {/* TURN 2: Generative Duck GIF MCP Workflow (Screenshots 5 & 7) */}
-          {/* ============================================================== */}
-          <div className="flex flex-col gap-3.5 border-t border-[#222129] pt-5">
-            {/* User Message 2 */}
-            <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-              <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
-                Please make a gif of a duck trying fly
+            {/* ============================================================== */}
+            {/* TURN 2: Generative Duck GIF MCP Workflow (Screenshots 5 & 7) */}
+            {/* ============================================================== */}
+            <div className="flex flex-col gap-3.5 border-t border-[#222129] pt-5">
+              {/* User Message 2 */}
+              <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
+                <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
+                  Please make a gif of a duck trying fly
+                </div>
+                <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1">
+                  <span>13:58</span>
+                  <button
+                    onClick={() => handleCopy('user-turn2', 'Please make a gif of a duck trying fly')}
+                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    title="Copy"
+                  >
+                    {copiedId === 'user-turn2' ? (
+                      <IconCheck size={10} className="text-[#4ade80]" />
+                    ) : (
+                      <IconCopy size={10} />
+                    )}
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1">
-                <span>13:58</span>
-                <button
-                  onClick={() => handleCopy('user-turn2', 'Please make a gif of a duck trying fly')}
-                  className="p-0.5 hover:text-[#ededef] transition-colors"
-                  title="Copy"
-                >
-                  {copiedId === 'user-turn2' ? (
-                    <IconCheck size={10} className="text-[#4ade80]" />
-                  ) : (
-                    <IconCopy size={10} />
-                  )}
-                </button>
+
+              {/* Assistant Response 2 with Integrated Clean MCP Widget & Tasks */}
+              <div className="flex flex-col gap-2 mr-auto w-full select-text">
+                {/* Primary Tool Invocation Chip */}
+                <CollapsibleToolChip
+                  label="Loaded tools 2 times, used Higgsfield"
+                  toolName="higgsfield_generate_image"
+                  params={{
+                    prompt: 'Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank...',
+                    model: 'GPT Image 2.0',
+                    aspect_ratio: '1:1',
+                    frames: 60,
+                  }}
+                  latencyMs={512}
+                />
+
+                {/* Seamless Integrated MCP Widget */}
+                <McpToolWidget
+                  serverName="Higgsfield"
+                  toolName="Generate image"
+                  promptDescription="Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank, flapping its wings frantically and hopping, trying hard to take off but only lifting a few inches before plopping."
+                  modelName="GPT Image 2.0"
+                  initialStatus="in_progress"
+                />
+
+                {/* Secondary Follow-up Tool Chip */}
+                <CollapsibleToolChip
+                  label="Used Higgsfield: Wait For Generation Jobs"
+                  toolName="higgsfield_poll_job"
+                  params={{ job_id: 'hg-90681604-3617-47a7-af8c', timeout_seconds: 60 }}
+                  latencyMs={120}
+                />
+
+                {/* Assistant Conversational Text */}
+                <div className="text-[13px] leading-[21px] text-[#d6d3e0] font-normal pt-0.5">
+                  Ainda gerando o GIF do pato no Higgsfield. Já vou ver de novo.
+                </div>
+
+                {/* Discreet Modern Task Execution Tracker */}
+                <TaskExecutionTracker tasks={duckTasks} />
+
+                {/* Minimal Tool Loading Indicator */}
+                <ToolLoadingIndicator
+                  toolId="90681604-3617-47a7-af8c-4cca4ab27c02"
+                  toolAction="generate image, 90681604-3617-47a7..."
+                />
+
+                {/* Turn 2 Footer (Discreet, Plain Typography) */}
+                <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1.5 select-none font-mono">
+                  <button
+                    onClick={() => handleCopy('assistant-turn2', 'Duck GIF MCP generation workflow')}
+                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    title="Copy response"
+                  >
+                    <IconCopy size={11} />
+                  </button>
+                  <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
+                    <IconShare size={11} />
+                  </button>
+                  <span>Usage 454K tok</span>
+                  <span>·</span>
+                  <span>13:58</span>
+                </div>
               </div>
             </div>
 
-            {/* Assistant Response 2 with Integrated Clean MCP Widget & Tasks */}
-            <div className="flex flex-col gap-2 mr-auto w-full select-text">
-              {/* Primary Tool Invocation Chip */}
-              <CollapsibleToolChip
-                label="Loaded tools 2 times, used Higgsfield"
-                toolName="higgsfield_generate_image"
-                params={{
-                  prompt: 'Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank...',
-                  model: 'GPT Image 2.0',
-                  aspect_ratio: '1:1',
-                  frames: 60,
-                }}
-                latencyMs={512}
-              />
-
-              {/* Seamless Integrated MCP Widget */}
-              <McpToolWidget
-                serverName="Higgsfield"
-                toolName="Generate image"
-                promptDescription="Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank, flapping its wings frantically and hopping, trying hard to take off but only lifting a few inches before plopping."
-                modelName="GPT Image 2.0"
-                initialStatus="in_progress"
-              />
-
-              {/* Secondary Follow-up Tool Chip */}
-              <CollapsibleToolChip
-                label="Used Higgsfield: Wait For Generation Jobs"
-                toolName="higgsfield_poll_job"
-                params={{ job_id: 'hg-90681604-3617-47a7-af8c', timeout_seconds: 60 }}
-                latencyMs={120}
-              />
-
-              {/* Assistant Conversational Text */}
-              <div className="text-[13px] leading-[21px] text-[#d6d3e0] font-normal pt-0.5">
-                Ainda gerando o GIF do pato no Higgsfield. Já vou ver de novo.
-              </div>
-
-              {/* Discreet Modern Task Execution Tracker */}
-              <TaskExecutionTracker tasks={duckTasks} />
-
-              {/* Minimal Tool Loading Indicator */}
-              <ToolLoadingIndicator
-                toolId="90681604-3617-47a7-af8c-4cca4ab27c02"
-                toolAction="generate image, 90681604-3617-47a7..."
-              />
-
-              {/* Turn 2 Footer (Discreet, Plain Typography) */}
-              <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1.5 select-none font-mono">
-                <button
-                  onClick={() => handleCopy('assistant-turn2', 'Duck GIF MCP generation workflow')}
-                  className="p-0.5 hover:text-[#ededef] transition-colors"
-                  title="Copy response"
-                >
-                  <IconCopy size={11} />
-                </button>
-                <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
-                  <IconShare size={11} />
-                </button>
-                <span>Usage 454K tok</span>
-                <span>·</span>
-                <span>13:58</span>
-              </div>
-            </div>
-          </div>
-
-          {/* User Dynamic Injected Messages */}
-          {messages.slice(1).map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${
-                msg.role === 'user' ? 'items-end ml-auto max-w-[85%]' : 'mr-auto w-full'
-              }`}
-            >
+            {/* Dynamic Appended Messages to eng-400 */}
+            {messages.slice(3).map((msg) => (
               <div
-                className={`text-[13px] leading-relaxed select-text ${
-                  msg.role === 'user'
-                    ? 'bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[#eee9f5] shadow-sm'
-                    : 'text-[#d6d3e0]'
+                key={msg.id}
+                className={`flex flex-col ${
+                  msg.role === 'user' ? 'items-end ml-auto max-w-[85%]' : 'mr-auto w-full'
                 }`}
               >
-                {msg.content}
+                <div
+                  className={`text-[13px] leading-relaxed select-text ${
+                    msg.role === 'user'
+                      ? 'bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[#eee9f5] shadow-sm'
+                      : 'text-[#d6d3e0]'
+                  }`}
+                >
+                  {msg.content}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          /* Dynamic Active Session Message Stream (For all other sessions in Pinned, Workspaces, Direct) */
+          <div className="max-w-[768px] mx-auto flex flex-col gap-6">
+            {messages.map((msg) => (
+              <div key={msg.id} className="flex flex-col gap-2">
+                {msg.role === 'user' ? (
+                  <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
+                    <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
+                      {msg.content}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1 select-none">
+                      <span>{formatTime(msg.timestamp)}</span>
+                      <button
+                        onClick={() => handleCopy(msg.id, msg.content)}
+                        className="p-0.5 hover:text-[#ededef] transition-colors"
+                        title="Copy"
+                      >
+                        {copiedId === msg.id ? (
+                          <IconCheck size={10} className="text-[#4ade80]" />
+                        ) : (
+                          <IconCopy size={10} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2 mr-auto w-full select-text">
+                    {msg.thoughts && (
+                      <ThinkingTimeline
+                        elapsedSeconds={1.8}
+                        isCompleted={true}
+                        thinkingText={msg.thoughts}
+                        steps={[]}
+                      />
+                    )}
+                    {msg.toolCalls?.map((tc) => (
+                      <CollapsibleToolChip
+                        key={tc.id}
+                        label={`Loaded tools, used ${tc.toolName}`}
+                        toolName={tc.toolName}
+                        params={tc.args}
+                        latencyMs={tc.durationMs ?? 150}
+                      />
+                    ))}
+                    <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2 font-normal whitespace-pre-wrap">
+                      {msg.content}
+                    </div>
+                    <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1 select-none font-mono">
+                      <button
+                        onClick={() => handleCopy(msg.id, msg.content)}
+                        className="p-0.5 hover:text-[#ededef] transition-colors"
+                        title="Copy response"
+                      >
+                        {copiedId === msg.id ? (
+                          <IconCheck size={11} className="text-[#4ade80]" />
+                        ) : (
+                          <IconCopy size={11} />
+                        )}
+                      </button>
+                      <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
+                        <IconShare size={11} />
+                      </button>
+                      <span>Usage 185K tok</span>
+                      <span>·</span>
+                      <span>{formatTime(msg.timestamp)}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

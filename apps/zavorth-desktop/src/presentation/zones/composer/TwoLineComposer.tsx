@@ -7,20 +7,24 @@ import {
   IconEdit,
   IconPlayerStop,
 } from '@tabler/icons-react';
-import { addMessageToActiveSession } from '@/core/session/SessionBus';
+import { addMessageToActiveSession, getActiveSession } from '@/core/session/SessionBus';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
+import { PermissionPopover } from './PermissionPopover';
+import { ConnectorsPopover } from './ConnectorsPopover';
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
   readonly onStop?: () => void;
   readonly initialPrompt?: string;
+  readonly onTriggerPick?: () => void;
 }
 
 export const TwoLineComposer: React.FC<ComposerProps> = ({
   isRunning = false,
   onStop,
   initialPrompt = '',
+  onTriggerPick,
 }) => {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [mode, setMode] = useState('Workspace Write');
@@ -29,9 +33,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
+  const [isPermissionOpen, setIsPermissionOpen] = useState(false);
+  const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
+  const permissionRef = useRef<HTMLDivElement>(null);
+  const connectorsRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (initialPrompt) {
@@ -47,6 +56,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       }
       if (modelRef.current && !modelRef.current.contains(target)) {
         setIsModelOpen(false);
+      }
+      if (permissionRef.current && !permissionRef.current.contains(target)) {
+        setIsPermissionOpen(false);
+      }
+      if (connectorsRef.current && !connectorsRef.current.contains(target)) {
+        setIsConnectorsOpen(false);
       }
     };
 
@@ -68,6 +83,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setPrompt('');
     setIsCommandMenuOpen(false);
     setIsModelOpen(false);
+    setIsPermissionOpen(false);
+    setIsConnectorsOpen(false);
 
     // Simulate Agent execution
     setTimeout(() => {
@@ -90,12 +107,51 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const names = Array.from(files)
+      .map((f) => f.name)
+      .join(', ');
+    setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
+    e.target.value = '';
+  };
+
+  const handleExportSession = () => {
+    const session = getActiveSession();
+    if (!session) return;
+    const exportData = {
+      app: 'Zavorth Desktop',
+      version: '2.0.0',
+      exportedAt: new Date().toISOString(),
+      session,
+    };
+    const jsonStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2));
+    const anchor = document.createElement('a');
+    anchor.setAttribute('href', jsonStr);
+    anchor.setAttribute('download', `zavorth-session-${session.id}.json`);
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  };
+
   const handleSelectCommand = (cmd: string) => {
     setIsCommandMenuOpen(false);
-    if (cmd.startsWith('/')) {
+
+    if (cmd === 'file') {
+      fileInputRef.current?.click();
+    } else if (cmd === '/permission') {
+      setIsPermissionOpen(true);
+    } else if (cmd === '/model') {
+      setIsModelOpen(true);
+    } else if (cmd === '/export') {
+      handleExportSession();
+    } else if (cmd === '/preview-select') {
+      onTriggerPick?.();
+    } else if (cmd === '/connectors') {
+      setIsConnectorsOpen(true);
+    } else if (cmd.startsWith('/')) {
       setPrompt(`${cmd} `);
-    } else if (cmd === 'file') {
-      setPrompt((p) => `${p}@`);
     }
   };
 
@@ -107,6 +163,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   return (
     <div className="relative px-6 pb-3 pt-1 shrink-0 bg-[#161519] select-none">
+      {/* Hidden File Picker Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        multiple
+        className="hidden"
+      />
+
       <div className="max-w-[700px] mx-auto flex flex-col gap-1.5 relative">
         {/* Command Menu Popover (+ Button Popover from Image 1) */}
         {isCommandMenuOpen && (
@@ -126,6 +191,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               onSelectModel={(m) => setSelectedModel(m)}
               onClose={() => setIsModelOpen(false)}
             />
+          </div>
+        )}
+
+        {/* Permission Presets Popover */}
+        {isPermissionOpen && (
+          <div ref={permissionRef}>
+            <PermissionPopover
+              currentMode={mode}
+              onSelectMode={(m) => setMode(m)}
+              onClose={() => setIsPermissionOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Connectors Management Popover */}
+        {isConnectorsOpen && (
+          <div ref={connectorsRef}>
+            <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
           </div>
         )}
 
@@ -149,6 +232,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 onClick={() => {
                   setIsCommandMenuOpen(!isCommandMenuOpen);
                   setIsModelOpen(false);
+                  setIsPermissionOpen(false);
+                  setIsConnectorsOpen(false);
                 }}
                 className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
                   isCommandMenuOpen
@@ -162,11 +247,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
               <button
                 onClick={() => {
-                  const modes = ['Workspace Write', 'Workspace Read', 'Full Access'];
-                  const next = modes[(modes.indexOf(mode) + 1) % modes.length];
-                  setMode(next);
+                  setIsPermissionOpen(!isPermissionOpen);
+                  setIsCommandMenuOpen(false);
+                  setIsModelOpen(false);
+                  setIsConnectorsOpen(false);
                 }}
-                className="flex items-center gap-1 text-[11.5px] font-medium text-[#827f90] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#23222d] transition-colors"
+                className="flex items-center gap-1 text-[11.5px] font-medium text-[#827f90] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#23222d] transition-colors cursor-pointer"
+                title="Change permission preset"
               >
                 <IconEdit size={12} className="text-[#646272]" />
                 <span>{mode}</span>
@@ -188,7 +275,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               {isRunning ? (
                 <button
                   onClick={onStop}
-                  className="w-6 h-6 rounded-full bg-[#f87171] text-white hover:bg-[#ef4444] flex items-center justify-center shadow-md transition-all"
+                  className="w-6 h-6 rounded-full bg-[#f87171] text-white hover:bg-[#ef4444] flex items-center justify-center shadow-md transition-all cursor-pointer"
                   title="Stop agent run"
                 >
                   <IconPlayerStop size={11} className="fill-white" />
@@ -263,8 +350,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               onClick={() => {
                 setIsModelOpen(!isModelOpen);
                 setIsCommandMenuOpen(false);
+                setIsPermissionOpen(false);
+                setIsConnectorsOpen(false);
               }}
-              className="flex items-center gap-1 text-[11px] font-medium text-[#7e7a8e] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#201f28] transition-colors"
+              className="flex items-center gap-1 text-[11px] font-medium text-[#7e7a8e] hover:text-[#ededef] px-2 py-0.5 rounded-md hover:bg-[#201f28] transition-colors cursor-pointer"
             >
               <span>{selectedModel.name}</span>
               <span className="text-[9.5px] text-[#555260] font-mono">{selectedModel.variant}</span>
