@@ -1,0 +1,35 @@
+{
+  "name": "@zavorth/desktop",
+  "productName": "Zavorth",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Sovereign AI Agent Desktop Workspace for Zavorth",
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "dev:electron": "tsc -p tsconfig.electron.json && electron .",
+    "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@nanostores/react": "^1.1.0",
+    "@tabler/icons-react": "^3.44.0",
+    "clsx": "^2.1.1",
+    "nanostores": "^1.4.2",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "^40.8.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.1"
+  }
+}
