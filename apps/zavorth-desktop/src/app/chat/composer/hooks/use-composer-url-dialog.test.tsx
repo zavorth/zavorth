@@ -1,48 +1,50 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-
 import { useComposerUrlDialog } from './use-composer-url-dialog'
 
 vi.mock('@/lib/haptics', () => ({ triggerHaptic: () => {} }))
 
-describe('useComposerUrlDialog', () => {
-  it('drops an @url: directive into the draft when there is no host onAddUrl', () => {
-    const insertText = vi.fn()
-    const { result } = renderHook(() => useComposerUrlDialog({ insertText }))
+describe('useComposerUrlDialog Hook', () => {
+  it('formats raw URL input into @url: directive chip when host handler is omitted', () => {
+    const textInsertionSpy = vi.fn()
+    const { result } = renderHook(() => useComposerUrlDialog({ insertText: textInsertionSpy }))
 
-    act(() => result.current.setUrlValue('  https://example.dev  '))
+    act(() => result.current.setUrlValue('  https://docs.zavorth.internal/api  '))
     act(() => result.current.submitUrl())
 
-    // The trailing/leading whitespace is trimmed before building the directive.
-    expect(insertText).toHaveBeenCalledWith('@url:https://example.dev')
+    expect(textInsertionSpy).toHaveBeenCalledWith('@url:https://docs.zavorth.internal/api')
   })
 
-  it('prefers the host onAddUrl handler, then clears + closes the dialog', () => {
-    const insertText = vi.fn()
-    const onAddUrl = vi.fn()
-    const { result } = renderHook(() => useComposerUrlDialog({ insertText, onAddUrl }))
+  it('delegates URL submission to onAddUrl handler and dismisses modal dialog on success', () => {
+    const textInsertionSpy = vi.fn()
+    const addUrlHandlerSpy = vi.fn()
+    const { result } = renderHook(() =>
+      useComposerUrlDialog({ insertText: textInsertionSpy, onAddUrl: addUrlHandlerSpy })
+    )
 
     act(() => {
       result.current.openUrlDialog()
-      result.current.setUrlValue(' https://example.dev ')
+      result.current.setUrlValue(' https://docs.zavorth.internal/api ')
     })
     act(() => result.current.submitUrl())
 
-    expect(onAddUrl).toHaveBeenCalledWith('https://example.dev')
-    expect(insertText).not.toHaveBeenCalled()
+    expect(addUrlHandlerSpy).toHaveBeenCalledWith('https://docs.zavorth.internal/api')
+    expect(textInsertionSpy).not.toHaveBeenCalled()
     expect(result.current.urlValue).toBe('')
     expect(result.current.urlOpen).toBe(false)
   })
 
-  it('no-ops on an empty / whitespace-only URL', () => {
-    const insertText = vi.fn()
-    const onAddUrl = vi.fn()
-    const { result } = renderHook(() => useComposerUrlDialog({ insertText, onAddUrl }))
+  it('rejects blank or whitespace-only inputs without executing callbacks', () => {
+    const textInsertionSpy = vi.fn()
+    const addUrlHandlerSpy = vi.fn()
+    const { result } = renderHook(() =>
+      useComposerUrlDialog({ insertText: textInsertionSpy, onAddUrl: addUrlHandlerSpy })
+    )
 
     act(() => result.current.setUrlValue('   '))
     act(() => result.current.submitUrl())
 
-    expect(insertText).not.toHaveBeenCalled()
-    expect(onAddUrl).not.toHaveBeenCalled()
+    expect(textInsertionSpy).not.toHaveBeenCalled()
+    expect(addUrlHandlerSpy).not.toHaveBeenCalled()
   })
 })

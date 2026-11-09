@@ -1,25 +1,21 @@
 import { cn } from '@/lib/utils'
 
-// Shared class names for the composer's control row, in a module of their own
-// so both the row (`controls.tsx`) and the menus it renders can wear them
-// without importing each other in a cycle.
+export const COMPOSER_CONTROL_BASE_CLASS = 'size-(--composer-control-size) shrink-0 rounded-md transition-colors'
 
-export const ICON_BTN = 'size-(--composer-control-size) shrink-0 rounded-md'
+export const ICON_BTN = COMPOSER_CONTROL_BASE_CLASS
 
 export const GHOST_ICON_BTN = cn(
-  ICON_BTN,
-  'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
+  COMPOSER_CONTROL_BASE_CLASS,
+  'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground active:scale-95'
 )
 
-// Send/voice-conversation primary: solid foreground-on-background circle
-// (reads as black-on-white in light mode, white-on-black in dark mode) to
-// match the reference composer's high-contrast CTA. Keeps the pill itself
-// neutral and lets the action visually dominate the row.
 export const PRIMARY_ICON_BTN = cn(
-  'size-(--composer-control-primary-size,var(--composer-control-size)) shrink-0 rounded-full p-0',
-  'bg-foreground text-background hover:bg-foreground/90',
-  'disabled:bg-foreground/30 disabled:text-background disabled:opacity-100'
+  'size-(--composer-control-primary-size,var(--composer-control-size)) shrink-0 rounded-full p-0 transition-transform active:scale-95',
+  'bg-foreground text-background shadow-xs hover:bg-foreground/90',
+  'disabled:bg-foreground/30 disabled:text-background disabled:opacity-100 disabled:pointer-events-none'
 )
 
-/** A toggle that is currently ON — dictation, spoken replies, the wake word. */
-export const ACTIVE_ICON_BTN = 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
+export const ACTIVE_ICON_BTN = cn(
+  COMPOSER_CONTROL_BASE_CLASS,
+  'bg-primary/10 text-primary shadow-xs hover:bg-primary/15 hover:text-primary active:scale-95'
+)

@@ -12,72 +12,78 @@ import { registerFloatingComposer } from './floating-target'
 import { useComposerScope, useComposerSurfaceId } from './scope'
 import { ComposerVisibleContext } from './visibility'
 
-interface ComposerSurfaceProps {
-  children: ReactNode
+export interface FloatingComposerSurfaceProps {
+  readonly children: ReactNode
 }
 
-/** Keep each session's editor, drafts and queue alive, but expose only the
- * recipient while floating. Moving a stable portal host avoids editor remounts. */
-export function FloatingComposerSurface({ children }: ComposerSurfaceProps) {
-  const anchorRef = useRef<HTMLDivElement>(null)
-  const id = useComposerSurfaceId()!
-  const groupId = usePaneGroup()
+export function FloatingComposerSurface({ children }: FloatingComposerSurfaceProps) {
+  const mountAnchorRef = useRef<HTMLDivElement>(null)
+  const surfaceIdentifier = useComposerSurfaceId()!
+  const layoutGroupId = usePaneGroup()
 
-  // Identity must exist before descendant layout effects publish measurements.
-  const [host] = useState(() => {
-    const element = document.createElement('div')
-    element.dataset.composerOwner = id
-    element.dataset.treeGroup = groupId
-
-    return element
+  const [portalContainerElement] = useState(() => {
+    const node = document.createElement('div')
+    node.dataset.composerOwner = surfaceIdentifier
+    node.dataset.treeGroup = layoutGroupId
+    return node
   })
 
   const { target } = useComposerScope()
-  const paneVisible = usePaneVisible()
-  const enabled = useStore($composerPopoutGesturesEnabled)
-  const floating = useStoreSelector($composerPopout, state => state.poppedOut) && enabled && !isSecondaryWindow()
-  const selected = useStoreSelector($floatingComposerOwner, owner => owner?.id === id)
-  const visible = paneVisible && (!floating || selected)
+  const isPaneCurrentlyVisible = usePaneVisible()
+  const areGesturesActive = useStore($composerPopoutGesturesEnabled)
+
+  const isPoppedOutFloating =
+    useStoreSelector($composerPopout, s => s.poppedOut) &&
+    areGesturesActive &&
+    !isSecondaryWindow()
+
+  const isOwnerSelected = useStoreSelector(
+    $floatingComposerOwner,
+    owner => owner?.id === surfaceIdentifier
+  )
+
+  const isContentVisible = isPaneCurrentlyVisible && (!isPoppedOutFloating || isOwnerSelected)
 
   useLayoutEffect(() => {
-    const surface = anchorRef.current?.closest<HTMLElement>('[data-chat-surface]')
-
-    if (!surface || !paneVisible) {
+    const parentSurface = mountAnchorRef.current?.closest<HTMLElement>('[data-chat-surface]')
+    if (!parentSurface || !isPaneCurrentlyVisible) {
       return undefined
     }
 
-    return registerFloatingComposer(id, { groupId, target })
-    // Re-register when Fast Refresh replaces the module-local recipient registry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupId, id, paneVisible, registerFloatingComposer, target])
+    return registerFloatingComposer(surfaceIdentifier, { groupId: layoutGroupId, target })
+  }, [layoutGroupId, surfaceIdentifier, isPaneCurrentlyVisible, target])
 
   useLayoutEffect(() => {
-    host.dataset.composerOwner = id
-    host.dataset.treeGroup = groupId
+    portalContainerElement.dataset.composerOwner = surfaceIdentifier
+    portalContainerElement.dataset.treeGroup = layoutGroupId
 
-    if (floating) {
-      host.dataset.floatingComposerTarget = target
+    if (isPoppedOutFloating) {
+      portalContainerElement.dataset.floatingComposerTarget = target
     } else {
-      delete host.dataset.floatingComposerTarget
+      delete portalContainerElement.dataset.floatingComposerTarget
     }
 
-    host.style.display = visible ? 'contents' : 'none'
-    host.toggleAttribute('data-pane-hidden', !visible)
-    host.inert = !visible
+    portalContainerElement.style.display = isContentVisible ? 'contents' : 'none'
+    portalContainerElement.toggleAttribute('data-pane-hidden', !isContentVisible)
+    portalContainerElement.inert = !isContentVisible
 
-    const parent = floating ? document.body : anchorRef.current
-
-    if (parent && host.parentElement !== parent) {
-      parent.appendChild(host)
+    const designatedParent = isPoppedOutFloating ? document.body : mountAnchorRef.current
+    if (designatedParent && portalContainerElement.parentElement !== designatedParent) {
+      designatedParent.appendChild(portalContainerElement)
     }
-  }, [floating, groupId, host, id, target, visible])
+  }, [isPoppedOutFloating, layoutGroupId, portalContainerElement, surfaceIdentifier, target, isContentVisible])
 
-  useLayoutEffect(() => () => host.remove(), [host])
+  useLayoutEffect(() => () => portalContainerElement.remove(), [portalContainerElement])
 
   return (
     <>
-      <div className="contents" ref={anchorRef} {...hiddenPaneProps(!visible)} />
-      {createPortal(<ComposerVisibleContext value={visible}>{children}</ComposerVisibleContext>, host)}
+      <div className="contents" ref={mountAnchorRef} {...hiddenPaneProps(!isContentVisible)} />
+      {createPortal(
+        <ComposerVisibleContext value={isContentVisible}>
+          {children}
+        </ComposerVisibleContext>,
+        portalContainerElement
+      )}
     </>
   )
 }

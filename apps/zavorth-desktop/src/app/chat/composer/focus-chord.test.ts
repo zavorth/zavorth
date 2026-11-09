@@ -1,80 +1,80 @@
 import { afterEach, describe, expect, it } from 'vitest'
-
 import { $workspaceIsPage } from '@/app/routes'
 import { closeSwitcher } from '@/store/session-switcher'
-
 import { onComposerFocusRequest } from './focus'
 import { handleComposerFocusChord } from './focus-chord'
 
-// jsdom is not macOS, so the chord is Ctrl+L. isComposerChord reads
-// ctrlKey on other systems and metaKey on macOS.
-function chordEvent(init: KeyboardEventInit = {}): KeyboardEvent {
-  return new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'l', ...init })
+function createSyntheticChordEvent(initializer: KeyboardEventInit = {}): KeyboardEvent {
+  return new KeyboardEvent('keydown', {
+    bubbles: true,
+    cancelable: true,
+    ctrlKey: true,
+    key: 'l',
+    ...initializer
+  })
 }
 
-/** The bus defers dispatch by one macrotask. This helper flushes it. */
-const flushBus = () => new Promise(resolve => setTimeout(resolve, 1))
+const flushDeferredTaskQueue = () => new Promise<void>(resolve => setTimeout(resolve, 1))
 
-async function focusRequests(event: KeyboardEvent): Promise<string[]> {
-  const targets: string[] = []
-  const off = onComposerFocusRequest(({ target }) => targets.push(target))
+async function captureFocusRequests(event: KeyboardEvent): Promise<string[]> {
+  const capturedTargets: string[] = []
+  const unsubscribe = onComposerFocusRequest(({ target }) => capturedTargets.push(target))
 
   handleComposerFocusChord(event)
-  await flushBus()
-  off()
+  await flushDeferredTaskQueue()
+  unsubscribe()
 
-  return targets
+  return capturedTargets
 }
 
-afterEach(() => {
-  $workspaceIsPage.set(false)
-  closeSwitcher()
-  document.body.replaceChildren()
-})
-
-describe('handleComposerFocusChord', () => {
-  it('focuses the active composer on the bare chord and swallows the key', async () => {
-    const event = chordEvent()
-
-    expect(await focusRequests(event)).toEqual(['main'])
-    expect(event.defaultPrevented).toBe(true)
+describe('ComposerFocusChordDispatcher', () => {
+  afterEach(() => {
+    $workspaceIsPage.set(false)
+    closeSwitcher()
+    document.body.replaceChildren()
   })
 
-  it('ignores non-chord keys (plain letter, shifted chord)', async () => {
-    expect(await focusRequests(chordEvent({ ctrlKey: false }))).toEqual([])
-    // Shift+chord is the default for view.showBrowser, not for this handler.
-    expect(await focusRequests(chordEvent({ shiftKey: true }))).toEqual([])
+  it('routes focus to active main composer upon chord detection and halts event propagation', async () => {
+    const chord = createSyntheticChordEvent()
+    const targets = await captureFocusRequests(chord)
+
+    expect(targets).toEqual(['main'])
+    expect(chord.defaultPrevented).toBe(true)
   })
 
-  it('yields to a press someone else already claimed', async () => {
-    const event = chordEvent()
-    event.preventDefault()
-
-    expect(await focusRequests(event)).toEqual([])
+  it('disregards non-matching modifier sequences and shifted variants', async () => {
+    expect(await captureFocusRequests(createSyntheticChordEvent({ ctrlKey: false }))).toEqual([])
+    expect(await captureFocusRequests(createSyntheticChordEvent({ shiftKey: true }))).toEqual([])
   })
 
-  it('leaves the key with a focused terminal: no selection means clear-screen', async () => {
-    const term = document.createElement('div')
-    term.setAttribute('data-terminal', '')
-    const inner = document.createElement('textarea')
-    term.append(inner)
-    document.body.append(term)
-    inner.focus()
+  it('aborts when the keyboard event was previously consumed by an upstream listener', async () => {
+    const chord = createSyntheticChordEvent()
+    chord.preventDefault()
 
-    const event = chordEvent()
-
-    expect(await focusRequests(event)).toEqual([])
-    expect(event.defaultPrevented).toBe(false)
+    expect(await captureFocusRequests(chord)).toEqual([])
   })
 
-  it('stands down behind blocking surfaces (dialog, full page)', async () => {
-    const dialog = document.createElement('div')
-    dialog.setAttribute('role', 'dialog')
-    document.body.append(dialog)
-    expect(await focusRequests(chordEvent())).toEqual([])
+  it('defers chord to active terminal without text selection for screen clearing', async () => {
+    const terminalContainer = document.createElement('div')
+    terminalContainer.setAttribute('data-terminal', '')
+    const terminalInput = document.createElement('textarea')
+    terminalContainer.append(terminalInput)
+    document.body.append(terminalContainer)
+    terminalInput.focus()
+
+    const chord = createSyntheticChordEvent()
+    expect(await captureFocusRequests(chord)).toEqual([])
+    expect(chord.defaultPrevented).toBe(false)
+  })
+
+  it('yields when blocking modal surfaces or full-page views are active', async () => {
+    const modalDialog = document.createElement('div')
+    modalDialog.setAttribute('role', 'dialog')
+    document.body.append(modalDialog)
+    expect(await captureFocusRequests(createSyntheticChordEvent())).toEqual([])
 
     document.body.replaceChildren()
     $workspaceIsPage.set(true)
-    expect(await focusRequests(chordEvent())).toEqual([])
+    expect(await captureFocusRequests(createSyntheticChordEvent())).toEqual([])
   })
 })

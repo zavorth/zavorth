@@ -1,6 +1,5 @@
 import { useStore } from '@nanostores/react'
 import { type RefObject, useCallback, useLayoutEffect, useState } from 'react'
-
 import { useResizeObserver } from '@/hooks/use-resize-observer'
 import { triggerHaptic } from '@/lib/haptics'
 import {
@@ -16,103 +15,96 @@ import { claimFloatingComposer } from '../floating-target'
 import { requestComposerFocus } from '../focus'
 import { useComposerSurfaceId } from '../scope'
 import { useComposerVisible } from '../visibility'
-
 import { useComposerPopoutGestures } from './use-popout-drag'
 
-interface UseComposerPopoutOptions {
-  composerRef: RefObject<HTMLFormElement | null>
+export interface UseComposerPopoutOptions {
+  readonly composerRef: RefObject<HTMLFormElement | null>
 }
 
-/** Only the visible recipient measures its box. Placement is viewport-wide;
- * hidden tabs must not overwrite the shared drag intent. */
-function usePopoutPlacement(
+function usePopoutCoordinateTracking(
   composerRef: RefObject<HTMLFormElement | null>,
-  intent: PopoutPosition,
-  dragging: boolean,
-  poppedOut: boolean
+  intendedPosition: PopoutPosition,
+  isDragging: boolean,
+  isPoppedOut: boolean
 ): PopoutPosition {
-  const [placement, setPlacement] = useState(intent)
-  const visible = useComposerVisible()
-  // Re-place while this surface is the visible tab and isn't itself dragging.
-  const live = poppedOut && visible && !dragging
+  const [activePlacement, setActivePlacement] = useState<PopoutPosition>(intendedPosition)
+  const isSurfaceVisible = useComposerVisible()
+  const isActivelyTracking = isPoppedOut && isSurfaceVisible && !isDragging
 
-  const reclamp = useCallback(() => {
-    const el = composerRef.current
-
-    if (!el) {
+  const recalculateClampedBounds = useCallback(() => {
+    const containerNode = composerRef.current
+    if (!containerNode) {
       return
     }
 
-    const size = { height: el.offsetHeight, width: el.offsetWidth }
-    const next = clampPopoutPosition($composerPopout.get().position, size)
+    const currentDimensions = {
+      height: containerNode.offsetHeight,
+      width: containerNode.offsetWidth
+    }
+    const nextClamped = clampPopoutPosition($composerPopout.get().position, currentDimensions)
 
-    // Preserve identity when a resize leaves the placement unchanged.
-    setPlacement(prev => (prev.bottom === next.bottom && prev.right === next.right ? prev : next))
+    setActivePlacement(prev =>
+      prev.bottom === nextClamped.bottom && prev.right === nextClamped.right ? prev : nextClamped
+    )
   }, [composerRef])
 
-  // A growing draft must stay within the viewport too.
   useResizeObserver(
     useCallback(() => {
-      if (live) {
-        reclamp()
+      if (isActivelyTracking) {
+        recalculateClampedBounds()
       }
-    }, [live, reclamp]),
+    }, [isActivelyTracking, recalculateClampedBounds]),
     composerRef
   )
 
-  // useLayoutEffect, not useEffect: a tab revealed after the box was dragged in
-  // another one must not paint a frame at its stale placement before catching
-  // up. Runs before paint, and no-ops for hidden tabs (`live`).
   useLayoutEffect(() => {
-    if (!live) {
+    if (!isActivelyTracking) {
       return undefined
     }
 
-    reclamp()
-    // A second pass after layout settles (sidebar widths, fonts): anyone
-    // restored out of bounds is pulled back even if the first measure was
-    // premature.
-    const raf = requestAnimationFrame(reclamp)
-    window.addEventListener('resize', reclamp)
+    recalculateClampedBounds()
+    const animationFrameId = requestAnimationFrame(recalculateClampedBounds)
+    window.addEventListener('resize', recalculateClampedBounds)
 
     return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', reclamp)
+      cancelAnimationFrame(animationFrameId)
+      window.removeEventListener('resize', recalculateClampedBounds)
     }
-  }, [intent, live, reclamp])
+  }, [intendedPosition, isActivelyTracking, recalculateClampedBounds])
 
-  return dragging ? intent : placement
+  return isDragging ? intendedPosition : activePlacement
 }
 
-/** Window-wide dock/float gestures. Secondary scratch/watch windows stay docked. */
 export function useComposerPopout({ composerRef }: UseComposerPopoutOptions) {
-  const surfaceId = useComposerSurfaceId()
-  const gesturesEnabled = useStore($composerPopoutGesturesEnabled)
-  const popoutAllowed = gesturesEnabled && !isSecondaryWindow()
-  const state = useStore($composerPopout)
-  const poppedOut = state.poppedOut && popoutAllowed
+  const surfaceIdentifier = useComposerSurfaceId()
+  const areGesturesActive = useStore($composerPopoutGesturesEnabled)
+  const popoutAllowed = areGesturesActive && !isSecondaryWindow()
+  const activePopoutState = useStore($composerPopout)
+  const isPoppedOut = activePopoutState.poppedOut && popoutAllowed
 
   const handleComposerPopOut = useCallback(() => {
     triggerHaptic('open')
 
-    if (surfaceId) {
-      claimFloatingComposer(surfaceId)
+    if (surfaceIdentifier) {
+      claimFloatingComposer(surfaceIdentifier)
     }
 
     setComposerPoppedOut(true)
     requestComposerFocus()
-  }, [surfaceId])
+  }, [surfaceIdentifier])
 
   const handleComposerDock = useCallback(() => {
     triggerHaptic('success')
     setComposerPoppedOut(false)
   }, [])
 
-  // Double-click the grab area toggles dock/float. Undocking restores the last
-  // position (docking never clears the shared placement).
   const handleComposerToggle = useCallback(() => {
-    poppedOut ? handleComposerDock() : handleComposerPopOut()
-  }, [handleComposerDock, handleComposerPopOut, poppedOut])
+    if (isPoppedOut) {
+      handleComposerDock()
+    } else {
+      handleComposerPopOut()
+    }
+  }, [handleComposerDock, handleComposerPopOut, isPoppedOut])
 
   const {
     dockProximity,
@@ -122,11 +114,16 @@ export function useComposerPopout({ composerRef }: UseComposerPopoutOptions) {
     composerRef,
     onDock: handleComposerDock,
     onPopOut: handleComposerPopOut,
-    poppedOut,
-    position: state.position
+    poppedOut: isPoppedOut,
+    position: activePopoutState.position
   })
 
-  const popoutPosition = usePopoutPlacement(composerRef, state.position, dragging, poppedOut)
+  const popoutPosition = usePopoutCoordinateTracking(
+    composerRef,
+    activePopoutState.position,
+    dragging,
+    isPoppedOut
+  )
 
   return {
     dockProximity,
@@ -135,6 +132,6 @@ export function useComposerPopout({ composerRef }: UseComposerPopoutOptions) {
     onComposerGesturePointerDown,
     popoutAllowed,
     popoutPosition,
-    poppedOut
+    poppedOut: isPoppedOut
   }
 }

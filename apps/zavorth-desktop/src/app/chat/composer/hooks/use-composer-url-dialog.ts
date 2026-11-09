@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-
 import { triggerHaptic } from '@/lib/haptics'
 
-interface UseComposerUrlDialogOptions {
-  insertText: (text: string) => void
-  onAddUrl?: (url: string) => void
+export interface UseComposerUrlDialogOptions {
+  readonly insertText: (text: string) => void
+  readonly onAddUrl?: (url: string) => void
 }
 
-/**
- * "Add URL" dialog engine: open/value state, autofocus-on-open, and submit. On
- * submit it prefers the host's `onAddUrl` (which may fetch/title the link) and
- * otherwise drops an `@url:` directive into the draft.
- */
 export function useComposerUrlDialog({ insertText, onAddUrl }: UseComposerUrlDialogOptions) {
   const urlInputRef = useRef<HTMLInputElement | null>(null)
   const [urlOpen, setUrlOpen] = useState(false)
@@ -29,16 +23,15 @@ export function useComposerUrlDialog({ insertText, onAddUrl }: UseComposerUrlDia
   }
 
   const submitUrl = () => {
-    const url = urlValue.trim()
-
-    if (!url) {
+    const sanitizedUrl = urlValue.trim()
+    if (!sanitizedUrl) {
       return
     }
 
     if (onAddUrl) {
-      onAddUrl(url)
+      onAddUrl(sanitizedUrl)
     } else {
-      insertText(`@url:${url}`)
+      insertText(`@url:${sanitizedUrl}`)
     }
 
     triggerHaptic('success')
@@ -46,5 +39,13 @@ export function useComposerUrlDialog({ insertText, onAddUrl }: UseComposerUrlDia
     setUrlOpen(false)
   }
 
-  return { openUrlDialog, setUrlOpen, setUrlValue, submitUrl, urlInputRef, urlOpen, urlValue }
+  return {
+    openUrlDialog,
+    setUrlOpen,
+    setUrlValue,
+    submitUrl,
+    urlInputRef,
+    urlOpen,
+    urlValue
+  }
 }
