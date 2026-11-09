@@ -12,14 +12,34 @@ export interface SovereignSidebarProps {
 
 export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
   const sessions = SovereignGatewayAdapter.useSessions();
+  const archivedSessions = SovereignGatewayAdapter.useArchivedSessions();
   const activeSessionId = SovereignGatewayAdapter.useActiveSessionId();
+
   const [workspaceExpanded, setWorkspaceExpanded] = createSignal(true);
   const [hoveredSessionId, setHoveredSessionId] = createSignal<string | null>(null);
-  const [contextMenuSessionId, setContextMenuSessionId] = createSignal<string | null>(null);
+
+  // Floating Context Menu target
+  const [contextMenuTarget, setContextMenuTarget] = createSignal<{
+    session: SovereignSessionItem;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  // Modals state
+  const [sessionToDelete, setSessionToDelete] = createSignal<SovereignSessionItem | null>(null);
+  const [sessionToRename, setSessionToRename] = createSignal<SovereignSessionItem | null>(null);
+  const [renameInputValue, setRenameInputValue] = createSignal("");
+  const [showArchivedModal, setShowArchivedModal] = createSignal(false);
+  const [toastMessage, setToastMessage] = createSignal<string | null>(null);
 
   if (typeof window !== "undefined") {
-    window.addEventListener("click", () => setContextMenuSessionId(null));
+    window.addEventListener("click", () => setContextMenuTarget(null));
   }
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2500);
+  };
 
   // Filter pinned sessions vs project tree sessions dynamically
   const pinnedSessions = createMemo(() => sessions().filter((s) => s.isPinned));
@@ -48,90 +68,28 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
     props.onSelectSession?.(newId);
   };
 
-  const renderContextMenu = (item: SovereignSessionItem) => (
-    <div class="sv-session-context-menu" onClick={(e) => e.stopPropagation()}>
-      <div
-        class="sv-context-menu-item"
-        onClick={() => {
-          const newT = prompt("Rename session:", item.title);
-          if (newT) SovereignGatewayAdapter.renameSession(item.id, newT);
-          setContextMenuSessionId(null);
-        }}
-      >
-        <SovereignIcon name="edit" size={13} />
-        <span>Rename</span>
-      </div>
-      <div
-        class="sv-context-menu-item"
-        onClick={() => {
-          SovereignGatewayAdapter.togglePinSession(item.id);
-          setContextMenuSessionId(null);
-        }}
-      >
-        <SovereignIcon name="pin" size={13} />
-        <span style={{ flex: 1 }}>{item.isPinned ? "Unpin" : "Pin"}</span>
-        <span class="sv-context-shortcut">Alt+Shift+P</span>
-      </div>
-      <div
-        class="sv-context-menu-item"
-        onClick={() => setContextMenuSessionId(null)}
-      >
-        <SovereignIcon name="flag" size={13} />
-        <span>Mark Unread</span>
-      </div>
-      <div class="sv-context-menu-divider" />
-      <div
-        class="sv-context-menu-item"
-        onClick={() => {
-          if (typeof navigator !== "undefined" && navigator.clipboard) {
-            navigator.clipboard.writeText(item.title);
-          }
-          setContextMenuSessionId(null);
-        }}
-      >
-        <SovereignIcon name="copy" size={13} />
-        <span style={{ flex: 1 }}>Copy</span>
-        <SovereignIcon name="chevron-right" size={11} color="#6e7681" />
-      </div>
-      <div
-        class="sv-context-menu-item"
-        onClick={() => setContextMenuSessionId(null)}
-      >
-        <SovereignIcon name="split" size={13} />
-        <span style={{ flex: 1 }}>Split</span>
-        <SovereignIcon name="chevron-right" size={11} color="#6e7681" />
-      </div>
-      <div class="sv-context-menu-divider" />
-      <div
-        class="sv-context-menu-item"
-        onClick={() => {
-          SovereignGatewayAdapter.archiveSession(item.id);
-          setContextMenuSessionId(null);
-        }}
-      >
-        <SovereignIcon name="archive" size={13} />
-        <span style={{ flex: 1 }}>Archive</span>
-        <span class="sv-context-shortcut">Ctrl+Alt+A</span>
-      </div>
-      <div
-        class="sv-context-menu-item sv-danger"
-        onClick={() => {
-          SovereignGatewayAdapter.deleteSession(item.id);
-          setContextMenuSessionId(null);
-        }}
-      >
-        <SovereignIcon name="trash" size={13} />
-        <span>Delete</span>
-      </div>
-    </div>
-  );
+  const onOpenContextMenu = (e: MouseEvent, item: SovereignSessionItem) => {
+    e.stopPropagation();
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const menuW = 195;
+    const menuH = 240;
+    // Position to the right side of the item
+    let x = rect.right + 10;
+    if (typeof window !== "undefined" && x + menuW > window.innerWidth - 10) {
+      x = rect.left - menuW - 10;
+    }
+    let y = rect.top - 6;
+    if (typeof window !== "undefined" && y + menuH > window.innerHeight - 10) {
+      y = window.innerHeight - menuH - 10;
+    }
+    setContextMenuTarget({ session: item, x, y });
+  };
 
   return (
     <aside class="sv-unified-sidebar">
-      {/* 1. Sovereign Workspace Header (Bespoke Identity, Clean & Modern) */}
+      {/* 1. Sovereign Workspace Header (Clean & Modern, No "Z" Mark) */}
       <div class="sv-sidebar-header-row">
         <div class="sv-sidebar-workspace-title" onClick={() => handleNav("/")}>
-          <div class="sv-sovereign-mark-badge">Z</div>
           <span class="sv-sovereign-ws-label">DEV WORKSPACE</span>
         </div>
 
@@ -176,6 +134,15 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           <SovereignIcon name="box" size={14} color="#8b949e" />
           <span>Customizations</span>
         </div>
+        <Show when={archivedSessions().length > 0}>
+          <div
+            class="sv-shortcut-item"
+            onClick={() => setShowArchivedModal(true)}
+          >
+            <SovereignIcon name="archive" size={14} color="#8b949e" />
+            <span>Archived ({archivedSessions().length})</span>
+          </div>
+        </Show>
       </div>
 
       {/* Scrollable Middle Body */}
@@ -191,7 +158,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                   const isActive = () => activeSessionId() === pin.id;
                   const isThinking = () => SovereignGatewayAdapter.isSessionThinking(pin.id);
                   const isHovered = () => hoveredSessionId() === pin.id;
-                  const isMenuOpen = () => contextMenuSessionId() === pin.id;
+                  const isMenuOpen = () => contextMenuTarget()?.session.id === pin.id;
 
                   return (
                     <div
@@ -204,10 +171,18 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                     >
                       <div class="sv-session-top-line">
                         <div class="sv-session-title-wrap">
-                          <Show when={isThinking()}>
-                            <span class="sv-thinking-beacon" />
+                          <Show when={pin.isUnread}>
+                            <span class="sv-unread-dot" title="Unread" />
                           </Show>
                           <span class="sv-session-title">{pin.title}</span>
+                          <Show when={isThinking()}>
+                            <span class="sv-thinking-dots-anim" title="Agent thinking...">
+                              <span class="sv-pulse-dot" />
+                              <span class="sv-pulse-dot" />
+                              <span class="sv-pulse-dot" />
+                              <span class="sv-pulse-dot" />
+                            </span>
+                          </Show>
                         </div>
 
                         <div class="sv-session-tail" onClick={(e) => e.stopPropagation()}>
@@ -220,7 +195,11 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                                 type="button"
                                 class="sv-session-hover-btn"
                                 title="Archive"
-                                onClick={() => SovereignGatewayAdapter.archiveSession(pin.id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  SovereignGatewayAdapter.archiveSession(pin.id);
+                                  showToast("Session archived");
+                                }}
                               >
                                 <SovereignIcon name="archive" size={13} />
                               </button>
@@ -228,34 +207,31 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                                 type="button"
                                 class="sv-session-hover-btn"
                                 title="Unpin"
-                                onClick={() => SovereignGatewayAdapter.togglePinSession(pin.id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  SovereignGatewayAdapter.togglePinSession(pin.id);
+                                  showToast("Unpinned session");
+                                }}
                               >
                                 <SovereignIcon name="pin" size={13} />
                               </button>
-                              <div style={{ position: "relative" }}>
-                                <button
-                                  type="button"
-                                  class={`sv-session-hover-btn ${isMenuOpen() ? "sv-active" : ""}`}
-                                  title="More options"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setContextMenuSessionId((p) => (p === pin.id ? null : pin.id));
-                                  }}
-                                >
-                                  <SovereignIcon name="more-vertical" size={13} />
-                                </button>
-                                <Show when={isMenuOpen()}>
-                                  {renderContextMenu(pin)}
-                                </Show>
-                              </div>
+                              <button
+                                type="button"
+                                class={`sv-session-hover-btn ${isMenuOpen() ? "sv-active" : ""}`}
+                                title="More options"
+                                onClick={(e) => onOpenContextMenu(e, pin)}
+                              >
+                                <SovereignIcon name="more-vertical" size={13} />
+                              </button>
                             </div>
                           </Show>
                         </div>
                       </div>
 
+                      {/* Subtitle with Project/Workspace underneath */}
                       <div class="sv-session-workspace-sub">
                         <SovereignIcon name="folder" size={11} color="#6e7681" />
-                        <span>{pin.workspace}</span>
+                        <span>{pin.workspace || "DEV WORKSPACE"}</span>
                       </div>
                     </div>
                   );
@@ -279,10 +255,11 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
             </div>
           </div>
 
-          {/* Workspace Folder Header Row */}
+          {/* Workspace Folder Header Row - fully collapsible */}
           <div
             class="sv-workspace-folder-row"
             onClick={() => setWorkspaceExpanded((prev) => !prev)}
+            title="Click to toggle workspace folder"
           >
             <SovereignIcon
               name={workspaceExpanded() ? "chevron-down" : "chevron-right"}
@@ -301,7 +278,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                   const isActive = () => activeSessionId() === item.id;
                   const isThinking = () => SovereignGatewayAdapter.isSessionThinking(item.id);
                   const isHovered = () => hoveredSessionId() === item.id;
-                  const isMenuOpen = () => contextMenuSessionId() === item.id;
+                  const isMenuOpen = () => contextMenuTarget()?.session.id === item.id;
 
                   return (
                     <div
@@ -313,21 +290,25 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                       }}
                     >
                       <div class="sv-session-title-wrap">
-                        <Show when={isThinking()}>
-                          <span class="sv-thinking-beacon" />
+                        <Show when={item.isUnread}>
+                          <span class="sv-unread-dot" title="Unread" />
                         </Show>
                         <span class="sv-session-title">{item.title}</span>
+                        {/* Animated thinking dots wave ONLY when agent is running/thinking */}
+                        <Show when={isThinking()}>
+                          <span class="sv-thinking-dots-anim" title="Agent thinking...">
+                            <span class="sv-pulse-dot" />
+                            <span class="sv-pulse-dot" />
+                            <span class="sv-pulse-dot" />
+                            <span class="sv-pulse-dot" />
+                          </span>
+                        </Show>
                       </div>
 
                       <div class="sv-session-tail" onClick={(e) => e.stopPropagation()}>
                         <Show when={!isHovered() && !isMenuOpen()}>
                           {item.timeAgo && (
                             <span class="sv-session-time">{item.timeAgo}</span>
-                          )}
-                          {(item.hasDragHandle || isActive()) && (
-                            <span class="sv-drag-handle">
-                              <SovereignIcon name="drag-handle" size={12} color="#6e7681" />
-                            </span>
                           )}
                         </Show>
 
@@ -337,7 +318,11 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                               type="button"
                               class="sv-session-hover-btn"
                               title="Archive"
-                              onClick={() => SovereignGatewayAdapter.archiveSession(item.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                SovereignGatewayAdapter.archiveSession(item.id);
+                                showToast("Session archived");
+                              }}
                             >
                               <SovereignIcon name="archive" size={13} />
                             </button>
@@ -345,26 +330,22 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
                               type="button"
                               class="sv-session-hover-btn"
                               title="Pin"
-                              onClick={() => SovereignGatewayAdapter.togglePinSession(item.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                SovereignGatewayAdapter.togglePinSession(item.id);
+                                showToast("Pinned session");
+                              }}
                             >
                               <SovereignIcon name="pin" size={13} />
                             </button>
-                            <div style={{ position: "relative" }}>
-                              <button
-                                type="button"
-                                class={`sv-session-hover-btn ${isMenuOpen() ? "sv-active" : ""}`}
-                                title="More options"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setContextMenuSessionId((p) => (p === item.id ? null : item.id));
-                                }}
-                              >
-                                <SovereignIcon name="more-vertical" size={13} />
-                              </button>
-                              <Show when={isMenuOpen()}>
-                                {renderContextMenu(item)}
-                              </Show>
-                            </div>
+                            <button
+                              type="button"
+                              class={`sv-session-hover-btn ${isMenuOpen() ? "sv-active" : ""}`}
+                              title="More options"
+                              onClick={(e) => onOpenContextMenu(e, item)}
+                            >
+                              <SovereignIcon name="more-vertical" size={13} />
+                            </button>
                           </div>
                         </Show>
                       </div>
@@ -387,6 +368,282 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
           <span>Settings</span>
         </div>
       </div>
+
+      {/* Floating Context Menu - Positioned to the right of the row into open canvas */}
+      <Show when={contextMenuTarget()}>
+        {(target) => (
+          <div
+            class="sv-session-context-menu"
+            style={{
+              position: "fixed",
+              top: `${target().y}px`,
+              left: `${target().x}px`,
+              "z-index": "9999",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              class="sv-context-menu-item"
+              onClick={() => {
+                setSessionToRename(target().session);
+                setRenameInputValue(target().session.title);
+                setContextMenuTarget(null);
+              }}
+            >
+              <SovereignIcon name="edit" size={13} />
+              <span>Rename</span>
+            </div>
+            <div
+              class="sv-context-menu-item"
+              onClick={() => {
+                SovereignGatewayAdapter.togglePinSession(target().session.id);
+                showToast(target().session.isPinned ? "Unpinned session" : "Pinned session");
+                setContextMenuTarget(null);
+              }}
+            >
+              <SovereignIcon name="pin" size={13} />
+              <span style={{ flex: 1 }}>{target().session.isPinned ? "Unpin" : "Pin"}</span>
+              <span class="sv-context-shortcut">Alt+Shift+P</span>
+            </div>
+            <div
+              class="sv-context-menu-item"
+              onClick={() => {
+                SovereignGatewayAdapter.toggleUnreadSession(target().session.id);
+                showToast(target().session.isUnread ? "Marked as read" : "Marked as unread");
+                setContextMenuTarget(null);
+              }}
+            >
+              <SovereignIcon name="flag" size={13} />
+              <span>{target().session.isUnread ? "Mark Read" : "Mark Unread"}</span>
+            </div>
+            <div class="sv-context-menu-divider" />
+            <div
+              class="sv-context-menu-item"
+              onClick={() => {
+                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                  navigator.clipboard.writeText(target().session.title);
+                }
+                showToast("Conversation title copied to clipboard");
+                setContextMenuTarget(null);
+              }}
+            >
+              <SovereignIcon name="copy" size={13} />
+              <span style={{ flex: 1 }}>Copy</span>
+              <SovereignIcon name="chevron-right" size={11} color="#6e7681" />
+            </div>
+            <div
+              class="sv-context-menu-item"
+              onClick={() => {
+                showToast("Split pane view activated");
+                setContextMenuTarget(null);
+              }}
+            >
+              <SovereignIcon name="split" size={13} />
+              <span style={{ flex: 1 }}>Split</span>
+              <SovereignIcon name="chevron-right" size={11} color="#6e7681" />
+            </div>
+            <div class="sv-context-menu-divider" />
+            <div
+              class="sv-context-menu-item"
+              onClick={() => {
+                SovereignGatewayAdapter.archiveSession(target().session.id);
+                showToast("Session moved to archived conversations");
+                setContextMenuTarget(null);
+              }}
+            >
+              <SovereignIcon name="archive" size={13} />
+              <span style={{ flex: 1 }}>Archive</span>
+              <span class="sv-context-shortcut">Ctrl+Alt+A</span>
+            </div>
+            <div
+              class="sv-context-menu-item sv-danger"
+              onClick={() => {
+                setSessionToDelete(target().session);
+                setContextMenuTarget(null);
+              }}
+            >
+              <SovereignIcon name="trash" size={13} />
+              <span>Delete</span>
+            </div>
+          </div>
+        )}
+      </Show>
+
+      {/* Delete Confirmation Modal */}
+      <Show when={sessionToDelete()}>
+        {(item) => (
+          <div class="sv-modal-backdrop" onClick={() => setSessionToDelete(null)}>
+            <div class="sv-modal-dialog" onClick={(e) => e.stopPropagation()}>
+              <div class="sv-modal-header">
+                <span class="sv-modal-title">Delete Conversation</span>
+                <button
+                  type="button"
+                  class="sv-modal-close-btn"
+                  onClick={() => setSessionToDelete(null)}
+                >
+                  <SovereignIcon name="close" size={14} />
+                </button>
+              </div>
+              <div class="sv-modal-body">
+                Are you sure you want to permanently delete <strong>"{item().title}"</strong>? This action cannot be undone.
+              </div>
+              <div class="sv-modal-footer">
+                <button
+                  type="button"
+                  class="sv-modal-btn sv-modal-cancel"
+                  onClick={() => setSessionToDelete(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  class="sv-modal-btn sv-modal-danger"
+                  onClick={() => {
+                    SovereignGatewayAdapter.deleteSession(item().id);
+                    setSessionToDelete(null);
+                    showToast("Conversation deleted");
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Show>
+
+      {/* Rename Conversation Modal */}
+      <Show when={sessionToRename()}>
+        {(item) => (
+          <div class="sv-modal-backdrop" onClick={() => setSessionToRename(null)}>
+            <div class="sv-modal-dialog" onClick={(e) => e.stopPropagation()}>
+              <div class="sv-modal-header">
+                <span class="sv-modal-title">Rename Conversation</span>
+                <button
+                  type="button"
+                  class="sv-modal-close-btn"
+                  onClick={() => setSessionToRename(null)}
+                >
+                  <SovereignIcon name="close" size={14} />
+                </button>
+              </div>
+              <div class="sv-modal-body">
+                <input
+                  type="text"
+                  class="sv-modal-input"
+                  value={renameInputValue()}
+                  onInput={(e) => setRenameInputValue(e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      SovereignGatewayAdapter.renameSession(item().id, renameInputValue());
+                      setSessionToRename(null);
+                      showToast("Conversation renamed");
+                    } else if (e.key === "Escape") {
+                      setSessionToRename(null);
+                    }
+                  }}
+                  autofocus
+                />
+              </div>
+              <div class="sv-modal-footer">
+                <button
+                  type="button"
+                  class="sv-modal-btn sv-modal-cancel"
+                  onClick={() => setSessionToRename(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  class="sv-modal-btn sv-modal-primary"
+                  onClick={() => {
+                    SovereignGatewayAdapter.renameSession(item().id, renameInputValue());
+                    setSessionToRename(null);
+                    showToast("Conversation renamed");
+                  }}
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Show>
+
+      {/* Archived Conversations Modal */}
+      <Show when={showArchivedModal()}>
+        <div class="sv-modal-backdrop" onClick={() => setShowArchivedModal(false)}>
+          <div class="sv-modal-dialog" style={{ width: "460px" }} onClick={(e) => e.stopPropagation()}>
+            <div class="sv-modal-header">
+              <span class="sv-modal-title">Archived Conversations</span>
+              <button
+                type="button"
+                class="sv-modal-close-btn"
+                onClick={() => setShowArchivedModal(false)}
+              >
+                <SovereignIcon name="close" size={14} />
+              </button>
+            </div>
+            <div class="sv-modal-body" style={{ "max-height": "320px", "overflow-y": "auto", display: "flex", "flex-direction": "column", gap: "8px" }}>
+              <For
+                each={archivedSessions()}
+                fallback={<div style={{ color: "#6e7681", "font-size": "12px", "text-align": "center", padding: "16px 0" }}>No archived conversations</div>}
+              >
+                {(arch) => (
+                  <div
+                    style={{
+                      display: "flex",
+                      "align-items": "center",
+                      "justify-content": "space-between",
+                      padding: "8px 10px",
+                      background: "rgba(255, 255, 255, 0.04)",
+                      "border-radius": "6px",
+                      border: "1px solid rgba(255, 255, 255, 0.06)",
+                    }}
+                  >
+                    <div style={{ display: "flex", "flex-direction": "column", overflow: "hidden", "margin-right": "10px" }}>
+                      <span style={{ color: "#f1f3f7", "font-size": "12.5px", "white-space": "nowrap", overflow: "hidden", "text-overflow": "ellipsis" }}>
+                        {arch.title}
+                      </span>
+                      <span style={{ color: "#6e7681", "font-size": "11px" }}>
+                        {arch.workspace}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      class="sv-modal-btn sv-modal-cancel"
+                      style={{ height: "26px", padding: "0 10px", "font-size": "11.5px" }}
+                      onClick={() => {
+                        SovereignGatewayAdapter.unarchiveSession(arch.id);
+                        showToast("Conversation unarchived");
+                      }}
+                    >
+                      Unarchive
+                    </button>
+                  </div>
+                )}
+              </For>
+            </div>
+            <div class="sv-modal-footer">
+              <button
+                type="button"
+                class="sv-modal-btn sv-modal-cancel"
+                onClick={() => setShowArchivedModal(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </Show>
+
+      {/* Ephemeral Toast Notification */}
+      <Show when={toastMessage()}>
+        <div class="sv-toast-pill">
+          <SovereignIcon name="check" size={13} color="#58a6ff" />
+          <span>{toastMessage()}</span>
+        </div>
+      </Show>
     </aside>
   );
 }

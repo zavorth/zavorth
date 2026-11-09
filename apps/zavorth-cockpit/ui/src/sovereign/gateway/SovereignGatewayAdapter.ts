@@ -38,6 +38,7 @@ export interface SovereignSessionItem {
   workspace: string;
   timeAgo?: string;
   isPinned?: boolean;
+  isUnread?: boolean;
   hasDragHandle?: boolean;
   lastActiveMs?: number;
 }
@@ -421,13 +422,11 @@ class SovereignGatewayAdapterSingleton {
       id: "s-active",
       title: "Zavorth Cockpit Ontologi...",
       workspace: "DEV WORKSPACE",
-      hasDragHandle: true,
     },
     {
       id: "s-todo",
       title: "FALTA FAZER",
       workspace: "DEV WORKSPACE",
-      hasDragHandle: true,
     },
     {
       id: "s-hermes",
@@ -672,6 +671,18 @@ class SovereignGatewayAdapterSingleton {
     );
   }
 
+  private _archivedSessions = createSignal<SovereignSessionItem[]>([]);
+
+  useArchivedSessions() {
+    return this._archivedSessions[0];
+  }
+
+  toggleUnreadSession(id: string) {
+    this._sessions[1]((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, isUnread: !s.isUnread } : s))
+    );
+  }
+
   togglePinSession(id: string) {
     this._sessions[1]((prev) =>
       prev.map((s) => (s.id === id ? { ...s, isPinned: !s.isPinned } : s))
@@ -679,7 +690,26 @@ class SovereignGatewayAdapterSingleton {
   }
 
   archiveSession(id: string) {
+    const item = this._sessions[0]().find((s) => s.id === id);
+    if (item) {
+      this._archivedSessions[1]((prev) => [item, ...prev]);
+    }
     this._sessions[1]((prev) => prev.filter((s) => s.id !== id));
+    if (this._activeSessionId[0]() === id) {
+      const remaining = this._sessions[0]();
+      if (remaining.length > 0) {
+        this.setActiveSession(remaining[0].id);
+      }
+    }
+  }
+
+  unarchiveSession(id: string) {
+    const item = this._archivedSessions[0]().find((s) => s.id === id);
+    if (item) {
+      this._archivedSessions[1]((prev) => prev.filter((s) => s.id !== id));
+      this._sessions[1]((prev) => [item, ...prev]);
+      this.setActiveSession(item.id);
+    }
   }
 
   deleteSession(id: string) {
