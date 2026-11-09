@@ -16,6 +16,7 @@ export const COMPANION_IPC_CHANNELS = {
   resize: 'zavorth:companion:resize',
   getState: 'zavorth:companion:get-state',
   dispatchPrompt: 'zavorth:companion:dispatch-prompt',
+  captureScreen: 'zavorth:companion:capture-screen',
   event: 'zavorth:companion:event',
 } as const;
 
@@ -25,6 +26,7 @@ export interface CompanionIpcDeps {
   readonly onSummon?: (mode: 'voice' | 'text') => Promise<void> | void;
   readonly onDismiss?: () => Promise<void> | void;
   readonly onDispatchPrompt?: (prompt: string, attachmentIds?: string[]) => Promise<unknown> | unknown;
+  readonly onCaptureScreen?: () => Promise<unknown> | unknown;
   readonly log?: (message: string) => void;
 }
 
@@ -45,6 +47,7 @@ export function registerCompanionIpc(deps: CompanionIpcDeps): () => void {
   registerResizeHandler(ipc, deps);
   registerGetStateHandler(ipc, deps);
   registerDispatchPromptHandler(ipc, deps);
+  registerCaptureScreenHandler(ipc, deps);
 
   return () => unregisterCompanionIpc(ipc);
 }
@@ -126,6 +129,21 @@ function registerDispatchPromptHandler(ipc: IpcMainLike, deps: CompanionIpcDeps)
   );
 }
 
+function registerCaptureScreenHandler(ipc: IpcMainLike, deps: CompanionIpcDeps): void {
+  ipc.handle(COMPANION_IPC_CHANNELS.captureScreen, async () => {
+    if (!deps.onCaptureScreen) {
+      return { ok: false, error: 'No screen capture handler registered' };
+    }
+    try {
+      const result = await deps.onCaptureScreen();
+      return { ok: true, data: result };
+    } catch (error) {
+      deps.log?.(`Screen capture IPC failed: ${String(error)}`);
+      return { ok: false, error: (error as Error).message };
+    }
+  });
+}
+
 function isValidDimension(dim: unknown): dim is ScreenDimension {
   if (!dim || typeof dim !== 'object') return false;
   const candidate = dim as { width?: unknown; height?: unknown };
@@ -144,6 +162,7 @@ function unregisterCompanionIpc(ipc: IpcMainLike): void {
   ipc.removeHandler(COMPANION_IPC_CHANNELS.dismiss);
   ipc.removeHandler(COMPANION_IPC_CHANNELS.getState);
   ipc.removeHandler(COMPANION_IPC_CHANNELS.dispatchPrompt);
+  ipc.removeHandler(COMPANION_IPC_CHANNELS.captureScreen);
   ipc.removeAllListeners(COMPANION_IPC_CHANNELS.toggle);
   ipc.removeAllListeners(COMPANION_IPC_CHANNELS.resize);
 }

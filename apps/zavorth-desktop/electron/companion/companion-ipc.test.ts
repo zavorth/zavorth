@@ -74,6 +74,7 @@ describe('companion-ipc', () => {
     expect(ipc.handle).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.dismiss, expect.any(Function));
     expect(ipc.handle).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.getState, expect.any(Function));
     expect(ipc.handle).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.dispatchPrompt, expect.any(Function));
+    expect(ipc.handle).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.captureScreen, expect.any(Function));
     expect(ipc.on).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.toggle, expect.any(Function));
     expect(ipc.on).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.resize, expect.any(Function));
   });
@@ -189,6 +190,30 @@ describe('companion-ipc', () => {
     expect(onDispatchPrompt).toHaveBeenCalledWith('Hello Zavorth', ['att-1']);
   });
 
+  it('handles captureScreen IPC call and returns capture data', async () => {
+    const mockIpc = createMockIpcMain();
+    const controller = createMockController();
+    const onCaptureScreen = vi.fn().mockResolvedValue({
+      thumbnailDataUrl: 'data:image/png;base64,mock',
+      byteSize: 1024,
+    });
+
+    registerCompanionIpc({
+      ipc: mockIpc.ipc,
+      getWindowController: () => controller,
+      onCaptureScreen,
+    });
+
+    const response = (await mockIpc.triggerHandle(COMPANION_IPC_CHANNELS.captureScreen)) as {
+      ok: boolean;
+      data: { thumbnailDataUrl: string; byteSize: number };
+    };
+
+    expect(response.ok).toBe(true);
+    expect(response.data.thumbnailDataUrl).toBe('data:image/png;base64,mock');
+    expect(onCaptureScreen).toHaveBeenCalled();
+  });
+
   it('unregisters all channels when disposal function is called', () => {
     const mockIpc = createMockIpcMain();
     const controller = createMockController();
@@ -204,6 +229,7 @@ describe('companion-ipc', () => {
     expect(mockIpc.ipc.removeHandler).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.dismiss);
     expect(mockIpc.ipc.removeHandler).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.getState);
     expect(mockIpc.ipc.removeHandler).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.dispatchPrompt);
+    expect(mockIpc.ipc.removeHandler).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.captureScreen);
     expect(mockIpc.ipc.removeAllListeners).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.toggle);
     expect(mockIpc.ipc.removeAllListeners).toHaveBeenCalledWith(COMPANION_IPC_CHANNELS.resize);
   });
