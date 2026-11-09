@@ -313,6 +313,64 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
       if (url.includes('/skills')) {
         return []
       }
+      if (url.includes('/learning/graph')) {
+        const now = Math.floor(Date.now() / 1000)
+        const day = 86400
+        return {
+          clusters: [
+            { category: 'architecture', count: 4 },
+            { category: 'runtime', count: 3 },
+            { category: 'companion', count: 3 },
+            { category: 'security', count: 2 },
+            { category: 'memory', count: 3 }
+          ],
+          edges: [
+            { source: 'skill-clean-code', target: 'skill-strict-typing' },
+            { source: 'skill-clean-code', target: 'skill-pluggable-adapters' },
+            { source: 'skill-pluggable-adapters', target: 'skill-swarm-orchestrator' },
+            { source: 'skill-swarm-orchestrator', target: 'skill-process-unstuck' },
+            { source: 'skill-companion-hud', target: 'skill-liquid-glass' },
+            { source: 'skill-companion-hud', target: 'skill-chat-meta-tools' },
+            { source: 'skill-swarm-orchestrator', target: 'skill-companion-hud' },
+            { source: 'skill-aegis-firewall', target: 'skill-tool-whitelist' },
+            { source: 'skill-aegis-firewall', target: 'skill-clean-code' },
+            { source: 'mem-profile-en-first', target: 'skill-clean-code' },
+            { source: 'mem-user-persona', target: 'skill-swarm-orchestrator' },
+            { source: 'mem-starmap-radial', target: 'skill-liquid-glass' }
+          ],
+          memory: [
+            { body: 'Prefers English-First codebases and strict typing without any dynamic casts.', source: 'profile', timestamp: now - 35 * day, title: 'Code Standards' },
+            { body: 'Architectural requirement: Zero vendor lock-in with pluggable provider adapters.', source: 'memory', timestamp: now - 20 * day, title: 'Architecture Rules' },
+            { body: 'Desktop companion surface operates globally via Alt+Space shortcut.', source: 'memory', timestamp: now - 5 * day, title: 'Companion Feature' },
+            { body: 'Uses Windows host with high-DPI glassmorphism rendering.', source: 'profile', timestamp: now - 60 * day, title: 'Environment Setup' }
+          ],
+          nodes: [
+            { category: 'architecture', createdBy: 'agent', id: 'skill-clean-code', kind: 'skill', label: 'Clean Code & Zero Lock-in', pinned: true, state: 'active', timestamp: now - 90 * day, useCount: 94 },
+            { category: 'architecture', createdBy: 'agent', id: 'skill-strict-typing', kind: 'skill', label: 'Strict Typing & Boundary Validation', pinned: true, state: 'active', timestamp: now - 75 * day, useCount: 68 },
+            { category: 'architecture', createdBy: 'agent', id: 'skill-pluggable-adapters', kind: 'skill', label: 'Pluggable LLM Adapters', pinned: true, state: 'active', timestamp: now - 65 * day, useCount: 82 },
+            { category: 'architecture', createdBy: 'agent', id: 'skill-adr-governance', kind: 'skill', label: 'ADR Architectural Decision Records', pinned: false, state: 'active', timestamp: now - 45 * day, useCount: 45 },
+            { category: 'runtime', createdBy: 'agent', id: 'skill-swarm-orchestrator', kind: 'skill', label: 'Swarm Multi-Agent Decomposition', pinned: true, state: 'active', timestamp: now - 50 * day, useCount: 76 },
+            { category: 'runtime', createdBy: 'agent', id: 'skill-process-unstuck', kind: 'skill', label: 'Failsafe Queue & Process Unstucker', pinned: false, state: 'active', timestamp: now - 30 * day, useCount: 38 },
+            { category: 'runtime', createdBy: 'learn', id: 'skill-local-whisper', kind: 'skill', label: 'Local Audio & Whisper STT', pinned: false, state: 'active', timestamp: now - 15 * day, useCount: 29 },
+            { category: 'companion', createdBy: 'agent', id: 'skill-companion-hud', kind: 'skill', label: 'Global Alt+Space Floating Surface', pinned: true, state: 'active', timestamp: now - 3 * day, useCount: 52 },
+            { category: 'companion', createdBy: 'agent', id: 'skill-liquid-glass', kind: 'skill', label: 'Apple HIG Liquid Glass & Translucency', pinned: false, state: 'active', timestamp: now - 10 * day, useCount: 41 },
+            { category: 'companion', createdBy: 'agent', id: 'skill-chat-meta-tools', kind: 'skill', label: 'Chat-First Meta Tools Bridge', pinned: false, state: 'active', timestamp: now - 7 * day, useCount: 34 },
+            { category: 'security', createdBy: 'agent', id: 'skill-aegis-firewall', kind: 'skill', label: 'Aegis Semantic Security Firewall', pinned: true, state: 'active', timestamp: now - 55 * day, useCount: 61 },
+            { category: 'security', createdBy: 'agent', id: 'skill-tool-whitelist', kind: 'skill', label: 'Dynamic Whitelist Gatekeeper', pinned: false, state: 'active', timestamp: now - 25 * day, useCount: 48 },
+            { category: 'memory', createdBy: null, id: 'mem-profile-en-first', kind: 'memory', label: 'EN-First Codebase Directive', memorySource: 'profile', pinned: true, state: 'active', timestamp: now - 80 * day, useCount: 88 },
+            { category: 'memory', createdBy: null, id: 'mem-user-persona', kind: 'memory', label: 'Autonomous Engineering Workflow', memorySource: 'profile', pinned: true, state: 'active', timestamp: now - 40 * day, useCount: 63 },
+            { category: 'memory', createdBy: null, id: 'mem-starmap-radial', kind: 'memory', label: 'Radial Time Axis & Knowledge Orbs', memorySource: 'memory', pinned: false, state: 'active', timestamp: now - 12 * day, useCount: 27 }
+          ],
+          stats: {
+            scanDurationMs: 42,
+            totalClusters: 5,
+            totalEdges: 12,
+            totalMemories: 3,
+            totalNodes: 15,
+            totalSkills: 12
+          }
+        }
+      }
       if (url.includes('/sessions/sidebar')) {
         return {
           recents: { sessions: [] },
