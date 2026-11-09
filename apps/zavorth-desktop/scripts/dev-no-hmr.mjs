@@ -8,7 +8,7 @@
 // We're not trying to use HMR while profiling typing lag anyway. Zavorth desktop
 // boots, you type, profiler measures. HMR off is fine.
 //
-// Usage: node apps/desktop/scripts/dev-no-hmr.mjs
+// Usage: node apps/zavorth-desktop/scripts/dev-no-hmr.mjs
 //        (then in another shell, run electron --remote-debugging-port=9222 .)
 
 import { createServer } from 'vite'

@@ -752,7 +752,7 @@ const SOURCE_REPO_ROOT = path.resolve(APP_ROOT, '../..')
 
 // Build-time install stamp -- the git ref this .exe was built against.
 //
-// Written by apps/desktop/scripts/write-build-stamp.mjs during `npm run build`
+// Written by apps/zavorth-desktop/scripts/write-build-stamp.mjs during `npm run build`
 // and bundled into packaged apps via electron-builder's extraResources entry,
 // so the runtime stamp ends up at process.resourcesPath/install-stamp.json
 // after install. The bootstrap runner (Phase 1D) reads it to know which
@@ -767,7 +767,7 @@ const INSTALL_STAMP_SCHEMA_VERSION = 1
 
 function loadInstallStamp() {
   // Try packaged location first (resources/install-stamp.json), then the
-  // dev/local build output (apps/desktop/build/install-stamp.json) so
+  // dev/local build output (apps/zavorth-desktop/build/install-stamp.json) so
   // someone running `npm run start` after a local `npm run build` also
   // sees a stamp without needing a packaged build.
   const candidates = [
@@ -18066,7 +18066,7 @@ function resolveZavorthVersion() {
 // leg failed — leaves the new runtime running under an old renderer, so About
 // shows the new version while the sidebar is missing that version's desktop
 // features. Compare the build stamp's commit against the tree, scoped to
-// apps/desktop/, and warn when the running renderer is provably behind.
+// apps/zavorth-desktop/, and warn when the running renderer is provably behind.
 // Fail-quiet: dev runs (no stamp), non-git builds, and shallow-clone gaps all
 // report in-sync rather than risk a false "your install is torn" warning.
 async function detectRendererSkew() {
@@ -18524,7 +18524,7 @@ function registerDeepLinkProtocol() {
     if (process.defaultApp && process.argv.length >= 2) {
       // Dev: register with the electron exec path + entry script so the OS can
       // relaunch us with the URL. argv[1] is usually "." when launched via
-      // `electron .` from apps/desktop — resolve against cwd.
+      // `electron .` from apps/zavorth-desktop — resolve against cwd.
       const entry = path.resolve(process.argv[1])
       app.setAsDefaultProtocolClient(ZAVORTH_PROTOCOL, process.execPath, [entry])
     } else {

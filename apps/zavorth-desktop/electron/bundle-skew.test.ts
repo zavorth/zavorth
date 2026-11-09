@@ -117,7 +117,7 @@ describe('detectBundleSkew', () => {
   // a ZIP-fallback update rewrites the tree into a synthetic root, so
   // the stamp commit still RESOLVES but is unreachable from HEAD. `A..HEAD`
   // then counts HEAD's own history instead of measuring skew, and reports a
-  // permanent 1 even though apps/desktop is byte-identical. The user gets an
+  // permanent 1 even though apps/zavorth-desktop is byte-identical. The user gets an
   // "App build out of date" warning that cannot go off, so no remedy clears it.
   it('is quiet when the stamp is not an ancestor of HEAD', async () => {
     const { git } = gitAnswering({
@@ -267,11 +267,11 @@ function realGitRun(root: string): RunGit {
 }
 
 describe('detectBundleSkew against a real git repo', () => {
-  it('is quiet when only docs and e2e specs changed under apps/desktop', async () => {
+  it('is quiet when only docs and e2e specs changed under apps/zavorth-desktop', async () => {
     const { base, repoRoot } = makeScratchRepo()
     const git = scratchGit(repoRoot)
 
-    writeFiles(repoRoot, ['apps/desktop/AGENTS.md', 'apps/desktop/e2e/boot.spec.ts'])
+    writeFiles(repoRoot, ['apps/zavorth-desktop/AGENTS.md', 'apps/zavorth-desktop/e2e/boot.spec.ts'])
     git('add', '.')
     git('commit', '-q', '-m', 'docs and e2e only')
 
@@ -280,11 +280,11 @@ describe('detectBundleSkew against a real git repo', () => {
     expect(result).toEqual({ desktopCommitsBehind: 0, outOfSync: false })
   })
 
-  it('warns when a renderer file changed under apps/desktop', async () => {
+  it('warns when a renderer file changed under apps/zavorth-desktop', async () => {
     const { base, repoRoot } = makeScratchRepo()
     const git = scratchGit(repoRoot)
 
-    writeFiles(repoRoot, ['apps/desktop/src/app/new-feature.tsx', 'apps/desktop/README.md'])
+    writeFiles(repoRoot, ['apps/zavorth-desktop/src/app/new-feature.tsx', 'apps/zavorth-desktop/README.md'])
     git('add', '.')
     git('commit', '-q', '-m', 'renderer change')
 
@@ -302,7 +302,7 @@ describe('detectBundleSkew against a real git repo', () => {
     const git = scratchGit(repoRoot)
 
     git('checkout', '-q', '--orphan', 'rewritten')
-    writeFiles(repoRoot, ['apps/desktop/src/app/shell.tsx'])
+    writeFiles(repoRoot, ['apps/zavorth-desktop/src/app/shell.tsx'])
     git('add', '.')
     git('commit', '-q', '-m', 'synthetic root after a ZIP-fallback update')
 

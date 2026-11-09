@@ -1,10 +1,10 @@
 'use strict'
 
 /**
- * Tests for apps/desktop/electron/venv-blocker-scan.ts
+ * Tests for apps/zavorth-desktop/electron/venv-blocker-scan.ts
  *
  * Run with: npx vitest run electron/venv-blocker-scan.test.ts
- * (from apps/desktop; wired into npm test:desktop:platforms)
+ * (from apps/zavorth-desktop; wired into npm test:desktop:platforms)
  */
 
 import assert from 'node:assert/strict'

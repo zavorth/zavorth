@@ -19,11 +19,11 @@ module and the React tree never mounts. Workaround: run vite with HMR off.
 
 ```bash
 # Terminal A — start dev server without HMR
-cd apps/desktop
+cd apps/zavorth-desktop
 node scripts/dev-no-hmr.mjs
 
 # Terminal B — start Electron with CDP exposed
-cd apps/desktop
+cd apps/zavorth-desktop
 XCURSOR_SIZE=24 ZAVORTH_DESKTOP_DEV_SERVER=http://127.0.0.1:5174 \
   ../../node_modules/.bin/electron --remote-debugging-port=9222 .
 ```
@@ -41,7 +41,7 @@ Synthesizes keystrokes via `Input.dispatchKeyEvent` so the run is
 reproducible.
 
 ```bash
-node apps/desktop/scripts/measure-latency.mjs --chars=120 --cps=20
+node apps/zavorth-desktop/scripts/measure-latency.mjs --chars=120 --cps=20
 ```
 
 Anything > 16ms is a dropped frame. On a freshly-loaded session
@@ -71,7 +71,7 @@ drift, document node growth, and forced-layout counts.
 
 ```bash
 # After clicking into a real session (e.g. via click-session.mjs):
-node apps/desktop/scripts/leak-typing.mjs --rounds=8 --chars=200 --cps=50
+node apps/zavorth-desktop/scripts/leak-typing.mjs --rounds=8 --chars=200 --cps=50
 ```
 
 **Real-session numbers (Phaser thread, 8 rounds × 200 chars):**
@@ -100,7 +100,7 @@ Records a CPU profile while typing, plus before/after heap snapshots so
 you can do a comparison diff in Chrome DevTools Memory tab.
 
 ```bash
-node apps/desktop/scripts/profile-typing.mjs \
+node apps/zavorth-desktop/scripts/profile-typing.mjs \
   --chars=400 --cps=30 --out=/tmp/zavorth-typing
 # → /tmp/zavorth-typing.cpuprofile  (open in Chrome DevTools Performance)
 # → /tmp/zavorth-typing.before.heapsnapshot
@@ -124,7 +124,7 @@ detached DOM, FiberNodes (unmounted), and listener growth.
 
 ## Findings
 
-See commit message for `apps/desktop/src/app/chat/composer/index.tsx`
+See commit message for `apps/zavorth-desktop/src/app/chat/composer/index.tsx`
 edits. Three changes:
 
 1. **Per-keystroke `scrollHeight` read removed.** The expansion useEffect

@@ -1,5 +1,5 @@
 /**
- * Writes apps/desktop/build/install-stamp.json with the git ref the desktop
+ * Writes apps/zavorth-desktop/build/install-stamp.json with the git ref the desktop
  * .exe should pin to at first-launch bootstrap time.  This file ships inside
  * the packaged app via electron-builder's extraResources entry and is read
  * by electron/main.ts to drive the install.ps1 stage bootstrap flow.

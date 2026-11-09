@@ -30,7 +30,7 @@ test('fromLocalGit reads HEAD + branch + dirty status', () => {
     calls.push(cmd)
     if (cmd === 'git rev-parse HEAD') return 'b'.repeat(40)
     if (cmd === 'git rev-parse --abbrev-ref HEAD') return 'main'
-    if (cmd === 'git status --porcelain -uno') return ' M apps/desktop/package.json'
+    if (cmd === 'git status --porcelain -uno') return ' M apps/zavorth-desktop/package.json'
     return null
   }
   assert.deepEqual(fromLocalGit('/repo', execFn), {

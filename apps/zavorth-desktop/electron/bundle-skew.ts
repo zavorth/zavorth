@@ -10,7 +10,7 @@
  * Bot Mode update" reports).
  *
  * Detection: the packaged build carries install-stamp.json with the commit
- * it was built from. If commits touching the RUNTIME paths of apps/desktop
+ * it was built from. If commits touching the RUNTIME paths of apps/zavorth-desktop
  * exist in the source tree AFTER that stamp commit, the running renderer is
  * provably missing desktop changes the installed runtime has:
  *
@@ -22,14 +22,14 @@
  * degenerates to HEAD's own history and the count stops describing skew at
  * all: an update that rewrote the tree into a synthetic root leaves a stamp
  * commit that still resolves but sits on a disconnected graph, so the count
- * is a permanent >= 1 even when apps/desktop is byte-identical.
+ * is a permanent >= 1 even when apps/zavorth-desktop is byte-identical.
  * Resolving the stamp is not enough — an unknown commit already exits
  * non-zero below, but a merely *unrelated* one exits 0 with a positive count.
  *
  * Scoping to runtime paths keeps this quiet for the common cases where the
  * repo advances without user-visible desktop changes: agent-only commits
  * elsewhere in the repo, and docs / e2e spec / dev-script churn under
- * apps/desktop that never reaches the shipped renderer or main process
+ * apps/zavorth-desktop that never reaches the shipped renderer or main process
  *.
  *
  * Fail-quiet by design: no stamp (dev runs), a fallback all-zero stamp
@@ -60,20 +60,20 @@ export type RunGit = (
 ) => Promise<{ code: number; stderr: string; stdout: string }>
 
 /**
- * The apps/desktop paths that actually reach the user: renderer sources,
+ * The apps/zavorth-desktop paths that actually reach the user: renderer sources,
  * main-process sources, the HTML entry, the public/ assets Vite copies into
  * the bundle, app icons, and the packaging config. Docs, e2e specs, scratch
  * scripts, and dev tooling never reach the shipped app, so a delta confined
  * to them is not a torn install in any way the user can see.
  */
 export const RUNTIME_PATHS = [
-  'apps/desktop/src',
-  'apps/desktop/electron',
-  'apps/desktop/index.html',
-  'apps/desktop/public',
-  'apps/desktop/assets',
-  'apps/desktop/package.json',
-  'apps/desktop/vite.config.ts'
+  'apps/zavorth-desktop/src',
+  'apps/zavorth-desktop/electron',
+  'apps/zavorth-desktop/index.html',
+  'apps/zavorth-desktop/public',
+  'apps/zavorth-desktop/assets',
+  'apps/zavorth-desktop/package.json',
+  'apps/zavorth-desktop/vite.config.ts'
 ] as const
 
 const NOT_STALE: BundleSkewResult = { desktopCommitsBehind: null, outOfSync: false }
@@ -98,7 +98,7 @@ export async function detectBundleSkew(
     // makes the commit count below a statement about skew, and the other two
     // are the same "unknowable" the branches above already answer quietly.
     //
-    // Deliberately not falling back to comparing apps/desktop CONTENT here.
+    // Deliberately not falling back to comparing apps/zavorth-desktop CONTENT here.
     // Differing content would prove the build and the tree disagree, but not
     // which way round: a user sitting on an older checkout than their build
     // would be told "app build out of date" backwards. Ancestry is what makes

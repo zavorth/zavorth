@@ -227,7 +227,7 @@ function readTargetMetadata(sha) {
   const lock = run('git', ['show', '--end-of-options', `${sha}:package-lock.json`])
   const pyproject = run('git', ['show', '--end-of-options', `${sha}:pyproject.toml`])
   const uvLock = run('git', ['show', '--end-of-options', `${sha}:uv.lock`])
-  const pkg = JSON.parse(run('git', ['show', '--end-of-options', `${sha}:apps/desktop/package.json`]))
+  const pkg = JSON.parse(run('git', ['show', '--end-of-options', `${sha}:apps/zavorth-desktop/package.json`]))
 
   return {
     electron: pkg.devDependencies?.electron,
@@ -239,7 +239,7 @@ function readTargetMetadata(sha) {
 }
 
 function readJournalContract(sha) {
-  const source = run('git', ['show', '--end-of-options', `${sha}:apps/desktop/src/lib/inflight-turn-journal.ts`])
+  const source = run('git', ['show', '--end-of-options', `${sha}:apps/zavorth-desktop/src/lib/inflight-turn-journal.ts`])
   const storageKey = source.match(/const (?:LEGACY_STORAGE_KEY|STORAGE_KEY) = '([^']+)'/)?.[1] ?? null
   const migrationKey = source.match(/const LEGACY_MIGRATION_KEY = '([^']+)'/)?.[1] ?? null
   const legacyStoreLimit = source.match(/const MAX_LEGACY_STORE_CHARS = (\d+) \* 1024 \* 1024/)?.[1]
@@ -252,8 +252,8 @@ function readJournalContract(sha) {
 }
 
 function injectHarness(targetRoot) {
-  const targetHarness = join(targetRoot, 'apps/desktop/src/app/chat/short-session-hang-repro.tsx')
-  const targetMain = join(targetRoot, 'apps/desktop/src/main.tsx')
+  const targetHarness = join(targetRoot, 'apps/zavorth-desktop/src/app/chat/short-session-hang-repro.tsx')
+  const targetMain = join(targetRoot, 'apps/zavorth-desktop/src/main.tsx')
   const main = readFileSync(targetMain, 'utf8')
 
   mkdirSync(dirname(targetHarness), { recursive: true })
@@ -284,12 +284,12 @@ function prepareTarget(label, sha, root, output) {
   try {
     injectHarness(targetRoot)
     linkShared(targetRoot, 'node_modules')
-    linkShared(targetRoot, 'apps/desktop/node_modules')
+    linkShared(targetRoot, 'apps/zavorth-desktop/node_modules')
     linkShared(targetRoot, '.venv')
 
-    const targetDesktop = join(targetRoot, 'apps/desktop')
+    const targetDesktop = join(targetRoot, 'apps/zavorth-desktop')
     const buildLog = join(output, `${label}-build.log`)
-    run('npm', ['run', '--prefix', 'apps/desktop', 'build'], {
+    run('npm', ['run', '--prefix', 'apps/zavorth-desktop', 'build'], {
       cwd: targetRoot,
       env: sanitizedEnv({ VITE_SHORT_SESSION_HANG_REPRO: '1' }),
       logPath: buildLog

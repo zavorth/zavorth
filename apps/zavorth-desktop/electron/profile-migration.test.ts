@@ -3,7 +3,7 @@
  * the active-profile.json first-boot seeding.
  *
  * Run with: `vitest run` (wired via the `electronNative` project in
- * `apps/desktop/vitest.config.ts`, which discovers tests under `electron/`).
+ * `apps/zavorth-desktop/vitest.config.ts`, which discovers tests under `electron/`).
  *
  * These tests cover the four axes the maintainer explicitly required:
  *   1. precedence — legacy > single-running-gateway > state.db heuristic

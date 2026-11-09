@@ -23,7 +23,7 @@ const { getRepositoryInfo } = require('app-builder-lib/out/util/repositoryInfo.j
 /**
  * The slice of PlatformPackager that getPublishConfigs actually reads. The
  * repositoryInfo getter mirrors what electron-builder does for real: resolve
- * from THIS package's metadata with projectDir = apps/desktop.
+ * from THIS package's metadata with projectDir = apps/zavorth-desktop.
  */
 function fakePackager(metadata) {
   const info = {
@@ -75,7 +75,7 @@ describe('local desktop pack stays out of the publish path', () => {
   test('publish resolution succeeds with a GitHub token present', async () => {
     // The  failure mode: CI=1 makes isPublish true, a GITHUB_TOKEN in the
     // environment auto-selects the github provider, and the provider needs a
-    // repository it cannot find — apps/desktop has no .git/config of its own
+    // repository it cannot find — apps/zavorth-desktop has no .git/config of its own
     // and app-builder-lib does not walk up to the workspace root.
     process.env.GITHUB_TOKEN = 'x'
 
@@ -97,7 +97,7 @@ describe('local desktop pack stays out of the publish path', () => {
     // repository field, not because the throw is unreachable.
     process.env.GITHUB_TOKEN = 'x'
     const { repository, ...withoutRepository } = desktopPkg
-    assert.ok(repository, 'apps/desktop/package.json must declare a repository')
+    assert.ok(repository, 'apps/zavorth-desktop/package.json must declare a repository')
 
     await assert.rejects(
       () => getPublishConfigs(fakePackager(withoutRepository), null, null, true),

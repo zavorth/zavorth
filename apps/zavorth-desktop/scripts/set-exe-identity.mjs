@@ -5,7 +5,7 @@
 //
 // WHY THIS EXISTS
 // ---------------
-// apps/desktop/package.json sets build.win.signAndEditExecutable=false. That
+// apps/zavorth-desktop/package.json sets build.win.signAndEditExecutable=false. That
 // flag is load-bearing: turning electron-builder's own exe-editing ON also
 // re-enables its signtool step, which fetches winCodeSign-2.6.0.7z, whose
 // macOS symlinks crash 7-Zip on non-admin Windows (no Developer Mode = no
@@ -50,7 +50,7 @@ async function stampExeIdentity(exe, desktopRoot = resolve(import.meta.dirname, 
     throw new Error(`target exe not found: ${exe}`)
   }
 
-  // Icon lives at apps/desktop/assets/icon.ico
+  // Icon lives at apps/zavorth-desktop/assets/icon.ico
   const icon = join(desktopRoot, 'assets', 'icon.ico')
   if (!existsSync(icon)) {
     throw new Error(`icon not found: ${icon}`)

@@ -1,6 +1,6 @@
 # Task-list clipping regression
 
-From `apps/desktop`, after the locked workspace dependencies and Playwright Chromium are installed:
+From `apps/zavorth-desktop`, after the locked workspace dependencies and Playwright Chromium are installed:
 
 ```sh
 npm run test:task-scroll

@@ -596,7 +596,7 @@ const desktopBridge = {
     return () => ipcRenderer.removeListener('zavorth:boot-progress', listener)
   },
   // First-launch bootstrap progress -- emitted by the install.ps1 stage
-  // runner in main.ts (apps/desktop/electron/bootstrap-runner.ts).
+  // runner in main.ts (apps/zavorth-desktop/electron/bootstrap-runner.ts).
   // Renderer's install overlay subscribes to live events and queries the
   // current snapshot via getBootstrapState() to recover after a devtools
   // reload mid-bootstrap.
