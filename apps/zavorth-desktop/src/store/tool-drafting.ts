@@ -1,45 +1,63 @@
-import { atom, computed } from 'nanostores'
-
-// The tool whose arguments the model is streaming right now, and when it
-// started. Generating a large payload (a 45 KB write_file) takes seconds during
-// which the tool has not begun and the transcript has nothing to say.
-// Per-session because a transcript may be a tile, and a tile must never narrate
-// the primary chat's work.
-const keyFor = (sessionId: string | null | undefined): string => sessionId ?? ''
+import { atom, computed, type ReadableAtom, type WritableAtom } from 'nanostores'
 
 export interface DraftingTool {
-  name: string
-  since: number
+  readonly name: string
+  readonly since: number
+}
+
+export class ToolDraftingLifecycleCoordinator {
+  private readonly sessionsStore: WritableAtom<Record<string, DraftingTool>>
+
+  constructor(sessionsStore: WritableAtom<Record<string, DraftingTool>>) {
+    this.sessionsStore = sessionsStore
+  }
+
+  public static normalizeKey(sessionId: string | null | undefined): string {
+    return sessionId ?? ''
+  }
+
+  public createSessionDraftingAtom(sessionId: string | null): ReadableAtom<DraftingTool | null> {
+    const key = ToolDraftingLifecycleCoordinator.normalizeKey(sessionId)
+    return computed(this.sessionsStore, sessions => sessions[key] ?? null)
+  }
+
+  public registerDraftingTool(sessionId: string | null | undefined, toolName: string): void {
+    const sessionKey = ToolDraftingLifecycleCoordinator.normalizeKey(sessionId)
+    const currentSessions = this.sessionsStore.get()
+
+    if (!toolName) {
+      if (!(sessionKey in currentSessions)) {
+        return
+      }
+
+      const updated = { ...currentSessions }
+      delete updated[sessionKey]
+      this.sessionsStore.set(updated)
+      return
+    }
+
+    if (currentSessions[sessionKey]?.name === toolName) {
+      return
+    }
+
+    this.sessionsStore.set({
+      ...currentSessions,
+      [sessionKey]: {
+        name: toolName,
+        since: Date.now()
+      }
+    })
+  }
 }
 
 export const $draftingToolSessions = atom<Record<string, DraftingTool>>({})
 
-/** What `sessionId` is drafting, if anything. */
-export function sessionDraftingTool(sessionId: null | string) {
-  return computed($draftingToolSessions, sessions => sessions[keyFor(sessionId)] ?? null)
+const defaultDraftingCoordinator = new ToolDraftingLifecycleCoordinator($draftingToolSessions)
+
+export function sessionDraftingTool(sessionId: null | string): ReadableAtom<DraftingTool | null> {
+  return defaultDraftingCoordinator.createSessionDraftingAtom(sessionId)
 }
 
 export function setSessionDraftingTool(sessionId: string | null | undefined, name: string): void {
-  const key = keyFor(sessionId)
-  const sessions = $draftingToolSessions.get()
-
-  if (!name) {
-    if (!(key in sessions)) {
-      return
-    }
-
-    const next = { ...sessions }
-    delete next[key]
-    $draftingToolSessions.set(next)
-
-    return
-  }
-
-  // Re-announcing the same tool keeps the original timestamp, so the elapsed
-  // count reads as one continuous wait rather than restarting.
-  if (sessions[key]?.name === name) {
-    return
-  }
-
-  $draftingToolSessions.set({ ...sessions, [key]: { name, since: Date.now() } })
+  defaultDraftingCoordinator.registerDraftingTool(sessionId, name)
 }

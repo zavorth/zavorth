@@ -1,74 +1,97 @@
 import { atom } from 'nanostores'
 
 export interface ConfirmRequest {
-  title: string
-  description?: string
-  confirmLabel?: string
-  busyLabel?: string
-  doneLabel?: string
-  details?: { label: string; value: string }[]
-  onConfirm?: () => Promise<void>
-  cancelLabel?: string
-  destructive?: boolean
+  readonly title: string
+  readonly description?: string
+  readonly confirmLabel?: string
+  readonly busyLabel?: string
+  readonly doneLabel?: string
+  readonly details?: readonly { readonly label: string; readonly value: string }[]
+  readonly onConfirm?: () => Promise<void>
+  readonly cancelLabel?: string
+  readonly destructive?: boolean
 }
 
 export interface PendingConfirm extends ConfirmRequest {
-  id: number
-  resolve: (confirmed: boolean) => void
+  readonly id: number
+  readonly resolve: (confirmed: boolean) => void
   phase?: 'running' | 'done'
 }
 
-export const $confirmRequest = atom<null | PendingConfirm>(null)
-let nextRequestId = 0
+export const $confirmRequest = atom<PendingConfirm | null>(null)
+let autoIncrementRequestId = 0
 
-// Imperative front door to ConfirmDialog, for handlers that want the answer
-// inline the way window.confirm gave it — `if (!ok) return`. Pass onConfirm
-// to use the shared dialog's progress, completion and inline error states.
+export class ConfirmationModalCoordinator {
+  public static promptUser(request: ConfirmRequest): Promise<boolean> {
+    const currentActive = $confirmRequest.get()
+
+    if (currentActive?.phase) {
+      return Promise.resolve(false)
+    }
+
+    this.settle(false)
+
+    return new Promise<boolean>(resolve => {
+      autoIncrementRequestId += 1
+      const pending: PendingConfirm = {
+        ...request,
+        id: autoIncrementRequestId,
+        resolve
+      }
+      $confirmRequest.set(pending)
+    })
+  }
+
+  public static async executeConfirmation(pendingInstance: PendingConfirm): Promise<void> {
+    const active = $confirmRequest.get()
+
+    if (active !== pendingInstance || pendingInstance.phase) {
+      return
+    }
+
+    if (!pendingInstance.onConfirm) {
+      this.settle(true, pendingInstance)
+      return
+    }
+
+    pendingInstance.phase = 'running'
+    $confirmRequest.set({ ...pendingInstance })
+
+    try {
+      await pendingInstance.onConfirm()
+      pendingInstance.phase = 'done'
+      $confirmRequest.set({ ...pendingInstance })
+    } catch (executionError) {
+      delete pendingInstance.phase
+      $confirmRequest.set({ ...pendingInstance })
+      throw executionError
+    }
+  }
+
+  public static settle(confirmed: boolean, targetInstance?: PendingConfirm): void {
+    const active = $confirmRequest.get()
+
+    if (!active || active.phase === 'running') {
+      return
+    }
+
+    if (targetInstance && active !== targetInstance) {
+      return
+    }
+
+    $confirmRequest.set(null)
+    active.resolve(confirmed)
+  }
+}
+
 export function confirm(request: ConfirmRequest): Promise<boolean> {
-  // An action already in progress must not lose its owner or completion UI.
-  if ($confirmRequest.get()?.phase) {
-    return Promise.resolve(false)
-  }
-
-  // One modal at a time: a second ask supersedes an unanswered question.
-  settleConfirm(false)
-
-  return new Promise<boolean>(resolve => {
-    $confirmRequest.set({ ...request, id: ++nextRequestId, resolve })
-  })
+  return ConfirmationModalCoordinator.promptUser(request)
 }
 
-/** Run the captured request, not a replacement that arrived during I/O. */
 export async function runConfirm(pending: PendingConfirm): Promise<void> {
-  if ($confirmRequest.get() !== pending || pending.phase) {
-    return
-  }
-
-  if (!pending.onConfirm) {
-    settleConfirm(true, pending)
-
-    return
-  }
-
-  pending.phase = 'running'
-
-  try {
-    await pending.onConfirm()
-    pending.phase = 'done'
-  } catch (error) {
-    delete pending.phase
-    throw error
-  }
+  return ConfirmationModalCoordinator.executeConfirmation(pending)
 }
 
-/** Answer the open request, if there still is one. Idempotent. */
 export function settleConfirm(confirmed: boolean, expected?: PendingConfirm): void {
-  const pending = $confirmRequest.get()
-
-  if (!pending || pending.phase === 'running' || (expected && pending !== expected)) {
-    return
-  }
-
-  $confirmRequest.set(null)
-  pending.resolve(confirmed)
+  ConfirmationModalCoordinator.settle(confirmed, expected)
 }

@@ -1,19 +1,33 @@
-import { computed } from 'nanostores'
-
-import { $subagentsBySession, activeSubagentCount } from './subagents'
+import { computed, type ReadableAtom } from 'nanostores'
+import { $subagentsBySession, activeSubagentCount, type SubagentProgress } from './subagents'
 
 export interface BackgroundResume {
-  /** Running/queued background children belonging to this runtime session. */
-  count: number
+  readonly count: number
 }
 
-/** Background work outlives its spawning turn. The owning view gates this
- * signal on its own busy state; global focus and raw stream text are unrelated. */
-export function sessionBackgroundResume(sessionId: null | string) {
-  const $count = computed($subagentsBySession, bySession =>
-    sessionId ? activeSubagentCount(bySession[sessionId] ?? []) : 0
-  )
+export class BackgroundDelegationCoordinator {
+  public static calculateActiveCount(subagentsRecord: Record<string, SubagentProgress[]>, sessionId: string | null): number {
+    if (!sessionId) {
+      return 0
+    }
+    const sessionWorkers = subagentsRecord[sessionId] ?? []
+    return activeSubagentCount(sessionWorkers)
+  }
 
-  // Stream frames must not repaint a count-only notice.
-  return computed($count, (count): BackgroundResume | null => (count ? { count } : null))
+  public static createResumeAtom(sessionId: string | null): ReadableAtom<BackgroundResume | null> {
+    const $activeWorkers = computed($subagentsBySession, mapping =>
+      BackgroundDelegationCoordinator.calculateActiveCount(mapping, sessionId)
+    )
+
+    return computed($activeWorkers, workerCount => {
+      if (workerCount <= 0) {
+        return null
+      }
+      return { count: workerCount }
+    })
+  }
+}
+
+export function sessionBackgroundResume(sessionId: null | string): ReadableAtom<BackgroundResume | null> {
+  return BackgroundDelegationCoordinator.createResumeAtom(sessionId)
 }

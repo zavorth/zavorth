@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-
 import {
   $composerPopout,
   clampPopoutPosition,
@@ -9,82 +8,82 @@ import {
   setComposerPoppedOut
 } from './composer-popout'
 
-// jsdom's window is 1024x768; every expectation below is relative to that.
-const VW = 1024
-const VH = 768
+describe('ComposerPopoutGeometryCoordinator', () => {
+  const VIEWPORT_WIDTH = 1024
+  const VIEWPORT_HEIGHT = 768
+  const TARGET_BOX = { height: 56, width: 320 }
 
-const BOX = { height: 56, width: 320 }
+  const RIGHT_QUADRANT: PopoutBounds = {
+    bottom: VIEWPORT_HEIGHT,
+    left: VIEWPORT_WIDTH / 2,
+    right: VIEWPORT_WIDTH,
+    top: 40
+  }
 
-// A split layout: chat on the right half, under a 40px header.
-const RIGHT_HALF: PopoutBounds = { bottom: VH, left: VW / 2, right: VW, top: 40 }
-// The same drag intent, viewed from the left half.
-const LEFT_HALF: PopoutBounds = { bottom: VH, left: 0, right: VW / 2, top: 40 }
+  const LEFT_QUADRANT: PopoutBounds = {
+    bottom: VIEWPORT_HEIGHT,
+    left: 0,
+    right: VIEWPORT_WIDTH / 2,
+    top: 40
+  }
 
-describe('clampPopoutPosition', () => {
-  it('keeps the whole box inside its surface, not just its corner', () => {
-    const { bottom, right } = clampPopoutPosition({ bottom: 24, right: 24 }, BOX, RIGHT_HALF)
+  describe('clampPopoutPosition', () => {
+    it('restricts entire bounding box within target viewport boundaries', () => {
+      const { bottom, right } = clampPopoutPosition({ bottom: 24, right: 24 }, TARGET_BOX, RIGHT_QUADRANT)
 
-    // Insets are viewport-relative, so convert back to an absolute rect.
-    const boxRight = VW - right
-    const boxLeft = boxRight - BOX.width
-    const boxBottom = VH - bottom
-    const boxTop = boxBottom - BOX.height
+      const boxRightEdge = VIEWPORT_WIDTH - right
+      const boxLeftEdge = boxRightEdge - TARGET_BOX.width
+      const boxBottomEdge = VIEWPORT_HEIGHT - bottom
+      const boxTopEdge = boxBottomEdge - TARGET_BOX.height
 
-    expect(boxLeft).toBeGreaterThanOrEqual(RIGHT_HALF.left)
-    expect(boxRight).toBeLessThanOrEqual(RIGHT_HALF.right)
-    expect(boxTop).toBeGreaterThanOrEqual(RIGHT_HALF.top)
-    expect(boxBottom).toBeLessThanOrEqual(RIGHT_HALF.bottom)
+      expect(boxLeftEdge).toBeGreaterThanOrEqual(RIGHT_QUADRANT.left)
+      expect(boxRightEdge).toBeLessThanOrEqual(RIGHT_QUADRANT.right)
+      expect(boxTopEdge).toBeGreaterThanOrEqual(RIGHT_QUADRANT.top)
+      expect(boxBottomEdge).toBeLessThanOrEqual(RIGHT_QUADRANT.bottom)
+    })
+
+    it('corrects out-of-range coordinates into active visible quadrant', () => {
+      const { right } = clampPopoutPosition({ bottom: 24, right: 900 }, TARGET_BOX, RIGHT_QUADRANT)
+      expect(VIEWPORT_WIDTH - right - TARGET_BOX.width).toBeGreaterThanOrEqual(RIGHT_QUADRANT.left)
+    })
+
+    it('computes isolated clamp results deterministically per quadrant context', () => {
+      const intent = { bottom: 24, right: 24 }
+
+      const posRight = clampPopoutPosition(intent, TARGET_BOX, RIGHT_QUADRANT)
+      const posLeft = clampPopoutPosition(intent, TARGET_BOX, LEFT_QUADRANT)
+
+      expect(posRight).not.toEqual(posLeft)
+      expect(clampPopoutPosition(intent, TARGET_BOX, RIGHT_QUADRANT)).toEqual(posRight)
+    })
+
+    it('defaults to full viewport boundaries when no specific boundary area is passed', () => {
+      const { bottom, right } = clampPopoutPosition({ bottom: 24, right: 24 }, TARGET_BOX, undefined)
+      expect(bottom).toBe(24)
+      expect(right).toBe(24)
+    })
+
+    it('falls back to standard rem-calculated width when dimensions are unmeasured', () => {
+      const { right } = clampPopoutPosition({ bottom: 24, right: 5000 }, undefined, RIGHT_QUADRANT)
+      expect(VIEWPORT_WIDTH - right - POPOUT_WIDTH_REM * 16).toBeGreaterThanOrEqual(RIGHT_QUADRANT.left)
+    })
   })
 
-  it('pulls an out-of-bounds intent back into the surface', () => {
-    // Dragged far left of this surface (a position that belongs to the other
-    // half of the split) — it must land inside, not off the edge.
-    const { right } = clampPopoutPosition({ bottom: 24, right: 900 }, BOX, RIGHT_HALF)
+  describe('Popout Window State Cycle', () => {
+    beforeEach(() => {
+      $composerPopout.set({ poppedOut: false, position: { bottom: 24, right: 24 } })
+    })
 
-    expect(VW - right - BOX.width).toBeGreaterThanOrEqual(RIGHT_HALF.left)
-  })
+    it('preserves user position coordinates across toggle transitions', () => {
+      setComposerPopoutPosition({ bottom: 200, right: 200 })
+      setComposerPoppedOut(true)
 
-  it('is pure — the same intent yields a different placement per surface', () => {
-    const intent = { bottom: 24, right: 24 }
+      const floatingState = $composerPopout.get()
+      setComposerPoppedOut(false)
 
-    const onRight = clampPopoutPosition(intent, BOX, RIGHT_HALF)
-    const onLeft = clampPopoutPosition(intent, BOX, LEFT_HALF)
-
-    // Right half honors the intent (it fits); left half has to push the box
-    // inward. Two surfaces, two placements, one unchanged intent — this is what
-    // lets keep-alive tabs share a zone's position without overwriting it.
-    expect(onRight).not.toEqual(onLeft)
-    expect(clampPopoutPosition(intent, BOX, RIGHT_HALF)).toEqual(onRight)
-  })
-
-  it('falls back to the full window when the surface has no measured area', () => {
-    const { bottom, right } = clampPopoutPosition({ bottom: 24, right: 24 }, BOX, undefined)
-
-    expect(bottom).toBe(24)
-    expect(right).toBe(24)
-  })
-
-  it('assumes the compact float width when the box is unmeasured', () => {
-    // Pre-layout (peel-off, restore) there is no rect yet; the fallback must
-    // still leave the box grabbable rather than clamping it to a zero-width slot.
-    const { right } = clampPopoutPosition({ bottom: 24, right: 5000 }, undefined, RIGHT_HALF)
-
-    expect(VW - right - POPOUT_WIDTH_REM * 16).toBeGreaterThanOrEqual(RIGHT_HALF.left)
-  })
-})
-
-describe('window-wide pop-out placement', () => {
-  beforeEach(() => {
-    $composerPopout.set({ poppedOut: false, position: { bottom: 24, right: 24 } })
-  })
-
-  it('keeps the resting placement through docking and reopening', () => {
-    setComposerPopoutPosition({ bottom: 200, right: 200 })
-    setComposerPoppedOut(true)
-    const floating = $composerPopout.get()
-    setComposerPoppedOut(false)
-    expect($composerPopout.get().position).toEqual(floating.position)
-    setComposerPoppedOut(true)
-    expect($composerPopout.get()).toEqual(floating)
+      expect($composerPopout.get().position).toEqual(floatingState.position)
+      setComposerPoppedOut(true)
+      expect($composerPopout.get()).toEqual(floatingState)
+    })
   })
 })

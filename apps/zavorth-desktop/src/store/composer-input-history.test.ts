@@ -1,138 +1,120 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-
 import {
   $perSessionBrowse,
   browseBackward,
   browseForward,
+  ComposerInputHistoryCoordinator,
   deriveUserHistory,
   isBrowsingHistory,
   resetBrowseState
 } from './composer-input-history'
 
-const SESSION_A = 'session-a'
-const SESSION_B = 'session-b'
+describe('ComposerInputHistoryCoordinator', () => {
+  const SESSION_PRIMARY = 'session-workspace-alpha'
+  const SESSION_SECONDARY = 'session-workspace-beta'
+  const SAMPLE_HISTORY = ['newest-submission', 'intermediate-submission', 'oldest-submission']
 
-// Newest-first user text ring, what the caller passes to browse*.
-const HISTORY = ['third', 'second', 'first']
+  const createMessageMock = (role: string, text: string) => ({ id: 'msg-id', role, text })
 
-const MSG = (role: string, text: string) => ({ id: '', role, text })
-
-beforeEach(() => {
-  $perSessionBrowse.set({})
-})
-
-describe('deriveUserHistory', () => {
-  it('returns user messages newest-first with empty/whitespace skipped', () => {
-    const messages = [MSG('user', '   '), MSG('assistant', 'hi'), MSG('user', 'first'), MSG('user', 'second')]
-
-    expect(deriveUserHistory(messages, m => m.text)).toEqual(['second', 'first'])
-  })
-})
-
-describe('browseBackward', () => {
-  it('returns null when history is empty', () => {
-    expect(browseBackward(SESSION_A, '', [])).toBeNull()
+  beforeEach(() => {
+    $perSessionBrowse.set({})
   })
 
-  it('returns the most recent entry on first press and saves the draft', () => {
-    const result = browseBackward(SESSION_A, 'unsent draft', HISTORY)
+  describe('deriveUserHistory', () => {
+    it('filters empty whitespace entries and reverses chronological order to newest-first', () => {
+      const messages = [
+        createMessageMock('user', '   '),
+        createMessageMock('assistant', 'acknowledgement response'),
+        createMessageMock('user', 'first query'),
+        createMessageMock('user', 'second query')
+      ]
 
-    expect(result).toBe('third')
-    expect($perSessionBrowse.get()[SESSION_A]!.draftSnapshot).toBe('unsent draft')
-  })
-
-  it('moves to older entries on subsequent presses and stops at the oldest', () => {
-    expect(browseBackward(SESSION_A, '', HISTORY)).toBe('third')
-    expect(browseBackward(SESSION_A, '', HISTORY)).toBe('second')
-    expect(browseBackward(SESSION_A, '', HISTORY)).toBe('first')
-    expect(browseBackward(SESSION_A, '', HISTORY)).toBeNull()
-  })
-
-  it('uses caller-provided history, not a mirrored ring', () => {
-    // The store never owns the ring — the caller passes it every press.
-    // If the ring changes between presses (e.g. a new message was sent),
-    // the next press sees the updated ring and the cursor continues
-    // from where it was within it.
-    expect(browseBackward(SESSION_A, '', ['youngest', 'older'])).toBe('youngest')
-
-    // Caller added a new message; ring is now [brand-new, youngest, older].
-    // Cursor was at 0, next press advances to 1 -> "youngest".
-    expect(browseBackward(SESSION_A, '', ['brand-new', 'youngest', 'older'])).toBe('youngest')
-
-    // One more press -> "older".
-    expect(browseBackward(SESSION_A, '', ['brand-new', 'youngest', 'older'])).toBe('older')
-  })
-})
-
-describe('browseForward', () => {
-  it('returns null when not browsing', () => {
-    expect(browseForward(SESSION_A, HISTORY)).toBeNull()
-  })
-
-  it('moves toward the present', () => {
-    browseBackward(SESSION_A, 'draft', HISTORY) // cursor 0 -> 'third'
-    browseBackward(SESSION_A, '', HISTORY) // cursor 1 -> 'second'
-
-    expect(browseForward(SESSION_A, HISTORY)).toEqual({
-      text: 'third',
-      returnedToPresent: false
+      const extracted = deriveUserHistory(messages, msg => msg.text)
+      expect(extracted).toEqual(['second query', 'first query'])
     })
   })
 
-  it('restores the saved draft and resets when reaching the present', () => {
-    browseBackward(SESSION_A, 'my original draft', HISTORY)
+  describe('browseBackward', () => {
+    it('returns null when history ring contains no elements', () => {
+      expect(browseBackward(SESSION_PRIMARY, '', [])).toBeNull()
+    })
 
-    const result = browseForward(SESSION_A, HISTORY)
+    it('snapshots active draft text and positions cursor at the latest historical query', () => {
+      const result = browseBackward(SESSION_PRIMARY, 'active in-flight draft', SAMPLE_HISTORY)
 
-    expect(result).toEqual({ text: 'my original draft', returnedToPresent: true })
-    expect(isBrowsingHistory(SESSION_A)).toBe(false)
+      expect(result).toBe('newest-submission')
+      expect($perSessionBrowse.get()[SESSION_PRIMARY]?.draftSnapshot).toBe('active in-flight draft')
+      expect($perSessionBrowse.get()[SESSION_PRIMARY]?.cursor).toBe(0)
+    })
+
+    it('navigates deeper into historical ring on subsequent invocations until exhausting history', () => {
+      expect(browseBackward(SESSION_PRIMARY, '', SAMPLE_HISTORY)).toBe('newest-submission')
+      expect(browseBackward(SESSION_PRIMARY, '', SAMPLE_HISTORY)).toBe('intermediate-submission')
+      expect(browseBackward(SESSION_PRIMARY, '', SAMPLE_HISTORY)).toBe('oldest-submission')
+      expect(browseBackward(SESSION_PRIMARY, '', SAMPLE_HISTORY)).toBeNull()
+    })
+
+    it('operates reactively on fresh caller-provided ring arrays', () => {
+      expect(browseBackward(SESSION_PRIMARY, '', ['recent', 'older'])).toBe('recent')
+      expect(browseBackward(SESSION_PRIMARY, '', ['latest', 'recent', 'older'])).toBe('recent')
+      expect(browseBackward(SESSION_PRIMARY, '', ['latest', 'recent', 'older'])).toBe('older')
+    })
   })
-})
 
-describe('per-session isolation', () => {
-  it('tracks cursor and draft independently per session', () => {
-    browseBackward(SESSION_A, 'draft-a', HISTORY)
-    browseBackward(SESSION_A, '', HISTORY) // older
+  describe('browseForward', () => {
+    it('returns null when navigation session is not active', () => {
+      expect(browseForward(SESSION_PRIMARY, SAMPLE_HISTORY)).toBeNull()
+    })
 
-    browseBackward(SESSION_B, 'draft-b', HISTORY)
+    it('steps forward toward present draft', () => {
+      browseBackward(SESSION_PRIMARY, 'initial-draft', SAMPLE_HISTORY)
+      browseBackward(SESSION_PRIMARY, '', SAMPLE_HISTORY)
 
-    const a = $perSessionBrowse.get()[SESSION_A]!
-    const b = $perSessionBrowse.get()[SESSION_B]!
+      const forwardStep = browseForward(SESSION_PRIMARY, SAMPLE_HISTORY)
+      expect(forwardStep).toEqual({
+        text: 'newest-submission',
+        returnedToPresent: false
+      })
+    })
 
-    expect(a.cursor).toBe(1)
-    expect(a.draftSnapshot).toBe('draft-a')
-    expect(b.cursor).toBe(0)
-    expect(b.draftSnapshot).toBe('draft-b')
+    it('restores draft snapshot upon exiting past browse state', () => {
+      browseBackward(SESSION_PRIMARY, 'restorable uncommitted prompt', SAMPLE_HISTORY)
+
+      const presentStep = browseForward(SESSION_PRIMARY, SAMPLE_HISTORY)
+      expect(presentStep).toEqual({
+        text: 'restorable uncommitted prompt',
+        returnedToPresent: true
+      })
+      expect(isBrowsingHistory(SESSION_PRIMARY)).toBe(false)
+    })
   })
-})
 
-describe('resetBrowseState', () => {
-  it('clears cursor and draft snapshot', () => {
-    browseBackward(SESSION_A, 'draft', HISTORY)
-    resetBrowseState(SESSION_A)
+  describe('Session Isolation', () => {
+    it('maintains independent browse cursors across distinct sessions', () => {
+      browseBackward(SESSION_PRIMARY, 'draft-alpha', SAMPLE_HISTORY)
+      browseBackward(SESSION_PRIMARY, '', SAMPLE_HISTORY)
 
-    const s = $perSessionBrowse.get()[SESSION_A]!
+      browseBackward(SESSION_SECONDARY, 'draft-beta', SAMPLE_HISTORY)
 
-    expect(s.cursor).toBe(-1)
-    expect(s.draftSnapshot).toBe('')
+      const stateAlpha = $perSessionBrowse.get()[SESSION_PRIMARY]
+      const stateBeta = $perSessionBrowse.get()[SESSION_SECONDARY]
+
+      expect(stateAlpha?.cursor).toBe(1)
+      expect(stateAlpha?.draftSnapshot).toBe('draft-alpha')
+      expect(stateBeta?.cursor).toBe(0)
+      expect(stateBeta?.draftSnapshot).toBe('draft-beta')
+    })
   })
-})
 
-describe('session switch behavior', () => {
-  it('resets the previous session cursor and lets the new session derive its own ring', () => {
-    // Session A: user browsed into the past
-    browseBackward(SESSION_A, '', HISTORY)
-    expect(isBrowsingHistory(SESSION_A)).toBe(true)
+  describe('resetBrowseState', () => {
+    it('resets cursor and clears draft snapshot', () => {
+      browseBackward(SESSION_PRIMARY, 'stale draft', SAMPLE_HISTORY)
+      resetBrowseState(SESSION_PRIMARY)
 
-    // Caller switches to session B; resets A's browse state
-    resetBrowseState(SESSION_A)
-
-    // Session B's ring is derived from B's messages, not A's
-    const sessionBMessages = [MSG('user', 'hello-b'), MSG('user', 'world-b')]
-    const sessionBHistory = deriveUserHistory(sessionBMessages, m => m.text)
-
-    expect(browseBackward(SESSION_B, '', sessionBHistory)).toBe('world-b')
-    expect(browseBackward(SESSION_B, '', sessionBHistory)).toBe('hello-b')
-    expect(isBrowsingHistory(SESSION_A)).toBe(false)
+      const state = $perSessionBrowse.get()[SESSION_PRIMARY]
+      expect(state?.cursor).toBe(-1)
+      expect(state?.draftSnapshot).toBe('')
+      expect(isBrowsingHistory(SESSION_PRIMARY)).toBe(false)
+    })
   })
 })

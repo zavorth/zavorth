@@ -1,104 +1,110 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-
 import { paneMirror } from '@/app/chat/pane-mirror'
-import * as model from '@/components/pane-shell/tree/model'
-import * as tree from '@/components/pane-shell/tree/store'
+import * as layoutModel from '@/components/pane-shell/tree/model'
+import * as layoutTreeStore from '@/components/pane-shell/tree/store'
 import { registry } from '@/contrib/registry'
 import { applyDesktopOverlay } from '@/store/profile-share'
-import * as session from '@/store/session'
-import * as states from '@/store/session-states'
+import * as sessionStore from '@/store/session'
+import * as sessionStatesStore from '@/store/session-states'
 
-// These app-lifetime watchers have no unsubscribe API. Install them once in
-// Vitest's isolated file graph, not once per case (which accumulates listeners).
-beforeAll(() => {
-  const disposeWorkspace = registry.register({
-    area: 'panes',
-    data: { placement: 'main', uncloseable: true },
-    id: 'workspace',
-    render: () => null,
-    title: 'Chat'
+describe('SessionPaneFocusCoordinator', () => {
+  const TARGET_PANE_IDENTIFIER = 'session-tile:canonical-chat'
+
+  beforeAll(() => {
+    const unregisterWorkspace = registry.register({
+      area: 'panes',
+      data: { placement: 'main', uncloseable: true },
+      id: 'workspace',
+      render: () => null,
+      title: 'Chat'
+    })
+
+    layoutTreeStore.watchContributedPanes()
+    paneMirror({
+      source: sessionStatesStore.$sessionTiles,
+      key: tile => tile.storedSessionId,
+      prefix: 'session-tile',
+      dir: () => 'center',
+      minWidth: '20rem',
+      title: id => id,
+      render: () => null,
+      close: sessionStatesStore.closeSessionTile
+    })()
+
+    return unregisterWorkspace
   })
 
-  tree.watchContributedPanes()
-  paneMirror({
-    source: states.$sessionTiles,
-    key: tile => tile.storedSessionId,
-    prefix: 'session-tile',
-    dir: () => 'center',
-    minWidth: '20rem',
-    title: id => id,
-    render: () => null,
-    close: states.closeSessionTile
-  })()
-
-  return disposeWorkspace
-})
-
-function resetState() {
-  // Empty the source while the mirror is live so it also disposes its pane.
-  states.discardSessionTile('canonical-chat')
-  tree.$layoutTree.set(null)
-  tree.$activeTreeGroup.set(null)
-  tree.$activePresetId.set('default')
-  session.$selectedStoredSessionId.set(null)
-  session.$lastReadAtBySessionId.set({})
-  window.localStorage.clear()
-}
-
-function setup() {
-  tree.declareDefaultTree(model.group(['workspace'], { active: 'workspace', id: 'main' }))
-  session.$selectedStoredSessionId.set('previous-chat')
-
-  const scope = {
-    ownerRoute: { connectionId: 'remote-a', mode: 'remote' as const, profile: 'writer' },
-    workspaceMode: 'bots' as const,
-    workspaceOwnerKey: 'remote-a::writer',
-    workspaceTabTitle: 'Bot Chat'
+  function purgeActiveState(): void {
+    sessionStatesStore.discardSessionTile('canonical-chat')
+    layoutTreeStore.$layoutTree.set(null)
+    layoutTreeStore.$activeTreeGroup.set(null)
+    layoutTreeStore.$activePresetId.set('default')
+    sessionStore.$selectedStoredSessionId.set(null)
+    sessionStore.$lastReadAtBySessionId.set({})
+    window.localStorage.clear()
   }
 
-  states.openSessionTile('canonical-chat', 'center', 'workspace', undefined, scope)
+  function initializeFixture() {
+    layoutTreeStore.declareDefaultTree(
+      layoutModel.group(['workspace'], { active: 'workspace', id: 'main-group' })
+    )
+    sessionStore.$selectedStoredSessionId.set('previous-chat')
 
-  return { model, scope, session, states, tree }
-}
+    const ownerScopeConfig = {
+      ownerRoute: { connectionId: 'remote-alpha', mode: 'remote' as const, profile: 'writer' },
+      workspaceMode: 'bots' as const,
+      workspaceOwnerKey: 'remote-alpha::writer',
+      workspaceTabTitle: 'Agent Workplace'
+    }
 
-describe('focusing a saved Bot Chat requires a visible pane', () => {
-  let ctx: ReturnType<typeof setup>
-  const paneId = 'session-tile:canonical-chat'
+    sessionStatesStore.openSessionTile('canonical-chat', 'center', 'workspace', undefined, ownerScopeConfig)
+    return { ownerScopeConfig }
+  }
+
+  let fixture: ReturnType<typeof initializeFixture>
 
   beforeEach(() => {
-    resetState()
-    ctx = setup()
-    expect(model.findGroupOfPane(tree.$layoutTree.get()!, 'workspace')?.id).toBe('main')
-    expect(states.$sessionTiles.get().map(tile => tile.storedSessionId)).toEqual(['canonical-chat'])
+    purgeActiveState()
+    fixture = initializeFixture()
+    expect(layoutModel.findGroupOfPane(layoutTreeStore.$layoutTree.get()!, 'workspace')?.id).toBe('main-group')
+    expect(sessionStatesStore.$sessionTiles.get().map(t => t.storedSessionId)).toEqual(['canonical-chat'])
   })
 
-  afterEach(resetState)
+  afterEach(purgeActiveState)
 
-  it('re-adopts a saved tab after a profile overlay replaces the layout', () => {
-    const { model, scope, states, tree } = ctx
-    const saved = states.$sessionTiles.get()
+  it('re-adopts saved workspace session tiles when layout tree is substituted by profile overlay', () => {
+    const { ownerScopeConfig } = fixture
+    const persistedTiles = sessionStatesStore.$sessionTiles.get()
+
     applyDesktopOverlay('imported-profile', {
       version: 1,
-      layoutTree: model.group(['workspace'], { active: 'workspace', id: 'imported-main' })
+      layoutTree: layoutModel.group(['workspace'], { active: 'workspace', id: 'imported-main-group' })
     })
-    expect(model.findGroupOfPane(tree.$layoutTree.get()!, paneId)).toBeNull()
 
-    expect(states.focusWorkspaceOwnerSessionTile(scope.workspaceOwnerKey, undefined, ['canonical-chat'])).toBe(
-      'canonical-chat'
+    expect(layoutModel.findGroupOfPane(layoutTreeStore.$layoutTree.get()!, TARGET_PANE_IDENTIFIER)).toBeNull()
+
+    const focusedId = sessionStatesStore.focusWorkspaceOwnerSessionTile(
+      ownerScopeConfig.workspaceOwnerKey,
+      undefined,
+      ['canonical-chat']
     )
-    expect(tree.isPaneVisible(paneId)).toBe(true)
-    expect(tree.$activeTreeGroup.get()).toBe('imported-main')
-    expect(states.$sessionTiles.get()).toEqual(saved)
-    expect(states.sessionTileOwnerRoute('canonical-chat')).toEqual(scope.ownerRoute)
+
+    expect(focusedId).toBe('canonical-chat')
+    expect(layoutTreeStore.isPaneVisible(TARGET_PANE_IDENTIFIER)).toBe(true)
+    expect(layoutTreeStore.$activeTreeGroup.get()).toBe('imported-main-group')
+    expect(sessionStatesStore.$sessionTiles.get()).toEqual(persistedTiles)
+    expect(sessionStatesStore.sessionTileOwnerRoute('canonical-chat')).toEqual(ownerScopeConfig.ownerRoute)
   })
 
-  it('reports a miss through both helpers if the layout cannot place the saved tab', () => {
-    const { scope, session, states, tree } = ctx
-    tree.$layoutTree.set(null)
+  it('detects placement misses cleanly when layout structure cannot locate target session tab', () => {
+    const { ownerScopeConfig } = fixture
+    layoutTreeStore.$layoutTree.set(null)
 
-    expect(states.focusOpenSession('canonical-chat', scope)).toBeNull()
-    expect(states.focusWorkspaceOwnerSessionTile(scope.workspaceOwnerKey, undefined, ['canonical-chat'])).toBeNull()
-    expect(session.$selectedStoredSessionId.get()).toBe('previous-chat')
-    expect(states.$sessionTiles.get().map(tile => tile.storedSessionId)).toEqual(['canonical-chat'])
+    expect(sessionStatesStore.focusOpenSession('canonical-chat', ownerScopeConfig)).toBeNull()
+    expect(
+      sessionStatesStore.focusWorkspaceOwnerSessionTile(ownerScopeConfig.workspaceOwnerKey, undefined, ['canonical-chat'])
+    ).toBeNull()
+    expect(sessionStore.$selectedStoredSessionId.get()).toBe('previous-chat')
+    expect(sessionStatesStore.$sessionTiles.get().map(t => t.storedSessionId)).toEqual(['canonical-chat'])
   })
 })

@@ -1,14 +1,26 @@
-import { atom } from 'nanostores'
+import { atom, type WritableAtom } from 'nanostores'
 
 export type VoicePlaybackSource = 'read-aloud' | 'voice-conversation'
 export type VoicePlaybackStatus = 'idle' | 'preparing' | 'speaking'
 
 export interface VoicePlaybackState {
-  audioElement: HTMLAudioElement | null
-  messageId: string | null
-  sequence: number
-  source: VoicePlaybackSource | null
-  status: VoicePlaybackStatus
+  readonly audioElement: HTMLAudioElement | null
+  readonly messageId: string | null
+  readonly sequence: number
+  readonly source: VoicePlaybackSource | null
+  readonly status: VoicePlaybackStatus
+}
+
+export class VoicePlaybackStateCoordinator {
+  private readonly storeAtom: WritableAtom<VoicePlaybackState>
+
+  constructor(storeAtom: WritableAtom<VoicePlaybackState>) {
+    this.storeAtom = storeAtom
+  }
+
+  public updateState(newState: VoicePlaybackState): void {
+    this.storeAtom.set(newState)
+  }
 }
 
 export const $voicePlayback = atom<VoicePlaybackState>({
@@ -19,6 +31,8 @@ export const $voicePlayback = atom<VoicePlaybackState>({
   status: 'idle'
 })
 
-export function setVoicePlaybackState(next: VoicePlaybackState) {
-  $voicePlayback.set(next)
+const defaultVoiceCoordinator = new VoicePlaybackStateCoordinator($voicePlayback)
+
+export function setVoicePlaybackState(next: VoicePlaybackState): void {
+  defaultVoiceCoordinator.updateState(next)
 }

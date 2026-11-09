@@ -1,7 +1,5 @@
 import { atom } from 'nanostores'
-
 import { keyedTimeouts } from '@/lib/keyed-timeouts'
-
 import { $gateway } from './gateway'
 import { isSessionGone, isSessionGoneForBackgroundPolling, markSessionGone } from './runtime-gone'
 import { ambientRequestFor } from './session-gone-latch'
@@ -18,172 +16,170 @@ export interface SessionGoal {
 
 export const $goalsBySession = atom<Record<string, SessionGoal>>({})
 
-const DONE_LINGER_MS = 8_000
-const clearTimers = keyedTimeouts()
+const GOAL_COMPLETION_RETENTION_MS = 8000
+const sessionTimeoutCoordinator = keyedTimeouts()
 
-export function setSessionGoal(sid: string, goal: SessionGoal) {
-  if (!sid) {
-    return
+export class GoalOutputParser {
+  private static sanitizeText(rawString: string): string {
+    return rawString.replace(/\r/g, '').trim()
   }
 
-  clearTimers.cancel(sid)
+  private static extractFirstNonEmptyLine(body: string): string {
+    return this.sanitizeText(body).split('\n')[0]?.trim() ?? ''
+  }
+
+  private static extractPatternCapture(line: string, pattern: RegExp): string {
+    return (line.match(pattern)?.[1] ?? '').trim()
+  }
+
+  public static parseStatus(
+    statusReport: string,
+    existingGoal?: SessionGoal
+  ): SessionGoal | null | undefined {
+    const sanitizedBody = this.sanitizeText(statusReport)
+    const primaryLine = this.extractFirstNonEmptyLine(sanitizedBody)
+
+    if (!primaryLine) {
+      return undefined
+    }
+
+    const isExplicitClear =
+      /^No active goal\b/i.test(primaryLine) ||
+      /^No goal (?:set|to resume)\b/i.test(primaryLine) ||
+      /^✓ Goal cleared\b/i.test(primaryLine)
+
+    if (isExplicitClear) {
+      return null
+    }
+
+    const timestamp = Date.now()
+    const titleFromSet = this.extractPatternCapture(primaryLine, /^⊙ Goal set(?:\s*\([^)]*\))?:\s*(.+)$/)
+    const titleFromActive = this.extractPatternCapture(primaryLine, /^⊙ Goal\s*\([^)]*active[^)]*\):\s*(.+)$/)
+    const titleFromResume = this.extractPatternCapture(primaryLine, /^▶ Goal resumed:\s*(.+)$/)
+
+    const resolvedActiveTitle = titleFromSet || titleFromActive || titleFromResume
+    if (resolvedActiveTitle) {
+      return { status: 'active', title: resolvedActiveTitle, updatedAt: timestamp }
+    }
+
+    const titleFromWaiting = this.extractPatternCapture(primaryLine, /^⏳ Goal\s*\([^)]*(?:parked|active)[^)]*\):\s*(.+)$/)
+    if (titleFromWaiting) {
+      return { status: 'waiting', title: titleFromWaiting, updatedAt: timestamp }
+    }
+
+    const titleFromPaused = this.extractPatternCapture(primaryLine, /^⏸ Goal(?:\s*\([^)]*\)| paused)?:\s*(.+)$/)
+    if (titleFromPaused) {
+      return { status: 'paused', title: titleFromPaused, updatedAt: timestamp }
+    }
+
+    const titleFromDone = this.extractPatternCapture(primaryLine, /^✓ Goal done\s*\([^)]*\):\s*(.+)$/)
+    if (titleFromDone) {
+      return { status: 'done', title: titleFromDone, updatedAt: timestamp }
+    }
+
+    const fallbackTitle = existingGoal?.title || 'Standing goal'
+
+    if (/^↻ Continuing toward goal\b/i.test(primaryLine)) {
+      return {
+        detail: primaryLine.replace(/^↻\s*/, ''),
+        status: 'active',
+        title: fallbackTitle,
+        updatedAt: timestamp
+      }
+    }
+
+    if (/^⏳ Goal parked\b/i.test(primaryLine)) {
+      return {
+        detail: primaryLine.replace(/^⏳\s*/, ''),
+        status: 'waiting',
+        title: fallbackTitle,
+        updatedAt: timestamp
+      }
+    }
+
+    if (/^⏸ Goal paused\b/i.test(primaryLine)) {
+      return {
+        detail: primaryLine.replace(/^⏸\s*/, ''),
+        status: 'paused',
+        title: fallbackTitle,
+        updatedAt: timestamp
+      }
+    }
+
+    if (/^✓ Goal achieved\b/i.test(primaryLine)) {
+      return {
+        detail: primaryLine.replace(/^✓\s*/, ''),
+        status: 'done',
+        title: fallbackTitle,
+        updatedAt: timestamp
+      }
+    }
+
+    return undefined
+  }
+}
+
+export function setSessionGoal(sid: string, goal: SessionGoal): void {
+  if (!sid) return
+
+  sessionTimeoutCoordinator.cancel(sid)
   $goalsBySession.set({ ...$goalsBySession.get(), [sid]: goal })
 
   if (goal.status === 'done') {
-    clearTimers.schedule(sid, DONE_LINGER_MS, () => clearSessionGoal(sid))
+    sessionTimeoutCoordinator.schedule(sid, GOAL_COMPLETION_RETENTION_MS, () => clearSessionGoal(sid))
   }
 }
 
-export function clearSessionGoal(sid: string) {
-  clearTimers.cancel(sid)
+export function clearSessionGoal(sid: string): void {
+  sessionTimeoutCoordinator.cancel(sid)
 
-  const map = $goalsBySession.get()
+  const currentMap = $goalsBySession.get()
+  if (!(sid in currentMap)) return
 
-  if (!(sid in map)) {
-    return
-  }
-
-  const { [sid]: _drop, ...rest } = map
-  $goalsBySession.set(rest)
+  const { [sid]: _, ...remainingGoals } = currentMap
+  $goalsBySession.set(remainingGoals)
 }
 
-const clean = (value: string): string => value.replace(/\r/g, '').trim()
+export function applyGoalStatusText(sid: string, text: string, opts?: { hydrate?: boolean }): void {
+  if (!sid) return
 
-const firstLine = (value: string): string => clean(value).split('\n')[0]?.trim() ?? ''
+  const currentGoal = $goalsBySession.get()[sid]
+  const parsedNextGoal = GoalOutputParser.parseStatus(text, currentGoal)
 
-function goalTitleFromLine(line: string, pattern: RegExp): string {
-  return (line.match(pattern)?.[1] ?? '').trim()
-}
-
-function nextGoalFromText(text: string, previous?: SessionGoal): SessionGoal | null | undefined {
-  const body = clean(text)
-  const line = firstLine(body)
-
-  if (!line) {
-    return undefined
-  }
-
-  if (
-    /^No active goal\b/i.test(line) ||
-    /^No goal (?:set|to resume)\b/i.test(line) ||
-    /^✓ Goal cleared\b/i.test(line)
-  ) {
-    return null
-  }
-
-  const now = Date.now()
-  const fromSet = goalTitleFromLine(line, /^⊙ Goal set(?:\s*\([^)]*\))?:\s*(.+)$/)
-  const fromActive = goalTitleFromLine(line, /^⊙ Goal\s*\([^)]*active[^)]*\):\s*(.+)$/)
-  const fromResume = goalTitleFromLine(line, /^▶ Goal resumed:\s*(.+)$/)
-
-  if (fromSet || fromActive || fromResume) {
-    return { status: 'active', title: fromSet || fromActive || fromResume, updatedAt: now }
-  }
-
-  const fromWaiting = goalTitleFromLine(line, /^⏳ Goal\s*\([^)]*(?:parked|active)[^)]*\):\s*(.+)$/)
-
-  if (fromWaiting) {
-    return { status: 'waiting', title: fromWaiting, updatedAt: now }
-  }
-
-  const fromPaused = goalTitleFromLine(line, /^⏸ Goal(?:\s*\([^)]*\)| paused)?:\s*(.+)$/)
-
-  if (fromPaused) {
-    return { status: 'paused', title: fromPaused, updatedAt: now }
-  }
-
-  const fromDone = goalTitleFromLine(line, /^✓ Goal done\s*\([^)]*\):\s*(.+)$/)
-
-  if (fromDone) {
-    return { status: 'done', title: fromDone, updatedAt: now }
-  }
-
-  if (/^↻ Continuing toward goal\b/i.test(line)) {
-    return {
-      detail: line.replace(/^↻\s*/, ''),
-      status: 'active',
-      title: previous?.title || 'Standing goal',
-      updatedAt: now
-    }
-  }
-
-  if (/^⏳ Goal parked\b/i.test(line)) {
-    return {
-      detail: line.replace(/^⏳\s*/, ''),
-      status: 'waiting',
-      title: previous?.title || 'Standing goal',
-      updatedAt: now
-    }
-  }
-
-  if (/^⏸ Goal paused\b/i.test(line)) {
-    return {
-      detail: line.replace(/^⏸\s*/, ''),
-      status: 'paused',
-      title: previous?.title || 'Standing goal',
-      updatedAt: now
-    }
-  }
-
-  if (/^✓ Goal achieved\b/i.test(line)) {
-    return {
-      detail: line.replace(/^✓\s*/, ''),
-      status: 'done',
-      title: previous?.title || 'Standing goal',
-      updatedAt: now
-    }
-  }
-
-  return undefined
-}
-
-export function applyGoalStatusText(sid: string, text: string, opts?: { hydrate?: boolean }) {
-  if (!sid) {
-    return
-  }
-
-  const next = nextGoalFromText(text, $goalsBySession.get()[sid])
-
-  if (next === null) {
+  if (parsedNextGoal === null) {
     clearSessionGoal(sid)
-  } else if (next) {
-    // A done goal is terminal state in the backend DB — it stays "done"
-    // forever (only /goal clear or a new goal replaces it). The 8s linger is
-    // for the LIVE completion moment; re-hydrating "✓ Goal done" on every
-    // mount would resurrect the chip indefinitely. Bot Mode is the worst
-    // case: one endless session means the completed layover would never go
-    // away. On hydration, a terminal goal is the same as no goal.
-    if (opts?.hydrate && next.status === 'done') {
+  } else if (parsedNextGoal) {
+    if (opts?.hydrate && parsedNextGoal.status === 'done') {
       clearSessionGoal(sid)
-
       return
     }
 
-    setSessionGoal(sid, next)
+    setSessionGoal(sid, parsedNextGoal)
   }
 }
 
 export async function refreshSessionGoal(sid: string): Promise<void> {
-  const gateway = $gateway.get()
+  const activeGateway = $gateway.get()
 
-  if (!sid || !gateway || isSessionGone(sid)) {
+  if (!sid || !activeGateway || isSessionGone(sid)) {
     return
   }
 
   try {
-    const result = await requestForOwnedSession<{ output?: string }>(sid, ambientRequestFor(gateway), 'slash.exec', {
-      command: 'goal status',
-      session_id: sid
-    })
+    const outcome = await requestForOwnedSession<{ output?: string }>(
+      sid,
+      ambientRequestFor(activeGateway),
+      'slash.exec',
+      {
+        command: 'goal status',
+        session_id: sid
+      }
+    )
 
-    applyGoalStatusText(sid, result?.output ?? '', { hydrate: true })
-  } catch (error) {
-    if (isSessionGoneForBackgroundPolling(error)) {
+    applyGoalStatusText(sid, outcome?.output ?? '', { hydrate: true })
+  } catch (refreshErr) {
+    if (isSessionGoneForBackgroundPolling(refreshErr)) {
       markSessionGone(sid)
-
-      return
     }
-
-    // Best-effort: older gateways or a transport blip simply won't hydrate it.
   }
 }

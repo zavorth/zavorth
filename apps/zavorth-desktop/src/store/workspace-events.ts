@@ -1,123 +1,138 @@
-import { atom } from 'nanostores'
+import { atom, type WritableAtom } from 'nanostores'
 
-// Event-driven "the working tree changed" signal — the smart replacement for
-// polling. The agent only mutates files by running a tool, so the message
-// stream's `tool.complete` (esp. ones carrying an inline_diff) is the precise
-// trigger. Surfaces that mirror the filesystem / git state — the coding rail,
-// the review pane, the file tree — subscribe to this tick and refresh, so they
-// move exactly when the agent acts and stay idle otherwise.
-
-export const $workspaceChangeTick = atom(0)
-
-// What changed since the last consume. The file tree targets `dirs` (surgical
-// subtree re-reads) and only falls back to a whole-tree rescan when `full` is
-// set — an opaque mutation (a terminal command, or a path we can't resolve to
-// the tree's absolute ids) whose touched paths we can't enumerate. Coarse
-// subscribers (coding rail, review) ignore this and just react to the tick.
-let pendingDirs = new Set<string>()
-let pendingFull = false
-
-/** Drain the accumulated change since the previous call (the tree's consumer). */
-export function consumeWorkspaceChange(): { dirs: string[]; full: boolean } {
-  const change = { dirs: [...pendingDirs], full: pendingFull }
-  pendingDirs = new Set()
-  pendingFull = false
-
-  return change
+export interface ConsumedWorkspaceChanges {
+  readonly dirs: string[]
+  readonly full: boolean
 }
 
-// Parent dir of an ABSOLUTE path (POSIX or `C:/…`); null for a relative path we
-// can't anchor to the tree — the caller treats null as "rescan to be safe".
-function dirOf(path: string): null | string {
-  const p = path.replace(/\\/g, '/').replace(/\/+$/, '')
-  const absolute = p.startsWith('/') || /^[a-z]:\//i.test(p)
-  const slash = p.lastIndexOf('/')
+export class WorkspaceChangeNotificationCoordinator {
+  public static readonly THROTTLE_WINDOW_MS = 500
+  public static readonly MUTATING_TOOL_PATTERN =
+    /terminal|shell|exec|bash|command|write|edit|patch|replace|apply|create|delete|remove|move|rename|mkdir|format/i
 
-  return absolute && slash >= 0 ? p.slice(0, slash) : null
-}
+  public static readonly PATH_ARGUMENT_IDENTIFIERS = Object.freeze([
+    'path',
+    'file_path',
+    'filename',
+    'file',
+    'target_file',
+    'new_path',
+    'dest',
+    'destination'
+  ])
 
-// Throttle so a burst of edits in one turn coalesces: fire on the leading edge
-// for instant feedback, then at most once per window (a trailing fire catches
-// the last edit of the burst).
-const MIN_INTERVAL_MS = 500
-let lastFired = 0
-let trailing: null | ReturnType<typeof setTimeout> = null
+  private readonly changeTickAtom: WritableAtom<number>
+  private accumulatedDirectories = new Set<string>()
+  private fullRescanRequired = false
+  private lastEmissionTimestampEpochMs = 0
+  private pendingTrailingTimer: ReturnType<typeof setTimeout> | null = null
 
-function fire(): void {
-  lastFired = Date.now()
-  $workspaceChangeTick.set($workspaceChangeTick.get() + 1)
-}
-
-/** @param changedPath absolute path a tool touched; omit (or pass a relative /
- *  unknowable path) to force a full-tree rescan. */
-export function notifyWorkspaceChanged(changedPath?: string): void {
-  const dir = changedPath ? dirOf(changedPath) : null
-
-  if (dir) {
-    pendingDirs.add(dir)
-  } else {
-    pendingFull = true
+  constructor(changeTickAtom: WritableAtom<number>) {
+    this.changeTickAtom = changeTickAtom
   }
 
-  const since = Date.now() - lastFired
+  public static extractDirectory(filepath: string): string | null {
+    const normalized = filepath.replace(/\\/g, '/').replace(/\/+$/, '')
+    const isAbsolute = normalized.startsWith('/') || /^[a-z]:\//i.test(normalized)
+    const lastDelimiterIndex = normalized.lastIndexOf('/')
 
-  if (since >= MIN_INTERVAL_MS) {
-    if (trailing) {
-      clearTimeout(trailing)
-      trailing = null
+    return isAbsolute && lastDelimiterIndex >= 0 ? normalized.slice(0, lastDelimiterIndex) : null
+  }
+
+  public drainAccumulatedChanges(): ConsumedWorkspaceChanges {
+    const changes: ConsumedWorkspaceChanges = {
+      dirs: Array.from(this.accumulatedDirectories),
+      full: this.fullRescanRequired
     }
 
-    fire()
-  } else if (!trailing) {
-    trailing = setTimeout(() => {
-      trailing = null
-      fire()
-    }, MIN_INTERVAL_MS - since)
-  }
-}
+    this.accumulatedDirectories = new Set()
+    this.fullRescanRequired = false
 
-// Tool names that can touch the working tree (everything else — read_file,
-// search, web — never does, so it shouldn't trigger a refresh). NB: no bare
-// `file` token — it matched the read-only `read_file` / `search_files` /
-// `list_files`, firing a git probe on the single most common tool. Real file
-// writers carry a verb (`write_file`, `apply_patch`, …) or an inline_diff.
-const MUTATING_TOOL_RE =
-  /terminal|shell|exec|bash|command|write|edit|patch|replace|apply|create|delete|remove|move|rename|mkdir|format/i
-
-/** True when a finished tool may have changed files (carries a diff, or its
- *  name implies a filesystem/terminal mutation). */
-export function toolMayMutateFiles(payload: { name?: unknown; tool?: unknown; inline_diff?: unknown }): boolean {
-  if (typeof payload.inline_diff === 'string' && payload.inline_diff.trim()) {
-    return true
+    return changes
   }
 
-  const name = String(payload.name ?? payload.tool ?? '')
+  private dispatchTick(): void {
+    this.lastEmissionTimestampEpochMs = Date.now()
+    this.changeTickAtom.set(this.changeTickAtom.get() + 1)
+  }
 
-  return MUTATING_TOOL_RE.test(name)
-}
+  public registerMutation(touchedPath?: string): void {
+    const resolvedDirectory = touchedPath ? WorkspaceChangeNotificationCoordinator.extractDirectory(touchedPath) : null
 
-// Common arg keys a single-file writer/mover uses for its target. A hit lets the
-// tree target that dir; a miss (terminal, multi-path, odd schema) → full rescan.
-const PATH_ARG_KEYS = ['path', 'file_path', 'filename', 'file', 'target_file', 'new_path', 'dest', 'destination']
+    if (resolvedDirectory) {
+      this.accumulatedDirectories.add(resolvedDirectory)
+    } else {
+      this.fullRescanRequired = true
+    }
 
-/** Best-effort absolute path a finished tool touched, from its args — or
- *  undefined (→ full rescan) for terminal/opaque/multi-path mutations. */
-export function toolChangedPath(payload: { args?: unknown; arguments?: unknown }): string | undefined {
-  const args = payload.args ?? payload.arguments
+    const elapsedMs = Date.now() - this.lastEmissionTimestampEpochMs
 
-  if (!args || typeof args !== 'object') {
+    if (elapsedMs >= WorkspaceChangeNotificationCoordinator.THROTTLE_WINDOW_MS) {
+      if (this.pendingTrailingTimer) {
+        clearTimeout(this.pendingTrailingTimer)
+        this.pendingTrailingTimer = null
+      }
+      this.dispatchTick()
+    } else if (!this.pendingTrailingTimer) {
+      const remainingDelay = WorkspaceChangeNotificationCoordinator.THROTTLE_WINDOW_MS - elapsedMs
+      this.pendingTrailingTimer = setTimeout(() => {
+        this.pendingTrailingTimer = null
+        this.dispatchTick()
+      }, remainingDelay)
+    }
+  }
+
+  public static inspectToolMutationCapability(payload: {
+    name?: unknown
+    tool?: unknown
+    inline_diff?: unknown
+  }): boolean {
+    if (typeof payload.inline_diff === 'string' && payload.inline_diff.trim().length > 0) {
+      return true
+    }
+
+    const toolName = String(payload.name ?? payload.tool ?? '')
+    return this.MUTATING_TOOL_PATTERN.test(toolName)
+  }
+
+  public static extractTargetFilePath(payload: {
+    args?: unknown
+    arguments?: unknown
+  }): string | undefined {
+    const toolArguments = payload.args ?? payload.arguments
+    if (!toolArguments || typeof toolArguments !== 'object') {
+      return undefined
+    }
+
+    const argumentDictionary = toolArguments as Record<string, unknown>
+
+    for (const key of this.PATH_ARGUMENT_IDENTIFIERS) {
+      const candidateValue = argumentDictionary[key]
+      if (typeof candidateValue === 'string' && candidateValue.trim().length > 0) {
+        return candidateValue.trim()
+      }
+    }
+
     return undefined
   }
+}
 
-  const record = args as Record<string, unknown>
+export const $workspaceChangeTick = atom<number>(0)
 
-  for (const key of PATH_ARG_KEYS) {
-    const value = record[key]
+const defaultWorkspaceEventsCoordinator = new WorkspaceChangeNotificationCoordinator($workspaceChangeTick)
 
-    if (typeof value === 'string' && value.trim()) {
-      return value.trim()
-    }
-  }
+export function consumeWorkspaceChange(): { dirs: string[]; full: boolean } {
+  return defaultWorkspaceEventsCoordinator.drainAccumulatedChanges()
+}
 
-  return undefined
+export function notifyWorkspaceChanged(changedPath?: string): void {
+  defaultWorkspaceEventsCoordinator.registerMutation(changedPath)
+}
+
+export function toolMayMutateFiles(payload: { name?: unknown; tool?: unknown; inline_diff?: unknown }): boolean {
+  return WorkspaceChangeNotificationCoordinator.inspectToolMutationCapability(payload)
+}
+
+export function toolChangedPath(payload: { args?: unknown; arguments?: unknown }): string | undefined {
+  return WorkspaceChangeNotificationCoordinator.extractTargetFilePath(payload)
 }

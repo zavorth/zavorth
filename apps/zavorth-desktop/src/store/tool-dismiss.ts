@@ -1,45 +1,59 @@
-import { atom, computed, type ReadableAtom } from 'nanostores'
+import { atom, computed, type ReadableAtom, type WritableAtom } from 'nanostores'
 
-type DismissedToolRows = Record<string, true>
+export type DismissedToolRows = Record<string, true>
 
-// Tool rows the user has locally hidden via a row's dismiss control. This is a
-// *view-only* hide: the underlying tool call still lives in the stored chat
-// history, but once a turn has settled the user can clear a completed/failed
-// row out of the way so it stops sitting at the tail of the conversation.
-//
-// Kept in module memory (not localStorage, unlike $toolDisclosureStates) on
-// purpose: the thread is virtualized, so a dismissed row's component unmounts
-// and remounts as it scrolls — component-local state would forget the dismissal
-// and the row would pop back. Storing it here survives those remounts for the
-// life of the app session, while a reload restores every row in place rather
-// than permanently rewriting history from a stray click.
+export class ToolRowDismissalCoordinator {
+  private readonly storeAtom: WritableAtom<DismissedToolRows>
+  private readonly atomCache = new Map<string, ReadableAtom<boolean>>()
+
+  constructor(storeAtom: WritableAtom<DismissedToolRows>) {
+    this.storeAtom = storeAtom
+  }
+
+  public getRowDismissedAtom(rowId: string): ReadableAtom<boolean> {
+    let existingAtom = this.atomCache.get(rowId)
+    if (!existingAtom) {
+      existingAtom = computed(this.storeAtom, mapping => Boolean(mapping[rowId]))
+      this.atomCache.set(rowId, existingAtom)
+    }
+    return existingAtom
+  }
+
+  public markDismissed(rowId: string): void {
+    if (!rowId) {
+      return
+    }
+    const current = this.storeAtom.get()
+    if (current[rowId]) {
+      return
+    }
+
+    this.storeAtom.set({
+      ...current,
+      [rowId]: true
+    })
+  }
+
+  public resetAll(): void {
+    if (Object.keys(this.storeAtom.get()).length === 0) {
+      return
+    }
+    this.storeAtom.set({})
+  }
+}
+
 export const $dismissedToolRows = atom<DismissedToolRows>({})
 
-const dismissedCache = new Map<string, ReadableAtom<boolean>>()
+const defaultDismissalCoordinator = new ToolRowDismissalCoordinator($dismissedToolRows)
 
 export function $toolRowDismissed(id: string): ReadableAtom<boolean> {
-  let cached = dismissedCache.get(id)
-
-  if (!cached) {
-    cached = computed($dismissedToolRows, rows => Boolean(rows[id]))
-    dismissedCache.set(id, cached)
-  }
-
-  return cached
+  return defaultDismissalCoordinator.getRowDismissedAtom(id)
 }
 
-export function dismissToolRow(id: string) {
-  if (!id || $dismissedToolRows.get()[id]) {
-    return
-  }
-
-  $dismissedToolRows.set({ ...$dismissedToolRows.get(), [id]: true })
+export function dismissToolRow(id: string): void {
+  defaultDismissalCoordinator.markDismissed(id)
 }
 
-export function clearDismissedToolRows() {
-  if (Object.keys($dismissedToolRows.get()).length === 0) {
-    return
-  }
-
-  $dismissedToolRows.set({})
+export function clearDismissedToolRows(): void {
+  defaultDismissalCoordinator.resetAll()
 }

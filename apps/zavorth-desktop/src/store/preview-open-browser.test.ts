@@ -1,51 +1,54 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-
 import { $previewTabs, closeRightRail, openBrowserTab, openPreview } from './preview'
 
-beforeEach(() => {
-  closeRightRail()
-})
-
-describe('openBrowserTab', () => {
-  it('opens a blank browser when there is no browser tab yet', () => {
-    openBrowserTab()
-
-    const tabs = $previewTabs.get()
-
-    expect(tabs).toHaveLength(1)
-    // about:blank, so the pane lands on its empty state inviting an address
-    // rather than a white void.
-    expect(tabs[0]?.target.url).toBe('about:blank')
+describe('PreviewBrowserTabCoordinator', () => {
+  beforeEach(() => {
+    closeRightRail()
   })
 
-  // The hotkey is "show me the browser", not "reset the browser" — pressing it
-  // while a page is loaded must not throw that page away.
-  it('re-fronts the existing page instead of blanking it', () => {
-    openPreview({ kind: 'url', label: 'Example', source: 'https://example.com', url: 'https://example.com' })
-    openBrowserTab()
+  describe('openBrowserTab', () => {
+    it('instantiates default blank browser target when no browser pane exists', () => {
+      openBrowserTab()
 
-    const tabs = $previewTabs.get()
+      const tabs = $previewTabs.get()
+      expect(tabs).toHaveLength(1)
+      expect(tabs[0]?.target.url).toBe('about:blank')
+    })
 
-    expect(tabs).toHaveLength(1)
-    expect(tabs[0]?.target.url).toBe('https://example.com')
-  })
+    it('focuses active loaded browser destination without wiping current location', () => {
+      openPreview({
+        kind: 'url',
+        label: 'Documentation Portal',
+        source: 'https://docs.zavorth.internal',
+        url: 'https://docs.zavorth.internal'
+      })
+      openBrowserTab()
 
-  // "Show me the browser" is idempotent — the "+" is how you ask for another.
-  it('shows the browser it already has rather than stacking duplicates', () => {
-    openBrowserTab()
-    openBrowserTab()
-    openBrowserTab()
+      const tabs = $previewTabs.get()
+      expect(tabs).toHaveLength(1)
+      expect(tabs[0]?.target.url).toBe('https://docs.zavorth.internal')
+    })
 
-    expect($previewTabs.get()).toHaveLength(1)
-  })
+    it('ensures idempotent navigation without creating duplicate browser entries', () => {
+      openBrowserTab()
+      openBrowserTab()
+      openBrowserTab()
 
-  it('leaves other preview tabs alone', () => {
-    openPreview({ kind: 'file', label: 'notes.md', source: '/work/notes.md', url: 'file:///work/notes.md' })
-    openBrowserTab()
+      expect($previewTabs.get()).toHaveLength(1)
+    })
 
-    const tabs = $previewTabs.get()
+    it('preserves existing file inspection tabs while introducing browser pane', () => {
+      openPreview({
+        kind: 'file',
+        label: 'architecture.md',
+        source: '/docs/architecture.md',
+        url: 'file:///docs/architecture.md'
+      })
+      openBrowserTab()
 
-    expect(tabs).toHaveLength(2)
-    expect(tabs.map(tab => tab.target.url)).toContain('file:///work/notes.md')
+      const tabs = $previewTabs.get()
+      expect(tabs).toHaveLength(2)
+      expect(tabs.map(tab => tab.target.url)).toContain('file:///docs/architecture.md')
+    })
   })
 })
