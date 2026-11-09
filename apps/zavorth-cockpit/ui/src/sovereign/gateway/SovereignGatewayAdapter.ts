@@ -615,6 +615,8 @@ class SovereignGatewayAdapterSingleton {
       timestamp: "Just now",
     };
 
+    this.setSessionThinking(activeId, true);
+
     this._sessionTranscripts[1]((prev) => ({
       ...prev,
       [activeId]: [...(prev[activeId] || []), userMsg],
@@ -648,7 +650,53 @@ class SovereignGatewayAdapterSingleton {
         ...prev,
         [activeId]: [...(prev[activeId] || []), assistantMsg],
       }));
-    }, 500);
+      this.setSessionThinking(activeId, false);
+    }, 700);
+  }
+
+  private _thinkingSessionIds = createSignal<string[]>([]);
+
+  useThinkingSessionIds() {
+    return this._thinkingSessionIds[0];
+  }
+
+  isSessionThinking(id: string): boolean {
+    return this._thinkingSessionIds[0]().includes(id);
+  }
+
+  setSessionThinking(id: string, thinking: boolean) {
+    this._thinkingSessionIds[1]((prev) =>
+      thinking
+        ? prev.includes(id) ? prev : [...prev, id]
+        : prev.filter((item) => item !== id)
+    );
+  }
+
+  togglePinSession(id: string) {
+    this._sessions[1]((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, isPinned: !s.isPinned } : s))
+    );
+  }
+
+  archiveSession(id: string) {
+    this._sessions[1]((prev) => prev.filter((s) => s.id !== id));
+  }
+
+  deleteSession(id: string) {
+    this._sessions[1]((prev) => prev.filter((s) => s.id !== id));
+    if (this._activeSessionId[0]() === id) {
+      const remaining = this._sessions[0]();
+      if (remaining.length > 0) {
+        this.setActiveSession(remaining[0].id);
+      }
+    }
+  }
+
+  renameSession(id: string, newTitle: string) {
+    if (!newTitle.trim()) return;
+    this._sessions[1]((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, title: newTitle.trim() } : s))
+    );
   }
 
   useRecentModelIds() {

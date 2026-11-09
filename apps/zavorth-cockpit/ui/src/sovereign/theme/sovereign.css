@@ -75,55 +75,47 @@ button {
   z-index: 20;
 }
 
-/* 0. Top Window Menu Bar (Native Luxury Style) */
-.sv-sidebar-menu-row {
-  padding: 8px 14px 2px 14px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 11.5px;
-  font-weight: 450;
-  color: #717888;
-}
-
-.sv-sidebar-menu-item {
-  cursor: pointer;
-  transition: color 0.12s ease;
-}
-
-.sv-sidebar-menu-item:hover {
-  color: #f1f3f7;
-}
-
-/* 1. Header Row */
+/* 1. Sovereign Workspace Header */
 .sv-sidebar-header-row {
-  padding: 8px 12px 6px 12px;
+  padding: 12px 12px 8px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.sv-sidebar-logo-group {
+.sv-sidebar-workspace-title {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 8px;
+  cursor: pointer;
 }
 
-.sv-sidebar-app-logo {
-  width: 24px;
-  height: 24px;
+.sv-sovereign-mark-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  color: #f1f3f7;
-  margin-right: 2px;
-  border-radius: 4px;
-  transition: background 0.12s ease;
+  letter-spacing: -0.02em;
 }
 
-.sv-sidebar-app-logo:hover {
-  background: rgba(255, 255, 255, 0.06);
+.sv-sovereign-ws-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #e6edf3;
+}
+
+.sv-sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .sv-sidebar-nav-icon-btn {
@@ -145,31 +137,43 @@ button {
   color: #f1f3f7;
 }
 
-/* 2. Primary Action: + New Conversation */
+/* 2. Primary Action: + New Conversation with Sovereign Command Hint */
 .sv-sidebar-action-wrap {
-  padding: 6px 12px 8px 12px;
+  padding: 4px 12px 8px 12px;
 }
 
 .sv-new-convo-btn {
   width: 100%;
-  height: 34px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  height: 32px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: #f1f3f7;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.12s ease;
 }
 
 .sv-new-convo-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.sv-new-convo-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sv-shortcut-hint {
+  font-size: 10.5px;
+  color: #6e7681;
+  font-weight: 400;
 }
 
 /* 3. Core Shortcuts */
@@ -355,6 +359,7 @@ button {
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.12s ease;
+  position: relative;
 }
 
 .sv-project-session-item:hover {
@@ -362,13 +367,21 @@ button {
 }
 
 .sv-project-session-item.sv-active {
-  background: #1c1d25;
+  background: #141722;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .sv-project-session-item.sv-active .sv-session-title {
   color: #ffffff;
   font-weight: 500;
+}
+
+.sv-session-title-wrap {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
 }
 
 .sv-project-session-item .sv-session-title {
@@ -385,11 +398,148 @@ button {
   color: #f1f3f7;
 }
 
+/* Subtle sovereign breathing pulse ONLY during active agent thinking/responding */
+.sv-project-session-item.sv-thinking,
+.sv-pinned-session-item.sv-thinking {
+  position: relative;
+}
+
+.sv-project-session-item.sv-thinking::before,
+.sv-pinned-session-item.sv-thinking::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: #ffffff;
+  animation: svThinkingPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes svThinkingPulse {
+  0%, 100% {
+    opacity: 0.3;
+    box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+  }
+}
+
+.sv-thinking-beacon {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f1f3f7;
+  margin-right: 6px;
+  flex-shrink: 0;
+  animation: svBeaconBlink 1.4s ease-in-out infinite;
+}
+
+@keyframes svBeaconBlink {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
 .sv-session-tail {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
+}
+
+/* Inline action buttons appearing on hover (matching user reference 1) */
+.sv-session-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.sv-session-hover-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: transparent;
+  border: none;
+  color: #8b949e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.1s ease;
+}
+
+.sv-session-hover-btn:hover,
+.sv-session-hover-btn.sv-active {
+  background: rgba(255, 255, 255, 0.09);
+  color: #f1f3f7;
+}
+
+/* Floating Context Menu (matching user reference 2) */
+.sv-session-context-menu {
+  position: absolute;
+  top: 24px;
+  right: 0;
+  width: 195px;
+  background: #141720;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  padding: 4px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  user-select: none;
+  animation: svFadeIn 0.12s ease;
+}
+
+.sv-context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #d0d7de;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.sv-context-menu-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.sv-context-menu-item.sv-danger {
+  color: #f85149;
+}
+
+.sv-context-menu-item.sv-danger:hover {
+  background: rgba(248, 81, 73, 0.14);
+  color: #ff7b72;
+}
+
+.sv-context-shortcut {
+  font-size: 10.5px;
+  color: #6e7681;
+}
+
+.sv-context-menu-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 3px 0;
 }
 
 .sv-drag-handle {
@@ -893,17 +1043,17 @@ button {
 }
 
 .sv-clean-chip-btn {
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #c9d1d9;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: transparent;
+  border: none;
+  color: #8b949e;
   font-size: 12px;
-  font-weight: 480;
+  font-weight: 460;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
   transition: all 0.12s ease;
   user-select: none;
@@ -911,8 +1061,7 @@ button {
 
 .sv-clean-chip-btn:hover,
 .sv-clean-chip-btn.sv-open {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
   color: #ffffff;
 }
 
