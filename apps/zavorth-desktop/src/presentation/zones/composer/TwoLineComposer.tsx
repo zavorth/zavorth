@@ -84,6 +84,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({ isRunning = false, on
     }
   };
 
+  // Circular gauge calculations (5% context used)
+  const contextUsedPercent = 5;
+  const radius = 6;
+  const circumference = 2 * Math.PI * radius;
+  const strokeOffset = circumference * (1 - contextUsedPercent / 100);
+
   return (
     <div className="relative px-6 pb-3 pt-1 shrink-0 bg-[#16171a] select-none">
       <div className="max-w-[768px] mx-auto flex flex-col gap-2">
@@ -304,13 +310,43 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({ isRunning = false, on
           </div>
         </div>
 
-        {/* Telemetry Line Centered Below Composer (Harness Studio Exact) */}
+        {/* Telemetry Line with Crisp Circular Radial Gauge (Harness Studio Parity) */}
         <div className="flex items-center justify-center gap-4 text-[11px] text-[#676974] select-none pt-0.5">
-          <span>⏱ 6 turns 17 steps · 209 tok/s</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#717380]">⏱</span>
+            <span>6 turns 17 steps · 209 tok/s</span>
+          </div>
           <span>•</span>
-          <span>🛢 555K tok · Cache hit 99%</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#717380]">🛢</span>
+            <span>555K tok · Cache hit 99%</span>
+          </div>
           <span>•</span>
-          <span>◐ 3% ctx</span>
+          <div className="flex items-center gap-1.5 text-[#80828f]">
+            {/* Clean, Scalable Radial Progress Ring */}
+            <svg className="w-3.5 h-3.5 -rotate-90 shrink-0" viewBox="0 0 16 16">
+              <circle
+                cx="8"
+                cy="8"
+                r={radius}
+                fill="none"
+                stroke="#2b2d38"
+                strokeWidth="2"
+              />
+              <circle
+                cx="8"
+                cy="8"
+                r={radius}
+                fill="none"
+                stroke="#3b82f6"
+                strokeWidth="2"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeOffset}
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>{contextUsedPercent}% ctx</span>
+          </div>
         </div>
       </div>
     </div>
