@@ -2,40 +2,58 @@ import { describe, expect, it } from 'vitest'
 
 import type { ChatMessage } from '@/lib/chat-messages'
 
-import { lastVisibleMessageIsUser, routedSessionIsLoading, threadLoadingState } from './thread-loading'
+import {
+  lastVisibleMessageIsUser,
+  routedSessionIsLoading,
+  ThreadLoadingEvaluationAuthority,
+  threadLoadingState
+} from './thread-loading'
 
-function message(id: string, role: ChatMessage['role'], hidden = false): ChatMessage {
+function createMockChatMessage(id: string, role: ChatMessage['role'], hidden = false): ChatMessage {
   return {
+    hidden,
     id,
-    role,
-    parts: [{ type: 'text', text: `${role}:${id}` }],
-    hidden
+    parts: [{ text: `${role}:${id}`, type: 'text' }],
+    role
   }
 }
 
-describe('thread loading state', () => {
-  it('returns session when routed session is still hydrating', () => {
+describe('ThreadLoadingEvaluationAuthority', () => {
+  it('signals session loading state when initial conversation is hydrating', () => {
     expect(threadLoadingState(true, true, true, false)).toBe('session')
+    expect(
+      ThreadLoadingEvaluationAuthority.determineThreadLoadingPhase(true, true, true, false)
+    ).toBe('session')
   })
 
-  it('returns response while awaiting an assistant reply to the last visible user message', () => {
-    const messages = [message('u1', 'user'), message('a1', 'assistant', true)]
+  it('triggers response loading indicator while awaiting assistant answer to visible user turn', () => {
+    const messageHistory = [
+      createMockChatMessage('u1', 'user'),
+      createMockChatMessage('a1', 'assistant', true)
+    ]
 
-    expect(lastVisibleMessageIsUser(messages)).toBe(true)
-    expect(threadLoadingState(false, true, true, lastVisibleMessageIsUser(messages))).toBe('response')
+    expect(lastVisibleMessageIsUser(messageHistory)).toBe(true)
+    expect(
+      threadLoadingState(false, true, true, lastVisibleMessageIsUser(messageHistory))
+    ).toBe('response')
   })
 
-  it('does not show response loading when the last visible message is not user-authored', () => {
-    const messages = [message('u1', 'user'), message('a1', 'assistant')]
+  it('suppresses response loading state when terminal visible turn belongs to assistant', () => {
+    const messageHistory = [
+      createMockChatMessage('u1', 'user'),
+      createMockChatMessage('a1', 'assistant')
+    ]
 
-    expect(lastVisibleMessageIsUser(messages)).toBe(false)
-    expect(threadLoadingState(false, true, true, lastVisibleMessageIsUser(messages))).toBeUndefined()
+    expect(lastVisibleMessageIsUser(messageHistory)).toBe(false)
+    expect(
+      threadLoadingState(false, true, true, lastVisibleMessageIsUser(messageHistory))
+    ).toBeUndefined()
   })
 })
 
-describe('routedSessionIsLoading', () => {
-  const base = {
-    activeSessionId: 'runtime-1' as string | null,
+describe('ThreadLoadingEvaluationAuthority: routedSessionIsLoading', () => {
+  const defaultCriteria = {
+    activeSessionId: 'runtime-1',
     knownHistory: false,
     messagesEmpty: false,
     resumeExhausted: false,
@@ -43,20 +61,20 @@ describe('routedSessionIsLoading', () => {
     routedSessionView: true
   }
 
-  it('keeps the session loader up when known history is held off the view', () => {
+  it('maintains session hydration indicator when established history is pending retrieval', () => {
     expect(
       routedSessionIsLoading({
-        ...base,
+        ...defaultCriteria,
         knownHistory: true,
         messagesEmpty: true
       })
     ).toBe(true)
   })
 
-  it('does not treat a brand-new empty routed draft as still loading', () => {
+  it('allows fresh empty routed drafts to render without persistent loading spinner', () => {
     expect(
       routedSessionIsLoading({
-        ...base,
+        ...defaultCriteria,
         messagesEmpty: true
       })
     ).toBe(false)

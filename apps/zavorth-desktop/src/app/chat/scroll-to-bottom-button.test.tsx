@@ -13,7 +13,7 @@ import {
 import { ComposerSurfaceProvider } from './composer/scope'
 import { ScrollToBottomButton } from './scroll-to-bottom-button'
 
-function pendingApproval() {
+function establishSimulatedApprovalState() {
   $activeSessionId.set('sess-1')
   setApprovalRequest({ command: 'rm -rf /tmp/x', description: 'dangerous command', sessionId: 'sess-1' })
 }
@@ -22,23 +22,22 @@ afterEach(() => {
   cleanup()
   clearAllPrompts()
 
-  for (const id of ['sess-1', 'sess-a', 'sess-b', 'tile-runtime', 'surface-a', 'surface-b']) {
-    resetThreadScroll(id)
+  for (const sessionKey of ['sess-1', 'sess-a', 'sess-b', 'tile-runtime', 'surface-a', 'surface-b']) {
+    resetThreadScroll(sessionKey)
   }
 
   $activeSessionId.set(null)
 })
 
-// `getByRole('button')` excludes aria-hidden nodes, so "queryByRole null" is the
-// control's hidden (parked-at-bottom) state.
-describe('ScrollToBottomButton', () => {
-  it('isolates pre-runtime panes using their existing composer surface identity', () => {
+describe('ScrollToBottomButton Component', () => {
+  it('isolates multi-surface panes using scoped surface identity context', () => {
     setThreadAtBottom(false, 'surface-a')
     publishThreadMessagesBelow(4, { paneVisible: true, sessionId: 'surface-a' })
-    const first = vi.fn()
-    const second = vi.fn()
-    const stopFirst = onScrollToBottomRequest(first, 'surface-a')
-    const stopSecond = onScrollToBottomRequest(second, 'surface-b')
+    const surfaceOneListener = vi.fn()
+    const surfaceTwoListener = vi.fn()
+    const unsubscribeFirst = onScrollToBottomRequest(surfaceOneListener, 'surface-a')
+    const unsubscribeSecond = onScrollToBottomRequest(surfaceTwoListener, 'surface-b')
+
     render(
       <>
         <ComposerSurfaceProvider value="surface-a">
@@ -52,24 +51,25 @@ describe('ScrollToBottomButton', () => {
 
     expect(screen.getAllByRole('button')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Scroll to bottom · 4 messages' }))
-    expect(first).toHaveBeenCalledOnce()
-    expect(second).not.toHaveBeenCalled()
-    stopFirst()
-    stopSecond()
+    expect(surfaceOneListener).toHaveBeenCalledOnce()
+    expect(surfaceTwoListener).not.toHaveBeenCalled()
+    unsubscribeFirst()
+    unsubscribeSecond()
   })
 
-  it('does not light a sibling pane when only one visible session scrolls up', () => {
+  it('keeps sibling pane button dormant when only target session is scrolled upwards', () => {
     setThreadAtBottom(false, 'sess-a')
     render(<ScrollToBottomButton sessionId="sess-b" />)
 
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it("keeps each visible pane's message count when its sibling publishes or unmounts", () => {
+  it('preserves distinct message counts across concurrent visible chat panes', () => {
     setThreadAtBottom(false, 'sess-a')
     setThreadAtBottom(false, 'sess-b')
     publishThreadMessagesBelow(12, { paneVisible: true, sessionId: 'sess-a' })
     publishThreadMessagesBelow(3, { paneVisible: true, sessionId: 'sess-b' })
+
     render(
       <>
         <ScrollToBottomButton sessionId="sess-a" />
@@ -84,13 +84,12 @@ describe('ScrollToBottomButton', () => {
     expect(screen.queryByRole('button', { name: 'Scroll to bottom · 3 messages' })).toBeNull()
   })
 
-  it('stays hidden while parked at the bottom', () => {
+  it('remains unrendered while viewport is positioned at conversation bottom', () => {
     render(<ScrollToBottomButton sessionId="sess-1" />)
-
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('shows the messages below the viewport when scrolled up with no approval', () => {
+  it('renders unread message count badge when displaced upwards without active approvals', () => {
     setThreadAtBottom(false, 'sess-1')
     publishThreadMessagesBelow(12, { paneVisible: true, sessionId: 'sess-1' })
     render(<ScrollToBottomButton sessionId="sess-1" />)
@@ -99,8 +98,8 @@ describe('ScrollToBottomButton', () => {
     expect(screen.queryByText('Approval needed')).toBeNull()
   })
 
-  it('morphs into the approval pill when scrolled up with a pending approval', () => {
-    pendingApproval()
+  it('adapts visually into an approval indicator when pending commands require confirmation', () => {
+    establishSimulatedApprovalState()
     setThreadAtBottom(false, 'sess-1')
     render(<ScrollToBottomButton sessionId="sess-1" />)
 
@@ -108,16 +107,15 @@ describe('ScrollToBottomButton', () => {
     expect(screen.getByText('Approval needed')).toBeTruthy()
   })
 
-  it('does not morph while a pending approval is still in view (at bottom)', () => {
-    pendingApproval()
+  it('withholds approval alert while prompt remains visible at baseline', () => {
+    establishSimulatedApprovalState()
     render(<ScrollToBottomButton sessionId="sess-1" />)
 
-    // Parked at bottom → control hidden, so it can't claim "approval needed".
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('labels uncounted content without zero and follows only its own approval', () => {
-    pendingApproval()
+  it('labels generic scroll states properly and responds selectively to targeted approvals', () => {
+    establishSimulatedApprovalState()
     setThreadAtBottom(false, 'sess-1')
     setThreadAtBottom(false, 'tile-runtime')
     const view = render(<ScrollToBottomButton sessionId="tile-runtime" />)
@@ -133,15 +131,15 @@ describe('ScrollToBottomButton', () => {
     expect(screen.getByRole('button', { name: 'Approval needed' })).toBeTruthy()
   })
 
-  it('re-arms sticky-bottom on click', () => {
-    const handler = vi.fn()
-    const stop = onScrollToBottomRequest(handler, 'sess-1')
+  it('triggers bottom alignment request and re-arms position sticky lock upon interaction', () => {
+    const scrollRequestListener = vi.fn()
+    const stopListening = onScrollToBottomRequest(scrollRequestListener, 'sess-1')
     setThreadAtBottom(false, 'sess-1')
     render(<ScrollToBottomButton sessionId="sess-1" />)
 
     fireEvent.click(screen.getByRole('button'))
 
-    expect(handler).toHaveBeenCalledTimes(1)
-    stop()
+    expect(scrollRequestListener).toHaveBeenCalledTimes(1)
+    stopListening()
   })
 })

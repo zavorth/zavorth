@@ -11,305 +11,296 @@ import {
   selectTranscriptWindow,
   TRANSCRIPT_WINDOW_BUDGET,
   TRANSCRIPT_WINDOW_MIN_MESSAGES,
-  TRANSCRIPT_WINDOW_SLACK
+  TRANSCRIPT_WINDOW_SLACK,
+  TranscriptWindowSegmentationEngine
 } from './transcript-window'
 
-const message = (id: string, chars: number, branchGroupId?: string): ChatMessage => ({
+const buildSampleChatMessage = (id: string, charCount: number, branchGroupId?: string): ChatMessage => ({
   id,
-  parts: [{ type: 'text', text: 'x'.repeat(chars) }],
+  parts: [{ text: 'x'.repeat(charCount), type: 'text' }],
   role: id.startsWith('u') ? 'user' : 'assistant',
   ...(branchGroupId ? { branchGroupId } : {})
 })
 
-/** Messages of `chars` each, newest last. */
-const transcript = (count: number, chars: number): ChatMessage[] =>
-  Array.from({ length: count }, (_, i) => message(`m-${i}`, chars))
+const generateSyntheticTranscript = (messageCount: number, charSize: number): ChatMessage[] =>
+  Array.from({ length: messageCount }, (_, idx) => buildSampleChatMessage(`m-${idx}`, charSize))
 
-describe('selectTranscriptWindow', () => {
-  it('does not window a transcript that fits the budget', () => {
-    const messages = transcript(50, 100)
+describe('TranscriptWindowSegmentationEngine: selectTranscriptWindow', () => {
+  it('retains entire message history by reference when within budget allocation', () => {
+    const messages = generateSyntheticTranscript(50, 100)
+    const windowResult = selectTranscriptWindow(messages)
 
-    const window = selectTranscriptWindow(messages)
-
-    expect(window.windowed).toBe(false)
-    // Reference identity preserved — a fresh array would re-render the runtime.
-    expect(window.messages).toBe(messages)
+    expect(windowResult.windowed).toBe(false)
+    expect(windowResult.messages).toBe(messages)
   })
 
-  it('windows a HEAVY-but-SHORT transcript that a message-count cap would miss', () => {
-    // 40 messages, each a big tool result. Well under any sane count cap, but
-    // this is the shape that exhausts the renderer heap.
-    const messages = transcript(40, RENDER_WEIGHT_CHARS * 400)
+  it('segments heavy transcripts even when raw turn count is small', () => {
+    const messages = generateSyntheticTranscript(40, RENDER_WEIGHT_CHARS * 400)
+    const windowResult = selectTranscriptWindow(messages)
 
-    const window = selectTranscriptWindow(messages)
-
-    expect(window.windowed).toBe(true)
-    expect(window.messages.length).toBeLessThan(messages.length)
-    expect(window.messages.at(-1)).toBe(messages.at(-1))
+    expect(windowResult.windowed).toBe(true)
+    expect(windowResult.messages.length).toBeLessThan(messages.length)
+    expect(windowResult.messages.at(-1)).toBe(messages.at(-1))
   })
 
-  it('keeps far MORE messages when they are light than when they are heavy', () => {
-    // The contract is weight, not count: a message-count cap would treat these
-    // two identically. 500 tiny messages are cheaper than 500 tool results, so
-    // many more of them survive the same budget.
-    const light = selectTranscriptWindow(transcript(500, 20))
-    const heavy = selectTranscriptWindow(transcript(500, RENDER_WEIGHT_CHARS * 40))
+  it('retains significantly larger quantity of lightweight messages under identical budget', () => {
+    const lightweightWindow = selectTranscriptWindow(generateSyntheticTranscript(500, 20))
+    const heavyweightWindow = selectTranscriptWindow(
+      generateSyntheticTranscript(500, RENDER_WEIGHT_CHARS * 40)
+    )
 
-    expect(light.messages.length).toBeGreaterThan(heavy.messages.length * 10)
+    expect(lightweightWindow.messages.length).toBeGreaterThan(heavyweightWindow.messages.length * 10)
   })
 
-  it('leaves a long transcript whole when the whole thing is cheap', () => {
-    const messages = transcript(600, 20)
+  it('keeps long conversation whole when aggregate render weight remains low', () => {
+    const messages = generateSyntheticTranscript(600, 20)
+    const windowResult = selectTranscriptWindow(messages)
 
-    const window = selectTranscriptWindow(messages)
-
-    expect(window.windowed).toBe(false)
-    expect(window.messages).toBe(messages)
+    expect(windowResult.windowed).toBe(false)
+    expect(windowResult.messages).toBe(messages)
   })
 
-  it('keeps a floor of messages when single turns are enormous', () => {
-    const messages = transcript(80, RENDER_WEIGHT_CHARS * TRANSCRIPT_WINDOW_BUDGET)
+  it('enforces lower bound message count floor regardless of individual turn payload size', () => {
+    const messages = generateSyntheticTranscript(80, RENDER_WEIGHT_CHARS * TRANSCRIPT_WINDOW_BUDGET)
+    const windowResult = selectTranscriptWindow(messages)
 
-    const window = selectTranscriptWindow(messages)
-
-    expect(window.messages.length).toBeGreaterThanOrEqual(TRANSCRIPT_WINDOW_MIN_MESSAGES)
+    expect(windowResult.messages.length).toBeGreaterThanOrEqual(TRANSCRIPT_WINDOW_MIN_MESSAGES)
   })
 
-  it('grows by one budget page per expand and eventually covers everything', () => {
-    const messages = transcript(400, RENDER_WEIGHT_CHARS * 40)
+  it('monotonically expands window bounds with additional budget pages until full retention', () => {
+    const messages = generateSyntheticTranscript(400, RENDER_WEIGHT_CHARS * 40)
 
-    const first = selectTranscriptWindow(messages, 1)
-    const second = selectTranscriptWindow(messages, 2)
+    const initialWindow = selectTranscriptWindow(messages, 1)
+    const expandedWindow = selectTranscriptWindow(messages, 2)
 
-    expect(first.windowed).toBe(true)
-    expect(second.messages.length).toBeGreaterThan(first.messages.length)
+    expect(initialWindow.windowed).toBe(true)
+    expect(expandedWindow.messages.length).toBeGreaterThan(initialWindow.messages.length)
 
-    let pages = 1
-    let window = selectTranscriptWindow(messages, pages)
+    let pageAllocation = 1
+    let activeWindow = selectTranscriptWindow(messages, pageAllocation)
 
-    while (window.windowed && pages < 100) {
-      window = selectTranscriptWindow(messages, ++pages)
+    while (activeWindow.windowed && pageAllocation < 100) {
+      pageAllocation += 1
+      activeWindow = selectTranscriptWindow(messages, pageAllocation)
     }
 
-    // Paging terminates at the full transcript — never a dead end.
-    expect(window.windowed).toBe(false)
-    expect(window.messages).toHaveLength(messages.length)
+    expect(activeWindow.windowed).toBe(false)
+    expect(activeWindow.messages).toHaveLength(messages.length)
   })
 
-  it('never cuts inside a branch group, so branches keep their fork point', () => {
-    const heavy = RENDER_WEIGHT_CHARS * 200
+  it('aligns segmentation cuts to preserve branch group integrity', () => {
+    const heavySize = RENDER_WEIGHT_CHARS * 200
 
-    // A branch group sits right where a weight-only cut would land.
     const messages: ChatMessage[] = [
-      ...transcript(20, heavy),
-      message('a-branch-1', heavy, 'group-1'),
-      message('a-branch-2', heavy, 'group-1'),
-      message('a-branch-3', heavy, 'group-1'),
-      ...transcript(20, heavy).map(m => ({ ...m, id: `tail-${m.id}` }))
+      ...generateSyntheticTranscript(20, heavySize),
+      buildSampleChatMessage('a-branch-1', heavySize, 'group-1'),
+      buildSampleChatMessage('a-branch-2', heavySize, 'group-1'),
+      buildSampleChatMessage('a-branch-3', heavySize, 'group-1'),
+      ...generateSyntheticTranscript(20, heavySize).map(item => ({ ...item, id: `tail-${item.id}` }))
     ]
 
-    for (let pages = 1; pages <= 6; pages++) {
-      const kept = selectTranscriptWindow(messages, pages).messages
-      const groupMembers = kept.filter(m => m.branchGroupId === 'group-1')
+    for (let pageCount = 1; pageCount <= 6; pageCount += 1) {
+      const activeSlice = selectTranscriptWindow(messages, pageCount).messages
+      const groupElements = activeSlice.filter(msg => msg.branchGroupId === 'group-1')
 
-      // Either the whole group survives or none of it does — never a partial
-      // group, which would re-parent the surviving branches.
-      expect([0, 3]).toContain(groupMembers.length)
+      expect([0, 3]).toContain(groupElements.length)
     }
   })
 
-  it('handles an empty transcript', () => {
-    const messages: ChatMessage[] = []
-
-    expect(selectTranscriptWindow(messages)).toEqual({ messages, windowed: false })
+  it('gracefully handles empty message collections', () => {
+    const emptyCollection: ChatMessage[] = []
+    expect(selectTranscriptWindow(emptyCollection)).toEqual({ messages: emptyCollection, windowed: false })
   })
 })
 
-describe('advanceTranscriptWindow', () => {
-  const heavyChars = RENDER_WEIGHT_CHARS * 40
+describe('TranscriptWindowSegmentationEngine: advanceTranscriptWindow', () => {
+  const sampleHeavyPayload = RENDER_WEIGHT_CHARS * 40
 
-  it('matches a fresh walk on first call', () => {
-    const messages = transcript(400, heavyChars)
+  it('mirrors initial computation on first invocation', () => {
+    const messages = generateSyntheticTranscript(400, sampleHeavyPayload)
+    const nextState = advanceTranscriptWindow(null, messages)
 
-    const state = advanceTranscriptWindow(null, messages)
-
-    expect(state.window).toEqual(selectTranscriptWindow(messages))
-    expect(state.anchorId).toBe(state.window.messages[0].id)
+    expect(nextState.window).toEqual(selectTranscriptWindow(messages))
+    expect(nextState.anchorId).toBe(nextState.window.messages[0]?.id)
   })
 
-  it('holds the cut while a streaming tail grows within slack', () => {
-    const messages = transcript(400, heavyChars)
-    const state = advanceTranscriptWindow(null, messages)
+  it('preserves sticky cut anchor when streaming payload remains within slack tolerance', () => {
+    const messages = generateSyntheticTranscript(400, sampleHeavyPayload)
+    const currentState = advanceTranscriptWindow(null, messages)
 
-    // Stream: the tail message grows, no new messages. A fresh weight-walk
-    // would slide the cut forward; the sticky window must not.
-    const grown = [...messages.slice(0, -1), message('m-399', heavyChars * 2)]
-    const next = advanceTranscriptWindow(state, grown)
+    const extendedStreamingMessages = [
+      ...messages.slice(0, -1),
+      buildSampleChatMessage('m-399', sampleHeavyPayload * 2)
+    ]
+    const advancedState = advanceTranscriptWindow(currentState, extendedStreamingMessages)
 
-    expect(next.anchorId).toBe(state.anchorId)
-    expect(next.window.messages[0].id).toBe(state.window.messages[0].id)
-    // Same message set from the anchor on — every existing row keeps its index.
-    expect(next.window.messages.length).toBe(state.window.messages.length)
+    expect(advancedState.anchorId).toBe(currentState.anchorId)
+    expect(advancedState.window.messages[0]?.id).toBe(currentState.window.messages[0]?.id)
+    expect(advancedState.window.messages.length).toBe(currentState.window.messages.length)
   })
 
-  it('re-cuts once the tail outgrows budget plus slack', () => {
-    const messages = transcript(400, heavyChars)
-    let state = advanceTranscriptWindow(null, messages)
+  it('triggers window re-segmentation once accumulated weight exceeds budget plus slack', () => {
+    const messages = generateSyntheticTranscript(400, sampleHeavyPayload)
+    let activeState = advanceTranscriptWindow(null, messages)
 
-    // Keep appending. Each step either HOLDS the cut (identical anchor) or
-    // RE-CUTS to exactly what a fresh walk would pick — never something in
-    // between — and at least one re-cut must happen before the tail has grown
-    // by a full slack's worth of weight.
-    const appended = [...messages]
-    let recuts = 0
+    const evolvingMessages = [...messages]
+    let recomputationCount = 0
 
-    for (let i = 0; i < TRANSCRIPT_WINDOW_SLACK + 1; i++) {
-      appended.push(message(`a-new-${i}`, RENDER_WEIGHT_CHARS))
-      const prev = state
-      state = advanceTranscriptWindow(state, appended)
+    for (let step = 0; step < TRANSCRIPT_WINDOW_SLACK + 1; step += 1) {
+      evolvingMessages.push(buildSampleChatMessage(`new-turn-${step}`, RENDER_WEIGHT_CHARS))
+      const priorState = activeState
+      activeState = advanceTranscriptWindow(activeState, evolvingMessages)
 
-      if (state.anchorId === prev.anchorId) {
-        expect(state.window.messages[0].id).toBe(prev.window.messages[0].id)
+      if (activeState.anchorId === priorState.anchorId) {
+        expect(activeState.window.messages[0]?.id).toBe(priorState.window.messages[0]?.id)
       } else {
-        recuts++
-        expect(state.window).toEqual(selectTranscriptWindow(appended))
+        recomputationCount += 1
+        expect(activeState.window).toEqual(selectTranscriptWindow(evolvingMessages))
       }
     }
 
-    expect(recuts).toBeGreaterThanOrEqual(1)
-    // Streaming causes a re-cut per ~half page of content, not one per flush.
-    expect(recuts).toBeLessThan(5)
+    expect(recomputationCount).toBeGreaterThanOrEqual(1)
+    expect(recomputationCount).toBeLessThan(5)
   })
 
-  it('falls back to a fresh walk when the anchor disappears', () => {
-    const messages = transcript(400, heavyChars)
-    const state = advanceTranscriptWindow(null, messages)
+  it('re-executes fresh window calculation when initial anchor identifier is removed', () => {
+    const initialMessages = generateSyntheticTranscript(400, sampleHeavyPayload)
+    const initialWindowState = advanceTranscriptWindow(null, initialMessages)
 
-    // Session swap / compression rewrite: disjoint ids.
-    const swapped = transcript(300, heavyChars).map(m => ({ ...m, id: `other-${m.id}` }))
-    const next = advanceTranscriptWindow(state, swapped)
+    const replacedMessages = generateSyntheticTranscript(300, sampleHeavyPayload).map(item => ({
+      ...item,
+      id: `session-swap-${item.id}`
+    }))
+    const subsequentState = advanceTranscriptWindow(initialWindowState, replacedMessages)
 
-    expect(next.window).toEqual(selectTranscriptWindow(swapped))
+    expect(subsequentState.window).toEqual(selectTranscriptWindow(replacedMessages))
   })
 
-  it('re-walks when pages change so Show earlier still grows the window', () => {
-    const messages = transcript(400, heavyChars)
-    const one = advanceTranscriptWindow(null, messages, 1)
-    const two = advanceTranscriptWindow(one, messages, 2)
+  it('triggers re-segmentation when requested page count is modified', () => {
+    const messages = generateSyntheticTranscript(400, sampleHeavyPayload)
+    const statePageOne = advanceTranscriptWindow(null, messages, 1)
+    const statePageTwo = advanceTranscriptWindow(statePageOne, messages, 2)
 
-    expect(two.window.messages.length).toBeGreaterThan(one.window.messages.length)
+    expect(statePageTwo.window.messages.length).toBeGreaterThan(statePageOne.window.messages.length)
   })
 
-  it('stays pass-through (uncut) while the transcript fits the budget', () => {
-    const messages = transcript(50, 100)
+  it('preserves raw message array reference while aggregate size remains within budget', () => {
+    const messages = generateSyntheticTranscript(50, 100)
     const state = advanceTranscriptWindow(null, messages)
 
     expect(state.anchorId).toBeNull()
     expect(state.window.messages).toBe(messages)
 
-    const grown = [...messages, message('m-next', 100)]
-    const next = advanceTranscriptWindow(state, grown)
+    const slightlyGrown = [...messages, buildSampleChatMessage('m-tail', 100)]
+    const updatedState = advanceTranscriptWindow(state, slightlyGrown)
 
-    // Still uncut: identity of the full array is preserved for the runtime.
-    expect(next.window.messages).toBe(grown)
-    expect(next.window.windowed).toBe(false)
+    expect(updatedState.window.messages).toBe(slightlyGrown)
+    expect(updatedState.window.windowed).toBe(false)
   })
 })
 
-describe('advanceSessionTranscriptWindow', () => {
-  const heavyChars = RENDER_WEIGHT_CHARS * 40
+describe('TranscriptWindowSegmentationEngine: advanceSessionTranscriptWindow', () => {
+  const heavyTurnWeight = RENDER_WEIGHT_CHARS * 40
 
-  it('matches a fresh walk on first visit', () => {
-    const memos = new Map()
-    const messages = transcript(400, heavyChars)
+  it('establishes correct window configuration upon initial session registration', () => {
+    const cacheMap = new Map()
+    const messages = generateSyntheticTranscript(400, heavyTurnWeight)
 
-    const state = advanceSessionTranscriptWindow(memos, 'session-a', messages)
+    const resultState = advanceSessionTranscriptWindow(cacheMap, 'session-alpha', messages)
 
-    expect(state.window).toEqual(selectTranscriptWindow(messages))
-    expect(state.anchorId).toBe(state.window.messages[0].id)
+    expect(resultState.window).toEqual(selectTranscriptWindow(messages))
+    expect(resultState.anchorId).toBe(resultState.window.messages[0]?.id)
   })
 
-  it('returns the SAME windowed slice by reference on a warm re-visit with an unchanged transcript', () => {
-    const memos = new Map()
-    const sessionA = transcript(400, heavyChars)
-    const sessionB = transcript(300, heavyChars).map(m => ({ ...m, id: `b-${m.id}` }))
+  it('reuses identical windowed message array reference during warm session re-visitation', () => {
+    const cacheMap = new Map()
+    const transcriptAlpha = generateSyntheticTranscript(400, heavyTurnWeight)
+    const transcriptBeta = generateSyntheticTranscript(300, heavyTurnWeight).map(item => ({
+      ...item,
+      id: `b-${item.id}`
+    }))
 
-    // Visit B, then A, then B again — the exact warm-switch shape of .
-    const firstB = advanceSessionTranscriptWindow(memos, 'session-b', sessionB)
-    advanceSessionTranscriptWindow(memos, 'session-a', sessionA)
-    const secondB = advanceSessionTranscriptWindow(memos, 'session-b', sessionB)
+    const initialBetaState = advanceSessionTranscriptWindow(cacheMap, 'session-beta', transcriptBeta)
+    advanceSessionTranscriptWindow(cacheMap, 'session-alpha', transcriptAlpha)
+    const reenteredBetaState = advanceSessionTranscriptWindow(cacheMap, 'session-beta', transcriptBeta)
 
-    expect(secondB.window.windowed).toBe(true)
-    // THE perf guard: same transcript array => same windowed slice reference,
-    // so the runtime repository and every row keep their identity.
-    expect(secondB.window.messages).toBe(firstB.window.messages)
-    expect(secondB.anchorId).toBe(firstB.anchorId)
+    expect(reenteredBetaState.window.windowed).toBe(true)
+    expect(reenteredBetaState.window.messages).toBe(initialBetaState.window.messages)
+    expect(reenteredBetaState.anchorId).toBe(initialBetaState.anchorId)
   })
 
-  it('holds the sticky cut when a re-visited session grew while away', () => {
-    const memos = new Map()
-    const messages = transcript(400, heavyChars)
-    const state = advanceSessionTranscriptWindow(memos, 'session-a', messages)
+  it('preserves sticky cut anchor when re-entering a session that accumulated light turns', () => {
+    const cacheMap = new Map()
+    const baseMessages = generateSyntheticTranscript(400, heavyTurnWeight)
+    const baselineState = advanceSessionTranscriptWindow(cacheMap, 'session-alpha', baseMessages)
 
-    // While away, the session streamed a few light turns (within slack).
-    const grown = [...messages, ...transcript(10, 100)]
-    const next = advanceSessionTranscriptWindow(memos, 'session-a', grown)
+    const lightlyExtendedMessages = [...baseMessages, ...generateSyntheticTranscript(10, 100)]
+    const evolvedState = advanceSessionTranscriptWindow(cacheMap, 'session-alpha', lightlyExtendedMessages)
 
-    // Sticky cut survived the switch-away: same anchor, no fresh re-walk.
-    expect(next.anchorId).toBe(state.anchorId)
-    expect(next.window.messages[0].id).toBe(state.window.messages[0].id)
-    // The anchored slice now simply includes the 10 new light turns.
-    expect(next.window.messages.length).toBe(state.window.messages.length + 10)
+    expect(evolvedState.anchorId).toBe(baselineState.anchorId)
+    expect(evolvedState.window.messages[0]?.id).toBe(baselineState.window.messages[0]?.id)
+    expect(evolvedState.window.messages.length).toBe(baselineState.window.messages.length + 10)
   })
 
-  it('falls back to a fresh walk when the anchor vanished while away', () => {
-    const memos = new Map()
-    const messages = transcript(400, heavyChars)
-    advanceSessionTranscriptWindow(memos, 'session-a', messages)
+  it('recalculates bounds when prior anchor identifier is missing upon re-visitation', () => {
+    const cacheMap = new Map()
+    const messages = generateSyntheticTranscript(400, heavyTurnWeight)
+    advanceSessionTranscriptWindow(cacheMap, 'session-alpha', messages)
 
-    // Compression rewrite: disjoint ids while the user was elsewhere.
-    const rewritten = transcript(300, heavyChars).map(m => ({ ...m, id: `compressed-${m.id}` }))
-    const next = advanceSessionTranscriptWindow(memos, 'session-a', rewritten)
+    const compactedMessages = generateSyntheticTranscript(300, heavyTurnWeight).map(item => ({
+      ...item,
+      id: `compacted-${item.id}`
+    }))
+    const refreshedState = advanceSessionTranscriptWindow(cacheMap, 'session-alpha', compactedMessages)
 
-    expect(next.window).toEqual(selectTranscriptWindow(rewritten))
+    expect(refreshedState.window).toEqual(selectTranscriptWindow(compactedMessages))
   })
 
-  it('re-walks when pages change on re-entry', () => {
-    const memos = new Map()
-    const messages = transcript(400, heavyChars)
+  it('expands window bounds when page requirement increases upon session re-entry', () => {
+    const cacheMap = new Map()
+    const messages = generateSyntheticTranscript(400, heavyTurnWeight)
 
-    const one = advanceSessionTranscriptWindow(memos, 'session-a', messages, 1)
-    const two = advanceSessionTranscriptWindow(memos, 'session-a', messages, 2)
+    const singlePageState = advanceSessionTranscriptWindow(cacheMap, 'session-alpha', messages, 1)
+    const doublePageState = advanceSessionTranscriptWindow(cacheMap, 'session-alpha', messages, 2)
 
-    expect(two.window.messages.length).toBeGreaterThan(one.window.messages.length)
+    expect(doublePageState.window.messages.length).toBeGreaterThan(singlePageState.window.messages.length)
   })
 
-  it('keeps sessions independent and evicts the oldest memo past the cap', () => {
-    const memos = new Map()
+  it('maintains memo cache bounds and evicts oldest entries past capacity limit', () => {
+    const cacheMap = new Map()
 
-    for (let i = 0; i < MAX_SESSION_WINDOWS + 5; i++) {
-      advanceSessionTranscriptWindow(memos, `session-${i}`, transcript(400, heavyChars))
+    for (let sessionIdx = 0; sessionIdx < MAX_SESSION_WINDOWS + 5; sessionIdx += 1) {
+      advanceSessionTranscriptWindow(
+        cacheMap,
+        `session-${sessionIdx}`,
+        generateSyntheticTranscript(400, heavyTurnWeight)
+      )
     }
 
-    expect(memos.size).toBeLessThanOrEqual(MAX_SESSION_WINDOWS)
-    expect(memos.has('session-0')).toBe(false)
-    expect(memos.has(`session-${MAX_SESSION_WINDOWS + 4}`)).toBe(true)
+    expect(cacheMap.size).toBeLessThanOrEqual(MAX_SESSION_WINDOWS)
+    expect(cacheMap.has('session-0')).toBe(false)
+    expect(cacheMap.has(`session-${MAX_SESSION_WINDOWS + 4}`)).toBe(true)
   })
 })
 
-describe('alignToBranchGroup', () => {
-  const messages = [message('u-1', 10), message('a-1', 10, 'g'), message('a-2', 10, 'g'), message('u-2', 10)]
+describe('TranscriptWindowSegmentationEngine: alignToBranchGroup', () => {
+  const sampleBranchChain = [
+    buildSampleChatMessage('u-1', 10),
+    buildSampleChatMessage('a-1', 10, 'g'),
+    buildSampleChatMessage('a-2', 10, 'g'),
+    buildSampleChatMessage('u-2', 10)
+  ]
 
-  it('widens a cut that lands mid-group back to the group start', () => {
-    expect(alignToBranchGroup(messages, 2)).toBe(1)
+  it('extends mid-group cut positions backward to the initial branch node', () => {
+    expect(alignToBranchGroup(sampleBranchChain, 2)).toBe(1)
   })
 
-  it('leaves a cut on a non-branch message alone', () => {
-    expect(alignToBranchGroup(messages, 3)).toBe(3)
+  it('preserves boundary index for non-branching messages', () => {
+    expect(alignToBranchGroup(sampleBranchChain, 3)).toBe(3)
   })
 
-  it('clamps out-of-range indices', () => {
-    expect(alignToBranchGroup(messages, -5)).toBe(0)
-    expect(alignToBranchGroup(messages, 99)).toBe(messages.length)
+  it('clamps out-of-range index values safely', () => {
+    expect(alignToBranchGroup(sampleBranchChain, -5)).toBe(0)
+    expect(alignToBranchGroup(sampleBranchChain, 99)).toBe(sampleBranchChain.length)
   })
 })

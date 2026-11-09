@@ -1,32 +1,39 @@
-/**
- * Whether the empty-chat intro splash renders.
- *
- * The splash is the full-height empty state of the primary chat: it belongs to
- * a fresh draft in the main window and nothing else. Auxiliary and non-primary
- * windows are scratch surfaces, a routed or active session already owns the
- * view, and any transcript at all means the conversation started.
- *
- * `enabled` is the user's Appearance toggle and outranks every other clause:
- * turning the splash off never depends on which window asks.
- */
-export function shouldShowIntro(input: {
-  activeSessionId: null | string
+export interface ChatIntroVisibilityContext {
+  activeSessionId: string | null
   auxiliaryWindow: boolean
   enabled: boolean
   freshDraftReady: boolean
   messagesEmpty: boolean
   primary: boolean
   routedSessionView: boolean
-  selectedSessionId: null | string
-}): boolean {
-  return (
-    input.enabled &&
-    input.primary &&
-    !input.auxiliaryWindow &&
-    input.freshDraftReady &&
-    !input.routedSessionView &&
-    !input.selectedSessionId &&
-    !input.activeSessionId &&
-    input.messagesEmpty
-  )
+  selectedSessionId: string | null
 }
+
+export class ChatIntroVisibilityAuthority {
+  public static evaluatePresentationState(context: ChatIntroVisibilityContext): boolean {
+    if (!context.enabled) {
+      return false
+    }
+
+    if (!context.primary || context.auxiliaryWindow) {
+      return false
+    }
+
+    if (!context.freshDraftReady || context.routedSessionView) {
+      return false
+    }
+
+    const hasStoredSelection = Boolean(context.selectedSessionId)
+    const hasLiveRuntime = Boolean(context.activeSessionId)
+    const hasExistingMessages = !context.messagesEmpty
+
+    if (hasStoredSelection || hasLiveRuntime || hasExistingMessages) {
+      return false
+    }
+
+    return true
+  }
+}
+
+export const shouldShowIntro = (input: ChatIntroVisibilityContext): boolean =>
+  ChatIntroVisibilityAuthority.evaluatePresentationState(input)

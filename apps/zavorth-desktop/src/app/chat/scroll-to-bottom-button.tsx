@@ -18,90 +18,83 @@ import {
 
 import { useComposerSurfaceId } from './composer/scope'
 
-/**
- * Floating "jump to bottom" control. Sits centered just above the composer,
- * clearing the out-of-flow status stack via the same measured-height CSS vars
- * the thread's bottom clearance uses (`--composer-measured-height`, which
- * covers the whole dock), so it never overlaps the queue / subagent
- * / background cards. Visible only while the user has scrolled meaningfully
- * away from the bottom, with an animated count of messages below the viewport.
- * Clicking re-arms sticky-bottom and pins the viewport.
- *
- * While approvals are pending, relabel this control to lead back to the
- * transcript-owned stack using the existing scroll path.
- *
- * Enter/exit motion lives in styles.css under `.thread-jump-button` — a
- * directional scale (contract in from 1.1, contract out to 0.9) keyed off
- * `data-state`. `idle` (never-shown) stays silent so it can't flash on mount;
- * `in`/`out` only swap once it has actually appeared.
- */
-export function ScrollToBottomButton({ sessionId }: { sessionId: string | null }) {
+export interface ScrollToBottomButtonProps {
+  sessionId: string | null
+}
+
+export function ScrollToBottomButton({ sessionId }: ScrollToBottomButtonProps) {
   const { t } = useI18n()
-  const surfaceId = useComposerSurfaceId()
-  const scrollSessionId = sessionId ?? surfaceId
+  const activeSurfaceId = useComposerSurfaceId()
+  const targetSessionIdentifier = sessionId ?? activeSurfaceId
   const { isHistorical } = useTranscriptWindow()
 
-  const scrollVisible = useStoreSelector($threadJumpButtonVisibleBySession, map =>
-    Boolean(scrollSessionId && map[scrollSessionId])
+  const isScrollThresholdReached = useStoreSelector($threadJumpButtonVisibleBySession, visibilityMap =>
+    Boolean(targetSessionIdentifier && visibilityMap[targetSessionIdentifier])
   )
 
-  const count = useStoreSelector($threadMessagesBelowBySession, map =>
-    scrollSessionId ? (map[scrollSessionId] ?? 0) : 0
+  const unreadBelowCount = useStoreSelector($threadMessagesBelowBySession, countMap =>
+    targetSessionIdentifier ? (countMap[targetSessionIdentifier] ?? 0) : 0
   )
 
-  const visible = isHistorical || scrollVisible
-  const reducedMotion = useReducedMotion()
-  const request = useStore(useMemo(() => sessionApprovalRequest(sessionId), [sessionId]))
-  // Scrolled away while an approval is pending → the inline Run/Reject bar is
-  // below the fold. Relabel so the user knows the session needs them, not just
-  // that there's more to read.
-  const visibleApproval = Boolean(request)
-  const hasShownRef = useRef(false)
+  const isVisible = isHistorical || isScrollThresholdReached
+  const prefersReducedMotion = useReducedMotion()
+  const activeApprovalPrompt = useStore(useMemo(() => sessionApprovalRequest(sessionId), [sessionId]))
+  const isApprovalPending = Boolean(activeApprovalPrompt)
+  const hasEverBeenPresentedRef = useRef(false)
 
-  if (visible) {
-    hasShownRef.current = true
+  if (isVisible) {
+    hasEverBeenPresentedRef.current = true
   }
 
-  const state = visible ? 'in' : hasShownRef.current ? 'out' : 'idle'
-  const countLabel = count > 0 ? t.sidebar.messageCount(count) : ''
-  const [beforeCount, afterCount] = countLabel ? countLabel.split(String(count)) : ['', '']
+  const animationState = isVisible ? 'in' : hasEverBeenPresentedRef.current ? 'out' : 'idle'
+  const formattedCountPhrase = unreadBelowCount > 0 ? t.sidebar.messageCount(unreadBelowCount) : ''
+  const [leadingSegment, trailingSegment] = formattedCountPhrase
+    ? formattedCountPhrase.split(String(unreadBelowCount))
+    : ['', '']
 
-  const label = visibleApproval
+  const accessibleLabel = isApprovalPending
     ? t.assistant.approval.jumpToApproval
-    : countLabel
-      ? `${t.assistant.thread.scrollToBottom} · ${countLabel}`
+    : formattedCountPhrase
+      ? `${t.assistant.thread.scrollToBottom} · ${formattedCountPhrase}`
       : t.assistant.thread.scrollToBottom
+
+  const handleScrollInteraction = () => {
+    triggerHaptic('selection')
+    requestScrollToBottom(targetSessionIdentifier)
+  }
 
   return (
     <button
-      aria-hidden={!visible}
-      aria-label={label}
+      aria-hidden={!isVisible}
+      aria-label={accessibleLabel}
       className={cn(
-        'thread-jump-button absolute left-1/2 z-20 flex h-8 items-center gap-1.5 rounded-full border bg-(--composer-fill) px-3 text-xs font-medium backdrop-blur-[0.75rem] [-webkit-backdrop-filter:blur(0.75rem)]',
-        visibleApproval
-          ? 'border-primary/40 text-primary hover:bg-primary/10'
-          : 'border-border/65 text-muted-foreground hover:text-foreground',
-        !visible && 'pointer-events-none'
+        'thread-jump-button absolute left-1/2 z-20 flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all',
+        'backdrop-blur-xl bg-background/85 shadow-lg',
+        isApprovalPending
+          ? 'border-primary/50 text-primary hover:bg-primary/10 shadow-primary/10'
+          : 'border-white/10 text-muted-foreground hover:text-foreground hover:border-white/20',
+        !isVisible && 'pointer-events-none'
       )}
-      data-state={state}
-      onClick={() => {
-        triggerHaptic('selection')
-        requestScrollToBottom(scrollSessionId)
-      }}
+      data-state={animationState}
+      onClick={handleScrollInteraction}
       style={{
         bottom: 'calc(var(--composer-measured-height) + 1rem)'
       }}
-      tabIndex={visible ? 0 : -1}
+      tabIndex={isVisible ? 0 : -1}
       type="button"
     >
       <Codicon name="arrow-down" size="0.875rem" />
-      {visibleApproval || count <= 0 ? (
-        <span>{label}</span>
+      {isApprovalPending || unreadBelowCount <= 0 ? (
+        <span>{accessibleLabel}</span>
       ) : (
         <span aria-hidden className="whitespace-nowrap tabular-nums">
-          {beforeCount}
-          {!visible || reducedMotion ? count : <AnimatedInt key={sessionId} value={count} />}
-          {afterCount}
+          {leadingSegment}
+          {!isVisible || prefersReducedMotion ? (
+            unreadBelowCount
+          ) : (
+            <AnimatedInt key={sessionId} value={unreadBelowCount} />
+          )}
+          {trailingSegment}
         </span>
       )}
     </button>
