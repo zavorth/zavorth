@@ -35,6 +35,24 @@ export function SovereignChatView(): JSX.Element {
       timestamp: "Just now",
       thoughtDuration: "3.4s",
       thoughtLog: "Decomposing prompt into domain invariants: validating DDD bounded contexts, establishing sovereign zero-vendor abstraction layers, and verifying mechanical turn physics.",
+      tools: [
+        {
+          id: "t-1",
+          toolName: "verify_sovereign_tokens",
+          status: "completed",
+          durationMs: 24,
+          args: { mode: "strict-cleanroom", scope: "domain-models" },
+          output: "Tokens validated: 0 legacy bloat, 100% DDD boundaries confirmed.",
+        },
+        {
+          id: "t-2",
+          toolName: "audit_clean_room_similarity",
+          status: "completed",
+          durationMs: 68,
+          args: { target: "sovereign-core", tolerance: 0.0 },
+          output: "Isolation score: 100% sovereign cleanroom verified.",
+        },
+      ],
     },
   ]);
 

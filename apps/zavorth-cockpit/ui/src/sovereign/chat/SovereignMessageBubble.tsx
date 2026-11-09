@@ -1,6 +1,7 @@
 import type { JSX } from "solid-js";
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, For } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
+import { SovereignToolPill, type ToolCallExecution } from "./SovereignToolPill.tsx";
 
 export interface ChatMessageData {
   id: string;
@@ -11,6 +12,7 @@ export interface ChatMessageData {
   isWaiting?: boolean;
   thoughtLog?: string;
   thoughtDuration?: string;
+  tools?: ToolCallExecution[];
 }
 
 export interface SovereignMessageBubbleProps {
@@ -83,6 +85,15 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
               </div>
             </div>
           </Show>
+        </div>
+      </Show>
+
+      {/* Autonomous Tool Execution Accordions */}
+      <Show when={props.message.tools && props.message.tools.length > 0}>
+        <div class="sv-tool-card-group">
+          <For each={props.message.tools}>
+            {(tool) => <SovereignToolPill tool={tool} />}
+          </For>
         </div>
       </Show>
 
