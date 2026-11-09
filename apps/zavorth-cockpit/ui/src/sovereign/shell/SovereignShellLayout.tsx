@@ -1,15 +1,10 @@
 import type { JSX } from "solid-js";
 import { SovereignSidebar } from "./SovereignSidebar.tsx";
-import { SovereignTopBar } from "./SovereignTopBar.tsx";
 import "../theme/sovereign.css";
 
 export interface SovereignShellLayoutProps {
   currentPath?: string;
   onNavigate?: (path: string) => void;
-  title?: string;
-  subtitle?: string;
-  activeModel?: string;
-  onNewSession?: () => void;
   children: JSX.Element;
 }
 
@@ -24,13 +19,6 @@ export function SovereignShellLayout(props: SovereignShellLayoutProps): JSX.Elem
       />
 
       <div class="sv-main-container">
-        <SovereignTopBar
-          title={props.title}
-          subtitle={props.subtitle}
-          activeModel={props.activeModel}
-          onNewSession={props.onNewSession}
-        />
-
         <main class="sv-page-outlet">
           {props.children}
         </main>

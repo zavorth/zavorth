@@ -1,7 +1,6 @@
 import type { JSX } from "solid-js";
-import { createSignal, For } from "solid-js";
+import { createSignal } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
-import { SovereignButton } from "../ui/SovereignButton.tsx";
 
 export interface SovereignComposerProps {
   onSend?: (message: string) => void;
@@ -10,12 +9,6 @@ export interface SovereignComposerProps {
 
 export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [text, setText] = createSignal("");
-
-  const quickPrompts = [
-    "Run automated test verification suite",
-    "Inspect DDD architecture compliance",
-    "Generate sovereign refactor plan",
-  ];
 
   const handleSend = () => {
     const val = text().trim();
@@ -32,21 +25,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   };
 
   return (
-    <div class="sv-composer-wrapper">
-      <div class="sv-quick-prompts-row">
-        <For each={quickPrompts}>
-          {(prompt) => (
-            <button
-              type="button"
-              onClick={() => setText(prompt)}
-              class="sv-quick-chip"
-            >
-              ✦ {prompt}
-            </button>
-          )}
-        </For>
-      </div>
-
+    <div class="sv-composer-anchor">
       <div class="sv-composer-box">
         <textarea
           rows={2}
@@ -54,42 +33,35 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
           onInput={(e) => setText(e.currentTarget.value)}
           onKeyDown={handleKeyDown}
           disabled={props.disabled}
-          placeholder="Message Zavorth Sovereign... (Enter to send, Shift+Enter for new line)"
+          placeholder="Message Zavorth... (Enter to send, Shift+Enter for new line)"
           class="sv-composer-textarea"
         />
 
         <div class="sv-composer-toolbar">
-          <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
+          <div class="sv-composer-actions-left">
             <button
               type="button"
+              class="sv-icon-btn"
               title="Attach File"
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "#64748b",
-                cursor: "pointer",
-                padding: "4px",
-                display: "flex",
-              }}
             >
-              <SovereignIcon name="paperclip" size={16} />
+              <SovereignIcon name="paperclip" size={15} />
             </button>
 
-            <div style={{ display: "flex", "align-items": "center", gap: "6px", padding: "4px 8px", "border-radius": "6px", background: "rgba(255,255,255,0.04)", "font-size": "11px", color: "#94a3b8" }}>
-              <SovereignIcon name="sparkles" size={12} color="#34d399" />
-              <span>Sovereign 2.5 Pro</span>
+            <div class="sv-composer-model-tag">
+              <SovereignIcon name="sparkles" size={12} />
+              <span>Gemini 2.5 Pro</span>
             </div>
           </div>
 
-          <SovereignButton
-            variant="emerald"
-            size="sm"
-            icon="send"
+          <button
+            type="button"
+            class="sv-send-btn"
             disabled={!text().trim() || props.disabled}
             onClick={handleSend}
+            title="Send message"
           >
-            Send
-          </SovereignButton>
+            <SovereignIcon name="send" size={14} />
+          </button>
         </div>
       </div>
     </div>

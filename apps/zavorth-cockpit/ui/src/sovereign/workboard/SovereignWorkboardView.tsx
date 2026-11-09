@@ -2,13 +2,12 @@ import type { JSX } from "solid-js";
 import { createSignal, For } from "solid-js";
 import { SovereignShellLayout } from "../shell/SovereignShellLayout.tsx";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
-import { SovereignButton } from "../ui/SovereignButton.tsx";
 import { SovereignKanbanColumn, type KanbanColumnDef } from "./SovereignKanbanColumn.tsx";
 import { SovereignTaskModal } from "./SovereignTaskModal.tsx";
 import type { WorkboardTask } from "./SovereignTaskCard.tsx";
 
 export function SovereignWorkboardView(): JSX.Element {
-  const [searchQuery, setSearchQuery] = createSignal("");
+  const [activeFilter, setActiveFilter] = createSignal<"all" | "active" | "completed">("all");
   const [modalOpen, setModalOpen] = createSignal(false);
   const [selectedColumnForAdd, setSelectedColumnForAdd] = createSignal<WorkboardTask["status"]>("backlog");
 
@@ -16,11 +15,10 @@ export function SovereignWorkboardView(): JSX.Element {
     {
       id: "task-1",
       title: "Clean-Room Phase 0: Sovereign Foundation & Shell Layout",
-      description: "Establish Apple Liquid Glass tokens, deep obsidian palette, responsive collapsible sidebar, topbar HUD, and micro-animations.",
+      description: "Establish refined obsidian palette, collapsible sidebar, desktop layout, and clean typography.",
       priority: "critical",
       status: "completed",
       assignedAgent: "Zavorth Sovereign Arch",
-      agentAvatarTone: "emerald",
       progressPercent: 100,
       subtasksCompleted: 4,
       subtasksTotal: 4,
@@ -33,7 +31,6 @@ export function SovereignWorkboardView(): JSX.Element {
       priority: "critical",
       status: "in_flight",
       assignedAgent: "Zavorth Sovereign Arch",
-      agentAvatarTone: "emerald",
       progressPercent: 85,
       subtasksCompleted: 5,
       subtasksTotal: 6,
@@ -45,8 +42,7 @@ export function SovereignWorkboardView(): JSX.Element {
       description: "Wire reactive telemetry streams from @zavorth/gateway-protocol into the sovereign live status indicators.",
       priority: "high",
       status: "in_flight",
-      assignedAgent: "Clean-Room Refactor Bot",
-      agentAvatarTone: "teal",
+      assignedAgent: "Refactor Bot",
       progressPercent: 60,
       subtasksCompleted: 3,
       subtasksTotal: 5,
@@ -58,8 +54,7 @@ export function SovereignWorkboardView(): JSX.Element {
       description: "Persist domain events into atomic transactional audit trails with cryptographic hash verification.",
       priority: "high",
       status: "review",
-      assignedAgent: "Clean-Room Refactor Bot",
-      agentAvatarTone: "teal",
+      assignedAgent: "Refactor Bot",
       progressPercent: 95,
       subtasksCompleted: 4,
       subtasksTotal: 4,
@@ -67,12 +62,11 @@ export function SovereignWorkboardView(): JSX.Element {
     },
     {
       id: "task-5",
-      title: "Playwright Headless UI Visual Regression Verification",
-      description: "Automated 1440x900 viewport visual capture and similarity verification against design benchmarks.",
+      title: "Playwright Headless UI Visual Verification",
+      description: "Automated 1440x900 viewport visual capture and benchmark verification.",
       priority: "critical",
       status: "in_flight",
       assignedAgent: "Playwright Verifier",
-      agentAvatarTone: "emerald",
       progressPercent: 75,
       subtasksCompleted: 3,
       subtasksTotal: 4,
@@ -85,7 +79,6 @@ export function SovereignWorkboardView(): JSX.Element {
       priority: "medium",
       status: "backlog",
       assignedAgent: "Zavorth Sovereign Arch",
-      agentAvatarTone: "emerald",
       progressPercent: 20,
       subtasksCompleted: 1,
       subtasksTotal: 5,
@@ -97,8 +90,7 @@ export function SovereignWorkboardView(): JSX.Element {
       description: "AES-GCM encryption adapter for agent secrets, token rotation, and hardware security enclave integration.",
       priority: "medium",
       status: "backlog",
-      assignedAgent: "Clean-Room Refactor Bot",
-      agentAvatarTone: "teal",
+      assignedAgent: "Refactor Bot",
       progressPercent: 0,
       subtasksCompleted: 0,
       subtasksTotal: 3,
@@ -111,7 +103,6 @@ export function SovereignWorkboardView(): JSX.Element {
       priority: "low",
       status: "backlog",
       assignedAgent: "Playwright Verifier",
-      agentAvatarTone: "emerald",
       progressPercent: 0,
       subtasksCompleted: 0,
       subtasksTotal: 4,
@@ -120,43 +111,39 @@ export function SovereignWorkboardView(): JSX.Element {
   ]);
 
   const filteredTasks = () => {
-    const q = searchQuery().toLowerCase().trim();
-    if (!q) return tasks();
-    return tasks().filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q) ||
-        t.tags.some((tag) => tag.toLowerCase().includes(q)),
-    );
+    const f = activeFilter();
+    if (f === "active") {
+      return tasks().filter((t) => t.status === "in_flight" || t.status === "review");
+    }
+    if (f === "completed") {
+      return tasks().filter((t) => t.status === "completed");
+    }
+    return tasks();
   };
 
   const columns = (): KanbanColumnDef[] => [
     {
       id: "backlog",
-      title: "Backlog / Queued",
+      title: "Backlog",
       icon: "clock",
-      tone: "glass",
       tasks: filteredTasks().filter((t) => t.status === "backlog"),
     },
     {
       id: "in_flight",
-      title: "In Flight / Active",
+      title: "In Flight",
       icon: "zap",
-      tone: "teal",
       tasks: filteredTasks().filter((t) => t.status === "in_flight"),
     },
     {
       id: "review",
-      title: "Review / Verification",
+      title: "In Review",
       icon: "shield",
-      tone: "amber",
       tasks: filteredTasks().filter((t) => t.status === "review"),
     },
     {
       id: "completed",
-      title: "Completed / Deployed",
+      title: "Completed",
       icon: "check",
-      tone: "emerald",
       tasks: filteredTasks().filter((t) => t.status === "completed"),
     },
   ];
@@ -183,101 +170,56 @@ export function SovereignWorkboardView(): JSX.Element {
     }
   };
 
-  const totalCount = () => tasks().length;
-  const inFlightCount = () => tasks().filter((t) => t.status === "in_flight").length;
-  const reviewCount = () => tasks().filter((t) => t.status === "review").length;
-  const completedCount = () => tasks().filter((t) => t.status === "completed").length;
-
   return (
     <SovereignShellLayout
       currentPath="/workboard"
       onNavigate={handleNavigate}
-      title="Prism Workboard"
-      subtitle="Autonomous Task Matrix"
-      activeModel="Gemini 2.5 Pro Sovereign"
-      onNewSession={() => handleOpenAddModal("backlog")}
     >
       <div class="sv-workboard-page">
-        {/* Metric Cards Grid */}
-        <div class="sv-metrics-row">
-          <div class="sv-metric-card">
-            <div class="sv-metric-icon-box" style={{ background: "rgba(255,255,255,0.04)", color: "#cbd5e1" }}>
-              <SovereignIcon name="workboard" size={18} />
-            </div>
-            <div>
-              <div class="sv-metric-label">Total Tasks</div>
-              <div class="sv-metric-val">{totalCount()}</div>
+        {/* Board Header */}
+        <header class="sv-workboard-header">
+          <div class="sv-workboard-header-left">
+            <span class="sv-workboard-title">Prism Workboard</span>
+
+            <div class="sv-workboard-filter-tabs">
+              <button
+                type="button"
+                class={`sv-filter-tab ${activeFilter() === "all" ? "sv-active" : ""}`}
+                onClick={() => setActiveFilter("all")}
+              >
+                All Tasks
+              </button>
+              <button
+                type="button"
+                class={`sv-filter-tab ${activeFilter() === "active" ? "sv-active" : ""}`}
+                onClick={() => setActiveFilter("active")}
+              >
+                Active
+              </button>
+              <button
+                type="button"
+                class={`sv-filter-tab ${activeFilter() === "completed" ? "sv-active" : ""}`}
+                onClick={() => setActiveFilter("completed")}
+              >
+                Completed
+              </button>
             </div>
           </div>
 
-          <div class="sv-metric-card">
-            <div class="sv-metric-icon-box" style={{ background: "rgba(20,184,166,0.15)", color: "#2dd4bf" }}>
-              <SovereignIcon name="zap" size={18} />
-            </div>
-            <div>
-              <div class="sv-metric-label" style={{ color: "#2dd4bf" }}>In Flight</div>
-              <div class="sv-metric-val">{inFlightCount()}</div>
-            </div>
+          <div>
+            <button
+              type="button"
+              class="sv-btn sv-btn-primary"
+              onClick={() => handleOpenAddModal("backlog")}
+            >
+              <SovereignIcon name="plus" size={13} />
+              <span>New Task</span>
+            </button>
           </div>
+        </header>
 
-          <div class="sv-metric-card">
-            <div class="sv-metric-icon-box" style={{ background: "rgba(245,158,11,0.15)", color: "#fbbf24" }}>
-              <SovereignIcon name="shield" size={18} />
-            </div>
-            <div>
-              <div class="sv-metric-label" style={{ color: "#fbbf24" }}>Verification</div>
-              <div class="sv-metric-val">{reviewCount()}</div>
-            </div>
-          </div>
-
-          <div class="sv-metric-card">
-            <div class="sv-metric-icon-box" style={{ background: "rgba(16,185,129,0.15)", color: "#34d399" }}>
-              <SovereignIcon name="check" size={18} />
-            </div>
-            <div>
-              <div class="sv-metric-label" style={{ color: "#34d399" }}>Completed</div>
-              <div class="sv-metric-val" style={{ color: "#34d399" }}>{completedCount()}</div>
-            </div>
-          </div>
-
-          <div class="sv-metric-card">
-            <div class="sv-metric-icon-box" style={{ background: "rgba(99,102,241,0.15)", color: "#818cf8" }}>
-              <SovereignIcon name="pulse" size={18} />
-            </div>
-            <div>
-              <div class="sv-metric-label" style={{ color: "#818cf8" }}>Velocity</div>
-              <div class="sv-metric-val">94.8%</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Toolbar */}
-        <div class="sv-workboard-toolbar">
-          <div style={{ width: "320px", position: "relative" }}>
-            <input
-              type="text"
-              value={searchQuery()}
-              onInput={(e) => setSearchQuery(e.currentTarget.value)}
-              placeholder="Filter tasks by name, tag, or keyword..."
-              style={{ width: "100%", padding: "8px 12px", "padding-left": "32px", "border-radius": "10px", background: "rgba(15,23,36,0.7)", border: "1px solid rgba(255,255,255,0.08)", color: "#ffffff", "font-size": "13px", outline: "none", "box-sizing": "border-box" }}
-            />
-            <div style={{ position: "absolute", left: "10px", top: "10px", color: "#64748b" }}>
-              <SovereignIcon name="search" size={14} />
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: "8px" }}>
-            <SovereignButton variant="glass" size="md" icon="filter">
-              Filter
-            </SovereignButton>
-            <SovereignButton variant="emerald" size="md" icon="plus" onClick={() => handleOpenAddModal("backlog")}>
-              New Task
-            </SovereignButton>
-          </div>
-        </div>
-
-        {/* Kanban Board */}
-        <div class="sv-kanban-board">
+        {/* Kanban Board Content */}
+        <div class="sv-workboard-content">
           <For each={columns()}>
             {(col) => (
               <SovereignKanbanColumn
