@@ -1,8 +1,5 @@
 import type { Terminal } from '@xterm/xterm'
 
-// Serialized view of the in-app terminal, handed to the agent's `read_terminal`
-// tool. Line indices are absolute into xterm's buffer (0 = oldest scrollback
-// line), so the agent can page with start_line/count against `total_lines`.
 export interface TerminalReadResult {
   total_lines: number
   start: number
@@ -17,64 +14,73 @@ export interface TerminalReadOptions {
   count?: number
 }
 
-type Reader = (opts: TerminalReadOptions) => TerminalReadResult
+export type TerminalBufferReader = (options: TerminalReadOptions) => TerminalReadResult
 
-// Each live terminal registers a reader keyed by its id; a single `activeId`
-// (driven by the tab selection) decides which one the agent's `read_terminal`
-// tool sees. Keying by id keeps switching race-free — a deactivating tab's
-// cleanup can't null out the tab that just activated.
-const readers = new Map<string, Reader>()
-let activeId: string | null = null
+const activeTerminalReaders = new Map<string, TerminalBufferReader>()
+let currentActiveTerminalId: string | null = null
 
-/** Register a live terminal's reader; returns an idempotent unregister. */
-export function registerTerminalReader(id: string, reader: Reader): () => void {
-  readers.set(id, reader)
+export function registerTerminalReader(
+  id: string,
+  reader: TerminalBufferReader
+): () => void {
+  activeTerminalReaders.set(id, reader)
 
   return () => {
-    if (readers.get(id) === reader) {
-      readers.delete(id)
+    if (activeTerminalReaders.get(id) === reader) {
+      activeTerminalReaders.delete(id)
     }
   }
 }
 
 export function setActiveTerminalId(id: string | null): void {
-  activeId = id
+  currentActiveTerminalId = id
 }
 
-export function readActiveTerminal(opts: TerminalReadOptions = {}): TerminalReadResult | null {
-  const reader = activeId === null ? null : readers.get(activeId)
-
-  return reader ? reader(opts) : null
+export function readActiveTerminal(
+  options: TerminalReadOptions = {}
+): TerminalReadResult | null {
+  if (currentActiveTerminalId === null) {
+    return null
+  }
+  const reader = activeTerminalReaders.get(currentActiveTerminalId)
+  return reader ? reader(options) : null
 }
 
-export function makeTerminalReader(term: Terminal): Reader {
+export function makeTerminalReader(term: Terminal): TerminalBufferReader {
   return ({ start, count }) => {
-    const buf = term.buffer.active
-    const total = buf.length
-    const rows = term.rows
-    // Default window = the visible screen; baseY is the viewport's top row.
-    const from = Math.max(0, Math.min(start ?? buf.baseY, total))
-    const to = Math.max(from, Math.min(from + Math.max(1, count ?? rows), total))
+    const activeBuffer = term.buffer.active
+    const totalLineCount = activeBuffer.length
+    const terminalRowCount = term.rows
 
-    const lines: string[] = []
+    const windowStart = Math.max(
+      0,
+      Math.min(start ?? activeBuffer.baseY, totalLineCount)
+    )
+    const windowEnd = Math.max(
+      windowStart,
+      Math.min(
+        windowStart + Math.max(1, count ?? terminalRowCount),
+        totalLineCount
+      )
+    )
 
-    // translateToString(true) right-trims and resolves wide chars, dropping SGR
-    // colors — exactly what the agent wants.
-    for (let i = from; i < to; i += 1) {
-      lines.push(buf.getLine(i)?.translateToString(true) ?? '')
+    const renderedLines: string[] = []
+    for (let lineIdx = windowStart; lineIdx < windowEnd; lineIdx++) {
+      const bufferLine = activeBuffer.getLine(lineIdx)
+      renderedLines.push(bufferLine?.translateToString(true) ?? '')
     }
 
-    while (lines.length && !lines[lines.length - 1].trim()) {
-      lines.pop()
+    while (renderedLines.length > 0 && !renderedLines[renderedLines.length - 1].trim()) {
+      renderedLines.pop()
     }
 
     return {
-      total_lines: total,
-      start: from,
-      end: to,
-      viewport_rows: rows,
-      cursor_row: buf.baseY + buf.cursorY,
-      text: lines.join('\n')
+      total_lines: totalLineCount,
+      start: windowStart,
+      end: windowEnd,
+      viewport_rows: terminalRowCount,
+      cursor_row: activeBuffer.baseY + activeBuffer.cursorY,
+      text: renderedLines.join('\n')
     }
   }
 }

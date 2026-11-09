@@ -1,63 +1,50 @@
-interface ActiveTerminalResizeOptions {
+export interface ActiveTerminalResizeOptions {
   fitOnActivate?: boolean
   onActivate: () => void
   onFit: () => void
 }
 
-/**
- * Observe one visible xterm host.
- *
- * Inactive terminals never call this helper, so their preserved DOM/PTY stays
- * mounted without paying for ResizeObserver delivery or FitAddon work. The
- * first frame owns activation and ignores the observer's initial delivery;
- * later resize bursts are coalesced to one fit per animation frame.
- */
 export function observeActiveTerminalResize(
   host: HTMLElement,
-  { fitOnActivate = true, onActivate, onFit }: ActiveTerminalResizeOptions
+  options: ActiveTerminalResizeOptions
 ): () => void {
-  let activated = false
-  let frame = 0
-  let initialResizeDelivered = false
-  let stopped = false
+  const { fitOnActivate = true, onActivate, onFit } = options
 
-  const scheduleFit = () => {
-    if (!activated || stopped || frame !== 0) {
+  let isTargetActivated = false
+  let pendingAnimationFrame = 0
+  let isInitialResizeProcessed = false
+  let isObserverTerminated = false
+
+  const scheduleCoalescedFit = () => {
+    if (!isTargetActivated || isObserverTerminated || pendingAnimationFrame !== 0) {
       return
     }
 
-    frame = window.requestAnimationFrame(() => {
-      frame = 0
-
-      if (!stopped) {
+    pendingAnimationFrame = window.requestAnimationFrame(() => {
+      pendingAnimationFrame = 0
+      if (!isObserverTerminated) {
         onFit()
       }
     })
   }
 
-  const observer = new ResizeObserver(() => {
-    // ResizeObserver's initial delivery is asynchronous in browsers and may
-    // arrive before OR after the activation rAF. Activation already fits the
-    // current box, so absorb that first delivery in either ordering.
-    if (!initialResizeDelivered) {
-      initialResizeDelivered = true
-
+  const resizeObserverInstance = new ResizeObserver(() => {
+    if (!isInitialResizeProcessed) {
+      isInitialResizeProcessed = true
       return
     }
-
-    scheduleFit()
+    scheduleCoalescedFit()
   })
 
-  observer.observe(host)
+  resizeObserverInstance.observe(host)
 
-  frame = window.requestAnimationFrame(() => {
-    frame = 0
-
-    if (stopped) {
+  pendingAnimationFrame = window.requestAnimationFrame(() => {
+    pendingAnimationFrame = 0
+    if (isObserverTerminated) {
       return
     }
 
-    activated = true
+    isTargetActivated = true
 
     if (fitOnActivate) {
       onFit()
@@ -67,12 +54,12 @@ export function observeActiveTerminalResize(
   })
 
   return () => {
-    stopped = true
-    observer.disconnect()
+    isObserverTerminated = true
+    resizeObserverInstance.disconnect()
 
-    if (frame !== 0) {
-      window.cancelAnimationFrame(frame)
-      frame = 0
+    if (pendingAnimationFrame !== 0) {
+      window.cancelAnimationFrame(pendingAnimationFrame)
+      pendingAnimationFrame = 0
     }
   }
 }

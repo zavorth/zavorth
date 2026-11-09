@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest'
-
 import { mirrorSelection, terminalClipboardIntent } from './clipboard'
 
 afterEach(() => {
@@ -7,118 +6,167 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-const key = (init: Partial<KeyboardEvent> & { key: string }) =>
-  ({ altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, type: 'keydown', ...init }) as KeyboardEvent
+const createKeyboardEvent = (overrides: Partial<KeyboardEvent> & { key: string }) =>
+  ({
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    type: 'keydown',
+    ...overrides
+  }) as KeyboardEvent
 
-describe('terminalClipboardIntent', () => {
-  it('never claims a bare Ctrl+C with nothing selected, on either platform', () => {
+describe('terminalClipboardIntent evaluation', () => {
+  it('does not intercept unselected Ctrl+C chords, preserving SIGINT across systems', () => {
     for (const isMac of [true, false]) {
-      expect(terminalClipboardIntent(key({ ctrlKey: true, key: 'c' }), { hasSelection: false, isMac })).toBeNull()
+      expect(
+        terminalClipboardIntent(createKeyboardEvent({ ctrlKey: true, key: 'c' }), {
+          hasSelection: false,
+          isMac
+        })
+      ).toBeNull()
     }
   })
 
-  it('copies on Ctrl+C when text is selected, so a selection is never lost to SIGINT', () => {
-    expect(terminalClipboardIntent(key({ ctrlKey: true, key: 'c' }), { hasSelection: true, isMac: false })).toBe('copy')
-  })
-
-  it('reserves plain Ctrl+C for the shell on macOS, where ⌘C is the copy chord', () => {
-    expect(terminalClipboardIntent(key({ ctrlKey: true, key: 'c' }), { hasSelection: true, isMac: true })).toBeNull()
-    expect(terminalClipboardIntent(key({ key: 'c', metaKey: true }), { hasSelection: true, isMac: true })).toBe('copy')
-  })
-
-  it('only claims copy when there is something to copy', () => {
-    expect(terminalClipboardIntent(key({ key: 'c', metaKey: true }), { hasSelection: false, isMac: true })).toBeNull()
+  it('triggers copy on Ctrl+C when text is highlighted on non-Mac platforms', () => {
     expect(
-      terminalClipboardIntent(key({ ctrlKey: true, key: 'c', shiftKey: true }), { hasSelection: false, isMac: false })
+      terminalClipboardIntent(createKeyboardEvent({ ctrlKey: true, key: 'c' }), {
+        hasSelection: true,
+        isMac: false
+      })
+    ).toBe('copy')
+  })
+
+  it('reserves Ctrl+C for process control on Mac while using Cmd+C for copy', () => {
+    expect(
+      terminalClipboardIntent(createKeyboardEvent({ ctrlKey: true, key: 'c' }), {
+        hasSelection: true,
+        isMac: true
+      })
+    ).toBeNull()
+    expect(
+      terminalClipboardIntent(createKeyboardEvent({ key: 'c', metaKey: true }), {
+        hasSelection: true,
+        isMac: true
+      })
+    ).toBe('copy')
+  })
+
+  it('ignores copy chords when no active text selection is present', () => {
+    expect(
+      terminalClipboardIntent(createKeyboardEvent({ key: 'c', metaKey: true }), {
+        hasSelection: false,
+        isMac: true
+      })
+    ).toBeNull()
+    expect(
+      terminalClipboardIntent(
+        createKeyboardEvent({ ctrlKey: true, key: 'c', shiftKey: true }),
+        { hasSelection: false, isMac: false }
+      )
     ).toBeNull()
   })
 
-  it('claims paste regardless of selection, since paste has nothing to do with one', () => {
-    expect(terminalClipboardIntent(key({ key: 'v', metaKey: true }), { hasSelection: false, isMac: true })).toBe(
-      'paste'
-    )
+  it('resolves paste intentions independently of text selection states', () => {
     expect(
-      terminalClipboardIntent(key({ ctrlKey: true, key: 'v', shiftKey: true }), { hasSelection: false, isMac: false })
+      terminalClipboardIntent(createKeyboardEvent({ key: 'v', metaKey: true }), {
+        hasSelection: false,
+        isMac: true
+      })
+    ).toBe('paste')
+    expect(
+      terminalClipboardIntent(
+        createKeyboardEvent({ ctrlKey: true, key: 'v', shiftKey: true }),
+        { hasSelection: false, isMac: false }
+      )
     ).toBe('paste')
   })
 
-  it('leaves shell chords alone: bare Ctrl+V, Alt combos, and keyup', () => {
-    expect(terminalClipboardIntent(key({ ctrlKey: true, key: 'v' }), { hasSelection: false, isMac: false })).toBeNull()
+  it('preserves underlying shell chords for unmatched key sequences', () => {
     expect(
-      terminalClipboardIntent(key({ altKey: true, ctrlKey: true, key: 'c' }), { hasSelection: true, isMac: false })
+      terminalClipboardIntent(createKeyboardEvent({ ctrlKey: true, key: 'v' }), {
+        hasSelection: false,
+        isMac: false
+      })
     ).toBeNull()
     expect(
-      terminalClipboardIntent(key({ key: 'c', metaKey: true, type: 'keyup' }), { hasSelection: true, isMac: true })
+      terminalClipboardIntent(
+        createKeyboardEvent({ altKey: true, ctrlKey: true, key: 'c' }),
+        { hasSelection: true, isMac: false }
+      )
+    ).toBeNull()
+    expect(
+      terminalClipboardIntent(
+        createKeyboardEvent({ key: 'c', metaKey: true, type: 'keyup' }),
+        { hasSelection: true, isMac: true }
+      )
     ).toBeNull()
   })
 })
 
-describe('mirrorSelection', () => {
-  const host = () => {
-    const el = document.createElement('div')
+describe('mirrorSelection OS clipboard bridge', () => {
+  const mountTestTerminalContainer = () => {
+    const container = document.createElement('div')
     const textarea = document.createElement('textarea')
     textarea.className = 'xterm-helper-textarea'
-    el.appendChild(textarea)
-    document.body.appendChild(el)
-
-    return { el, textarea }
+    container.appendChild(textarea)
+    document.body.appendChild(container)
+    return { container, textarea }
   }
 
-  it('puts the selection where the OS copy command can find it while the terminal is focused', () => {
-    const { el, textarea } = host()
+  it('populates helper textarea and establishes range when terminal holds focus', () => {
+    const { container, textarea } = mountTestTerminalContainer()
     textarea.focus()
-    mirrorSelection(el, 'npm run check')
+    mirrorSelection(container, 'npm run check')
 
     expect(textarea.value).toBe('npm run check')
     expect(textarea.selectionStart).toBe(0)
     expect(textarea.selectionEnd).toBe('npm run check'.length)
   })
 
-  it('keeps the text staged but does not steal the document selection when chat owns focus', () => {
-    const { el, textarea } = host()
-    const outside = document.createElement('textarea')
-    document.body.appendChild(outside)
-    outside.focus()
+  it('stages copied text without capturing document selection when focus resides elsewhere', () => {
+    const { container, textarea } = mountTestTerminalContainer()
+    const externalInput = document.createElement('textarea')
+    document.body.appendChild(externalInput)
+    externalInput.focus()
 
-    mirrorSelection(el, 'stale terminal scrap')
+    mirrorSelection(container, 'persisted terminal text')
 
-    expect(textarea.value).toBe('stale terminal scrap')
-    // No `select()` — caret may sit at the end after the value write, but the
-    // range must stay collapsed so the OS copy command still sees chat text.
+    expect(textarea.value).toBe('persisted terminal text')
     expect(textarea.selectionStart).toBe(textarea.selectionEnd)
-    expect(document.activeElement).toBe(outside)
+    expect(document.activeElement).toBe(externalInput)
   })
 
-  it('does not clobber a live chat highlight even if the terminal still has focus', () => {
-    const { el, textarea } = host()
+  it('avoids interfering with active external document selections', () => {
+    const { container, textarea } = mountTestTerminalContainer()
     textarea.focus()
 
-    const outside = document.createElement('span')
-    outside.textContent = 'chat text'
-    document.body.appendChild(outside)
-    const range = document.createRange()
-    range.selectNodeContents(outside)
-    const selection = window.getSelection()!
-    selection.removeAllRanges()
-    selection.addRange(range)
+    const externalNode = document.createElement('span')
+    externalNode.textContent = 'external selection content'
+    document.body.appendChild(externalNode)
+    const domRange = document.createRange()
+    domRange.selectNodeContents(externalNode)
+    const activeSelection = window.getSelection()!
+    activeSelection.removeAllRanges()
+    activeSelection.addRange(domRange)
 
-    mirrorSelection(el, 'terminal scrap')
+    mirrorSelection(container, 'buffered terminal data')
 
-    expect(textarea.value).toBe('terminal scrap')
+    expect(textarea.value).toBe('buffered terminal data')
     expect(textarea.selectionStart).toBe(textarea.selectionEnd)
-    expect(selection.toString()).toBe('chat text')
+    expect(activeSelection.toString()).toBe('external selection content')
   })
 
-  it('clears the mirror when the selection goes away', () => {
-    const { el, textarea } = host()
+  it('clears mirrored buffer content when empty text is provided', () => {
+    const { container, textarea } = mountTestTerminalContainer()
     textarea.focus()
-    mirrorSelection(el, 'something')
-    mirrorSelection(el, '')
+    mirrorSelection(container, 'initial')
+    mirrorSelection(container, '')
 
     expect(textarea.value).toBe('')
   })
 
-  it('is a no-op before xterm has mounted its textarea', () => {
-    expect(() => mirrorSelection(document.createElement('div'), 'text')).not.toThrow()
+  it('gracefully handles invocations prior to textarea DOM injection', () => {
+    expect(() => mirrorSelection(document.createElement('div'), 'test')).not.toThrow()
   })
 })

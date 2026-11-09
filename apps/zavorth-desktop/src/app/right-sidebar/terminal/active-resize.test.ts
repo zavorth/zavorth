@@ -1,49 +1,49 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { observeActiveTerminalResize } from './active-resize'
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function installRaf() {
-  let nextId = 1
-  const frames = new Map<number, FrameRequestCallback>()
+function createMockAnimationFrameHarness() {
+  let frameCounter = 1
+  const scheduledFrames = new Map<number, FrameRequestCallback>()
 
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    const id = nextId++
-    frames.set(id, callback)
-
-    return id
+    const nextFrameId = frameCounter++
+    scheduledFrames.set(nextFrameId, callback)
+    return nextFrameId
   })
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    scheduledFrames.delete(id)
+  })
 
   return {
-    flush() {
-      const pending = [...frames.entries()]
-      frames.clear()
-      pending.forEach(([, callback]) => callback(0))
+    flushAll() {
+      const pendingCallbacks = Array.from(scheduledFrames.entries())
+      scheduledFrames.clear()
+      pendingCallbacks.forEach(([, cb]) => cb(0))
     },
-    pending: () => frames.size
+    count: () => scheduledFrames.size
   }
 }
 
-describe('observeActiveTerminalResize', () => {
-  it('fits once on activation and coalesces later resize bursts', () => {
-    const raf = installRaf()
-    const resize = { current: null as ResizeObserverCallback | null }
-    const disconnect = vi.fn()
+describe('observeActiveTerminalResize coordinator', () => {
+  it('triggers initial fit on activation and batches subsequent resize notifications', () => {
+    const animationHarness = createMockAnimationFrameHarness()
+    const observerReference = { current: null as ResizeObserverCallback | null }
+    const mockDisconnect = vi.fn()
 
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: ResizeObserverCallback) {
-          resize.current = callback
+          observerReference.current = callback
         }
-
-        disconnect = disconnect
+        disconnect = mockDisconnect
         observe = vi.fn((target: Element) => {
-          resize.current?.([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver)
+          observerReference.current?.([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver)
         })
         unobserve = vi.fn()
       } as unknown as typeof ResizeObserver
@@ -51,28 +51,27 @@ describe('observeActiveTerminalResize', () => {
 
     const onFit = vi.fn()
     const onActivate = vi.fn()
-    const host = document.createElement('div')
-    const dispose = observeActiveTerminalResize(host, { onActivate, onFit })
+    const hostElement = document.createElement('div')
+    const cleanup = observeActiveTerminalResize(hostElement, { onActivate, onFit })
 
-    // ResizeObserver's initial delivery is absorbed by the activation frame.
-    expect(raf.pending()).toBe(1)
-    raf.flush()
+    expect(animationHarness.count()).toBe(1)
+    animationHarness.flushAll()
     expect(onFit).toHaveBeenCalledTimes(1)
     expect(onActivate).toHaveBeenCalledTimes(1)
 
-    resize.current?.([], {} as ResizeObserver)
-    resize.current?.([], {} as ResizeObserver)
-    resize.current?.([], {} as ResizeObserver)
-    expect(raf.pending()).toBe(1)
-    raf.flush()
+    observerReference.current?.([], {} as ResizeObserver)
+    observerReference.current?.([], {} as ResizeObserver)
+    observerReference.current?.([], {} as ResizeObserver)
+    expect(animationHarness.count()).toBe(1)
+    animationHarness.flushAll()
     expect(onFit).toHaveBeenCalledTimes(2)
 
-    dispose()
-    expect(disconnect).toHaveBeenCalledTimes(1)
+    cleanup()
+    expect(mockDisconnect).toHaveBeenCalledTimes(1)
   })
 
-  it('cancels activation without fitting when hidden before the first frame', () => {
-    const raf = installRaf()
+  it('cancels pending activation without firing fit when unmounted before first frame', () => {
+    const animationHarness = createMockAnimationFrameHarness()
 
     vi.stubGlobal(
       'ResizeObserver',
@@ -84,29 +83,26 @@ describe('observeActiveTerminalResize', () => {
     )
 
     const onFit = vi.fn()
-
-    const dispose = observeActiveTerminalResize(document.createElement('div'), {
+    const cleanup = observeActiveTerminalResize(document.createElement('div'), {
       onActivate: vi.fn(),
       onFit
     })
 
-    dispose()
-
-    raf.flush()
+    cleanup()
+    animationHarness.flushAll()
     expect(onFit).not.toHaveBeenCalled()
   })
 
-  it('absorbs a real browser-style initial resize delivered after activation', () => {
-    const raf = installRaf()
-    const resize = { current: null as ResizeObserverCallback | null }
+  it('absorbs initial asynchronous resize notification arriving after activation rAF', () => {
+    const animationHarness = createMockAnimationFrameHarness()
+    const observerReference = { current: null as ResizeObserverCallback | null }
 
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: ResizeObserverCallback) {
-          resize.current = callback
+          observerReference.current = callback
         }
-
         disconnect = vi.fn()
         observe = vi.fn()
         unobserve = vi.fn()
@@ -116,22 +112,20 @@ describe('observeActiveTerminalResize', () => {
     const onFit = vi.fn()
     observeActiveTerminalResize(document.createElement('div'), { onActivate: vi.fn(), onFit })
 
-    raf.flush()
+    animationHarness.flushAll()
     expect(onFit).toHaveBeenCalledTimes(1)
 
-    // Browser initial delivery: the activation fit already covered this size.
-    resize.current?.([], {} as ResizeObserver)
-    expect(raf.pending()).toBe(0)
+    observerReference.current?.([], {} as ResizeObserver)
+    expect(animationHarness.count()).toBe(0)
 
-    // A later real resize schedules exactly one fit.
-    resize.current?.([], {} as ResizeObserver)
-    expect(raf.pending()).toBe(1)
-    raf.flush()
+    observerReference.current?.([], {} as ResizeObserver)
+    expect(animationHarness.count()).toBe(1)
+    animationHarness.flushAll()
     expect(onFit).toHaveBeenCalledTimes(2)
   })
 
-  it('reuses a first-mount fit without fitting again on activation', () => {
-    const raf = installRaf()
+  it('skips activation fit when fitOnActivate is set to false', () => {
+    const animationHarness = createMockAnimationFrameHarness()
 
     vi.stubGlobal(
       'ResizeObserver',
@@ -151,8 +145,7 @@ describe('observeActiveTerminalResize', () => {
       onFit
     })
 
-    raf.flush()
-
+    animationHarness.flushAll()
     expect(onActivate).toHaveBeenCalledOnce()
     expect(onFit).not.toHaveBeenCalled()
   })
