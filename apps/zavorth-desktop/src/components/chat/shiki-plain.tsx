@@ -1,5 +1,10 @@
-/** Matches highlighted markup so loading a grammar changes color, not layout. */
-export function PlainShiki({ code }: { code: string }) {
+import type { ReactElement } from 'react'
+
+export interface PlainShikiProps {
+  code: string
+}
+
+export function PlainShiki({ code }: PlainShikiProps): ReactElement {
   return (
     <div className="rs-root not-prose">
       <pre className="shiki" style={{ backgroundColor: 'transparent', margin: 0 }}>

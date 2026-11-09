@@ -1,5 +1,6 @@
-/** Neutral, unfinished state shared by pending tasks and goal criteria. */
-export function StatusPendingIcon() {
+import type { ReactElement } from 'react'
+
+export function StatusPendingIcon(): ReactElement {
   return (
     <span
       aria-hidden

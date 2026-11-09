@@ -1,18 +1,19 @@
-import type { ReactNode } from 'react'
-
+import type { ReactNode, ReactElement } from 'react'
 import { Codicon } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
-
 import { StatusRow } from './status-row'
 
-interface StatusControlRowProps {
+export interface StatusControlRowProps {
   children: ReactNode
   className?: string
   icon?: string
 }
 
-/** Text/detail rows share the task icon column without decorating supporting copy. */
-export function StatusControlRow({ children, className, icon }: StatusControlRowProps) {
+export function StatusControlRow({
+  children,
+  className,
+  icon
+}: StatusControlRowProps): ReactElement {
   return (
     <StatusRow
       className={cn('status-control-row text-[0.7rem] text-muted-foreground/80', className)}

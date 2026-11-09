@@ -1,19 +1,27 @@
+import type { ReactElement } from 'react'
 import { Codicon } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
-
 import { titlebarIconSizeCss } from './titlebar'
 
-/** Titlebar-cluster glyph — 13.9px inline (see titlebarIconSizeCss). */
+export interface TitlebarIconProps {
+  className?: string
+  name: string
+  size?: number | string
+  spinning?: boolean
+}
+
 export function TitlebarIcon({
   className,
   name,
   size = titlebarIconSizeCss(),
   spinning
-}: {
-  className?: string
-  name: string
-  size?: number | string
-  spinning?: boolean
-}) {
-  return <Codicon className={cn('leading-none', className)} name={name} size={size} spinning={spinning} />
+}: TitlebarIconProps): ReactElement {
+  return (
+    <Codicon
+      className={cn('leading-none transition-transform', className)}
+      name={name}
+      size={size}
+      spinning={spinning}
+    />
+  )
 }

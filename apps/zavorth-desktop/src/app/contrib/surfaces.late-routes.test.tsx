@@ -1,19 +1,8 @@
-/**
- * A plugin page route registered AFTER the workspace surface mounts must
- * become navigable. Regression for late-loaded desktop plugins (disk plugins
- * load async): the route table was compiled into a memo slot keyed on
- * unrelated props, so a late `routes`-area registration never entered the
- * table — the sidebar row rendered but navigating to the path fell through
- * to the `:sessionId` chat route. Uses the REAL useContributions + registry
- * (unlike surfaces.test.tsx) because the reactive flow is the subject.
- */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { registry } from '@/contrib/registry'
-
 import { ChatRoutesSurface } from './surfaces'
 import type { WiringActions } from './types'
 
@@ -41,23 +30,22 @@ afterEach(() => {
   cleanup()
 })
 
-describe('ChatRoutesSurface late-registered plugin routes', () => {
-  it('renders a page whose route registers after mount', () => {
-    const actions = {} as unknown as WiringActions
+describe('ChatRoutesSurface asynchronous late registration', () => {
+  it('dynamically activates route definitions contributed after initial surface mounting', () => {
+    const mockWiringActions = {} as unknown as WiringActions
 
     render(
       <MemoryRouter initialEntries={['/late-plugin']}>
-        <ChatRoutesSurface actions={actions} />
+        <ChatRoutesSurface actions={mockWiringActions} />
       </MemoryRouter>
     )
 
-    // Before registration the path falls through to the chat catch-all.
     expect(screen.queryByTestId('late-page')).toBeNull()
     expect(screen.getByTestId('chat-view')).toBeTruthy()
 
-    let dispose = () => {}
+    let unregister = () => {}
     act(() => {
-      dispose = registry.register({
+      unregister = registry.register({
         area: 'routes',
         id: 'late-plugin:page',
         data: { path: '/late-plugin' },
@@ -65,11 +53,11 @@ describe('ChatRoutesSurface late-registered plugin routes', () => {
       })
     })
 
-    // The late registration must reach the route table and win over the
-    // `:sessionId` dynamic route.
     expect(screen.getByTestId('late-page')).toBeTruthy()
     expect(screen.queryByTestId('chat-view')).toBeNull()
 
-    act(() => dispose())
+    act(() => {
+      unregister()
+    })
   })
 })

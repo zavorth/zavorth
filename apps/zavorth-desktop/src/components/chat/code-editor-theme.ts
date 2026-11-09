@@ -3,13 +3,7 @@ import type { Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 
-// GitHub "default" palettes, mirroring the read view's Shiki themes
-// (`github-light-default` / `github-dark-default`) so the spot editor matches
-// the preview it replaces. These are token *colors*; CodeMirror tokenizes with
-// Lezer rather than Shiki's TextMate grammars, so it's a palette match rather
-// than a byte-identical one — close enough that switching in/out of edit mode
-// doesn't recolor the file.
-interface GithubPalette {
+export interface EditorThemePalette {
   comment: string
   constant: string
   entity: string
@@ -21,7 +15,7 @@ interface GithubPalette {
   type: string
 }
 
-const DARK: GithubPalette = {
+const DARK_PALETTE: EditorThemePalette = {
   comment: '#8b949e',
   constant: '#79c0ff',
   entity: '#d2a8ff',
@@ -33,7 +27,7 @@ const DARK: GithubPalette = {
   type: '#ffa657'
 }
 
-const LIGHT: GithubPalette = {
+const LIGHT_PALETTE: EditorThemePalette = {
   comment: '#6e7781',
   constant: '#0550ae',
   entity: '#8250df',
@@ -45,14 +39,21 @@ const LIGHT: GithubPalette = {
   type: '#953800'
 }
 
-function makeHighlightStyle(p: GithubPalette): HighlightStyle {
+function constructHighlightStyle(palette: EditorThemePalette): HighlightStyle {
   return HighlightStyle.define([
-    { color: p.keyword, tag: [t.keyword, t.modifier, t.controlKeyword, t.operatorKeyword, t.moduleKeyword] },
-    { color: p.string, tag: [t.string, t.special(t.string), t.attributeValue] },
-    { color: p.tag, tag: [t.regexp, t.escape] },
-    { color: p.comment, fontStyle: 'italic', tag: [t.comment, t.lineComment, t.blockComment, t.docComment] },
     {
-      color: p.entity,
+      color: palette.keyword,
+      tag: [t.keyword, t.modifier, t.controlKeyword, t.operatorKeyword, t.moduleKeyword]
+    },
+    { color: palette.string, tag: [t.string, t.special(t.string), t.attributeValue] },
+    { color: palette.tag, tag: [t.regexp, t.escape] },
+    {
+      color: palette.comment,
+      fontStyle: 'italic',
+      tag: [t.comment, t.lineComment, t.blockComment, t.docComment]
+    },
+    {
+      color: palette.entity,
       tag: [
         t.function(t.variableName),
         t.function(t.propertyName),
@@ -60,45 +61,47 @@ function makeHighlightStyle(p: GithubPalette): HighlightStyle {
         t.labelName
       ]
     },
-    { color: p.number, tag: [t.number, t.bool, t.atom] },
-    { color: p.constant, tag: [t.constant(t.variableName), t.standard(t.variableName)] },
-    { color: p.type, tag: [t.typeName, t.className, t.namespace] },
-    { color: p.tag, tag: [t.tagName] },
-    { color: p.constant, tag: [t.attributeName, t.propertyName] },
-    { color: p.fg, tag: [t.variableName] },
-    { color: p.fg, tag: [t.operator, t.punctuation, t.separator, t.bracket, t.angleBracket, t.derefOperator] },
-    { color: p.comment, tag: [t.meta, t.processingInstruction] },
-    { color: p.constant, tag: [t.link, t.url], textDecoration: 'underline' },
-    { color: p.constant, fontWeight: 'bold', tag: [t.heading] },
+    { color: palette.number, tag: [t.number, t.bool, t.atom] },
+    { color: palette.constant, tag: [t.constant(t.variableName), t.standard(t.variableName)] },
+    { color: palette.type, tag: [t.typeName, t.className, t.namespace] },
+    { color: palette.tag, tag: [t.tagName] },
+    { color: palette.constant, tag: [t.attributeName, t.propertyName] },
+    { color: palette.fg, tag: [t.variableName] },
+    {
+      color: palette.fg,
+      tag: [t.operator, t.punctuation, t.separator, t.bracket, t.angleBracket, t.derefOperator]
+    },
+    { color: palette.comment, tag: [t.meta, t.processingInstruction] },
+    { color: palette.constant, tag: [t.link, t.url], textDecoration: 'underline' },
+    { color: palette.constant, fontWeight: 'bold', tag: [t.heading] },
     { fontWeight: 'bold', tag: [t.strong] },
     { fontStyle: 'italic', tag: [t.emphasis] },
-    { color: p.keyword, tag: [t.deleted, t.invalid] }
+    { color: palette.keyword, tag: [t.deleted, t.invalid] }
   ])
 }
 
-const DARK_STYLE = makeHighlightStyle(DARK)
-const LIGHT_STYLE = makeHighlightStyle(LIGHT)
+const DARK_HIGHLIGHT_STYLE = constructHighlightStyle(DARK_PALETTE)
+const LIGHT_HIGHLIGHT_STYLE = constructHighlightStyle(LIGHT_PALETTE)
 
-// Editor chrome (caret, selection, active line, gutters) on a transparent
-// background so the pane surface shows through, paired with the matching
-// GitHub highlight style.
-export function githubEditorTheme(dark: boolean): Extension {
-  const p = dark ? DARK : LIGHT
+export function githubEditorTheme(isDark: boolean): Extension {
+  const activePalette = isDark ? DARK_PALETTE : LIGHT_PALETTE
 
   return [
     EditorView.theme(
       {
-        '&': { backgroundColor: 'transparent', color: p.fg },
-        '&.cm-focused .cm-selectionBackground, .cm-content ::selection, .cm-selectionBackground': {
-          backgroundColor: dark ? 'rgba(56,139,253,0.25)' : 'rgba(84,174,255,0.28)'
+        '&': {
+          backgroundColor: 'transparent',
+          color: activePalette.fg
         },
-        // Match the read view's gutter: dim, right-aligned line numbers.
-        '.cm-content': { caretColor: p.fg },
-        '.cm-cursor, .cm-dropCursor': { borderLeftColor: p.fg },
+        '&.cm-focused .cm-selectionBackground, .cm-content ::selection, .cm-selectionBackground': {
+          backgroundColor: isDark ? 'rgba(56,139,253,0.25)' : 'rgba(84,174,255,0.28)'
+        },
+        '.cm-content': { caretColor: activePalette.fg },
+        '.cm-cursor, .cm-dropCursor': { borderLeftColor: activePalette.fg },
         '.cm-gutters': { backgroundColor: 'transparent', border: 'none' }
       },
-      { dark }
+      { dark: isDark }
     ),
-    syntaxHighlighting(dark ? DARK_STYLE : LIGHT_STYLE)
+    syntaxHighlighting(isDark ? DARK_HIGHLIGHT_STYLE : LIGHT_HIGHLIGHT_STYLE)
   ]
 }

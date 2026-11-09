@@ -1,6 +1,5 @@
 import type * as React from 'react'
-import { type RefObject, useRef } from 'react'
-
+import { type RefObject, useRef, type ReactElement } from 'react'
 import { CodeEditor, type CodeEditorApi } from '@/components/chat/code-editor'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -8,12 +7,10 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-// Kept a string (not a shared CSS utility): the `size-5` prefix lets
-// tailwind-merge override <Button size="icon">'s larger built-in size.
-const ICON_BUTTON =
-  'size-5 cursor-pointer rounded-[4px] text-muted-foreground/70 hover:bg-(--ui-control-active-background) hover:text-foreground'
+const FORMAT_BUTTON_STYLE =
+  'size-6 cursor-pointer rounded-lg text-muted-foreground/80 hover:bg-white/10 hover:text-foreground transition-all'
 
-interface JsonDocumentEditorProps {
+export interface JsonDocumentEditorProps {
   apiRef?: RefObject<CodeEditorApi | null>
   className?: string
   disabled?: boolean
@@ -29,7 +26,6 @@ interface JsonDocumentEditorProps {
   trailing?: React.ReactNode
 }
 
-/** In-memory JSON editor — not for on-disk file previews in the right rail. */
 export function JsonDocumentEditor({
   apiRef,
   className,
@@ -44,26 +40,32 @@ export function JsonDocumentEditor({
   onSave,
   remountKey,
   trailing
-}: JsonDocumentEditorProps) {
+}: JsonDocumentEditorProps): ReactElement {
   const { t } = useI18n()
-  const localApi = useRef<CodeEditorApi | null>(null)
-  const editorApi = apiRef ?? localApi
+  const internalApi = useRef<CodeEditorApi | null>(null)
+  const activeApi = apiRef ?? internalApi
 
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', className)}>
-      <div className="flex h-8 shrink-0 items-center gap-2 px-3">
+    <div
+      className={cn(
+        'flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/10 bg-background/80 backdrop-blur-xl shadow-lg',
+        className
+      )}
+    >
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-white/5 px-3">
         {header ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-[0.68rem] text-(--ui-text-tertiary)">{header}</span>
-        ) : null}
+          <span className="flex min-w-0 items-center gap-1.5 text-[0.68rem] text-(--ui-text-tertiary)">
+            {header}
+          </span>
+        ) : <div />}
         <div className="ml-auto flex items-center gap-1">
           <Tip label={t.common.formatJson}>
             <Button
               aria-label={t.common.formatJson}
-              className={ICON_BUTTON}
+              className={FORMAT_BUTTON_STYLE}
               disabled={disabled}
               onClick={() => {
-                const result = editorApi.current?.formatJson()
-
+                const result = activeApi.current?.formatJson()
                 if (result && !result.ok) {
                   onFormatJsonError(result.error)
                 }
@@ -79,7 +81,7 @@ export function JsonDocumentEditor({
       </div>
       <div className="min-h-0 flex-1">
         <CodeEditor
-          apiRef={editorApi}
+          apiRef={activeApi}
           disabled={disabled}
           filePath={filePath}
           formatJson

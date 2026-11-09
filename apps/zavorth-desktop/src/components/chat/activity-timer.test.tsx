@@ -1,21 +1,36 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  __resetElapsedTimerRegistryForTests,
+  useElapsedSeconds,
+  useMeasuredDuration
+} from './activity-timer'
 
-import { __resetElapsedTimerRegistryForTests, useElapsedSeconds, useMeasuredDuration } from './activity-timer'
-
-function Probe({ active, since, timerKey }: { active: boolean; since?: number; timerKey?: string }) {
-  const elapsed = useElapsedSeconds(active, timerKey, since)
-
-  return <span data-testid="elapsed">{elapsed}</span>
+function TestElapsedDisplay({
+  active,
+  since,
+  timerKey
+}: {
+  active: boolean
+  since?: number
+  timerKey?: string
+}) {
+  const seconds = useElapsedSeconds(active, timerKey, since)
+  return <span data-testid="elapsed">{seconds}</span>
 }
 
-function DurationProbe({ active, timerKey }: { active: boolean; timerKey: string }) {
-  const measured = useMeasuredDuration(active, timerKey)
-
-  return <span data-testid="measured">{measured === null ? 'unknown' : measured}</span>
+function TestDurationDisplay({
+  active,
+  timerKey
+}: {
+  active: boolean
+  timerKey: string
+}) {
+  const duration = useMeasuredDuration(active, timerKey)
+  return <span data-testid="measured">{duration === null ? 'unknown' : duration}</span>
 }
 
-describe('useElapsedSeconds', () => {
+describe('useElapsedSeconds hook lifecycle', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'))
@@ -29,8 +44,8 @@ describe('useElapsedSeconds', () => {
     __resetElapsedTimerRegistryForTests()
   })
 
-  it('keeps elapsed time stable across remounts for the same key', () => {
-    const first = render(<Probe active timerKey="tool:abc" />)
+  it('preserves accumulated elapsed seconds across component unmount and remount', () => {
+    const handle = render(<TestElapsedDisplay active timerKey="tool:abc" />)
 
     act(() => {
       vi.advanceTimersByTime(5_000)
@@ -38,31 +53,29 @@ describe('useElapsedSeconds', () => {
 
     expect(screen.getByTestId('elapsed').textContent).toBe('5')
 
-    first.unmount()
+    handle.unmount()
 
     act(() => {
       vi.advanceTimersByTime(3_000)
     })
 
-    render(<Probe active timerKey="tool:abc" />)
-
+    render(<TestElapsedDisplay active timerKey="tool:abc" />)
     expect(screen.getByTestId('elapsed').textContent).toBe('8')
   })
 
-  it('counts from an explicit epoch rather than mount time', () => {
-    const mountedAt = Date.now()
+  it('measures duration from explicit timestamp origin when provided', () => {
+    const baseEpoch = Date.now()
 
     act(() => {
       vi.advanceTimersByTime(30_000)
     })
 
-    render(<Probe active since={mountedAt + 28_000} />)
-
+    render(<TestElapsedDisplay active since={baseEpoch + 28_000} />)
     expect(screen.getByTestId('elapsed').textContent).toBe('2')
   })
 
-  it('re-anchors when the epoch moves', () => {
-    const { rerender } = render(<Probe active since={Date.now()} />)
+  it('updates baseline anchor dynamically when epoch argument shifts', () => {
+    const { rerender } = render(<TestElapsedDisplay active since={Date.now()} />)
 
     act(() => {
       vi.advanceTimersByTime(10_000)
@@ -70,13 +83,12 @@ describe('useElapsedSeconds', () => {
 
     expect(screen.getByTestId('elapsed').textContent).toBe('10')
 
-    rerender(<Probe active since={Date.now()} />)
-
+    rerender(<TestElapsedDisplay active since={Date.now()} />)
     expect(screen.getByTestId('elapsed').textContent).toBe('0')
   })
 
-  it('pauses UI ticks without focus and catches up immediately on return', () => {
-    render(<Probe active timerKey="tool:background" />)
+  it('suspends tick updates during blur and synchronizes accurately upon window focus', () => {
+    render(<TestElapsedDisplay active timerKey="tool:background" />)
     vi.mocked(document.hasFocus).mockReturnValue(false)
     window.dispatchEvent(new Event('blur'))
 
@@ -86,12 +98,14 @@ describe('useElapsedSeconds', () => {
     expect(screen.getByTestId('elapsed').textContent).toBe('0')
 
     vi.mocked(document.hasFocus).mockReturnValue(true)
-    act(() => window.dispatchEvent(new Event('focus')))
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
     expect(screen.getByTestId('elapsed').textContent).toBe('5')
   })
 })
 
-describe('useMeasuredDuration', () => {
+describe('useMeasuredDuration hook persistence', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'))
@@ -105,8 +119,8 @@ describe('useMeasuredDuration', () => {
     __resetElapsedTimerRegistryForTests()
   })
 
-  it('has nothing to report until it has watched something finish', () => {
-    render(<DurationProbe active timerKey="reasoning:m1:0" />)
+  it('reports null while target task remains active and unfinalized', () => {
+    render(<TestDurationDisplay active timerKey="reasoning:m1:0" />)
 
     act(() => {
       vi.advanceTimersByTime(4_000)
@@ -115,19 +129,16 @@ describe('useMeasuredDuration', () => {
     expect(screen.getByTestId('measured').textContent).toBe('unknown')
   })
 
-  it('freezes the duration at the moment the thing finishes', () => {
-    const { rerender } = render(<DurationProbe active timerKey="reasoning:m1:0" />)
+  it('persists and locks final duration once operation completes', () => {
+    const { rerender } = render(<TestDurationDisplay active timerKey="reasoning:m1:0" />)
 
     act(() => {
       vi.advanceTimersByTime(4_000)
     })
 
-    rerender(<DurationProbe active={false} timerKey="reasoning:m1:0" />)
-
+    rerender(<TestDurationDisplay active={false} timerKey="reasoning:m1:0" />)
     expect(screen.getByTestId('measured').textContent).toBe('4')
 
-    // Time keeps passing; the block is over and its duration must not creep up
-    // with it.
     act(() => {
       vi.advanceTimersByTime(9_000)
     })
@@ -135,53 +146,49 @@ describe('useMeasuredDuration', () => {
     expect(screen.getByTestId('measured').textContent).toBe('4')
   })
 
-  // The thread virtualizes, so the component that watched a block finish is
-  // usually gone by the time anyone scrolls back to read it.
-  it('remembers the duration for a component that mounts after the fact', () => {
-    const first = render(<DurationProbe active timerKey="reasoning:m1:0" />)
+  it('retrieves recorded final duration when component mounts retrospectively', () => {
+    const initialInstance = render(<TestDurationDisplay active timerKey="reasoning:m1:0" />)
 
     act(() => {
       vi.advanceTimersByTime(6_000)
     })
 
-    first.rerender(<DurationProbe active={false} timerKey="reasoning:m1:0" />)
-    first.unmount()
+    initialInstance.rerender(<TestDurationDisplay active={false} timerKey="reasoning:m1:0" />)
+    initialInstance.unmount()
 
-    render(<DurationProbe active={false} timerKey="reasoning:m1:0" />)
-
+    render(<TestDurationDisplay active={false} timerKey="reasoning:m1:0" />)
     expect(screen.getByTestId('measured').textContent).toBe('6')
   })
 
-  it('measures each key separately', () => {
-    const first = render(<DurationProbe active timerKey="reasoning:m1:0" />)
+  it('maintains distinct timing records across distinct key instances', () => {
+    const firstInstance = render(<TestDurationDisplay active timerKey="reasoning:m1:0" />)
 
     act(() => {
       vi.advanceTimersByTime(3_000)
     })
 
-    first.rerender(<DurationProbe active={false} timerKey="reasoning:m1:0" />)
-    first.unmount()
+    firstInstance.rerender(<TestDurationDisplay active={false} timerKey="reasoning:m1:0" />)
+    firstInstance.unmount()
 
-    const second = render(<DurationProbe active timerKey="reasoning:m1:7" />)
+    const secondInstance = render(<TestDurationDisplay active timerKey="reasoning:m1:7" />)
 
     act(() => {
       vi.advanceTimersByTime(2_000)
     })
 
-    second.rerender(<DurationProbe active={false} timerKey="reasoning:m1:7" />)
-
+    secondInstance.rerender(<TestDurationDisplay active={false} timerKey="reasoning:m1:7" />)
     expect(screen.getByTestId('measured').textContent).toBe('2')
   })
 
-  it('records the real finish time even if the UI clock was paused', () => {
-    const probe = render(<DurationProbe active timerKey="reasoning:background" />)
+  it('computes exact duration accurately even if tick intervals were paused during blur', () => {
+    const component = render(<TestDurationDisplay active timerKey="reasoning:background" />)
     vi.mocked(document.hasFocus).mockReturnValue(false)
     window.dispatchEvent(new Event('blur'))
 
     act(() => {
       vi.advanceTimersByTime(5_000)
     })
-    probe.rerender(<DurationProbe active={false} timerKey="reasoning:background" />)
+    component.rerender(<TestDurationDisplay active={false} timerKey="reasoning:background" />)
 
     expect(screen.getByTestId('measured').textContent).toBe('5')
   })

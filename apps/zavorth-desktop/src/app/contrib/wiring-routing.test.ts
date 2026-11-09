@@ -1,59 +1,58 @@
 import { describe, expect, it } from 'vitest'
+import {
+  findStoredIdForRuntimeId,
+  resolveRoutingSessionId,
+  resolveSessionRpcOwner
+} from './wiring-routing'
 
-import { findStoredIdForRuntimeId, resolveRoutingSessionId, resolveSessionRpcOwner } from './wiring-routing'
-
-describe('findStoredIdForRuntimeId', () => {
-  it('reverse-resolves a runtime id to its stored id', () => {
-    const bindings = new Map([
+describe('findStoredIdForRuntimeId resolution', () => {
+  it('maps active runtime identifier back to corresponding stored session identifier', () => {
+    const sessionMap = new Map([
       ['stored-a', 'runtime-a'],
       ['stored-b', 'runtime-b']
     ])
 
-    expect(findStoredIdForRuntimeId(bindings, 'runtime-b')).toBe('stored-b')
+    expect(findStoredIdForRuntimeId(sessionMap, 'runtime-b')).toBe('stored-b')
   })
 
-  it('returns undefined for an unknown runtime id', () => {
+  it('safely yields undefined for unrecognized runtime identifiers', () => {
     expect(findStoredIdForRuntimeId(new Map([['stored-a', 'runtime-a']]), 'runtime-x')).toBeUndefined()
     expect(findStoredIdForRuntimeId(new Map(), 'anything')).toBeUndefined()
   })
 })
 
-describe('resolveRoutingSessionId', () => {
-  const never = (): string | undefined => undefined
+describe('resolveRoutingSessionId routing determination', () => {
+  const neverResolve = (): string | undefined => undefined
 
-  it('routes by the RPC target session, not the focused tile (the Bot Mode misroute)', () => {
-    // A bot chat is a background tile: focused/selected point at the DEFAULT
-    // chat, but the RPC targets the bot. Routing must follow the RPC's target.
-    const routing = resolveRoutingSessionId({
+  it('routes strictly through RPC target session id over ambient focused context', () => {
+    const resolved = resolveRoutingSessionId({
       focusedStoredSessionId: 'default-chat',
       paramSessionId: 'runtime-bot',
       selectedStoredSessionId: 'default-chat',
       storedIdForRuntime: runtimeId => (runtimeId === 'runtime-bot' ? 'stored-bot' : undefined)
     })
 
-    expect(routing).toBe('stored-bot')
+    expect(resolved).toBe('stored-bot')
   })
 
-  it('treats an unresolved session_id as already a stored id', () => {
-    // Several RPCs pass stored ids directly; a runtime miss must not drop back
-    // to the focused tile (that reintroduces the misroute).
-    const routing = resolveRoutingSessionId({
+  it('accepts raw stored identifier when runtime translation yields no match', () => {
+    const resolved = resolveRoutingSessionId({
       focusedStoredSessionId: 'default-chat',
       paramSessionId: 'stored-bot-direct',
       selectedStoredSessionId: 'default-chat',
-      storedIdForRuntime: never
+      storedIdForRuntime: neverResolve
     })
 
-    expect(routing).toBe('stored-bot-direct')
+    expect(resolved).toBe('stored-bot-direct')
   })
 
-  it('falls back to focused then selected when the RPC carries no session_id', () => {
+  it('cascades to focused then selected session when parameter is missing', () => {
     expect(
       resolveRoutingSessionId({
         focusedStoredSessionId: 'focused',
         paramSessionId: undefined,
         selectedStoredSessionId: 'selected',
-        storedIdForRuntime: never
+        storedIdForRuntime: neverResolve
       })
     ).toBe('focused')
 
@@ -62,7 +61,7 @@ describe('resolveRoutingSessionId', () => {
         focusedStoredSessionId: null,
         paramSessionId: undefined,
         selectedStoredSessionId: 'selected',
-        storedIdForRuntime: never
+        storedIdForRuntime: neverResolve
       })
     ).toBe('selected')
 
@@ -71,103 +70,100 @@ describe('resolveRoutingSessionId', () => {
         focusedStoredSessionId: null,
         paramSessionId: undefined,
         selectedStoredSessionId: null,
-        storedIdForRuntime: never
+        storedIdForRuntime: neverResolve
       })
     ).toBeNull()
   })
 })
 
-describe('resolveSessionRpcOwner', () => {
-  const none = () => undefined
-  const omar = { connectionId: 'local', mode: 'local' as const, profile: 'omar' }
-  const homelab = { connectionId: 'homelab', mode: 'remote' as const, profile: 'worker', targetProfile: 'w' }
+describe('resolveSessionRpcOwner profile routing', () => {
+  const emptyResolver = () => undefined
+  const localProfileFixture = { connectionId: 'local', mode: 'local' as const, profile: 'omar' }
+  const remoteGatewayFixture = {
+    connectionId: 'homelab',
+    mode: 'remote' as const,
+    profile: 'worker',
+    targetProfile: 'w'
+  }
 
-  it('returns undefined for an RPC with no session (ambient chrome)', () => {
+  it('returns undefined when no session context is active in current request', () => {
     expect(
       resolveSessionRpcOwner({
         routingSessionId: null,
-        sessionOwnerHint: none,
-        sessionRowOwner: none,
-        tileOwnerRoute: none
+        sessionOwnerHint: emptyResolver,
+        sessionRowOwner: emptyResolver,
+        tileOwnerRoute: emptyResolver
       })
     ).toBeUndefined()
   })
 
-  it('prefers the persisted tile owner route over the hint and the row', () => {
+  it('prioritizes explicit tile owner route above transient hints and row models', () => {
     const owner = resolveSessionRpcOwner({
       routingSessionId: 'stored-bot',
-      sessionOwnerHint: () => omar,
+      sessionOwnerHint: () => localProfileFixture,
       sessionRowOwner: () => 'default',
-      tileOwnerRoute: () => homelab
+      tileOwnerRoute: () => remoteGatewayFixture
     })
 
-    expect(owner).toEqual(homelab)
+    expect(owner).toEqual(remoteGatewayFixture)
   })
 
-  it('prefers the exact unique owner hint over the session row profile', () => {
-    // The row is presentation state: an optimistic row minted while the
-    // ambient profile stayed `default` reads `default` even though the create
-    // ran on local::omar. The hint recorded at create time is exact.
+  it('prioritizes exact unique session hint over presentation row profile', () => {
     const owner = resolveSessionRpcOwner({
       routingSessionId: 'stored-omar',
-      sessionOwnerHint: id => (id === 'stored-omar' ? omar : undefined),
+      sessionOwnerHint: id => (id === 'stored-omar' ? localProfileFixture : undefined),
       sessionRowOwner: () => 'default',
-      tileOwnerRoute: none
+      tileOwnerRoute: emptyResolver
     })
 
-    expect(owner).toEqual(omar)
+    expect(owner).toEqual(localProfileFixture)
   })
 
-  it('reconstructs the EXACT owner from a connection-tagged row when the hint is gone (evicted / relaunch)', () => {
-    // The bounded hint map is transient. A row tagged with its owning
-    // connection (optimistic create row, unified-list splice, or a tag
-    // mergeSessionPage carried across a refresh) names the same registry
-    // entry, so the second turn still dials the socket that holds the runtime.
+  it('reconstructs connection-tagged owner from row when hint map entry is evicted', () => {
     expect(
       resolveSessionRpcOwner({
         routingSessionId: 'stored-omar',
-        sessionOwnerHint: none,
+        sessionOwnerHint: emptyResolver,
         sessionRowOwner: () => ({ connectionId: 'local', profile: 'omar' }),
-        tileOwnerRoute: none
+        tileOwnerRoute: emptyResolver
       })
     ).toEqual({ connectionId: 'local', profile: 'omar' })
 
-    // The hint still outranks the row when both exist.
     expect(
       resolveSessionRpcOwner({
         routingSessionId: 'stored-omar',
-        sessionOwnerHint: () => omar,
+        sessionOwnerHint: () => localProfileFixture,
         sessionRowOwner: () => ({ connectionId: 'homelab', profile: 'omar' }),
-        tileOwnerRoute: none
+        tileOwnerRoute: emptyResolver
       })
-    ).toEqual(omar)
+    ).toEqual(localProfileFixture)
   })
 
-  it('falls back to the session row profile, then to undefined for the probe', () => {
+  it('falls back through simple string profiles and yields undefined for empty data', () => {
     expect(
       resolveSessionRpcOwner({
         routingSessionId: 'stored-1',
-        sessionOwnerHint: none,
+        sessionOwnerHint: emptyResolver,
         sessionRowOwner: () => 'coder',
-        tileOwnerRoute: none
+        tileOwnerRoute: emptyResolver
       })
     ).toBe('coder')
 
     expect(
       resolveSessionRpcOwner({
         routingSessionId: 'stored-1',
-        sessionOwnerHint: none,
+        sessionOwnerHint: emptyResolver,
         sessionRowOwner: () => '  ',
-        tileOwnerRoute: none
+        tileOwnerRoute: emptyResolver
       })
     ).toBeUndefined()
 
     expect(
       resolveSessionRpcOwner({
         routingSessionId: 'stored-1',
-        sessionOwnerHint: none,
+        sessionOwnerHint: emptyResolver,
         sessionRowOwner: () => null,
-        tileOwnerRoute: none
+        tileOwnerRoute: emptyResolver
       })
     ).toBeUndefined()
   })

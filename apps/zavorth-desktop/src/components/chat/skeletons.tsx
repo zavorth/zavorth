@@ -1,11 +1,12 @@
-import type { CSSProperties } from 'react'
-
+import type { CSSProperties, ReactElement } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 
-// Shared loading skeletons for the file/git trees and diffs — quieter than a
-// spinner and shaped like the content that's about to land.
+export interface TreeSkeletonRow {
+  indent: number
+  width: string
+}
 
-const TREE_ROWS: { indent: number; width: string }[] = [
+const TREE_ROW_DEFINITIONS: TreeSkeletonRow[] = [
   { indent: 0, width: '55%' },
   { indent: 1, width: '72%' },
   { indent: 1, width: '46%' },
@@ -15,32 +16,46 @@ const TREE_ROWS: { indent: number; width: string }[] = [
   { indent: 0, width: '64%' }
 ]
 
-/** Rows of icon + label bars, mimicking a file tree mid-load. */
-export function TreeSkeleton() {
+export function TreeSkeleton(): ReactElement {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2.5" data-slot="tree-skeleton">
-      {TREE_ROWS.map((row, index) => (
+      {TREE_ROW_DEFINITIONS.map((row, index) => (
         <div
           className="flex items-center gap-2"
           key={`${index}-${row.width}`}
           style={{ paddingLeft: `${row.indent * 12}px` }}
         >
-          <Skeleton className="size-3.5 shrink-0 rounded-[3px]" />
-          <Skeleton className="h-3" style={{ width: row.width }} />
+          <Skeleton className="size-3.5 shrink-0 rounded-md bg-white/10" />
+          <Skeleton className="h-3 rounded-md bg-white/10" style={{ width: row.width }} />
         </div>
       ))}
     </div>
   )
 }
 
-const DIFF_ROWS: string[] = ['72%', '40%', '88%', '55%', '64%', '30%', '80%', '48%', '60%', '36%', '70%']
+const DIFF_ROW_WIDTHS: string[] = [
+  '72%',
+  '40%',
+  '88%',
+  '55%',
+  '64%',
+  '30%',
+  '80%',
+  '48%',
+  '60%',
+  '36%',
+  '70%'
+]
 
-/** Stacked line bars, mimicking a unified diff mid-load. */
-export function DiffSkeleton({ style }: { style?: CSSProperties }) {
+export function DiffSkeleton({ style }: { style?: CSSProperties }): ReactElement {
   return (
     <div className="flex flex-col gap-1.5 px-3 py-2" data-slot="diff-skeleton" style={style}>
-      {DIFF_ROWS.map((width, index) => (
-        <Skeleton className="h-3" key={`${index}-${width}`} style={{ width }} />
+      {DIFF_ROW_WIDTHS.map((width, index) => (
+        <Skeleton
+          className="h-3 rounded-md bg-white/10"
+          key={`${index}-${width}`}
+          style={{ width }}
+        />
       ))}
     </div>
   )
