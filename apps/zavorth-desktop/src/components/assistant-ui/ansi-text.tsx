@@ -3,31 +3,34 @@ import { memo, useMemo } from 'react'
 import { ansiColorClass, hasAnsiCodes, parseAnsi } from '@/lib/ansi'
 import { cn } from '@/lib/utils'
 
-interface AnsiTextProps {
-  text: string
+export interface AnsiTextProps {
   className?: string
+  text: string
 }
 
-/** Renders text with embedded ANSI SGR codes as colored / bold spans. Falls
- *  back to a plain string node when no codes are present so the parser cost
- *  is paid only when there's something to colorize. */
 export const AnsiText = memo(({ className, text }: AnsiTextProps) => {
-  const segments = useMemo(() => (hasAnsiCodes(text) ? parseAnsi(text) : null), [text])
+  const parsedSegments = useMemo(() => {
+    return hasAnsiCodes(text) ? parseAnsi(text) : null
+  }, [text])
 
-  if (!segments) {
+  if (!parsedSegments) {
     return <span className={className}>{text}</span>
   }
 
   return (
     <span className={className}>
-      {segments.map((segment, index) => (
-        <span
-          className={cn(segment.bold && 'font-semibold', segment.fg && ansiColorClass(segment.fg))}
-          key={`ansi-${index}`}
-        >
-          {segment.text}
-        </span>
-      ))}
+      {parsedSegments.map((segment, index) => {
+        const textStyleClass = cn(
+          segment.bold && 'font-semibold',
+          segment.fg && ansiColorClass(segment.fg)
+        )
+
+        return (
+          <span className={textStyleClass} key={`ansi-segment-${index}`}>
+            {segment.text}
+          </span>
+        )
+      })}
     </span>
   )
 })

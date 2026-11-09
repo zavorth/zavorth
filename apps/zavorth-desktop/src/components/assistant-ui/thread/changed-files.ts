@@ -1,6 +1,3 @@
-// Pure derivation for the assistant message's "N files changed" card: fold a
-// turn's file-edit tool parts into one row per file. No React/DOM.
-
 import {
   countDiffLineStats,
   fileEditBasename,
@@ -13,59 +10,68 @@ import { type ToolResultMetadata, toolResultRecord } from '@/lib/tool-result-met
 
 export interface ChangedFile {
   added: number
-  /** Basename, for the row label. */
   name: string
-  /** Path exactly as the tool reported it (absolute or repo-relative). */
   path: string
   removed: number
 }
 
-interface ChangedFilePart {
-  toolResultMetadata?: ToolResultMetadata
+interface ToolCallPartDescriptor {
   args?: unknown
   result?: unknown
   toolName?: unknown
+  toolResultMetadata?: ToolResultMetadata
   type?: unknown
 }
 
-/**
- * One row per file the turn edited, in first-touched order, with the +/- of
- * every edit to that file summed. Only landed edits with a diff count: a call
- * still running has no result, and a failed one changed nothing.
- */
-export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
-  const byPath = new Map<string, ChangedFile>()
+export class ChangedFilesAggregationService {
+  public static aggregateFromToolParts(parts: readonly unknown[]): ChangedFile[] {
+    const filesByPathMap = new Map<string, ChangedFile>()
 
-  for (const raw of parts) {
-    const part = (raw ?? {}) as ChangedFilePart
+    for (const rawEntry of parts) {
+      const partItem = (rawEntry ?? {}) as ToolCallPartDescriptor
 
-    if (part.type !== 'tool-call' || typeof part.toolName !== 'string' || !isFileEditTool(part.toolName)) {
-      continue
+      const isToolInvocation =
+        partItem.type === 'tool-call' &&
+        typeof partItem.toolName === 'string' &&
+        isFileEditTool(partItem.toolName)
+
+      if (!isToolInvocation) {
+        continue
+      }
+
+      const executionRecord = toolResultRecord(partItem)
+      const diffPayload = inlineDiffFromResult(executionRecord)
+
+      if (!diffPayload) {
+        continue
+      }
+
+      const parsedArguments = parseMaybeObject(partItem.args)
+      const targetFilePath = fileEditPath(parsedArguments, executionRecord)
+
+      if (!targetFilePath) {
+        continue
+      }
+
+      const lineDifferential = countDiffLineStats(diffPayload)
+      const recordedFile = filesByPathMap.get(targetFilePath)
+
+      if (recordedFile) {
+        recordedFile.added += lineDifferential.added
+        recordedFile.removed += lineDifferential.removed
+      } else {
+        filesByPathMap.set(targetFilePath, {
+          added: lineDifferential.added,
+          name: fileEditBasename(targetFilePath),
+          path: targetFilePath,
+          removed: lineDifferential.removed
+        })
+      }
     }
 
-    const result = toolResultRecord(part)
-    const diff = inlineDiffFromResult(result)
-
-    if (!diff) {
-      continue
-    }
-
-    const path = fileEditPath(parseMaybeObject(part.args), result)
-
-    if (!path) {
-      continue
-    }
-
-    const stats = countDiffLineStats(diff)
-    const existing = byPath.get(path)
-
-    if (existing) {
-      existing.added += stats.added
-      existing.removed += stats.removed
-    } else {
-      byPath.set(path, { added: stats.added, name: fileEditBasename(path), path, removed: stats.removed })
-    }
+    return Array.from(filesByPathMap.values())
   }
-
-  return [...byPath.values()]
 }
+
+export const deriveChangedFiles = (parts: readonly unknown[]): ChangedFile[] =>
+  ChangedFilesAggregationService.aggregateFromToolParts(parts)

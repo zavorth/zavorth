@@ -9,56 +9,62 @@ import {
   TRANSCRIPT_WINDOW_MIN_MESSAGES
 } from './transcript-window'
 
-const transcript = (count: number, chars: number): ChatMessage[] =>
-  Array.from({ length: count }, (_, index) => ({
+const generateSyntheticTranscript = (messageCount: number, charactersPerTurn: number): ChatMessage[] =>
+  Array.from({ length: messageCount }, (_, index) => ({
     id: `message-${index}`,
-    parts: [{ type: 'text', text: 'x'.repeat(chars) }],
+    parts: [{ text: 'x'.repeat(charactersPerTurn), type: 'text' }],
     role: 'assistant'
   }))
 
-describe('session transcript-window retention', () => {
-  it('weakly remembers a windowed source array without breaking warm slice reuse', () => {
-    const memos = new Map<string, SessionWindowMemo>()
-    const messages = transcript(80, RENDER_WEIGHT_CHARS * 100)
+describe('Session Transcript Window Memo Retention', () => {
+  it('preserves cached window state reference without leaking unmanaged memory', () => {
+    const sessionCache = new Map<string, SessionWindowMemo>()
+    const heavyMessages = generateSyntheticTranscript(80, RENDER_WEIGHT_CHARS * 100)
 
-    const first = advanceSessionTranscriptWindow(memos, 'session-a', messages)
-    const memo = memos.get('session-a')
+    const initialWindow = advanceSessionTranscriptWindow(sessionCache, 'session-alpha', heavyMessages)
+    const storedMemo = sessionCache.get('session-alpha')
 
-    expect(first.window.windowed).toBe(true)
-    expect(first.window.messages).not.toBe(messages)
-    expect(memo?.messages).toBe(messages)
+    expect(initialWindow.window.windowed).toBe(true)
+    expect(initialWindow.window.messages).not.toBe(heavyMessages)
+    expect(storedMemo?.messages).toBe(heavyMessages)
 
-    const warm = advanceSessionTranscriptWindow(memos, 'session-a', messages)
+    const warmWindow = advanceSessionTranscriptWindow(sessionCache, 'session-alpha', heavyMessages)
 
-    expect(warm).toBe(first)
-    expect(warm.window.messages).toBe(first.window.messages)
+    expect(warmWindow).toBe(initialWindow)
+    expect(warmWindow.window.messages).toBe(initialWindow.window.messages)
   })
 
-  it('does not memoize an unwindowed source array that would remain strongly retained', () => {
-    const memos = new Map<string, SessionWindowMemo>()
-    // The minimum-message floor deliberately keeps this enormous short
-    // transcript whole. Its pass-through identity needs no memo.
-    const messages = transcript(TRANSCRIPT_WINDOW_MIN_MESSAGES - 1, RENDER_WEIGHT_CHARS * 10_000)
+  it('evicts or bypasses memoization for unwindowed pass-through transcripts', () => {
+    const sessionCache = new Map<string, SessionWindowMemo>()
+    const messages = generateSyntheticTranscript(
+      TRANSCRIPT_WINDOW_MIN_MESSAGES - 1,
+      RENDER_WEIGHT_CHARS * 10_000
+    )
 
-    const state = advanceSessionTranscriptWindow(memos, 'session-short-heavy', messages)
+    const computedState = advanceSessionTranscriptWindow(sessionCache, 'session-short-heavy', messages)
 
-    expect(state.window.windowed).toBe(false)
-    expect(state.window.messages).toBe(messages)
-    expect(memos.has('session-short-heavy')).toBe(false)
+    expect(computedState.window.windowed).toBe(false)
+    expect(computedState.window.messages).toBe(messages)
+    expect(sessionCache.has('session-short-heavy')).toBe(false)
   })
 
-  it('drops an old window memo when paging expands the session to pass-through', () => {
-    const memos = new Map<string, SessionWindowMemo>()
-    const messages = transcript(80, RENDER_WEIGHT_CHARS * 20)
+  it('removes stale window memo entry when increased page budget expands session to pass-through', () => {
+    const sessionCache = new Map<string, SessionWindowMemo>()
+    const messages = generateSyntheticTranscript(80, RENDER_WEIGHT_CHARS * 20)
 
-    const first = advanceSessionTranscriptWindow(memos, 'session-expanded', messages)
-    expect(first.window.windowed).toBe(true)
-    expect(memos.has('session-expanded')).toBe(true)
+    const initialWindow = advanceSessionTranscriptWindow(sessionCache, 'session-expanded', messages)
+    expect(initialWindow.window.windowed).toBe(true)
+    expect(sessionCache.has('session-expanded')).toBe(true)
 
-    const expanded = advanceSessionTranscriptWindow(memos, 'session-expanded', messages, 100)
+    const expandedWindow = advanceSessionTranscriptWindow(
+      sessionCache,
+      'session-expanded',
+      messages,
+      100
+    )
 
-    expect(expanded.window.windowed).toBe(false)
-    expect(expanded.window.messages).toBe(messages)
-    expect(memos.has('session-expanded')).toBe(false)
+    expect(expandedWindow.window.windowed).toBe(false)
+    expect(expandedWindow.window.messages).toBe(messages)
+    expect(sessionCache.has('session-expanded')).toBe(false)
   })
 })

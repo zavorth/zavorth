@@ -15,28 +15,34 @@ afterEach(() => {
   $subagentsBySession.set({})
 })
 
-it('keeps background waiting local to its idle thread without echoing child thinking chrome', () => {
-  $activeSessionId.set('other')
+it('restricts background waiting status locally to session without echoing child thinking telemetry', () => {
+  $activeSessionId.set('remote-session')
   $busy.set(true)
-  upsertSubagent('owner', { subagent_id: 'child', goal: 'Check relevance', status: 'running' })
-  upsertSubagent('owner', { subagent_id: 'child', text: '(°□°) pondering...' }, false, 'subagent.thinking')
-  const $ownerBusy = atom(false)
-  const view = { ...PRIMARY_SESSION_VIEW, $runtimeId: atom<string | null>('owner'), $busy: $ownerBusy }
+  upsertSubagent('session-owner', { goal: 'Verify dependencies', status: 'running', subagent_id: 'worker-node' })
+  upsertSubagent('session-owner', { text: '(°□°) calculating...' }, false, 'subagent.thinking')
+  const $ownerBusyState = atom(false)
+  const simulatedView = {
+    ...PRIMARY_SESSION_VIEW,
+    $busy: $ownerBusyState,
+    $runtimeId: atom<string | null>('session-owner')
+  }
 
   const { container } = render(
-    <SessionViewProvider value={view}>
+    <SessionViewProvider value={simulatedView}>
       <BackgroundResumeNotice />
     </SessionViewProvider>
   )
 
   expect(container.querySelector('[role="status"]')).toBeTruthy()
-  expect(container.textContent).not.toContain('pondering')
+  expect(container.textContent).not.toContain('calculating')
   expect(container.querySelector('.shimmer')).toBeNull()
 
-  act(() => $ownerBusy.set(true))
+  act(() => $ownerBusyState.set(true))
   expect(container.querySelector('[role="status"]')).toBeNull()
-  act(() => $ownerBusy.set(false))
+  act(() => $ownerBusyState.set(false))
   expect(container.querySelector('[role="status"]')).toBeTruthy()
-  act(() => upsertSubagent('owner', { subagent_id: 'child', status: 'completed' }, true, 'subagent.complete'))
+  act(() =>
+    upsertSubagent('session-owner', { status: 'completed', subagent_id: 'worker-node' }, true, 'subagent.complete')
+  )
   expect(container.querySelector('[role="status"]')).toBeNull()
 })

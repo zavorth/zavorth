@@ -12,86 +12,75 @@ import { codiconForLanguage } from '@/lib/markdown-code'
 import { cn } from '@/lib/utils'
 import { $artifactRegistry, artifactsForSession, openArtifact, upsertArtifact } from '@/store/artifacts'
 
-interface ArtifactCardProps {
+export interface ArtifactCardProps {
   code: string
   detection: ArtifactDetection
   streaming?: boolean
 }
 
-const KIND_ICON: Record<ArtifactDetection['kind'], string> = {
+const CATEGORY_ICON_MAPPING: Record<ArtifactDetection['kind'], string> = {
   code: 'code',
   html: 'browser',
   svg: 'symbol-color'
 }
 
-function detectionIcon(detection: ArtifactDetection): string {
-  return detection.kind === 'code' ? codiconForLanguage(detection.language) : KIND_ICON[detection.kind]
+function resolveArtifactIconName(detection: ArtifactDetection): string {
+  if (detection.kind === 'code') {
+    return codiconForLanguage(detection.language)
+  }
+  return CATEGORY_ICON_MAPPING[detection.kind]
 }
 
-/**
- * Transcript stand-in for a fenced block that was promoted to an artifact.
- * Replaces the wall of code with a compact, openable card: icon, title, kind,
- * version badge. While the fence is still streaming
- * it shows a shimmer + line count instead of the growing source.
- *
- * Registration is automatic on completion (so version history accumulates
- * even if the user never opens the card) but opening the rail is strictly
- * click-driven — a background stream never steals the pane.
- */
 export function ArtifactCard({ code, detection, streaming = false }: ArtifactCardProps) {
   const { t } = useI18n()
-  const copy = t.artifactCard
-  const view = useSessionView()
-  const runtimeId = useStore(view.$runtimeId)
-  const storedId = useStore(view.$storedId)
-  const registry = useStore($artifactRegistry)
-  const sessionId = storedId || runtimeId || ''
+  const artifactI18n = t.artifactCard
+  const sessionView = useSessionView()
+  const activeRuntimeId = useStore(sessionView.$runtimeId)
+  const activeStoredId = useStore(sessionView.$storedId)
+  const registrySnapshot = useStore($artifactRegistry)
+  const currentSessionId = activeStoredId || activeRuntimeId || ''
 
-  const trimmed = code.trim()
+  const sanitizedContent = code.trim()
 
-  // Register/version the artifact once its fence has finished streaming.
-  // upsertArtifact dedupes on content hash, so re-renders and transcript
-  // replays are no-ops.
   useEffect(() => {
-    if (!streaming && sessionId && trimmed) {
-      upsertArtifact(sessionId, detection, trimmed)
+    if (!streaming && currentSessionId && sanitizedContent) {
+      upsertArtifact(currentSessionId, detection, sanitizedContent)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- detection derives from code
-  }, [detection.kind, detection.language, detection.title, sessionId, streaming, trimmed])
+  }, [detection.kind, detection.language, detection.title, currentSessionId, streaming, sanitizedContent])
 
-  const record = useMemo(() => {
-    void registry
+  const existingArtifactRecord = useMemo(() => {
+    void registrySnapshot
 
-    const slugMatch = artifactsForSession(sessionId).find(
-      candidate => candidate.kind === detection.kind && candidate.versions.some(v => v.content === trimmed)
+    const matchedArtifact = artifactsForSession(currentSessionId).find(
+      candidate =>
+        candidate.kind === detection.kind &&
+        candidate.versions.some(version => version.content === sanitizedContent)
     )
 
-    return slugMatch ?? null
-  }, [detection.kind, registry, sessionId, trimmed])
+    return matchedArtifact ?? null
+  }, [currentSessionId, detection.kind, registrySnapshot, sanitizedContent])
 
-  const lineCount = useMemo(() => trimmed.split('\n').length, [trimmed])
-  const kindLabel = copy.kind[detection.kind]
-  const versionCount = record?.versions.length ?? 0
-  const title = (record?.title || detection.title || kindLabel).trim() || kindLabel
+  const totalLines = useMemo(() => sanitizedContent.split('\n').length, [sanitizedContent])
+  const localizedKindLabel = artifactI18n.kind[detection.kind]
+  const versionCount = existingArtifactRecord?.versions.length ?? 0
+  const presentationTitle =
+    (existingArtifactRecord?.title || detection.title || localizedKindLabel).trim() || localizedKindLabel
 
-  const open = () => {
-    if (streaming || !sessionId || !trimmed) {
+  const handleOpenArtifact = () => {
+    if (streaming || !currentSessionId || !sanitizedContent) {
       return
     }
 
-    // Ensure the registry row exists even if the completion effect hasn't
-    // fired yet (e.g. clicked in the same frame the stream sealed).
-    const result = upsertArtifact(sessionId, detection, trimmed)
-
-    if (!result) {
+    const upsertResult = upsertArtifact(currentSessionId, detection, sanitizedContent)
+    if (!upsertResult) {
       return
     }
 
-    // An older card opens at ITS version, not silently the newest — the user
-    // clicked this specific iteration.
-    const versionIndex = result.record.versions.findIndex(version => version.content === trimmed)
+    const targetVersionIndex = upsertResult.record.versions.findIndex(
+      version => version.content === sanitizedContent
+    )
 
-    openArtifact(result.artifactId, versionIndex === -1 ? undefined : versionIndex)
+    openArtifact(upsertResult.artifactId, targetVersionIndex === -1 ? undefined : targetVersionIndex)
   }
 
   return (
@@ -99,36 +88,39 @@ export function ArtifactCard({ code, detection, streaming = false }: ArtifactCar
       className={cn(
         WIDGET_SHELL_CLASS,
         'group/artifact my-1.5 flex w-full max-w-md items-center gap-2.5 overflow-hidden text-left',
-        streaming ? 'cursor-default' : 'cursor-pointer'
+        'rounded-2xl border border-white/10 bg-background/80 shadow-lg backdrop-blur-xl transition-all hover:border-white/20',
+        streaming ? 'cursor-default' : 'cursor-pointer hover:bg-background/95'
       )}
       data-slot="aui_artifact-card"
       disabled={streaming}
-      onClick={open}
+      onClick={handleOpenArtifact}
       type="button"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-muted/55 text-muted-foreground">
-        <CodeCardIcon className="text-[1rem]" name={detectionIcon(detection)} />
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted/60 text-muted-foreground shadow-sm">
+        <CodeCardIcon className="text-[1.1rem]" name={resolveArtifactIconName(detection)} />
       </span>
+
       <span className="min-w-0 flex-1">
         <span
           className={cn(
             'block truncate text-[length:var(--conversation-text-font-size)] font-medium text-foreground',
-            streaming && 'shimmer text-foreground/55'
+            streaming && 'shimmer text-foreground/60'
           )}
         >
-          {title}
+          {presentationTitle}
         </span>
-        <span className="block truncate text-[length:var(--conversation-tool-font-size)] text-muted-foreground">
+        <span className="block truncate text-[length:var(--conversation-tool-font-size)] text-muted-foreground/90">
           {streaming
-            ? copy.generating(lineCount)
+            ? artifactI18n.generating(totalLines)
             : versionCount > 1
-              ? `${kindLabel} · ${copy.versionBadge(versionCount)}`
-              : kindLabel}
+              ? `${localizedKindLabel} · ${artifactI18n.versionBadge(versionCount)}`
+              : localizedKindLabel}
         </span>
       </span>
+
       {!streaming && (
         <span className="shrink-0 text-[length:var(--conversation-tool-font-size)] font-medium text-muted-foreground opacity-0 transition-opacity group-hover/artifact:opacity-100">
-          {copy.open}
+          {artifactI18n.open}
         </span>
       )}
     </button>

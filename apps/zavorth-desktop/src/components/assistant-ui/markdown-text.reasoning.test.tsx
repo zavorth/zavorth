@@ -3,33 +3,32 @@ import { afterEach, expect, it } from 'vitest'
 
 import { MarkdownTextContent } from './markdown-text'
 
-// The real surface re-renders preprocessMarkdown → Streamdown on the accumulated
-// text every flush, so a settled message never shows this bug: only frames do.
-const norm = (value: string) => value.replace(/\s+/g, ' ').trim()
+const sanitizeSpacing = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 afterEach(cleanup)
 
-const REASONED = '<thinking>let me think about the render pipeline in detail</thinking>Resposta final com acentuação.'
+const THINKING_STREAM_SAMPLE =
+  '<thinking>evaluate architectural boundaries and model dispatch</thinking>Final consolidated response with accentuation.'
 
-it('never paints the chain of thought, and never un-paints an answer, in any 3-char frame', async () => {
+it('suppresses internal thinking blocks and guarantees streaming output monotonicity', async () => {
   const { container, rerender } = render(<MarkdownTextContent isRunning text="" />)
-  let previous = ''
+  let accumulatedText = ''
 
-  for (let end = 3; end <= REASONED.length + 2; end += 3) {
-    const frame = REASONED.slice(0, end)
+  for (let sliceEnd = 3; sliceEnd <= THINKING_STREAM_SAMPLE.length + 2; sliceEnd += 3) {
+    const chunk = THINKING_STREAM_SAMPLE.slice(0, sliceEnd)
 
     await act(async () => {
-      rerender(<MarkdownTextContent isRunning text={frame} />)
+      rerender(<MarkdownTextContent isRunning text={chunk} />)
       await Promise.resolve()
     })
 
-    const visible = container.textContent ?? ''
-    expect(visible).not.toContain('let me think')
-    expect(visible).not.toMatch(/<\/?thinking/)
+    const displayedContent = container.textContent ?? ''
+    expect(displayedContent).not.toContain('evaluate architectural')
+    expect(displayedContent).not.toMatch(/<\/?thinking/)
 
-    expect(norm(visible).startsWith(previous)).toBe(true)
-    previous = norm(visible)
+    expect(sanitizeSpacing(displayedContent).startsWith(accumulatedText)).toBe(true)
+    accumulatedText = sanitizeSpacing(displayedContent)
   }
 
-  expect(container.textContent).toBe('Resposta final com acentuação.')
+  expect(container.textContent).toBe('Final consolidated response with accentuation.')
 })

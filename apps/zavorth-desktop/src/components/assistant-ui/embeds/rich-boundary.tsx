@@ -1,34 +1,30 @@
 import { Component, type ReactNode } from 'react'
 
-interface Props {
+export interface RichBoundaryProps {
   children: ReactNode
-  /** Rendered in place of the subtree when a render throws. */
   fallback: ReactNode
-  /** Changing this clears a caught error (e.g. new source for a re-parse). */
   resetKey?: string
 }
 
-/**
- * Local boundary for rich renderers (Mermaid parse throws, malformed SVG, a
- * provider widget blowing up). A failed embed must never blank the transcript —
- * we show the `fallback` (typically the raw source) and recover when `resetKey`
- * changes. Unlike MessageRenderBoundary this swallows ALL render errors, because
- * the blast radius is one self-contained block, not the message tree.
- */
-export class RichBoundary extends Component<Props, { failed: boolean }> {
-  state = { failed: false }
+interface RichBoundaryState {
+  hasEncounteredError: boolean
+}
 
-  static getDerivedStateFromError() {
-    return { failed: true }
+export class RichBoundary extends Component<RichBoundaryProps, RichBoundaryState> {
+  public state: RichBoundaryState = { hasEncounteredError: false }
+
+  public static getDerivedStateFromError(): RichBoundaryState {
+    return { hasEncounteredError: true }
   }
 
-  componentDidUpdate(prev: Props) {
-    if (this.state.failed && prev.resetKey !== this.props.resetKey) {
-      this.setState({ failed: false })
+  public componentDidUpdate(previousProps: RichBoundaryProps): void {
+    const hasResetKeyChanged = previousProps.resetKey !== this.props.resetKey
+    if (this.state.hasEncounteredError && hasResetKeyChanged) {
+      this.setState({ hasEncounteredError: false })
     }
   }
 
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children
+  public render(): ReactNode {
+    return this.state.hasEncounteredError ? this.props.fallback : this.props.children
   }
 }

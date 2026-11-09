@@ -1,65 +1,92 @@
-const EMPTY_ATTACHMENT_REFS: string[] = []
+const STATIC_EMPTY_ATTACHMENT_LIST: string[] = []
 
 export const PROCESS_NOTIFICATION_RE = /^\[IMPORTANT: Background process [\s\S]*\]$/
 
-export function partText(part: unknown): string {
-  if (typeof part === 'string') {
-    return part
-  }
+export class MessageContentParsingService {
+  public static extractPartText(rawPart: unknown): string {
+    if (typeof rawPart === 'string') {
+      return rawPart
+    }
 
-  if (!part || typeof part !== 'object') {
+    if (!rawPart || typeof rawPart !== 'object') {
+      return ''
+    }
+
+    const partRecord = rawPart as { text?: unknown; type?: unknown }
+    const isTextCompatibleType = !partRecord.type || partRecord.type === 'text'
+
+    if (isTextCompatibleType && typeof partRecord.text === 'string') {
+      return partRecord.text
+    }
+
     return ''
   }
 
-  const row = part as { text?: unknown; type?: unknown }
+  public static extractNormalizedContentText(content: unknown): string {
+    if (typeof content === 'string') {
+      return content.trim()
+    }
 
-  return (!row.type || row.type === 'text') && typeof row.text === 'string' ? row.text : ''
-}
+    if (Array.isArray(content)) {
+      return content.map(this.extractPartText).join('').trim()
+    }
 
-export function messageContentText(content: unknown): string {
-  if (typeof content === 'string') {
-    return content.trim()
+    return ''
   }
 
-  return Array.isArray(content) ? content.map(partText).join('').trim() : ''
-}
+  public static hasRenderableText(content: unknown): boolean {
+    if (typeof content === 'string') {
+      return content.trim().length > 0
+    }
 
-// Cheap streaming-stable "does this message have visible text" check: returns
-// on the first non-whitespace text part without concatenating the whole
-// message. Used as a useAuiState selector so its boolean output stays stable
-// across token flushes (flips false→true once per turn).
-export function contentHasVisibleText(content: unknown): boolean {
-  if (typeof content === 'string') {
-    return content.trim().length > 0
-  }
+    if (!Array.isArray(content)) {
+      return false
+    }
 
-  if (!Array.isArray(content)) {
+    for (const part of content) {
+      if (this.extractPartText(part).trim().length > 0) {
+        return true
+      }
+    }
+
     return false
   }
 
-  for (const part of content) {
-    if (partText(part).trim().length > 0) {
-      return true
+  public static sanitizeAttachmentReferences(rawAttachments: unknown): string[] {
+    if (!Array.isArray(rawAttachments)) {
+      return STATIC_EMPTY_ATTACHMENT_LIST
     }
+
+    const isValidStringList = rawAttachments.every(item => typeof item === 'string')
+    return isValidStringList ? (rawAttachments as string[]) : STATIC_EMPTY_ATTACHMENT_LIST
   }
 
-  return false
-}
+  public static selectProminentPreviewTarget(previewTargets: string[]): string[] {
+    if (previewTargets.length <= 1) {
+      return previewTargets
+    }
 
-export function messageAttachmentRefs(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return EMPTY_ATTACHMENT_REFS
+    const localAddress = previewTargets.find(address =>
+      /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(address)
+    )
+
+    const fallbackLastTarget = previewTargets[previewTargets.length - 1]
+    const chosenTarget = localAddress || fallbackLastTarget
+    return chosenTarget ? [chosenTarget] : []
   }
-
-  return value.every(ref => typeof ref === 'string') ? value : EMPTY_ATTACHMENT_REFS
 }
 
-export function pickPrimaryPreviewTarget(targets: string[]): string[] {
-  if (targets.length <= 1) {
-    return targets
-  }
+export const partText = (part: unknown): string =>
+  MessageContentParsingService.extractPartText(part)
 
-  const localUrl = targets.find(value => /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(value))
+export const messageContentText = (content: unknown): string =>
+  MessageContentParsingService.extractNormalizedContentText(content)
 
-  return [localUrl || targets[targets.length - 1]]
-}
+export const contentHasVisibleText = (content: unknown): boolean =>
+  MessageContentParsingService.hasRenderableText(content)
+
+export const messageAttachmentRefs = (value: unknown): string[] =>
+  MessageContentParsingService.sanitizeAttachmentReferences(value)
+
+export const pickPrimaryPreviewTarget = (targets: string[]): string[] =>
+  MessageContentParsingService.selectProminentPreviewTarget(targets)

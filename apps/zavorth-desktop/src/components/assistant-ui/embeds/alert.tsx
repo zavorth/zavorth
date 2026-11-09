@@ -5,121 +5,147 @@ import { cn } from '@/lib/utils'
 
 export type AlertType = 'caution' | 'important' | 'note' | 'tip' | 'warning'
 
-interface AlertStyle {
-  accent: string
+interface AlertThemeStyle {
+  accentClass: string
+  borderClass: string
   icon: IconComponent
   label: string
 }
 
-// GitHub's five alert kinds, mapped to our icon set + a tinted accent.
-const ALERT_STYLES: Record<AlertType, AlertStyle> = {
-  caution: { accent: 'text-rose-600 dark:text-rose-400', icon: AlertTriangle, label: 'Caution' },
-  important: { accent: 'text-violet-600 dark:text-violet-400', icon: AlertCircle, label: 'Important' },
-  note: { accent: 'text-blue-600 dark:text-blue-400', icon: Info, label: 'Note' },
-  tip: { accent: 'text-emerald-600 dark:text-emerald-400', icon: Zap, label: 'Tip' },
-  warning: { accent: 'text-amber-600 dark:text-amber-400', icon: AlertTriangle, label: 'Warning' }
+const ALERT_PALETTE_MAP: Record<AlertType, AlertThemeStyle> = {
+  caution: {
+    accentClass: 'text-rose-600 dark:text-rose-400',
+    borderClass: 'border-rose-500/20 bg-rose-500/5',
+    icon: AlertTriangle,
+    label: 'Caution'
+  },
+  important: {
+    accentClass: 'text-violet-600 dark:text-violet-400',
+    borderClass: 'border-violet-500/20 bg-violet-500/5',
+    icon: AlertCircle,
+    label: 'Important'
+  },
+  note: {
+    accentClass: 'text-blue-600 dark:text-blue-400',
+    borderClass: 'border-blue-500/20 bg-blue-500/5',
+    icon: Info,
+    label: 'Note'
+  },
+  tip: {
+    accentClass: 'text-emerald-600 dark:text-emerald-400',
+    borderClass: 'border-emerald-500/20 bg-emerald-500/5',
+    icon: Zap,
+    label: 'Tip'
+  },
+  warning: {
+    accentClass: 'text-amber-600 dark:text-amber-400',
+    borderClass: 'border-amber-500/20 bg-amber-500/5',
+    icon: AlertTriangle,
+    label: 'Warning'
+  }
 }
 
-const MARKER_RE = /^\s*\[!(note|tip|important|warning|caution)\]\s*\n?/i
+const GFM_ALERT_MARKER_REGEX = /^\s*\[!(note|tip|important|warning|caution)\]\s*\n?/i
 
-function firstText(node: ReactNode): string {
-  if (typeof node === 'string') {
-    return node
-  }
+class AlertExtractionService {
+  public static extractLeadingText(elementNode: ReactNode): string {
+    if (typeof elementNode === 'string') {
+      return elementNode
+    }
 
-  if (typeof node === 'number') {
-    return String(node)
-  }
+    if (typeof elementNode === 'number') {
+      return String(elementNode)
+    }
 
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const text = firstText(child)
-
-      if (text.trim()) {
-        return text
+    if (Array.isArray(elementNode)) {
+      for (const childItem of elementNode) {
+        const textSegment = this.extractLeadingText(childItem)
+        if (textSegment.trim()) {
+          return textSegment
+        }
       }
+      return ''
+    }
+
+    if (isValidElement(elementNode)) {
+      return this.extractLeadingText((elementNode.props as { children?: ReactNode }).children)
     }
 
     return ''
   }
 
-  if (isValidElement(node)) {
-    return firstText((node.props as { children?: ReactNode }).children)
-  }
-
-  return ''
-}
-
-// Remove the leading `[!TYPE]` token from the first text node that carries it,
-// leaving the rest of the blockquote body intact. One-shot via the `state` flag.
-function stripMarker(node: ReactNode, state: { done: boolean }): ReactNode {
-  if (state.done) {
-    return node
-  }
-
-  if (typeof node === 'string') {
-    const replaced = node.replace(MARKER_RE, '')
-
-    if (replaced !== node) {
-      state.done = true
-
-      return replaced
-    }
-
-    return node
-  }
-
-  if (Array.isArray(node)) {
-    return node.map((child, index) => <Fragmentless key={index} node={stripMarker(child, state)} />)
-  }
-
-  if (isValidElement(node)) {
-    const children = (node.props as { children?: ReactNode }).children
-
-    if (children == null) {
+  public static stripLeadingMarker(node: ReactNode, tracker: { isConsumed: boolean }): ReactNode {
+    if (tracker.isConsumed) {
       return node
     }
 
-    return cloneElement(node, undefined, stripMarker(children, state))
+    if (typeof node === 'string') {
+      const sanitized = node.replace(GFM_ALERT_MARKER_REGEX, '')
+      if (sanitized !== node) {
+        tracker.isConsumed = true
+        return sanitized
+      }
+      return node
+    }
+
+    if (Array.isArray(node)) {
+      return node.map((child, idx) => (
+        <span key={`alert-child-${idx}`}>{this.stripLeadingMarker(child, tracker)}</span>
+      ))
+    }
+
+    if (isValidElement(node)) {
+      const childrenPayload = (node.props as { children?: ReactNode }).children
+      if (childrenPayload == null) {
+        return node
+      }
+
+      return cloneElement(node, undefined, this.stripLeadingMarker(childrenPayload, tracker))
+    }
+
+    return node
   }
 
-  return node
-}
+  public static parseAlertBlock(children: ReactNode): { body: ReactNode; type: AlertType } | null {
+    const matchedMarker = this.extractLeadingText(children).match(GFM_ALERT_MARKER_REGEX)
+    if (!matchedMarker) {
+      return null
+    }
 
-// Tiny helper so the array branch can return keyed nodes without wrapping
-// strings in extra elements (React renders the raw node).
-function Fragmentless({ node }: { node: ReactNode }) {
-  return <>{node}</>
-}
-
-/**
- * Detect a GitHub-style alert blockquote (`> [!NOTE]`). Returns the alert kind
- * and the body with the marker stripped, or null for a plain blockquote.
- */
-export function extractAlert(children: ReactNode): { body: ReactNode; type: AlertType } | null {
-  const match = firstText(children).match(MARKER_RE)
-
-  if (!match) {
-    return null
+    const identifiedType = matchedMarker[1]?.toLowerCase() as AlertType
+    return {
+      body: this.stripLeadingMarker(children, { isConsumed: false }),
+      type: identifiedType
+    }
   }
-
-  return { body: stripMarker(children, { done: false }), type: match[1].toLowerCase() as AlertType }
 }
 
-export function MarkdownAlert({ children, type }: { children: ReactNode; type: AlertType }) {
-  const style = ALERT_STYLES[type]
-  const Icon = style.icon
+export const extractAlert = (children: ReactNode): { body: ReactNode; type: AlertType } | null =>
+  AlertExtractionService.parseAlertBlock(children)
+
+export interface MarkdownAlertProps {
+  children: ReactNode
+  type: AlertType
+}
+
+export function MarkdownAlert({ children, type }: MarkdownAlertProps) {
+  const theme = ALERT_PALETTE_MAP[type]
+  const IconComponent = theme.icon
 
   return (
     <div
-      className="my-2 rounded-lg border border-(--ui-stroke-tertiary) bg-muted/25 px-3 py-2 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+      className={cn(
+        'my-3 rounded-2xl border p-3.5 backdrop-blur-xl shadow-sm transition-all',
+        theme.borderClass,
+        '[&>*:first-child]:mt-0 [&>*:last-child]:mb-0'
+      )}
       data-slot="aui_markdown-alert"
     >
-      <div className={cn('mb-1 flex items-center gap-1.5 text-[0.8125rem] font-semibold', style.accent)}>
-        <Icon className="size-4 shrink-0" />
-        {style.label}
+      <div className={cn('mb-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold tracking-wide', theme.accentClass)}>
+        <IconComponent className="size-4 shrink-0" />
+        <span>{theme.label}</span>
       </div>
-      {children}
+      <div className="text-foreground/90 leading-relaxed text-sm">{children}</div>
     </div>
   )
 }

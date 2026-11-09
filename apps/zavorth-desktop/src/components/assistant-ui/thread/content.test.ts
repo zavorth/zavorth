@@ -3,84 +3,89 @@ import { describe, expect, it } from 'vitest'
 import {
   contentHasVisibleText,
   messageAttachmentRefs,
+  MessageContentParsingService,
   messageContentText,
   partText,
   pickPrimaryPreviewTarget
 } from './content'
 
-describe('partText', () => {
-  it('returns plain strings as-is', () => {
-    expect(partText('hello')).toBe('hello')
+describe('MessageContentParsingService: partText', () => {
+  it('passes bare strings through unmodified', () => {
+    expect(partText('sample')).toBe('sample')
+    expect(MessageContentParsingService.extractPartText('sample')).toBe('sample')
   })
 
-  it('reads text from untyped and text parts', () => {
-    expect(partText({ text: 'a' })).toBe('a')
-    expect(partText({ type: 'text', text: 'b' })).toBe('b')
+  it('extracts string from standard text parts and untyped text containers', () => {
+    expect(partText({ text: 'first' })).toBe('first')
+    expect(partText({ text: 'second', type: 'text' })).toBe('second')
   })
 
-  it('ignores non-text parts and malformed input', () => {
-    expect(partText({ type: 'tool', text: 'x' })).toBe('')
-    expect(partText({ text: 42 })).toBe('')
+  it('rejects non-text parts and ill-formed structures', () => {
+    expect(partText({ text: 'payload', type: 'tool' })).toBe('')
+    expect(partText({ text: 12345 })).toBe('')
     expect(partText(null)).toBe('')
     expect(partText(undefined)).toBe('')
   })
 })
 
-describe('messageContentText', () => {
-  it('trims string content', () => {
-    expect(messageContentText('  hi  ')).toBe('hi')
+describe('MessageContentParsingService: messageContentText', () => {
+  it('strips boundary whitespace from strings', () => {
+    expect(messageContentText('   sample text   ')).toBe('sample text')
   })
 
-  it('concatenates array text parts and trims', () => {
-    expect(messageContentText([{ text: ' a' }, { type: 'text', text: 'b ' }])).toBe('ab')
+  it('concatenates structured text segments cleanly and trims result', () => {
+    expect(messageContentText([{ text: 'alpha' }, { text: 'beta', type: 'text' }])).toBe('alphabeta')
+    expect(messageContentText([{ text: ' alpha ' }, { text: 'beta ', type: 'text' }])).toBe('alpha beta')
   })
 
-  it('returns empty string for non-string, non-array content', () => {
+  it('returns empty string for non-string, non-array inputs', () => {
     expect(messageContentText(null)).toBe('')
-    expect(messageContentText({ text: 'x' })).toBe('')
+    expect(messageContentText({ text: 'discarded' })).toBe('')
   })
 })
 
-describe('contentHasVisibleText', () => {
-  it('detects visible text in strings and arrays', () => {
-    expect(contentHasVisibleText('hi')).toBe(true)
-    expect(contentHasVisibleText([{ text: '   ' }, { text: 'x' }])).toBe(true)
+describe('MessageContentParsingService: contentHasVisibleText', () => {
+  it('verifies presence of non-whitespace characters in string and array content', () => {
+    expect(contentHasVisibleText('valid')).toBe(true)
+    expect(contentHasVisibleText([{ text: '   ' }, { text: 'content' }])).toBe(true)
   })
 
-  it('is false when there is no visible text', () => {
+  it('returns false when no visible text is present', () => {
     expect(contentHasVisibleText('   ')).toBe(false)
-    expect(contentHasVisibleText([{ text: '  ' }, { type: 'tool', text: 'y' }])).toBe(false)
+    expect(contentHasVisibleText([{ text: '  ' }, { text: 'tool result', type: 'tool' }])).toBe(false)
     expect(contentHasVisibleText(null)).toBe(false)
   })
 })
 
-describe('messageAttachmentRefs', () => {
-  it('returns string arrays untouched', () => {
-    const value = ['@file:a', '@file:b']
-    expect(messageAttachmentRefs(value)).toBe(value)
+describe('MessageContentParsingService: messageAttachmentRefs', () => {
+  it('preserves valid array of string references untouched', () => {
+    const validReferences = ['@file:path/a.ts', '@file:path/b.ts']
+    expect(messageAttachmentRefs(validReferences)).toBe(validReferences)
   })
 
-  it('returns a stable empty array for invalid input', () => {
-    const a = messageAttachmentRefs(null)
-    const b = messageAttachmentRefs([1, 2])
-    expect(a).toEqual([])
-    expect(a).toBe(b)
+  it('falls back to stable immutable empty array for malformed structures', () => {
+    const resultNull = messageAttachmentRefs(null)
+    const resultInvalidNumbers = messageAttachmentRefs([1, 2, 3])
+    expect(resultNull).toEqual([])
+    expect(resultNull).toBe(resultInvalidNumbers)
   })
 })
 
-describe('pickPrimaryPreviewTarget', () => {
-  it('returns the input when one or zero targets', () => {
+describe('MessageContentParsingService: pickPrimaryPreviewTarget', () => {
+  it('returns inputs directly when collection contains zero or one target', () => {
     expect(pickPrimaryPreviewTarget([])).toEqual([])
-    expect(pickPrimaryPreviewTarget(['https://x.dev'])).toEqual(['https://x.dev'])
+    expect(pickPrimaryPreviewTarget(['https://cloud.app'])).toEqual(['https://cloud.app'])
   })
 
-  it('prefers a localhost URL when present', () => {
-    expect(pickPrimaryPreviewTarget(['https://example.com', 'http://localhost:3000'])).toEqual([
-      'http://localhost:3000'
+  it('prioritizes local development server addresses when available', () => {
+    expect(
+      pickPrimaryPreviewTarget(['https://public.service', 'http://localhost:5173'])
+    ).toEqual(['http://localhost:5173'])
+  })
+
+  it('defaults to trailing target URL when no local addresses match', () => {
+    expect(pickPrimaryPreviewTarget(['https://first.dev', 'https://second.dev'])).toEqual([
+      'https://second.dev'
     ])
-  })
-
-  it('falls back to the last target when no localhost URL', () => {
-    expect(pickPrimaryPreviewTarget(['https://a.dev', 'https://b.dev'])).toEqual(['https://b.dev'])
   })
 })

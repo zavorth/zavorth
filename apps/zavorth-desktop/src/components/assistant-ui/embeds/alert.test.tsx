@@ -3,37 +3,40 @@ import { describe, expect, it } from 'vitest'
 
 import { extractAlert } from './alert'
 
-describe('extractAlert', () => {
-  it('detects each GFM alert kind from the leading marker', () => {
-    for (const [marker, type] of [
+describe('AlertExtractionService: extractAlert', () => {
+  it('correctly resolves each standard alert directive from initial tokens', () => {
+    const alertTestCases = [
       ['[!NOTE]', 'note'],
       ['[!TIP]', 'tip'],
       ['[!IMPORTANT]', 'important'],
       ['[!WARNING]', 'warning'],
       ['[!CAUTION]', 'caution']
-    ] as const) {
-      const node = createElement('p', null, `${marker}\nBody text`)
-      const result = extractAlert(node)
+    ] as const
 
-      expect(result?.type).toBe(type)
+    for (const [markerToken, expectedType] of alertTestCases) {
+      const elementTree = createElement('p', null, `${markerToken}\nPrimary informative content`)
+      const extractionResult = extractAlert(elementTree)
+
+      expect(extractionResult?.type).toBe(expectedType)
     }
   })
 
-  it('is case-insensitive on the marker', () => {
-    expect(extractAlert(createElement('p', null, '[!note] hi'))?.type).toBe('note')
+  it('performs case-insensitive extraction on alert markers', () => {
+    const elementTree = createElement('p', null, '[!note] conversational note')
+    expect(extractAlert(elementTree)?.type).toBe('note')
   })
 
-  it('returns null for a plain blockquote', () => {
-    expect(extractAlert(createElement('p', null, 'just a quote'))).toBeNull()
-    expect(extractAlert('no marker here')).toBeNull()
+  it('yields null when processing ordinary quotation blocks lacking markers', () => {
+    expect(extractAlert(createElement('p', null, 'standard quotation text'))).toBeNull()
+    expect(extractAlert('direct plain string input')).toBeNull()
   })
 
-  it('strips the marker token from the body', () => {
-    const result = extractAlert(createElement('p', null, '[!WARNING]\nDanger ahead'))
+  it('removes marker syntax from resulting body element tree', () => {
+    const elementTree = createElement('p', null, '[!WARNING]\nImmediate action required')
+    const extractionResult = extractAlert(elementTree)
 
-    expect(result).not.toBeNull()
-    // The marker must not survive into the rendered body.
-    expect(JSON.stringify(result?.body)).not.toContain('[!WARNING]')
-    expect(JSON.stringify(result?.body)).toContain('Danger ahead')
+    expect(extractionResult).not.toBeNull()
+    expect(JSON.stringify(extractionResult?.body)).not.toContain('[!WARNING]')
+    expect(JSON.stringify(extractionResult?.body)).toContain('Immediate action required')
   })
 })
