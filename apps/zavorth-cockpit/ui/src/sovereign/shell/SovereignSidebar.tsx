@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { SovereignIcon, type IconName } from "../ui/SovereignIcon.tsx";
 import { SovereignGatewayAdapter } from "../gateway/SovereignGatewayAdapter.ts";
 
@@ -8,7 +8,7 @@ export interface NavItemSpec {
   label: string;
   path: string;
   icon: IconName;
-  badge?: string;
+  badge?: boolean;
 }
 
 export interface SidebarRecentSession {
@@ -28,15 +28,13 @@ export interface SovereignSidebarProps {
 export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
   const [activeSession, setActiveSession] = createSignal(props.activeSessionId ?? "s-1");
 
-  const navItems: NavItemSpec[] = [
+  const railNavItems: NavItemSpec[] = [
     { id: "chat", label: "Mission Chat", path: "/", icon: "chat" },
-    { id: "workboard", label: "Prism Workboard", path: "/workboard", icon: "workboard", badge: "8" },
+    { id: "workboard", label: "Prism Workboard", path: "/workboard", icon: "workboard", badge: true },
     { id: "agents", label: "Agent Fleet", path: "/agents", icon: "agent" },
     { id: "channels", label: "Channels Gateway", path: "/channels", icon: "channels" },
     { id: "cron", label: "Automations", path: "/cron", icon: "cron" },
     { id: "skills", label: "Skills Hub", path: "/skills", icon: "skills" },
-    { id: "terminal", label: "Terminal", path: "/terminal", icon: "terminal" },
-    { id: "settings", label: "Settings", path: "/settings", icon: "settings" },
   ];
 
   const recentSessions: SidebarRecentSession[] = [
@@ -46,23 +44,23 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
     { id: "s-4", title: "Gateway RPC Streaming Pipeline", timestamp: "2 days ago", messageCount: 5 },
   ];
 
-  const isActive = (item: NavItemSpec) => {
+  const isCurrentActive = (path: string) => {
     const current = props.currentPath ?? (typeof window !== "undefined" ? window.location.pathname : "/");
-    if (item.path === "/") {
+    if (path === "/") {
       return current === "/" || current === "/chat" || current.startsWith("/chat/");
     }
-    return current.startsWith(item.path);
+    return current.startsWith(path);
   };
 
-  const handleNav = (item: NavItemSpec) => {
+  const handleNav = (path: string) => {
     if (props.onNavigate) {
-      props.onNavigate(item.path);
+      props.onNavigate(path);
     } else if (typeof window !== "undefined") {
-      if (item.path === "/" || item.path === "/workboard") {
-        window.history.pushState({}, "", item.path);
+      if (path === "/" || path === "/workboard") {
+        window.history.pushState({}, "", path);
         window.dispatchEvent(new PopStateEvent("popstate"));
       } else {
-        window.location.assign(item.path);
+        window.location.assign(path);
       }
     }
   };
@@ -70,103 +68,119 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
   const handleSelectSession = (id: string) => {
     setActiveSession(id);
     props.onSelectSession?.(id);
-    if (props.currentPath !== "/" && props.currentPath !== "/chat") {
-      handleNav(navItems[0]);
+    if (!isCurrentActive("/")) {
+      handleNav("/");
     }
   };
 
   const metrics = SovereignGatewayAdapter.metrics;
 
   return (
-    <aside class="sv-sidebar">
-      {/* Top Header */}
-      <div>
-        <div class="sv-sidebar-header">
-          <div class="sv-brand-row">
-            <div class="sv-brand-avatar">
-              <SovereignIcon name="sparkles" size={16} />
+    <div class="sv-sidebar-dual">
+      {/* 1. Far-left Icon Rail (OpenClaw benchmark: 54px) */}
+      <aside class="sv-sidebar-rail">
+        <div class="sv-rail-top">
+          <div class="sv-rail-brand-avatar" title="Zavorth Sovereign" onClick={() => handleNav("/")}>
+            <SovereignIcon name="sparkles" size={17} />
+          </div>
+
+          <button
+            type="button"
+            class="sv-rail-action-btn"
+            title="New Chat Session"
+            onClick={() => handleSelectSession("s-1")}
+          >
+            <SovereignIcon name="plus" size={15} />
+          </button>
+
+          <nav class="sv-rail-nav">
+            <For each={railNavItems}>
+              {(item) => {
+                const active = () => isCurrentActive(item.path);
+                return (
+                  <button
+                    type="button"
+                    class={`sv-rail-icon-btn ${active() ? "sv-active" : ""}`}
+                    title={item.label}
+                    onClick={() => handleNav(item.path)}
+                  >
+                    <SovereignIcon name={item.icon} size={17} />
+                    {item.badge && <span class="sv-rail-badge-dot" />}
+                  </button>
+                );
+              }}
+            </For>
+          </nav>
+        </div>
+
+        <div class="sv-rail-bottom">
+          <button
+            type="button"
+            class={`sv-rail-icon-btn ${isCurrentActive("/settings") ? "sv-active" : ""}`}
+            title="Settings"
+            onClick={() => handleNav("/settings")}
+          >
+            <SovereignIcon name="settings" size={16} />
+          </button>
+
+          <div class="sv-rail-gateway-dot" title="Gateway Active" />
+        </div>
+      </aside>
+
+      {/* 2. Sessions Drawer (OpenClaw benchmark: 240px) */}
+      <aside class="sv-sidebar-panel">
+        <div>
+          <div class="sv-panel-header">
+            <div class="sv-panel-brand-title">
+              <span>Zavorth</span>
+              <span class="sv-panel-version-chip">v2.0</span>
             </div>
-            <div class="sv-brand-info">
-              <span class="sv-brand-title">Zavorth</span>
-              <span class="sv-brand-version">v2.0</span>
-            </div>
+          </div>
+
+          <button
+            type="button"
+            class="sv-panel-search-box"
+            title="Search missions (⌘K)"
+          >
+            <SovereignIcon name="search" size={13} />
+            <span>Search missions...</span>
+            <span class="sv-panel-kbd">⌘K</span>
+          </button>
+        </div>
+
+        <div class="sv-panel-sessions">
+          <div class="sv-panel-section-label">Recent Sessions</div>
+
+          <div class="sv-panel-sessions-scroll">
+            <For each={recentSessions}>
+              {(s) => {
+                const selected = () => activeSession() === s.id;
+                return (
+                  <button
+                    type="button"
+                    class={`sv-session-row ${selected() ? "sv-active" : ""}`}
+                    onClick={() => handleSelectSession(s.id)}
+                  >
+                    <span class="sv-session-row-title">{s.title}</span>
+                    <div class="sv-session-row-meta">
+                      <span>{s.timestamp}</span>
+                      <span>{s.messageCount} msgs</span>
+                    </div>
+                  </button>
+                );
+              }}
+            </For>
           </div>
         </div>
 
-        {/* Quick Search */}
-        <button
-          type="button"
-          class="sv-sidebar-search-btn"
-          onClick={() => {}}
-          title="Search (⌘K)"
-        >
-          <SovereignIcon name="search" size={13} />
-          <span class="sv-sidebar-search-label">Search missions...</span>
-          <span class="sv-kbd">⌘K</span>
-        </button>
-
-        {/* Navigation list */}
-        <nav class="sv-sidebar-nav">
-          <For each={navItems}>
-            {(item) => {
-              const active = () => isActive(item);
-              return (
-                <button
-                  type="button"
-                  onClick={() => handleNav(item)}
-                  title={item.label}
-                  class={`sv-nav-item ${active() ? "sv-active" : ""}`}
-                >
-                  <SovereignIcon name={item.icon} size={15} />
-                  <span style={{ flex: 1 }}>{item.label}</span>
-                  <Show when={item.badge}>
-                    <span class={`sv-nav-badge ${active() ? "sv-badge-active" : ""}`}>
-                      {item.badge}
-                    </span>
-                  </Show>
-                </button>
-              );
-            }}
-          </For>
-        </nav>
-      </div>
-
-      {/* Recent Sessions list directly in the sidebar (OpenClaw benchmark) */}
-      <div class="sv-sidebar-sessions-section">
-        <div class="sv-sidebar-section-header">
-          <span>Recent Sessions</span>
+        <div class="sv-panel-footer">
+          <div class="sv-panel-footer-status">
+            <div class="sv-rail-gateway-dot" />
+            <span>Gateway Active</span>
+          </div>
+          <span style={{ "font-family": "ui-monospace, monospace" }}>{metrics().pingMs}ms</span>
         </div>
-
-        <div class="sv-sidebar-sessions-list">
-          <For each={recentSessions}>
-            {(s) => {
-              const selected = () => activeSession() === s.id;
-              return (
-                <button
-                  type="button"
-                  onClick={() => handleSelectSession(s.id)}
-                  class={`sv-sidebar-session-item ${selected() ? "sv-active" : ""}`}
-                >
-                  <span class="sv-sidebar-session-title">{s.title}</span>
-                  <div class="sv-sidebar-session-meta">
-                    <span>{s.timestamp}</span>
-                    <span>{s.messageCount} msgs</span>
-                  </div>
-                </button>
-              );
-            }}
-          </For>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div class="sv-sidebar-footer">
-        <div class="sv-gateway-status-pill">
-          <div class="sv-dot-live" />
-          <span>Gateway Active</span>
-        </div>
-        <span class="sv-gateway-ping">{metrics().pingMs}ms</span>
-      </div>
-    </aside>
+      </aside>
+    </div>
   );
 }

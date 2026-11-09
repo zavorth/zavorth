@@ -99,36 +99,36 @@ export function SovereignChatView(): JSX.Element {
       onNavigate={handleNavigate}
     >
       <div class="sv-chat-page">
-        {/* Clean Pane Header */}
+        {/* Header */}
         <header class="sv-chat-header">
-          <div class="sv-chat-header-left">
-            <span class="sv-chat-thread-title">Cockpit Clean-Room Architecture</span>
-            <div class="sv-model-chip">
+          <div style={{ display: "flex", "align-items": "center", gap: "10px" }}>
+            <span class="sv-chat-header-title">Cockpit Clean-Room Architecture</span>
+            <div class="sv-chat-header-chip">
               <SovereignIcon name="sparkles" size={12} />
               <span>Gemini 2.5 Pro</span>
             </div>
           </div>
 
           <div class="sv-chat-header-actions">
-            <button type="button" class="sv-icon-btn" title="Share Thread">
-              <SovereignIcon name="channels" size={14} />
+            <button type="button" class="sv-ghost-btn" title="Share Session">
+              <SovereignIcon name="channels" size={15} />
             </button>
-            <button type="button" class="sv-icon-btn" title="Thread Settings">
-              <SovereignIcon name="settings" size={14} />
+            <button type="button" class="sv-ghost-btn" title="Session Settings">
+              <SovereignIcon name="settings" size={15} />
             </button>
           </div>
         </header>
 
-        {/* Scrollable Conversation Feed */}
-        <div class="sv-chat-scroll-feed">
-          <div class="sv-chat-messages-wrap">
+        {/* Stream */}
+        <div class="sv-chat-stream">
+          <div class="sv-chat-thread-container">
             <For each={messages()}>
               {(msg) => <SovereignMessageBubble message={msg} />}
             </For>
           </div>
         </div>
 
-        {/* Floating Composer */}
+        {/* Floating OpenClaw Composer */}
         <SovereignComposer onSend={handleSendMessage} />
       </div>
     </SovereignShellLayout>

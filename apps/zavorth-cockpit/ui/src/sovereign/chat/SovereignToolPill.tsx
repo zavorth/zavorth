@@ -19,19 +19,19 @@ export function SovereignToolPill(props: SovereignToolPillProps): JSX.Element {
   const [expanded, setExpanded] = createSignal(false);
 
   return (
-    <div class="sv-tool-pill-card">
+    <div class="sv-tool-card">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        class="sv-tool-pill-header"
+        class="sv-tool-card-btn"
       >
-        <div class="sv-tool-pill-left">
+        <div class="sv-tool-card-left">
           <SovereignIcon name="zap" size={13} />
-          <span class="sv-tool-pill-name">{props.tool.toolName}</span>
-          <span class="sv-tool-status-tag">{props.tool.status}</span>
+          <span class="sv-tool-card-name">{props.tool.toolName}</span>
+          <span class="sv-tool-card-badge">{props.tool.status}</span>
         </div>
 
-        <div class="sv-tool-pill-right">
+        <div class="sv-tool-card-right">
           <Show when={props.tool.durationMs}>
             <span>{props.tool.durationMs}ms</span>
           </Show>
@@ -43,10 +43,10 @@ export function SovereignToolPill(props: SovereignToolPillProps): JSX.Element {
       </button>
 
       <Show when={expanded()}>
-        <div class="sv-tool-pill-body">
+        <div class="sv-tool-card-output">
           <Show when={props.tool.args}>
             <div style={{ "margin-bottom": "6px" }}>
-              <span style={{ color: "var(--zv-text-tertiary)", display: "block", "margin-bottom": "2px" }}>
+              <span style={{ color: "#5c6275", display: "block", "margin-bottom": "2px" }}>
                 Arguments:
               </span>
               <div>
@@ -59,7 +59,7 @@ export function SovereignToolPill(props: SovereignToolPillProps): JSX.Element {
 
           <Show when={props.tool.output}>
             <div>
-              <span style={{ color: "var(--zv-text-tertiary)", display: "block", "margin-bottom": "2px" }}>
+              <span style={{ color: "#5c6275", display: "block", "margin-bottom": "2px" }}>
                 Output:
               </span>
               <div>{props.tool.output}</div>

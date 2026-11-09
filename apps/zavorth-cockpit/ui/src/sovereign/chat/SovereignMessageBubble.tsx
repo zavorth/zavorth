@@ -23,12 +23,12 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
 
   if (isUser()) {
     return (
-      <div class="sv-msg-user-row">
+      <div class="sv-chat-turn-user">
         <div>
-          <div class="sv-msg-user-bubble">
+          <div class="sv-chat-bubble-user">
             {props.message.content}
           </div>
-          <div class="sv-msg-user-meta">
+          <div class="sv-chat-user-meta">
             {props.message.timestamp}
           </div>
         </div>
@@ -37,26 +37,26 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   }
 
   return (
-    <div class="sv-msg-asst-row">
-      <div class="sv-msg-asst-avatar">
-        <SovereignIcon name="sparkles" size={15} />
+    <div class="sv-chat-turn-asst">
+      <div class="sv-chat-asst-avatar">
+        <SovereignIcon name="sparkles" size={17} />
       </div>
 
-      <div class="sv-msg-asst-content">
-        <div class="sv-msg-asst-header">
-          <span class="sv-msg-asst-name">Zavorth</span>
+      <div class="sv-chat-asst-body-wrap">
+        <div class="sv-chat-asst-header">
+          <span class="sv-chat-asst-name">Zavorth</span>
           <Show when={props.message.model}>
-            <span class="sv-msg-asst-model">· {props.message.model}</span>
+            <span class="sv-chat-asst-model">· {props.message.model}</span>
           </Show>
-          <span class="sv-msg-asst-time">{props.message.timestamp}</span>
+          <span class="sv-chat-asst-time">{props.message.timestamp}</span>
         </div>
 
-        <div class="sv-msg-asst-body">
+        <div class="sv-chat-asst-text">
           {props.message.content}
         </div>
 
         <Show when={props.message.tools && props.message.tools.length > 0}>
-          <div class="sv-tool-calls-container">
+          <div class="sv-tool-list">
             <For each={props.message.tools}>
               {(tool) => <SovereignToolPill tool={tool} />}
             </For>

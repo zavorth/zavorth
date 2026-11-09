@@ -18,11 +18,11 @@ export function SovereignWorkboardView(): JSX.Element {
       description: "Establish refined obsidian palette, collapsible sidebar, desktop layout, and clean typography.",
       priority: "critical",
       status: "completed",
-      assignedAgent: "Zavorth Sovereign Arch",
+      assignedAgent: "Zavorth Arch",
       progressPercent: 100,
       subtasksCompleted: 4,
       subtasksTotal: 4,
-      tags: ["#clean-room", "#foundation", "#shell"],
+      tags: ["#foundation", "#shell"],
     },
     {
       id: "task-2",
@@ -30,11 +30,11 @@ export function SovereignWorkboardView(): JSX.Element {
       description: "Implement high-fidelity Mission Chat with tool execution accordions, floating composer, and Prism Workboard matrix.",
       priority: "critical",
       status: "in_flight",
-      assignedAgent: "Zavorth Sovereign Arch",
+      assignedAgent: "Zavorth Arch",
       progressPercent: 85,
       subtasksCompleted: 5,
       subtasksTotal: 6,
-      tags: ["#chat", "#workboard", "#kanban"],
+      tags: ["#chat", "#workboard"],
     },
     {
       id: "task-3",
@@ -46,7 +46,7 @@ export function SovereignWorkboardView(): JSX.Element {
       progressPercent: 60,
       subtasksCompleted: 3,
       subtasksTotal: 5,
-      tags: ["#gateway", "#rpc", "#telemetry"],
+      tags: ["#gateway", "#rpc"],
     },
     {
       id: "task-4",
@@ -58,7 +58,7 @@ export function SovereignWorkboardView(): JSX.Element {
       progressPercent: 95,
       subtasksCompleted: 4,
       subtasksTotal: 4,
-      tags: ["#ddd", "#event-bus", "#audit"],
+      tags: ["#ddd", "#event-bus"],
     },
     {
       id: "task-5",
@@ -70,7 +70,7 @@ export function SovereignWorkboardView(): JSX.Element {
       progressPercent: 75,
       subtasksCompleted: 3,
       subtasksTotal: 4,
-      tags: ["#playwright", "#visual-qa", "#e2e"],
+      tags: ["#playwright", "#visual-qa"],
     },
     {
       id: "task-6",
@@ -78,11 +78,11 @@ export function SovereignWorkboardView(): JSX.Element {
       description: "Multi-agent task distribution queue with real-time capability matrix and backpressure monitoring.",
       priority: "medium",
       status: "backlog",
-      assignedAgent: "Zavorth Sovereign Arch",
+      assignedAgent: "Zavorth Arch",
       progressPercent: 20,
       subtasksCompleted: 1,
       subtasksTotal: 5,
-      tags: ["#agents", "#fleet", "#orchestration"],
+      tags: ["#agents", "#fleet"],
     },
     {
       id: "task-7",
@@ -94,7 +94,7 @@ export function SovereignWorkboardView(): JSX.Element {
       progressPercent: 0,
       subtasksCompleted: 0,
       subtasksTotal: 3,
-      tags: ["#security", "#vault", "#crypto"],
+      tags: ["#security", "#vault"],
     },
     {
       id: "task-8",
@@ -106,7 +106,7 @@ export function SovereignWorkboardView(): JSX.Element {
       progressPercent: 0,
       subtasksCompleted: 0,
       subtasksTotal: 4,
-      tags: ["#subagents", "#tree-view"],
+      tags: ["#subagents", "#tree"],
     },
   ]);
 
@@ -176,29 +176,29 @@ export function SovereignWorkboardView(): JSX.Element {
       onNavigate={handleNavigate}
     >
       <div class="sv-workboard-page">
-        {/* Board Header */}
+        {/* Header */}
         <header class="sv-workboard-header">
-          <div class="sv-workboard-header-left">
+          <div class="sv-workboard-title-group">
             <span class="sv-workboard-title">Prism Workboard</span>
 
-            <div class="sv-workboard-filter-tabs">
+            <div class="sv-filter-group">
               <button
                 type="button"
-                class={`sv-filter-tab ${activeFilter() === "all" ? "sv-active" : ""}`}
+                class={`sv-filter-btn ${activeFilter() === "all" ? "sv-active" : ""}`}
                 onClick={() => setActiveFilter("all")}
               >
                 All Tasks
               </button>
               <button
                 type="button"
-                class={`sv-filter-tab ${activeFilter() === "active" ? "sv-active" : ""}`}
+                class={`sv-filter-btn ${activeFilter() === "active" ? "sv-active" : ""}`}
                 onClick={() => setActiveFilter("active")}
               >
                 Active
               </button>
               <button
                 type="button"
-                class={`sv-filter-tab ${activeFilter() === "completed" ? "sv-active" : ""}`}
+                class={`sv-filter-btn ${activeFilter() === "completed" ? "sv-active" : ""}`}
                 onClick={() => setActiveFilter("completed")}
               >
                 Completed
@@ -209,7 +209,7 @@ export function SovereignWorkboardView(): JSX.Element {
           <div>
             <button
               type="button"
-              class="sv-btn sv-btn-primary"
+              class="sv-btn-action"
               onClick={() => handleOpenAddModal("backlog")}
             >
               <SovereignIcon name="plus" size={13} />
@@ -218,8 +218,8 @@ export function SovereignWorkboardView(): JSX.Element {
           </div>
         </header>
 
-        {/* Kanban Board Content */}
-        <div class="sv-workboard-content">
+        {/* Kanban Scroll */}
+        <div class="sv-workboard-scroll">
           <For each={columns()}>
             {(col) => (
               <SovereignKanbanColumn

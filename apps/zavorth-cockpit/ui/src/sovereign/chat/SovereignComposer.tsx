@@ -25,8 +25,9 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   };
 
   return (
-    <div class="sv-composer-anchor">
-      <div class="sv-composer-box">
+    <div class="sv-composer-outer">
+      <div class="sv-composer-card">
+        {/* Upper Region: Writing Surface */}
         <textarea
           rows={2}
           value={text()}
@@ -37,31 +38,48 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
           class="sv-composer-textarea"
         />
 
-        <div class="sv-composer-toolbar">
-          <div class="sv-composer-actions-left">
+        {/* Lower Region: Docked Action Row */}
+        <div class="sv-composer-dock">
+          <div class="sv-composer-controls-left">
             <button
               type="button"
-              class="sv-icon-btn"
+              class="sv-composer-attach-btn"
               title="Attach File"
             >
-              <SovereignIcon name="paperclip" size={15} />
+              <SovereignIcon name="paperclip" size={16} />
             </button>
 
-            <div class="sv-composer-model-tag">
-              <SovereignIcon name="sparkles" size={12} />
+            <button
+              type="button"
+              class="sv-composer-chip"
+              title="Select Model"
+            >
+              <SovereignIcon name="sparkles" size={13} />
               <span>Gemini 2.5 Pro</span>
-            </div>
+              <SovereignIcon name="chevron-down" size={10} />
+            </button>
+
+            <button
+              type="button"
+              class="sv-composer-chip"
+              title="Reasoning Effort"
+            >
+              <SovereignIcon name="zap" size={12} />
+              <span>Deep Thinking</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            class="sv-send-btn"
-            disabled={!text().trim() || props.disabled}
-            onClick={handleSend}
-            title="Send message"
-          >
-            <SovereignIcon name="send" size={14} />
-          </button>
+          <div class="sv-composer-controls-right">
+            <button
+              type="button"
+              class="sv-composer-send-btn"
+              disabled={!text().trim() || props.disabled}
+              onClick={handleSend}
+              title="Send message"
+            >
+              <SovereignIcon name="send" size={15} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
