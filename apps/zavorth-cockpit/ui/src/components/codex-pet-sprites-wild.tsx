@@ -40,7 +40,7 @@ export function FLATPACK_CODEX(props: CodexEyeProps): JSX.Element {
         stroke-width="2"
         stroke-dasharray="4 3"
       />
-      <g class="zc-pet-eye-open" style={props.openEyeStyle}>
+      <g class="zc-pet-eye-open lob-eye-open" style={props.openEyeStyle}>
         <circle cx="39" cy="34" r="4.5" fill="#0a1014" />
         <circle cx="57" cy="34" r="4.5" fill="#0a1014" />
         <circle cx="40.2" cy="32.8" r="1.7" fill="var(--zc-pet-glint, #00e5cc)" />
@@ -74,11 +74,11 @@ export function LOADING_CODEX(props: CodexEyeProps): JSX.Element {
       {/* Skeleton placeholders stay neutral instead of inheriting palette colors. */}
       <g class="zc-pet-skeleton">
         {SKELETON_PARTS()}
-        <g class="zc-pet-eye-open" style={props.openEyeStyle}>
+        <g class="zc-pet-eye-open lob-eye-open" style={props.openEyeStyle}>
           <circle cx="47" cy="43" r="5" fill="#4a5364" />
           <circle cx="73" cy="43" r="5" fill="#4a5364" />
         </g>
-        <g class="zc-pet-eye-closed" style={props.closedEyeStyle} fill="#4a5364">
+        <g class="zc-pet-eye-closed lob-eye-closed" style={props.closedEyeStyle} fill="#4a5364">
           <rect x="41" y="42" width="12" height="3" rx="1.5" />
           <rect x="67" y="42" width="12" height="3" rx="1.5" />
         </g>
@@ -133,7 +133,7 @@ export function ACTUAL_CODEX(props: CodexEyeProps): JSX.Element {
   return (
     <g class="zc-pet-actual">
       {ACTUAL_PARTS()}
-      <g class="zc-pet-eye-open" style={props.openEyeStyle}>
+      <g class="zc-pet-eye-open lob-eye-open" style={props.openEyeStyle}>
         <circle cx="45" cy="22" r="3.5" fill="#17100e" />
         <circle cx="75" cy="22" r="3.5" fill="#17100e" />
         <circle cx="46" cy="21" r="1" fill="#f2c6a8" />
@@ -182,7 +182,7 @@ export function BALLOON_CODEX(props: CodexEyeProps): JSX.Element {
     <g class="zc-pet-balloon">
       {BALLOON_PARTS()}
 
-      <g class="zc-pet-eye-open" style={props.openEyeStyle}>
+      <g class="zc-pet-eye-open lob-eye-open" style={props.openEyeStyle}>
         <circle cx="50" cy="30" r="4.5" fill="#0a1014" />
         <circle cx="70" cy="30" r="4.5" fill="#0a1014" />
         <circle cx="51.3" cy="28.7" r="1.8" fill="var(--zc-pet-glint, #00e5cc)" />
@@ -216,12 +216,12 @@ export function ASCII_CODEX(props: CodexEyeProps): JSX.Element {
         <text x="60" y="31">
           {"{  \\_______/  }"}
         </text>
-        <g class="zc-pet-eye-open" style={props.openEyeStyle}>
+        <g class="zc-pet-eye-open lob-eye-open" style={props.openEyeStyle}>
           <text x="60" y="45">
             {"(o)     (o)"}
           </text>
         </g>
-        <g class="zc-pet-eye-closed" style={props.closedEyeStyle}>
+        <g class="zc-pet-eye-closed lob-eye-closed" style={props.closedEyeStyle}>
           <text x="60" y="45">
             {"(-)     (-)"}
           </text>
@@ -269,7 +269,7 @@ export function PORTAL_CODEX(props: CodexEyeProps): JSX.Element {
   return (
     <g class="zc-pet-portal">
       {PORTAL_FRONT()}
-      <g class="zc-pet-eye-open" style={props.openEyeStyle}>
+      <g class="zc-pet-eye-open lob-eye-open" style={props.openEyeStyle}>
         <circle cx="45" cy="39" r="4" fill="#0a1014" />
         <circle cx="57" cy="37" r="4" fill="#0a1014" />
         <circle cx="46" cy="38" r="1.5" fill="var(--zc-pet-glint, #00e5cc)" />

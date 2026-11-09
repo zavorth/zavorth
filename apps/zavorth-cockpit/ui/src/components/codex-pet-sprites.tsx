@@ -118,13 +118,13 @@ export function PIXEL_CODEX(props: CodexEyeProps): JSX.Element {
   return (
     <g class="zc-pet-pixel-frame" shape-rendering="crispEdges">
       {PIXEL_PARTS()}
-      <g class="zc-pet-eye-open" style={props.openEyeStyle}>
+      <g class="zc-pet-eye-open lob-eye-open" style={props.openEyeStyle}>
         <rect x="42" y="30" width="6" height="6" fill="#0a1014" />
         <rect x="72" y="30" width="6" height="6" fill="#0a1014" />
         <rect x="42" y="30" width="2.5" height="2.5" fill="#fff" />
         <rect x="72" y="30" width="2.5" height="2.5" fill="#fff" />
       </g>
-      <g class="zc-pet-eye-closed" style={props.closedEyeStyle} fill="#0a1014">
+      <g class="zc-pet-eye-closed lob-eye-closed" style={props.closedEyeStyle} fill="#0a1014">
         <rect x="42" y="33" width="6" height="3" />
         <rect x="72" y="33" width="6" height="3" />
       </g>

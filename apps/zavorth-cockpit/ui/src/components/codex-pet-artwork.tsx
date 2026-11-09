@@ -449,7 +449,7 @@ export function CodexSvg(props: CodexSvgProps) {
             {props.look.palette.id === "invisible" ? null : (
               <ellipse cx="48" cy="28" rx="20" ry="11" fill="#ffffff" opacity="0.1" />
             )}
-            <g class="zc-pet-eye-open" style={openEyeStyle()}>
+            <g class="zc-pet-eye-open lob-eye-open" style={openEyeStyle()}>
               <circle cx="45" cy="32" r="5.5" fill="#0a1014" />
               <circle cx="75" cy="32" r="5.5" fill="#0a1014" />
               <circle cx="46.5" cy="30.5" r="2.2" fill="var(--zc-pet-glint, #00e5cc)" />

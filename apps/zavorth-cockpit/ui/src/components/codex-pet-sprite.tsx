@@ -4,7 +4,13 @@ export type CodexEyeProps = { openEyeStyle: string; closedEyeStyle: string };
 
 export function CodexClosedEyes(props: JSX.IntrinsicElements["g"]) {
   return (
-    <g class="zc-pet-eye-closed" fill="none" stroke="#0a1014" stroke-linecap="round" {...props}>
+    <g
+      class="zc-pet-eye-closed lob-eye-closed"
+      fill="none"
+      stroke="#0a1014"
+      stroke-linecap="round"
+      {...props}
+    >
       {props.children}
     </g>
   );

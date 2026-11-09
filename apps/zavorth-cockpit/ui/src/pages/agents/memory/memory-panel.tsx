@@ -1,17 +1,3 @@
-import { ShellLayoutBoundary } from "../../../app/shell-layout-traits-solid.tsx";
-import { useApplication } from "../../../lib/reactive/context.ts";
-import { createAgentMemory, type AgentMemoryTarget } from "./memory-panel-state.ts";
-import { AgentMemoryView } from "./memory-panel-view.tsx";
+import { AgentMemoryPanelComponent } from "../../../domains/agents/memory/AgentMemoryPanelComponent.tsx";
 
-type AgentMemoryPanelProps = { initialAgentTarget: AgentMemoryTarget };
-
-export function AgentMemoryPanel(props: AgentMemoryPanelProps) {
-  const state = createAgentMemory(useApplication(), () => props.initialAgentTarget);
-  return (
-    <zavorth-agent-memory-panel>
-      <ShellLayoutBoundary traits={{ toolbarHeader: true }}>
-        <AgentMemoryView state={state} />
-      </ShellLayoutBoundary>
-    </zavorth-agent-memory-panel>
-  );
-}
+export const AgentMemoryPanel = AgentMemoryPanelComponent;

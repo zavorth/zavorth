@@ -1,9 +1,3 @@
-import type { AgentMemoryState } from "./memory-panel-state.ts";
+import type { DreamingViewProperties } from "../../../domains/agents/memory/AgentMemoryViewContracts.ts";
 
-export type DreamingProps = ReturnType<AgentMemoryState["view"]>["dreaming"] & {
-  configOpening?: boolean;
-  dreamDiaryActionLoading: boolean;
-  header: ReturnType<AgentMemoryState["view"]>["header"];
-  onRefresh: () => void;
-  onSetEnabled: (enabled: boolean) => void;
-};
+export type DreamingProps = DreamingViewProperties;
