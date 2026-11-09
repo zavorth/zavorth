@@ -16,6 +16,7 @@ import {
   IconBrandVscode,
 } from '@tabler/icons-react';
 import { sessionsStore, activeSessionIdStore } from '@/core/session/SessionBus';
+import { NewSessionCard } from './NewSessionCard';
 
 export interface ChatStreamViewProps {
   readonly onToggleBrowser?: () => void;
@@ -206,7 +207,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Refined Syntax Highlighted Code Block */}
+                  {/* Subagent Task Proposal Card (Harness Studio Exact) */}
+                  <NewSessionCard
+                    title="Parallel Test Runner & Coverage Analysis"
+                    brief="Spin up isolated git worktree wt-test-suite on branch feat/coverage-check to execute unit and e2e suites without modifying active staging directory."
+                    worktreeInfo="test-runner · new worktree · branch feat/coverage-check"
+                  />
                   <div className="bg-[#18191e] border border-[#262830] rounded-xl overflow-hidden my-1 shadow-sm">
                     <div className="h-8 px-3 bg-[#1d1f25] border-b border-[#262830] flex items-center justify-between text-[11px] text-[#717380] select-none">
                       <span className="font-mono text-[#9da0ac]">js</span>

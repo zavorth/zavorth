@@ -1,21 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   IconPlus,
   IconArrowUp,
   IconChevronDown,
   IconEdit,
   IconPaperclip,
-  IconSlash,
-  IconAt,
+  IconTarget,
+  IconFileText,
+  IconClock,
+  IconShieldCheck,
+  IconDatabase,
+  IconDownload,
+  IconCrosshair,
+  IconPlug,
+  IconPlayerStop,
 } from '@tabler/icons-react';
 import { addMessageToActiveSession } from '@/core/session/SessionBus';
-import { SUPPORTED_SLASH_COMMANDS } from '@/core/bridge/HarnessGateway';
 
-export const TwoLineComposer: React.FC = () => {
+export interface ComposerProps {
+  readonly isRunning?: boolean;
+  readonly onStop?: () => void;
+}
+
+export const TwoLineComposer: React.FC<ComposerProps> = ({ isRunning = false, onStop }) => {
   const [prompt, setPrompt] = useState('');
   const [mode, setMode] = useState('Workspace Write');
-  const [model, setModel] = useState('Claude 3.7 Sonnet');
-  const [showSlashMenu, setShowSlashMenu] = useState(false);
+  const [model, setModel] = useState('Claude 3.7 Sonnet High');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+    if (isMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isMenuOpen]);
 
   const handleSend = () => {
     const trimmed = prompt.trim();
@@ -29,16 +53,16 @@ export const TwoLineComposer: React.FC = () => {
     });
 
     setPrompt('');
-    setShowSlashMenu(false);
+    setIsMenuOpen(false);
 
-    // Simulate Agent response matching the calm, authoritative tone
+    // Simulate Agent response
     setTimeout(() => {
       addMessageToActiveSession({
         id: `msg-${Date.now() + 1}`,
         role: 'assistant',
-        content: `Executed requested step: "${trimmed}". The sovereign workspace remains aligned with cleanroom principles and verified boundaries.`,
+        content: `Executed: "${trimmed}". Environment pre-conditions and worktrees verified with zero side-effects.`,
         timestamp: Date.now(),
-        thoughts: 'Step 1: Inspect environment pre-conditions.\nStep 2: Apply surgical patch without touching adjacent modules.\nStep 3: Run verify gate test suite.',
+        thoughts: 'Step 1: Check worktree status.\nStep 2: Execute surgical operation.\nStep 3: Persist progress checkpoint.',
       });
     }, 700);
   };
@@ -49,38 +73,151 @@ export const TwoLineComposer: React.FC = () => {
       handleSend();
     }
     if (e.key === '/' && prompt === '') {
-      setShowSlashMenu(true);
+      setIsMenuOpen(true);
+    }
+  };
+
+  const handleSelectMenuItem = (action: string) => {
+    setIsMenuOpen(false);
+    if (action.startsWith('/')) {
+      setPrompt(`${action} `);
     }
   };
 
   return (
     <div className="relative px-6 pb-3 pt-1 shrink-0 bg-[#16171a] select-none">
       <div className="max-w-[768px] mx-auto flex flex-col gap-2">
-        {/* Floating Slash Palette */}
-        {showSlashMenu && (
-          <div className="absolute bottom-full mb-2 w-72 bg-[#1a1b20] border border-[#2b2d36] rounded-xl shadow-2xl p-1.5 z-30 flex flex-col gap-0.5 text-[12.5px]">
-            <div className="px-2 py-1 text-[10px] font-semibold text-[#676974] uppercase tracking-wider">
+        {/* Floating Harness Studio + Menu Popover */}
+        {isMenuOpen && (
+          <div
+            ref={menuRef}
+            className="absolute bottom-full left-6 mb-2 w-[340px] bg-[#1c1d22] border border-[#2a2c34] rounded-2xl shadow-2xl p-2 z-40 flex flex-col gap-1 text-[12.5px] text-[#ededef]"
+          >
+            {/* Add Section */}
+            <div className="px-2 pt-1 pb-0.5 text-[10.5px] font-semibold text-[#676974] uppercase tracking-wider">
+              Add
+            </div>
+
+            <button
+              onClick={() => handleSelectMenuItem('file')}
+              className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <IconPaperclip size={14} className="text-[#80828e]" />
+              <span className="font-medium">File</span>
+            </button>
+
+            <button
+              onClick={() => handleSelectMenuItem('/goal')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconTarget size={14} className="text-[#80828e]" />
+                <span className="font-medium">Goal</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Set or view the goal for a task
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectMenuItem('/plan')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconFileText size={14} className="text-[#80828e]" />
+                <span className="font-medium">Plan</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Enter or leave plan mode
+              </span>
+            </button>
+
+            {/* Commands Section */}
+            <div className="px-2 pt-2 pb-0.5 text-[10.5px] font-semibold text-[#676974] uppercase tracking-wider border-t border-[#252731] mt-1">
               Commands
             </div>
-            {SUPPORTED_SLASH_COMMANDS.map((item) => (
-              <button
-                key={item.command}
-                onClick={() => {
-                  setPrompt(`${item.command} `);
-                  setShowSlashMenu(false);
-                }}
-                className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#252730] text-left transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[#3b82f6] font-semibold">{item.command}</span>
-                  <span className="text-[#9da0ac] text-[11.5px] truncate">{item.description}</span>
-                </div>
-              </button>
-            ))}
+
+            <button
+              onClick={() => handleSelectMenuItem('/compact')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconClock size={14} className="text-[#80828e]" />
+                <span className="font-medium">Compact</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Compact conversation history
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectMenuItem('/permission')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconShieldCheck size={14} className="text-[#80828e]" />
+                <span className="font-medium">Permission</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Switch permission preset
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectMenuItem('/model')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconDatabase size={14} className="text-[#80828e]" />
+                <span className="font-medium">Model</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Select model for conversation
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectMenuItem('/export')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconDownload size={14} className="text-[#80828e]" />
+                <span className="font-medium">Export</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Download session log archive
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectMenuItem('/preview-select')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconCrosshair size={14} className="text-[#80828e]" />
+                <span className="font-medium">preview-select</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Attach picked browser element
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectMenuItem('/connectors')}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-[#252731] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5">
+                <IconPlug size={14} className="text-[#80828e]" />
+                <span className="font-medium">Connectors</span>
+              </div>
+              <span className="text-[11px] text-[#676974] truncate max-w-[190px]">
+                Manage active MCP tools
+              </span>
+            </button>
           </div>
         )}
 
-        {/* Composer Card */}
+        {/* Composer Rounded Card */}
         <div className="bg-[#1a1b20] border border-[#2b2d36] focus-within:border-[#3e414d] rounded-2xl p-3 shadow-lg shadow-black/20 transition-all flex flex-col gap-2">
           {/* Upper Textarea */}
           <textarea
@@ -92,16 +229,20 @@ export const TwoLineComposer: React.FC = () => {
             className="w-full bg-transparent border-0 outline-none resize-none text-[13.5px] leading-[20px] text-[#ededef] placeholder-[#676974] font-normal"
           />
 
-          {/* Bottom Actions Row (Harness Studio Exact Layout) */}
+          {/* Bottom Actions Row */}
           <div className="flex items-center justify-between pt-1">
-            {/* Left Controls: Plus & Access Mode */}
+            {/* Left Controls: Plus Button & Access Mode Dropdown */}
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setShowSlashMenu(!showSlashMenu)}
-                className="w-6 h-6 rounded-full hover:bg-[#252730] text-[#9da0ac] hover:text-[#ededef] flex items-center justify-center transition-colors"
-                title="Add file, goal, or command"
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  isMenuOpen
+                    ? 'bg-[#252731] text-[#ededef]'
+                    : 'hover:bg-[#252731] text-[#9da0ac] hover:text-[#ededef]'
+                }`}
+                title="Add file, goal, plan, or command"
               >
-                <IconPlus size={15} />
+                <IconPlus size={16} />
               </button>
 
               <button
@@ -110,51 +251,66 @@ export const TwoLineComposer: React.FC = () => {
                   const next = modes[(modes.indexOf(mode) + 1) % modes.length];
                   setMode(next);
                 }}
-                className="flex items-center gap-1 text-[12px] font-medium text-[#9da0ac] hover:text-[#ededef] px-1.5 py-0.5 rounded hover:bg-[#22242c] transition-colors"
+                className="flex items-center gap-1.5 text-[12px] font-medium text-[#9da0ac] hover:text-[#ededef] px-2 py-1 rounded-md hover:bg-[#22242c] transition-colors"
               >
-                <IconEdit size={12} className="text-[#676974]" />
+                <IconEdit size={13} className="text-[#676974]" />
                 <span>{mode}</span>
                 <IconChevronDown size={11} className="text-[#676974]" />
               </button>
             </div>
 
-            {/* Right Controls: Model Picker & Send Button */}
+            {/* Right Controls: Model Picker & Send / Stop Button */}
             <div className="flex items-center gap-2">
               <button
                 onClick={() => {
-                  const models = ['Claude 3.7 Sonnet', 'DeepSeek-V3', 'GPT-4o', 'Ollama Local'];
+                  const models = [
+                    'Claude 3.7 Sonnet High',
+                    'DeepSeek-V3 High',
+                    'GPT-4o Reasoning',
+                    'Ollama Local',
+                  ];
                   const next = models[(models.indexOf(model) + 1) % models.length];
                   setModel(next);
                 }}
-                className="flex items-center gap-1 text-[12px] font-medium text-[#9da0ac] hover:text-[#ededef] px-1.5 py-0.5 rounded hover:bg-[#22242c] transition-colors"
+                className="flex items-center gap-1 text-[12px] font-medium text-[#9da0ac] hover:text-[#ededef] px-2 py-1 rounded-md hover:bg-[#22242c] transition-colors"
               >
                 <span>{model}</span>
                 <IconChevronDown size={11} className="text-[#676974]" />
               </button>
 
-              <button
-                disabled={!prompt.trim()}
-                onClick={handleSend}
-                className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
-                  prompt.trim()
-                    ? 'bg-[#3b82f6] text-white hover:bg-[#2563eb] shadow-sm'
-                    : 'bg-[#252730] text-[#555763] cursor-not-allowed'
-                }`}
-                title="Send (Enter)"
-              >
-                <IconArrowUp size={14} className="stroke-[2.5]" />
-              </button>
+              {isRunning ? (
+                <button
+                  onClick={onStop}
+                  className="w-7 h-7 rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb] flex items-center justify-center shadow-sm transition-all"
+                  title="Stop agent run"
+                >
+                  <IconPlayerStop size={12} className="fill-white" />
+                </button>
+              ) : (
+                <button
+                  disabled={!prompt.trim()}
+                  onClick={handleSend}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                    prompt.trim()
+                      ? 'bg-[#3b82f6] text-white hover:bg-[#2563eb] shadow-sm'
+                      : 'bg-[#252731] text-[#555763] cursor-not-allowed'
+                  }`}
+                  title="Send message (Enter)"
+                >
+                  <IconArrowUp size={15} className="stroke-[2.5]" />
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Usage Readings Centered Below Box */}
+        {/* Telemetry Line Centered Below Composer (Harness Studio Exact) */}
         <div className="flex items-center justify-center gap-4 text-[11px] text-[#676974] select-none pt-0.5">
-          <span>⏱ 2 turns 21 steps · 219 tok/s</span>
+          <span>⏱ 6 turns 17 steps · 209 tok/s</span>
           <span>•</span>
-          <span>🛢 915K tok · Cache hit 94%</span>
+          <span>🛢 555K tok · Cache hit 99%</span>
           <span>•</span>
-          <span>◐ 5% ctx</span>
+          <span>◐ 3% ctx</span>
         </div>
       </div>
     </div>
