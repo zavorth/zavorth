@@ -1,19 +1,19 @@
 import type { JSX } from "solid-js";
-import { createSignal, For } from "solid-js";
-import { SovereignIcon, type IconName } from "../ui/SovereignIcon.tsx";
+import { createSignal, For, Show } from "solid-js";
+import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 
-export interface NavItemSpec {
-  id: string;
-  label: string;
-  path: string;
-  icon: IconName;
-}
-
-export interface SidebarRecentSession {
+export interface PinnedSessionItem {
   id: string;
   title: string;
-  timestamp: string;
-  messageCount: number;
+  timeAgo: string;
+  workspace: string;
+}
+
+export interface ProjectSessionItem {
+  id: string;
+  title: string;
+  timeAgo?: string;
+  hasDragHandle?: boolean;
 }
 
 export interface SovereignSidebarProps {
@@ -24,28 +24,71 @@ export interface SovereignSidebarProps {
 }
 
 export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
-  const [activeSession, setActiveSession] = createSignal(props.activeSessionId ?? "s-1");
+  const [activeSession, setActiveSession] = createSignal(props.activeSessionId ?? "s-active");
+  const [workspaceExpanded, setWorkspaceExpanded] = createSignal(true);
 
-  const railNavItems: NavItemSpec[] = [
-    { id: "workboard", label: "Workboard", path: "/workboard", icon: "workboard" },
-    { id: "chat", label: "Chat", path: "/", icon: "chat" },
-    { id: "fleet", label: "Fleet", path: "/agents", icon: "agent" },
-    { id: "search", label: "Search", path: "/search", icon: "search" },
+  const pinnedSessions: PinnedSessionItem[] = [
+    {
+      id: "pin-1",
+      title: "Searching GitHub Repositorie...",
+      timeAgo: "6d",
+      workspace: "DEV WORKSPACE",
+    },
+    {
+      id: "pin-2",
+      title: "Solução Erro Conexão Rust...",
+      timeAgo: "2mo",
+      workspace: "DEV WORKSPACE",
+    },
   ];
 
-  const recentSessions: SidebarRecentSession[] = [
-    { id: "s-1", title: "release-scout / main", timestamp: "Just now", messageCount: 4 },
-    { id: "s-2", title: "Cockpit Clean-Room Architecture", timestamp: "2h ago", messageCount: 12 },
-    { id: "s-3", title: "Playwright Verification Suite", timestamp: "Yesterday", messageCount: 18 },
+  const projectSessions: ProjectSessionItem[] = [
+    {
+      id: "s-active",
+      title: "Zavorth Cockpit Ontologi...",
+      hasDragHandle: true,
+    },
+    {
+      id: "s-todo",
+      title: "FALTA FAZER",
+      hasDragHandle: true,
+    },
+    {
+      id: "s-hermes",
+      title: "Hermes Agent Vs Zavorth ...",
+      timeAgo: "4h",
+    },
+    {
+      id: "s-arch",
+      title: "Arquitetura do Transactio...",
+      timeAgo: "1d",
+    },
+    {
+      id: "s-fin",
+      title: "FINALIZADO EM TESE",
+      timeAgo: "2d",
+    },
+    {
+      id: "s-studio",
+      title: "Zavorth Studio Canvas R...",
+      timeAgo: "23d",
+    },
+    {
+      id: "s-forensic",
+      title: "Forense CopilotKit E Her...",
+      timeAgo: "30d",
+    },
+    {
+      id: "s-plan",
+      title: "Resumo Do Plano Zavorth",
+      timeAgo: "1mo",
+    },
+    {
+      id: "s-mascot",
+      title: "Zavorth Mascot Code Re...",
+      timeAgo: "1mo",
+    },
   ];
-
-  const isCurrentActive = (path: string) => {
-    const current = props.currentPath ?? (typeof window !== "undefined" ? window.location.pathname : "/");
-    if (path === "/") {
-      return current === "/" || current === "/chat" || current.startsWith("/chat/");
-    }
-    return current.startsWith(path);
-  };
 
   const handleNav = (path: string) => {
     if (props.onNavigate) {
@@ -63,121 +106,158 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
   const handleSelectSession = (id: string) => {
     setActiveSession(id);
     props.onSelectSession?.(id);
-    if (!isCurrentActive("/")) {
-      handleNav("/");
-    }
   };
 
   return (
-    <div class="sv-sidebar-dual">
-      {/* 1. Icon Rail (52px) */}
-      <aside class="sv-sidebar-rail">
-        <div class="sv-rail-top">
-          <div class="sv-rail-brand-avatar" title="Zavorth Sovereign" onClick={() => handleNav("/")}>
-            <SovereignIcon name="sparkles" size={16} />
+    <aside class="sv-unified-sidebar">
+      {/* 1. Top Utility Header */}
+      <div class="sv-sidebar-header-row">
+        <div class="sv-sidebar-logo-group">
+          {/* Logo A Crest */}
+          <div class="sv-sidebar-app-logo" title="Zavorth Sovereign" onClick={() => handleNav("/")}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f1f3f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 22h20L12 2z" />
+              <path d="M8 15h8" />
+            </svg>
           </div>
-
-          <button
-            type="button"
-            class="sv-rail-new-btn"
-            title="New Session"
-            onClick={() => handleSelectSession("s-1")}
-          >
-            <SovereignIcon name="plus" size={15} />
+          <button type="button" class="sv-sidebar-nav-icon-btn" title="Toggle Sidebar">
+            <SovereignIcon name="sidebar" size={14} />
           </button>
+          <button type="button" class="sv-sidebar-nav-icon-btn" title="Back">
+            <SovereignIcon name="arrow-left" size={13} />
+          </button>
+          <button type="button" class="sv-sidebar-nav-icon-btn" title="Forward">
+            <SovereignIcon name="arrow-right" size={13} />
+          </button>
+        </div>
 
-          <nav class="sv-rail-nav">
-            <For each={railNavItems}>
-              {(item) => {
-                const active = () => isCurrentActive(item.path);
-                return (
-                  <button
-                    type="button"
-                    class={`sv-rail-item-btn ${active() ? "sv-active" : ""}`}
-                    title={item.label}
-                    onClick={() => handleNav(item.path)}
-                  >
-                    <SovereignIcon name={item.icon} size={17} />
-                  </button>
-                );
-              }}
+        <button type="button" class="sv-sidebar-nav-icon-btn" title="Search">
+          <SovereignIcon name="search" size={14} />
+        </button>
+      </div>
+
+      {/* 2. Primary Action: + New Conversation */}
+      <div class="sv-sidebar-action-wrap">
+        <button
+          type="button"
+          class="sv-new-convo-btn"
+          onClick={() => handleSelectSession("s-new")}
+        >
+          <SovereignIcon name="plus" size={14} />
+          <span>New Conversation</span>
+        </button>
+      </div>
+
+      {/* 3. Core Shortcuts */}
+      <div class="sv-sidebar-shortcuts">
+        <div
+          class="sv-shortcut-item"
+          onClick={() => handleNav("/workboard")}
+        >
+          <SovereignIcon name="clock" size={14} color="#8b949e" />
+          <span>Automations</span>
+        </div>
+        <div
+          class="sv-shortcut-item"
+          onClick={() => handleNav("/settings")}
+        >
+          <SovereignIcon name="box" size={14} color="#8b949e" />
+          <span>Customizations</span>
+        </div>
+      </div>
+
+      {/* Scrollable Middle Body */}
+      <div class="sv-sidebar-scroll-area">
+        {/* 4. Pinned Conversations */}
+        <div class="sv-sidebar-group">
+          <div class="sv-group-title">Pinned Conversations</div>
+
+          <div class="sv-group-items">
+            <For each={pinnedSessions}>
+              {(pin) => (
+                <div
+                  class={`sv-pinned-session-item ${activeSession() === pin.id ? "sv-active" : ""}`}
+                  onClick={() => handleSelectSession(pin.id)}
+                >
+                  <div class="sv-session-top-line">
+                    <span class="sv-session-title">{pin.title}</span>
+                    <span class="sv-session-time">{pin.timeAgo}</span>
+                  </div>
+                  <div class="sv-session-workspace-sub">
+                    <SovereignIcon name="folder" size={11} color="#6e7681" />
+                    <span>{pin.workspace}</span>
+                  </div>
+                </div>
+              )}
             </For>
-          </nav>
+          </div>
         </div>
 
-        <div class="sv-rail-bottom">
-          <button
-            type="button"
-            class="sv-rail-item-btn"
-            title="Home"
-            onClick={() => handleNav("/")}
-          >
-            <SovereignIcon name="home" size={17} />
-          </button>
-
-          <button
-            type="button"
-            class={`sv-rail-item-btn ${isCurrentActive("/settings") ? "sv-active" : ""}`}
-            title="Settings"
-            onClick={() => handleNav("/settings")}
-          >
-            <SovereignIcon name="settings" size={17} />
-          </button>
-        </div>
-      </aside>
-
-      {/* 2. Sessions Drawer (230px) */}
-      <aside class="sv-sidebar-panel">
-        <div>
-          <div class="sv-panel-header">
-            <span class="sv-panel-sessions-title">Sessions</span>
-            <div class="sv-panel-header-icons">
-              <button
-                type="button"
-                class="sv-panel-icon-btn"
-                title="Filter Sessions"
-              >
-                <SovereignIcon name="filter" size={13} />
+        {/* 5. Projects Section */}
+        <div class="sv-sidebar-group" style={{ "margin-top": "14px" }}>
+          <div class="sv-group-header-row">
+            <span class="sv-group-title" style={{ padding: 0 }}>Projects</span>
+            <div class="sv-group-header-actions">
+              <button type="button" class="sv-group-action-btn" title="Filter Projects">
+                <SovereignIcon name="filter" size={12} />
               </button>
-              <button
-                type="button"
-                class="sv-panel-icon-btn"
-                title="Collapse Drawer"
-              >
-                <SovereignIcon name="collapse" size={13} />
+              <button type="button" class="sv-group-action-btn" title="New Folder">
+                <SovereignIcon name="folder-plus" size={12} />
               </button>
             </div>
           </div>
 
-          <div class="sv-panel-sessions-list">
-            <For each={recentSessions}>
-              {(s) => {
-                const selected = () => activeSession() === s.id;
-                return (
-                  <button
-                    type="button"
-                    class={`sv-session-card ${selected() ? "sv-active" : ""}`}
-                    onClick={() => handleSelectSession(s.id)}
-                  >
-                    <span class="sv-session-card-title">{s.title}</span>
-                    <div class="sv-session-card-meta">
-                      <span>{s.timestamp}</span>
-                      <span>{s.messageCount} msgs</span>
-                    </div>
-                  </button>
-                );
-              }}
-            </For>
+          {/* Workspace Folder Accordion Header */}
+          <div
+            class="sv-workspace-folder-row"
+            onClick={() => setWorkspaceExpanded((prev) => !prev)}
+          >
+            <SovereignIcon name="folder" size={13} color="#8b949e" />
+            <span class="sv-workspace-folder-name">DEV WORKSPACE</span>
           </div>
-        </div>
 
-        <div class="sv-panel-bottom">
-          <div class="sv-panel-brand-footer">
-            <span>Zavorth Sovereign</span>
-            <span style={{ "font-family": "ui-monospace, monospace" }}>v2.0</span>
-          </div>
+          {/* Sessions List */}
+          <Show when={workspaceExpanded()}>
+            <div class="sv-workspace-sessions-list">
+              <For each={projectSessions}>
+                {(item) => {
+                  const isActive = () => activeSession() === item.id;
+                  return (
+                    <div
+                      class={`sv-project-session-item ${isActive() ? "sv-active" : ""}`}
+                      onClick={() => handleSelectSession(item.id)}
+                    >
+                      <span class="sv-session-title">{item.title}</span>
+
+                      <div class="sv-session-tail">
+                        {item.timeAgo && (
+                          <span class="sv-session-time">{item.timeAgo}</span>
+                        )}
+                        {item.hasDragHandle && (
+                          <span class="sv-drag-handle">
+                            <SovereignIcon name="drag-handle" size={12} color="#6e7681" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                }}
+              </For>
+            </div>
+          </Show>
         </div>
-      </aside>
-    </div>
+      </div>
+
+      {/* 6. Pinned Bottom Footer */}
+      <div class="sv-sidebar-footer">
+        <div
+          class="sv-footer-settings-btn"
+          onClick={() => handleNav("/settings")}
+        >
+          <SovereignIcon name="settings" size={14} color="#8b949e" />
+          <span>Settings</span>
+        </div>
+      </div>
+    </aside>
   );
 }

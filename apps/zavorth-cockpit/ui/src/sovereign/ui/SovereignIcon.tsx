@@ -30,7 +30,14 @@ export type IconName =
   | "dharma"
   | "cpu"
   | "check-circle"
-  | "copy";
+  | "copy"
+  | "folder"
+  | "drag-handle"
+  | "arrow-left"
+  | "arrow-right"
+  | "sidebar"
+  | "box"
+  | "folder-plus";
 
 export interface SovereignIconProps {
   name: IconName;
@@ -293,6 +300,67 @@ export function SovereignIcon(props: SovereignIconProps): JSX.Element {
         <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
           <rect x="9" y="9" width="13" height="13" rx="2" />
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      );
+
+    case "folder":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+        </svg>
+      );
+
+    case "folder-plus":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          <line x1="12" y1="11" x2="12" y2="17" />
+          <line x1="9" y1="14" x2="15" y2="14" />
+        </svg>
+      );
+
+    case "drag-handle":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <circle cx="9" cy="7" r="1" fill={color()} />
+          <circle cx="9" cy="12" r="1" fill={color()} />
+          <circle cx="9" cy="17" r="1" fill={color()} />
+          <circle cx="15" cy="7" r="1" fill={color()} />
+          <circle cx="15" cy="12" r="1" fill={color()} />
+          <circle cx="15" cy="17" r="1" fill={color()} />
+        </svg>
+      );
+
+    case "arrow-left":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
+        </svg>
+      );
+
+    case "arrow-right":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <line x1="5" y1="12" x2="19" y2="12" />
+          <polyline points="12 5 19 12 12 19" />
+        </svg>
+      );
+
+    case "sidebar":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+      );
+
+    case "box":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+          <line x1="12" y1="22.08" x2="12" y2="12" />
         </svg>
       );
 

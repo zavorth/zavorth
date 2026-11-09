@@ -61,238 +61,326 @@ button {
 }
 
 /* ------------------------------------------------------------- */
-/* DUAL SIDEBAR: ICON RAIL (52px) + SESSIONS DRAWER (230px)      */
+/* UNIFIED SIDEBAR (260px) - SESSIONS & WORKSPACES               */
 /* ------------------------------------------------------------- */
-.sv-sidebar-dual {
-  display: flex;
-  flex-direction: row;
+.sv-unified-sidebar {
+  width: 260px;
   height: 100%;
-  flex-shrink: 0;
-  z-index: 20;
-  user-select: none;
-}
-
-/* 1. Icon Rail (52px) */
-.sv-sidebar-rail {
-  width: 52px;
-  height: 100%;
-  background: #080a0f;
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  background: #0c0e14;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
+  user-select: none;
+  z-index: 20;
+}
+
+/* 1. Header Row */
+.sv-sidebar-header-row {
+  padding: 10px 12px 6px 12px;
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 0 16px 0;
-  flex-shrink: 0;
 }
 
-.sv-rail-top {
+.sv-sidebar-logo-group {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  width: 100%;
+  gap: 3px;
 }
 
-.sv-rail-brand-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+.sv-sidebar-app-logo {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #f1f3f7;
+  margin-right: 2px;
+  border-radius: 4px;
+  transition: background 0.12s ease;
+}
+
+.sv-sidebar-app-logo:hover {
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sv-sidebar-nav-icon-btn {
+  width: 24px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #f1f3f7;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.sv-rail-brand-avatar:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.sv-rail-new-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-}
-
-.sv-rail-new-btn:hover {
-  background: #ffffff;
-  color: #0b0d13;
-  border-color: #ffffff;
-}
-
-.sv-rail-nav {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  margin-top: 4px;
-}
-
-.sv-rail-item-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   color: #717888;
+  border-radius: 4px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
+  transition: all 0.12s ease;
 }
 
-.sv-rail-item-btn:hover {
-  background: rgba(255, 255, 255, 0.05);
+.sv-sidebar-nav-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
   color: #f1f3f7;
 }
 
-.sv-rail-item-btn.sv-active {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.08);
+/* 2. Primary Action: + New Conversation */
+.sv-sidebar-action-wrap {
+  padding: 6px 12px 8px 12px;
 }
 
-.sv-rail-bottom {
+.sv-new-convo-btn {
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f1f3f7;
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 8px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s ease;
 }
 
-/* 2. Sessions Drawer (230px) */
-.sv-sidebar-panel {
-  width: 230px;
-  height: 100%;
-  background: #0d0f15;
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+.sv-new-convo-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* 3. Core Shortcuts */
+.sv-sidebar-shortcuts {
+  padding: 0 8px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  flex-shrink: 0;
+  gap: 2px;
 }
 
-.sv-panel-header {
-  padding: 16px 16px 10px 16px;
+.sv-shortcut-item {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #c9d1d9;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.sv-shortcut-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+}
+
+/* Scroll Area */
+.sv-sidebar-scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sv-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sv-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6e7681;
+  padding: 0 8px 4px 8px;
+  letter-spacing: 0.02em;
+}
+
+.sv-group-header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0 8px 4px 8px;
 }
 
-.sv-panel-sessions-title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #656d7e;
-}
-
-.sv-panel-header-icons {
+.sv-group-header-actions {
   display: flex;
   align-items: center;
   gap: 2px;
 }
 
-/* Explicit clean button styling for sessions drawer top icons */
-.sv-panel-icon-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: transparent !important;
-  border: none !important;
-  color: #717888;
+.sv-group-action-btn {
+  width: 20px;
+  height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.sv-panel-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #f1f3f7;
-}
-
-.sv-panel-sessions-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.sv-session-card {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 9px 12px;
-  border-radius: 9px;
   background: transparent;
-  border: 1px solid transparent;
-  color: #949cae;
+  border: none;
+  color: #6e7681;
+  border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s ease;
-  text-align: left;
+  transition: all 0.12s ease;
 }
 
-.sv-session-card:hover {
-  background: rgba(255, 255, 255, 0.04);
+.sv-group-action-btn:hover {
   color: #f1f3f7;
-}
-
-.sv-session-card.sv-active {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
 }
 
-.sv-session-card-title {
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: inherit;
+.sv-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.sv-session-card-meta {
+/* Pinned Conversations */
+.sv-pinned-session-item {
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background 0.12s ease;
+}
+
+.sv-pinned-session-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sv-pinned-session-item.sv-active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sv-session-top-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
-  color: #555c6d;
-  font-family: ui-monospace, SFMono-Regular, monospace;
-}
-
-.sv-panel-bottom {
-  padding: 12px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
-  display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 
-.sv-panel-brand-footer {
+.sv-session-title {
+  font-size: 13px;
+  color: #d0d7de;
+  font-weight: 440;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+.sv-session-time {
+  font-size: 11px;
+  color: #6e7681;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sv-session-workspace-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #6e7681;
+}
+
+/* Projects Folder & Sessions */
+.sv-workspace-folder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8b949e;
+  transition: background 0.12s ease;
+  margin-top: 2px;
+}
+
+.sv-workspace-folder-row:hover {
+  color: #f1f3f7;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sv-workspace-folder-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8b949e;
+}
+
+.sv-workspace-sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 12px;
+  margin-top: 2px;
+}
+
+.sv-project-session-item {
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11.5px;
-  color: #656d7e;
+  padding: 0 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.sv-project-session-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sv-project-session-item.sv-active {
+  background: #1c1e26;
+}
+
+.sv-project-session-item.sv-active .sv-session-title {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.sv-session-tail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sv-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+}
+
+/* 6. Footer Settings */
+.sv-sidebar-footer {
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: #0c0e14;
+}
+
+.sv-footer-settings-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #8b949e;
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+
+.sv-footer-settings-btn:hover {
+  color: #f1f3f7;
 }
 
 /* ------------------------------------------------------------- */
