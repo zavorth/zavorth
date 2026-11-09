@@ -1,13 +1,14 @@
 import { type Simulation } from 'd3-force'
 import { atom, type WritableAtom } from 'nanostores'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { IconFocus2, IconMinus, IconPlus, IconSearch } from '@tabler/icons-react'
 
 import { useThemeEpoch } from '@/hooks/use-theme-epoch'
 import { createRendererLoopPauseController } from '@/lib/renderer-loop-pause'
 import { createDoubleTapDetector, isSmartZoomWheel } from '@/lib/trackpad-gestures'
 import type { StarmapGraph } from '@/types/zavorth'
 
-import { computePalette, memoryInkFor, resolveRgb, rgba } from './color'
+import { CATEGORY_COLORS, computePalette, memoryInkFor, resolveRgb, rgba } from './color'
 import { RING_OUTER, TILT, ZOOM_MAX, ZOOM_MIN } from './constants'
 import { clamp, distToSegmentSq, fitScale, fitViewport, nodeRadius } from './geometry'
 import { NodeContextMenu, type NodeMenuTarget } from './node-context-menu'
@@ -906,6 +907,58 @@ export function StarMap({
     invalidate()
   }
 
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+
+  const onZoomIn = () => {
+    const vp = viewportRef.current
+    const cx = sizeRef.current.w / 2
+    const cy = sizeRef.current.h / 2
+    const k = clamp(vp.k * 1.3, ZOOM_MIN, ZOOM_MAX)
+    viewportRef.current = { k, x: cx - ((cx - vp.x) / vp.k) * k, y: cy - ((cy - vp.y) / vp.k) * k }
+    invalidate()
+  }
+
+  const onZoomOut = () => {
+    const vp = viewportRef.current
+    const cx = sizeRef.current.w / 2
+    const cy = sizeRef.current.h / 2
+    const k = clamp(vp.k * 0.77, ZOOM_MIN, ZOOM_MAX)
+    viewportRef.current = { k, x: cx - ((cx - vp.x) / vp.k) * k, y: cy - ((cy - vp.y) / vp.k) * k }
+    invalidate()
+  }
+
+  const onSelectCluster = (cat: string | null) => {
+    setSelectedCategory(cat)
+    if (!cat) {
+      setSelectedId(null)
+      invalidate()
+      return
+    }
+    const match = nodesRef.current.find(n => (n.category || '').toLowerCase() === cat.toLowerCase())
+    if (match) {
+      setSelectedId(match.id)
+    }
+    invalidate()
+  }
+
+  const onSearchChange = (query: string) => {
+    setSearchQuery(query)
+    if (!query.trim()) {
+      setSelectedId(null)
+      invalidate()
+      return
+    }
+    const q = query.toLowerCase()
+    const match = nodesRef.current.find(
+      n => n.label.toLowerCase().includes(q) || (n.category || '').toLowerCase().includes(q)
+    )
+    if (match) {
+      setSelectedId(match.id)
+    }
+    invalidate()
+  }
+
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden" ref={wrapRef}>
       <canvas
@@ -929,36 +982,102 @@ export function StarMap({
         target={menuTarget}
       />
 
-      {/* Timeline scrubber — centered along the top, clear of the close button.
-          z-20 lifts it above the titlebar's app-region drag layer (z-10) so the
-          scrubber receives pointer events instead of dragging the window. */}
-      <div className="pointer-events-none absolute inset-x-0 top-6 z-20 flex justify-center px-12">
-        <Timeline
-          axis={timeAxis}
-          memoryColor={memoryColor}
-          onScrub={onScrub}
-          onTogglePlay={onTogglePlay}
-          playing={playing}
-          revealStore={revealStore}
-          ringStops={ringStops}
-        />
+      {/* Obsidian-Style Knowledge Graph HUD: Search & Cluster Filters */}
+      <div className="pointer-events-auto absolute inset-x-0 top-5 z-20 flex flex-col items-center gap-2 px-6 [-webkit-app-region:no-drag]">
+        <div className="flex items-center gap-2 rounded-full border border-border/40 bg-background/80 px-3.5 py-1.5 shadow-xl backdrop-blur-md">
+          <IconSearch className="size-4 text-muted-foreground" />
+          <input
+            className="w-44 bg-transparent text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none sm:w-56"
+            onChange={e => onSearchChange(e.target.value)}
+            placeholder="Search knowledge graph..."
+            type="text"
+            value={searchQuery}
+          />
+          <div className="h-3.5 w-px bg-border/40" />
+          <button
+            className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[0.68rem] font-medium transition-colors ${
+              selectedCategory === null
+                ? 'border border-primary/40 bg-primary/20 text-primary'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            onClick={() => onSelectCluster(null)}
+            type="button"
+          >
+            All
+          </button>
+          {Object.entries(CATEGORY_COLORS).slice(0, 5).map(([catKey, catStyle]) => (
+            <button
+              className={`flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.68rem] font-medium transition-colors ${
+                selectedCategory === catKey
+                  ? 'border'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+              key={catKey}
+              onClick={() => onSelectCluster(selectedCategory === catKey ? null : catKey)}
+              style={
+                selectedCategory === catKey
+                  ? { backgroundColor: `${catStyle.hex}22`, borderColor: `${catStyle.hex}66`, color: catStyle.hex }
+                  : {}
+              }
+              type="button"
+            >
+              <span className="size-1.5 rounded-full" style={{ backgroundColor: catStyle.hex }} />
+              {catStyle.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Share / import (WoW-talent-style code) — bottom-right, mirroring the legend. */}
-      <div className="pointer-events-auto absolute bottom-2 right-2 z-20 [-webkit-app-region:no-drag]">
+      {/* Viewport Zoom & Fit Controls + Share Controls */}
+      <div className="pointer-events-auto absolute bottom-3 right-3 z-20 flex items-center gap-2 [-webkit-app-region:no-drag]">
+        <div className="flex items-center rounded-lg border border-border/40 bg-background/80 p-0.5 shadow-lg backdrop-blur-md">
+          <button
+            aria-label="Zoom in"
+            className="cursor-pointer rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            onClick={onZoomIn}
+            title="Zoom in"
+            type="button"
+          >
+            <IconPlus className="size-3.5" />
+          </button>
+          <button
+            aria-label="Zoom out"
+            className="cursor-pointer rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            onClick={onZoomOut}
+            title="Zoom out"
+            type="button"
+          >
+            <IconMinus className="size-3.5" />
+          </button>
+          <div className="my-1 h-3 w-px bg-border/40" />
+          <button
+            aria-label="Reset view"
+            className="cursor-pointer rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            onClick={resetView}
+            title="Reset & Center View"
+            type="button"
+          >
+            <IconFocus2 className="size-3.5" />
+          </button>
+        </div>
         <ShareControls imported={imported} onImport={importCode} onResetMap={onResetMap} shareCode={shareCode} />
       </div>
 
-      {/* Legend — bottom-left, one entry per line like a conventional key. */}
-      <div className="pointer-events-none absolute bottom-2 left-2 flex flex-col gap-1 text-[0.62rem] text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block size-2 rounded-full bg-[var(--theme-primary)]/80" /> skill
+      {/* Obsidian-Style Cluster Legend */}
+      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-2.5 rounded-lg border border-border/30 bg-background/75 px-3 py-1.5 text-[0.68rem] text-muted-foreground shadow-lg backdrop-blur-md">
+        <span className="font-semibold text-foreground/80 mr-1">
+          {graph.nodes.length} nodes · {graph.edges.length} links
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block size-2 rotate-45" style={{ backgroundColor: memoryColor }} /> memory
-        </span>
-        <span className="text-[0.58rem] text-muted-foreground/65">core = oldest · outer = newer</span>
-        <RevealLabel axis={timeAxis} revealStore={revealStore} />
+        <div className="h-3 w-px bg-border/40" />
+        {Object.entries(CATEGORY_COLORS).slice(0, 5).map(([catKey, catStyle]) => (
+          <span className="flex items-center gap-1.5" key={catKey}>
+            <span
+              className="size-2 rounded-full"
+              style={{ backgroundColor: catStyle.hex, boxShadow: `0 0 6px ${catStyle.hex}88` }}
+            />
+            <span>{catStyle.label}</span>
+          </span>
+        ))}
       </div>
     </div>
   )
