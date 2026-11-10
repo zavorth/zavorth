@@ -51,7 +51,12 @@ export type IconName =
   | "file-plus"
   | "terminal"
   | "globe"
-  | "arrow-up";
+  | "arrow-up"
+  | "review"
+  | "extension"
+  | "file"
+  | "goal"
+  | "overview";
 
 export interface SovereignIconProps {
   name: IconName;
@@ -461,6 +466,50 @@ export function SovereignIcon(props: SovereignIconProps): JSX.Element {
           <circle cx="12" cy="12" r="9" />
           <line x1="3" y1="12" x2="21" y2="12" />
           <path d="M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z" />
+        </svg>
+      );
+
+    case "review":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <circle cx="18" cy="18" r="3" />
+          <circle cx="6" cy="6" r="3" />
+          <path d="M13 6h3a2 2 0 0 1 2 2v7" />
+          <line x1="6" y1="9" x2="6" y2="21" />
+        </svg>
+      );
+
+    case "extension":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M19.439 7.85c0-1.571-1.286-2.85-2.85-2.85a2.85 2.85 0 0 0-2.85 2.85v.714h-3.478a2.85 2.85 0 0 0-2.85-2.85 2.85 2.85 0 0 0-2.85 2.85v3.478H4a2.85 2.85 0 0 0-2.85 2.85 2.85 2.85 0 0 0 2.85 2.85h.714v3.478a2.85 2.85 0 0 0 2.85 2.85 2.85 2.85 0 0 0 2.85-2.85v-.714h3.478a2.85 2.85 0 0 0 2.85 2.85 2.85 2.85 0 0 0 2.85-2.85v-3.478h.714a2.85 2.85 0 0 0 2.85-2.85 2.85 2.85 0 0 0-2.85-2.85h-.714V7.85z" />
+        </svg>
+      );
+
+    case "file":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+        </svg>
+      );
+
+    case "goal":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="2" />
+        </svg>
+      );
+
+    case "overview":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <path d="M9 3v18" />
+          <path d="M14 9h7" />
+          <path d="M14 15h7" />
         </svg>
       );
 

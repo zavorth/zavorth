@@ -4,6 +4,7 @@ import { SovereignShellLayout } from "../shell/SovereignShellLayout.tsx";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignMessageBubble } from "./SovereignMessageBubble.tsx";
 import { SovereignComposer } from "./SovereignComposer.tsx";
+import { SovereignOverviewPanel } from "./SovereignOverviewPanel.tsx";
 import { SovereignGatewayAdapter } from "../gateway/SovereignGatewayAdapter.ts";
 
 export function SovereignChatView(): JSX.Element {
@@ -13,9 +14,9 @@ export function SovereignChatView(): JSX.Element {
   const currentModel = SovereignGatewayAdapter.currentModelSpec;
   const currentEffort = SovereignGatewayAdapter.useSelectedEffort();
 
-  // Layout & Inspector States
+  // Layout & Overview Panel States
   const [isSplitView, setIsSplitView] = createSignal(false);
-  const [showDetails, setShowDetails] = createSignal(false);
+  const [showOverview, setShowOverview] = createSignal(false);
   const [splitSessionId, setSplitSessionId] = createSignal("s-todo");
   const [activeBranch, setActiveBranch] = createSignal("main");
   const [toastMessage, setToastMessage] = createSignal<string | null>(null);
@@ -107,12 +108,12 @@ export function SovereignChatView(): JSX.Element {
 
             <button
               type="button"
-              class={`sv-chat-header-action-btn ${showDetails() ? "sv-active" : ""}`}
-              title="Toggle session details inspector"
-              onClick={() => setShowDetails((p) => !p)}
+              class={`sv-chat-header-action-btn ${showOverview() ? "sv-active" : ""}`}
+              title="Toggle Overview panel"
+              onClick={() => setShowOverview((p) => !p)}
             >
-              <SovereignIcon name="settings" size={13} />
-              <span>Details</span>
+              <SovereignIcon name="overview" size={13} />
+              <span>Overview</span>
             </button>
           </div>
         </header>
@@ -194,97 +195,12 @@ export function SovereignChatView(): JSX.Element {
             </div>
           </Show>
 
-          {/* C. Right Details Inspector Panel */}
-          <Show when={showDetails()}>
-            <aside class="sv-details-inspector">
-              <div class="sv-inspector-header">
-                <span>Session Details</span>
-                <button
-                  type="button"
-                  class="sv-session-hover-btn"
-                  onClick={() => setShowDetails(false)}
-                  title="Close Inspector"
-                >
-                  <SovereignIcon name="close" size={13} />
-                </button>
-              </div>
-
-              <div class="sv-inspector-body">
-                {/* 1. Metadata */}
-                <div class="sv-inspector-section">
-                  <span class="sv-inspector-section-title">Session Metadata</span>
-                  <div class="sv-inspector-field">
-                    <span>Session ID</span>
-                    <span class="sv-inspector-value">{activeSession().id}</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>Workspace</span>
-                    <span class="sv-inspector-value">{activeSession().workspace}</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>Branch</span>
-                    <span class="sv-inspector-value">{activeBranch()}</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>Status</span>
-                    <span style={{ color: "#10b981", "font-weight": 500, "font-size": "11.5px" }}>Active</span>
-                  </div>
-                </div>
-
-                {/* 2. Runtime & Model */}
-                <div class="sv-inspector-section">
-                  <span class="sv-inspector-section-title">Model Runtime</span>
-                  <div class="sv-inspector-field">
-                    <span>Model</span>
-                    <span class="sv-inspector-value">{currentModel().name}</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>Provider</span>
-                    <span class="sv-inspector-value">{currentModel().providerName}</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>Effort Level</span>
-                    <span class="sv-inspector-value">{currentEffort()}</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>Generation Speed</span>
-                    <span class="sv-inspector-value">48.2 tok/s</span>
-                  </div>
-                </div>
-
-                {/* 3. Context Budget */}
-                <div class="sv-inspector-section">
-                  <div style={{ display: "flex", "align-items": "center", "justify-content": "space-between" }}>
-                    <span class="sv-inspector-section-title">Context Budget</span>
-                    <span class="mono" style={{ "font-size": "10.5px", color: "#58a6ff" }}>0.7%</span>
-                  </div>
-                  <div class="sv-token-meter">
-                    <div class="sv-token-meter-fill" style={{ width: "0.7%" }} />
-                  </div>
-                  <div class="sv-inspector-field" style={{ "margin-top": "4px" }}>
-                    <span>Tokens Used</span>
-                    <span class="sv-inspector-value">14,240 / {currentModel().context}</span>
-                  </div>
-                </div>
-
-                {/* 4. Autonomous Boundaries */}
-                <div class="sv-inspector-section">
-                  <span class="sv-inspector-section-title">Governance & Isolation</span>
-                  <div class="sv-inspector-field">
-                    <span>Tool Access</span>
-                    <span style={{ color: "#58a6ff", "font-size": "11.5px" }}>Read & Write</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>DDD Cleanroom</span>
-                    <span style={{ color: "#10b981", "font-size": "11.5px" }}>100% Isolated</span>
-                  </div>
-                  <div class="sv-inspector-field">
-                    <span>Data Leakage</span>
-                    <span style={{ color: "#10b981", "font-size": "11.5px" }}>Zero External</span>
-                  </div>
-                </div>
-              </div>
-            </aside>
+          {/* C. Right Overview Panel (Replaces old details inspector) */}
+          <Show when={showOverview()}>
+            <SovereignOverviewPanel
+              onClose={() => setShowOverview(false)}
+              onOpenStudio={() => showToast("Zavorth Studio route (/studio) ready")}
+            />
           </Show>
         </div>
 
