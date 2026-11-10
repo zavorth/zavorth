@@ -33,8 +33,10 @@ import {
   studioStateStore,
   rollbackFileChange,
 } from '@/core/studio/StudioGateway';
+import { FilesPane } from './FilesPane';
+import { ChangesPane } from './ChangesPane';
 
-export type RightRailTab = 'feed' | 'terminal' | 'studio' | 'session';
+export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session';
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;
@@ -62,12 +64,16 @@ const INITIAL_FEED_DATA: readonly FeedRow[] = [
 ];
 
 export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
-  activeTab = 'feed',
+  activeTab = 'files',
   onTabChange,
   onClose,
   onToggleSplit,
 }) => {
   const [currentTab, setCurrentTab] = useState<RightRailTab>(activeTab);
+
+  React.useEffect(() => {
+    setCurrentTab(activeTab);
+  }, [activeTab]);
   const [url, setUrl] = useState('http://localhost:5174/feed');
   const [isPicking, setIsPicking] = useState(false);
   const [hoveredElement, setHoveredElement] = useState<string | null>(null);
@@ -163,7 +169,35 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       <div className="h-8 px-2 bg-[#141316] border-b border-[#23222a] flex items-center justify-between shrink-0">
         {/* Tab Group */}
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-          {/* Tab 1: Feed Quantitativo */}
+          {/* Tab 1: Files */}
+          <button
+            type="button"
+            onClick={() => setTab('files')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+              currentTab === 'files'
+                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
+                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+            }`}
+          >
+            <IconFolder size={12} className={currentTab === 'files' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <span>Files</span>
+          </button>
+
+          {/* Tab 2: Changes */}
+          <button
+            type="button"
+            onClick={() => setTab('changes')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+              currentTab === 'changes'
+                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
+                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+            }`}
+          >
+            <IconGitBranch size={12} className={currentTab === 'changes' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <span>Changes</span>
+          </button>
+
+          {/* Tab 3: Feed Quantitativo */}
           <button
             type="button"
             onClick={() => setTab('feed')}
@@ -177,7 +211,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <span className="truncate max-w-[130px]">Feed Quantitativo</span>
           </button>
 
-          {/* Tab 2: Terminal */}
+          {/* Tab 4: Terminal */}
           <button
             type="button"
             onClick={() => setTab('terminal')}
@@ -191,7 +225,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <span>Terminal</span>
           </button>
 
-          {/* Tab 3: Zavorth Studio */}
+          {/* Tab 5: Zavorth Studio */}
           <button
             type="button"
             onClick={() => setTab('studio')}
@@ -205,7 +239,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <span>Studio</span>
           </button>
 
-          {/* Tab 4: Session */}
+          {/* Tab 6: Session */}
           <button
             type="button"
             onClick={() => setTab('session')}
@@ -258,7 +292,17 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* TAB 1: FEED QUANTITATIVO (DevPreview Browser + Element Picker) */}
+      {/* TAB: FILES (Workspace File Explorer & Code Viewer)                   */}
+      {/* ===================================================================== */}
+      {currentTab === 'files' && <FilesPane />}
+
+      {/* ===================================================================== */}
+      {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}
+      {/* ===================================================================== */}
+      {currentTab === 'changes' && <ChangesPane />}
+
+      {/* ===================================================================== */}
+      {/* TAB: FEED QUANTITATIVO (DevPreview Browser + Element Picker)          */}
       {/* ===================================================================== */}
       {currentTab === 'feed' && (
         <div className="flex-1 flex flex-col overflow-hidden">

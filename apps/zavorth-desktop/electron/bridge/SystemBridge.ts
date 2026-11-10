@@ -18,6 +18,14 @@ import {
   type TerminalExecuteResult,
   type GatewayPromptDispatchPayload,
   type GatewayStatusPayload,
+  type WorkspaceReadTreePayload,
+  type WorkspaceReadFilePayload,
+  type ReadFileResult,
+  type FileTreeNode,
+  type WorkspaceGetDiffPayload,
+  type WorkspaceGetDiffResult,
+  type WorkspaceDiffItem,
+  type WorkspaceDiffHunk,
 } from './IpcContracts.js';
 import { gatewayStreamBridge } from './GatewayStreamBridge.js';
 
@@ -200,6 +208,283 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     } catch {
       return false;
     }
+  };
+
+  const IGNORED_TREE_DIRS = new Set([
+    'node_modules',
+    '.git',
+    'dist',
+    'build',
+    '.gemini',
+    '.turbo',
+    '.next',
+    '.cache',
+    'coverage',
+    '.vscode',
+    '.idea',
+    '__pycache__',
+  ]);
+
+  const parseGitUnifiedDiff = (diffOutput: string): WorkspaceDiffItem[] => {
+    const items: WorkspaceDiffItem[] = [];
+    const fileChunks = diffOutput.split(/^diff --git /m);
+
+    for (const chunk of fileChunks) {
+      if (!chunk.trim()) continue;
+      const lines = chunk.split('\n');
+      const headerLine = lines[0] || '';
+      const match = headerLine.match(/a\/(.+?)\s+b\/(.+)/);
+      const fileName = match ? match[2].trim() : (lines[0].split(' ').pop() || 'unknown');
+
+      let additions = 0;
+      let deletions = 0;
+      const hunks: WorkspaceDiffHunk[] = [];
+
+      let currentOldLine = 1;
+      let currentNewLine = 1;
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.startsWith('@@ ')) {
+          const rangeMatch = line.match(/@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@/);
+          if (rangeMatch) {
+            currentOldLine = parseInt(rangeMatch[1], 10);
+            currentNewLine = parseInt(rangeMatch[2], 10);
+          }
+          continue;
+        }
+        if (line.startsWith('---') || line.startsWith('+++') || line.startsWith('index ')) {
+          continue;
+        }
+
+        if (line.startsWith('+')) {
+          additions++;
+          hunks.push({
+            oldLine: currentOldLine,
+            newLine: currentNewLine,
+            type: 'add',
+            content: line.slice(1),
+          });
+          currentNewLine++;
+        } else if (line.startsWith('-')) {
+          deletions++;
+          hunks.push({
+            oldLine: currentOldLine,
+            newLine: currentNewLine,
+            type: 'del',
+            content: line.slice(1),
+          });
+          currentOldLine++;
+        } else if (line.startsWith(' ')) {
+          hunks.push({
+            oldLine: currentOldLine,
+            newLine: currentNewLine,
+            type: 'context',
+            content: line.slice(1),
+          });
+          currentOldLine++;
+          currentNewLine++;
+        }
+      }
+
+      if (hunks.length > 0 || additions > 0 || deletions > 0) {
+        items.push({
+          file: fileName,
+          additions,
+          deletions,
+          hunks,
+        });
+      }
+    }
+
+    return items;
+  };
+
+  const buildTree = (dirPath: string, rootPath: string, depth: number, maxDepth: number): FileTreeNode[] => {
+    if (depth > maxDepth || !fs.existsSync(dirPath)) return [];
+    try {
+      const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+      const nodes: FileTreeNode[] = [];
+
+      const sorted = entries.slice().sort((a, b) => {
+        if (a.isDirectory() && !b.isDirectory()) return -1;
+        if (!a.isDirectory() && b.isDirectory()) return 1;
+        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+      });
+
+      for (const entry of sorted) {
+        if (IGNORED_TREE_DIRS.has(entry.name)) continue;
+        if (entry.name.startsWith('.DS_Store') || entry.name.endsWith('.tmp')) continue;
+
+        const fullPath = path.join(dirPath, entry.name);
+        const relativePath = path.relative(rootPath, fullPath).replace(/\\/g, '/');
+
+        if (entry.isDirectory()) {
+          const children = buildTree(fullPath, rootPath, depth + 1, maxDepth);
+          nodes.push({
+            name: entry.name,
+            path: fullPath,
+            relativePath,
+            isDirectory: true,
+            children,
+          });
+        } else {
+          let size = 0;
+          try {
+            size = fs.statSync(fullPath).size;
+          } catch {}
+          const ext = path.extname(entry.name).replace(/^\./, '').toLowerCase();
+          nodes.push({
+            name: entry.name,
+            path: fullPath,
+            relativePath,
+            isDirectory: false,
+            extension: ext,
+            size,
+          });
+        }
+      }
+      return nodes;
+    } catch (err) {
+      console.error('Failed to read directory:', dirPath, err);
+      return [];
+    }
+  };
+
+  const handleWorkspaceReadTree = (
+    _event: Electron.IpcMainInvokeEvent,
+    payload?: WorkspaceReadTreePayload
+  ): readonly FileTreeNode[] => {
+    const scanRoot = payload?.rootPath && fs.existsSync(payload.rootPath)
+      ? path.resolve(payload.rootPath)
+      : path.resolve(workspaceRoot);
+    const maxDepth = payload?.maxDepth ?? 4;
+    return buildTree(scanRoot, scanRoot, 0, maxDepth);
+  };
+
+  const inferLanguage = (ext: string): string => {
+    switch (ext) {
+      case 'ts':
+      case 'tsx':
+        return 'typescript';
+      case 'js':
+      case 'jsx':
+      case 'mjs':
+      case 'cjs':
+        return 'javascript';
+      case 'html':
+      case 'htm':
+        return 'html';
+      case 'css':
+      case 'scss':
+      case 'less':
+        return 'css';
+      case 'json':
+        return 'json';
+      case 'md':
+      case 'markdown':
+        return 'markdown';
+      case 'py':
+        return 'python';
+      case 'rs':
+        return 'rust';
+      case 'go':
+        return 'go';
+      case 'sh':
+      case 'bash':
+      case 'ps1':
+        return 'shell';
+      case 'yaml':
+      case 'yml':
+        return 'yaml';
+      case 'sql':
+        return 'sql';
+      default:
+        return 'plaintext';
+    }
+  };
+
+  const handleWorkspaceReadFile = (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: WorkspaceReadFilePayload
+  ): ReadFileResult => {
+    const targetPath = path.resolve(payload.filePath);
+    if (!fs.existsSync(targetPath)) {
+      throw new Error(`File does not exist: ${targetPath}`);
+    }
+    const stats = fs.statSync(targetPath);
+    if (stats.size > 2 * 1024 * 1024) {
+      return {
+        path: targetPath,
+        relativePath: payload.rootPath ? path.relative(payload.rootPath, targetPath).replace(/\\/g, '/') : path.basename(targetPath),
+        content: '// [File exceeds 2MB preview limit]',
+        language: 'plaintext',
+        size: stats.size,
+      };
+    }
+    const content = fs.readFileSync(targetPath, 'utf-8');
+    const ext = path.extname(targetPath).replace(/^\./, '').toLowerCase();
+    const relPath = payload.rootPath ? path.relative(payload.rootPath, targetPath).replace(/\\/g, '/') : path.basename(targetPath);
+    return {
+      path: targetPath,
+      relativePath: relPath,
+      content,
+      language: inferLanguage(ext),
+      size: stats.size,
+    };
+  };
+
+  const handleWorkspaceGetDiff = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload?: WorkspaceGetDiffPayload
+  ): Promise<WorkspaceGetDiffResult> => {
+    const targetCwd = payload?.cwd && fs.existsSync(payload.cwd) ? path.resolve(payload.cwd) : path.resolve(workspaceRoot);
+
+    return new Promise((resolve) => {
+      // Step 1: Detect branch
+      exec('git rev-parse --abbrev-ref HEAD', { cwd: targetCwd }, (branchErr, branchOut) => {
+        const branch = !branchErr && branchOut ? branchOut.trim() : 'main';
+
+        // Step 2: Run git diff HEAD to capture all working tree changes
+        exec('git diff HEAD', { cwd: targetCwd, maxBuffer: 4 * 1024 * 1024 }, (diffErr, diffOut) => {
+          let output = !diffErr && diffOut ? diffOut : '';
+
+          // If git diff HEAD is empty, try git diff (for uncommitted unstaged)
+          if (!output.trim()) {
+            exec('git diff', { cwd: targetCwd, maxBuffer: 4 * 1024 * 1024 }, (_unstagedErr, unstagedOut) => {
+              const parsed = parseGitUnifiedDiff(unstagedOut || '');
+              let totalAdd = 0;
+              let totalDel = 0;
+              for (const f of parsed) {
+                totalAdd += f.additions;
+                totalDel += f.deletions;
+              }
+              resolve({
+                branch,
+                files: parsed,
+                totalAdditions: totalAdd,
+                totalDeletions: totalDel,
+              });
+            });
+            return;
+          }
+
+          const parsed = parseGitUnifiedDiff(output);
+          let totalAdd = 0;
+          let totalDel = 0;
+          for (const f of parsed) {
+            totalAdd += f.additions;
+            totalDel += f.deletions;
+          }
+          resolve({
+            branch,
+            files: parsed,
+            totalAdditions: totalAdd,
+            totalDeletions: totalDel,
+          });
+        });
+      });
+    });
   };
 
   const handleTerminalExecute = async (
@@ -426,6 +711,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_ADD_PROJECT, handleAddProject);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_DELETE_PROJECT, handleDeleteProject);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER, handleOpenExplorer);
+  ipcMain.handle(IPC_CHANNELS.WORKSPACE_READ_TREE, handleWorkspaceReadTree);
+  ipcMain.handle(IPC_CHANNELS.WORKSPACE_READ_FILE, handleWorkspaceReadFile);
+  ipcMain.handle(IPC_CHANNELS.WORKSPACE_GET_DIFF, handleWorkspaceGetDiff);
   ipcMain.handle(IPC_CHANNELS.RUNTIME_GET_STATE, handleGetRuntimeState);
   ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_MODEL, handleSetModel);
   ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_EFFORT, handleSetEffort);
@@ -444,6 +732,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_ADD_PROJECT);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_DELETE_PROJECT);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_READ_TREE);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_READ_FILE);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GET_DIFF);
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_GET_STATE);
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_MODEL);
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_EFFORT);

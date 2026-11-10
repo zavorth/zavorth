@@ -120,6 +120,16 @@ export interface FileTreeNode {
   readonly size?: number;
 }
 
+export interface WorkspaceReadTreePayload {
+  readonly rootPath?: string;
+  readonly maxDepth?: number;
+}
+
+export interface WorkspaceReadFilePayload {
+  readonly filePath: string;
+  readonly rootPath?: string;
+}
+
 export interface ReadFileResult {
   readonly path: string;
   readonly relativePath: string;
@@ -140,6 +150,17 @@ export interface WorkspaceDiffItem {
   readonly additions: number;
   readonly deletions: number;
   readonly hunks: readonly WorkspaceDiffHunk[];
+}
+
+export interface WorkspaceGetDiffPayload {
+  readonly cwd?: string;
+}
+
+export interface WorkspaceGetDiffResult {
+  readonly branch: string;
+  readonly files: readonly WorkspaceDiffItem[];
+  readonly totalAdditions: number;
+  readonly totalDeletions: number;
 }
 
 export const IPC_CHANNELS = {

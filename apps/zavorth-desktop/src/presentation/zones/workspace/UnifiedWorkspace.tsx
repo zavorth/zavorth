@@ -16,7 +16,7 @@ export const UnifiedWorkspace: React.FC = () => {
   const sessions = useStore(sessionsStore);
 
   const [isRightPaneOpen, setIsRightPaneOpen] = useState(true);
-  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('feed');
+  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('files');
   const [composerPrompt, setComposerPrompt] = useState('');
 
   const handleReplyQuote = (text: string) => {
