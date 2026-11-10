@@ -35,7 +35,6 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
   if (isUser()) {
     return (
       <div class="sv-chat-turn-user">
-        {/* Darker Gray Glass Card with Copy on Hover */}
         <div class="sv-chat-bubble-user">
           {props.message.content}
           <button
@@ -57,48 +56,62 @@ export function SovereignMessageBubble(props: SovereignMessageBubbleProps): JSX.
 
   return (
     <div class="sv-chat-turn-asst">
-      {/* Free-Floating Dharma Thinking Indicator (Conceito 1 - Livre sem card) */}
+      {/* 1. Dharma Thinking Trigger & Thought Drawer */}
       <Show when={props.message.isWaiting || props.message.thoughtLog}>
         <div style={{ display: "flex", "flex-direction": "column" }}>
           <button
             type="button"
-            class={`sv-thinking-dharma-btn ${showThoughts() ? "sv-open" : ""}`}
+            class={`row-trigger ${showThoughts() ? "active" : ""}`}
+            style={{
+              display: "inline-flex",
+              "align-items": "center",
+              gap: "8px",
+              padding: "2px 0",
+              color: "#71717a",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              "font-size": "13px",
+              transition: "color 0.15s ease",
+            }}
             onClick={() => setShowThoughts((prev) => !prev)}
             title="Toggle Agent Chain-of-Thought"
           >
-            <SovereignIcon name="dharma" size={14} />
-            <span class={props.message.isWaiting ? "thinking-shimmer sv-thinking-dharma-label" : "sv-thinking-dharma-label"}>
-              {props.message.isWaiting ? "Thinking..." : "Thought for"}
-            </span>
-            <span class="sv-thinking-dharma-timer">
-              {props.message.thoughtDuration ?? "3.4s"}
-            </span>
-            <SovereignIcon name="chevron-right" size={10} class="sv-thinking-chevron" />
+            <SovereignIcon name="dharma" size={15} />
+            <div style={{ display: "inline-flex", "align-items": "center", gap: "6px" }}>
+              <span class={props.message.isWaiting ? "thinking-shimmer" : ""} style={{ color: props.message.isWaiting ? undefined : "#71717a" }}>
+                {props.message.isWaiting ? "Pensando..." : "Pensou por"}
+              </span>
+              <span class="mono" style={{ "font-size": "11.5px", color: "#71717a" }}>
+                {props.message.thoughtDuration ?? "3.4s"}
+              </span>
+            </div>
+            <SovereignIcon name="chevron-right" size={10} class="chevron-icon" />
           </button>
 
-          {/* Collapsible Chain-of-Thought Monologue Drawer */}
-          <Show when={showThoughts()}>
-            <div class="sv-thinking-drawer">
-              <div class="sv-thinking-drawer-content">
+          {/* Thought content inside 1px spine drawer */}
+          <div class={`drawer ${showThoughts() ? "open" : ""}`}>
+            <div class="drawer-content" style={{ "margin-left": "7px", "padding-left": "14px", "border-left": "1px solid rgba(255,255,255,0.08)" }}>
+              <p style={{ "font-size": "12px", "line-height": 1.6, color: "#71717a", "user-select": "text", "max-width": "540px", margin: "4px 0" }}>
                 {props.message.thoughtLog ??
                   "Decomposed prompt into domain invariants: validating DDD bounded contexts, establishing sovereign zero-vendor abstraction layers, and verifying mechanical turn physics."}
-              </div>
+              </p>
             </div>
-          </Show>
+          </div>
         </div>
       </Show>
 
-      {/* Autonomous Tool Execution Accordions */}
+      {/* 2. Autonomous Tool Executions along the 1px Vertical Timeline Spine */}
       <Show when={props.message.tools && props.message.tools.length > 0}>
-        <div class="sv-tool-card-group">
+        <div class="timeline-spine">
           <For each={props.message.tools}>
             {(tool) => <SovereignToolPill tool={tool} />}
           </For>
         </div>
       </Show>
 
-      {/* Assistant Body Text directly */}
-      <div class="sv-chat-asst-text">
+      {/* 3. Assistant Final Response Body Text */}
+      <div class="sv-chat-asst-text" style={{ "margin-top": props.message.tools && props.message.tools.length > 0 ? "10px" : "4px" }}>
         {props.message.content}
       </div>
     </div>

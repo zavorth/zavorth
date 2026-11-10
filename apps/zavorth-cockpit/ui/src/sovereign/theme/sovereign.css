@@ -2383,3 +2383,314 @@ button {
   font-size: 11px;
   color: #8b92a4;
 }
+
+/* ==========================================================
+   DHARMA THINKING ARCHITECTURE & TOOL EXECUTION TIMELINE
+   Imported from thinking_dharma_component.html
+   ========================================================== */
+
+:root {
+  --diff-add-bg: rgba(16, 185, 129, 0.08);
+  --diff-add-text: #a7f3d0;
+  --diff-add-sign: #10b981;
+  --diff-del-bg: rgba(244, 63, 94, 0.08);
+  --diff-del-text: #fecdd3;
+  --diff-del-sign: #f43f5e;
+
+  --tok-kw: #c084fc;
+  --tok-fn: #93c5fd;
+  --tok-type: #67e8f9;
+  --tok-num: #fcd34d;
+  --tok-cm: #71717a;
+}
+
+@keyframes dharma-heavy-turn {
+  0%, 22% { 
+    transform: rotate(0deg); 
+    animation-timing-function: cubic-bezier(0.2, 0, 0.8, 0.3); 
+  }
+  30% { 
+    transform: rotate(7.5deg); 
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); 
+  }
+  36% { 
+    transform: rotate(3deg); 
+    animation-timing-function: linear; 
+  }
+  41% { 
+    transform: rotate(3.8deg); 
+    animation-timing-function: cubic-bezier(0.58, 0.02, 0.12, 1); 
+  }
+  75% { 
+    transform: rotate(92.4deg); 
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); 
+  }
+  82% { 
+    transform: rotate(89.5deg); 
+    animation-timing-function: ease-out; 
+  }
+  88%, 100% { 
+    transform: rotate(90deg); 
+  }
+}
+
+@keyframes dharma-adapt-snap {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(0.92) rotate(-8deg); }
+  75% { transform: scale(1.05) rotate(48deg); }
+  100% { transform: scale(1) rotate(45deg); }
+}
+
+.dharma-icon {
+  animation: dharma-heavy-turn 2.5s linear infinite;
+  transform-origin: 50% 50%;
+  flex-shrink: 0;
+  transition: opacity 0.3s ease, filter 0.2s ease;
+  will-change: transform;
+}
+
+.dharma-icon.snap-pulse {
+  animation: dharma-adapt-snap 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.agent-completed .dharma-icon {
+  animation: none;
+  transform: rotate(0deg);
+  opacity: 0.5;
+}
+
+/* Timeline vertical spine */
+.timeline-spine {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  margin-left: 7px;
+  padding-left: 14px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.step-node {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.step-node .row-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  color: #71717a;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 12.5px;
+  transition: color 0.15s ease;
+  text-align: left;
+}
+
+.step-node .row-trigger:hover,
+.step-node .row-trigger.active {
+  color: #d4d4d8;
+}
+
+.step-node .chevron-icon {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+  opacity: 0;
+  color: #52525b;
+}
+
+.step-node .row-trigger:hover .chevron-icon,
+.step-node .row-trigger.active .chevron-icon {
+  opacity: 0.7;
+}
+
+.step-node .row-trigger.active .chevron-icon {
+  transform: rotate(90deg);
+}
+
+/* Drawer with smooth grid easing */
+.drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drawer.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.drawer-content {
+  overflow: hidden;
+  padding: 4px 0 6px 18px;
+}
+
+.copy-group:hover .copy-btn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.copy-btn {
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.copy-btn:hover {
+  color: #e4e4e7;
+}
+
+.studio-btn {
+  color: #71717a;
+  background: transparent;
+  border: 1px solid #27272a;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.studio-btn:hover {
+  color: #f4f4f5;
+  background: #18181b;
+  border-color: #3f3f46;
+}
+
+.rollback-btn {
+  color: #71717a;
+  background: transparent;
+  border: 1px solid #27272a;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.rollback-btn:hover {
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.08);
+  border-color: rgba(244, 63, 94, 0.25);
+}
+
+.diff-line-add { background-color: var(--diff-add-bg); color: var(--diff-add-text); }
+.diff-line-del { background-color: var(--diff-del-bg); color: var(--diff-del-text); }
+.diff-sign-add { color: var(--diff-add-sign); }
+.diff-sign-del { color: var(--diff-del-sign); }
+
+.tok-kw { color: var(--tok-kw); }
+.tok-fn { color: var(--tok-fn); }
+.tok-type { color: var(--tok-type); }
+.tok-num { color: var(--tok-num); }
+.tok-cm { color: var(--tok-cm); }
+
+/* Zavorth Studio Slide-Over Panel */
+.sv-studio-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+  z-index: 10000;
+  animation: svFadeIn 0.15s ease;
+}
+
+.sv-studio-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 520px;
+  max-width: 90vw;
+  background: #0c0c0e;
+  border-left: 1px solid #1f1f24;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.8);
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  animation: svSlideLeft 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes svSlideLeft {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.sv-studio-header {
+  height: 44px;
+  border-bottom: 1px solid #18181d;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #09090b;
+}
+
+.sv-studio-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sv-studio-badge {
+  font-size: 10px;
+  color: #71717a;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+
+.sv-studio-filebar {
+  padding: 8px 16px;
+  border-bottom: 1px solid #151518;
+  background: #0a0a0d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11.5px;
+}
+
+.sv-studio-editor {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #d4d4d8;
+  background: #09090b;
+}
+
+.sv-studio-footer {
+  padding: 8px 16px;
+  border-top: 1px solid #18181d;
+  background: #0b0b0e;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #71717a;
+}

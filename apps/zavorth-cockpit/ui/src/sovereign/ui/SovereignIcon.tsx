@@ -46,6 +46,11 @@ export type IconName =
   | "edit"
   | "flag"
   | "split"
+  | "rollback"
+  | "file-text"
+  | "file-plus"
+  | "terminal"
+  | "globe"
   | "arrow-up";
 
 export interface SovereignIconProps {
@@ -410,6 +415,52 @@ export function SovereignIcon(props: SovereignIconProps): JSX.Element {
         <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
           <rect x="3" y="3" width="18" height="18" rx="2" />
           <line x1="12" y1="3" x2="12" y2="21" />
+        </svg>
+      );
+
+    case "rollback":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M3 7v6h6" />
+          <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+        </svg>
+      );
+
+    case "file-text":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="13" y2="17" />
+        </svg>
+      );
+
+    case "file-plus":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="12" y1="12" x2="12" y2="18" />
+          <line x1="9" y1="15" x2="15" y2="15" />
+        </svg>
+      );
+
+    case "terminal":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <rect x="2.5" y="4" width="19" height="16" rx="3" />
+          <polyline points="7 9 10.5 12 7 15" />
+          <line x1="12.5" y1="15" x2="16" y2="15" />
+        </svg>
+      );
+
+    case "globe":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <circle cx="12" cy="12" r="9" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <path d="M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z" />
         </svg>
       );
 
