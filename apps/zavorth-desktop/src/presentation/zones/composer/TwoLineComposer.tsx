@@ -28,6 +28,9 @@ import {
   updateActiveWorkspace,
   promptOpenProjectFolder,
   initRuntimeSync,
+  isStreamingStore,
+  dispatchPromptToAgent,
+  cancelActiveStream,
 } from '@/core/session/SessionBus';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
@@ -54,6 +57,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const pickedElement = useStore(pickedElementStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
   const projects = useStore(projectsStore);
+  const isStreaming = useStore(isStreamingStore);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -112,33 +116,30 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   const handleSend = () => {
+    if (isStreaming || isRunning) {
+      cancelActiveStream();
+      onStop?.();
+      return;
+    }
+
     const trimmed = prompt.trim();
     if (!trimmed && !pickedElement) return;
 
-    const fullContent = pickedElement
-      ? `[Element Context: ${pickedElement.selector} - ${pickedElement.text}]\n\n${trimmed}`
-      : trimmed;
-
-    addMessageToActiveSession({
-      id: `msg-${Date.now()}`,
-      role: 'user',
-      content: fullContent,
-      timestamp: Date.now(),
-    });
-
+    const element = pickedElement;
     setPrompt('');
     attachPickedElement(null);
     closeAllPopovers();
 
-    // Trigger authentic agent execution through SessionBus
-    setTimeout(() => {
-      addMessageToActiveSession({
-        id: `msg-${Date.now() + 1}`,
-        role: 'assistant',
-        content: `Executed task: "${trimmed}". Verified workspace files and sandbox pre-conditions under ${mode} (${selectedModel.name}, ${effort} thinking).`,
-        timestamp: Date.now(),
-      });
-    }, 700);
+    void dispatchPromptToAgent(
+      trimmed || 'Inspect and refactor attached element',
+      element
+        ? {
+            selector: element.selector,
+            text: element.text,
+            outerHtml: element.summary,
+          }
+        : undefined
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -392,22 +393,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               <IconMicrophone size={14} />
             </button>
 
-            {isRunning ? (
+            {isStreaming || isRunning ? (
               <button
                 type="button"
-                onClick={onStop}
-                className="w-7 h-7 rounded-full bg-[#f87171] text-white hover:bg-[#ef4444] flex items-center justify-center shadow-md transition-all cursor-pointer"
-                title="Stop agent run"
+                onClick={handleSend}
+                className="w-7 h-7 rounded-full bg-[#ef4444] text-white hover:bg-[#dc2626] flex items-center justify-center shadow-md transition-all cursor-pointer animate-pulse"
+                title="Stop streaming turn"
               >
                 <IconPlayerStop size={12} className="fill-white" />
               </button>
             ) : (
               <button
                 type="button"
-                disabled={!prompt.trim()}
+                disabled={!prompt.trim() && !pickedElement}
                 onClick={handleSend}
                 className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                  prompt.trim()
+                  prompt.trim() || pickedElement
                     ? 'bg-[#388bfd] text-white hover:bg-[#4393ff] shadow-md cursor-pointer'
                     : 'bg-[#222129] text-[#4d4a58] cursor-not-allowed'
                 }`}
@@ -436,10 +437,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             <IconChevronDown size={10} className="text-[#555260]" />
           </button>
 
-          {/* Right: Unified Model + Effort Button, Context Ring, and Turn Info (Claude Desktop Image 1 Standard) */}
+          {/* Right: Unified Model + Effort Button, Context Ring, and Turn Info */}
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            {/* Subtle Turn Counter */}
-            <span className="text-[#656372] text-[10.5px]">2 turns</span>
+            {/* Subtle Turn Counter or Live Streaming Indicator */}
+            {isStreaming ? (
+              <div className="flex items-center gap-1.5 text-[#ededef]">
+                <span className="w-2 h-2 rounded-full bg-[#388bfd] animate-ping" />
+                <span className="font-mono text-[10.5px] text-[#a09dae]">Streaming tokens...</span>
+              </div>
+            ) : (
+              <span className="text-[#656372] text-[10.5px]">2 turns</span>
+            )}
 
             {/* Unified Model + Effort Button */}
             <button

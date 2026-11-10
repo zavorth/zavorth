@@ -16,7 +16,10 @@ import {
   type SetPermissionPayload,
   type TerminalExecutePayload,
   type TerminalExecuteResult,
+  type GatewayPromptDispatchPayload,
+  type GatewayStatusPayload,
 } from './IpcContracts.js';
+import { gatewayStreamBridge } from './GatewayStreamBridge.js';
 
 const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
 const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');
@@ -378,8 +381,46 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     return false;
   };
 
+  const handleDispatchPrompt = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: GatewayPromptDispatchPayload
+  ): Promise<{ ok: boolean }> => {
+    try {
+      await gatewayStreamBridge.dispatchPrompt(payload, {
+        onChunk: (chunk) => {
+          if (!mainWindow.isDestroyed()) {
+            mainWindow.webContents.send(IPC_CHANNELS.AGENT_STREAM_EVENT, chunk);
+          }
+        },
+      });
+      return { ok: true };
+    } catch (err) {
+      console.error('Failed to dispatch prompt to gateway:', err);
+      if (!mainWindow.isDestroyed()) {
+        mainWindow.webContents.send(IPC_CHANNELS.AGENT_STREAM_EVENT, {
+          sessionId: payload.sessionId,
+          type: 'error',
+          content: err instanceof Error ? err.message : String(err),
+        });
+      }
+      return { ok: false };
+    }
+  };
+
+  const handleCancelPrompt = (_event: Electron.IpcMainInvokeEvent, payload: { sessionId: string }): boolean => {
+    gatewayStreamBridge.cancel(payload.sessionId);
+    return true;
+  };
+
+  const handleGetGatewayStatus = (): GatewayStatusPayload => {
+    return gatewayStreamBridge.getStatus();
+  };
+
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
   ipcMain.handle(IPC_CHANNELS.WINDOW_CONTROL, handleWindowControl);
+  ipcMain.handle(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, handleDispatchPrompt);
+  ipcMain.handle(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, handleCancelPrompt);
+  ipcMain.handle(IPC_CHANNELS.GATEWAY_GET_STATUS, handleGetGatewayStatus);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_LIST_PROJECTS, handleListProjects);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_OPEN_DIALOG, handleOpenDialog);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_ADD_PROJECT, handleAddProject);
@@ -395,6 +436,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   return () => {
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_GET_INFO);
     ipcMain.removeHandler(IPC_CHANNELS.WINDOW_CONTROL);
+    ipcMain.removeHandler(IPC_CHANNELS.AGENT_DISPATCH_PROMPT);
+    ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT);
+    ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_GET_STATUS);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_LIST_PROJECTS);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_OPEN_DIALOG);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_ADD_PROJECT);

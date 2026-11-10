@@ -18,6 +18,7 @@ import {
   activeSessionIdStore,
   setActiveSession,
   createNewSession,
+  isStreamingStore,
 } from '@/core/session/SessionBus';
 import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
@@ -55,6 +56,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const isStreaming = useStore(isStreamingStore);
 
   const activeSession = sessions.find((s) => s.id === targetSessionId);
   const messages = activeSession?.messages ?? [];
@@ -419,73 +421,93 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         ) : (
           /* Dynamic Active Session Message Stream (For all other sessions in Pinned, Workspaces, Direct) */
           <div className="max-w-[768px] mx-auto flex flex-col gap-6">
-            {messages.map((msg) => (
-              <div key={msg.id} className="flex flex-col gap-2">
-                {msg.role === 'user' ? (
-                  <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                    <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
-                      {msg.content}
+            {messages.map((msg, idx) => {
+              const isLastAssistantMsg = msg.role === 'assistant' && idx === messages.length - 1;
+              const isActivelyStreaming = isStreaming && isLastAssistantMsg;
+
+              return (
+                <div key={msg.id} className="flex flex-col gap-2">
+                  {msg.role === 'user' ? (
+                    <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
+                      <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
+                        {msg.content}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1 select-none">
+                        <span>{formatTime(msg.timestamp)}</span>
+                        <button
+                          onClick={() => handleCopy(msg.id, msg.content)}
+                          className="p-0.5 hover:text-[#ededef] transition-colors"
+                          title="Copy"
+                        >
+                          {copiedId === msg.id ? (
+                            <IconCheck size={10} className="text-[#ededef]" />
+                          ) : (
+                            <IconCopy size={10} />
+                          )}
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1 select-none">
-                      <span>{formatTime(msg.timestamp)}</span>
-                      <button
-                        onClick={() => handleCopy(msg.id, msg.content)}
-                        className="p-0.5 hover:text-[#ededef] transition-colors"
-                        title="Copy"
-                      >
-                        {copiedId === msg.id ? (
-                          <IconCheck size={10} className="text-[#4ade80]" />
-                        ) : (
-                          <IconCopy size={10} />
-                        )}
-                      </button>
+                  ) : (
+                    <div className="flex flex-col gap-2 mr-auto w-full select-text">
+                      {msg.thoughts && (
+                        <ThinkingTimeline
+                          elapsedSeconds={isActivelyStreaming ? 1.2 : 1.8}
+                          isCompleted={!isActivelyStreaming}
+                          activeStatusText="Thinking..."
+                          thinkingText={msg.thoughts}
+                          steps={[]}
+                        />
+                      )}
+                      {msg.toolCalls?.map((tc) => (
+                        <CollapsibleToolChip
+                          key={tc.id}
+                          label={`Loaded tools, used ${tc.toolName}`}
+                          toolName={tc.toolName}
+                          params={tc.args}
+                          latencyMs={tc.durationMs ?? 150}
+                        />
+                      ))}
+                      <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2 font-normal whitespace-pre-wrap">
+                        {msg.content ? (
+                          <span>
+                            {msg.content}
+                            {isActivelyStreaming && (
+                              <span className="inline-block w-1.5 h-3.5 bg-[#388bfd] animate-pulse ml-1 align-middle" />
+                            )}
+                          </span>
+                        ) : isActivelyStreaming ? (
+                          <span className="text-[#7e7b8f] text-[12px] italic flex items-center gap-2 py-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] animate-ping" />
+                            <span>Generating response tokens...</span>
+                          </span>
+                        ) : null}
+                      </div>
+                      {!isActivelyStreaming && msg.content && (
+                        <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1 select-none font-mono">
+                          <button
+                            onClick={() => handleCopy(msg.id, msg.content)}
+                            className="p-0.5 hover:text-[#ededef] transition-colors"
+                            title="Copy response"
+                          >
+                            {copiedId === msg.id ? (
+                              <IconCheck size={11} className="text-[#ededef]" />
+                            ) : (
+                              <IconCopy size={11} />
+                            )}
+                          </button>
+                          <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
+                            <IconShare size={11} />
+                          </button>
+                          <span>Usage 185K tok</span>
+                          <span>·</span>
+                          <span>{formatTime(msg.timestamp)}</span>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2 mr-auto w-full select-text">
-                    {msg.thoughts && (
-                      <ThinkingTimeline
-                        elapsedSeconds={1.8}
-                        isCompleted={true}
-                        thinkingText={msg.thoughts}
-                        steps={[]}
-                      />
-                    )}
-                    {msg.toolCalls?.map((tc) => (
-                      <CollapsibleToolChip
-                        key={tc.id}
-                        label={`Loaded tools, used ${tc.toolName}`}
-                        toolName={tc.toolName}
-                        params={tc.args}
-                        latencyMs={tc.durationMs ?? 150}
-                      />
-                    ))}
-                    <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2 font-normal whitespace-pre-wrap">
-                      {msg.content}
-                    </div>
-                    <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1 select-none font-mono">
-                      <button
-                        onClick={() => handleCopy(msg.id, msg.content)}
-                        className="p-0.5 hover:text-[#ededef] transition-colors"
-                        title="Copy response"
-                      >
-                        {copiedId === msg.id ? (
-                          <IconCheck size={11} className="text-[#4ade80]" />
-                        ) : (
-                          <IconCopy size={11} />
-                        )}
-                      </button>
-                      <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
-                        <IconShare size={11} />
-                      </button>
-                      <span>Usage 185K tok</span>
-                      <span>·</span>
-                      <span>{formatTime(msg.timestamp)}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

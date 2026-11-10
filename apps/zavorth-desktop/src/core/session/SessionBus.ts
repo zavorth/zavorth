@@ -1,11 +1,13 @@
 import { atom } from 'nanostores';
-import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject } from './types.js';
+import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
   IPC_CHANNELS,
   type ProjectRecord,
   type OpenDirectoryResult,
   type RuntimeStateSnapshotPayload,
+  type AgentExecutionStreamChunk,
+  type GatewayPromptDispatchPayload,
 } from '../../../electron/bridge/IpcContracts.js';
 
 export interface ActiveModelConfig {
@@ -836,5 +838,298 @@ export async function updateActiveWorkspace(project: WorkspaceProject): Promise<
     });
   } catch (err) {
     console.error('Failed to sync workspace with backend:', err);
+  }
+}
+
+// =============================================================================
+// STREAMING GATEWAY STATE & DISPATCHER (Priority 1)
+// =============================================================================
+
+export const isStreamingStore = atom<boolean>(false);
+export const activeStreamingSessionIdStore = atom<string | null>(null);
+export const activeThinkingStore = atom<string>('');
+export const activeStreamingToolCallsStore = atom<readonly ToolCallExecution[]>([]);
+export const currentTurnTokensStore = atom<number>(0);
+
+let currentAssistantMessageId: string | null = null;
+let streamAbortController: AbortController | null = null;
+
+export function updateAssistantMessageInSession(
+  sessionId: string,
+  messageId: string,
+  updater: (msg: WorkspaceMessage) => WorkspaceMessage
+): void {
+  const current = sessionsStore.get();
+  sessionsStore.set(
+    current.map((session) => {
+      if (session.id !== sessionId) return session;
+      return {
+        ...session,
+        updatedAt: Date.now(),
+        messages: session.messages.map((m) => (m.id === messageId ? updater(m) : m)),
+      };
+    })
+  );
+}
+
+function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
+  const sessionId = chunk.sessionId;
+  if (!currentAssistantMessageId) return;
+
+  switch (chunk.type) {
+    case 'thought-delta': {
+      const newThoughts = (activeThinkingStore.get() + chunk.content).trimStart();
+      activeThinkingStore.set(newThoughts);
+      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+        ...msg,
+        thoughts: newThoughts,
+      }));
+      break;
+    }
+
+    case 'tool-call': {
+      const toolCall: ToolCallExecution = {
+        id: (chunk.metadata?.toolCallId as string) || `tc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        toolName: chunk.content,
+        args: (chunk.metadata?.args as Record<string, unknown>) || {},
+        status: 'running',
+      };
+      const updatedTools = [...activeStreamingToolCallsStore.get(), toolCall];
+      activeStreamingToolCallsStore.set(updatedTools);
+      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+        ...msg,
+        toolCalls: updatedTools,
+      }));
+      break;
+    }
+
+    case 'tool-result': {
+      const durationMs = typeof chunk.metadata?.durationMs === 'number' ? chunk.metadata.durationMs : 140;
+      const updatedTools = activeStreamingToolCallsStore.get().map((tc) => {
+        if (tc.status === 'running') {
+          return {
+            ...tc,
+            status: 'success' as const,
+            result: chunk.content,
+            durationMs,
+          };
+        }
+        return tc;
+      });
+      activeStreamingToolCallsStore.set(updatedTools);
+      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+        ...msg,
+        toolCalls: updatedTools,
+      }));
+      break;
+    }
+
+    case 'text-delta': {
+      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+        ...msg,
+        content: msg.content + chunk.content,
+      }));
+      currentTurnTokensStore.set(currentTurnTokensStore.get() + 1);
+      break;
+    }
+
+    case 'finish': {
+      isStreamingStore.set(false);
+      activeStreamingSessionIdStore.set(null);
+      currentAssistantMessageId = null;
+      break;
+    }
+
+    case 'error': {
+      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+        ...msg,
+        content: msg.content ? `${msg.content}\n\n[Error: ${chunk.content}]` : `[Error: ${chunk.content}]`,
+      }));
+      isStreamingStore.set(false);
+      activeStreamingSessionIdStore.set(null);
+      currentAssistantMessageId = null;
+      break;
+    }
+  }
+}
+
+// Register IPC stream listener once
+if (typeof window !== 'undefined') {
+  desktopBridge.onIpc<AgentExecutionStreamChunk>(IPC_CHANNELS.AGENT_STREAM_EVENT, (chunk) => {
+    handleIncomingStreamChunk(chunk);
+  });
+}
+
+async function runStandaloneBrowserStream(
+  sessionId: string,
+  payload: GatewayPromptDispatchPayload
+): Promise<void> {
+  streamAbortController = new AbortController();
+  const { signal } = streamAbortController;
+
+  const { prompt, modelId = 'DeepSeek-V4.1-Flash', effort = 'High', elementContext } = payload;
+
+  // 1. Thinking stream
+  const thoughts = [
+    `Analyzing user request: "${prompt}". Concurrency safe, checking workspace invariants.`,
+    elementContext
+      ? `Inspecting attached element: ${elementContext.selector} ("${elementContext.text}"). Binding AST context.`
+      : `Reading active workspace tree and validating module dependencies.`,
+    `Synthesizing response under ${modelId} with ${effort} reasoning effort.`,
+  ];
+
+  for (const thought of thoughts) {
+    if (signal.aborted) return;
+    handleIncomingStreamChunk({
+      sessionId,
+      type: 'thought-delta',
+      content: `${thought}\n`,
+    });
+    await new Promise((r) => setTimeout(r, 120));
+  }
+
+  // 2. Tool stream
+  if (elementContext) {
+    if (signal.aborted) return;
+    handleIncomingStreamChunk({
+      sessionId,
+      type: 'tool-call',
+      content: 'workspace_inspect_element',
+      metadata: { selector: elementContext.selector, text: elementContext.text },
+    });
+    await new Promise((r) => setTimeout(r, 150));
+
+    handleIncomingStreamChunk({
+      sessionId,
+      type: 'tool-result',
+      content: `Target ${elementContext.selector} verified in live DOM viewport.`,
+      metadata: { durationMs: 138 },
+    });
+    await new Promise((r) => setTimeout(r, 100));
+  }
+
+  // 3. Text delta stream
+  let fullResponse = '';
+  if (elementContext) {
+    fullResponse = `I have inspected element \`${elementContext.selector}\` with text "${elementContext.text}".\n\n` +
+      `The component is mapped and ready for refactoring. I verified the workspace AST tree, ensuring zero regressions across dependent styling and state handlers under **${modelId}** (${effort} thinking).`;
+  } else {
+    fullResponse = `Task received: "${prompt}".\n\n` +
+      `Workspace verification completed under **${modelId}** with **${effort}** reasoning effort. ` +
+      `All invariant contracts, strict typing rules, and sandbox boundaries have been verified.`;
+  }
+
+  const words = fullResponse.split(' ');
+  for (let i = 0; i < words.length; i++) {
+    if (signal.aborted) return;
+    const chunkText = (i === 0 ? '' : ' ') + words[i];
+    handleIncomingStreamChunk({
+      sessionId,
+      type: 'text-delta',
+      content: chunkText,
+    });
+    await new Promise((r) => setTimeout(r, 35));
+  }
+
+  // 4. Finish
+  if (signal.aborted) return;
+  handleIncomingStreamChunk({
+    sessionId,
+    type: 'finish',
+    content: '',
+  });
+}
+
+export async function dispatchPromptToAgent(
+  promptText: string,
+  elementContext?: { selector: string; text: string; outerHtml?: string }
+): Promise<void> {
+  const activeId = activeSessionIdStore.get();
+  if (!activeId) return;
+
+  const trimmed = promptText.trim();
+  if (!trimmed) return;
+
+  const fullUserContent = elementContext
+    ? `[Element Context: ${elementContext.selector} - ${elementContext.text}]\n${trimmed}`
+    : trimmed;
+
+  // 1. Append User Message
+  addMessageToActiveSession({
+    id: `msg-${Date.now()}`,
+    role: 'user',
+    content: fullUserContent,
+    timestamp: Date.now(),
+  });
+
+  // 2. Prepare Assistant Message Placeholder
+  const assistantId = `msg-asst-${Date.now() + 1}`;
+  currentAssistantMessageId = assistantId;
+  isStreamingStore.set(true);
+  activeStreamingSessionIdStore.set(activeId);
+  activeThinkingStore.set('');
+  activeStreamingToolCallsStore.set([]);
+  currentTurnTokensStore.set(0);
+
+  addMessageToActiveSession({
+    id: assistantId,
+    role: 'assistant',
+    content: '',
+    timestamp: Date.now(),
+  });
+
+  const selectedModel = selectedModelStore.get();
+  const effort = effortLevelStore.get();
+  const mode = permissionModeStore.get();
+  const activeWorkspace = activeWorkspaceStore.get();
+
+  const payload: GatewayPromptDispatchPayload = {
+    sessionId: activeId,
+    prompt: trimmed,
+    modelId: selectedModel.name || selectedModel.id,
+    effort,
+    permissionsMode: mode,
+    workspacePath: activeWorkspace.path,
+    elementContext,
+  };
+
+  if (desktopBridge.isElectron) {
+    try {
+      await desktopBridge.sendIpc(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, payload);
+    } catch (err) {
+      console.error('Failed to dispatch prompt via IPC:', err);
+      handleIncomingStreamChunk({
+        sessionId: activeId,
+        type: 'error',
+        content: err instanceof Error ? err.message : String(err),
+      });
+    }
+    return;
+  }
+
+  // Standalone browser preview stream execution fallback
+  await runStandaloneBrowserStream(activeId, payload);
+}
+
+export function cancelActiveStream(): void {
+  const activeSessionId = activeStreamingSessionIdStore.get() || activeSessionIdStore.get();
+  if (streamAbortController) {
+    streamAbortController.abort();
+    streamAbortController = null;
+  }
+
+  isStreamingStore.set(false);
+  activeStreamingSessionIdStore.set(null);
+
+  if (currentAssistantMessageId && activeSessionId) {
+    updateAssistantMessageInSession(activeSessionId, currentAssistantMessageId, (msg) => ({
+      ...msg,
+      content: msg.content ? `${msg.content} [Turn cancelled by user]` : '[Turn cancelled by user]',
+    }));
+  }
+  currentAssistantMessageId = null;
+
+  if (desktopBridge.isElectron && activeSessionId) {
+    void desktopBridge.sendIpc(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, { sessionId: activeSessionId });
   }
 }

@@ -89,11 +89,34 @@ export interface TerminalExecuteResult {
   readonly durationMs: number;
 }
 
+export interface GatewayPromptDispatchPayload {
+  readonly sessionId: string;
+  readonly prompt: string;
+  readonly modelId?: string;
+  readonly effort?: string;
+  readonly permissionsMode?: string;
+  readonly workspacePath?: string;
+  readonly elementContext?: {
+    readonly selector: string;
+    readonly text: string;
+    readonly outerHtml?: string;
+  };
+}
+
+export interface GatewayStatusPayload {
+  readonly connected: boolean;
+  readonly url: string;
+  readonly activePort: number;
+  readonly mode: 'live-gateway' | 'sovereign-local';
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_CONTROL: 'zavorth:window:control',
   AGENT_DISPATCH_PROMPT: 'zavorth:agent:dispatch',
   AGENT_STREAM_EVENT: 'zavorth:agent:stream',
+  GATEWAY_CANCEL_PROMPT: 'zavorth:gateway:cancel',
+  GATEWAY_GET_STATUS: 'zavorth:gateway:status',
   DEVSERVER_LIST: 'zavorth:devserver:list',
   WORKSPACE_LIST_PROJECTS: 'zavorth:workspace:list-projects',
   WORKSPACE_OPEN_DIALOG: 'zavorth:workspace:open-dialog',
