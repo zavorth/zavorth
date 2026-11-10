@@ -61,13 +61,8 @@ export function SovereignToolPill(props: SovereignToolPillProps): JSX.Element {
   const handleOpenStudio = (filePath: string, mode: string, content?: string) => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
-        new CustomEvent("zavorth:open", {
-          detail: {
-            filePath,
-            language: props.tool.language ?? "typescript",
-            mode,
-            content: content ?? props.tool.codeSnippet ?? `// File: ${filePath}\n// Loaded in Zavorth Studio`,
-          },
+        new CustomEvent("zavorth:toast", {
+          detail: `Zavorth Studio route ready (/studio for ${filePath})`,
         })
       );
     }

@@ -621,6 +621,29 @@ class SovereignGatewayAdapterSingleton {
     return this.activeMessages;
   }
 
+  sessionTranscripts = this._sessionTranscripts[0];
+
+  useSessionTranscripts() {
+    return this._sessionTranscripts[0];
+  }
+
+  getSessionTranscript(sessionId: string): ChatMessageData[] {
+    const transcripts = this._sessionTranscripts[0]();
+    if (transcripts[sessionId]) {
+      return transcripts[sessionId];
+    }
+    const session = this._sessions[0]().find((s) => s.id === sessionId);
+    const title = session ? session.title : "Session";
+    return [
+      {
+        id: `init-${sessionId}`,
+        role: "assistant",
+        content: `Session "${title}" ready for comparison.`,
+        timestamp: session?.timeAgo || "Just now",
+      },
+    ];
+  }
+
   createConversation(): string {
     const newId = `s-${Date.now()}`;
     const newSession: SovereignSessionItem = {
