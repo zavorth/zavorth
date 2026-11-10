@@ -8,10 +8,38 @@ import {
   type WindowControlPayload,
   type ProjectRecord,
   type OpenDirectoryResult,
+  type RuntimeStateSnapshotPayload,
+  type SetModelPayload,
+  type SetEffortPayload,
+  type SetWorkspacePayload,
+  type SetPermissionPayload,
 } from './IpcContracts.js';
 
 const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
 const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');
+
+function findZavorthProjectRoot(startPath: string): string {
+  let current = path.resolve(startPath);
+  for (let i = 0; i < 6; i++) {
+    const candidateBus = path.join(current, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
+    if (fs.existsSync(candidateBus)) {
+      return current;
+    }
+    const candidatePkg = path.join(current, 'package.json');
+    if (fs.existsSync(candidatePkg)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(candidatePkg, 'utf-8'));
+        if (pkg.name === 'zavorth') {
+          return current;
+        }
+      } catch {}
+    }
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return path.resolve(startPath);
+}
 
 function ensureConfigDir(): void {
   if (!fs.existsSync(ZAVORTH_CONFIG_DIR)) {
@@ -161,6 +189,155 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     }
   };
 
+  const handleGetRuntimeState = (): RuntimeStateSnapshotPayload => {
+    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
+    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
+    if (fs.existsSync(busPath)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
+        const state = parsed.state || {};
+        return {
+          model: {
+            id: state.model?.id || 'deepseek-v4',
+            label: state.model?.label || 'DeepSeek-V4.1-Flash',
+            provider: state.model?.provider || 'DeepSeek',
+            connected: Boolean(state.model?.connected),
+            connectedModelIds: state.model?.connectedModelIds || ['deepseek-v4', 'claude-37-sonnet', 'zavorth:core'],
+          },
+          effort: {
+            level: state.effort?.level || 'standard',
+            requestedLevel: state.effort?.snapshot?.requestedLevel,
+            effectiveLevel: state.effort?.snapshot?.effectiveLevel,
+          },
+          workspace: {
+            id: state.workspace?.id || 'dev-workspace',
+            label: state.workspace?.label || 'DEV WORKSPACE',
+            path: state.workspace?.path || workspaceRoot,
+          },
+          permissionsMode: 'Workspace Auto',
+        };
+      } catch (err) {
+        console.error('Failed to parse zavorth-runtime-state-bus.json:', err);
+      }
+    }
+    return {
+      model: {
+        id: 'deepseek-v4',
+        label: 'DeepSeek-V4.1-Flash',
+        provider: 'DeepSeek',
+        connected: true,
+        connectedModelIds: ['deepseek-v4', 'claude-37-sonnet'],
+      },
+      effort: { level: 'standard' },
+      workspace: { id: 'dev-workspace', label: 'DEV WORKSPACE', path: workspaceRoot },
+      permissionsMode: 'Workspace Auto',
+    };
+  };
+
+  const handleSetModel = (_event: Electron.IpcMainInvokeEvent, payload: SetModelPayload): boolean => {
+    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
+    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
+    try {
+      if (fs.existsSync(busPath)) {
+        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
+        if (!parsed.state) parsed.state = {};
+        parsed.state.model = {
+          id: payload.modelId,
+          label: payload.label || payload.modelId,
+          provider: payload.providerId,
+          connected: true,
+          connectedModelIds: parsed.state.model?.connectedModelIds || [payload.modelId],
+          selectedAt: new Date().toISOString(),
+          source: 'desktop-ux',
+        };
+        parsed.updatedAt = new Date().toISOString();
+        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
+      }
+
+      const prefPath = path.join(zavorthRoot, 'data', 'runtime', 'provider-selection-preferences.json');
+      const prefData = {
+        providerId: payload.providerId.toLowerCase(),
+        modelId: payload.modelId,
+        source: 'desktop-ui',
+        updatedAt: new Date().toISOString(),
+        receiptId: `rec-desktop-${Date.now()}`,
+      };
+      fs.writeFileSync(prefPath, JSON.stringify(prefData, null, 2), 'utf-8');
+      return true;
+    } catch (err) {
+      console.error('Failed to persist model in zavorth backend:', err);
+      return false;
+    }
+  };
+
+  const handleSetEffort = (_event: Electron.IpcMainInvokeEvent, payload: SetEffortPayload): boolean => {
+    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
+    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
+    try {
+      if (fs.existsSync(busPath)) {
+        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
+        if (!parsed.state) parsed.state = {};
+        const normalizedLevel = payload.level.toLowerCase();
+        if (!parsed.state.effort) parsed.state.effort = {};
+        parsed.state.effort.level = normalizedLevel;
+        if (parsed.state.effort.snapshot) {
+          parsed.state.effort.snapshot.requestedLevel = normalizedLevel;
+          parsed.state.effort.snapshot.effectiveLevel = normalizedLevel;
+        }
+        parsed.updatedAt = new Date().toISOString();
+        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
+        return true;
+      }
+    } catch (err) {
+      console.error('Failed to persist effort in zavorth backend:', err);
+    }
+    return false;
+  };
+
+  const handleSetWorkspace = (_event: Electron.IpcMainInvokeEvent, payload: SetWorkspacePayload): boolean => {
+    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
+    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
+    try {
+      if (fs.existsSync(busPath)) {
+        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
+        if (!parsed.state) parsed.state = {};
+        parsed.state.workspace = {
+          id: payload.workspaceId,
+          label: payload.workspaceName,
+          kind: 'local',
+          path: payload.workspacePath || null,
+          confinement: 'runtime-local',
+          locked: true,
+        };
+        parsed.updatedAt = new Date().toISOString();
+        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
+        return true;
+      }
+    } catch (err) {
+      console.error('Failed to persist workspace in zavorth backend:', err);
+    }
+    return false;
+  };
+
+  const handleSetPermission = (_event: Electron.IpcMainInvokeEvent, payload: SetPermissionPayload): boolean => {
+    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
+    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
+    try {
+      if (fs.existsSync(busPath)) {
+        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
+        if (!parsed.state) parsed.state = {};
+        if (!parsed.state.permissionsMatrix) parsed.state.permissionsMatrix = {};
+        parsed.state.permissionsMatrix.lastMode = payload.mode;
+        parsed.updatedAt = new Date().toISOString();
+        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
+        return true;
+      }
+    } catch (err) {
+      console.error('Failed to persist permission in zavorth backend:', err);
+    }
+    return false;
+  };
+
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
   ipcMain.handle(IPC_CHANNELS.WINDOW_CONTROL, handleWindowControl);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_LIST_PROJECTS, handleListProjects);
@@ -168,6 +345,11 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_ADD_PROJECT, handleAddProject);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_DELETE_PROJECT, handleDeleteProject);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER, handleOpenExplorer);
+  ipcMain.handle(IPC_CHANNELS.RUNTIME_GET_STATE, handleGetRuntimeState);
+  ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_MODEL, handleSetModel);
+  ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_EFFORT, handleSetEffort);
+  ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_WORKSPACE, handleSetWorkspace);
+  ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_PERMISSION, handleSetPermission);
 
   return () => {
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_GET_INFO);
@@ -177,5 +359,10 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_ADD_PROJECT);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_DELETE_PROJECT);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER);
+    ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_GET_STATE);
+    ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_MODEL);
+    ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_EFFORT);
+    ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_WORKSPACE);
+    ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_PERMISSION);
   };
 }

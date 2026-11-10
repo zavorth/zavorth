@@ -1,7 +1,18 @@
 import { atom } from 'nanostores';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject } from './types.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
-import { IPC_CHANNELS, type ProjectRecord, type OpenDirectoryResult } from '../../../electron/bridge/IpcContracts.js';
+import {
+  IPC_CHANNELS,
+  type ProjectRecord,
+  type OpenDirectoryResult,
+  type RuntimeStateSnapshotPayload,
+} from '../../../electron/bridge/IpcContracts.js';
+
+export interface ActiveModelConfig {
+  readonly id: string;
+  readonly name: string;
+  readonly provider: string;
+}
 
 export const INITIAL_PROJECTS: readonly WorkspaceProject[] = [
   {
@@ -632,5 +643,108 @@ export async function promptOpenProjectFolder(): Promise<WorkspaceProject | null
   } catch (err) {
     console.error('Failed to open directory dialog:', err);
     return null;
+  }
+}
+
+// =============================================================================
+// REACTIVE RUNTIME BACKEND STATE (Zero Simulation)
+// Synchronized with data/runtime/zavorth-runtime-state-bus.json
+// =============================================================================
+
+export const selectedModelStore = atom<ActiveModelConfig>({
+  id: 'deepseek-v4',
+  name: 'DeepSeek-V4.1-Flash',
+  provider: 'DeepSeek',
+});
+
+export const effortLevelStore = atom<string>('High');
+
+export const permissionModeStore = atom<string>('Workspace Auto');
+
+export const activeWorkspaceStore = atom<WorkspaceProject>(INITIAL_PROJECTS[0]);
+
+export async function initRuntimeSync(): Promise<void> {
+  try {
+    const state = await desktopBridge.sendIpc<RuntimeStateSnapshotPayload>(IPC_CHANNELS.RUNTIME_GET_STATE);
+    if (state) {
+      if (state.model) {
+        selectedModelStore.set({
+          id: state.model.id,
+          name: state.model.label,
+          provider: state.model.provider,
+        });
+      }
+      if (state.effort?.level) {
+        const lvl = state.effort.level.toLowerCase();
+        if (lvl === 'minimal' || lvl === 'low') {
+          effortLevelStore.set('Low');
+        } else if (lvl === 'standard') {
+          effortLevelStore.set('Medium');
+        } else if (lvl === 'high' || lvl === 'deep') {
+          effortLevelStore.set('High');
+        } else if (lvl === 'max' || lvl === 'ultra-code') {
+          effortLevelStore.set('Max');
+        }
+      }
+      if (state.permissionsMode) {
+        permissionModeStore.set(state.permissionsMode);
+      }
+      if (state.workspace) {
+        const found = projectsStore.get().find((p) => p.id === state.workspace.id || p.path === state.workspace.path);
+        if (found) {
+          activeWorkspaceStore.set(found);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Failed to load runtime state from backend:', err);
+  }
+}
+
+export async function updateSelectedModel(model: ActiveModelConfig): Promise<void> {
+  selectedModelStore.set(model);
+  try {
+    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_MODEL, {
+      modelId: model.id,
+      label: model.name,
+      providerId: model.provider,
+    });
+  } catch (err) {
+    console.error('Failed to sync model with backend:', err);
+  }
+}
+
+export async function updateEffortLevel(effort: string): Promise<void> {
+  effortLevelStore.set(effort);
+  try {
+    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
+      level: effort,
+    });
+  } catch (err) {
+    console.error('Failed to sync effort with backend:', err);
+  }
+}
+
+export async function updatePermissionMode(mode: string): Promise<void> {
+  permissionModeStore.set(mode);
+  try {
+    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
+      mode,
+    });
+  } catch (err) {
+    console.error('Failed to sync permission with backend:', err);
+  }
+}
+
+export async function updateActiveWorkspace(project: WorkspaceProject): Promise<void> {
+  activeWorkspaceStore.set(project);
+  try {
+    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_WORKSPACE, {
+      workspaceId: project.id,
+      workspaceName: project.name,
+      workspacePath: project.path,
+    });
+  } catch (err) {
+    console.error('Failed to sync workspace with backend:', err);
   }
 }

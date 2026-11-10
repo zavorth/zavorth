@@ -29,6 +29,7 @@ import {
   createNewSessionInWorkspace,
   togglePinSession,
   promptOpenProjectFolder,
+  updateActiveWorkspace,
 } from '@/core/session/SessionBus';
 import type { WorkspaceSession, WorkspaceProject } from '@/core/session/types';
 import { ProjectContextMenu } from './ProjectContextMenu';
@@ -323,7 +324,10 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                   <div key={project.id} className="flex flex-col gap-0.5 relative">
                     {/* Project Header Row on Hover (Images 1 & 2) */}
                     <div
-                      onClick={() => toggleWorkspace(project.id)}
+                      onClick={() => {
+                        toggleWorkspace(project.id);
+                        void updateActiveWorkspace(project);
+                      }}
                       className="h-7 px-2 rounded-md flex items-center justify-between text-[#a09da8] hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px] font-medium cursor-pointer group"
                     >
                       <div className="flex items-center gap-1.5 truncate">
@@ -386,7 +390,10 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                             return (
                               <div
                                 key={session.id}
-                                onClick={() => setActiveSession(session.id)}
+                                onClick={() => {
+                                  setActiveSession(session.id);
+                                  void updateActiveWorkspace(project);
+                                }}
                                 className={`h-6.5 px-2 rounded-md flex items-center justify-between transition-colors text-[12px] cursor-pointer group ${
                                   isActive
                                     ? 'bg-[#2a2835] text-[#ededef] font-medium'

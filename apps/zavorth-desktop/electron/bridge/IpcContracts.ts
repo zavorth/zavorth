@@ -36,6 +36,47 @@ export interface OpenDirectoryResult {
   readonly name?: string;
 }
 
+export interface RuntimeStateSnapshotPayload {
+  readonly model: {
+    readonly id: string;
+    readonly label: string;
+    readonly provider: string;
+    readonly connected: boolean;
+    readonly connectedModelIds: readonly string[];
+  };
+  readonly effort: {
+    readonly level: string;
+    readonly requestedLevel?: string;
+    readonly effectiveLevel?: string;
+  };
+  readonly workspace: {
+    readonly id: string;
+    readonly label: string;
+    readonly path: string | null;
+  };
+  readonly permissionsMode: string;
+}
+
+export interface SetModelPayload {
+  readonly modelId: string;
+  readonly label?: string;
+  readonly providerId: string;
+}
+
+export interface SetEffortPayload {
+  readonly level: string;
+}
+
+export interface SetWorkspacePayload {
+  readonly workspaceId: string;
+  readonly workspaceName: string;
+  readonly workspacePath?: string;
+}
+
+export interface SetPermissionPayload {
+  readonly mode: string;
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_CONTROL: 'zavorth:window:control',
@@ -47,4 +88,9 @@ export const IPC_CHANNELS = {
   WORKSPACE_ADD_PROJECT: 'zavorth:workspace:add-project',
   WORKSPACE_DELETE_PROJECT: 'zavorth:workspace:delete-project',
   WORKSPACE_OPEN_EXPLORER: 'zavorth:workspace:open-explorer',
+  RUNTIME_GET_STATE: 'zavorth:runtime:get-state',
+  RUNTIME_SET_MODEL: 'zavorth:runtime:set-model',
+  RUNTIME_SET_EFFORT: 'zavorth:runtime:set-effort',
+  RUNTIME_SET_WORKSPACE: 'zavorth:runtime:set-workspace',
+  RUNTIME_SET_PERMISSION: 'zavorth:runtime:set-permission',
 } as const;

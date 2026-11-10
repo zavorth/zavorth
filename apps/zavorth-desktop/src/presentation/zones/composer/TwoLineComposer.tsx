@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useStore } from '@nanostores/react';
 import {
   IconPlus,
   IconArrowUp,
@@ -6,7 +7,17 @@ import {
   IconMicrophone,
   IconPlayerStop,
 } from '@tabler/icons-react';
-import { addMessageToActiveSession, getActiveSession } from '@/core/session/SessionBus';
+import {
+  addMessageToActiveSession,
+  getActiveSession,
+  selectedModelStore,
+  effortLevelStore,
+  permissionModeStore,
+  updateSelectedModel,
+  updateEffortLevel,
+  updatePermissionMode,
+  initRuntimeSync,
+} from '@/core/session/SessionBus';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
@@ -26,9 +37,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   onTriggerPick,
 }) => {
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [mode, setMode] = useState('Workspace Auto');
-  const [effort, setEffort] = useState('High');
-  const [selectedModel, setSelectedModel] = useState<ModelOption>(AVAILABLE_MODELS[3]); // Default to DeepSeek-V4.1-Flash
+  const selectedModel = useStore(selectedModelStore);
+  const effort = useStore(effortLevelStore);
+  const mode = useStore(permissionModeStore);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -41,6 +52,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const permissionRef = useRef<HTMLDivElement>(null);
   const connectorsRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void initRuntimeSync();
+  }, []);
 
   useEffect(() => {
     if (initialPrompt) {
@@ -193,8 +208,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             <ModelSelectorPopover
               currentModelId={selectedModel.id}
               currentEffort={effort}
-              onSelectModel={(m) => setSelectedModel(m)}
-              onSelectEffort={(eff) => setEffort(eff)}
+              onSelectModel={(m) => {
+                void updateSelectedModel(m);
+              }}
+              onSelectEffort={(eff) => {
+                void updateEffortLevel(eff);
+              }}
               onClose={() => setIsModelOpen(false)}
             />
           </div>
@@ -205,7 +224,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           <div ref={permissionRef}>
             <PermissionPopover
               currentMode={mode}
-              onSelectMode={(m) => setMode(m)}
+              onSelectMode={(m) => {
+                void updatePermissionMode(m);
+              }}
               onClose={() => setIsPermissionOpen(false)}
             />
           </div>
