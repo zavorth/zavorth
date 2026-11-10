@@ -2852,293 +2852,214 @@ button {
   background: linear-gradient(90deg, #58a6ff, #10b981);
 }
 
-/* Claude-Style Context Meter Bar below Composer */
-.sv-composer-context-footer {
-  pointer-events: auto;
+/* Header Context Indicator (Image 2 - OpenCode Style) */
+.sv-chat-context-indicator-btn {
   display: flex;
-  justify-content: flex-end;
-  padding: 6px 12px 0 12px;
-}
-
-.sv-context-gauge {
-  pointer-events: auto;
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8b949e;
+  font-size: 12px;
   cursor: pointer;
-  position: relative;
-  user-select: none;
-  padding: 2px 6px;
-  border-radius: 12px;
-  transition: background 0.15s ease;
+  transition: all 0.14s ease;
 }
 
-.sv-context-gauge:hover {
+.sv-chat-context-indicator-btn:hover {
   background: rgba(255, 255, 255, 0.06);
+  color: #f1f3f7;
 }
 
-.sv-context-ring-wrap {
+.sv-chat-context-indicator-btn.sv-active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f3f7;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.sv-header-context-ring {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.sv-context-ring {
-  display: block;
-}
-
-.sv-context-label {
+.sv-header-context-text {
   font-size: 11.5px;
-  color: #8b949e;
-  font-weight: 400;
+  font-weight: 480;
   letter-spacing: -0.01em;
 }
 
-.sv-context-gauge:hover .sv-context-label {
-  color: #c9d1d9;
-}
-
-.sv-context-tooltip {
-  position: absolute;
-  bottom: 28px;
-  right: 0;
-  min-width: 230px;
-  background: #161b22;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  padding: 10px 12px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
-  z-index: 200;
-  font-size: 11.5px;
-  color: #e6edf3;
-  pointer-events: none;
-  animation: svFadeIn 0.15s ease;
-}
-
-.sv-context-tooltip-title {
-  font-size: 10px;
-  font-weight: 600;
-  color: #8b949e;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding-bottom: 4px;
-}
-
-.sv-context-tooltip-row {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 4px;
-  color: #8b949e;
-}
-
-.sv-context-tooltip-val {
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  font-weight: 500;
-  color: #f1f3f7;
-}
-
-/* Sovereign Overview Panel */
-.sv-overview-panel {
-  width: 290px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0c0e14;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  animation: svSlideLeft 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  overflow-y: auto;
-  transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.sv-overview-panel.sv-overview-expanded {
+/* OpenCode Context Drawer Tab (Image 3) */
+.sv-opencode-context-tab {
   width: 440px;
-}
-
-.sv-overview-header {
-  height: 48px;
-  padding: 0 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d0f17;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 600;
-  color: #f1f3f7;
+  flex-direction: column;
   flex-shrink: 0;
+  overflow-y: auto;
+  animation: svSlideLeft 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.sv-overview-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #f1f3f7;
-}
-
-.sv-overview-body {
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sv-overview-nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sv-overview-nav-btn {
+.sv-context-tab-header {
+  height: 38px;
+  background: #090a0f;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 32px;
   padding: 0 10px;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: #c9d1d9;
-  font-size: 12.5px;
-  cursor: pointer;
-  transition: all 0.14s ease;
+  gap: 4px;
 }
 
-.sv-overview-nav-btn > div,
-.sv-overview-nav-btn:not(:has(div)) {
+.sv-context-tab-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.sv-overview-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-}
-
-.sv-overview-separator {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.06);
-  margin: 2px 0;
-}
-
-.sv-overview-section {
-  display: flex;
-  flex-direction: column;
   gap: 6px;
-}
-
-.sv-overview-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-  padding: 4px 6px;
+  padding: 5px 10px;
   border-radius: 4px;
-}
-
-.sv-overview-section-header:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.sv-overview-section-title {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #c9d1d9;
-}
-
-.sv-overview-section-count {
-  font-size: 11px;
-  color: #6e7681;
-  font-family: ui-monospace, monospace;
-}
-
-.sv-overview-item-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 5px;
   font-size: 12px;
   color: #8b949e;
+  background: transparent;
   cursor: pointer;
-  transition: background 0.12s ease;
 }
 
-.sv-overview-item-row:hover {
-  background: rgba(255, 255, 255, 0.05);
+.sv-context-tab-item.active {
+  background: #161922;
   color: #f1f3f7;
 }
 
-.sv-overview-item-name {
-  font-size: 12px;
-  color: #f1f3f7;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sv-context-tab-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.sv-overview-item-sub {
-  font-size: 10.5px;
-  color: #6e7681;
-}
-
-.sv-overview-item-bullet {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #10b981;
-  flex-shrink: 0;
-}
-
-.sv-overview-task-prompt {
-  font-family: ui-monospace, monospace;
-  font-size: 11.5px;
-  color: #6e7681;
-}
-
-.sv-overview-task-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981;
-}
-
-.sv-overview-see-all-btn {
+.sv-tab-close-btn {
   background: none;
   border: none;
-  padding: 3px 8px;
   color: #6e7681;
-  font-size: 11px;
-  text-align: left;
+  font-size: 10px;
   cursor: pointer;
-  align-self: flex-start;
-  transition: color 0.14s ease;
+  margin-left: 4px;
 }
 
-.sv-overview-see-all-btn:hover {
-  color: #58a6ff;
-}
-
-.sv-overview-toast {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  background: #1f2937;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.sv-tab-close-btn:hover {
   color: #f1f3f7;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 11.5px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-  z-index: 100;
-  animation: svFadeIn 0.15s ease;
 }
 
-/* SubView Generic Header */
-.sv-subview-header {
-  height: 48px;
+.sv-tab-add-btn {
+  background: none;
+  border: none;
+  color: #6e7681;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.sv-tab-icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.sv-context-tab-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sv-context-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+}
+
+.sv-context-stat-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sv-context-stat-label {
+  font-size: 11.5px;
+  color: #6e7681;
+}
+
+.sv-context-stat-value {
+  font-size: 12px;
+  font-weight: 500;
+  color: #f1f3f7;
+}
+
+.sv-context-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sv-context-section-label {
+  font-size: 11.5px;
+  color: #6e7681;
+}
+
+.sv-context-system-box {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 10px 12px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.sv-context-system-pre {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #c9d1d9;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sv-context-export-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: #8b949e;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.sv-context-export-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f3f7;
+}
+
+/* Antigravity Compact Overview Panel (Image 1) */
+.sv-antigravity-overview {
+  width: 230px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0b0d13;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  animation: svSlideLeft 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sv-ag-overview-header {
+  height: 44px;
   padding: 0 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
@@ -3147,543 +3068,148 @@ button {
   flex-shrink: 0;
 }
 
-.sv-subview-back-btn {
+.sv-ag-overview-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #f1f3f7;
+}
+
+.sv-ag-icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 3px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+}
+
+.sv-ag-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sv-ag-overview-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sv-ag-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sv-ag-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
   background: transparent;
   border: none;
-  color: #8b949e;
+  border-radius: 4px;
+  color: #c9d1d9;
   font-size: 12px;
   cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
   transition: all 0.12s ease;
+  text-align: left;
 }
 
-.sv-subview-back-btn:hover {
+.sv-ag-action-row:not(:has(div)) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+}
+
+.sv-ag-action-row:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: #f1f3f7;
-}
-
-.sv-subview-header-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #f1f3f7;
-}
-
-.sv-subview-body {
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 1;
-  overflow-y: auto;
-}
-
-/* SubView: Terminal Layout (Matching OpenClaw / Antigravity reference) */
-.sv-terminal-view-layout {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  overflow: hidden;
-  background: #090a0f;
-}
-
-.sv-terminal-tabs-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 10px 0 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: #0c0e14;
-}
-
-.sv-terminal-tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  font-size: 11.5px;
-  color: #8b949e;
-  background: rgba(255, 255, 255, 0.02);
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: all 0.12s ease;
-}
-
-.sv-terminal-tab.sv-active {
-  color: #f1f3f7;
-  background: #090a0f;
-  border-bottom-color: #38bdf8;
-  font-weight: 500;
-}
-
-.sv-task-indicator-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #10b981;
-}
-
-.sv-terminal-add-tab-btn {
-  background: transparent;
-  border: none;
-  color: #6e7681;
-  font-size: 14px;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-}
-
-.sv-terminal-add-tab-btn:hover {
-  color: #f1f3f7;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.sv-terminal-console-body {
-  flex: 1;
-  padding: 12px 14px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11.5px;
-  color: #c9d1d9;
-  line-height: 1.6;
-  overflow-y: auto;
-  white-space: pre-wrap;
-}
-
-.sv-terminal-line.sv-line-cmd {
-  color: #f1f3f7;
-  font-weight: 500;
-}
-
-.sv-terminal-line.sv-line-success {
-  color: #10b981;
-}
-
-.sv-terminal-prompt-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.sv-terminal-prompt-prefix {
-  color: #f1f3f7;
-  white-space: nowrap;
-}
-
-.sv-terminal-cli-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-family: inherit;
-  font-size: inherit;
-  color: #38bdf8;
-}
-
-.sv-terminal-quick-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  background: #0c0e14;
-}
-
-.sv-quick-label {
-  font-size: 10.5px;
-  color: #6e7681;
-}
-
-.sv-quick-btn {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
-  padding: 3px 8px;
-  font-size: 10.5px;
-  font-family: ui-monospace, monospace;
-  color: #8b949e;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.sv-quick-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #f1f3f7;
-}
-
-/* SubView: Review Diffs */
-.sv-review-stats-card {
-  display: flex;
-  gap: 12px;
-  padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.sv-review-stat {
-  display: flex;
-  flex-direction: column;
-}
-
-.sv-stat-num {
-  font-size: 14px;
-  font-weight: 600;
-  font-family: ui-monospace, monospace;
-}
-
-.sv-stat-label {
-  font-size: 10.5px;
-  color: #6e7681;
-}
-
-.sv-review-file-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sv-review-file-item {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  overflow: hidden;
-  background: #090a0f;
-}
-
-.sv-review-file-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.02);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.sv-review-filename {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #f1f3f7;
-  flex: 1;
-}
-
-.sv-diff-badge {
-  font-size: 10.5px;
-  font-family: ui-monospace, monospace;
-  font-weight: 500;
-}
-
-.sv-review-diff-preview {
-  padding: 8px 10px;
-  font-family: ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.sv-diff-line-add {
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.08);
-  padding: 1px 4px;
-  border-radius: 2px;
-}
-
-.sv-diff-line-del {
-  color: #f87171;
-  background: rgba(248, 113, 113, 0.08);
-  padding: 1px 4px;
-  border-radius: 2px;
-}
-
-.sv-review-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.sv-review-action-btn {
-  flex: 1;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: #f1f3f7;
-  transition: all 0.14s ease;
-}
-
-.sv-review-action-btn.primary {
-  background: #1f6feb;
-  border-color: #388bfd;
   color: #ffffff;
 }
 
-.sv-review-action-btn:hover {
-  opacity: 0.9;
+.sv-ag-action-label {
+  font-size: 12px;
+  font-weight: 400;
 }
 
-/* SubView: Files & Search */
-.sv-file-search-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sv-file-search-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: #f1f3f7;
-  font-size: 11.5px;
-}
-
-.sv-file-tree {
+.sv-ag-section {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
-.sv-file-tree-item {
+.sv-ag-section-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
+  justify-content: space-between;
+  padding: 2px 4px;
+}
+
+.sv-ag-section-title {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #8b949e;
+}
+
+.sv-ag-section-count {
+  font-size: 11px;
+  color: #6e7681;
+  font-family: ui-monospace, monospace;
+}
+
+.sv-ag-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sv-ag-item-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
   border-radius: 4px;
   font-size: 11.5px;
-  color: #8b949e;
+  color: #c9d1d9;
   cursor: pointer;
   transition: background 0.12s ease;
 }
 
-.sv-file-tree-item:hover {
+.sv-ag-item-row:hover {
   background: rgba(255, 255, 255, 0.05);
   color: #f1f3f7;
 }
 
-.sv-file-tree-item.indented {
-  padding-left: 24px;
-}
-
-/* SubView: Extensions Cards */
-.sv-ext-card {
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.sv-ext-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sv-ext-title-wrap {
-  display: flex;
-  flex-direction: column;
-}
-
-.sv-ext-name {
-  font-size: 12px;
-  font-weight: 500;
-  color: #f1f3f7;
-}
-
-.sv-ext-version {
-  font-size: 10.5px;
-  color: #10b981;
-}
-
-.sv-ext-desc {
-  font-size: 11px;
-  color: #8b949e;
-  margin: 6px 0 0 0;
-  line-height: 1.4;
-}
-
-/* SubView: Subagents, Tasks, Goals, Artifacts */
-.sv-subagent-card {
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.sv-subagent-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sv-agent-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #1f6feb;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sv-subagent-name {
-  font-size: 12px;
-  font-weight: 500;
-  color: #f1f3f7;
-  display: block;
-}
-
-.sv-subagent-role {
-  font-size: 10.5px;
-  color: #8b949e;
-  display: block;
-}
-
-.sv-subagent-badge-active {
-  margin-left: auto;
-  font-size: 10px;
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.1);
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.sv-subagent-desc {
-  font-size: 11px;
-  color: #8b949e;
-  margin: 8px 0 0 0;
-}
-
-.sv-task-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.sv-task-icon-status {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.sv-task-icon-status.running {
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981;
-}
-
-.sv-task-icon-status.done {
-  background: #6e7681;
-}
-
-.sv-task-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.sv-task-name {
+.sv-ag-item-name {
   font-size: 11.5px;
-  color: #f1f3f7;
-  font-weight: 500;
+  color: #c9d1d9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sv-task-cmd {
-  font-size: 10.5px;
-  color: #6e7681;
+.sv-ag-task-prefix {
   font-family: ui-monospace, monospace;
-}
-
-.sv-task-stop-btn {
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  border-radius: 4px;
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 10px;
-}
-
-.sv-task-done-badge {
-  font-size: 10px;
-  color: #6e7681;
-}
-
-.sv-goal-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.sv-goal-pulse {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 8px #38bdf8;
-}
-
-.sv-goal-title {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #f1f3f7;
-  display: block;
-}
-
-.sv-goal-sub {
-  font-size: 10.5px;
+  font-size: 11px;
   color: #8b949e;
-  display: block;
 }
 
-.sv-artifact-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.sv-artifact-row:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.sv-artifact-title {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #f1f3f7;
-  display: block;
-}
-
-.sv-artifact-sub {
-  font-size: 10.5px;
+.sv-ag-see-all-link {
+  background: none;
+  border: none;
+  padding: 2px 4px;
   color: #6e7681;
-  display: block;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: color 0.12s ease;
+}
+
+.sv-ag-see-all-link:hover {
+  color: #8b949e;
 }

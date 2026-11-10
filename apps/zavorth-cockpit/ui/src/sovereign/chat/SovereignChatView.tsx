@@ -5,6 +5,7 @@ import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignMessageBubble } from "./SovereignMessageBubble.tsx";
 import { SovereignComposer } from "./SovereignComposer.tsx";
 import { SovereignOverviewPanel } from "./SovereignOverviewPanel.tsx";
+import { SovereignContextTab } from "./SovereignContextTab.tsx";
 import { SovereignGatewayAdapter } from "../gateway/SovereignGatewayAdapter.ts";
 
 export function SovereignChatView(): JSX.Element {
@@ -14,9 +15,10 @@ export function SovereignChatView(): JSX.Element {
   const currentModel = SovereignGatewayAdapter.currentModelSpec;
   const currentEffort = SovereignGatewayAdapter.useSelectedEffort();
 
-  // Layout & Overview Panel States
+  // Layout, Context & Overview Panel States
   const [isSplitView, setIsSplitView] = createSignal(false);
   const [showOverview, setShowOverview] = createSignal(false);
+  const [showContextTab, setShowContextTab] = createSignal(false);
   const [splitSessionId, setSplitSessionId] = createSignal("s-todo");
   const [activeBranch, setActiveBranch] = createSignal("main");
   const [toastMessage, setToastMessage] = createSignal<string | null>(null);
@@ -86,6 +88,43 @@ export function SovereignChatView(): JSX.Element {
           </div>
 
           <div class="sv-chat-header-actions">
+            {/* OpenCode Context Usage Ring & Tokens Counter (Image 2) */}
+            <button
+              type="button"
+              class={`sv-chat-context-indicator-btn ${showContextTab() ? "sv-active" : ""}`}
+              title="Capacidade de contexto"
+              onClick={() => {
+                setShowContextTab((p) => !p);
+                if (!showContextTab()) setShowOverview(false);
+              }}
+            >
+              <div class="sv-header-context-ring">
+                <svg viewBox="0 0 16 16" width="13" height="13">
+                  <circle
+                    cx="8"
+                    cy="8"
+                    r="5.5"
+                    fill="none"
+                    stroke="rgba(255, 255, 255, 0.16)"
+                    stroke-width="1.8"
+                  />
+                  <circle
+                    cx="8"
+                    cy="8"
+                    r="5.5"
+                    fill="none"
+                    stroke="#c9d1d9"
+                    stroke-width="1.8"
+                    stroke-dasharray="34.5"
+                    stroke-dashoffset="15.2"
+                    stroke-linecap="round"
+                    transform="rotate(-90 8 8)"
+                  />
+                </svg>
+              </div>
+              <span class="sv-header-context-text">146 mil</span>
+            </button>
+
             <button
               type="button"
               class="sv-chat-header-action-btn"
@@ -110,7 +149,10 @@ export function SovereignChatView(): JSX.Element {
               type="button"
               class={`sv-chat-header-action-btn ${showOverview() ? "sv-active" : ""}`}
               title="Toggle Overview panel"
-              onClick={() => setShowOverview((p) => !p)}
+              onClick={() => {
+                setShowOverview((p) => !p);
+                if (!showOverview()) setShowContextTab(false);
+              }}
             >
               <SovereignIcon name="overview" size={13} />
               <span>Overview</span>
@@ -195,11 +237,17 @@ export function SovereignChatView(): JSX.Element {
             </div>
           </Show>
 
-          {/* C. Right Overview Panel (Replaces old details inspector) */}
-          <Show when={showOverview()}>
+          {/* C. Right Drawer: OpenCode Context Tab (Image 3) */}
+          <Show when={showContextTab()}>
+            <SovereignContextTab onClose={() => setShowContextTab(false)} />
+          </Show>
+
+          {/* D. Right Drawer: Antigravity Compact Overview Panel (Image 1) */}
+          <Show when={showOverview() && !showContextTab()}>
             <SovereignOverviewPanel
               onClose={() => setShowOverview(false)}
-              onOpenStudio={() => showToast("Zavorth Studio route (/studio) ready")}
+              onOpenReview={() => showToast("Review changes panel")}
+              onOpenFiles={() => showToast("Workspace files explorer")}
             />
           </Show>
         </div>

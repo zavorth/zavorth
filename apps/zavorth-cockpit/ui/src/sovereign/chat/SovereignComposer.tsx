@@ -112,16 +112,6 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [modelSearch, setModelSearch] = createSignal("");
   const [manageSearch, setManageSearch] = createSignal("");
 
-  // Claude-Style Context Meter State (Circle fills as context grows)
-  const [showContextTooltip, setShowContextTooltip] = createSignal(false);
-  const contextPercentage = () => 12;
-  const tokensUsed = () => 251658;
-  const maxTokens = () => currentModelSpec().contextTokens || 2097152;
-  const tokensRemaining = () => maxTokens() - tokensUsed();
-  const ringRadius = 5.5;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringDashOffset = () => ringCircumference - (contextPercentage() / 100) * ringCircumference;
-
   // Connect Provider Flow State
   const [connectStep, setConnectStep] = createSignal<"picker" | "configure">("picker");
   const [connectSearch, setConnectSearch] = createSignal("");
@@ -373,62 +363,6 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             >
               <SovereignIcon name="arrow-up" size={15} />
             </button>
-          </div>
-        </div>
-
-        {/* Claude-Style Context Meter Bar below Composer */}
-        <div class="sv-composer-context-footer">
-          <div
-            class="sv-context-gauge"
-            onMouseEnter={() => setShowContextTooltip(true)}
-            onMouseLeave={() => setShowContextTooltip(false)}
-          >
-            <div class="sv-context-ring-wrap">
-              <svg class="sv-context-ring" viewBox="0 0 16 16" width="13" height="13">
-                <circle
-                  cx="8"
-                  cy="8"
-                  r={ringRadius}
-                  fill="none"
-                  stroke="rgba(255, 255, 255, 0.16)"
-                  stroke-width="1.8"
-                />
-                <circle
-                  cx="8"
-                  cy="8"
-                  r={ringRadius}
-                  fill="none"
-                  stroke="#38bdf8"
-                  stroke-width="1.8"
-                  stroke-dasharray={ringCircumference}
-                  stroke-dashoffset={ringDashOffset()}
-                  stroke-linecap="round"
-                  transform="rotate(-90 8 8)"
-                />
-              </svg>
-            </div>
-            <span class="sv-context-label">{contextPercentage()}% de contexto</span>
-
-            {/* Hover Tooltip displaying max context and used tokens */}
-            <Show when={showContextTooltip()}>
-              <div class="sv-context-tooltip">
-                <div class="sv-context-tooltip-title">Capacidade de Contexto</div>
-                <div class="sv-context-tooltip-row">
-                  <span>Tokens Utilizados:</span>
-                  <span class="sv-context-tooltip-val">{tokensUsed().toLocaleString()}</span>
-                </div>
-                <div class="sv-context-tooltip-row">
-                  <span>Contexto Máximo:</span>
-                  <span class="sv-context-tooltip-val">{maxTokens().toLocaleString()}</span>
-                </div>
-                <div class="sv-context-tooltip-row">
-                  <span>Disponível:</span>
-                  <span class="sv-context-tooltip-val" style={{ color: "#10b981" }}>
-                    {tokensRemaining().toLocaleString()} ({100 - contextPercentage()}%)
-                  </span>
-                </div>
-              </div>
-            </Show>
           </div>
         </div>
       </div>
