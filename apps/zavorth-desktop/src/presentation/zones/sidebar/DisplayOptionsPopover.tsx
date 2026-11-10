@@ -121,7 +121,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Auto Pin</span>
-        {autoPin && <IconCheck size={12} className="text-[#4ade80]" />}
+        {autoPin && <IconCheck size={12} className="text-[#ededef]" />}
       </button>
 
       {/* 7. Archived Only */}
@@ -132,7 +132,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Archived Only</span>
-        {archivedOnly && <IconCheck size={12} className="text-[#4ade80]" />}
+        {archivedOnly && <IconCheck size={12} className="text-[#ededef]" />}
       </button>
 
       {/* Divider */}

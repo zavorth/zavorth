@@ -266,14 +266,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
         {/* Attached Picked Element Context Pill (Discreet Dark Charcoal) */}
         {pickedElement && (
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#21202b] border border-[#2e2c3d] text-[11px] text-[#ededef] w-fit shadow-md transition-all">
-            <IconCrosshair size={12} className="text-[#a09dae] shrink-0" />
-            <span className="font-mono text-[#ededef] text-[10.5px] font-medium">{pickedElement.selector}</span>
-            <span className="text-[#726f82] text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#1a1922] border border-[#272635] text-[11px] text-[#ededef] w-fit shadow-md transition-all animate-in fade-in duration-150">
+            <IconCrosshair size={12} className="text-[#8c899c] shrink-0" />
+            <span className="font-mono text-[#ededef] text-[11px] font-medium">{pickedElement.selector}</span>
+            <span className="text-[#716e82] text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
             <button
               type="button"
               onClick={() => attachPickedElement(null)}
-              className="ml-1 p-0.5 text-[#726f82] hover:text-[#ededef] rounded cursor-pointer transition-colors"
+              className="ml-1 p-0.5 text-[#716e82] hover:text-[#ededef] rounded cursor-pointer transition-colors"
               title="Remove attached element"
             >
               <IconX size={11} />
@@ -287,55 +287,65 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             <button
               type="button"
               onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-t-lg bg-[#1b1a21] border-t border-l border-r border-[#282734] text-[11px] text-[#8e8a9f] hover:text-[#ededef] transition-colors cursor-pointer select-none shadow-sm"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-[#18171f] border-t border-l border-r border-[#262534] text-[11.5px] text-[#8e8a9f] hover:text-[#ededef] transition-colors cursor-pointer select-none shadow-sm"
               title="Switch or configure active project workspace"
             >
-              <IconFolder size={12} className="text-[#726f82] shrink-0" />
+              <IconFolder size={15} className="text-[#8c899c] shrink-0" />
               <span className="font-medium text-[#ededef]">{activeWorkspace.name}</span>
-              <IconChevronDown size={10} className="text-[#626071] ml-0.5" />
+              <IconChevronDown size={11} className="text-[#656374] ml-0.5" />
             </button>
 
-            {/* Project Switcher Dropdown */}
+            {/* Project Switcher Dropdown (Refined Charcoal Card) */}
             {isWorkspaceMenuOpen && (
               <div
                 ref={workspaceMenuRef}
-                className="absolute bottom-full left-0 mb-1 w-[220px] bg-[#1a1923] border border-[#2c2b3d] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+                className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-[#16151a] border border-[#262534] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
               >
-                <div className="px-2 py-1 text-[10px] font-semibold text-[#656372] uppercase tracking-wider">
+                <div className="px-2.5 py-1 text-[10px] font-semibold text-[#656372] uppercase tracking-wider">
                   Active Workspace
                 </div>
-                {projects.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      void updateActiveWorkspace(p);
-                      setIsWorkspaceMenuOpen(false);
-                    }}
-                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-                      p.id === activeWorkspace.id
-                        ? 'bg-[#272535] text-[#ededef] font-medium'
-                        : 'text-[#9c99a8] hover:bg-[#201f2c] hover:text-[#ededef]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <IconFolder size={12} className={p.id === activeWorkspace.id ? 'text-[#ededef]' : 'text-[#626071]'} />
-                      <span className="truncate">{p.name}</span>
-                    </div>
-                    {p.id === activeWorkspace.id && <IconCheck size={12} className="text-[#4ade80]" />}
-                  </button>
-                ))}
-                <div className="border-t border-[#252433] my-0.5" />
+                {projects.map((p) => {
+                  const isActive = p.id === activeWorkspace.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        void updateActiveWorkspace(p);
+                        setIsWorkspaceMenuOpen(false);
+                      }}
+                      className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#22212c] text-[#ededef] font-medium'
+                          : 'text-[#9c99a8] hover:bg-[#1e1d26] hover:text-[#ededef]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <IconFolder size={16} className={isActive ? 'text-[#ededef]' : 'text-[#716e82]'} />
+                        <div className="flex flex-col min-w-0">
+                          <span className="truncate text-[12px] leading-tight">{p.name}</span>
+                          {p.path && (
+                            <span className="truncate text-[10px] text-[#5e5b6e] font-mono leading-tight pt-0.5">
+                              {p.path}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {isActive && <IconCheck size={13} className="text-[#ededef] shrink-0 ml-2" />}
+                    </button>
+                  );
+                })}
+                <div className="border-t border-[#23222e] my-1" />
                 <button
                   type="button"
                   onClick={async () => {
                     setIsWorkspaceMenuOpen(false);
                     await promptOpenProjectFolder();
                   }}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[#9c99a8] hover:bg-[#201f2c] hover:text-[#ededef] transition-colors cursor-pointer"
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[#9c99a8] hover:bg-[#1e1d26] hover:text-[#ededef] transition-colors cursor-pointer"
                 >
-                  <IconFolderPlus size={12} className="text-[#626071]" />
-                  <span>Open another folder...</span>
+                  <IconFolderPlus size={16} className="text-[#716e82]" />
+                  <span className="text-[12px]">Open another folder...</span>
                 </button>
               </div>
             )}
@@ -343,7 +353,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Compact Single-Line Uniform Composer Bar (Claude Desktop Image 1 Standard) */}
-        <div className="bg-[#1b1a21] border border-[#282734] focus-within:border-[#383648] rounded-2xl px-2.5 py-1.5 shadow-xl transition-all flex items-center gap-2">
+        <div className="bg-[#18171f] border border-[#262534] focus-within:border-[#383648] rounded-2xl px-2.5 py-1.5 shadow-xl transition-all flex items-center gap-2">
           {/* Left: Plus Button */}
           <button
             type="button"

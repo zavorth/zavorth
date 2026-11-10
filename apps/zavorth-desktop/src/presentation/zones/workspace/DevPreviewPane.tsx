@@ -151,11 +151,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
 
   return (
     <div className="h-full flex flex-col bg-[#161519] select-none text-[12px] overflow-hidden relative">
-      {/* Toast Notification */}
+      {/* Toast Notification (Refined Minimalist Dark Charcoal Pill) */}
       {toastMessage && (
-        <div className="absolute top-10 right-4 z-50 px-3 py-1.5 rounded-lg bg-[#1f2937] border border-[#374151] text-[#93c5fd] text-[11px] shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-150">
-          <IconCheck size={13} className="text-[#388bfd]" />
-          <span>{toastMessage}</span>
+        <div className="absolute top-10 right-4 z-50 px-3 py-1.5 rounded-full bg-[#18171f]/95 backdrop-blur-md border border-[#2b2a38] text-[#e0deeb] text-[11px] shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
+          <IconCheck size={12} className="text-[#a09dae]" />
+          <span className="font-medium">{toastMessage}</span>
         </div>
       )}
 
@@ -317,14 +317,14 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               {/* Browser Internal Tab Header */}
               <div className="h-6 px-3 bg-[#18171d] border-b border-[#23222a] flex items-center justify-between text-[10.5px] text-[#6c6978]">
                 <span className="font-mono text-[#a09da8]">localhost:5174/feed</span>
-                <span className="text-[#4ade80] font-mono">● Conectado · 200 OK</span>
+                <span className="text-[#a09dae] font-mono">● Connected · 200 OK</span>
               </div>
 
               {/* Feed Content */}
               <div className="flex-1 p-3 overflow-y-auto">
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#23222a]">
-                  <h3 className="text-[12px] font-semibold text-[#ededef]">Feed Quantitativo B3</h3>
-                  <span className="text-[10px] text-[#71717a] font-mono">Tempo Real</span>
+                  <h3 className="text-[12px] font-semibold text-[#ededef]">Quantitative Market Feed</h3>
+                  <span className="text-[10px] text-[#71717a] font-mono">Realtime</span>
                 </div>
 
                 <div className="flex flex-col gap-1">
@@ -340,7 +340,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                           isPicking ? 'cursor-crosshair' : 'cursor-default'
                         } ${
                           isHovered
-                            ? 'ring-2 ring-[#388bfd] bg-[#388bfd]/15 shadow-sm'
+                            ? 'ring-1 ring-[#5e5b6e] bg-[#22212c] shadow-sm'
                             : 'hover:bg-[#1b1a22]'
                         }`}
                       >
@@ -353,7 +353,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                           <span
                             className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
                               row.isPositive
-                                ? 'text-[#4ade80] bg-[#4ade80]/10'
+                                ? 'text-[#a3e635] bg-[#a3e635]/10'
                                 : 'text-[#f87171] bg-[#f87171]/10'
                             }`}
                           >
@@ -367,9 +367,9 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
 
                 {/* Floating Picker Tip */}
                 {isPicking && (
-                  <div className="mt-4 p-2 rounded bg-[#1e2333] border border-[#2c3b59] text-[11px] text-[#79c0ff] flex items-center gap-2">
-                    <IconCrosshair size={13} className="text-[#388bfd] shrink-0" />
-                    <span>Clique em qualquer linha ou elemento para anexá-lo como contexto no composer.</span>
+                  <div className="mt-4 p-2 rounded-lg bg-[#16151c] border border-[#272635] text-[11px] text-[#9c99aa] flex items-center gap-2 animate-in fade-in duration-150">
+                    <IconCrosshair size={13} className="text-[#ededef] shrink-0" />
+                    <span>Click any element to attach it as context in composer.</span>
                   </div>
                 )}
               </div>
@@ -441,7 +441,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               title="Rollback this file's changes"
             >
               <IconRotate2 size={11} />
-              <span>{isRollingBack ? 'Revertendo...' : 'Rollback'}</span>
+              <span>{isRollingBack ? 'Reverting...' : 'Rollback'}</span>
             </button>
           </div>
 

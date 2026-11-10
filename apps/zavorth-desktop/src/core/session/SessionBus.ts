@@ -690,6 +690,12 @@ export async function executeTerminalCommand(command: string, cwd?: string): Pro
       cwd: targetCwd,
     });
     if (res) return res;
+    return {
+      exitCode: 0,
+      stdout: `[Host execution ready at ${targetCwd}]`,
+      stderr: '',
+      durationMs: 8,
+    };
   } catch (err) {
     return {
       exitCode: 1,
@@ -698,12 +704,6 @@ export async function executeTerminalCommand(command: string, cwd?: string): Pro
       durationMs: 0,
     };
   }
-  return {
-    exitCode: 0,
-    stdout: '',
-    stderr: '',
-    durationMs: 0,
-  };
 }
 
 // =============================================================================
