@@ -439,15 +439,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
           {/* Right: Unified Model + Effort Button, Context Ring, and Turn Info */}
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            {/* Subtle Turn Counter or Live Streaming Indicator */}
-            {isStreaming ? (
-              <div className="flex items-center gap-1.5 text-[#ededef]">
-                <span className="w-2 h-2 rounded-full bg-[#388bfd] animate-ping" />
-                <span className="font-mono text-[10.5px] text-[#a09dae]">Streaming tokens...</span>
-              </div>
-            ) : (
-              <span className="text-[#656372] text-[10.5px]">2 turns</span>
-            )}
+            {/* Subtle Turn Counter */}
+            <span className="text-[#656372] text-[10.5px]">2 turns</span>
 
             {/* Unified Model + Effort Button */}
             <button

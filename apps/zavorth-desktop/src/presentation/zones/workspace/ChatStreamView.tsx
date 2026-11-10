@@ -20,6 +20,7 @@ import {
   createNewSession,
   isStreamingStore,
 } from '@/core/session/SessionBus';
+import type { ToolCallExecution } from '@/core/session/types';
 import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
 import { McpToolWidget } from './McpToolWidget';
@@ -40,6 +41,40 @@ export interface ChatStreamViewProps {
   readonly isSessionOpen?: boolean;
   readonly onReplyText?: (text: string) => void;
 }
+
+const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly ThinkingStep[] => {
+  if (!toolCalls || toolCalls.length === 0) return [];
+  return toolCalls.map((tc) => {
+    let type: ThinkingStep['type'] = 'execute';
+    if (tc.toolName.includes('search') || tc.toolName.includes('find')) {
+      type = 'search';
+    } else if (tc.toolName.includes('read') || tc.toolName.includes('inspect')) {
+      type = 'read';
+    } else if (tc.toolName.includes('edit') || tc.toolName.includes('modify')) {
+      type = 'edit';
+    } else if (tc.toolName.includes('create') || tc.toolName.includes('write')) {
+      type = 'create';
+    }
+    const pathVal =
+      typeof tc.args?.path === 'string'
+        ? tc.args.path
+        : typeof tc.args?.file === 'string'
+        ? tc.args.file
+        : undefined;
+    const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : tc.toolName;
+
+    return {
+      id: tc.id,
+      type,
+      label: `Used ${tc.toolName}`,
+      shortName,
+      path: pathVal,
+      command: typeof tc.args?.command === 'string' ? tc.args.command : undefined,
+      output: tc.result,
+      status: tc.status === 'running' || tc.status === 'pending' ? 'running' : 'completed',
+    };
+  });
+};
 
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   sessionId,
@@ -239,14 +274,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   isCompleted={true}
                   thinkingText="Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories..."
                   steps={sampleThinkingSteps}
-                />
-
-                {/* Tool Execution Chip */}
-                <CollapsibleToolChip
-                  label="Loaded tools, used Higgsfield"
-                  toolName="higgsfield_list_models"
-                  params={{ filter: 'available_models', account: 'programeai' }}
-                  latencyMs={298}
                 />
 
                 {/* Response Body Typography */}
@@ -449,39 +476,25 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     </div>
                   ) : (
                     <div className="flex flex-col gap-2 mr-auto w-full select-text">
-                      {msg.thoughts && (
+                      {(msg.thoughts || (msg.toolCalls && msg.toolCalls.length > 0)) && (
                         <ThinkingTimeline
                           elapsedSeconds={isActivelyStreaming ? 1.2 : 1.8}
                           isCompleted={!isActivelyStreaming}
                           activeStatusText="Thinking..."
                           thinkingText={msg.thoughts}
-                          steps={[]}
+                          steps={mapToolCallsToSteps(msg.toolCalls)}
                         />
                       )}
-                      {msg.toolCalls?.map((tc) => (
-                        <CollapsibleToolChip
-                          key={tc.id}
-                          label={`Loaded tools, used ${tc.toolName}`}
-                          toolName={tc.toolName}
-                          params={tc.args}
-                          latencyMs={tc.durationMs ?? 150}
-                        />
-                      ))}
-                      <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2 font-normal whitespace-pre-wrap">
-                        {msg.content ? (
+                      {msg.content ? (
+                        <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2 font-normal whitespace-pre-wrap">
                           <span>
                             {msg.content}
                             {isActivelyStreaming && (
                               <span className="inline-block w-1.5 h-3.5 bg-[#388bfd] animate-pulse ml-1 align-middle" />
                             )}
                           </span>
-                        ) : isActivelyStreaming ? (
-                          <span className="text-[#7e7b8f] text-[12px] italic flex items-center gap-2 py-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#388bfd] animate-ping" />
-                            <span>Generating response tokens...</span>
-                          </span>
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
                       {!isActivelyStreaming && msg.content && (
                         <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1 select-none font-mono">
                           <button

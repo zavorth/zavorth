@@ -65,7 +65,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
       )}
 
       {/* 1px Hairline Timeline Spine with Stepped Tool Executions */}
-      {steps.length > 0 && (
+      {steps.length > 0 && (!isCompleted || isThoughtOpen) && (
         <div className="ml-2 pl-3.5 border-l border-[#23222a] mt-0.5 flex flex-col gap-0.5">
           {steps.map((step) => (
             <ThinkingStepNode key={step.id} step={step} />
