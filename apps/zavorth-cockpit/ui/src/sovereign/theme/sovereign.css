@@ -4164,64 +4164,232 @@ button {
 }
 
 /* ==========================================================
-   EXTENSIONS & MARKETPLACE VIEW (Ultra-Refined, High-End)
+   CODEX-ALIGNED MARKETPLACE & PERSONALIZAR VIEW
    ========================================================== */
-.sv-marketplace-page {
-  flex: 1;
+.sv-codex-container {
   display: flex;
-  flex-direction: column;
+  width: 100%;
   height: 100%;
-  overflow-y: auto;
-  background: #0b0d13;
-  padding: 24px 36px;
+  background: #0d0f14;
+  overflow: hidden;
 }
 
-.sv-market-header {
+/* Left Sub-Sidebar (Personalizar) */
+.sv-codex-subsidebar {
+  width: 220px;
+  min-width: 220px;
+  height: 100%;
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  background: #0c0e12;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 10px;
+  overflow-y: auto;
+}
+
+.sv-codex-subsidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 16px;
+  margin-bottom: 12px;
+  padding: 0 6px;
 }
 
-.sv-market-title-wrap {
+.sv-codex-subsidebar-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #f1f3f7;
+  letter-spacing: -0.01em;
+}
+
+.sv-codex-icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease;
+}
+
+.sv-codex-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sv-codex-subnav {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.sv-market-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #f1f3f7;
-  margin: 0;
-  letter-spacing: -0.015em;
-}
-
-.sv-market-sub {
-  font-size: 12px;
-  color: #7d8590;
-}
-
-.sv-market-top-actions {
+.sv-codex-nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #8b949e;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  text-align: left;
+  width: 100%;
 }
 
-.sv-market-search-box {
+.sv-codex-nav-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1f3f7;
+}
+
+.sv-codex-nav-item.sv-active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.sv-codex-nav-at {
+  font-size: 14px;
+  font-weight: 600;
+  color: #8b949e;
+}
+
+.sv-codex-nav-item.sv-active .sv-codex-nav-at {
+  color: #ffffff;
+}
+
+.sv-codex-nav-label {
+  flex: 1;
+}
+
+.sv-codex-installed-section {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sv-codex-section-label {
+  font-size: 11px;
+  font-weight: 550;
+  color: #6e7681;
+  padding: 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sv-codex-empty-installed {
+  font-size: 12px;
+  color: #6e7681;
+  padding: 6px 10px;
+}
+
+.sv-codex-installed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sv-codex-installed-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #c9d1d9;
+  transition: background 0.12s ease;
+}
+
+.sv-codex-installed-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sv-codex-installed-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sv-codex-uninstall-btn {
+  background: transparent;
+  border: none;
+  color: #6e7681;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 1;
+  transition: color 0.12s ease;
+}
+
+.sv-codex-uninstall-btn:hover {
+  color: #f85149;
+}
+
+/* Main Content Area */
+.sv-codex-main {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto;
+  background: #0b0d11;
+  padding: 24px 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sv-codex-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sv-codex-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sv-codex-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.sv-codex-subtitle {
+  font-size: 12.5px;
+  color: #8b949e;
+}
+
+.sv-codex-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sv-codex-search-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 5px 12px;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 6px;
-  width: 260px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  width: 220px;
+  height: 32px;
 }
 
-.sv-market-search-input {
+.sv-codex-search-input {
   flex: 1;
   background: transparent;
   border: none;
@@ -4231,360 +4399,197 @@ button {
   font-family: inherit;
 }
 
-.sv-market-search-input::placeholder {
+.sv-codex-search-input::placeholder {
   color: #6e7681;
 }
 
-.sv-market-tabs-bar {
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  margin-bottom: 18px;
-  padding-bottom: 8px;
-}
-
-.sv-market-tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sv-market-tab {
+.sv-codex-ctrl-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   background: transparent;
-  border: none;
-  padding: 4px 10px;
-  border-radius: 5px;
-  font-size: 12px;
-  color: #8b949e;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: all 0.12s ease;
-}
-
-.sv-market-tab:hover {
-  color: #f1f3f7;
-}
-
-.sv-market-tab.sv-active {
-  background: rgba(255, 255, 255, 0.07);
-  color: #ffffff;
-  font-weight: 500;
-}
-
-/* Extensions Grid */
-.sv-market-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
-}
-
-.sv-extension-card {
-  background: #0e1117;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.sv-extension-card:hover {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: #11141c;
-  transform: translateY(-1px);
-}
-
-.sv-ext-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.sv-ext-icon-box {
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.sv-ext-type-tag {
-  font-size: 10.5px;
-  color: #8b949e;
-  background: rgba(255, 255, 255, 0.04);
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.sv-ext-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  margin-bottom: 14px;
-}
-
-.sv-ext-name-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sv-ext-name {
-  font-size: 13.5px;
-  font-weight: 550;
-  color: #f1f3f7;
-}
-
-.sv-ext-primary-badge {
-  font-size: 9.5px;
-  text-transform: uppercase;
-  color: #58a6ff;
-  border: 1px solid rgba(88, 166, 255, 0.3);
-  padding: 0 4px;
-  border-radius: 3px;
-}
-
-.sv-ext-desc {
-  font-size: 12px;
-  color: #8b949e;
-  margin: 0;
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.sv-ext-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
-  padding-top: 10px;
-}
-
-.sv-ext-status {
-  font-size: 11px;
-}
-
-.sv-ext-status-active {
-  color: #3fb950;
-}
-
-.sv-ext-status-available {
-  color: #6e7681;
-}
-
-.sv-ext-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sv-ext-btn-configure {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  color: #8b949e;
   cursor: pointer;
   transition: all 0.12s ease;
 }
 
-.sv-ext-btn-configure:hover {
-  color: #f1f3f7;
+.sv-codex-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.15);
 }
 
-.sv-ext-btn-toggle {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  color: #c9d1d9;
+.sv-codex-add-pill-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: #f0f6fc;
+  color: #0d1117;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.12s ease;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.12s ease;
 }
 
-.sv-ext-btn-toggle:hover {
-  background: rgba(255, 255, 255, 0.09);
-  color: #ffffff;
+.sv-codex-add-pill-btn:hover {
+  background: #ffffff;
 }
 
-.sv-ext-btn-toggle.sv-installed {
-  color: #8b949e;
+.sv-caret-down {
+  font-size: 10px;
+  opacity: 0.7;
 }
 
-/* Configuration Drawer Dialog */
-.sv-drawer-dialog {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 440px;
-  max-width: 100vw;
-  background: #0e1117;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.8);
+/* Catalog Body & Sections */
+.sv-codex-catalog-body {
   display: flex;
   flex-direction: column;
-  animation: sv-drawer-slide-in 0.16s ease-out;
-  z-index: 200;
+  padding-bottom: 40px;
 }
 
-@keyframes sv-drawer-slide-in {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-
-.sv-drawer-header {
-  padding: 16px 20px;
+.sv-codex-section-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.sv-drawer-title-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sv-drawer-title {
-  font-size: 15px;
+  gap: 4px;
+  font-size: 13.5px;
   font-weight: 600;
   color: #f1f3f7;
-  margin: 0;
+  margin: 24px 0 10px 0;
+  cursor: pointer;
 }
 
-.sv-drawer-subtitle {
-  font-size: 11.5px;
-  color: #7d8590;
+.sv-codex-section-header:first-of-type {
+  margin-top: 4px;
 }
 
-.sv-drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.sv-drawer-desc {
-  font-size: 12.5px;
+.sv-codex-chevron {
+  font-size: 14px;
   color: #8b949e;
-  line-height: 1.5;
-  margin: 0;
+  font-weight: 400;
 }
 
-.sv-drawer-section {
+/* 2-Column Clean Grid */
+.sv-codex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 28px;
+}
+
+.sv-codex-card {
+  display: flex;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: transparent;
+  transition: background 0.12s ease;
+  cursor: default;
+}
+
+.sv-codex-card:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sv-codex-card-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  padding-top: 14px;
+  gap: 2px;
 }
 
-.sv-section-heading {
-  font-size: 12.5px;
+.sv-codex-card-title {
+  font-size: 13.5px;
   font-weight: 550;
   color: #f1f3f7;
-  margin: 0 0 4px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.sv-form-hint {
-  font-size: 11px;
-  color: #6e7681;
-  line-height: 1.4;
-}
-
-.sv-drawer-check-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 6px;
-}
-
-.sv-check-label {
-  font-size: 12px;
-  color: #c9d1d9;
-}
-
-.sv-check-val {
-  font-size: 11px;
-  color: #58a6ff;
-}
-
-.sv-drawer-btn-ping {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 6px 12px;
-  border-radius: 5px;
-  color: #c9d1d9;
-  font-size: 11.5px;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.sv-drawer-btn-ping:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-}
-
-.sv-tools-badge-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.sv-tools-pill {
-  font-size: 11px;
-  padding: 3px 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 4px;
-  color: #8b949e;
-}
-
-.sv-skill-policy-text {
+.sv-codex-card-desc {
   font-size: 12px;
   color: #8b949e;
-  line-height: 1.5;
-  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.sv-drawer-footer {
-  padding: 14px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.sv-market-empty {
-  padding: 60px;
+.sv-codex-card-action {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6e7681;
-  font-size: 12.5px;
+}
+
+.sv-codex-action-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  color: #c9d1d9;
+  font-size: 16px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.sv-codex-action-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.sv-codex-action-btn.sv-installed {
+  color: #8b949e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sv-codex-action-btn.sv-installed:hover {
+  color: #f85149;
+  background: rgba(248, 81, 73, 0.1);
+}
+
+.sv-codex-action-btn.sv-info {
+  font-size: 14px;
+  color: #8b949e;
+}
+
+/* Skills Filter Pills */
+.sv-codex-filter-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.sv-codex-pill {
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: none;
+  background: transparent;
+  color: #8b949e;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.sv-codex-pill:hover {
+  color: #f1f3f7;
+}
+
+.sv-codex-pill.sv-active {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+  font-weight: 600;
 }

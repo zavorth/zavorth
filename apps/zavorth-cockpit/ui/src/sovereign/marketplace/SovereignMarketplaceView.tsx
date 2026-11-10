@@ -1,30 +1,28 @@
 import type { JSX } from "solid-js";
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { SovereignShellLayout } from "../shell/SovereignShellLayout.tsx";
-import { SovereignIcon, type IconName } from "../ui/SovereignIcon.tsx";
+import { SovereignIcon } from "../ui/SovereignIcon.tsx";
+import { CodexBrandIcon } from "./CodexBrandIcons.tsx";
 
-export type ExtensionType = "channel" | "mcp" | "skill";
+export type CodexTab = "plugins" | "skills";
+export type SkillFilter = "all" | "personal" | "system";
 
-export interface ExtensionItem {
+export interface CodexMarketItem {
   id: string;
   name: string;
-  type: ExtensionType;
-  typeLabel: string;
-  icon: IconName;
+  category: "plugins" | "skills";
+  section: string;
+  brandIcon: string;
   description: string;
   installed: boolean;
-  connected?: boolean;
-  primary?: boolean;
-  envVar?: string;
-  command?: string;
-  toolsCount?: number;
-  author: string;
+  filterGroup?: "personal" | "system";
+  hasInfo?: boolean;
 }
 
 export function SovereignMarketplaceView(): JSX.Element {
-  const [selectedTab, setSelectedTab] = createSignal<"all" | "channel" | "mcp" | "skill" | "installed">("all");
+  const [activeTab, setActiveTab] = createSignal<CodexTab>("plugins");
+  const [skillFilter, setSkillFilter] = createSignal<SkillFilter>("all");
   const [searchQuery, setSearchQuery] = createSignal("");
-  const [activeDrawerItem, setActiveDrawerItem] = createSignal<ExtensionItem | null>(null);
   const [toastMessage, setToastMessage] = createSignal<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -32,217 +30,418 @@ export function SovereignMarketplaceView(): JSX.Element {
     setTimeout(() => setToastMessage(null), 2500);
   };
 
-  const [extensions, setExtensions] = createSignal<ExtensionItem[]>([
-    // Channels
+  // Sovereign extensions catalog matching Codex structure and real capabilities
+  const [items, setItems] = createSignal<CodexMarketItem[]>([
+    // PLUGINS - Top / Destaques
+    {
+      id: "health",
+      name: "Health",
+      category: "plugins",
+      section: "top",
+      brandIcon: "health",
+      description: "Explore your health data in Zavorth",
+      installed: false,
+      hasInfo: true,
+    },
+    {
+      id: "github",
+      name: "GitHub",
+      category: "plugins",
+      section: "top",
+      brandIcon: "github",
+      description: "Triage PRs, issues, CI, and publish flows",
+      installed: true,
+    },
+    {
+      id: "remote-desktop",
+      name: "Remote Desktop Commander",
+      category: "plugins",
+      section: "top",
+      brandIcon: "remote-desktop",
+      description: "Use your computer from chat",
+      installed: false,
+    },
+    {
+      id: "supabase",
+      name: "Supabase",
+      category: "plugins",
+      section: "top",
+      brandIcon: "supabase",
+      description: "Manage and query databases",
+      installed: true,
+    },
+
+    // PLUGINS - Novos e imperdíveis >
+    {
+      id: "icloud-mail",
+      name: "iCloud Mail",
+      category: "plugins",
+      section: "new",
+      brandIcon: "icloud-mail",
+      description: "Read and manage iCloud email",
+      installed: false,
+    },
+    {
+      id: "icloud-cal",
+      name: "iCloud Calendar",
+      category: "plugins",
+      section: "new",
+      brandIcon: "icloud-calendar",
+      description: "Read and manage iCloud events",
+      installed: false,
+    },
+    {
+      id: "elevenlabs",
+      name: "ElevenLabs",
+      category: "plugins",
+      section: "new",
+      brandIcon: "elevenlabs",
+      description: "Voice agents and media synthesis",
+      installed: false,
+    },
+    {
+      id: "tripsy",
+      name: "Tripsy",
+      category: "plugins",
+      section: "new",
+      brandIcon: "tripsy",
+      description: "Plan and organize your trips",
+      installed: false,
+    },
+    {
+      id: "sonos",
+      name: "Sonos",
+      category: "plugins",
+      section: "new",
+      brandIcon: "sonos",
+      description: "Control your Sonos sound system",
+      installed: false,
+    },
+    {
+      id: "hevy",
+      name: "Hevy",
+      category: "plugins",
+      section: "new",
+      brandIcon: "hevy",
+      description: "Gym workout plans and insights",
+      installed: false,
+    },
+
+    // PLUGINS - Pequenas empresas >
+    {
+      id: "dropbox",
+      name: "Dropbox",
+      category: "plugins",
+      section: "business",
+      brandIcon: "dropbox",
+      description: "Find, create, and take action",
+      installed: false,
+    },
+    {
+      id: "hubspot",
+      name: "HubSpot",
+      category: "plugins",
+      section: "business",
+      brandIcon: "hubspot",
+      description: "Insights to action in HubSpot",
+      installed: false,
+    },
+    {
+      id: "stripe",
+      name: "Stripe",
+      category: "plugins",
+      section: "business",
+      brandIcon: "stripe",
+      description: "Accept payments, grow revenue.",
+      installed: false,
+    },
+    {
+      id: "canva",
+      name: "Canva",
+      category: "plugins",
+      section: "business",
+      brandIcon: "canva",
+      description: "Create, review, edit designs",
+      installed: false,
+    },
+    {
+      id: "gusto",
+      name: "Gusto",
+      category: "plugins",
+      section: "business",
+      brandIcon: "gusto",
+      description: "People and payroll, made easy",
+      installed: false,
+    },
+    {
+      id: "chatgpt-ads",
+      name: "ChatGPT Ads Manager",
+      category: "plugins",
+      section: "business",
+      brandIcon: "chatgpt-ads",
+      description: "Manage ads and performance",
+      installed: false,
+    },
+
+    // PLUGINS - Produtividade & Canais >
+    {
+      id: "notion",
+      name: "Notion",
+      category: "plugins",
+      section: "productivity",
+      brandIcon: "notion",
+      description: "Sync workspaces, pages, databases, and docs",
+      installed: true,
+    },
+    {
+      id: "google-calendar",
+      name: "Google Calendar",
+      category: "plugins",
+      section: "productivity",
+      brandIcon: "google-calendar",
+      description: "Read and manage workspace calendar events",
+      installed: false,
+    },
     {
       id: "telegram",
       name: "Telegram Bot",
-      type: "channel",
-      typeLabel: "Channel",
-      icon: "send",
-      description: "Direct messaging gateway and autonomous chat ingress via Telegram Bot API",
+      category: "plugins",
+      section: "productivity",
+      brandIcon: "telegram",
+      description: "Direct messaging gateway and autonomous chat ingress",
       installed: true,
-      connected: true,
-      primary: true,
-      envVar: "TELEGRAM_BOT_TOKEN",
-      author: "Zavorth Core",
     },
     {
       id: "discord",
       name: "Discord Bridge",
-      type: "channel",
-      typeLabel: "Channel",
-      icon: "message-square",
-      description: "Community server orchestration and streaming agent responses to Discord channels",
+      category: "plugins",
+      section: "productivity",
+      brandIcon: "discord",
+      description: "Community server orchestration and streaming agent responses",
       installed: false,
-      connected: false,
-      primary: false,
-      envVar: "DISCORD_BOT_TOKEN",
-      author: "Community",
     },
     {
       id: "slack",
       name: "Slack Integration",
-      type: "channel",
-      typeLabel: "Channel",
-      icon: "channels",
-      description: "Workspace bot with threaded replies, slash commands, and team notifications",
+      category: "plugins",
+      section: "productivity",
+      brandIcon: "slack",
+      description: "Workspace bot with threaded replies and slash commands",
       installed: false,
-      connected: false,
-      primary: false,
-      envVar: "SLACK_BOT_TOKEN",
-      author: "Zavorth Core",
     },
     {
       id: "whatsapp",
       name: "WhatsApp Webhook",
-      type: "channel",
-      typeLabel: "Channel",
-      icon: "message-square",
-      description: "Meta Cloud API webhook ingress for end-to-end user communication",
+      category: "plugins",
+      section: "productivity",
+      brandIcon: "whatsapp",
+      description: "Meta Cloud API webhook ingress for direct communication",
       installed: false,
-      connected: false,
-      primary: false,
-      envVar: "WHATSAPP_API_KEY",
-      author: "Zavorth Core",
     },
 
-    // MCP Servers
-    {
-      id: "github-mcp",
-      name: "GitHub MCP",
-      type: "mcp",
-      typeLabel: "MCP Server",
-      icon: "globe",
-      description: "Inspect repositories, pull requests, issues, and commit histories",
-      installed: true,
-      connected: true,
-      command: "npx -y @modelcontextprotocol/server-github",
-      toolsCount: 14,
-      author: "Model Context Protocol",
-    },
+    // PLUGINS - Servidores MCP & Bancos >
     {
       id: "postgres-mcp",
       name: "PostgreSQL MCP",
-      type: "mcp",
-      typeLabel: "MCP Server",
-      icon: "database",
-      description: "Inspect database schema, execute read-only queries, and verify table migrations",
+      category: "plugins",
+      section: "infrastructure",
+      brandIcon: "postgres",
+      description: "Inspect schema, execute read-only queries, verify migrations",
       installed: true,
-      connected: true,
-      command: "npx -y @modelcontextprotocol/server-postgres",
-      toolsCount: 8,
-      author: "Model Context Protocol",
     },
     {
       id: "sqlite-mcp",
       name: "SQLite MCP",
-      type: "mcp",
-      typeLabel: "MCP Server",
-      icon: "database",
-      description: "Direct querying, schema auditing, and transactional verification for SQLite",
+      category: "plugins",
+      section: "infrastructure",
+      brandIcon: "sqlite",
+      description: "Direct querying, schema auditing, transactional verification",
       installed: true,
-      connected: true,
-      command: "npx -y @modelcontextprotocol/server-sqlite",
-      toolsCount: 6,
-      author: "Zavorth Core",
     },
     {
       id: "puppeteer-mcp",
       name: "Browser & Puppeteer MCP",
-      type: "mcp",
-      typeLabel: "MCP Server",
-      icon: "globe",
-      description: "Headless Chrome navigation, DOM extraction, and visual regression capture",
+      category: "plugins",
+      section: "infrastructure",
+      brandIcon: "puppeteer",
+      description: "Headless Chrome navigation, DOM extraction, visual regression",
       installed: true,
-      connected: true,
-      command: "npx -y @modelcontextprotocol/server-puppeteer",
-      toolsCount: 10,
-      author: "Model Context Protocol",
     },
     {
       id: "filesystem-mcp",
       name: "Filesystem Workspace MCP",
-      type: "mcp",
-      typeLabel: "MCP Server",
-      icon: "folder",
+      category: "plugins",
+      section: "infrastructure",
+      brandIcon: "filesystem",
       description: "Secure scoped filesystem operations with atomic diff verification",
       installed: true,
-      connected: true,
-      command: "npx -y @modelcontextprotocol/server-filesystem",
-      toolsCount: 11,
-      author: "Model Context Protocol",
     },
 
-    // Skills & Rules
+    // SKILLS (Habilidades) - Matching frame 05 exactly
     {
-      id: "code-review",
-      name: "Strict Clean-Code Reviewer",
-      type: "skill",
-      typeLabel: "Skill",
-      icon: "check",
-      description: "Anti-regression audits, zero dead code enforcement, and clean architecture contracts",
+      id: "skill-agents",
+      name: "Agents",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Mandatory agent behavior, safety, data-loss prevention, and guidelines",
       installed: true,
-      connected: true,
-      author: "Zavorth Architect",
+      filterGroup: "personal",
     },
     {
-      id: "security-audit",
+      id: "skill-arquiteto",
+      name: "Arquiteto",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "System Architect Engineer — planeja e implementa soluções de software completas",
+      installed: true,
+      filterGroup: "personal",
+    },
+    {
+      id: "skill-clean-code",
+      name: "Clean Code",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Mandatory clean-code standards covering dead-code, typing, and zero lock-in",
+      installed: true,
+      filterGroup: "personal",
+    },
+    {
+      id: "skill-codigo-limpo",
+      name: "Codigo Limpo",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Escreve, revisa e refatora código seguindo os princípios de Clean Code",
+      installed: true,
+      filterGroup: "personal",
+    },
+    {
+      id: "skill-computer-use",
+      name: "Computer Use Zavorth",
+      category: "skills",
+      section: "installed",
+      brandIcon: "terminal-chip",
+      description: "Use when a task requires observing or operating desktop applications",
+      installed: true,
+      filterGroup: "personal",
+    },
+    {
+      id: "skill-computer-hermes",
+      name: "Computer Use Hermes Reference",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Reference the Hermes Agent desktop-control workflow and vision-action patterns",
+      installed: true,
+      filterGroup: "system",
+    },
+    {
+      id: "skill-rea",
+      name: "Reverse Engineer Anything",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Reverse engineer native, managed, Electron/JavaScript, and web targets with REA",
+      installed: true,
+      filterGroup: "personal",
+    },
+    {
+      id: "skill-typesafe-ai",
+      name: "Typesafe AI",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Build AI-powered software with strict schema boundaries and typed contracts",
+      installed: true,
+      filterGroup: "system",
+    },
+    {
+      id: "skill-security-audit",
       name: "Security & Bounds Auditor",
-      type: "skill",
-      typeLabel: "Skill",
-      icon: "shield",
-      description: "Boundary schema validation, secret leakage prevention, and fail-safe error handling",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Boundary schema validation, secret leakage prevention, and fail-safe handling",
       installed: true,
-      connected: true,
-      author: "Zavorth Security",
+      filterGroup: "system",
     },
     {
-      id: "web-research",
+      id: "skill-web-research",
       name: "Autonomous Web Researcher",
-      type: "skill",
-      typeLabel: "Skill",
-      icon: "search",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
       description: "Synthesis of live documentation, official releases, and API specifications",
       installed: true,
-      connected: true,
-      author: "Zavorth Research",
+      filterGroup: "personal",
     },
     {
-      id: "git-operations",
+      id: "skill-git-ops",
       name: "Git Operations & Rollback",
-      type: "skill",
-      typeLabel: "Skill",
-      icon: "rollback",
-      description: "Atomic commit generation, branch state verification, and surgical rollback capability",
+      category: "skills",
+      section: "installed",
+      brandIcon: "skill-cube",
+      description: "Atomic commit generation, branch state verification, and surgical rollback",
       installed: true,
-      connected: true,
-      author: "Zavorth Core",
+      filterGroup: "personal",
     },
   ]);
 
-  const filteredExtensions = createMemo(() => {
-    const tab = selectedTab();
-    const query = searchQuery().trim().toLowerCase();
+  const handleToggleInstall = (item: CodexMarketItem, e: MouseEvent) => {
+    e.stopPropagation();
+    const nextState = !item.installed;
+    setItems((prev) =>
+      prev.map((i) => (i.id === item.id ? { ...i, installed: nextState } : i))
+    );
+    showToast(nextState ? `Instalado: ${item.name}` : `Desinstalado: ${item.name}`);
+  };
 
-    return extensions().filter((item) => {
-      // Tab filter
-      if (tab === "installed" && !item.installed) return false;
-      if (tab !== "all" && tab !== "installed" && item.type !== tab) return false;
+  const installedPlugins = createMemo(() =>
+    items().filter((i) => i.category === "plugins" && i.installed)
+  );
 
-      // Search query filter
-      if (query) {
-        const matchesName = item.name.toLowerCase().includes(query);
-        const matchesDesc = item.description.toLowerCase().includes(query);
-        const matchesType = item.typeLabel.toLowerCase().includes(query);
-        if (!matchesName && !matchesDesc && !matchesType) return false;
+  const installedSkills = createMemo(() =>
+    items().filter((i) => i.category === "skills" && i.installed)
+  );
+
+  // Filtered lists for the active tab and search
+  const visibleItems = createMemo(() => {
+    const tab = activeTab();
+    const q = searchQuery().trim().toLowerCase();
+    const filter = skillFilter();
+
+    return items().filter((i) => {
+      if (i.category !== tab) return false;
+      if (tab === "skills" && filter !== "all" && i.filterGroup !== filter) return false;
+      if (q) {
+        return (
+          i.name.toLowerCase().includes(q) ||
+          i.description.toLowerCase().includes(q)
+        );
       }
-
       return true;
     });
   });
 
-  const channelsCount = createMemo(() => extensions().filter((e) => e.type === "channel").length);
-  const mcpCount = createMemo(() => extensions().filter((e) => e.type === "mcp").length);
-  const skillsCount = createMemo(() => extensions().filter((e) => e.type === "skill").length);
-  const installedCount = createMemo(() => extensions().filter((e) => e.installed).length);
-
-  const handleToggleInstall = (item: ExtensionItem, e: MouseEvent) => {
-    e.stopPropagation();
-    const nextState = !item.installed;
-    setExtensions((prev) =>
-      prev.map((ext) =>
-        ext.id === item.id
-          ? {
-              ...ext,
-              installed: nextState,
-              connected: nextState,
-            }
-          : ext,
-      ),
-    );
-    showToast(nextState ? `Installed ${item.name}` : `Uninstalled ${item.name}`);
-  };
+  // Section subsets for Plugins
+  const topPlugins = createMemo(() =>
+    visibleItems().filter((i) => i.section === "top")
+  );
+  const newPlugins = createMemo(() =>
+    visibleItems().filter((i) => i.section === "new")
+  );
+  const businessPlugins = createMemo(() =>
+    visibleItems().filter((i) => i.section === "business")
+  );
+  const productivityPlugins = createMemo(() =>
+    visibleItems().filter((i) => i.section === "productivity")
+  );
+  const infrastructurePlugins = createMemo(() =>
+    visibleItems().filter((i) => i.section === "infrastructure")
+  );
 
   const handleNavigate = (path: string) => {
     if (path === "/" || path === "/workboard" || path === "/automations" || path === "/customizations") {
@@ -255,267 +454,362 @@ export function SovereignMarketplaceView(): JSX.Element {
 
   return (
     <SovereignShellLayout currentPath="/customizations" onNavigate={handleNavigate}>
-      <div class="sv-marketplace-page">
-        {/* Sleek, Modern Header */}
-        <header class="sv-market-header">
-          <div class="sv-market-title-wrap">
-            <h1 class="sv-market-title">Extensions & Marketplace</h1>
-            <span class="sv-market-sub">Unified hub for channels, MCP servers, and agent capabilities</span>
-          </div>
-
-          <div class="sv-market-top-actions">
-            <div class="sv-market-search-box">
-              <SovereignIcon name="search" size={13} color="#6e7681" />
-              <input
-                type="text"
-                class="sv-market-search-input"
-                placeholder="Search extensions, channels, MCPs..."
-                value={searchQuery()}
-                onInput={(e) => setSearchQuery(e.currentTarget.value)}
-              />
-            </div>
-          </div>
-        </header>
-
-        {/* Minimal Category Tabs */}
-        <div class="sv-market-tabs-bar">
-          <div class="sv-market-tabs">
-            <button
-              type="button"
-              class={`sv-market-tab ${selectedTab() === "all" ? "sv-active" : ""}`}
-              onClick={() => setSelectedTab("all")}
-            >
-              All <span class="sv-tab-count">{extensions().length}</span>
-            </button>
-            <button
-              type="button"
-              class={`sv-market-tab ${selectedTab() === "channel" ? "sv-active" : ""}`}
-              onClick={() => setSelectedTab("channel")}
-            >
-              Channels <span class="sv-tab-count">{channelsCount()}</span>
-            </button>
-            <button
-              type="button"
-              class={`sv-market-tab ${selectedTab() === "mcp" ? "sv-active" : ""}`}
-              onClick={() => setSelectedTab("mcp")}
-            >
-              MCP Servers <span class="sv-tab-count">{mcpCount()}</span>
-            </button>
-            <button
-              type="button"
-              class={`sv-market-tab ${selectedTab() === "skill" ? "sv-active" : ""}`}
-              onClick={() => setSelectedTab("skill")}
-            >
-              Skills <span class="sv-tab-count">{skillsCount()}</span>
-            </button>
-            <button
-              type="button"
-              class={`sv-market-tab ${selectedTab() === "installed" ? "sv-active" : ""}`}
-              onClick={() => setSelectedTab("installed")}
-            >
-              Installed <span class="sv-tab-count">{installedCount()}</span>
+      <div class="sv-codex-container">
+        {/* Left Sub-Sidebar (Personalizar - Exactly like Codex) */}
+        <aside class="sv-codex-subsidebar">
+          <div class="sv-codex-subsidebar-header">
+            <span class="sv-codex-subsidebar-title">Personalizar</span>
+            <button type="button" class="sv-codex-icon-btn" title="Buscar">
+              <SovereignIcon name="search" size={13} color="#8b949e" />
             </button>
           </div>
-        </div>
 
-        {/* Extensions Grid */}
-        <div class="sv-market-content">
-          <Show
-            when={filteredExtensions().length > 0}
-            fallback={
-              <div class="sv-market-empty">
-                <span>No extensions found matching your filter.</span>
-              </div>
-            }
-          >
-            <div class="sv-market-grid">
-              <For each={filteredExtensions()}>
-                {(ext) => (
-                  <div
-                    class="sv-extension-card"
-                    onClick={() => setActiveDrawerItem(ext)}
-                  >
-                    <div class="sv-ext-card-header">
-                      <div class="sv-ext-icon-box">
-                        <SovereignIcon name={ext.icon} size={16} color="#c9d1d9" />
-                      </div>
-                      <span class="sv-ext-type-tag">{ext.typeLabel}</span>
-                    </div>
+          <nav class="sv-codex-subnav">
+            <button
+              type="button"
+              class={`sv-codex-nav-item ${activeTab() === "plugins" ? "sv-active" : ""}`}
+              onClick={() => {
+                setActiveTab("plugins");
+                setSearchQuery("");
+              }}
+            >
+              <span class="sv-codex-nav-at">@</span>
+              <span class="sv-codex-nav-label">Plugins</span>
+            </button>
 
-                    <div class="sv-ext-card-body">
-                      <div class="sv-ext-name-row">
-                        <span class="sv-ext-name">{ext.name}</span>
-                        <Show when={ext.primary}>
-                          <span class="sv-ext-primary-badge">Primary</span>
-                        </Show>
-                      </div>
-                      <p class="sv-ext-desc">{ext.description}</p>
-                    </div>
+            <button
+              type="button"
+              class={`sv-codex-nav-item ${activeTab() === "skills" ? "sv-active" : ""}`}
+              onClick={() => {
+                setActiveTab("skills");
+                setSearchQuery("");
+              }}
+            >
+              <SovereignIcon name="box" size={14} color="#8b949e" />
+              <span class="sv-codex-nav-label">Habilidades</span>
+            </button>
+          </nav>
 
-                    <div class="sv-ext-card-footer">
-                      <div class="sv-ext-status">
-                        <Show when={ext.installed}>
-                          <span class="sv-ext-status-active">
-                            {ext.type === "channel" && ext.connected ? "Connected" : "Installed"}
-                          </span>
-                        </Show>
-                        <Show when={!ext.installed}>
-                          <span class="sv-ext-status-available">Available</span>
-                        </Show>
-                      </div>
-
-                      <div class="sv-ext-actions">
-                        <button
-                          type="button"
-                          class="sv-ext-btn-configure"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveDrawerItem(ext);
-                          }}
-                        >
-                          Configure
-                        </button>
-                        <button
-                          type="button"
-                          class={`sv-ext-btn-toggle ${ext.installed ? "sv-installed" : ""}`}
-                          onClick={(e) => handleToggleInstall(ext, e)}
-                        >
-                          {ext.installed ? "Disable" : "Install"}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </For>
-            </div>
-          </Show>
-        </div>
-
-        {/* Configuration Drawer */}
-        <Show when={activeDrawerItem()}>
-          <div class="sv-modal-overlay" onClick={() => setActiveDrawerItem(null)}>
-            <div class="sv-drawer-dialog" onClick={(e) => e.stopPropagation()}>
-              <div class="sv-drawer-header">
-                <div class="sv-drawer-title-group">
-                  <div class="sv-ext-icon-box">
-                    <SovereignIcon name={activeDrawerItem()!.icon} size={16} color="#c9d1d9" />
-                  </div>
-                  <div>
-                    <h2 class="sv-drawer-title">{activeDrawerItem()!.name}</h2>
-                    <span class="sv-drawer-subtitle">{activeDrawerItem()!.typeLabel} · By {activeDrawerItem()!.author}</span>
-                  </div>
+          {/* Installed Items Section */}
+          <div class="sv-codex-installed-section">
+            <div class="sv-codex-section-label">Instalados</div>
+            <Show
+              when={activeTab() === "plugins" ? installedPlugins().length > 0 : installedSkills().length > 0}
+              fallback={
+                <div class="sv-codex-empty-installed">
+                  Nenhum {activeTab() === "plugins" ? "plugin" : "habilidade"} instalado
                 </div>
-
-                <button
-                  type="button"
-                  class="sv-modal-close"
-                  onClick={() => setActiveDrawerItem(null)}
-                >
-                  <SovereignIcon name="close" size={13} color="#8b949e" />
-                </button>
-              </div>
-
-              <div class="sv-drawer-body">
-                <p class="sv-drawer-desc">{activeDrawerItem()!.description}</p>
-
-                {/* Channel-specific Configuration */}
-                <Show when={activeDrawerItem()!.type === "channel"}>
-                  <div class="sv-drawer-section">
-                    <h3 class="sv-section-heading">Channel Credentials & Ingress</h3>
-                    <div class="sv-form-field">
-                      <label class="sv-form-label">Environment Variable Reference</label>
-                      <input
-                        type="text"
-                        class="sv-form-input mono"
-                        value={activeDrawerItem()!.envVar || "BOT_TOKEN"}
-                        readOnly
-                      />
-                      <span class="sv-form-hint">
-                        Per architectural contracts, secrets are read strictly from process environment.
-                      </span>
-                    </div>
-
-                    <div class="sv-form-field">
-                      <label class="sv-form-label">Control Surface</label>
-                      <div class="sv-drawer-check-row">
-                        <span class="sv-check-label">Primary Control Surface</span>
-                        <span class="sv-check-val">{activeDrawerItem()!.primary ? "Enabled" : "Secondary"}</span>
-                      </div>
-                    </div>
-
-                    <div style={{ "margin-top": "16px" }}>
+              }
+            >
+              <div class="sv-codex-installed-list">
+                <For each={activeTab() === "plugins" ? installedPlugins() : installedSkills()}>
+                  {(item) => (
+                    <div class="sv-codex-installed-item">
+                      <CodexBrandIcon name={item.brandIcon} size={18} />
+                      <span class="sv-codex-installed-name" title={item.name}>{item.name}</span>
                       <button
                         type="button"
-                        class="sv-drawer-btn-ping"
-                        onClick={() => showToast(`Sent health check ping to ${activeDrawerItem()!.name}`)}
+                        class="sv-codex-uninstall-btn"
+                        title="Desinstalar"
+                        onClick={(e) => handleToggleInstall(item, e)}
                       >
-                        <SovereignIcon name="pulse" size={12} color="#58a6ff" />
-                        <span>Test Connection</span>
+                        ×
                       </button>
                     </div>
-                  </div>
-                </Show>
+                  )}
+                </For>
+              </div>
+            </Show>
+          </div>
+        </aside>
 
-                {/* MCP-specific Configuration */}
-                <Show when={activeDrawerItem()!.type === "mcp"}>
-                  <div class="sv-drawer-section">
-                    <h3 class="sv-section-heading">MCP Server Runtime</h3>
-                    <div class="sv-form-field">
-                      <label class="sv-form-label">Runtime Execution Command</label>
-                      <input
-                        type="text"
-                        class="sv-form-input mono"
-                        value={activeDrawerItem()!.command || "npx @modelcontextprotocol/server"}
-                        readOnly
-                      />
-                    </div>
+        {/* Main Content Area */}
+        <main class="sv-codex-main">
+          {/* Top Bar Header */}
+          <header class="sv-codex-header">
+            <div class="sv-codex-header-titles">
+              <h1 class="sv-codex-title">
+                {activeTab() === "plugins" ? "Plugins" : "Habilidades"}
+              </h1>
+              <Show when={activeTab() === "skills"}>
+                <span class="sv-codex-subtitle">
+                  Amplie o Zavorth com habilidades específicas para tarefas
+                </span>
+              </Show>
+            </div>
 
-                    <div class="sv-form-field">
-                      <label class="sv-form-label">Exposed Tools</label>
-                      <div class="sv-tools-badge-wrap">
-                        <span class="sv-tools-pill">{activeDrawerItem()!.toolsCount || 8} tools registered</span>
-                        <span class="sv-tools-pill">Schema validated</span>
-                        <span class="sv-tools-pill">Auto-sandboxed</span>
+            <div class="sv-codex-header-controls">
+              <div class="sv-codex-search-wrap">
+                <SovereignIcon name="search" size={13} color="#6e7681" />
+                <input
+                  type="text"
+                  class="sv-codex-search-input"
+                  placeholder={activeTab() === "plugins" ? "Procurar plugins" : "Buscar habilidades"}
+                  value={searchQuery()}
+                  onInput={(e) => setSearchQuery(e.currentTarget.value)}
+                />
+              </div>
+
+              <button
+                type="button"
+                class="sv-codex-ctrl-btn"
+                title="Atualizar"
+                onClick={() => showToast("Catálogo atualizado")}
+              >
+                <SovereignIcon name="refresh" size={13} color="#8b949e" />
+              </button>
+
+              <button
+                type="button"
+                class="sv-codex-ctrl-btn"
+                title="Configurações"
+                onClick={() => showToast("Configurações do marketplace")}
+              >
+                <SovereignIcon name="settings" size={13} color="#8b949e" />
+              </button>
+
+              <button
+                type="button"
+                class="sv-codex-add-pill-btn"
+                onClick={() => showToast("Adicionar plugin customizado ou MCP")}
+              >
+                <span>Adicionar</span>
+                <span class="sv-caret-down">▾</span>
+              </button>
+            </div>
+          </header>
+
+          {/* PLUGINS VIEW */}
+          <Show when={activeTab() === "plugins"}>
+            <div class="sv-codex-catalog-body">
+              {/* Top Featured 4 Plugins */}
+              <Show when={topPlugins().length > 0}>
+                <div class="sv-codex-grid">
+                  <For each={topPlugins()}>
+                    {(item) => (
+                      <div class="sv-codex-card">
+                        <CodexBrandIcon name={item.brandIcon} size={36} />
+                        <div class="sv-codex-card-text">
+                          <span class="sv-codex-card-title">{item.name}</span>
+                          <span class="sv-codex-card-desc" title={item.description}>{item.description}</span>
+                        </div>
+                        <div class="sv-codex-card-action">
+                          <Show
+                            when={!item.hasInfo}
+                            fallback={
+                              <button
+                                type="button"
+                                class="sv-codex-action-btn sv-info"
+                                title="Informações"
+                                onClick={() => showToast(`Informações de ${item.name}`)}
+                              >
+                                ⓘ
+                              </button>
+                            }
+                          >
+                            <button
+                              type="button"
+                              class={`sv-codex-action-btn ${item.installed ? "sv-installed" : ""}`}
+                              title={item.installed ? "Instalado (clique para remover)" : "Instalar"}
+                              onClick={(e) => handleToggleInstall(item, e)}
+                            >
+                              {item.installed ? "✓" : "+"}
+                            </button>
+                          </Show>
+                        </div>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
+
+              {/* Section: Novos e imperdíveis > */}
+              <Show when={newPlugins().length > 0}>
+                <div class="sv-codex-section-header">
+                  <span>Novos e imperdíveis</span>
+                  <span class="sv-codex-chevron">›</span>
+                </div>
+                <div class="sv-codex-grid">
+                  <For each={newPlugins()}>
+                    {(item) => (
+                      <div class="sv-codex-card">
+                        <CodexBrandIcon name={item.brandIcon} size={36} />
+                        <div class="sv-codex-card-text">
+                          <span class="sv-codex-card-title">{item.name}</span>
+                          <span class="sv-codex-card-desc" title={item.description}>{item.description}</span>
+                        </div>
+                        <div class="sv-codex-card-action">
+                          <button
+                            type="button"
+                            class={`sv-codex-action-btn ${item.installed ? "sv-installed" : ""}`}
+                            title={item.installed ? "Instalado (clique para remover)" : "Instalar"}
+                            onClick={(e) => handleToggleInstall(item, e)}
+                          >
+                            {item.installed ? "✓" : "+"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
+
+              {/* Section: Pequenas empresas > */}
+              <Show when={businessPlugins().length > 0}>
+                <div class="sv-codex-section-header">
+                  <span>Pequenas empresas</span>
+                  <span class="sv-codex-chevron">›</span>
+                </div>
+                <div class="sv-codex-grid">
+                  <For each={businessPlugins()}>
+                    {(item) => (
+                      <div class="sv-codex-card">
+                        <CodexBrandIcon name={item.brandIcon} size={36} />
+                        <div class="sv-codex-card-text">
+                          <span class="sv-codex-card-title">{item.name}</span>
+                          <span class="sv-codex-card-desc" title={item.description}>{item.description}</span>
+                        </div>
+                        <div class="sv-codex-card-action">
+                          <button
+                            type="button"
+                            class={`sv-codex-action-btn ${item.installed ? "sv-installed" : ""}`}
+                            title={item.installed ? "Instalado (clique para remover)" : "Instalar"}
+                            onClick={(e) => handleToggleInstall(item, e)}
+                          >
+                            {item.installed ? "✓" : "+"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
+
+              {/* Section: Produtividade & Canais > */}
+              <Show when={productivityPlugins().length > 0}>
+                <div class="sv-codex-section-header">
+                  <span>Produtividade</span>
+                  <span class="sv-codex-chevron">›</span>
+                </div>
+                <div class="sv-codex-grid">
+                  <For each={productivityPlugins()}>
+                    {(item) => (
+                      <div class="sv-codex-card">
+                        <CodexBrandIcon name={item.brandIcon} size={36} />
+                        <div class="sv-codex-card-text">
+                          <span class="sv-codex-card-title">{item.name}</span>
+                          <span class="sv-codex-card-desc" title={item.description}>{item.description}</span>
+                        </div>
+                        <div class="sv-codex-card-action">
+                          <button
+                            type="button"
+                            class={`sv-codex-action-btn ${item.installed ? "sv-installed" : ""}`}
+                            title={item.installed ? "Instalado (clique para remover)" : "Instalar"}
+                            onClick={(e) => handleToggleInstall(item, e)}
+                          >
+                            {item.installed ? "✓" : "+"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
+
+              {/* Section: Servidores MCP & Infraestrutura > */}
+              <Show when={infrastructurePlugins().length > 0}>
+                <div class="sv-codex-section-header">
+                  <span>Servidores MCP & Banco de Dados</span>
+                  <span class="sv-codex-chevron">›</span>
+                </div>
+                <div class="sv-codex-grid">
+                  <For each={infrastructurePlugins()}>
+                    {(item) => (
+                      <div class="sv-codex-card">
+                        <CodexBrandIcon name={item.brandIcon} size={36} />
+                        <div class="sv-codex-card-text">
+                          <span class="sv-codex-card-title">{item.name}</span>
+                          <span class="sv-codex-card-desc" title={item.description}>{item.description}</span>
+                        </div>
+                        <div class="sv-codex-card-action">
+                          <button
+                            type="button"
+                            class={`sv-codex-action-btn ${item.installed ? "sv-installed" : ""}`}
+                            title={item.installed ? "Instalado (clique para remover)" : "Instalar"}
+                            onClick={(e) => handleToggleInstall(item, e)}
+                          >
+                            {item.installed ? "✓" : "+"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
+            </div>
+          </Show>
+
+          {/* SKILLS VIEW (Exactly like Frame 05!) */}
+          <Show when={activeTab() === "skills"}>
+            <div class="sv-codex-catalog-body">
+              {/* Category Filter Pills (Pessoal / Sistema) */}
+              <div class="sv-codex-filter-pills-row">
+                <button
+                  type="button"
+                  class={`sv-codex-pill ${skillFilter() === "all" ? "sv-active" : ""}`}
+                  onClick={() => setSkillFilter("all")}
+                >
+                  Todas
+                </button>
+                <button
+                  type="button"
+                  class={`sv-codex-pill ${skillFilter() === "personal" ? "sv-active" : ""}`}
+                  onClick={() => setSkillFilter("personal")}
+                >
+                  Pessoal
+                </button>
+                <button
+                  type="button"
+                  class={`sv-codex-pill ${skillFilter() === "system" ? "sv-active" : ""}`}
+                  onClick={() => setSkillFilter("system")}
+                >
+                  Sistema
+                </button>
+              </div>
+
+              {/* Section: Instaladas */}
+              <div class="sv-codex-section-header">
+                <span>Instaladas</span>
+              </div>
+
+              <div class="sv-codex-grid">
+                <For each={visibleItems()}>
+                  {(item) => (
+                    <div class="sv-codex-card">
+                      <CodexBrandIcon name={item.brandIcon} size={36} />
+                      <div class="sv-codex-card-text">
+                        <span class="sv-codex-card-title">{item.name}</span>
+                        <span class="sv-codex-card-desc" title={item.description}>{item.description}</span>
+                      </div>
+                      <div class="sv-codex-card-action">
+                        <button
+                          type="button"
+                          class={`sv-codex-action-btn ${item.installed ? "sv-installed" : ""}`}
+                          title={item.installed ? "Instalada (clique para alternar)" : "Instalar"}
+                          onClick={(e) => handleToggleInstall(item, e)}
+                        >
+                          {item.installed ? "✓" : "+"}
+                        </button>
                       </div>
                     </div>
-                  </div>
-                </Show>
-
-                {/* Skill-specific Information */}
-                <Show when={activeDrawerItem()!.type === "skill"}>
-                  <div class="sv-drawer-section">
-                    <h3 class="sv-section-heading">Capability Rules</h3>
-                    <p class="sv-skill-policy-text">
-                      This capability is integrated into the system prompt and function orchestration pipeline. It activates automatically when relevant tasks are dispatched.
-                    </p>
-                  </div>
-                </Show>
-              </div>
-
-              <div class="sv-drawer-footer">
-                <button
-                  type="button"
-                  class="sv-modal-cancel-btn"
-                  onClick={() => setActiveDrawerItem(null)}
-                >
-                  Close
-                </button>
-                <button
-                  type="button"
-                  class="sv-modal-confirm-btn"
-                  onClick={() => {
-                    showToast(`Saved settings for ${activeDrawerItem()!.name}`);
-                    setActiveDrawerItem(null);
-                  }}
-                >
-                  Save Settings
-                </button>
+                  )}
+                </For>
               </div>
             </div>
-          </div>
-        </Show>
+          </Show>
+        </main>
 
-        {/* Ephemeral Toast */}
+        {/* Ephemeral Toast Notification */}
         <Show when={toastMessage()}>
           <div class="sv-toast-pill">
             <SovereignIcon name="check" size={13} color="#58a6ff" />
