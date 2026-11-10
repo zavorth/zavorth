@@ -146,9 +146,9 @@ export const FilesPane: React.FC = () => {
   return (
     <div className="flex-1 flex min-h-0 bg-[#16151b] overflow-hidden select-none">
       {/* ===================================================================== */}
-      {/* LEFT SUBPANEL: File Explorer Tree (220px)                             */}
+      {/* LEFT SUBPANEL: File Explorer Tree (176px Compact)                     */}
       {/* ===================================================================== */}
-      <div className="w-56 shrink-0 border-r border-[#23222a] flex flex-col bg-[#141318]">
+      <div className="w-44 shrink-0 border-r border-[#23222a] flex flex-col bg-[#141318]">
         {/* Search / Filter Input matching harness-studio files-pane.png */}
         <div className="p-2 border-b border-[#23222a]">
           <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#1a1921] border border-[#2b2a36] text-[11px] text-[#8e8b9e] focus-within:border-[#4c4a5c]">
@@ -237,35 +237,25 @@ export const FilesPane: React.FC = () => {
 
         {activeFile ? (
           <>
-            {/* Active File Subheader Breadcrumb & Actions Bar */}
+            {/* Active File Subheader Breadcrumb & Actions Bar matching harness-studio */}
             <div className="h-7 px-3 bg-[#141318] border-b border-[#23222a] flex items-center justify-between text-[11px] shrink-0 text-[#858296]">
               {/* Path Breadcrumbs */}
               <div className="flex items-center gap-1.5 truncate">
                 <span className="font-mono text-[#b3b0c4] truncate">{activeFile.relativePath}</span>
               </div>
 
-              {/* File Info & Actions */}
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-[#646274] font-mono">
-                  {lineCount} lines · {sizeFormatted}
-                </span>
-
+              {/* Actions */}
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleCopyPath}
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[#1f1e28] text-[#858296] hover:text-[#ededef] transition-colors cursor-pointer"
-                  title="Copy relative path"
+                  className="p-1 rounded hover:bg-[#1f1e28] text-[#858296] hover:text-[#ededef] transition-colors cursor-pointer"
+                  title={copied ? 'Path copied!' : 'Copy relative path'}
                 >
                   {copied ? (
-                    <>
-                      <IconCheck size={12} className="text-[#22c55e]" />
-                      <span className="text-[#22c55e]">Copied</span>
-                    </>
+                    <IconCheck size={13} className="text-[#22c55e]" />
                   ) : (
-                    <>
-                      <IconCopy size={12} />
-                      <span>Copy path</span>
-                    </>
+                    <IconCopy size={13} />
                   )}
                 </button>
               </div>

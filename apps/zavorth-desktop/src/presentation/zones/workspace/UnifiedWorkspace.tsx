@@ -18,6 +18,8 @@ export const UnifiedWorkspace: React.FC = () => {
   const [isRightPaneOpen, setIsRightPaneOpen] = useState(true);
   const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('files');
   const [composerPrompt, setComposerPrompt] = useState('');
+  const [rightPaneWidth, setRightPaneWidth] = useState(580);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const handleReplyQuote = (text: string) => {
     setComposerPrompt(`> ${text}\n\n`);
@@ -26,6 +28,30 @@ export const UnifiedWorkspace: React.FC = () => {
   const handleTriggerPick = () => {
     setIsRightPaneOpen(true);
     setRightPanelTab('feed');
+  };
+
+  const handleResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = rightPaneWidth;
+
+    const onMouseMove = (moveEvt: MouseEvent) => {
+      const delta = startX - moveEvt.clientX;
+      const nextW = Math.min(Math.max(startW + delta, 400), 920);
+      setRightPaneWidth(nextW);
+    };
+
+    const onMouseUp = () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
+  const handleToggleExpand = () => {
+    setIsMaximized((prev) => !prev);
   };
 
   const handleToggleSplit = () => {
@@ -96,15 +122,29 @@ export const UnifiedWorkspace: React.FC = () => {
         />
       </div>
 
-      {/* Right Side Panel: Multi-Tab Container (Feed, Terminal, Studio, Session) */}
+      {/* Right Side Panel: Multi-Tab Container with Drag Resize */}
       {isRightPaneOpen && (
-        <div className="w-[440px] h-full flex flex-col shrink-0 border-l border-[#23222a] animate-in fade-in duration-100">
-          <DevPreviewPane
-            activeTab={rightPanelTab}
-            onTabChange={setRightPanelTab}
-            onClose={() => setIsRightPaneOpen(false)}
-            onToggleSplit={handleToggleSplit}
+        <div className="flex h-full shrink-0 select-none">
+          {/* Resize Separator Handle */}
+          <div
+            onMouseDown={handleResizeStart}
+            className="w-1 cursor-col-resize hover:bg-[#388bfd]/60 active:bg-[#388bfd] transition-colors bg-[#23222a] shrink-0"
+            title="Drag to resize right panel"
           />
+
+          <div
+            style={{ width: isMaximized ? '820px' : `${rightPaneWidth}px` }}
+            className="h-full flex flex-col shrink-0 overflow-hidden"
+          >
+            <DevPreviewPane
+              activeTab={rightPanelTab}
+              onTabChange={setRightPanelTab}
+              onClose={() => setIsRightPaneOpen(false)}
+              onToggleSplit={handleToggleSplit}
+              onToggleExpand={handleToggleExpand}
+              isMaximized={isMaximized}
+            />
+          </div>
         </div>
       )}
     </div>

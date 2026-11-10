@@ -115,7 +115,7 @@ export const CodeSyntaxView: React.FC<CodeSyntaxViewProps> = ({ content, languag
   return (
     <div className="flex flex-1 min-h-0 overflow-auto font-mono text-[12px] leading-[20px] select-text bg-[#141318]">
       {/* Line Numbers Gutter */}
-      <div className="w-11 shrink-0 select-none py-3 pr-3 text-right bg-[#121116] border-r border-[#22212a] text-[#555260] font-mono text-[11px]">
+      <div className="w-9 shrink-0 select-none py-3 pr-2.5 text-right bg-[#121116] border-r border-[#22212a] text-[#555260] font-mono text-[11px]">
         {lines.map((_, index) => (
           <div key={index} className="h-[20px]">
             {index + 1}
@@ -124,7 +124,7 @@ export const CodeSyntaxView: React.FC<CodeSyntaxViewProps> = ({ content, languag
       </div>
 
       {/* Code Text Column */}
-      <div className="flex-1 py-3 px-4 min-w-0 overflow-x-auto whitespace-pre font-mono text-[#e0def2]">
+      <div className="flex-1 py-3 px-3 min-w-0 overflow-x-auto whitespace-pre font-mono text-[#e0def2]">
         {lines.map((line, index) => (
           <div key={index} className="h-[20px] hover:bg-[#1a1922]/60">
             {renderHighlightedLine(line, language)}
