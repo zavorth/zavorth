@@ -124,7 +124,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
         )}
       </div>
 
-      {/* Thinking Effort Section (Compact Codex Standard) */}
+      {/* Thinking effort section */}
       <div className="border-t border-[#23222e] pt-1 mt-0.5 flex flex-col gap-1">
         <button
           type="button"
@@ -142,7 +142,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
           </div>
         </button>
 
-        {/* Compact Codex Gradient Slider */}
+        {/* Compact gradient slider */}
         {isEffortExpanded && (
           <div className="px-1 pb-1 pt-0.5">
             <EffortSlider

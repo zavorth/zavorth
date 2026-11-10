@@ -35,6 +35,7 @@ import {
 } from '@/core/studio/StudioGateway';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
+import { TerminalPane } from './TerminalPane';
 
 export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session';
 
@@ -83,15 +84,6 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   const [hoveredElement, setHoveredElement] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Terminal state
-  const activeWorkspace = useStore(activeWorkspaceStore);
-  const [terminalHistory, setTerminalHistory] = useState<string[]>([
-    'Zavorth Sovereign Console [PowerShell Host Execution]',
-    `Directory: ${activeWorkspace.path || 'C:\\DEV WORKSPACE'}`,
-    'Ready. Type any shell command (e.g. dir, git status, git diff, npm test)...',
-  ]);
-  const [terminalInput, setTerminalInput] = useState('');
-
   // Studio state
   const studioState = useStore(studioStateStore);
   const [isRollingBack, setIsRollingBack] = useState(false);
@@ -117,39 +109,6 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleTerminalSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cmd = terminalInput.trim();
-    if (!cmd) return;
-
-    if (cmd === 'clear' || cmd === 'cls') {
-      setTerminalHistory([]);
-      setTerminalInput('');
-      return;
-    }
-
-    const promptLine = `PS ${activeWorkspace.path || 'C:\\DEV WORKSPACE'}> ${cmd}`;
-    setTerminalHistory((prev) => [...prev, promptLine]);
-    setTerminalInput('');
-
-    const res = await executeTerminalCommand(cmd, activeWorkspace.path);
-    setTerminalHistory((prev) => {
-      const outputLines: string[] = [];
-      if (res.stdout) {
-        outputLines.push(...res.stdout.trimEnd().split('\n'));
-      }
-      if (res.stderr) {
-        outputLines.push(...res.stderr.trimEnd().split('\n'));
-      }
-      if (outputLines.length === 0 && res.exitCode === 0) {
-        outputLines.push('');
-      } else if (res.exitCode !== 0 && !res.stderr) {
-        outputLines.push(`[Process failed with exit code ${res.exitCode}]`);
-      }
-      return [...prev, ...outputLines];
-    });
-  };
-
   const handleRollback = async () => {
     if (!studioState.activeFile) return;
     setIsRollingBack(true);
@@ -169,7 +128,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         </div>
       )}
 
-      {/* Top Tab Bar (Harness Studio app-dark.png Exact) */}
+      {/* Top tab bar */}
       <div className="h-8 px-2 bg-[#141316] border-b border-[#23222a] flex items-center justify-between shrink-0">
         {/* Tab Group */}
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
@@ -346,7 +305,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               </a>
             </div>
 
-            {/* Element Picker (Harness Studio DevPreview Exact) */}
+            {/* Element picker */}
             <button
               type="button"
               onClick={() => setIsPicking(!isPicking)}
@@ -430,46 +389,9 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* TAB 2: TERMINAL (Authentic Host PowerShell / Shell Console) */}
+      {/* TAB 2: TERMINAL (Real Interactive XTerm & PTY Shell Console)         */}
       {/* ===================================================================== */}
-      {currentTab === 'terminal' && (
-        <div className="flex-1 flex flex-col bg-[#0e0d13] p-3 font-mono text-[11px] overflow-hidden select-text">
-          <div className="flex-1 overflow-y-auto flex flex-col gap-0.5 text-[#b3b0c2] scrollbar-none pb-2 whitespace-pre-wrap">
-            {terminalHistory.map((line, idx) => {
-              const isPrompt = line.startsWith('PS ') || line.startsWith('$');
-              const isError = line.toLowerCase().includes('error') || line.toLowerCase().includes('fatal:') || line.includes('failed with exit code');
-              return (
-                <div
-                  key={idx}
-                  className={`leading-relaxed ${
-                    isPrompt
-                      ? 'text-[#f4f4f6] font-semibold pt-1'
-                      : isError
-                      ? 'text-[#f87171]'
-                      : 'text-[#9c99ad]'
-                  }`}
-                >
-                  {line}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Interactive Shell Prompt */}
-          <form onSubmit={handleTerminalSubmit} className="pt-2 border-t border-[#212028] flex items-center gap-2">
-            <span className="text-[#656376] font-semibold shrink-0 select-none">
-              PS &gt;
-            </span>
-            <input
-              type="text"
-              value={terminalInput}
-              onChange={(e) => setTerminalInput(e.target.value)}
-              placeholder="Run command (e.g. dir, git status, git diff, node -v)..."
-              className="flex-1 bg-transparent border-0 outline-none text-[#ededef] font-mono text-[11px] placeholder-[#4f4d5e]"
-            />
-          </form>
-        </div>
-      )}
+      {currentTab === 'terminal' && <TerminalPane />}
 
       {/* ===================================================================== */}
       {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}
@@ -534,7 +456,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* TAB 4: SESSION TELEMETRY (Harness Studio session-usage.png Exact) */}
+      {/* TAB 4: SESSION TELEMETRY */}
       {/* ===================================================================== */}
       {currentTab === 'session' && (
         <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">

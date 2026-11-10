@@ -163,6 +163,70 @@ export interface WorkspaceGetDiffResult {
   readonly totalDeletions: number;
 }
 
+export interface TerminalStartPayload {
+  readonly cwd?: string;
+  readonly cols?: number;
+  readonly rows?: number;
+}
+
+export interface TerminalStartResult {
+  readonly sessionId: string;
+  readonly shell: string;
+  readonly cwd: string;
+}
+
+export interface TerminalWritePayload {
+  readonly sessionId: string;
+  readonly data: string;
+}
+
+export interface TerminalResizePayload {
+  readonly sessionId: string;
+  readonly cols: number;
+  readonly rows: number;
+}
+
+export interface TerminalClosePayload {
+  readonly sessionId: string;
+}
+
+export interface SavedMessageRecord {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly role: 'user' | 'assistant' | 'system' | 'tool';
+  readonly content: string;
+  readonly timestamp: number;
+  readonly thoughts?: string;
+  readonly toolCallsJson?: string;
+}
+
+export interface SavedSessionRecord {
+  readonly id: string;
+  readonly projectId?: string;
+  readonly title: string;
+  readonly isPinned: boolean;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+  readonly modelId?: string;
+  readonly cwd?: string;
+  readonly messages: readonly SavedMessageRecord[];
+}
+
+export interface SessionSavePayload {
+  readonly session: SavedSessionRecord;
+}
+
+export interface SessionDeletePayload {
+  readonly sessionId: string;
+}
+
+export interface SessionUpdateMetaPayload {
+  readonly sessionId: string;
+  readonly title?: string;
+  readonly isPinned?: boolean;
+  readonly projectId?: string;
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_CONTROL: 'zavorth:window:control',
@@ -185,4 +249,12 @@ export const IPC_CHANNELS = {
   RUNTIME_SET_WORKSPACE: 'zavorth:runtime:set-workspace',
   RUNTIME_SET_PERMISSION: 'zavorth:runtime:set-permission',
   TERMINAL_EXECUTE: 'zavorth:terminal:execute',
+  TERMINAL_START: 'zavorth:terminal:start',
+  TERMINAL_WRITE: 'zavorth:terminal:write',
+  TERMINAL_RESIZE: 'zavorth:terminal:resize',
+  TERMINAL_CLOSE: 'zavorth:terminal:close',
+  SESSION_LIST_ALL: 'zavorth:session:list-all',
+  SESSION_SAVE: 'zavorth:session:save',
+  SESSION_DELETE: 'zavorth:session:delete',
+  SESSION_UPDATE_META: 'zavorth:session:update-meta',
 } as const;

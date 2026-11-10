@@ -50,7 +50,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
   // Percentage from 0% to 100%
   const percent = (currentIndex / (EFFORT_STEPS.length - 1)) * 100;
 
-  // Dynamic gradient matching Codex Desktop (Compact)
+  // Dynamic gradient
   const getGradient = () => {
     switch (currentIndex) {
       case 0:
@@ -104,7 +104,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
         )}
       </div>
 
-      {/* Compact Pill Slider Track (Codex Desktop) */}
+      {/* Compact pill slider track */}
       <div className="relative h-5 w-full bg-[#22212d] rounded-full p-0.5 flex items-center select-none cursor-pointer overflow-hidden border border-[#2f2e3d]">
         {/* Active Filled Glowing Gradient Pill */}
         <div

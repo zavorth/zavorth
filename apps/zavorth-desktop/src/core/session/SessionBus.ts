@@ -8,6 +8,8 @@ import {
   type RuntimeStateSnapshotPayload,
   type AgentExecutionStreamChunk,
   type GatewayPromptDispatchPayload,
+  type SavedSessionRecord,
+  type SavedMessageRecord,
 } from '../../../electron/bridge/IpcContracts.js';
 
 export interface ActiveModelConfig {
@@ -169,8 +171,8 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
     activeTasks: [],
   },
   {
-    id: 'dev-hermes',
-    title: 'Hermes Agent Vs Zavorth...',
+    id: 'dev-orchestration',
+    title: 'Agent Orchestration Review...',
     isPinned: false,
     workspaceId: 'dev-workspace',
     workspaceName: 'DEV WORKSPACE',
@@ -179,13 +181,13 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
     updatedAt: Date.now() - 9000000,
     messages: [
       {
-        id: 'msg-hermes-1',
+        id: 'msg-orch-1',
         role: 'user',
-        content: 'Compare Hermes recursive agent dispatch against Zavorth Swarm and Sparks orchestration.',
+        content: 'Compare recursive agent dispatch against the orchestration plane and its supervision model.',
         timestamp: Date.now() - 18000000,
       },
       {
-        id: 'msg-hermes-2',
+        id: 'msg-orch-2',
         role: 'assistant',
         content: 'Zavorth SwarmScalePlane provides budget containment and supervisor validation absent in generic loops.',
         timestamp: Date.now() - 17900000,
@@ -341,7 +343,7 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
       {
         id: 'msg-412-1',
         role: 'user',
-        content: 'Align the navigation rail and mobile drawer with Claude Charcoal tokens.',
+        content: 'Align the navigation rail and mobile drawer with the sovereign token scale.',
         timestamp: Date.now() - 5400000,
       },
       {
@@ -484,19 +486,19 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
   },
   {
     id: 'direct-mnemos',
-    title: 'MNEMOS Codex Notebook Synthesis',
+    title: 'MNEMOS Research Notebook Synthesis',
     isPinned: false,
     createdAt: Date.now() - 28800000,
     updatedAt: Date.now() - 14400000,
     messages: [
       {
-        id: 'msg-codex-1',
+        id: 'msg-research-1',
         role: 'user',
-        content: 'Draft the technical specification for MNEMOS codex graph persistence.',
+        content: 'Draft the technical specification for MNEMOS research graph persistence.',
         timestamp: Date.now() - 28800000,
       },
       {
-        id: 'msg-codex-2',
+        id: 'msg-research-2',
         role: 'assistant',
         content: 'Outline synthesized: SQLite vector embeddings + Markdown frontmatter index + localized semantic clustering.',
         timestamp: Date.now() - 28700000,
@@ -547,32 +549,114 @@ export function attachPickedElement(element: PickedElement | null): void {
   pickedElementStore.set(element);
 }
 
+function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
+  return {
+    id: record.id,
+    title: record.title,
+    isPinned: record.isPinned,
+    workspaceId: record.projectId,
+    workspaceName: record.projectId === 'dev-workspace' ? 'DEV WORKSPACE' : undefined,
+    statusIndicator: record.isPinned ? 'none' : 'blue',
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+    messages: record.messages.map((m) => {
+      let parsedToolCalls = undefined;
+      if (m.toolCallsJson) {
+        try {
+          parsedToolCalls = JSON.parse(m.toolCallsJson);
+        } catch {}
+      }
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        timestamp: m.timestamp,
+        thoughts: m.thoughts,
+        toolCalls: parsedToolCalls,
+      };
+    }),
+    subagents: [],
+    activeTasks: [],
+  };
+}
+
+function mapSessionToRecord(session: WorkspaceSession): SavedSessionRecord {
+  return {
+    id: session.id,
+    projectId: session.workspaceId,
+    title: session.title,
+    isPinned: session.isPinned,
+    createdAt: session.createdAt,
+    updatedAt: session.updatedAt,
+    messages: session.messages.map((m) => ({
+      id: m.id,
+      sessionId: session.id,
+      role: m.role,
+      content: m.content,
+      timestamp: m.timestamp,
+      thoughts: m.thoughts,
+      toolCallsJson: m.toolCalls ? JSON.stringify(m.toolCalls) : undefined,
+    })),
+  };
+}
+
+export async function persistSessionToDatabase(session: WorkspaceSession): Promise<void> {
+  try {
+    const record = mapSessionToRecord(session);
+    await desktopBridge.sessionSave(record);
+  } catch {}
+}
+
+export async function initializeSessionsFromDatabase(): Promise<void> {
+  try {
+    const records = await desktopBridge.sessionListAll();
+    if (records && records.length > 0) {
+      const mapped = records.map(mapRecordToSession);
+      sessionsStore.set(mapped);
+      const activeId = activeSessionIdStore.get();
+      if (!mapped.some((s) => s.id === activeId)) {
+        activeSessionIdStore.set(mapped[0].id);
+      }
+    }
+  } catch {}
+}
+
 export function togglePinSession(id: string): void {
   const current = sessionsStore.get();
+  let updatedSession: WorkspaceSession | null = null;
   sessionsStore.set(
     current.map((session) => {
       if (session.id !== id) return session;
-      return {
+      updatedSession = {
         ...session,
         isPinned: !session.isPinned,
       };
+      return updatedSession;
     })
   );
+  if (updatedSession) {
+    void persistSessionToDatabase(updatedSession);
+  }
 }
 
 export function addMessageToActiveSession(message: WorkspaceMessage): void {
   const activeId = activeSessionIdStore.get();
   const current = sessionsStore.get();
+  let updatedSession: WorkspaceSession | null = null;
   sessionsStore.set(
     current.map((session) => {
       if (session.id !== activeId) return session;
-      return {
+      updatedSession = {
         ...session,
         updatedAt: Date.now(),
         messages: [...session.messages, message],
       };
+      return updatedSession;
     })
   );
+  if (updatedSession) {
+    void persistSessionToDatabase(updatedSession);
+  }
 }
 
 export function createNewSession(title = 'New Session'): string {
@@ -590,6 +674,7 @@ export function createNewSession(title = 'New Session'): string {
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(id);
+  void persistSessionToDatabase(newSession);
   return id;
 }
 
@@ -610,6 +695,7 @@ export function createNewSessionInWorkspace(workspaceId: string, workspaceName: 
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(id);
+  void persistSessionToDatabase(newSession);
   return id;
 }
 
@@ -788,6 +874,9 @@ export async function initRuntimeSync(): Promise<void> {
         }
       }
     }
+
+    // Initialize & sync sessions from persistent SQLite store
+    await initializeSessionsFromDatabase();
   } catch (err) {
     console.warn('Failed to load runtime state from backend:', err);
   }
@@ -937,6 +1026,10 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
       isStreamingStore.set(false);
       activeStreamingSessionIdStore.set(null);
       currentAssistantMessageId = null;
+      const finishedSession = sessionsStore.get().find((s) => s.id === sessionId);
+      if (finishedSession) {
+        void persistSessionToDatabase(finishedSession);
+      }
       break;
     }
 
@@ -948,6 +1041,10 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
       isStreamingStore.set(false);
       activeStreamingSessionIdStore.set(null);
       currentAssistantMessageId = null;
+      const erroredSession = sessionsStore.get().find((s) => s.id === sessionId);
+      if (erroredSession) {
+        void persistSessionToDatabase(erroredSession);
+      }
       break;
     }
   }

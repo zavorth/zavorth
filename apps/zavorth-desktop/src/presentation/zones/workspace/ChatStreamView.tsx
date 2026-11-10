@@ -152,7 +152,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   return (
     <div className="flex-1 h-full flex flex-col bg-[#161519] overflow-hidden select-none">
-      {/* Window Header (Claude Desktop Exact) */}
+      {/* Window header */}
       <header className="h-9 px-4 border-b border-[#222129] flex items-center justify-between shrink-0 bg-[#161519]">
         {/* Title Dropdown */}
         <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
@@ -162,7 +162,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           <IconChevronDown size={12} className="text-[#6c6978]" />
         </div>
 
-        {/* Action Icons Group (Harness Studio app-dark.png Exact) */}
+        {/* Action icons group */}
         <div className="flex items-center gap-0.5 text-[#6c6978]">
           {isSplitPane ? (
             <button
@@ -227,7 +227,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         </div>
       </header>
 
-      {/* Message Stream Canvas (Claude Desktop Exact) */}
+      {/* Message stream canvas */}
       <div id="chat-messages-container" className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative">
         {/* Floating Contextual Selection Toolbar (Image 4 Parity) */}
         <SelectionToolbar

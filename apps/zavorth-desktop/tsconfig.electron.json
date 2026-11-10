@@ -10,7 +10,6 @@
     "esModuleInterop": true,
     "outDir": "dist-electron",
     "rootDir": "electron",
-    "ignoreDeprecations": "6.0",
     "baseUrl": "."
   },
   "include": ["electron/**/*"],

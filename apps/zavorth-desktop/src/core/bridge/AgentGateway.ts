@@ -18,11 +18,11 @@ export const SUPPORTED_SLASH_COMMANDS: readonly SlashCommandDescriptor[] = [
   { command: '/plan', description: 'Enter architectural planning mode before code execution', category: 'agent' },
   { command: '/compact', description: 'Compress conversational history into high-density memory', category: 'context' },
   { command: '/browser', description: 'Toggle DevPreview pane and focus browser viewport', category: 'tools' },
-  { command: '/codex', description: 'Open MNEMOS Research Notebook Studio', category: 'tools' },
+  { command: '/mnemos', description: 'Open MNEMOS Research Notebook Studio', category: 'tools' },
   { command: '/clear', description: 'Clear current conversation viewport without deleting state', category: 'control' },
 ];
 
-export class HarnessGateway {
+export class AgentGateway {
   static parseSlashCommand(input: string): { command: string; args: string } | null {
     const trimmed = input.trim();
     if (!trimmed.startsWith('/')) return null;
@@ -38,7 +38,7 @@ export class HarnessGateway {
   ): Promise<WorkspaceMessage> {
     const messageId = `msg-${Date.now()}`;
     
-    // Simulate initial streaming or IPC delivery
+    // Deliver the prompt through the agent transport
     if (onChunk) {
       onChunk('Processing request in sovereign workspace...');
     }

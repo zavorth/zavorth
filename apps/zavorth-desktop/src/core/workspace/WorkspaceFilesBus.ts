@@ -9,7 +9,7 @@ import {
 } from '../../../electron/bridge/IpcContracts.js';
 
 // ============================================================================
-// Authentic Fallback Data (Harness Studio Files & Changes Reference)
+// Authentic fallback data
 // ============================================================================
 
 const FALLBACK_FILES: readonly ReadFileResult[] = [
@@ -47,7 +47,7 @@ const FALLBACK_FILES: readonly ReadFileResult[] = [
       <button class="btn" type="button" id="counter">Clicked 0 times</button>
     </section>
   </main>
-  <!-- Development only: lets the Harness Studio Browser pane pick elements. -->
+  <!-- Development only: lets the browser pane pick elements. -->
   <script src="/devpreview-companion.js"></script>
   <script src="app.js"></script>
 </body>
@@ -93,7 +93,7 @@ main { max-width: 720px; margin: 32px auto; padding: 0 24px; }
     size: 240,
     content: `# Sample App
 
-A tiny static page used to try out Harness Studio's Browser pane.
+A tiny static page used to try out the browser pane.
 
 - \`index.html\` - the page
 - \`styles.css\` - colours and spacing
@@ -120,7 +120,7 @@ with socketserver.TCPServer(("", PORT), Handler) as httpd:
     relativePath: 'devpreview-companion.js',
     language: 'javascript',
     size: 420,
-    content: `// Harness Studio Browser Element Picker Companion
+    content: `// Browser Element Picker Companion
 window.addEventListener('message', (event) => {
   if (event.data?.type === 'PICK_ELEMENT') {
     console.log('Element picker activated');

@@ -1,4 +1,4 @@
-export const HARNESS_THEME = {
+export const DESKTOP_THEME = {
   bgWindow: '#141316',
   bgSidebar: '#161519',
   bgChat: '#18171c',

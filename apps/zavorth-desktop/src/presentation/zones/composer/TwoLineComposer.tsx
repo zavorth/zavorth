@@ -200,7 +200,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   };
 
-  // Radial context gauge (12% like in Claude Desktop Image 1 & 7)
+  // Radial context gauge
   const contextUsedPercent = 12;
   const radius = 5.5;
   const circumference = 2 * Math.PI * radius;
@@ -228,7 +228,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Model & Effort Selector Popover (Grouped by Provider, Search, Codex Slider) */}
+        {/* Model & effort selector popover (grouped by provider, search, effort slider) */}
         {isModelOpen && (
           <div ref={modelRef}>
             <ModelSelectorPopover
@@ -282,7 +282,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Docked Workspace Tab Emerging from Composer Top (Codex Desktop Standard) */}
+        {/* Docked workspace tab emerging from composer top */}
         {activeWorkspace && (
           <div className="relative z-10 -mb-[1px] ml-3 self-start">
             <button
@@ -353,7 +353,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Compact Single-Line Uniform Composer Bar (Claude Desktop Image 1 Standard) */}
+        {/* Compact single-line uniform composer bar */}
         <div className="bg-[#18171f] border border-[#262534] focus-within:border-[#383648] rounded-2xl px-2.5 py-1.5 shadow-xl transition-all flex items-center gap-2">
           {/* Left: Plus Button */}
           <button

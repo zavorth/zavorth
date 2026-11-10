@@ -15,7 +15,7 @@ export interface SessionDetailsCardProps {
 export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose }) => {
   return (
     <div className="h-full bg-[#161519] border-t border-[#23222a] flex flex-col select-none text-[12px] overflow-hidden">
-      {/* Pane Header (Harness Studio app-dark.png Exact) */}
+      {/* Pane header */}
       <div className="h-8 px-3.5 border-b border-[#23222a] flex items-center justify-between shrink-0 bg-[#141316]">
         <span className="font-medium text-[#ededef] text-[12px]">Session</span>
         <div className="flex items-center gap-1 text-[#6c6978]">
@@ -39,7 +39,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
 
       {/* Pane Scrollable Content */}
       <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
-        {/* Card 1: Environment (Harness Studio Exact) */}
+        {/* Card 1: Environment */}
         <div className="border border-[#262530] rounded-xl p-3 flex flex-col gap-2 bg-[#18171d]">
           <div className="font-medium text-[#ededef] text-[12px]">Environment</div>
           <div className="flex items-center gap-2 text-[#b0adc0] text-[11.5px]">
@@ -56,7 +56,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
           </div>
         </div>
 
-        {/* Card 2: Changes (Harness Studio session-usage.png Exact) */}
+        {/* Card 2: Changes */}
         <div className="border border-[#262530] rounded-xl p-3 flex flex-col gap-2 bg-[#18171d]">
           <div className="font-medium text-[#ededef] text-[12px]">Changes</div>
           <div className="flex items-center justify-between">
@@ -72,7 +72,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
           </div>
         </div>
 
-        {/* Card 3: Usage (Harness Studio session-usage.png Exact) */}
+        {/* Card 3: Usage */}
         <div className="border border-[#262530] rounded-xl p-3 flex flex-col gap-2 bg-[#18171d]">
           <div className="font-medium text-[#ededef] text-[12px]">Usage</div>
           <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
@@ -103,7 +103,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
           </div>
         </div>
 
-        {/* Card 4: Background tasks (Harness Studio client.js Exact) */}
+        {/* Card 4: Background tasks */}
         <div className="border border-[#262530] rounded-xl p-3 flex flex-col gap-1.5 bg-[#18171d]">
           <div className="font-medium text-[#ededef] text-[12px]">Background tasks</div>
           <div className="text-[11px] text-[#6c6978] py-0.5">

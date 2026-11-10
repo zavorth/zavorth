@@ -156,7 +156,7 @@ export const FilesPane: React.FC = () => {
       {/* ===================================================================== */}
       {isTreeVisible && (
         <div className="w-40 shrink-0 border-r border-[#23222a] flex flex-col bg-[#141318]">
-          {/* Search / Filter Input matching harness-studio files-pane.png */}
+          {/* Search / filter input */}
           <div className="p-2 border-b border-[#23222a]">
             <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#1a1921] border border-[#2b2a36] text-[11px] text-[#8e8b9e] focus-within:border-[#4c4a5c]">
               <IconSearch size={12} className="shrink-0 text-[#656374]" />
@@ -245,7 +245,7 @@ export const FilesPane: React.FC = () => {
 
         {activeFile ? (
           <>
-            {/* Active File Subheader Breadcrumb & Actions Bar matching harness-studio */}
+            {/* Active file subheader breadcrumb & actions bar */}
             <div className="h-7 px-2.5 bg-[#141318] border-b border-[#23222a] flex items-center justify-between text-[11px] shrink-0 text-[#858296]">
               {/* Path Breadcrumbs + Tree Toggle */}
               <div className="flex items-center gap-1.5 truncate">

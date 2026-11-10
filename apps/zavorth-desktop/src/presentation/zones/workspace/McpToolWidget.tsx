@@ -27,7 +27,7 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
 
   return (
     <div className="w-full bg-[#18171d] border border-[#26252f] rounded-xl overflow-hidden my-2 select-none transition-all">
-      {/* Sleek Integrated Header Bar (Claude Desktop Exact) */}
+      {/* Sleek integrated header bar */}
       <div className="h-7 px-3 border-b border-[#222129] flex items-center justify-between text-[11.5px] bg-[#1a1920]/80">
         <div className="flex items-center gap-1.5">
           <span className="text-[#d8d5e2] font-medium">Widget from {serverName}</span>

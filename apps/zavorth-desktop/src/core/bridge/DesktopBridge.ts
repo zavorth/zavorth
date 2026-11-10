@@ -1,3 +1,16 @@
+import {
+  IPC_CHANNELS,
+  type TerminalStartPayload,
+  type TerminalStartResult,
+  type TerminalWritePayload,
+  type TerminalResizePayload,
+  type TerminalClosePayload,
+  type SavedSessionRecord,
+  type SessionSavePayload,
+  type SessionDeletePayload,
+  type SessionUpdateMetaPayload,
+} from '../../../electron/bridge/IpcContracts.js';
+
 export interface DesktopBridge {
   readonly isElectron: boolean;
   readonly platform: string;
@@ -9,6 +22,20 @@ export interface DesktopBridge {
     channel: string,
     callback: (payload: TPayload) => void
   ) => () => void;
+
+  // Terminal API
+  readonly terminalStart: (payload?: TerminalStartPayload) => Promise<TerminalStartResult>;
+  readonly terminalWrite: (payload: TerminalWritePayload) => Promise<void>;
+  readonly terminalResize: (payload: TerminalResizePayload) => Promise<void>;
+  readonly terminalClose: (payload: TerminalClosePayload) => Promise<void>;
+  readonly onTerminalData: (sessionId: string, callback: (data: string) => void) => () => void;
+  readonly onTerminalExit: (sessionId: string, callback: (exitCode: number) => void) => () => void;
+
+  // Session SQLite API
+  readonly sessionListAll: () => Promise<readonly SavedSessionRecord[]>;
+  readonly sessionSave: (session: SavedSessionRecord) => Promise<{ success: boolean }>;
+  readonly sessionDelete: (sessionId: string) => Promise<{ success: boolean }>;
+  readonly sessionUpdateMeta: (payload: SessionUpdateMetaPayload) => Promise<{ success: boolean }>;
 }
 
 class SovereignDesktopBridge implements DesktopBridge {
@@ -27,7 +54,6 @@ class SovereignDesktopBridge implements DesktopBridge {
     if (this.isElectron && window.zavorthDesktop) {
       return (await window.zavorthDesktop.sendIpc(channel, payload)) as TResult;
     }
-    // Graceful web fallback for standalone browser preview mode
     return null as unknown as TResult;
   }
 
@@ -39,6 +65,66 @@ class SovereignDesktopBridge implements DesktopBridge {
       return window.zavorthDesktop.onIpc(channel, (data) => callback(data as TPayload));
     }
     return () => {};
+  }
+
+  // Terminal Methods
+  async terminalStart(payload?: TerminalStartPayload): Promise<TerminalStartResult> {
+    return this.sendIpc<TerminalStartResult, TerminalStartPayload>(
+      IPC_CHANNELS.TERMINAL_START,
+      payload
+    );
+  }
+
+  async terminalWrite(payload: TerminalWritePayload): Promise<void> {
+    await this.sendIpc<void, TerminalWritePayload>(IPC_CHANNELS.TERMINAL_WRITE, payload);
+  }
+
+  async terminalResize(payload: TerminalResizePayload): Promise<void> {
+    await this.sendIpc<void, TerminalResizePayload>(IPC_CHANNELS.TERMINAL_RESIZE, payload);
+  }
+
+  async terminalClose(payload: TerminalClosePayload): Promise<void> {
+    await this.sendIpc<void, TerminalClosePayload>(IPC_CHANNELS.TERMINAL_CLOSE, payload);
+  }
+
+  onTerminalData(sessionId: string, callback: (data: string) => void): () => void {
+    return this.onIpc<string>(`zavorth:terminal:data:${sessionId}`, callback);
+  }
+
+  onTerminalExit(sessionId: string, callback: (exitCode: number) => void): () => void {
+    return this.onIpc<number>(`zavorth:terminal:exit:${sessionId}`, callback);
+  }
+
+  // Session SQLite Methods
+  async sessionListAll(): Promise<readonly SavedSessionRecord[]> {
+    const result = await this.sendIpc<readonly SavedSessionRecord[]>(IPC_CHANNELS.SESSION_LIST_ALL);
+    return result || [];
+  }
+
+  async sessionSave(session: SavedSessionRecord): Promise<{ success: boolean }> {
+    return (
+      (await this.sendIpc<{ success: boolean }, SessionSavePayload>(IPC_CHANNELS.SESSION_SAVE, {
+        session,
+      })) || { success: false }
+    );
+  }
+
+  async sessionDelete(sessionId: string): Promise<{ success: boolean }> {
+    return (
+      (await this.sendIpc<{ success: boolean }, SessionDeletePayload>(
+        IPC_CHANNELS.SESSION_DELETE,
+        { sessionId }
+      )) || { success: false }
+    );
+  }
+
+  async sessionUpdateMeta(payload: SessionUpdateMetaPayload): Promise<{ success: boolean }> {
+    return (
+      (await this.sendIpc<{ success: boolean }, SessionUpdateMetaPayload>(
+        IPC_CHANNELS.SESSION_UPDATE_META,
+        payload
+      )) || { success: false }
+    );
   }
 }
 

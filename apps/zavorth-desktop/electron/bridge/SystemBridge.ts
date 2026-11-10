@@ -28,6 +28,8 @@ import {
   type WorkspaceDiffHunk,
 } from './IpcContracts.js';
 import { gatewayStreamBridge } from './GatewayStreamBridge.js';
+import { registerTerminalBridge } from './TerminalBridge.js';
+import { registerSessionDatabaseBridge } from './SessionDatabase.js';
 
 const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
 const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');
@@ -721,7 +723,12 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_PERMISSION, handleSetPermission);
   ipcMain.handle(IPC_CHANNELS.TERMINAL_EXECUTE, handleTerminalExecute);
 
+  const cleanupTerminal = registerTerminalBridge(mainWindow);
+  const cleanupSessions = registerSessionDatabaseBridge(mainWindow);
+
   return () => {
+    cleanupTerminal();
+    cleanupSessions();
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_GET_INFO);
     ipcMain.removeHandler(IPC_CHANNELS.WINDOW_CONTROL);
     ipcMain.removeHandler(IPC_CHANNELS.AGENT_DISPATCH_PROMPT);

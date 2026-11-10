@@ -26,7 +26,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
           <ZavorthMascot size={68} />
         </div>
 
-        {/* Dynamic Project Welcome Headline (Codex Desktop Exact) */}
+        {/* Dynamic project welcome headline */}
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[20px] font-medium text-[#ededef] tracking-tight">
             What are we building in {activeWorkspace.name}?
