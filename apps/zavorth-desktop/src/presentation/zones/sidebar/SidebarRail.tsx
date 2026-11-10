@@ -52,6 +52,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   // Popovers & menus
   const [isDisplayOptionsOpen, setIsDisplayOptionsOpen] = useState(false);
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
+  const [displayOptionsTop, setDisplayOptionsTop] = useState(120);
+  const [contextMenuTop, setContextMenuTop] = useState(200);
 
   const displayOptionsRef = useRef<HTMLDivElement>(null);
 
@@ -293,16 +295,23 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
               <div className="relative" ref={displayOptionsRef}>
                 <button
                   type="button"
-                  onClick={() => setIsDisplayOptionsOpen(!isDisplayOptionsOpen)}
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setDisplayOptionsTop(rect.top);
+                    setIsDisplayOptionsOpen(!isDisplayOptionsOpen);
+                  }}
                   className="p-1 hover:text-[#ededef] hover:bg-[#201f26] rounded transition-colors cursor-pointer"
                   title="Display Options"
                 >
                   <IconAdjustmentsHorizontal size={13} />
                 </button>
 
-                {/* Display Options Menu Popover (Image 3) */}
+                {/* Display Options Menu Popover (Anchored Right) */}
                 {isDisplayOptionsOpen && (
-                  <DisplayOptionsPopover onClose={() => setIsDisplayOptionsOpen(false)} />
+                  <DisplayOptionsPopover
+                    top={displayOptionsTop}
+                    onClose={() => setIsDisplayOptionsOpen(false)}
+                  />
                 )}
               </div>
 
@@ -350,6 +359,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              setContextMenuTop(rect.top);
                               setActiveContextMenuProjectId(
                                 activeContextMenuProjectId === project.id ? null : project.id
                               );
@@ -360,10 +371,11 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                             <IconDotsVertical size={13} />
                           </button>
 
-                          {/* Context Menu Popover (Image 2) */}
+                          {/* Context Menu Popover (Anchored Right) */}
                           {activeContextMenuProjectId === project.id && (
                             <ProjectContextMenu
                               project={project}
+                              top={contextMenuTop}
                               onClose={() => setActiveContextMenuProjectId(null)}
                             />
                           )}

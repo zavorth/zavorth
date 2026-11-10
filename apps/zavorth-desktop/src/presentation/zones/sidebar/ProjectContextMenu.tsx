@@ -1,6 +1,7 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import {
   IconCopy,
+  IconCheck,
   IconSettings,
   IconFolder,
   IconTrash,
@@ -10,15 +11,18 @@ import {
   copyProjectNameToClipboard,
   openWorkspaceInExplorer,
   deleteWorkspaceProject,
+  updateActiveWorkspace,
 } from '@/core/session/SessionBus';
 
 export interface ProjectContextMenuProps {
   readonly project: WorkspaceProject;
+  readonly top?: number;
   readonly onClose: () => void;
 }
 
-export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project, onClose }) => {
+export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project, top = 200, onClose }) => {
   const menuRef = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -32,11 +36,19 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
 
   const handleCopyName = () => {
     copyProjectNameToClipboard(project.name);
-    onClose();
+    setCopied(true);
+    setTimeout(() => {
+      onClose();
+    }, 600);
   };
 
   const handleOpenExplorer = () => {
     void openWorkspaceInExplorer(project.path);
+    onClose();
+  };
+
+  const handleOpenSettings = () => {
+    void updateActiveWorkspace(project);
     onClose();
   };
 
@@ -50,24 +62,28 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
       ref={menuRef}
       role="menu"
       aria-label={`Options for ${project.name}`}
-      className="absolute right-0 top-full mt-1 w-[200px] bg-[#1a1923] border border-[#2c2b3d] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      style={{ top: `${top}px`, left: '254px' }}
+      className="fixed w-[205px] bg-[#1a1923] border border-[#2c2b3d] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* 1. Copy Project Name */}
       <button
         type="button"
         role="menuitem"
         onClick={handleCopyName}
-        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
-        <IconCopy size={13} className="text-[#8c8998]" />
-        <span>Copy Project Name</span>
+        <div className="flex items-center gap-2.5">
+          <IconCopy size={13} className="text-[#8c8998]" />
+          <span>Copy Project Name</span>
+        </div>
+        {copied && <IconCheck size={12} className="text-[#4ade80]" />}
       </button>
 
       {/* 2. Project Settings */}
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
+        onClick={handleOpenSettings}
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <IconSettings size={13} className="text-[#8c8998]" />
@@ -81,9 +97,12 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
         onClick={handleOpenExplorer}
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
-        <IconFolder size={13} className="text-[#f59e0b]" />
+        <IconFolder size={13} className="text-[#8c8998]" />
         <span>Show in File Explorer</span>
       </button>
+
+      {/* Divider */}
+      <div className="border-t border-[#252433] my-0.5" />
 
       {/* 4. Delete Project */}
       <button

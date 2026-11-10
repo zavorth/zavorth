@@ -675,6 +675,37 @@ export async function promptOpenProjectFolder(): Promise<WorkspaceProject | null
   }
 }
 
+export interface TerminalRunOutput {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly durationMs: number;
+}
+
+export async function executeTerminalCommand(command: string, cwd?: string): Promise<TerminalRunOutput> {
+  try {
+    const targetCwd = cwd || activeWorkspaceStore.get().path;
+    const res = await desktopBridge.sendIpc<TerminalRunOutput>(IPC_CHANNELS.TERMINAL_EXECUTE, {
+      command,
+      cwd: targetCwd,
+    });
+    if (res) return res;
+  } catch (err) {
+    return {
+      exitCode: 1,
+      stdout: '',
+      stderr: err instanceof Error ? err.message : String(err),
+      durationMs: 0,
+    };
+  }
+  return {
+    exitCode: 0,
+    stdout: '',
+    stderr: '',
+    durationMs: 0,
+  };
+}
+
 // =============================================================================
 // REACTIVE RUNTIME BACKEND STATE (Zero Simulation)
 // Synchronized with data/runtime/zavorth-runtime-state-bus.json
@@ -691,6 +722,36 @@ export const effortLevelStore = atom<string>('High');
 export const permissionModeStore = atom<string>('Workspace Auto');
 
 export const activeWorkspaceStore = atom<WorkspaceProject>(INITIAL_PROJECTS[0]);
+
+export const groupByStore = atom<'project' | 'none'>('project');
+export const sortOrderStore = atom<'updated' | 'title'>('updated');
+export const autoPinStore = atom<boolean>(false);
+export const showArchivedOnlyStore = atom<boolean>(false);
+
+export function toggleGroupBy(): void {
+  groupByStore.set(groupByStore.get() === 'project' ? 'none' : 'project');
+}
+
+export function toggleSortOrder(): void {
+  sortOrderStore.set(sortOrderStore.get() === 'updated' ? 'title' : 'updated');
+}
+
+export function toggleAutoPin(): void {
+  autoPinStore.set(!autoPinStore.get());
+}
+
+export function toggleArchivedOnly(): void {
+  showArchivedOnlyStore.set(!showArchivedOnlyStore.get());
+}
+
+export function markAllSessionsAsRead(): void {
+  sessionsStore.set(
+    sessionsStore.get().map((s) => ({
+      ...s,
+      statusIndicator: 'none' as const,
+    }))
+  );
+}
 
 export async function initRuntimeSync(): Promise<void> {
   try {

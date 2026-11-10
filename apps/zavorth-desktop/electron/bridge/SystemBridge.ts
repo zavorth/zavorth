@@ -1,4 +1,5 @@
 import { ipcMain, BrowserWindow, dialog, shell } from 'electron';
+import { exec } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -13,6 +14,8 @@ import {
   type SetEffortPayload,
   type SetWorkspacePayload,
   type SetPermissionPayload,
+  type TerminalExecutePayload,
+  type TerminalExecuteResult,
 } from './IpcContracts.js';
 
 const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
@@ -179,14 +182,51 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
 
   const handleOpenExplorer = async (_event: Electron.IpcMainInvokeEvent, payload: { path: string }): Promise<boolean> => {
     try {
-      if (fs.existsSync(payload.path)) {
-        await shell.openPath(payload.path);
+      const resolvedPath = path.resolve(payload.path || workspaceRoot);
+      if (fs.existsSync(resolvedPath)) {
+        const stats = fs.statSync(resolvedPath);
+        if (stats.isDirectory()) {
+          await shell.openPath(resolvedPath);
+        } else {
+          shell.showItemInFolder(resolvedPath);
+        }
         return true;
       }
-      return false;
+      await shell.openPath(workspaceRoot);
+      return true;
     } catch {
       return false;
     }
+  };
+
+  const handleTerminalExecute = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: TerminalExecutePayload
+  ): Promise<TerminalExecuteResult> => {
+    const startTime = Date.now();
+    const targetCwd = payload.cwd && fs.existsSync(payload.cwd) ? payload.cwd : workspaceRoot;
+
+    return new Promise((resolve) => {
+      exec(
+        payload.command,
+        {
+          cwd: targetCwd,
+          env: { ...process.env, LANG: 'en_US.UTF-8' },
+          timeout: 30000,
+          maxBuffer: 2 * 1024 * 1024,
+        },
+        (error, stdout, stderr) => {
+          const durationMs = Date.now() - startTime;
+          const exitCode = error && typeof error.code === 'number' ? error.code : error ? 1 : 0;
+          resolve({
+            exitCode,
+            stdout: stdout.toString(),
+            stderr: stderr.toString() || (error ? error.message : ''),
+            durationMs,
+          });
+        }
+      );
+    });
   };
 
   const handleGetRuntimeState = (): RuntimeStateSnapshotPayload => {
@@ -350,6 +390,7 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_EFFORT, handleSetEffort);
   ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_WORKSPACE, handleSetWorkspace);
   ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_PERMISSION, handleSetPermission);
+  ipcMain.handle(IPC_CHANNELS.TERMINAL_EXECUTE, handleTerminalExecute);
 
   return () => {
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_GET_INFO);
@@ -364,5 +405,6 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_EFFORT);
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_WORKSPACE);
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_PERMISSION);
+    ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_EXECUTE);
   };
 }

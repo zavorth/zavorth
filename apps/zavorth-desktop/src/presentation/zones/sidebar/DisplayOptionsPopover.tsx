@@ -1,15 +1,32 @@
 import React, { useRef, useEffect } from 'react';
+import { useStore } from '@nanostores/react';
 import {
   IconChevronRight,
   IconCheck,
 } from '@tabler/icons-react';
+import {
+  groupByStore,
+  sortOrderStore,
+  autoPinStore,
+  showArchivedOnlyStore,
+  toggleGroupBy,
+  toggleSortOrder,
+  toggleAutoPin,
+  toggleArchivedOnly,
+  markAllSessionsAsRead,
+} from '@/core/session/SessionBus';
 
 export interface DisplayOptionsPopoverProps {
+  readonly top?: number;
   readonly onClose: () => void;
 }
 
-export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ onClose }) => {
+export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ top = 120, onClose }) => {
   const menuRef = useRef<HTMLDivElement>(null);
+  const groupBy = useStore(groupByStore);
+  const sortOrder = useStore(sortOrderStore);
+  const autoPin = useStore(autoPinStore);
+  const archivedOnly = useStore(showArchivedOnlyStore);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -26,18 +43,19 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ on
       ref={menuRef}
       role="menu"
       aria-label="Display Options"
-      className="absolute right-0 top-full mt-1 w-[220px] bg-[#1a1923] border border-[#2c2b3d] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      style={{ top: `${top}px`, left: '254px' }}
+      className="fixed w-[220px] bg-[#1a1923] border border-[#2c2b3d] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* 1. Group By */}
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
+        onClick={() => toggleGroupBy()}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Group By</span>
-        <div className="flex items-center gap-1 text-[#8c8998] text-[11px]">
-          <span>Project</span>
+        <div className="flex items-center gap-1.5 text-[#8c8998] text-[11px]">
+          <span>{groupBy === 'project' ? 'Project' : 'None'}</span>
           <IconChevronRight size={11} />
         </div>
       </button>
@@ -46,12 +64,12 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ on
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
+        onClick={() => toggleSortOrder()}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Sort Conversations</span>
-        <div className="flex items-center gap-1 text-[#8c8998] text-[11px]">
-          <span>Last Updated</span>
+        <div className="flex items-center gap-1.5 text-[#8c8998] text-[11px]">
+          <span>{sortOrder === 'updated' ? 'Last Updated' : 'Title'}</span>
           <IconChevronRight size={11} />
         </div>
       </button>
@@ -64,7 +82,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ on
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Sort Projects</span>
-        <div className="flex items-center gap-1 text-[#8c8998] text-[11px]">
+        <div className="flex items-center gap-1.5 text-[#8c8998] text-[11px]">
           <span>Custom Order</span>
           <IconChevronRight size={11} />
         </div>
@@ -99,20 +117,22 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ on
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#8c8998] hover:text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
+        onClick={() => toggleAutoPin()}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Auto Pin</span>
+        {autoPin && <IconCheck size={12} className="text-[#4ade80]" />}
       </button>
 
       {/* 7. Archived Only */}
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#8c8998] hover:text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
+        onClick={() => toggleArchivedOnly()}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Archived Only</span>
+        {archivedOnly && <IconCheck size={12} className="text-[#4ade80]" />}
       </button>
 
       {/* Divider */}
@@ -122,8 +142,11 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ on
       <button
         type="button"
         role="menuitem"
-        onClick={onClose}
-        className="flex items-center px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
+        onClick={() => {
+          markAllSessionsAsRead();
+          onClose();
+        }}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
       >
         <span>Mark All as Read</span>
       </button>

@@ -77,6 +77,18 @@ export interface SetPermissionPayload {
   readonly mode: string;
 }
 
+export interface TerminalExecutePayload {
+  readonly command: string;
+  readonly cwd?: string;
+}
+
+export interface TerminalExecuteResult {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly durationMs: number;
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_CONTROL: 'zavorth:window:control',
@@ -93,4 +105,5 @@ export const IPC_CHANNELS = {
   RUNTIME_SET_EFFORT: 'zavorth:runtime:set-effort',
   RUNTIME_SET_WORKSPACE: 'zavorth:runtime:set-workspace',
   RUNTIME_SET_PERMISSION: 'zavorth:runtime:set-permission',
+  TERMINAL_EXECUTE: 'zavorth:terminal:execute',
 } as const;

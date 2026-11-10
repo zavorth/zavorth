@@ -9,6 +9,8 @@ import {
   IconCrosshair,
   IconX,
   IconFolder,
+  IconFolderPlus,
+  IconCheck,
 } from '@tabler/icons-react';
 import {
   addMessageToActiveSession,
@@ -18,10 +20,13 @@ import {
   permissionModeStore,
   pickedElementStore,
   activeWorkspaceStore,
+  projectsStore,
   attachPickedElement,
   updateSelectedModel,
   updateEffortLevel,
   updatePermissionMode,
+  updateActiveWorkspace,
+  promptOpenProjectFolder,
   initRuntimeSync,
 } from '@/core/session/SessionBus';
 import { CommandMenuPopover } from './CommandMenuPopover';
@@ -48,17 +53,20 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const mode = useStore(permissionModeStore);
   const pickedElement = useStore(pickedElementStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const projects = useStore(projectsStore);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
+  const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
   const permissionRef = useRef<HTMLDivElement>(null);
   const connectorsRef = useRef<HTMLDivElement>(null);
+  const workspaceMenuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -86,6 +94,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       if (connectorsRef.current && !connectorsRef.current.contains(target)) {
         setIsConnectorsOpen(false);
       }
+      if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) {
+        setIsWorkspaceMenuOpen(false);
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -97,6 +108,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsModelOpen(false);
     setIsPermissionOpen(false);
     setIsConnectorsOpen(false);
+    setIsWorkspaceMenuOpen(false);
   };
 
   const handleSend = () => {
@@ -252,28 +264,81 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Attached Picked Element Context Pill */}
+        {/* Attached Picked Element Context Pill (Discreet Dark Charcoal) */}
         {pickedElement && (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#171f2e] border border-[#233554] text-[11px] text-[#79c0ff] animate-in fade-in duration-100 shadow-md">
-            <IconCrosshair size={13} className="text-[#388bfd] shrink-0" />
-            <span className="font-semibold">{pickedElement.selector}</span>
-            <span className="text-[#8c8998] truncate">({pickedElement.text})</span>
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#21202b] border border-[#2e2c3d] text-[11px] text-[#ededef] w-fit shadow-md transition-all">
+            <IconCrosshair size={12} className="text-[#a09dae] shrink-0" />
+            <span className="font-mono text-[#ededef] text-[10.5px] font-medium">{pickedElement.selector}</span>
+            <span className="text-[#726f82] text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
             <button
               type="button"
               onClick={() => attachPickedElement(null)}
-              className="ml-auto p-0.5 text-[#8c8998] hover:text-[#f4f4f5] rounded cursor-pointer"
+              className="ml-1 p-0.5 text-[#726f82] hover:text-[#ededef] rounded cursor-pointer transition-colors"
               title="Remove attached element"
             >
-              <IconX size={12} />
+              <IconX size={11} />
             </button>
           </div>
         )}
 
-        {/* Active Workspace Pill (Codex Images 5 & 6) */}
+        {/* Docked Workspace Tab Emerging from Composer Top (Codex Desktop Standard) */}
         {activeWorkspace && (
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 w-fit rounded-md bg-[#191823] border border-[#272535] text-[11px] text-[#8e8a9f]">
-            <IconFolder size={12} className="text-[#656376] shrink-0" />
-            <span className="font-medium text-[#c0bdd0]">{activeWorkspace.name}</span>
+          <div className="relative z-10 -mb-[1px] ml-3 self-start">
+            <button
+              type="button"
+              onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-t-lg bg-[#1b1a21] border-t border-l border-r border-[#282734] text-[11px] text-[#8e8a9f] hover:text-[#ededef] transition-colors cursor-pointer select-none shadow-sm"
+              title="Switch or configure active project workspace"
+            >
+              <IconFolder size={12} className="text-[#726f82] shrink-0" />
+              <span className="font-medium text-[#ededef]">{activeWorkspace.name}</span>
+              <IconChevronDown size={10} className="text-[#626071] ml-0.5" />
+            </button>
+
+            {/* Project Switcher Dropdown */}
+            {isWorkspaceMenuOpen && (
+              <div
+                ref={workspaceMenuRef}
+                className="absolute bottom-full left-0 mb-1 w-[220px] bg-[#1a1923] border border-[#2c2b3d] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+              >
+                <div className="px-2 py-1 text-[10px] font-semibold text-[#656372] uppercase tracking-wider">
+                  Active Workspace
+                </div>
+                {projects.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      void updateActiveWorkspace(p);
+                      setIsWorkspaceMenuOpen(false);
+                    }}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                      p.id === activeWorkspace.id
+                        ? 'bg-[#272535] text-[#ededef] font-medium'
+                        : 'text-[#9c99a8] hover:bg-[#201f2c] hover:text-[#ededef]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <IconFolder size={12} className={p.id === activeWorkspace.id ? 'text-[#ededef]' : 'text-[#626071]'} />
+                      <span className="truncate">{p.name}</span>
+                    </div>
+                    {p.id === activeWorkspace.id && <IconCheck size={12} className="text-[#4ade80]" />}
+                  </button>
+                ))}
+                <div className="border-t border-[#252433] my-0.5" />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setIsWorkspaceMenuOpen(false);
+                    await promptOpenProjectFolder();
+                  }}
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[#9c99a8] hover:bg-[#201f2c] hover:text-[#ededef] transition-colors cursor-pointer"
+                >
+                  <IconFolderPlus size={12} className="text-[#626071]" />
+                  <span>Open another folder...</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 

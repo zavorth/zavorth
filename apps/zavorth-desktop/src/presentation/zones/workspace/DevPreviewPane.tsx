@@ -26,6 +26,8 @@ import {
   attachPickedElement,
   pickedElementStore,
   type PickedElement,
+  executeTerminalCommand,
+  activeWorkspaceStore,
 } from '@/core/session/SessionBus';
 import {
   studioStateStore,
@@ -72,15 +74,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Terminal state
+  const activeWorkspace = useStore(activeWorkspaceStore);
   const [terminalHistory, setTerminalHistory] = useState<string[]>([
-    '$ zavorth agent run --supervised',
-    '[Zavorth-Runtime] Engine v2.0 initialized on localhost',
-    '[Governance] Confinement: runtime-local (DEV WORKSPACE)',
-    '[Model] DeepSeek-V4.1-Flash (High reasoning effort)',
-    '[Swarm] Subagents ready: 0 active, 4 available',
-    '$ git status --short',
-    ' M apps/zavorth-desktop/electron/bridge/SystemBridge.ts',
-    ' M apps/zavorth-desktop/src/core/session/SessionBus.ts',
+    'Zavorth Sovereign Console [PowerShell Host Execution]',
+    `Directory: ${activeWorkspace.path || 'C:\\DEV WORKSPACE'}`,
+    'Ready. Type any shell command (e.g. dir, git status, git diff, npm test)...',
   ]);
   const [terminalInput, setTerminalInput] = useState('');
 
@@ -109,22 +107,37 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleTerminalSubmit = (e: React.FormEvent) => {
+  const handleTerminalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cmd = terminalInput.trim();
     if (!cmd) return;
-    setTerminalHistory((prev) => [
-      ...prev,
-      `$ ${cmd}`,
-      cmd === 'clear'
-        ? ''
-        : cmd === 'zavorth status'
-        ? '[Zavorth] Status: Active · 0 errors · All systems operational'
-        : cmd.startsWith('git')
-        ? 'On branch feat/zavorth-desktop-sovereign-cleanroom\nnothing to commit, working tree clean'
-        : `Command executed: "${cmd}" (exit code 0)`,
-    ]);
+
+    if (cmd === 'clear' || cmd === 'cls') {
+      setTerminalHistory([]);
+      setTerminalInput('');
+      return;
+    }
+
+    const promptLine = `PS ${activeWorkspace.path || 'C:\\DEV WORKSPACE'}> ${cmd}`;
+    setTerminalHistory((prev) => [...prev, promptLine]);
     setTerminalInput('');
+
+    const res = await executeTerminalCommand(cmd, activeWorkspace.path);
+    setTerminalHistory((prev) => {
+      const outputLines: string[] = [];
+      if (res.stdout) {
+        outputLines.push(...res.stdout.trimEnd().split('\n'));
+      }
+      if (res.stderr) {
+        outputLines.push(...res.stderr.trimEnd().split('\n'));
+      }
+      if (outputLines.length === 0 && res.exitCode === 0) {
+        outputLines.push('');
+      } else if (res.exitCode !== 0 && !res.stderr) {
+        outputLines.push(`[Process failed with exit code ${res.exitCode}]`);
+      }
+      return [...prev, ...outputLines];
+    });
   };
 
   const handleRollback = async () => {
@@ -366,38 +379,42 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* TAB 2: TERMINAL (Interactive Governed Shell) */}
+      {/* TAB 2: TERMINAL (Authentic Host PowerShell / Shell Console) */}
       {/* ===================================================================== */}
       {currentTab === 'terminal' && (
-        <div className="flex-1 flex flex-col bg-[#0f0e13] p-3 font-mono text-[11.5px] overflow-hidden">
-          <div className="flex-1 overflow-y-auto flex flex-col gap-1 text-[#d6d3e0] scrollbar-none pb-2">
-            {terminalHistory.map((line, idx) => (
-              <div
-                key={idx}
-                className={
-                  line.startsWith('$')
-                    ? 'text-[#f4f4f5] font-semibold'
-                    : line.startsWith('[')
-                    ? 'text-[#388bfd]'
-                    : line.startsWith(' M ')
-                    ? 'text-[#fbbf24]'
-                    : 'text-[#9ca3af]'
-                }
-              >
-                {line}
-              </div>
-            ))}
+        <div className="flex-1 flex flex-col bg-[#0e0d13] p-3 font-mono text-[11px] overflow-hidden select-text">
+          <div className="flex-1 overflow-y-auto flex flex-col gap-0.5 text-[#b3b0c2] scrollbar-none pb-2 whitespace-pre-wrap">
+            {terminalHistory.map((line, idx) => {
+              const isPrompt = line.startsWith('PS ') || line.startsWith('$');
+              const isError = line.toLowerCase().includes('error') || line.toLowerCase().includes('fatal:') || line.includes('failed with exit code');
+              return (
+                <div
+                  key={idx}
+                  className={`leading-relaxed ${
+                    isPrompt
+                      ? 'text-[#f4f4f6] font-semibold pt-1'
+                      : isError
+                      ? 'text-[#f87171]'
+                      : 'text-[#9c99ad]'
+                  }`}
+                >
+                  {line}
+                </div>
+              );
+            })}
           </div>
 
           {/* Interactive Shell Prompt */}
-          <form onSubmit={handleTerminalSubmit} className="pt-2 border-t border-[#23222a] flex items-center gap-2">
-            <span className="text-[#388bfd] font-bold">$</span>
+          <form onSubmit={handleTerminalSubmit} className="pt-2 border-t border-[#212028] flex items-center gap-2">
+            <span className="text-[#656376] font-semibold shrink-0 select-none">
+              PS &gt;
+            </span>
             <input
               type="text"
               value={terminalInput}
               onChange={(e) => setTerminalInput(e.target.value)}
-              placeholder="Digite um comando (ex: zavorth status, git status, clear)..."
-              className="flex-1 bg-transparent border-0 outline-none text-[#ededef] font-mono text-[11.5px] placeholder-[#4b5563]"
+              placeholder="Run command (e.g. dir, git status, git diff, node -v)..."
+              className="flex-1 bg-transparent border-0 outline-none text-[#ededef] font-mono text-[11px] placeholder-[#4f4d5e]"
             />
           </form>
         </div>
