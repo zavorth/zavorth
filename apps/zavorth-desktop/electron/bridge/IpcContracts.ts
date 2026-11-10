@@ -227,6 +227,44 @@ export interface SessionUpdateMetaPayload {
   readonly projectId?: string;
 }
 
+export type MarketplaceTab = 'plugins' | 'skills';
+export type SkillFilterGroup = 'all' | 'personal' | 'system';
+export type PluginSection = 'channels' | 'integrations' | 'infrastructure' | 'search' | 'core';
+
+export interface MarketplaceItemPayload {
+  readonly id: string;
+  readonly name: string;
+  readonly category: MarketplaceTab;
+  readonly section: PluginSection | 'installed';
+  readonly brandIcon: string;
+  readonly description: string;
+  readonly installed: boolean;
+  readonly version?: string;
+  readonly author?: string;
+  readonly filterGroup?: 'personal' | 'system';
+  readonly capabilities?: readonly string[];
+  readonly status?: 'active' | 'inactive' | 'error' | 'installing';
+}
+
+export interface MarketplaceTogglePayload {
+  readonly id: string;
+  readonly name: string;
+  readonly enable: boolean;
+  readonly category: MarketplaceTab;
+}
+
+export interface MarketplaceAddCustomPayload {
+  readonly type: 'mcp' | 'plugin' | 'skill';
+  readonly name: string;
+  readonly description: string;
+  readonly command?: string;
+}
+
+export interface MarketplaceOperationResult {
+  readonly success: boolean;
+  readonly error?: string;
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_CONTROL: 'zavorth:window:control',
@@ -257,4 +295,9 @@ export const IPC_CHANNELS = {
   SESSION_SAVE: 'zavorth:session:save',
   SESSION_DELETE: 'zavorth:session:delete',
   SESSION_UPDATE_META: 'zavorth:session:update-meta',
+  MARKETPLACE_LIST_PLUGINS: 'zavorth:marketplace:list-plugins',
+  MARKETPLACE_TOGGLE_PLUGIN: 'zavorth:marketplace:toggle-plugin',
+  MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',
+  MARKETPLACE_TOGGLE_SKILL: 'zavorth:marketplace:toggle-skill',
+  MARKETPLACE_ADD_CUSTOM: 'zavorth:marketplace:add-custom',
 } as const;

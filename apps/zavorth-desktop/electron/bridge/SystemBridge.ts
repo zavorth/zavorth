@@ -30,11 +30,12 @@ import {
 import { gatewayStreamBridge } from './GatewayStreamBridge.js';
 import { registerTerminalBridge } from './TerminalBridge.js';
 import { registerSessionDatabaseBridge } from './SessionDatabase.js';
+import { registerMarketplaceBridge } from './MarketplaceBridge.js';
 
-const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
-const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');
+export const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
+export const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');
 
-function findZavorthProjectRoot(startPath: string): string {
+export function findZavorthProjectRoot(startPath: string = process.cwd()): string {
   let current = path.resolve(startPath);
   for (let i = 0; i < 6; i++) {
     const candidateBus = path.join(current, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
@@ -648,10 +649,12 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
 
   const cleanupTerminal = registerTerminalBridge(mainWindow);
   const cleanupSessions = registerSessionDatabaseBridge(mainWindow);
+  const cleanupMarketplace = registerMarketplaceBridge(mainWindow);
 
   return () => {
     cleanupTerminal();
     cleanupSessions();
+    cleanupMarketplace();
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_GET_INFO);
     ipcMain.removeHandler(IPC_CHANNELS.WINDOW_CONTROL);
     ipcMain.removeHandler(IPC_CHANNELS.AGENT_DISPATCH_PROMPT);

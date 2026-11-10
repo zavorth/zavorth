@@ -32,6 +32,7 @@ import {
   promptOpenProjectFolder,
   updateActiveWorkspace,
 } from '@/core/session/SessionBus';
+import { activeSurfaceStore, openMarketplace } from '@/core/marketplace/MarketplaceBus';
 import type { WorkspaceSession, WorkspaceProject } from '@/core/session/types';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
@@ -44,6 +45,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const sessions = useStore(sessionsStore);
   const projects = useStore(projectsStore);
   const activeSessionId = useStore(activeSessionIdStore);
+  const activeSurface = useStore(activeSurfaceStore);
   const [searchQuery, setSearchQuery] = useState('');
   const [isPinnedOpen, setIsPinnedOpen] = useState(true);
   const [isProjectsOpen, setIsProjectsOpen] = useState(true);
@@ -203,9 +205,18 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
 
           <button
             type="button"
-            className="h-7 px-2 rounded-md flex items-center gap-2 hover:bg-[#201f26] hover:text-[#f0edf5] transition-colors text-[12.5px]"
+            onClick={openMarketplace}
+            className={`h-7 px-2 rounded-md flex items-center gap-2 transition-colors text-[12.5px] cursor-pointer ${
+              activeSurface === 'marketplace'
+                ? 'bg-[#282634] text-[#f0edf5] font-medium'
+                : 'hover:bg-[#201f26] hover:text-[#f0edf5] text-[#a09da8]'
+            }`}
+            title="Customizar Workspace: Plugins, Bridges, Servidores MCP & Skills"
           >
-            <IconAdjustmentsHorizontal size={14} className="text-[#6c6978]" />
+            <IconAdjustmentsHorizontal
+              size={14}
+              className={activeSurface === 'marketplace' ? 'text-[#818cf8]' : 'text-[#6c6978]'}
+            />
             <span>Customize</span>
           </button>
         </div>

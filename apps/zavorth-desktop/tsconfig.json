@@ -18,6 +18,8 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
+      "@zavorth/ui": ["../../packages/zavorth-ui/src/index.ts"],
+      "@zavorth/ui/*": ["../../packages/zavorth-ui/src/*"],
       "@/*": ["src/*"]
     }
   },

@@ -132,3 +132,19 @@ export type {
   ZavorthHostNotification,
   ZavorthHostNotificationTone,
 } from './host';
+
+export {
+  BrandIcon,
+  MarketplaceView,
+} from './features/marketplace';
+export type {
+  BrandIconProps,
+  MarketplaceViewProps,
+  MarketplaceItem,
+  MarketplaceTab,
+  SkillFilterGroup,
+  PluginSection,
+  CustomItemPayload,
+  MarketplaceOperations,
+} from './features/marketplace';
+

@@ -9,6 +9,10 @@ import {
   type SessionSavePayload,
   type SessionDeletePayload,
   type SessionUpdateMetaPayload,
+  type MarketplaceItemPayload,
+  type MarketplaceTogglePayload,
+  type MarketplaceAddCustomPayload,
+  type MarketplaceOperationResult,
 } from '../../../electron/bridge/IpcContracts.js';
 
 export interface DesktopBridge {
@@ -36,6 +40,13 @@ export interface DesktopBridge {
   readonly sessionSave: (session: SavedSessionRecord) => Promise<{ success: boolean }>;
   readonly sessionDelete: (sessionId: string) => Promise<{ success: boolean }>;
   readonly sessionUpdateMeta: (payload: SessionUpdateMetaPayload) => Promise<{ success: boolean }>;
+
+  // Marketplace API
+  readonly marketplaceListPlugins: () => Promise<readonly MarketplaceItemPayload[]>;
+  readonly marketplaceTogglePlugin: (payload: MarketplaceTogglePayload) => Promise<MarketplaceOperationResult>;
+  readonly marketplaceListSkills: () => Promise<readonly MarketplaceItemPayload[]>;
+  readonly marketplaceToggleSkill: (payload: MarketplaceTogglePayload) => Promise<MarketplaceOperationResult>;
+  readonly marketplaceAddCustom: (payload: MarketplaceAddCustomPayload) => Promise<MarketplaceOperationResult>;
 }
 
 class SovereignDesktopBridge implements DesktopBridge {
@@ -125,6 +136,51 @@ class SovereignDesktopBridge implements DesktopBridge {
         payload
       )) || { success: false }
     );
+  }
+
+  // Marketplace API Implementation
+  async marketplaceListPlugins(): Promise<readonly MarketplaceItemPayload[]> {
+    const result = await this.sendIpc<readonly MarketplaceItemPayload[]>(
+      IPC_CHANNELS.MARKETPLACE_LIST_PLUGINS
+    );
+    return result || [];
+  }
+
+  async marketplaceTogglePlugin(
+    payload: MarketplaceTogglePayload
+  ): Promise<MarketplaceOperationResult> {
+    const result = await this.sendIpc<MarketplaceOperationResult, MarketplaceTogglePayload>(
+      IPC_CHANNELS.MARKETPLACE_TOGGLE_PLUGIN,
+      payload
+    );
+    return result || { success: false, error: 'IPC call failed' };
+  }
+
+  async marketplaceListSkills(): Promise<readonly MarketplaceItemPayload[]> {
+    const result = await this.sendIpc<readonly MarketplaceItemPayload[]>(
+      IPC_CHANNELS.MARKETPLACE_LIST_SKILLS
+    );
+    return result || [];
+  }
+
+  async marketplaceToggleSkill(
+    payload: MarketplaceTogglePayload
+  ): Promise<MarketplaceOperationResult> {
+    const result = await this.sendIpc<MarketplaceOperationResult, MarketplaceTogglePayload>(
+      IPC_CHANNELS.MARKETPLACE_TOGGLE_SKILL,
+      payload
+    );
+    return result || { success: false, error: 'IPC call failed' };
+  }
+
+  async marketplaceAddCustom(
+    payload: MarketplaceAddCustomPayload
+  ): Promise<MarketplaceOperationResult> {
+    const result = await this.sendIpc<MarketplaceOperationResult, MarketplaceAddCustomPayload>(
+      IPC_CHANNELS.MARKETPLACE_ADD_CUSTOM,
+      payload
+    );
+    return result || { success: false, error: 'IPC call failed' };
   }
 }
 
