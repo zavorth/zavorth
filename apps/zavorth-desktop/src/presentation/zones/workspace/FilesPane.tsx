@@ -9,6 +9,10 @@ import {
   IconX,
   IconFileCode,
   IconRefresh,
+  IconTextWrap,
+  IconTextWrapDisabled,
+  IconLayoutSidebar,
+  IconLayoutSidebarLeftCollapse,
 } from '@tabler/icons-react';
 import {
   fileTreeStore,
@@ -103,6 +107,8 @@ export const FilesPane: React.FC = () => {
   const activeWorkspace = useStore(activeWorkspaceStore);
 
   const [copied, setCopied] = useState(false);
+  const [isWrapped, setIsWrapped] = useState(true);
+  const [isTreeVisible, setIsTreeVisible] = useState(true);
 
   useEffect(() => {
     loadWorkspaceFileTree(activeWorkspace.path || undefined);
@@ -146,54 +152,56 @@ export const FilesPane: React.FC = () => {
   return (
     <div className="flex-1 flex min-h-0 bg-[#16151b] overflow-hidden select-none">
       {/* ===================================================================== */}
-      {/* LEFT SUBPANEL: File Explorer Tree (176px Compact)                     */}
+      {/* LEFT SUBPANEL: File Explorer Tree (160px Compact / Collapsible)       */}
       {/* ===================================================================== */}
-      <div className="w-44 shrink-0 border-r border-[#23222a] flex flex-col bg-[#141318]">
-        {/* Search / Filter Input matching harness-studio files-pane.png */}
-        <div className="p-2 border-b border-[#23222a]">
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#1a1921] border border-[#2b2a36] text-[11px] text-[#8e8b9e] focus-within:border-[#4c4a5c]">
-            <IconSearch size={12} className="shrink-0 text-[#656374]" />
-            <input
-              type="text"
-              value={filter}
-              onChange={(e) => fileFilterStore.set(e.target.value)}
-              placeholder="Filter, or ? to search in files"
-              className="w-full bg-transparent text-[#ededef] placeholder-[#656374] outline-none text-[11px]"
-            />
-            {filter && (
-              <button
-                type="button"
-                onClick={() => fileFilterStore.set('')}
-                className="text-[#656374] hover:text-[#ededef]"
-              >
-                <IconX size={11} />
-              </button>
+      {isTreeVisible && (
+        <div className="w-40 shrink-0 border-r border-[#23222a] flex flex-col bg-[#141318]">
+          {/* Search / Filter Input matching harness-studio files-pane.png */}
+          <div className="p-2 border-b border-[#23222a]">
+            <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#1a1921] border border-[#2b2a36] text-[11px] text-[#8e8b9e] focus-within:border-[#4c4a5c]">
+              <IconSearch size={12} className="shrink-0 text-[#656374]" />
+              <input
+                type="text"
+                value={filter}
+                onChange={(e) => fileFilterStore.set(e.target.value)}
+                placeholder="Filter files..."
+                className="w-full bg-transparent text-[#ededef] placeholder-[#656374] outline-none text-[11px]"
+              />
+              {filter && (
+                <button
+                  type="button"
+                  onClick={() => fileFilterStore.set('')}
+                  className="text-[#656374] hover:text-[#ededef]"
+                >
+                  <IconX size={11} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Tree Container */}
+          <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-[#262530]">
+            {isLoading ? (
+              <div className="flex items-center justify-center p-6 text-[#726f82] text-[11.5px] gap-2">
+                <IconRefresh size={13} className="animate-spin" />
+                <span>Scanning...</span>
+              </div>
+            ) : displayedTree.length === 0 ? (
+              <div className="p-4 text-center text-[#676476] text-[11px]">No files matching filter</div>
+            ) : (
+              displayedTree.map((node) => (
+                <TreeNodeRow
+                  key={node.path}
+                  node={node}
+                  depth={0}
+                  activePath={activeFile ? activeFile.path : null}
+                  onSelect={(selected) => openFileInEditor(selected)}
+                />
+              ))
             )}
           </div>
         </div>
-
-        {/* Tree Container */}
-        <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-[#262530]">
-          {isLoading ? (
-            <div className="flex items-center justify-center p-6 text-[#726f82] text-[11.5px] gap-2">
-              <IconRefresh size={13} className="animate-spin" />
-              <span>Scanning files...</span>
-            </div>
-          ) : displayedTree.length === 0 ? (
-            <div className="p-4 text-center text-[#676476] text-[11px]">No files matching filter</div>
-          ) : (
-            displayedTree.map((node) => (
-              <TreeNodeRow
-                key={node.path}
-                node={node}
-                depth={0}
-                activePath={activeFile ? activeFile.path : null}
-                onSelect={(selected) => openFileInEditor(selected)}
-              />
-            ))
-          )}
-        </div>
-      </div>
+      )}
 
       {/* ===================================================================== */}
       {/* RIGHT SUBPANEL: Open Tabs, Breadcrumb & Code Viewer                   */}
@@ -238,14 +246,35 @@ export const FilesPane: React.FC = () => {
         {activeFile ? (
           <>
             {/* Active File Subheader Breadcrumb & Actions Bar matching harness-studio */}
-            <div className="h-7 px-3 bg-[#141318] border-b border-[#23222a] flex items-center justify-between text-[11px] shrink-0 text-[#858296]">
-              {/* Path Breadcrumbs */}
+            <div className="h-7 px-2.5 bg-[#141318] border-b border-[#23222a] flex items-center justify-between text-[11px] shrink-0 text-[#858296]">
+              {/* Path Breadcrumbs + Tree Toggle */}
               <div className="flex items-center gap-1.5 truncate">
+                <button
+                  type="button"
+                  onClick={() => setIsTreeVisible(!isTreeVisible)}
+                  className={`p-1 rounded hover:bg-[#1f1e28] transition-colors cursor-pointer shrink-0 ${
+                    !isTreeVisible ? 'text-[#388bfd]' : 'text-[#858296] hover:text-[#ededef]'
+                  }`}
+                  title={isTreeVisible ? 'Collapse file tree' : 'Expand file tree'}
+                >
+                  {isTreeVisible ? <IconLayoutSidebarLeftCollapse size={13} /> : <IconLayoutSidebar size={13} />}
+                </button>
                 <span className="font-mono text-[#b3b0c4] truncate">{activeFile.relativePath}</span>
               </div>
 
-              {/* Actions */}
-              <div className="flex items-center gap-1.5 shrink-0">
+              {/* Actions: Soft Wrap Toggle & Copy Path */}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsWrapped(!isWrapped)}
+                  className={`p-1 rounded hover:bg-[#1f1e28] transition-colors cursor-pointer ${
+                    isWrapped ? 'text-[#388bfd]' : 'text-[#858296] hover:text-[#ededef]'
+                  }`}
+                  title={isWrapped ? 'Word wrap active (click for horizontal scroll)' : 'Word wrap disabled (click to wrap)'}
+                >
+                  {isWrapped ? <IconTextWrap size={13} /> : <IconTextWrapDisabled size={13} />}
+                </button>
+
                 <button
                   type="button"
                   onClick={handleCopyPath}
@@ -262,7 +291,7 @@ export const FilesPane: React.FC = () => {
             </div>
 
             {/* Code Content */}
-            <CodeSyntaxView content={activeFile.content} language={activeFile.language} />
+            <CodeSyntaxView content={activeFile.content} language={activeFile.language} isWrapped={isWrapped} />
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[#656374]">

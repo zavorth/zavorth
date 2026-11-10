@@ -3,6 +3,7 @@ import React from 'react';
 export interface CodeSyntaxViewProps {
   readonly content: string;
   readonly language: string;
+  readonly isWrapped?: boolean;
 }
 
 /**
@@ -109,28 +110,36 @@ function renderHighlightedLine(line: string, language: string): React.ReactNode 
   );
 }
 
-export const CodeSyntaxView: React.FC<CodeSyntaxViewProps> = ({ content, language }) => {
+export const CodeSyntaxView: React.FC<CodeSyntaxViewProps> = ({
+  content,
+  language,
+  isWrapped = true,
+}) => {
   const lines = content.split('\n');
 
   return (
-    <div className="flex flex-1 min-h-0 overflow-auto font-mono text-[12px] leading-[20px] select-text bg-[#141318]">
-      {/* Line Numbers Gutter */}
-      <div className="w-9 shrink-0 select-none py-3 pr-2.5 text-right bg-[#121116] border-r border-[#22212a] text-[#555260] font-mono text-[11px]">
-        {lines.map((_, index) => (
-          <div key={index} className="h-[20px]">
-            {index + 1}
-          </div>
-        ))}
-      </div>
+    <div className="flex-1 min-h-0 overflow-auto font-mono text-[12px] select-text bg-[#141318]">
+      <table className="w-full border-collapse">
+        <tbody>
+          {lines.map((line, index) => (
+            <tr key={index} className="hover:bg-[#1a1922]/70 group">
+              {/* Line Numbers Gutter */}
+              <td className="w-10 select-none py-0.5 pr-2 pl-2 text-right bg-[#121116] border-r border-[#22212a] text-[#555260] font-mono text-[11px] align-top whitespace-nowrap">
+                {index + 1}
+              </td>
 
-      {/* Code Text Column */}
-      <div className="flex-1 py-3 px-3 min-w-0 overflow-x-auto whitespace-pre font-mono text-[#e0def2]">
-        {lines.map((line, index) => (
-          <div key={index} className="h-[20px] hover:bg-[#1a1922]/60">
-            {renderHighlightedLine(line, language)}
-          </div>
-        ))}
-      </div>
+              {/* Code Text Column */}
+              <td
+                className={`py-0.5 pl-3 pr-3 font-mono text-[12px] leading-[20px] text-[#e0def2] ${
+                  isWrapped ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                }`}
+              >
+                {renderHighlightedLine(line, language)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };

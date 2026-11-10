@@ -18,7 +18,7 @@ export const UnifiedWorkspace: React.FC = () => {
   const [isRightPaneOpen, setIsRightPaneOpen] = useState(true);
   const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('files');
   const [composerPrompt, setComposerPrompt] = useState('');
-  const [rightPaneWidth, setRightPaneWidth] = useState(580);
+  const [rightPaneWidth, setRightPaneWidth] = useState(660);
   const [isMaximized, setIsMaximized] = useState(false);
 
   const handleReplyQuote = (text: string) => {
