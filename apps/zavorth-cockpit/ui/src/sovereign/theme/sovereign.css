@@ -105,6 +105,15 @@ button {
   letter-spacing: -0.02em;
 }
 
+.sv-sovereign-app-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f1f3f7;
+  font-family: inherit;
+  user-select: none;
+}
+
 .sv-sovereign-ws-label {
   font-size: 12px;
   font-weight: 600;

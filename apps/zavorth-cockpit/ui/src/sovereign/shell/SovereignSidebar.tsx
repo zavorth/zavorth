@@ -87,10 +87,10 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
 
   return (
     <aside class="sv-unified-sidebar">
-      {/* 1. Sovereign Workspace Header (Clean & Modern, No "Z" Mark) */}
+      {/* 1. Sovereign Application Header (Clean & Modern App Identity) */}
       <div class="sv-sidebar-header-row">
-        <div class="sv-sidebar-workspace-title" onClick={() => handleNav("/")}>
-          <span class="sv-sovereign-ws-label">DEV WORKSPACE</span>
+        <div class="sv-sidebar-workspace-title" onClick={() => handleNav("/")} title="Zavorth Cockpit">
+          <span class="sv-sovereign-app-title">Zavorth</span>
         </div>
 
         <div class="sv-sidebar-header-actions">
