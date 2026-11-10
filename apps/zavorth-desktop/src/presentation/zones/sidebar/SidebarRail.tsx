@@ -25,6 +25,7 @@ import {
   activeSessionIdStore,
   projectsStore,
   setActiveSession,
+  setSplitSession,
   createNewSession,
   createNewSessionInWorkspace,
   togglePinSession,
@@ -235,7 +236,13 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                 return (
                   <div
                     key={session.id}
-                    onClick={() => setActiveSession(session.id)}
+                    onClick={(e) => {
+                      if (e.altKey) {
+                        setSplitSession(session.id);
+                      } else {
+                        setActiveSession(session.id);
+                      }
+                    }}
                     className={`h-7 px-2 rounded-md flex items-center justify-between text-[12.5px] cursor-pointer group transition-colors ${
                       isActive
                         ? 'bg-[#2a2835] text-[#ededef] font-medium'
@@ -390,9 +397,13 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                             return (
                               <div
                                 key={session.id}
-                                onClick={() => {
-                                  setActiveSession(session.id);
-                                  void updateActiveWorkspace(project);
+                                onClick={(e) => {
+                                  if (e.altKey) {
+                                    setSplitSession(session.id);
+                                  } else {
+                                    setActiveSession(session.id);
+                                    void updateActiveWorkspace(project);
+                                  }
                                 }}
                                 className={`h-6.5 px-2 rounded-md flex items-center justify-between transition-colors text-[12px] cursor-pointer group ${
                                   isActive
@@ -448,7 +459,13 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
                 return (
                   <div
                     key={session.id}
-                    onClick={() => setActiveSession(session.id)}
+                    onClick={(e) => {
+                      if (e.altKey) {
+                        setSplitSession(session.id);
+                      } else {
+                        setActiveSession(session.id);
+                      }
+                    }}
                     className={`h-7 px-2 rounded-md flex items-center justify-between text-left transition-colors cursor-pointer group ${
                       isActive
                         ? 'bg-[#2a2835] text-[#ededef] font-medium'

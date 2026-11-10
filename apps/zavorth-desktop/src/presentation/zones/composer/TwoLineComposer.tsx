@@ -6,6 +6,8 @@ import {
   IconChevronDown,
   IconMicrophone,
   IconPlayerStop,
+  IconCrosshair,
+  IconX,
 } from '@tabler/icons-react';
 import {
   addMessageToActiveSession,
@@ -13,6 +15,8 @@ import {
   selectedModelStore,
   effortLevelStore,
   permissionModeStore,
+  pickedElementStore,
+  attachPickedElement,
   updateSelectedModel,
   updateEffortLevel,
   updatePermissionMode,
@@ -40,6 +44,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
   const mode = useStore(permissionModeStore);
+  const pickedElement = useStore(pickedElementStore);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -93,16 +98,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const handleSend = () => {
     const trimmed = prompt.trim();
-    if (!trimmed) return;
+    if (!trimmed && !pickedElement) return;
+
+    const fullContent = pickedElement
+      ? `[Element Context: ${pickedElement.selector} - ${pickedElement.text}]\n\n${trimmed}`
+      : trimmed;
 
     addMessageToActiveSession({
       id: `msg-${Date.now()}`,
       role: 'user',
-      content: trimmed,
+      content: fullContent,
       timestamp: Date.now(),
     });
 
     setPrompt('');
+    attachPickedElement(null);
     closeAllPopovers();
 
     // Trigger authentic agent execution through SessionBus
@@ -236,6 +246,23 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         {isConnectorsOpen && (
           <div ref={connectorsRef}>
             <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
+          </div>
+        )}
+
+        {/* Attached Picked Element Context Pill */}
+        {pickedElement && (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#171f2e] border border-[#233554] text-[11px] text-[#79c0ff] animate-in fade-in duration-100 shadow-md">
+            <IconCrosshair size={13} className="text-[#388bfd] shrink-0" />
+            <span className="font-semibold">{pickedElement.selector}</span>
+            <span className="text-[#8c8998] truncate">({pickedElement.text})</span>
+            <button
+              type="button"
+              onClick={() => attachPickedElement(null)}
+              className="ml-auto p-0.5 text-[#8c8998] hover:text-[#f4f4f5] rounded cursor-pointer"
+              title="Remove attached element"
+            >
+              <IconX size={12} />
+            </button>
           </div>
         )}
 

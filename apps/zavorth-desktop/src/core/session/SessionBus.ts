@@ -506,14 +506,43 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
 ]);
 
 export const activeSessionIdStore = atom<string>('dev-falta');
+export const splitSessionIdStore = atom<string | null>(null);
+
+export interface PickedElement {
+  readonly id: string;
+  readonly selector: string;
+  readonly tag: string;
+  readonly text: string;
+  readonly summary: string;
+}
+
+export const pickedElementStore = atom<PickedElement | null>(null);
 
 export function getActiveSession(): WorkspaceSession | undefined {
   const activeId = activeSessionIdStore.get();
   return sessionsStore.get().find((s) => s.id === activeId);
 }
 
+export function getSplitSession(): WorkspaceSession | undefined {
+  const splitId = splitSessionIdStore.get();
+  if (!splitId) return undefined;
+  return sessionsStore.get().find((s) => s.id === splitId);
+}
+
 export function setActiveSession(id: string): void {
   activeSessionIdStore.set(id);
+}
+
+export function setSplitSession(id: string | null): void {
+  splitSessionIdStore.set(id);
+}
+
+export function closeSplitSession(): void {
+  splitSessionIdStore.set(null);
+}
+
+export function attachPickedElement(element: PickedElement | null): void {
+  pickedElementStore.set(element);
 }
 
 export function togglePinSession(id: string): void {

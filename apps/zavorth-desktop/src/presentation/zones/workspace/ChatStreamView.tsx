@@ -11,6 +11,7 @@ import {
   IconCheck,
   IconLayoutColumns,
   IconLayoutSidebar,
+  IconX,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
@@ -28,6 +29,10 @@ import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
 
 export interface ChatStreamViewProps {
+  readonly sessionId?: string;
+  readonly isSplitPane?: boolean;
+  readonly onCloseSplit?: () => void;
+  readonly onToggleSplit?: () => void;
   readonly onToggleBrowser?: () => void;
   readonly isBrowserOpen?: boolean;
   readonly onToggleSession?: () => void;
@@ -36,6 +41,10 @@ export interface ChatStreamViewProps {
 }
 
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
+  sessionId,
+  isSplitPane = false,
+  onCloseSplit,
+  onToggleSplit,
   onToggleBrowser,
   isBrowserOpen = true,
   onToggleSession,
@@ -43,10 +52,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   onReplyText,
 }) => {
   const sessions = useStore(sessionsStore);
-  const activeSessionId = useStore(activeSessionIdStore);
+  const globalActiveSessionId = useStore(activeSessionIdStore);
+  const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const activeSession = sessions.find((s) => s.id === activeSessionId);
+  const activeSession = sessions.find((s) => s.id === targetSessionId);
   const messages = activeSession?.messages ?? [];
 
   const handleCopy = (id: string, text: string) => {
@@ -117,7 +127,27 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
         {/* Action Icons Group (Harness Studio app-dark.png Exact) */}
         <div className="flex items-center gap-0.5 text-[#6c6978]">
+          {isSplitPane ? (
+            <button
+              type="button"
+              onClick={onCloseSplit}
+              className="p-1.5 rounded text-[#f87171] hover:bg-[#2c1c24] transition-colors"
+              title="Close split pane"
+            >
+              <IconX size={13} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleSplit}
+              className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
+              title="Split editor (Alt+Click on sidebar session)"
+            >
+              <IconLayoutColumns size={13} />
+            </button>
+          )}
           <button
+            type="button"
             onClick={onToggleSession}
             className={`p-1.5 rounded transition-colors ${
               isSessionOpen ? 'text-[#388bfd] bg-[#1e2333]' : 'hover:text-[#ededef] hover:bg-[#1f1e26]'
@@ -127,12 +157,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <IconLayoutSidebar size={13} />
           </button>
           <button
+            type="button"
             className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
             title="Terminal"
           >
             <IconTerminal2 size={13} />
           </button>
           <button
+            type="button"
             onClick={onToggleBrowser}
             className={`p-1.5 rounded transition-colors ${
               isBrowserOpen ? 'text-[#388bfd] bg-[#1e2333]' : 'hover:text-[#ededef] hover:bg-[#1f1e26]'
@@ -142,12 +174,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <IconWorld size={13} />
           </button>
           <button
+            type="button"
             className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
             title="Artifacts & Files"
           >
             <IconFolder size={13} />
           </button>
           <button
+            type="button"
             className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
             title="More Options"
           >
@@ -168,7 +202,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           <EmptySessionView
             onSelectSuggestion={onReplyText}
           />
-        ) : activeSessionId === 'eng-400' ? (
+        ) : targetSessionId === 'eng-400' ? (
           <div className="max-w-[768px] mx-auto flex flex-col gap-7">
             {/* ============================================================== */}
             {/* TURN 1: Models Catalog Query (Screenshot 3 Parity) */}
