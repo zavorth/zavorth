@@ -1,0 +1,92 @@
+/*
+ * Zavorth design tokens — tier 1 (static).
+ *
+ * The static tier holds raw, theme-independent values. It never describes a
+ * role: a component must not read a static token directly. Roles live in the
+ * alias tier (`alias.css`), component decisions live in the specific tier
+ * (`specific.css`).
+ *
+ * The neutral ramp is deliberately bluish: every grey in the product carries a
+ * trace of blue so that neutral surfaces and accent surfaces feel like one
+ * system instead of two palettes fighting for the same screen.
+ */
+
+:root {
+  /* Neutral — bluish ramp, 0 is paper white and 1000 is the deepest ink. */
+  --zv-static-neutral-0: #ffffff;
+  --zv-static-neutral-50: #f7f9fc;
+  --zv-static-neutral-100: #eff2f7;
+  --zv-static-neutral-150: #e7ebf2;
+  --zv-static-neutral-200: #dee3ec;
+  --zv-static-neutral-300: #c9d0dd;
+  --zv-static-neutral-400: #a6aec0;
+  --zv-static-neutral-500: #838da2;
+  --zv-static-neutral-600: #687185;
+  --zv-static-neutral-700: #535c6d;
+  --zv-static-neutral-800: #3d4453;
+  --zv-static-neutral-850: #313746;
+  --zv-static-neutral-900: #272d3a;
+  --zv-static-neutral-950: #1c212c;
+  --zv-static-neutral-1000: #12161e;
+
+  /* Accent — the Zavorth indigo used for focus, selection and primary action. */
+  --zv-static-accent-100: #e5ebfd;
+  --zv-static-accent-200: #c9d5fb;
+  --zv-static-accent-300: #a3b7f6;
+  --zv-static-accent-400: #7c96ee;
+  --zv-static-accent-500: #5a78e2;
+  --zv-static-accent-600: #435dc7;
+  --zv-static-accent-700: #34489c;
+  --zv-static-accent-800: #293874;
+  --zv-static-accent-900: #1f2b53;
+
+  /* Success */
+  --zv-static-success-100: #e2f6e9;
+  --zv-static-success-200: #c3ecd2;
+  --zv-static-success-300: #96ddb2;
+  --zv-static-success-400: #63c78c;
+  --zv-static-success-500: #3eac6c;
+  --zv-static-success-600: #2c8952;
+  --zv-static-success-700: #226a3f;
+  --zv-static-success-900: #123322;
+
+  /* Warning */
+  --zv-static-warning-100: #fdf1d9;
+  --zv-static-warning-200: #f9e1b4;
+  --zv-static-warning-300: #f2cb80;
+  --zv-static-warning-400: #e8b253;
+  --zv-static-warning-500: #d59533;
+  --zv-static-warning-600: #ae7320;
+  --zv-static-warning-700: #875718;
+  --zv-static-warning-900: #452c0c;
+
+  /* Danger */
+  --zv-static-danger-100: #fde6e6;
+  --zv-static-danger-200: #f9c7c7;
+  --zv-static-danger-300: #f1a0a0;
+  --zv-static-danger-400: #e47272;
+  --zv-static-danger-500: #d24f4f;
+  --zv-static-danger-600: #b03a3a;
+  --zv-static-danger-700: #882c2c;
+  --zv-static-danger-900: #451616;
+
+  /* Info */
+  --zv-static-info-100: #ddf1f6;
+  --zv-static-info-200: #bde3ed;
+  --zv-static-info-300: #8ecfe0;
+  --zv-static-info-400: #5bb6cd;
+  --zv-static-info-500: #389ab5;
+  --zv-static-info-600: #287b93;
+  --zv-static-info-700: #205f72;
+  --zv-static-info-900: #0e313b;
+
+  /* Violet — reserved for the highest effort tier and synthesis routing. */
+  --zv-static-violet-100: #ece6fb;
+  --zv-static-violet-200: #d7cbf7;
+  --zv-static-violet-300: #bda7ef;
+  --zv-static-violet-400: #a083e3;
+  --zv-static-violet-500: #8460d2;
+  --zv-static-violet-600: #6849ab;
+  --zv-static-violet-700: #503885;
+  --zv-static-violet-900: #2a1b48;
+}

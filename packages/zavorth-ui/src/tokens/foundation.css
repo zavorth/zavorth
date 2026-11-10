@@ -1,0 +1,68 @@
+/*
+ * Zavorth design tokens — foundation.
+ *
+ * Non-colour primitives: type, spacing, radius, elevation, layer order and
+ * motion timing. They are theme-independent, so they live outside the three
+ * colour tiers.
+ */
+
+:root {
+  /* Type */
+  --zv-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --zv-font-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', 'Menlo', 'Consolas', monospace;
+  --zv-font-size-2xs: 10px;
+  --zv-font-size-xs: 11px;
+  --zv-font-size-sm: 12px;
+  --zv-font-size-md: 13px;
+  --zv-font-size-lg: 15px;
+  --zv-font-size-xl: 18px;
+  --zv-font-size-2xl: 22px;
+  --zv-line-height-tight: 1.25;
+  --zv-line-height-normal: 1.5;
+  --zv-line-height-relaxed: 1.65;
+  --zv-font-weight-regular: 400;
+  --zv-font-weight-medium: 500;
+  --zv-font-weight-semibold: 600;
+
+  /* Spacing */
+  --zv-space-1: 2px;
+  --zv-space-2: 4px;
+  --zv-space-3: 6px;
+  --zv-space-4: 8px;
+  --zv-space-5: 12px;
+  --zv-space-6: 16px;
+  --zv-space-7: 20px;
+  --zv-space-8: 24px;
+  --zv-space-9: 32px;
+  --zv-space-10: 40px;
+
+  /* Radius */
+  --zv-radius-xs: 4px;
+  --zv-radius-sm: 6px;
+  --zv-radius-md: 8px;
+  --zv-radius-lg: 12px;
+  --zv-radius-xl: 16px;
+  --zv-radius-pill: 999px;
+
+  /* Elevation */
+  --zv-shadow-sm: 0 1px 2px rgb(18 22 30 / 0.08);
+  --zv-shadow-md: 0 4px 12px rgb(18 22 30 / 0.12);
+  --zv-shadow-lg: 0 12px 32px rgb(18 22 30 / 0.18);
+
+  /* Layer order */
+  --zv-layer-base: 0;
+  --zv-layer-sticky: 100;
+  --zv-layer-overlay: 200;
+  --zv-layer-popover: 300;
+  --zv-layer-toast: 400;
+
+  /* Motion */
+  --zv-motion-duration-instant: 0ms;
+  --zv-motion-duration-fast: 110ms;
+  --zv-motion-duration-base: 170ms;
+  --zv-motion-duration-slow: 240ms;
+  --zv-motion-duration-deliberate: 320ms;
+  --zv-motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --zv-motion-ease-emphasis: cubic-bezier(0.32, 0.72, 0, 1);
+  --zv-motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}

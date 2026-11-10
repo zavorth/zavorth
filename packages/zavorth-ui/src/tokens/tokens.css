@@ -1,0 +1,11 @@
+/*
+ * Zavorth design tokens — entry point.
+ *
+ * Import order matters: static values first, then foundation, then the alias
+ * tier that resolves roles against those values, then the component tier.
+ */
+
+@import './static.css';
+@import './foundation.css';
+@import './alias.css';
+@import './specific.css';

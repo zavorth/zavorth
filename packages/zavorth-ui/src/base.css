@@ -1,0 +1,16 @@
+/*
+ * Zavorth base layer.
+ *
+ * Opt-in: a host opts in by setting `data-zv-surface` on the document root.
+ * The package never resets a host's stylesheet behind its back — a surface
+ * that wants a different font stack should be able to say so.
+ */
+
+:root[data-zv-surface] {
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-md);
+  line-height: var(--zv-line-height-normal);
+  color: var(--zv-alias-text-primary);
+  background-color: var(--zv-alias-surface-canvas);
+  color-scheme: light dark;
+}

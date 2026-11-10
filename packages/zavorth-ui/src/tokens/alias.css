@@ -1,0 +1,86 @@
+/*
+ * Zavorth design tokens — tier 2 (alias).
+ *
+ * Every alias names a role, never a component. A component asks for
+ * `--zv-alias-surface-raised`, not for "white" or "grey 0".
+ *
+ * `light-dark()` keeps both themes in one place: the value that applies is
+ * decided by the computed `color-scheme`, which the host controls through
+ * `data-zv-theme` on the document root.
+ *
+ * Borders are alpha-only. A border that is a solid colour stops being a
+ * border the moment it sits on a different surface; an alpha border inherits
+ * whatever it is drawn on.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --zv-alias-surface-canvas: light-dark(var(--zv-static-neutral-50), var(--zv-static-neutral-1000));
+  --zv-alias-surface-raised: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-950));
+  --zv-alias-surface-overlay: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-900));
+  --zv-alias-surface-sunken: light-dark(var(--zv-static-neutral-100), var(--zv-static-neutral-1000));
+  --zv-alias-surface-hover: light-dark(var(--zv-static-neutral-150), var(--zv-static-neutral-850));
+  --zv-alias-surface-active: light-dark(var(--zv-static-neutral-200), var(--zv-static-neutral-800));
+  --zv-alias-surface-selected: light-dark(var(--zv-static-accent-100), var(--zv-static-accent-900));
+  --zv-alias-surface-code: light-dark(var(--zv-static-neutral-100), var(--zv-static-neutral-1000));
+
+  /* Text */
+  --zv-alias-text-primary: light-dark(var(--zv-static-neutral-900), var(--zv-static-neutral-100));
+  --zv-alias-text-secondary: light-dark(var(--zv-static-neutral-700), var(--zv-static-neutral-300));
+  --zv-alias-text-muted: light-dark(var(--zv-static-neutral-600), var(--zv-static-neutral-400));
+  --zv-alias-text-disabled: light-dark(var(--zv-static-neutral-400), var(--zv-static-neutral-600));
+  --zv-alias-text-inverse: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+  --zv-alias-text-accent: light-dark(var(--zv-static-accent-600), var(--zv-static-accent-300));
+  --zv-alias-text-success: light-dark(var(--zv-static-success-600), var(--zv-static-success-300));
+  --zv-alias-text-warning: light-dark(var(--zv-static-warning-600), var(--zv-static-warning-300));
+  --zv-alias-text-danger: light-dark(var(--zv-static-danger-600), var(--zv-static-danger-300));
+  --zv-alias-text-info: light-dark(var(--zv-static-info-600), var(--zv-static-info-300));
+
+  /* Borders — alpha only, never a solid step from the ramp. */
+  --zv-alias-border-subtle: light-dark(rgb(83 92 109 / 0.12), rgb(198 206 221 / 0.1));
+  --zv-alias-border-default: light-dark(rgb(83 92 109 / 0.2), rgb(198 206 221 / 0.18));
+  --zv-alias-border-strong: light-dark(rgb(83 92 109 / 0.34), rgb(198 206 221 / 0.3));
+  --zv-alias-border-accent: light-dark(rgb(90 120 226 / 0.42), rgb(163 183 246 / 0.4));
+  --zv-alias-border-danger: light-dark(rgb(210 79 79 / 0.42), rgb(241 160 160 / 0.38));
+
+  /* Accent */
+  --zv-alias-accent-solid: light-dark(var(--zv-static-accent-600), var(--zv-static-accent-400));
+  --zv-alias-accent-hover: light-dark(var(--zv-static-accent-700), var(--zv-static-accent-300));
+  --zv-alias-accent-soft: light-dark(rgb(90 120 226 / 0.1), rgb(163 183 246 / 0.14));
+  --zv-alias-accent-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+
+  /* Status */
+  --zv-alias-success-solid: light-dark(var(--zv-static-success-600), var(--zv-static-success-400));
+  --zv-alias-success-soft: light-dark(rgb(62 172 108 / 0.12), rgb(99 199 140 / 0.14));
+  --zv-alias-success-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+
+  --zv-alias-warning-solid: light-dark(var(--zv-static-warning-600), var(--zv-static-warning-400));
+  --zv-alias-warning-soft: light-dark(rgb(213 149 51 / 0.12), rgb(232 178 83 / 0.14));
+  --zv-alias-warning-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+
+  --zv-alias-danger-solid: light-dark(var(--zv-static-danger-600), var(--zv-static-danger-400));
+  --zv-alias-danger-soft: light-dark(rgb(210 79 79 / 0.12), rgb(228 114 114 / 0.14));
+  --zv-alias-danger-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+
+  --zv-alias-info-solid: light-dark(var(--zv-static-info-600), var(--zv-static-info-400));
+  --zv-alias-info-soft: light-dark(rgb(56 154 181 / 0.12), rgb(91 182 205 / 0.14));
+  --zv-alias-info-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+
+  --zv-alias-violet-solid: light-dark(var(--zv-static-violet-600), var(--zv-static-violet-400));
+  --zv-alias-violet-soft: light-dark(rgb(132 96 210 / 0.12), rgb(160 131 227 / 0.14));
+  --zv-alias-violet-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+
+  /* Focus */
+  --zv-alias-focus-ring: light-dark(rgb(90 120 226 / 0.55), rgb(163 183 246 / 0.55));
+  --zv-alias-focus-offset: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+}
+
+:root[data-zv-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-zv-theme='dark'] {
+  color-scheme: dark;
+}

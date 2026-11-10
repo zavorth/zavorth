@@ -1,0 +1,77 @@
+/*
+ * Zavorth design tokens — tier 3 (specific).
+ *
+ * Component-level decisions live here, and only here. A component may read
+ * tier 3 freely; it may read tier 2 for anything it does not override. It
+ * must never read tier 1 directly.
+ */
+
+:root {
+  /* Card */
+  --zv-specific-card-surface: var(--zv-alias-surface-raised);
+  --zv-specific-card-border: var(--zv-alias-border-subtle);
+  --zv-specific-card-border-strong: var(--zv-alias-border-default);
+  --zv-specific-card-shadow: light-dark(rgb(39 45 58 / 0.08), rgb(0 0 0 / 0.4));
+  --zv-specific-card-title: var(--zv-alias-text-primary);
+  --zv-specific-card-body: var(--zv-alias-text-secondary);
+
+  /* Approval card — deliberately calm. No amber frame, no coloured strip:
+     the risk is communicated by the badge and the copy, not by a warning
+     colour shouting at the operator. */
+  --zv-specific-approval-surface: var(--zv-alias-surface-raised);
+  --zv-specific-approval-border: var(--zv-alias-border-default);
+  --zv-specific-approval-title: var(--zv-alias-text-primary);
+  --zv-specific-approval-meta: var(--zv-alias-text-muted);
+  --zv-specific-approval-command: var(--zv-alias-text-secondary);
+  --zv-specific-approval-shadow: var(--zv-specific-card-shadow);
+
+  /* Menu */
+  --zv-specific-menu-surface: var(--zv-alias-surface-overlay);
+  --zv-specific-menu-border: var(--zv-alias-border-default);
+  --zv-specific-menu-shadow: light-dark(rgb(39 45 58 / 0.14), rgb(0 0 0 / 0.55));
+  --zv-specific-menu-item-foreground: var(--zv-alias-text-primary);
+  --zv-specific-menu-item-description: var(--zv-alias-text-muted);
+  --zv-specific-menu-item-hover: var(--zv-alias-surface-hover);
+  --zv-specific-menu-item-active: var(--zv-alias-surface-selected);
+  --zv-specific-menu-separator: var(--zv-alias-border-subtle);
+
+  /* Input */
+  --zv-specific-input-surface: var(--zv-alias-surface-sunken);
+  --zv-specific-input-border: var(--zv-alias-border-default);
+  --zv-specific-input-border-hover: var(--zv-alias-border-strong);
+  --zv-specific-input-border-focus: var(--zv-alias-border-accent);
+  --zv-specific-input-foreground: var(--zv-alias-text-primary);
+  --zv-specific-input-placeholder: var(--zv-alias-text-muted);
+
+  /* Button */
+  --zv-specific-button-primary-surface: var(--zv-alias-accent-solid);
+  --zv-specific-button-primary-surface-hover: var(--zv-alias-accent-hover);
+  --zv-specific-button-primary-foreground: var(--zv-alias-accent-contrast);
+  --zv-specific-button-secondary-surface: transparent;
+  --zv-specific-button-secondary-surface-hover: var(--zv-alias-surface-hover);
+  --zv-specific-button-secondary-border: var(--zv-alias-border-default);
+  --zv-specific-button-secondary-foreground: var(--zv-alias-text-primary);
+  --zv-specific-button-ghost-foreground: var(--zv-alias-text-secondary);
+  --zv-specific-button-ghost-foreground-hover: var(--zv-alias-text-primary);
+  --zv-specific-button-danger-surface: var(--zv-alias-danger-solid);
+  --zv-specific-button-danger-foreground: var(--zv-alias-danger-contrast);
+  --zv-specific-button-disabled-opacity: 0.55;
+
+  /* Badge */
+  --zv-specific-badge-neutral-surface: var(--zv-alias-surface-hover);
+  --zv-specific-badge-neutral-foreground: var(--zv-alias-text-secondary);
+  --zv-specific-badge-accent-surface: var(--zv-alias-accent-soft);
+  --zv-specific-badge-accent-foreground: var(--zv-alias-text-accent);
+  --zv-specific-badge-success-surface: var(--zv-alias-success-soft);
+  --zv-specific-badge-success-foreground: var(--zv-alias-text-success);
+  --zv-specific-badge-warning-surface: var(--zv-alias-warning-soft);
+  --zv-specific-badge-warning-foreground: var(--zv-alias-text-warning);
+  --zv-specific-badge-danger-surface: var(--zv-alias-danger-soft);
+  --zv-specific-badge-danger-foreground: var(--zv-alias-text-danger);
+
+  /* Tooltip */
+  --zv-specific-tooltip-surface: var(--zv-alias-surface-overlay);
+  --zv-specific-tooltip-foreground: var(--zv-alias-text-primary);
+  --zv-specific-tooltip-border: var(--zv-alias-border-subtle);
+  --zv-specific-tooltip-shadow: var(--zv-specific-menu-shadow);
+}

@@ -1,0 +1,134 @@
+/**
+ * `@zavorth/ui` — the shared design system.
+ *
+ * One package, one set of tokens, one icon registry, one localization
+ * mechanism, one set of primitives. Every host renders the same surfaces
+ * because they are literally the same code.
+ */
+
+export {
+  ZAVORTH_PALETTE,
+  ZAVORTH_PALETTE_FAMILIES,
+  ZAVORTH_THEME_ATTRIBUTE,
+  ZAVORTH_THEME_PREFERENCES,
+  applyTheme,
+  readSystemPrefersDark,
+  resolveTheme,
+  tokenVar,
+} from './tokens';
+export type {
+  ZavorthPaletteFamily,
+  ZavorthTheme,
+  ZavorthThemePreference,
+  ThemeResolverOptions,
+  ThemeTarget,
+} from './tokens';
+
+export {
+  ZAVORTH_MOTION_ATTRIBUTE,
+  ZAVORTH_MOTION_STATES,
+  motionStateAttributes,
+  prefersReducedMotion,
+} from './motion';
+export type { ZavorthMotionState } from './motion';
+
+export {
+  CHROME_ICONS,
+  EDITOR_ICONS,
+  Icon,
+  describeFileType,
+  isChromeIconName,
+  isEditorIconName,
+  resolveToolIcon,
+} from './icons';
+export type {
+  ChromeIconName,
+  EditorIconName,
+  FileTypeDescriptor,
+  FileTypeTone,
+  IconName,
+  IconProps,
+} from './icons';
+
+export {
+  DICTIONARIES,
+  DEFAULT_LOCALE,
+  ENGLISH_DICTIONARY,
+  EN_MESSAGES,
+  I18nProvider,
+  LOCALE_DESCRIPTORS,
+  ZAVORTH_LOCALES,
+  createDefaultTranslator,
+  createTranslator,
+  defineLocale,
+  formatMessage,
+  isZavorthLocale,
+  localeDirection,
+  mergeDictionary,
+  resolveLocale,
+  resolveMessage,
+  useLocale,
+  useTranslator,
+} from './i18n';
+export type {
+  CompleteLocaleDictionary,
+  I18nProviderProps,
+  LocaleDescriptor,
+  LocaleDictionary,
+  MessageKey,
+  MessageValues,
+  TextDirection,
+  Translator,
+  ZavorthLocale,
+} from './i18n';
+
+export {
+  ApprovalCard,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Input,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Tooltip,
+} from './primitives';
+export type {
+  ApprovalCardProps,
+  ApprovalDecision,
+  ApprovalRisk,
+  BadgeProps,
+  BadgeTone,
+  ButtonProps,
+  ButtonSize,
+  ButtonVariant,
+  CardBodyProps,
+  CardFooterProps,
+  CardHeaderProps,
+  CardProps,
+  CardTitleProps,
+  CardVariant,
+  InputProps,
+  MenuAlign,
+  MenuItemProps,
+  MenuProps,
+  MenuSeparatorProps,
+  MenuTriggerProps,
+  TooltipPlacement,
+  TooltipProps,
+} from './primitives';
+
+export { HostProvider, createHost, useHost, useHostCapabilities } from './host';
+export type {
+  HostProviderProps,
+  ZavorthHost,
+  ZavorthHostCapabilities,
+  ZavorthHostEnvironment,
+  ZavorthHostKind,
+  ZavorthHostNotification,
+  ZavorthHostNotificationTone,
+} from './host';

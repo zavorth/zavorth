@@ -1,0 +1,15 @@
+@import '@vscode/codicons/dist/codicon.css';
+
+/*
+ * The editor family is a font, not an SVG. It needs an explicit box so that
+ * a 14px glyph does not reserve the 16px line box of the surrounding text.
+ */
+.zv-codicon {
+  display: inline-block;
+  flex: none;
+  width: var(--zv-icon-size, 16px);
+  height: var(--zv-icon-size, 16px);
+  font-size: var(--zv-icon-size, 16px);
+  line-height: 1;
+  vertical-align: -0.15em;
+}

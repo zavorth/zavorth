@@ -1,0 +1,41 @@
+{
+  "name": "@zavorth/ui",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zavorth shared design system: tokens, icons, primitives, motion and localization for every host surface",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./tokens": "./src/tokens/index.ts",
+    "./tokens.css": "./src/tokens/tokens.css",
+    "./motion": "./src/motion/index.ts",
+    "./icons": "./src/icons/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./primitives": "./src/primitives/index.ts",
+    "./host": "./src/host/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@tabler/icons-react": "^3.44.0",
+    "@vscode/codicons": "^0.0.46-24"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.2.16",
+    "@types/react-dom": "^19.2.3",
+    "jsdom": "^29.1.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "^5.8.2",
+    "vitest": "^4.1.10"
+  }
+}

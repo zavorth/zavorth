@@ -1,0 +1,61 @@
+import { act } from 'react';
+import type { ReactElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+
+export interface RenderedView {
+  readonly container: HTMLElement;
+  readonly root: Root;
+  /** Removes the tree from the document. */
+  unmount(): void;
+}
+
+/**
+ * Renders a tree into the document and waits for React to settle.
+ *
+ * The package deliberately carries no testing-library dependency: the render
+ * cycle is four lines, and the assertions read the DOM the operator sees.
+ */
+export async function render(element: ReactElement): Promise<RenderedView> {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(element);
+  });
+  return {
+    container,
+    root,
+    unmount(): void {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    },
+  };
+}
+
+/** Dispatches a DOM event inside `act` so React can flush the update. */
+export async function dispatch(target: EventTarget, event: Event): Promise<void> {
+  await act(async () => {
+    target.dispatchEvent(event);
+  });
+}
+
+/** Clicks an element inside `act`. */
+export async function click(target: Element): Promise<void> {
+  await dispatch(target, new MouseEvent('click', { bubbles: true, cancelable: true }));
+}
+
+/** Presses a key on an element inside `act`. */
+export async function press(target: Element, key: string): Promise<void> {
+  await dispatch(
+    target,
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+  );
+}
+
+/** Moves the pointer over an element inside `act`. */
+export async function hover(target: Element): Promise<void> {
+  await dispatch(target, new MouseEvent('mouseover', { bubbles: true }));
+}

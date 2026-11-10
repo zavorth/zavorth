@@ -1,0 +1,12 @@
+/*
+ * Zavorth shared design system — the single stylesheet a host imports.
+ *
+ * Order matters: raw values first, then the roles that resolve against
+ * them, then the component decisions, then the primitives that consume them.
+ */
+
+@import './tokens/tokens.css';
+@import './motion/motion.css';
+@import './icons/codicon.css';
+@import './primitives/primitives.css';
+@import './base.css';
