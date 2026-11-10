@@ -49,7 +49,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
     if (props.onNavigate) {
       props.onNavigate(path);
     } else if (typeof window !== "undefined") {
-      if (path === "/" || path === "/workboard" || path === "/automations" || path === "/cron" || path === "/settings") {
+      if (path === "/" || path === "/workboard" || path === "/automations" || path === "/cron" || path === "/customizations" || path === "/marketplace" || path === "/settings") {
         window.history.pushState({}, "", path);
         window.dispatchEvent(new PopStateEvent("popstate"));
       } else {
@@ -129,7 +129,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
         </div>
         <div
           class="sv-shortcut-item"
-          onClick={() => handleNav("/settings")}
+          onClick={() => handleNav("/customizations")}
         >
           <SovereignIcon name="box" size={14} color="#8b949e" />
           <span>Customizations</span>

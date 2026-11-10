@@ -1,14 +1,12 @@
 import type { JSX } from "solid-js";
-import { createSignal, createMemo, For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignGatewayAdapter, type TerminalExecutionResult } from "../gateway/SovereignGatewayAdapter.ts";
 
 export interface TerminalLine {
   id: string;
-  type: "command" | "stdout" | "stderr" | "system" | "meta";
+  type: "command" | "stdout" | "stderr" | "banner";
   content: string;
-  exitCode?: number;
-  durationMs?: number;
 }
 
 export interface SovereignTerminalDockProps {
@@ -28,16 +26,12 @@ export function SovereignTerminalDock(props: SovereignTerminalDockProps): JSX.El
   let inputRef: HTMLInputElement | undefined;
   let bodyRef: HTMLDivElement | undefined;
 
+  // Real, standard Windows PowerShell banner
   const [lines, setLines] = createSignal<TerminalLine[]>([
     {
-      id: "sys-1",
-      type: "system",
-      content: "Windows PowerShell 5.1 · Zavorth Sovereign PTY Session",
-    },
-    {
-      id: "sys-2",
-      type: "system",
-      content: "Connected to live workspace at " + (props.cwd || "C:\\DEV WORKSPACE"),
+      id: "b-1",
+      type: "banner",
+      content: "Windows PowerShell\nCopyright (C) Microsoft Corporation. All rights reserved.",
     },
   ]);
 
@@ -58,18 +52,17 @@ export function SovereignTerminalDock(props: SovereignTerminalDockProps): JSX.El
     const rawCmd = commandInput().trim();
     if (!rawCmd || isRunning()) return;
 
-    // History record
     setCommandHistory((prev) => [...prev, rawCmd]);
     setHistoryIndex(-1);
     setCommandInput("");
 
-    // Handle local clear/cls
+    // Standard clear command
     if (rawCmd.toLowerCase() === "clear" || rawCmd.toLowerCase() === "cls") {
       setLines([]);
       return;
     }
 
-    // Handle cd command
+    // Directory navigation
     if (rawCmd.toLowerCase().startsWith("cd ")) {
       const target = rawCmd.substring(3).trim();
       if (target === ".." || target === "../") {
@@ -121,7 +114,7 @@ export function SovereignTerminalDock(props: SovereignTerminalDockProps): JSX.El
         newEntries.push({
           id: `stdout-${Date.now()}`,
           type: "stdout",
-          content: result.stdout,
+          content: result.stdout.trimEnd(),
         });
       }
 
@@ -129,17 +122,9 @@ export function SovereignTerminalDock(props: SovereignTerminalDockProps): JSX.El
         newEntries.push({
           id: `stderr-${Date.now()}`,
           type: "stderr",
-          content: result.stderr,
+          content: result.stderr.trimEnd(),
         });
       }
-
-      newEntries.push({
-        id: `meta-${Date.now()}`,
-        type: "meta",
-        content: `Exit code: ${result.exitCode} · Took ${result.durationMs}ms`,
-        exitCode: result.exitCode,
-        durationMs: result.durationMs,
-      });
 
       setLines((prev) => [...prev, ...newEntries]);
     } catch (err) {
@@ -190,81 +175,68 @@ export function SovereignTerminalDock(props: SovereignTerminalDockProps): JSX.El
     <Show when={props.isOpen}>
       <aside
         class={`sv-terminal-dock ${isMaximized() ? "sv-terminal-maximized" : ""}`}
-        aria-label="Integrated Terminal"
+        aria-label="Terminal"
       >
-        {/* Terminal Header Bar */}
+        {/* Terminal Header Bar (Monochrome, Minimalist) */}
         <div class="sv-terminal-header">
           <div class="sv-terminal-header-left">
-            <span class="sv-terminal-badge-shell">
-              <SovereignIcon name="terminal" size={12} color="#58a6ff" />
-              <span>powershell.exe</span>
-            </span>
-            <span class="sv-terminal-cwd-badge" title={currentCwd()}>
+            <span class="sv-terminal-title-text">powershell.exe</span>
+            <span class="sv-terminal-sep">·</span>
+            <span class="sv-terminal-cwd-text" title={currentCwd()}>
               {currentCwd()}
             </span>
-            <Show when={isRunning()}>
-              <span class="sv-terminal-running-spinner">Executing...</span>
-            </Show>
           </div>
 
           <div class="sv-terminal-header-actions">
             <button
               type="button"
-              class="sv-terminal-header-btn"
+              class="sv-terminal-action-text"
               onClick={handleClear}
-              title="Clear Terminal Output (Ctrl+L)"
+              title="Clear (Ctrl+L)"
             >
               Clear
             </button>
             <button
               type="button"
-              class="sv-terminal-header-btn"
+              class="sv-terminal-icon-btn"
               onClick={() => setIsMaximized((prev) => !prev)}
-              title={isMaximized() ? "Restore Size" : "Maximize Terminal"}
+              title={isMaximized() ? "Restore" : "Maximize"}
             >
-              <SovereignIcon name={isMaximized() ? "minimize" : "split"} size={12} />
+              <SovereignIcon name={isMaximized() ? "minimize" : "split"} size={12} color="#8b949e" />
             </button>
             <button
               type="button"
-              class="sv-terminal-header-btn sv-terminal-close-btn"
+              class="sv-terminal-icon-btn"
               onClick={props.onClose}
-              title="Close Terminal Dock (` or Esc)"
+              title="Close (` or Esc)"
             >
-              <SovereignIcon name="close" size={12} />
+              <SovereignIcon name="close" size={12} color="#8b949e" />
             </button>
           </div>
         </div>
 
-        {/* Terminal Transcript Output Body */}
+        {/* Real Terminal Body */}
         <div class="sv-terminal-body" ref={bodyRef}>
           <For each={lines()}>
             {(line) => (
-              <div class={`sv-terminal-line sv-line-${line.type}`}>
+              <div class="sv-terminal-line">
+                <Show when={line.type === "banner"}>
+                  <pre class="sv-terminal-banner">{line.content}</pre>
+                </Show>
+
                 <Show when={line.type === "command"}>
-                  <div class="sv-term-cmd-row">
-                    <span class="sv-term-prompt-prefix">PS {currentCwd()}&gt;</span>
-                    <span class="sv-term-cmd-text">{line.content}</span>
+                  <div class="sv-terminal-cmd-line">
+                    <span class="sv-terminal-prompt">PS {currentCwd()}&gt;</span>
+                    <span class="sv-terminal-cmd">{line.content}</span>
                   </div>
                 </Show>
 
                 <Show when={line.type === "stdout"}>
-                  <pre class="sv-term-pre sv-term-stdout">{line.content}</pre>
+                  <pre class="sv-terminal-out">{line.content}</pre>
                 </Show>
 
                 <Show when={line.type === "stderr"}>
-                  <pre class="sv-term-pre sv-term-stderr">{line.content}</pre>
-                </Show>
-
-                <Show when={line.type === "system"}>
-                  <div class="sv-term-system-text">{line.content}</div>
-                </Show>
-
-                <Show when={line.type === "meta"}>
-                  <div
-                    class={`sv-term-meta-tag ${line.exitCode === 0 ? "sv-meta-success" : "sv-meta-fail"}`}
-                  >
-                    {line.content}
-                  </div>
+                  <pre class="sv-terminal-err">{line.content}</pre>
                 </Show>
               </div>
             )}
@@ -272,7 +244,7 @@ export function SovereignTerminalDock(props: SovereignTerminalDockProps): JSX.El
 
           {/* Active Command Input Line */}
           <div class="sv-terminal-input-row">
-            <span class="sv-term-prompt-prefix">PS {currentCwd()}&gt;</span>
+            <span class="sv-terminal-prompt">PS {currentCwd()}&gt;</span>
             <input
               ref={inputRef}
               type="text"
@@ -281,9 +253,10 @@ export function SovereignTerminalDock(props: SovereignTerminalDockProps): JSX.El
               onInput={(e) => setCommandInput(e.currentTarget.value)}
               onKeyDown={handleKeyDown}
               disabled={isRunning()}
-              placeholder={isRunning() ? "Running..." : "Type command and press Enter..."}
+              placeholder=""
               spellcheck={false}
               autocomplete="off"
+              autofocus
             />
           </div>
         </div>

@@ -95,6 +95,9 @@ const SovereignWorkboardView = lazy(() =>
 const SovereignAutomationsView = lazy(() =>
   import("../sovereign/automations/SovereignAutomationsView.tsx").then((m) => ({ default: m.SovereignAutomationsView })),
 );
+const SovereignMarketplaceView = lazy(() =>
+  import("../sovereign/marketplace/SovereignMarketplaceView.tsx").then((m) => ({ default: m.SovereignMarketplaceView })),
+);
 
 /** Mount into index.html's plain host; the returned disposer owns this application epoch. */
 export function mountZavorthApp(host: HTMLElement, runtime = bootstrapApplication()): () => void {
@@ -572,6 +575,9 @@ function ZavorthApp(host: HTMLElement, runtime: ApplicationRuntime): SolidJSX.El
     }
     if (loc() === "/automations" || loc() === "/cron" || loc().startsWith("/automations") || loc().startsWith("/cron")) {
       return <SovereignAutomationsView />;
+    }
+    if (loc() === "/customizations" || loc() === "/marketplace" || loc() === "/settings" || loc().startsWith("/customizations") || loc().startsWith("/marketplace")) {
+      return <SovereignMarketplaceView />;
     }
     return (
       <zavorth-link-reader-hovercard-provider

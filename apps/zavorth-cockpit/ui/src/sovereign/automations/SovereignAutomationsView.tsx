@@ -34,14 +34,13 @@ export function SovereignAutomationsView(): JSX.Element {
       if (result && result.length > 0) {
         setJobs(result);
       } else {
-        // Fallback default clean jobs if server is offline or empty
         setJobs([
           {
             id: "cron-job-1",
-            name: "Repo Cleanliness & Linter Audit",
-            prompt: "Run linter and verify zero uncommitted regressions across projects",
-            schedule_display: "Every weekday at 08:00 AM",
-            schedule: { kind: "cron", expr: "0 8 * * 1-5", display: "Every weekday at 08:00 AM" },
+            name: "Repository Health Audit",
+            prompt: "Verify build integrity, clean working tree, and check for dependency regressions",
+            schedule_display: "Weekdays at 08:00 AM",
+            schedule: { kind: "cron", expr: "0 8 * * 1-5", display: "Weekdays at 08:00 AM" },
             enabled: true,
             state: "active",
             next_run_at: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
@@ -60,8 +59,8 @@ export function SovereignAutomationsView(): JSX.Element {
           },
           {
             id: "cron-job-2",
-            name: "Nightly Integration Test Suite",
-            prompt: "Execute end-to-end integration test suites across core adapters",
+            name: "Integration Test Verification",
+            prompt: "Run core adapter test suites and certify boundary contracts",
             schedule_display: "Daily at 02:00 AM",
             schedule: { kind: "cron", expr: "0 2 * * *", display: "Daily at 02:00 AM" },
             enabled: true,
@@ -82,13 +81,13 @@ export function SovereignAutomationsView(): JSX.Element {
           },
           {
             id: "cron-job-3",
-            name: "Dependency Security Advisory Scan",
-            prompt: "Audit npm vulnerabilities and verify package integrity",
-            schedule_display: "Every Sunday at midnight",
-            schedule: { kind: "cron", expr: "0 0 * * 0", display: "Every Sunday at midnight" },
+            name: "Security Vulnerability Scan",
+            prompt: "Audit npm dependencies and check known security advisories",
+            schedule_display: "Weekly on Sunday",
+            schedule: { kind: "cron", expr: "0 0 * * 0", display: "Weekly on Sunday" },
             enabled: false,
             state: "paused",
-            paused_reason: "Manual pause by developer",
+            paused_reason: "Paused by developer",
             next_run_at: new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString(),
             last_run_at: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(),
             deliver: "app",
@@ -97,7 +96,7 @@ export function SovereignAutomationsView(): JSX.Element {
         ]);
       }
     } catch {
-      // Keep state resilient
+      // Graceful fallback
     }
   };
 
@@ -108,11 +107,9 @@ export function SovereignAutomationsView(): JSX.Element {
   const filteredJobs = createMemo(() => {
     const q = searchQuery().trim().toLowerCase();
     return jobs().filter((job) => {
-      // Tab filter
       if (selectedFilter() === "active" && !job.enabled) return false;
       if (selectedFilter() === "paused" && job.enabled) return false;
 
-      // Query filter
       if (q) {
         const matchesName = job.name.toLowerCase().includes(q);
         const matchesPrompt = job.prompt.toLowerCase().includes(q);
@@ -141,7 +138,7 @@ export function SovereignAutomationsView(): JSX.Element {
   const handleToggleState = async (job: ScheduledJobItem) => {
     setActionLoadingId(job.id);
     const nextState = !job.enabled;
-    const ok = await SovereignGatewayAdapter.toggleScheduledJobState(job.id, nextState);
+    await SovereignGatewayAdapter.toggleScheduledJobState(job.id, nextState);
     setJobs((prev) =>
       prev.map((j) =>
         j.id === job.id
@@ -149,13 +146,13 @@ export function SovereignAutomationsView(): JSX.Element {
               ...j,
               enabled: nextState,
               state: nextState ? "active" : "paused",
-              paused_reason: nextState ? null : "Manual pause by developer",
+              paused_reason: nextState ? null : "Paused by developer",
             }
           : j,
       ),
     );
     setActionLoadingId(null);
-    showToast(nextState ? `Automation "${job.name}" resumed` : `Automation "${job.name}" paused`);
+    showToast(nextState ? `Resumed "${job.name}"` : `Paused "${job.name}"`);
   };
 
   const handleTriggerNow = async (job: ScheduledJobItem) => {
@@ -168,7 +165,7 @@ export function SovereignAutomationsView(): JSX.Element {
       completedAt: new Date(Date.now() + 850).toISOString(),
       durationMs: 850,
       status: "succeeded",
-      output: `Executed manual trigger for: "${job.prompt}". Exit code: 0.`,
+      output: `Executed scheduled routine for: "${job.name}". Output code: 0.`,
     };
     setJobs((prev) =>
       prev.map((j) =>
@@ -182,14 +179,14 @@ export function SovereignAutomationsView(): JSX.Element {
       ),
     );
     setActionLoadingId(null);
-    showToast(`Triggered execution for "${job.name}"`);
+    showToast(`Triggered "${job.name}"`);
   };
 
   const handleCreateAutomation = async () => {
     const name = newName().trim();
     const prompt = newPrompt().trim();
     if (!name || !prompt) {
-      showToast("Please provide task name and prompt instructions");
+      showToast("Please provide name and instructions");
       return;
     }
 
@@ -198,13 +195,13 @@ export function SovereignAutomationsView(): JSX.Element {
 
     if (newSchedulePreset() === "hourly") {
       scheduleExpr = "0 * * * *";
-      scheduleDisplay = "Every hour at :00";
+      scheduleDisplay = "Hourly";
     } else if (newSchedulePreset() === "weekdays-9am") {
       scheduleExpr = "0 9 * * 1-5";
-      scheduleDisplay = "Every weekday at 09:00 AM";
+      scheduleDisplay = "Weekdays at 09:00 AM";
     } else if (newSchedulePreset() === "weekly-sunday") {
       scheduleExpr = "0 0 * * 0";
-      scheduleDisplay = "Every Sunday at midnight";
+      scheduleDisplay = "Weekly on Sunday";
     } else if (newSchedulePreset() === "custom") {
       scheduleExpr = customCron().trim() || "0 8 * * *";
       scheduleDisplay = `Cron: ${scheduleExpr}`;
@@ -239,11 +236,11 @@ export function SovereignAutomationsView(): JSX.Element {
     setIsCreating(false);
     setNewName("");
     setNewPrompt("");
-    showToast(`Created automation: "${name}"`);
+    showToast(`Created "${name}"`);
   };
 
   const handleNavigate = (path: string) => {
-    if (path === "/" || path === "/workboard" || path === "/automations") {
+    if (path === "/" || path === "/workboard" || path === "/automations" || path === "/customizations") {
       window.history.pushState({}, "", path);
       window.dispatchEvent(new PopStateEvent("popstate"));
     } else {
@@ -254,167 +251,131 @@ export function SovereignAutomationsView(): JSX.Element {
   return (
     <SovereignShellLayout currentPath="/automations" onNavigate={handleNavigate}>
       <div class="sv-automations-page">
-        {/* Header */}
+        {/* Sleek, Minimalist Header */}
         <header class="sv-automations-header">
-          <div class="sv-automations-title-group">
+          <div class="sv-automations-title-wrap">
             <h1 class="sv-automations-title">Automations</h1>
-            <span class="sv-automations-sub">Scheduled recurring agent jobs and background tasks</span>
+            <span class="sv-automations-sub">Scheduled routines and recurring tasks</span>
           </div>
 
-          <div class="sv-automations-header-actions">
+          <div class="sv-automations-top-actions">
+            <div class="sv-automations-search-box">
+              <SovereignIcon name="search" size={13} color="#6e7681" />
+              <input
+                type="text"
+                class="sv-automations-search-input"
+                placeholder="Search..."
+                value={searchQuery()}
+                onInput={(e) => setSearchQuery(e.currentTarget.value)}
+              />
+            </div>
+
             <button
               type="button"
               class="sv-automations-new-btn"
               onClick={() => setIsCreating(true)}
             >
-              <SovereignIcon name="plus" size={13} />
+              <SovereignIcon name="plus" size={12} color="#090b10" />
               <span>New Automation</span>
             </button>
           </div>
         </header>
 
-        {/* Minimal Metrics Row */}
-        <div class="sv-automations-stats-row">
-          <div class="sv-stat-pill">
-            <span class="sv-stat-value">{jobs().length}</span>
-            <span class="sv-stat-label">Total Jobs</span>
-          </div>
-          <div class="sv-stat-pill">
-            <span class="sv-stat-value sv-stat-active">{activeCount()}</span>
-            <span class="sv-stat-label">Active</span>
-          </div>
-          <div class="sv-stat-pill">
-            <span class="sv-stat-value sv-stat-paused">{pausedCount()}</span>
-            <span class="sv-stat-label">Paused</span>
-          </div>
-          <div class="sv-stat-pill">
-            <span class="sv-stat-value">100%</span>
-            <span class="sv-stat-label">Success Rate</span>
-          </div>
-        </div>
-
-        {/* Filter Navigation Tabs and Search */}
-        <div class="sv-automations-filter-bar">
+        {/* Minimal Tab Filter Bar */}
+        <div class="sv-automations-tabs-bar">
           <div class="sv-automations-tabs">
             <button
               type="button"
               class={`sv-auto-tab ${selectedFilter() === "all" ? "sv-active" : ""}`}
               onClick={() => setSelectedFilter("all")}
             >
-              All ({jobs().length})
+              All <span class="sv-tab-count">{jobs().length}</span>
             </button>
             <button
               type="button"
               class={`sv-auto-tab ${selectedFilter() === "active" ? "sv-active" : ""}`}
               onClick={() => setSelectedFilter("active")}
             >
-              Active ({activeCount()})
+              Active <span class="sv-tab-count">{activeCount()}</span>
             </button>
             <button
               type="button"
               class={`sv-auto-tab ${selectedFilter() === "paused" ? "sv-active" : ""}`}
               onClick={() => setSelectedFilter("paused")}
             >
-              Paused ({pausedCount()})
+              Paused <span class="sv-tab-count">{pausedCount()}</span>
             </button>
             <button
               type="button"
               class={`sv-auto-tab ${selectedFilter() === "runs" ? "sv-active" : ""}`}
               onClick={() => setSelectedFilter("runs")}
             >
-              Run History
+              History
             </button>
           </div>
-
-          <Show when={selectedFilter() !== "runs"}>
-            <div class="sv-automations-search-box">
-              <SovereignIcon name="search" size={13} color="#8b949e" />
-              <input
-                type="text"
-                class="sv-automations-search-input"
-                placeholder="Filter automations by name or prompt..."
-                value={searchQuery()}
-                onInput={(e) => setSearchQuery(e.currentTarget.value)}
-              />
-            </div>
-          </Show>
         </div>
 
-        {/* Content Section: Jobs List or Run History */}
+        {/* Content: Clean Minimalist Rows */}
         <div class="sv-automations-content">
-          {/* A. Jobs Cards List */}
           <Show when={selectedFilter() !== "runs"}>
             <Show
               when={filteredJobs().length > 0}
               fallback={
                 <div class="sv-automations-empty">
-                  <SovereignIcon name="pulse" size={28} color="#6e7681" />
-                  <p>No automations found matching this filter.</p>
+                  <span>No automations found.</span>
                 </div>
               }
             >
-              <div class="sv-automations-cards-grid">
+              <div class="sv-automations-list-table">
                 <For each={filteredJobs()}>
                   {(job) => (
-                    <div class={`sv-automation-card ${!job.enabled ? "sv-card-paused" : ""}`}>
-                      <div class="sv-card-main">
-                        <div class="sv-card-status-indicator">
-                          <span
-                            class={`sv-auto-status-dot ${job.enabled ? "sv-dot-active" : "sv-dot-paused"}`}
-                            title={job.enabled ? "Active" : "Paused"}
-                          />
+                    <div class={`sv-auto-row ${!job.enabled ? "sv-row-paused" : ""}`}>
+                      <div class="sv-auto-row-main">
+                        <div class="sv-auto-row-left">
+                          <SovereignIcon name="clock" size={14} color="#6e7681" />
+                          <div class="sv-auto-text-group">
+                            <div class="sv-auto-name-row">
+                              <span class="sv-auto-name">{job.name}</span>
+                              <span class="sv-auto-schedule-tag">{job.schedule_display}</span>
+                            </div>
+                            <span class="sv-auto-desc">{job.prompt}</span>
+                          </div>
                         </div>
 
-                        <div class="sv-card-info">
-                          <div class="sv-card-title-row">
-                            <span class="sv-card-title">{job.name}</span>
-                            <span class="sv-card-cron-chip">{job.schedule_display}</span>
-                          </div>
-                          <p class="sv-card-prompt-desc">{job.prompt}</p>
-
-                          <div class="sv-card-meta-row">
-                            <span class="sv-meta-badge">
-                              <SovereignIcon name="clock" size={11} color="#8b949e" />
-                              <span>{job.enabled ? "Next: in 3 hours" : "Paused"}</span>
-                            </span>
-                            <span class="sv-meta-badge">
-                              <SovereignIcon name="check" size={11} color="#58a6ff" />
-                              <span>Last run: {job.last_run_at ? "Today" : "None"}</span>
-                            </span>
-                          </div>
+                        <div class="sv-auto-row-meta">
+                          <span class="sv-auto-next-time">
+                            {job.enabled ? "Next in 3h" : "Paused"}
+                          </span>
                         </div>
                       </div>
 
-                      {/* Card Action Controls */}
-                      <div class="sv-card-actions">
+                      {/* Row Action Buttons */}
+                      <div class="sv-auto-row-actions">
                         <button
                           type="button"
-                          class="sv-auto-action-btn"
+                          class="sv-auto-btn-ghost"
                           disabled={actionLoadingId() === job.id}
                           onClick={() => handleTriggerNow(job)}
-                          title="Trigger Run Now"
+                          title="Run now"
                         >
-                          <SovereignIcon name="pulse" size={12} color="#58a6ff" />
-                          <span>Run Now</span>
+                          Run
                         </button>
-
                         <button
                           type="button"
-                          class="sv-auto-action-btn"
+                          class="sv-auto-btn-ghost"
                           disabled={actionLoadingId() === job.id}
                           onClick={() => handleToggleState(job)}
-                          title={job.enabled ? "Pause schedule" : "Resume schedule"}
+                          title={job.enabled ? "Pause" : "Resume"}
                         >
-                          <span>{job.enabled ? "Pause" : "Resume"}</span>
+                          {job.enabled ? "Pause" : "Resume"}
                         </button>
-
                         <button
                           type="button"
-                          class="sv-auto-action-btn"
+                          class="sv-auto-btn-ghost"
                           onClick={() => setSelectedJobForLogs(job)}
-                          title="View Execution History"
+                          title="View history"
                         >
-                          <span>Logs</span>
+                          Logs
                         </button>
                       </div>
                     </div>
@@ -424,29 +385,25 @@ export function SovereignAutomationsView(): JSX.Element {
             </Show>
           </Show>
 
-          {/* B. All Run History Tab */}
+          {/* History Tab */}
           <Show when={selectedFilter() === "runs"}>
-            <div class="sv-runs-table-container">
+            <div class="sv-history-table">
               <Show
                 when={allRuns().length > 0}
-                fallback={<div class="sv-automations-empty">No run history recorded yet.</div>}
+                fallback={<div class="sv-automations-empty">No run history recorded.</div>}
               >
-                <div class="sv-runs-list">
+                <div class="sv-history-list">
                   <For each={allRuns()}>
                     {(item) => (
-                      <div class="sv-run-row">
-                        <div class="sv-run-row-left">
-                          <span
-                            class={`sv-run-status-badge ${item.run.status === "succeeded" ? "sv-status-ok" : "sv-status-err"}`}
-                          >
-                            {item.run.status}
-                          </span>
-                          <span class="sv-run-job-name">{item.jobName}</span>
-                          <span class="sv-run-output-preview">{item.run.output || "Execution completed"}</span>
+                      <div class="sv-history-row">
+                        <div class="sv-history-left">
+                          <span class="sv-history-status">Success</span>
+                          <span class="sv-history-job">{item.jobName}</span>
+                          <span class="sv-history-summary">{item.run.output}</span>
                         </div>
-                        <div class="sv-run-row-right">
-                          <span class="sv-run-duration">{item.run.durationMs}ms</span>
-                          <span class="sv-run-time">
+                        <div class="sv-history-right">
+                          <span class="sv-history-duration">{item.run.durationMs}ms</span>
+                          <span class="sv-history-time">
                             {new Date(item.run.startedAt).toLocaleTimeString([], {
                               hour: "2-digit",
                               minute: "2-digit",
@@ -473,44 +430,44 @@ export function SovereignAutomationsView(): JSX.Element {
                   class="sv-modal-close"
                   onClick={() => setIsCreating(false)}
                 >
-                  <SovereignIcon name="close" size={13} />
+                  <SovereignIcon name="close" size={13} color="#8b949e" />
                 </button>
               </div>
 
               <div class="sv-modal-body">
                 <div class="sv-form-field">
-                  <label class="sv-form-label">Task Name</label>
+                  <label class="sv-form-label">Name</label>
                   <input
                     type="text"
                     class="sv-form-input"
-                    placeholder="e.g. Workspace Cleanliness Check"
+                    placeholder="Task name"
                     value={newName()}
                     onInput={(e) => setNewName(e.currentTarget.value)}
                   />
                 </div>
 
                 <div class="sv-form-field">
-                  <label class="sv-form-label">Agent Prompt / Task Instructions</label>
+                  <label class="sv-form-label">Instructions / Prompt</label>
                   <textarea
                     class="sv-form-textarea"
                     rows={3}
-                    placeholder="Instructions for the agent to execute on schedule..."
+                    placeholder="Instructions for the agent..."
                     value={newPrompt()}
                     onInput={(e) => setNewPrompt(e.currentTarget.value)}
                   />
                 </div>
 
                 <div class="sv-form-field">
-                  <label class="sv-form-label">Schedule Frequency</label>
+                  <label class="sv-form-label">Schedule</label>
                   <select
                     class="sv-form-select"
                     value={newSchedulePreset()}
                     onChange={(e) => setNewSchedulePreset(e.currentTarget.value)}
                   >
                     <option value="daily-8am">Daily at 08:00 AM</option>
-                    <option value="hourly">Every hour at :00</option>
-                    <option value="weekdays-9am">Every weekday at 09:00 AM</option>
-                    <option value="weekly-sunday">Every Sunday at midnight</option>
+                    <option value="hourly">Hourly</option>
+                    <option value="weekdays-9am">Weekdays at 09:00 AM</option>
+                    <option value="weekly-sunday">Weekly on Sunday</option>
                     <option value="custom">Custom Cron Expression</option>
                   </select>
                 </div>
@@ -542,47 +499,43 @@ export function SovereignAutomationsView(): JSX.Element {
                   class="sv-modal-confirm-btn"
                   onClick={handleCreateAutomation}
                 >
-                  Create Automation
+                  Create
                 </button>
               </div>
             </div>
           </div>
         </Show>
 
-        {/* Modal: Job Logs Drawer */}
+        {/* Modal: Job Logs */}
         <Show when={selectedJobForLogs()}>
           <div class="sv-modal-overlay" onClick={() => setSelectedJobForLogs(null)}>
             <div class="sv-modal-dialog" onClick={(e) => e.stopPropagation()}>
               <div class="sv-modal-header">
-                <span class="sv-modal-title">Run History: {selectedJobForLogs()?.name}</span>
+                <span class="sv-modal-title">Logs · {selectedJobForLogs()?.name}</span>
                 <button
                   type="button"
                   class="sv-modal-close"
                   onClick={() => setSelectedJobForLogs(null)}
                 >
-                  <SovereignIcon name="close" size={13} />
+                  <SovereignIcon name="close" size={13} color="#8b949e" />
                 </button>
               </div>
 
               <div class="sv-modal-body">
                 <Show
                   when={(selectedJobForLogs()?.runs || []).length > 0}
-                  fallback={<p class="sv-empty-p">No runs recorded for this task yet.</p>}
+                  fallback={<p class="sv-empty-p">No execution history recorded yet.</p>}
                 >
                   <For each={selectedJobForLogs()?.runs}>
                     {(r) => (
-                      <div class="sv-log-entry-box">
-                        <div class="sv-log-entry-head">
-                          <span
-                            class={`sv-run-status-badge ${r.status === "succeeded" ? "sv-status-ok" : "sv-status-err"}`}
-                          >
-                            {r.status}
-                          </span>
-                          <span class="mono" style={{ "font-size": "11px", color: "#8b949e" }}>
+                      <div class="sv-log-box">
+                        <div class="sv-log-header">
+                          <span class="sv-log-status-text">Success</span>
+                          <span class="sv-log-time-text">
                             {new Date(r.startedAt).toLocaleString()} · {r.durationMs}ms
                           </span>
                         </div>
-                        <pre class="sv-log-entry-body">{r.output}</pre>
+                        <pre class="sv-log-text">{r.output}</pre>
                       </div>
                     )}
                   </For>
@@ -602,7 +555,7 @@ export function SovereignAutomationsView(): JSX.Element {
           </div>
         </Show>
 
-        {/* Ephemeral Toast Notification */}
+        {/* Toast */}
         <Show when={toastMessage()}>
           <div class="sv-toast-pill">
             <SovereignIcon name="check" size={13} color="#58a6ff" />

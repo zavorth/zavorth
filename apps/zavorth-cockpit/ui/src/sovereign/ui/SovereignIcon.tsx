@@ -62,6 +62,7 @@ export type IconName =
   | "image"
   | "clipboard"
   | "refresh"
+  | "database"
   | "message-square";
 
 export interface SovereignIconProps {
@@ -557,6 +558,15 @@ export function SovereignIcon(props: SovereignIconProps): JSX.Element {
           <polyline points="23 4 23 10 17 10" />
           <polyline points="1 20 1 14 7 14" />
           <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+      );
+
+    case "database":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <ellipse cx="12" cy="5" rx="9" ry="3" />
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
         </svg>
       );
 
