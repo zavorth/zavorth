@@ -3213,3 +3213,414 @@ button {
 .sv-ag-see-all-link:hover {
   color: #8b949e;
 }
+
+/* ==========================================================
+   HERMES AGENT DESIGN SYSTEM INTEGRATIONS
+   1. Attach Menu (+)
+   2. Composer Effort Menu (Options -> Thinking & Effort Radio)
+   3. Model Picker Palette with Side Flyout Card
+   ========================================================== */
+
+/* 1. Attach Dropdown Menu */
+.sv-composer-attach-menu {
+  position: absolute;
+  bottom: 42px;
+  left: 0;
+  width: 215px;
+  background: rgba(14, 17, 23, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  padding: 6px 0 0 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: sv-flyout-in 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sv-attach-header {
+  padding: 4px 12px 6px 12px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6e7681;
+  user-select: none;
+}
+
+.sv-attach-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: #c9d1d9;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.sv-attach-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.sv-attach-footer-tip {
+  padding: 7px 12px;
+  font-size: 11px;
+  color: #8b949e;
+  background: rgba(9, 11, 15, 0.98);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.sv-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #f1f3f7;
+}
+
+.sv-menu-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 4px 0;
+}
+
+/* 2. Composer Effort Menu (Options -> Thinking & Effort) */
+.sv-hermes-effort-popup {
+  position: absolute;
+  bottom: 42px;
+  right: 0;
+  width: 195px;
+  background: rgba(14, 17, 23, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  padding: 6px 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  animation: sv-flyout-in 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sv-effort-section-header {
+  padding: 4px 12px 3px 12px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6e7681;
+  user-select: none;
+}
+
+.sv-effort-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: #c9d1d9;
+  cursor: pointer;
+  transition: background 0.12s ease;
+  user-select: none;
+}
+
+.sv-effort-toggle-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+}
+
+.sv-toggle-switch {
+  width: 32px;
+  height: 18px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  position: relative;
+  transition: background 0.15s ease;
+  cursor: pointer;
+}
+
+.sv-toggle-switch.sv-checked {
+  background: #388bfd;
+}
+
+.sv-toggle-knob {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.sv-toggle-switch.sv-checked .sv-toggle-knob {
+  transform: translateX(14px);
+}
+
+.sv-effort-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sv-effort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: #c9d1d9;
+  cursor: pointer;
+  transition: background 0.12s ease;
+  user-select: none;
+}
+
+.sv-effort-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.sv-effort-row.sv-active {
+  color: #ffffff;
+  font-weight: 500;
+  background: rgba(56, 139, 253, 0.12);
+}
+
+/* 3. Hermes Model Picker with Attached Side Flyout Card */
+.sv-hermes-picker-container {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  position: relative;
+  animation: sv-modal-scale-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Side Flyout Card */
+.sv-hermes-flyout-card {
+  width: 195px;
+  background: rgba(14, 17, 23, 0.98);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  animation: sv-flyout-in 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sv-flyout-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Main Model Picker Card */
+.sv-hermes-model-card {
+  width: 290px;
+  max-height: 480px;
+  background: rgba(14, 17, 23, 0.98);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sv-hermes-search-bar {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sv-hermes-search-bar input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #f1f3f7;
+  font-family: inherit;
+}
+
+.sv-hermes-search-bar input::placeholder {
+  color: #6e7681;
+}
+
+.sv-hermes-provider-header {
+  padding: 8px 12px 4px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.sv-provider-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8b949e;
+}
+
+.sv-account-count {
+  font-size: 10.5px;
+  color: #6e7681;
+}
+
+.sv-hermes-model-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sv-hermes-model-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: #c9d1d9;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.sv-hermes-model-row:hover,
+.sv-hermes-model-row.sv-active,
+.sv-hermes-model-row.sv-hovered {
+  background: rgba(56, 139, 253, 0.15);
+  color: #ffffff;
+}
+
+.sv-hermes-star-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6e7681;
+  transition: color 0.12s ease;
+}
+
+.sv-hermes-star-btn:hover {
+  color: #e3b341;
+}
+
+.sv-hermes-star-btn.sv-star-fav {
+  color: #e3b341;
+}
+
+.sv-hermes-model-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+}
+
+.sv-hermes-row-arrow {
+  color: #6e7681;
+  flex-shrink: 0;
+}
+
+.sv-hermes-model-row:hover .sv-hermes-row-arrow,
+.sv-hermes-model-row.sv-active .sv-hermes-row-arrow {
+  color: #ffffff;
+}
+
+.sv-hermes-picker-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sv-hermes-footer-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #8b949e;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.sv-hermes-footer-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f3f7;
+}
+
+/* Attachments preview tray in composer */
+.sv-composer-attachments-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px 0 12px;
+  width: 100%;
+}
+
+.sv-composer-attachment-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: #c9d1d9;
+}
+
+.sv-attachment-remove-btn {
+  background: transparent;
+  border: none;
+  color: #8b949e;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 0 0 3px;
+  display: flex;
+  align-items: center;
+}
+
+.sv-attachment-remove-btn:hover {
+  color: #f85149;
+}

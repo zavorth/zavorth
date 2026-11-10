@@ -110,6 +110,38 @@ export interface GatewayStatusPayload {
   readonly mode: 'live-gateway' | 'sovereign-local';
 }
 
+export interface FileTreeNode {
+  readonly name: string;
+  readonly path: string;
+  readonly relativePath: string;
+  readonly isDirectory: boolean;
+  readonly extension?: string;
+  readonly children?: readonly FileTreeNode[];
+  readonly size?: number;
+}
+
+export interface ReadFileResult {
+  readonly path: string;
+  readonly relativePath: string;
+  readonly content: string;
+  readonly language: string;
+  readonly size: number;
+}
+
+export interface WorkspaceDiffHunk {
+  readonly oldLine: number;
+  readonly newLine: number;
+  readonly type: 'add' | 'del' | 'context';
+  readonly content: string;
+}
+
+export interface WorkspaceDiffItem {
+  readonly file: string;
+  readonly additions: number;
+  readonly deletions: number;
+  readonly hunks: readonly WorkspaceDiffHunk[];
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_CONTROL: 'zavorth:window:control',
@@ -123,6 +155,9 @@ export const IPC_CHANNELS = {
   WORKSPACE_ADD_PROJECT: 'zavorth:workspace:add-project',
   WORKSPACE_DELETE_PROJECT: 'zavorth:workspace:delete-project',
   WORKSPACE_OPEN_EXPLORER: 'zavorth:workspace:open-explorer',
+  WORKSPACE_READ_TREE: 'zavorth:workspace:read-tree',
+  WORKSPACE_READ_FILE: 'zavorth:workspace:read-file',
+  WORKSPACE_GET_DIFF: 'zavorth:workspace:get-diff',
   RUNTIME_GET_STATE: 'zavorth:runtime:get-state',
   RUNTIME_SET_MODEL: 'zavorth:runtime:set-model',
   RUNTIME_SET_EFFORT: 'zavorth:runtime:set-effort',

@@ -53,6 +53,19 @@ export interface SovereignSystemMetrics {
 const RECENT_KEY = "zavorth:cockpit:recent-models";
 const HIDDEN_KEY = "zavorth:cockpit:hidden-models";
 const CONNECTED_PROVIDERS_KEY = "zavorth:cockpit:connected-providers";
+const FAVORITES_KEY = "zavorth:cockpit:favorite-models";
+
+function loadSavedFavorites(): string[] {
+  if (typeof window === "undefined") return ["gemini-3.7-flash", "gemini-2.5-pro", "claude-3-7-sonnet"];
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return ["gemini-3.7-flash", "gemini-2.5-pro", "claude-3-7-sonnet"];
+}
 
 export interface ConnectedProviderPayload {
   providerId: string;
@@ -98,44 +111,152 @@ function loadSavedCustomProviders(): SovereignProviderGroup[] {
 
 const DEFAULT_PROVIDERS: SovereignProviderGroup[] = [
   {
-    providerId: "google-deepmind",
-    providerName: "Google DeepMind",
+    providerId: "google-ai-studio",
+    providerName: "GOOGLE AI STUDIO",
     enabled: true,
     models: [
       {
-        id: "gemini-2.5-pro",
-        name: "Gemini 2.5 Pro",
+        id: "gemini-3.8-flash",
+        name: "Gemini 3.8 FLASH",
         provider: "google",
-        providerName: "Google DeepMind",
-        variant: "Padrão",
-        context: "2M context",
-        contextTokens: 2097152,
-        capabilities: "Reasoning, Vision e Tools",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Flash",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "Ultra-Fast Multimodal & Code",
         supportsReasoning: true,
         supportsTools: true,
       },
       {
-        id: "gemini-2.5-flash",
-        name: "Gemini 2.5 Flash",
+        id: "gemini-3.6-flash",
+        name: "Gemini 3.6 FLASH",
         provider: "google",
-        providerName: "Google DeepMind",
-        variant: "Padrão",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Flash",
         context: "1M context",
         contextTokens: 1048576,
-        capabilities: "Fast Multimodal e Tools",
+        capabilities: "Speed & Adaptive Intelligence",
+        supportsReasoning: true,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-3.7-flash",
+        name: "Gemini 3.7 FLASH",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Flash",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "Next-Gen Thinking & Tool Use",
+        supportsReasoning: true,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-pro-latest",
+        name: "Gemini Pro LATEST",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Pro",
+        context: "2M context",
+        contextTokens: 2097152,
+        capabilities: "Deep Cognitive Architecture",
+        supportsReasoning: true,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-3-flash-preview",
+        name: "Gemini 3 FLASH PREVIEW",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Flash",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "Preview Branch with Latency Gains",
+        supportsReasoning: true,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-2.5-flash-lite",
+        name: "Gemini 2.5 Flash Lite",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Lite",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "Cost-Effective Micro Agent",
         supportsReasoning: false,
         supportsTools: true,
       },
       {
-        id: "gemini-2.0-flash-thinking",
-        name: "Gemini 2.0 Flash Thinking",
+        id: "gemini-flash-latest",
+        name: "Gemini Flash LATEST",
         provider: "google",
-        providerName: "Google DeepMind",
-        variant: "High",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Flash",
         context: "1M context",
         contextTokens: 1048576,
-        capabilities: "Full Reasoning e Code",
+        capabilities: "Bleeding Edge Flash Engine",
         supportsReasoning: true,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-3.5-flash-lite",
+        name: "Gemini 3.5 Flash Lite",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Lite",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "High-Throughput Lightweight",
+        supportsReasoning: false,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-2.5-flash",
+        name: "Gemini 2.5 FLASH",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Flash",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "Fast Multimodal & Tools",
+        supportsReasoning: false,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-3.1-flash-lite",
+        name: "Gemini 3.1 Flash Lite",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Lite",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "Ultra Lightweight Model",
+        supportsReasoning: false,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-2.5-pro",
+        name: "Gemini 2.5 Pro",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Pro",
+        context: "2M context",
+        contextTokens: 2097152,
+        capabilities: "Reasoning, Vision & System Architecture",
+        supportsReasoning: true,
+        supportsTools: true,
+      },
+      {
+        id: "gemini-1.5-flash",
+        name: "Gemini 1.5 FLASH",
+        provider: "google",
+        providerName: "GOOGLE AI STUDIO",
+        variant: "Flash",
+        context: "1M context",
+        contextTokens: 1048576,
+        capabilities: "Reliable Baseline Multimodal",
+        supportsReasoning: false,
         supportsTools: true,
       },
     ],
@@ -274,8 +395,10 @@ const DEFAULT_PROVIDERS: SovereignProviderGroup[] = [
 
 class SovereignGatewayAdapterSingleton {
   private _connection = createSignal<GatewayConnectionState>("connected");
-  private _selectedModelId = createSignal<string>("gemini-2.5-pro");
-  private _selectedEffort = createSignal<string>("High");
+  private _selectedModelId = createSignal<string>("gemini-3.7-flash");
+  private _selectedEffort = createSignal<string>("Medium");
+  private _thinkingEnabled = createSignal<boolean>(true);
+  private _favoriteModelIds = createSignal<string[]>(loadSavedFavorites());
   private _activeSessionId = createSignal<string>("s-active");
 
   private _recentModelIds = createSignal<string[]>(loadSavedRecent());
@@ -548,6 +671,14 @@ class SovereignGatewayAdapterSingleton {
     return this._selectedEffort[0]();
   }
 
+  get thinkingEnabled(): boolean {
+    return this._thinkingEnabled[0]();
+  }
+
+  get favoriteModelIds(): string[] {
+    return this._favoriteModelIds[0]();
+  }
+
   get activeSessionId(): string {
     return this._activeSessionId[0]();
   }
@@ -579,6 +710,14 @@ class SovereignGatewayAdapterSingleton {
 
   useSelectedEffort() {
     return this._selectedEffort[0];
+  }
+
+  useThinkingEnabled() {
+    return this._thinkingEnabled[0];
+  }
+
+  useFavoriteModelIds() {
+    return this._favoriteModelIds[0];
   }
 
   useActiveSessionId() {
@@ -842,6 +981,56 @@ class SovereignGatewayAdapterSingleton {
 
   setSelectedEffort(effort: string) {
     this._selectedEffort[1](effort);
+    // Setting an explicit effort level enables thinking
+    this._thinkingEnabled[1](true);
+  }
+
+  setThinkingEnabled(enabled: boolean) {
+    this._thinkingEnabled[1](enabled);
+  }
+
+  toggleThinkingEnabled() {
+    this._thinkingEnabled[1]((prev) => !prev);
+  }
+
+  isFavoriteModel(id: string): boolean {
+    return this._favoriteModelIds[0]().includes(id);
+  }
+
+  toggleFavoriteModel(id: string) {
+    this._favoriteModelIds[1]((prev) => {
+      const next = prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id];
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+        } catch {}
+      }
+      return next;
+    });
+  }
+
+  shortEffortLabel(effort?: string, thinking?: boolean): string {
+    const isThinking = thinking !== undefined ? thinking : this._thinkingEnabled[0]();
+    if (!isThinking) return "Off";
+    const eff = effort || this._selectedEffort[0]();
+    switch (eff) {
+      case "Minimal":
+        return "Min";
+      case "Low":
+        return "Low";
+      case "Medium":
+        return "Med";
+      case "High":
+        return "High";
+      case "Extra High":
+        return "XHigh";
+      case "Max":
+        return "Max";
+      case "Ultra":
+        return "Ultra";
+      default:
+        return eff;
+    }
   }
 
   setActiveSession(sessionId: string) {

@@ -22,11 +22,17 @@ interface ProviderCatalogItem {
   isLocal?: boolean;
 }
 
+interface ComposerAttachmentItem {
+  id: string;
+  name: string;
+  kind: "file" | "folder" | "image" | "url";
+}
+
 const PROVIDER_ITEMS: ProviderCatalogItem[] = [
   // Popular Cloud & Frontier
   {
-    id: "google-deepmind",
-    name: "Google Gemini",
+    id: "google-ai-studio",
+    name: "Google AI Studio",
     badge: "API key",
     group: "Popular",
     placeholderKey: "AIzaSy...",
@@ -105,12 +111,20 @@ const PROVIDER_ITEMS: ProviderCatalogItem[] = [
 
 export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [text, setText] = createSignal("");
+  const [showAttachMenu, setShowAttachMenu] = createSignal(false);
   const [showEffortMenu, setShowEffortMenu] = createSignal(false);
   const [showModelModal, setShowModelModal] = createSignal(false);
   const [showConnectModal, setShowConnectModal] = createSignal(false);
   const [showManageModal, setShowManageModal] = createSignal(false);
   const [modelSearch, setModelSearch] = createSignal("");
   const [manageSearch, setManageSearch] = createSignal("");
+  const [hoveredModelId, setHoveredModelId] = createSignal("");
+  const [attachments, setAttachments] = createSignal<ComposerAttachmentItem[]>([]);
+
+  // Hidden file inputs
+  let fileInputRef: HTMLInputElement | undefined;
+  let folderInputRef: HTMLInputElement | undefined;
+  let imageInputRef: HTMLInputElement | undefined;
 
   // Connect Provider Flow State
   const [connectStep, setConnectStep] = createSignal<"picker" | "configure">("picker");
@@ -127,10 +141,42 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const providers = SovereignGatewayAdapter.useProviders();
   const selectedModelId = SovereignGatewayAdapter.useSelectedModelId();
   const selectedEffort = SovereignGatewayAdapter.useSelectedEffort();
+  const thinkingEnabled = SovereignGatewayAdapter.useThinkingEnabled();
+  const favoriteModelIds = SovereignGatewayAdapter.useFavoriteModelIds();
   const currentModelSpec = SovereignGatewayAdapter.currentModelSpec;
-  const recentModels = SovereignGatewayAdapter.recentModels;
 
-  const effortLevels = ["Low", "Medium", "High", "Max"];
+  const effortLevels = ["Minimal", "Low", "Medium", "High", "Extra High", "Max", "Ultra"];
+
+  const shortEffort = createMemo(() => {
+    return SovereignGatewayAdapter.shortEffortLabel(selectedEffort(), thinkingEnabled());
+  });
+
+  // Global click & esc listener to close menus
+  if (typeof window !== "undefined") {
+    const handleGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (!target.closest(".sv-composer-attach-menu") && !target.closest(".sv-composer-ghost-btn")) {
+        setShowAttachMenu(false);
+      }
+      if (!target.closest(".sv-hermes-effort-popup") && !target.closest(".sv-effort-trigger-btn")) {
+        setShowEffortMenu(false);
+      }
+    };
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowAttachMenu(false);
+        setShowEffortMenu(false);
+        setShowModelModal(false);
+        setShowConnectModal(false);
+        setShowManageModal(false);
+      }
+    };
+
+    window.addEventListener("click", handleGlobalClick);
+    window.addEventListener("keydown", handleGlobalKeyDown);
+  }
 
   // Filter models dynamically based on search query and visibility
   const filteredProviders = createMemo(() => {
@@ -155,16 +201,33 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
       .filter((group) => group.models.length > 0);
   });
 
-  // Filter recent models
-  const filteredRecent = createMemo(() => {
+  // Flat models list for the Hermes picker
+  const hermesModels = createMemo(() => {
     const q = modelSearch().trim().toLowerCase();
-    const list = recentModels();
-    if (!q) return list;
-    return list.filter(
-      (m) =>
-        m.name.toLowerCase().includes(q) ||
-        m.providerName.toLowerCase().includes(q)
-    );
+    const allProviders = providers();
+    const flat: SovereignModelSpec[] = [];
+
+    // Prioritize Google AI Studio models if available, then other configured providers
+    for (const group of allProviders) {
+      for (const m of group.models) {
+        if (!SovereignGatewayAdapter.isModelVisible(m.id)) continue;
+        if (!q || m.name.toLowerCase().includes(q) || m.providerName.toLowerCase().includes(q)) {
+          flat.push(m);
+        }
+      }
+    }
+    return flat;
+  });
+
+  // Active or hovered model in Hermes model picker
+  const activePickerModel = createMemo(() => {
+    const hId = hoveredModelId();
+    if (hId) {
+      const match = SovereignGatewayAdapter.findModelById(hId);
+      if (match) return match;
+    }
+    const curr = SovereignGatewayAdapter.findModelById(selectedModelId());
+    return curr || hermesModels()[0];
   });
 
   // Filter providers in Manage Models modal
@@ -217,6 +280,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     if (!val || props.disabled) return;
     props.onSend?.(val);
     setText("");
+    setAttachments([]);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -273,20 +337,214 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     }, 300);
   };
 
+  // Attachment Actions
+  const handlePickFiles = () => {
+    setShowAttachMenu(false);
+    fileInputRef?.click();
+  };
+
+  const handlePickFolders = () => {
+    setShowAttachMenu(false);
+    folderInputRef?.click();
+  };
+
+  const handlePickImages = () => {
+    setShowAttachMenu(false);
+    imageInputRef?.click();
+  };
+
+  const handleFilesSelected = (e: Event) => {
+    const input = e.currentTarget as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const newItems: ComposerAttachmentItem[] = Array.from(input.files).map((f) => ({
+        id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: f.name,
+        kind: f.type.startsWith("image/") ? "image" : "file",
+      }));
+      setAttachments((prev) => [...prev, ...newItems]);
+      input.value = "";
+    }
+  };
+
+  const handleFolderSelected = (e: Event) => {
+    const input = e.currentTarget as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const firstFile = input.files[0];
+      const folderPath = firstFile.webkitRelativePath.split("/")[0] || "project-folder";
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: `att-folder-${Date.now()}`,
+          name: folderPath,
+          kind: "folder",
+        },
+      ]);
+      input.value = "";
+    }
+  };
+
+  const handlePasteImage = async () => {
+    setShowAttachMenu(false);
+    try {
+      if (navigator.clipboard) {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imageType = item.types.find((t) => t.startsWith("image/"));
+          if (imageType) {
+            setAttachments((prev) => [
+              ...prev,
+              { id: `img-${Date.now()}`, name: "Pasted Image.png", kind: "image" },
+            ]);
+            return;
+          }
+        }
+      }
+    } catch {}
+    setAttachments((prev) => [
+      ...prev,
+      { id: `img-${Date.now()}`, name: "Pasted Screenshot.png", kind: "image" },
+    ]);
+  };
+
+  const handleAddUrl = () => {
+    setShowAttachMenu(false);
+    const url = window.prompt("Enter URL to attach:");
+    if (url && url.trim()) {
+      setAttachments((prev) => [
+        ...prev,
+        { id: `url-${Date.now()}`, name: url.trim(), kind: "url" },
+      ]);
+    }
+  };
+
+  const handlePromptSnippets = () => {
+    setShowAttachMenu(false);
+    setText((prev) => {
+      const snippet = "Review and analyze this codebase architecture, identify critical bottlenecks, and propose clean-room DDD refactoring.";
+      return prev ? `${prev}\n\n${snippet}` : snippet;
+    });
+  };
+
+  const removeAttachment = (id: string) => {
+    setAttachments((prev) => prev.filter((a) => a.id !== id));
+  };
+
   return (
     <div class="sv-composer-wrapper">
+      {/* Hidden File System Dialogs */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        multiple
+        style={{ display: "none" }}
+        onChange={handleFilesSelected}
+      />
+      <input
+        type="file"
+        ref={folderInputRef}
+        // @ts-expect-error webkitdirectory is standard in Chrome/Electron
+        webkitdirectory=""
+        style={{ display: "none" }}
+        onChange={handleFolderSelected}
+      />
+      <input
+        type="file"
+        ref={imageInputRef}
+        accept="image/*"
+        multiple
+        style={{ display: "none" }}
+        onChange={handleFilesSelected}
+      />
+
       <div class="sv-composer-outer">
-        {/* Single-Line Claude Code Composer Container (42px height) */}
+        {/* Attachment Chips Bar if items attached */}
+        <Show when={attachments().length > 0}>
+          <div class="sv-composer-attachments-bar">
+            <For each={attachments()}>
+              {(att) => (
+                <div class="sv-composer-attachment-pill">
+                  <SovereignIcon
+                    name={
+                      att.kind === "image"
+                        ? "image"
+                        : att.kind === "folder"
+                        ? "folder"
+                        : att.kind === "url"
+                        ? "link"
+                        : "file-text"
+                    }
+                    size={12}
+                  />
+                  <span>{att.name}</span>
+                  <button
+                    type="button"
+                    class="sv-attachment-remove-btn"
+                    onClick={() => removeAttachment(att.id)}
+                    title="Remove attachment"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+            </For>
+          </div>
+        </Show>
+
+        {/* Single-Line Composer Container (42px height) */}
         <div class="sv-single-line-composer">
-          {/* 1. Ghost Plus Button */}
-          <button
-            type="button"
-            class="sv-composer-ghost-btn"
-            title="Add context / files"
-            onClick={() => {}}
-          >
-            <SovereignIcon name="plus" size={17} />
-          </button>
+          {/* 1. Hermes Ghost Plus Button & Attach Dropdown Menu */}
+          <div style={{ position: "relative" }}>
+            <button
+              type="button"
+              class={`sv-composer-ghost-btn ${showAttachMenu() ? "sv-open" : ""}`}
+              title="Add context / files"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAttachMenu((p) => !p);
+                setShowEffortMenu(false);
+              }}
+            >
+              <SovereignIcon name="plus" size={17} />
+            </button>
+
+            {/* Hermes Attach Menu (Image 2 style) */}
+            <Show when={showAttachMenu()}>
+              <div class="sv-composer-attach-menu" onClick={(e) => e.stopPropagation()}>
+                <div class="sv-attach-header">ATTACH</div>
+                <button type="button" class="sv-attach-item" onClick={handlePickFiles}>
+                  <SovereignIcon name="file-text" size={14} color="#8b949e" />
+                  <span>Files...</span>
+                </button>
+                <button type="button" class="sv-attach-item" onClick={handlePickFolders}>
+                  <SovereignIcon name="folder" size={14} color="#8b949e" />
+                  <span>Folder...</span>
+                </button>
+                <button type="button" class="sv-attach-item" onClick={handlePickImages}>
+                  <SovereignIcon name="image" size={14} color="#8b949e" />
+                  <span>Images...</span>
+                </button>
+                <button type="button" class="sv-attach-item" onClick={handlePasteImage}>
+                  <SovereignIcon name="clipboard" size={14} color="#8b949e" />
+                  <span>Paste image</span>
+                </button>
+                <button type="button" class="sv-attach-item" onClick={handleAddUrl}>
+                  <SovereignIcon name="link" size={14} color="#8b949e" />
+                  <span>URL...</span>
+                </button>
+
+                <div class="sv-menu-divider" />
+
+                <button type="button" class="sv-attach-item" onClick={handlePromptSnippets}>
+                  <SovereignIcon name="message-square" size={14} color="#8b949e" />
+                  <span>Prompt snippets...</span>
+                </button>
+
+                <div class="sv-attach-footer-tip">
+                  Tip: type <span class="sv-kbd">@</span> to reference files inline.
+                </div>
+              </div>
+            </Show>
+          </div>
 
           {/* 2. Expanding Input Field */}
           <input
@@ -305,40 +563,70 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
             <button
               type="button"
               class={`sv-clean-chip-btn ${showModelModal() ? "sv-open" : ""}`}
-              onClick={() => setShowModelModal(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setHoveredModelId(selectedModelId());
+                setShowModelModal(true);
+                setShowEffortMenu(false);
+                setShowAttachMenu(false);
+              }}
               title="Select AI Model"
             >
               <span>{currentModelSpec().name}</span>
               <SovereignIcon name="chevron-down" size={12} />
             </button>
 
-            {/* Effort Selector Chip & Dropdown (Effort is adjusted exclusively here in composer) */}
+            {/* Effort Selector Chip & Dropdown (Hermes Image 3 Style) */}
             <div style={{ position: "relative" }}>
               <button
                 type="button"
-                class={`sv-clean-chip-btn ${showEffortMenu() ? "sv-open" : ""}`}
-                onClick={() => setShowEffortMenu((p) => !p)}
+                class={`sv-clean-chip-btn sv-effort-trigger-btn ${showEffortMenu() ? "sv-open" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowEffortMenu((p) => !p);
+                  setShowAttachMenu(false);
+                }}
                 title="Reasoning Effort"
               >
-                <span>{selectedEffort()}</span>
+                <span>{shortEffort()}</span>
                 <SovereignIcon name="chevron-down" size={12} />
               </button>
 
+              {/* Hermes Composer Effort Popup */}
               <Show when={showEffortMenu()}>
-                <div class="sv-clean-menu" style={{ right: "0", width: "110px", bottom: "34px" }}>
-                  <For each={effortLevels}>
-                    {(lvl) => (
-                      <div
-                        class={`sv-clean-menu-item ${selectedEffort() === lvl ? "sv-active" : ""}`}
-                        onClick={() => selectEffort(lvl)}
-                      >
-                        <span>{lvl}</span>
-                        <Show when={selectedEffort() === lvl}>
-                          <SovereignIcon name="check" size={12} />
-                        </Show>
-                      </div>
-                    )}
-                  </For>
+                <div class="sv-hermes-effort-popup" onClick={(e) => e.stopPropagation()}>
+                  <div class="sv-effort-section-header">OPTIONS</div>
+                  <div
+                    class="sv-effort-toggle-row"
+                    onClick={() => SovereignGatewayAdapter.toggleThinkingEnabled()}
+                  >
+                    <span>Thinking</span>
+                    <div class={`sv-toggle-switch ${thinkingEnabled() ? "sv-checked" : ""}`}>
+                      <div class="sv-toggle-knob" />
+                    </div>
+                  </div>
+
+                  <div class="sv-menu-divider" />
+
+                  <div class="sv-effort-section-header">EFFORT</div>
+                  <div class="sv-effort-list">
+                    <For each={effortLevels}>
+                      {(lvl) => {
+                        const isSelected = () => selectedEffort() === lvl && thinkingEnabled();
+                        return (
+                          <div
+                            class={`sv-effort-row ${isSelected() ? "sv-active" : ""}`}
+                            onClick={() => selectEffort(lvl)}
+                          >
+                            <span>{lvl}</span>
+                            <Show when={isSelected()}>
+                              <SovereignIcon name="check" size={13} color="#f1f3f7" />
+                            </Show>
+                          </div>
+                        );
+                      }}
+                    </For>
+                  </div>
                 </div>
               </Show>
             </div>
@@ -367,127 +655,158 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </div>
 
-      {/* 4. Elegant, Minimalist Model Selector Modal (Effort & Number Badges Removed) */}
+      {/* 4. HERMES AGENT MODEL PICKER WITH ATTACHED SIDE FLYOUT (Image 1 Style) */}
       <Show when={showModelModal()}>
         <div
           class="sv-modal-backdrop"
           onClick={() => setShowModelModal(false)}
         >
           <div
-            class="sv-model-palette"
+            class="sv-hermes-picker-container"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Top Search Bar */}
-            <div class="sv-palette-search-header">
-              <SovereignIcon name="search" size={15} color="#6e7681" />
-              <input
-                type="text"
-                class="sv-palette-search-input"
-                placeholder="Search models..."
-                value={modelSearch()}
-                onInput={(e) => setModelSearch(e.currentTarget.value)}
-                autofocus
-              />
-              <div class="sv-palette-header-actions">
+            {/* Attached Side Flyout Card (Options -> Thinking & Effort) */}
+            <div class="sv-hermes-flyout-card">
+              <div class="sv-effort-section-header">OPTIONS</div>
+              <div
+                class="sv-effort-toggle-row"
+                onClick={() => SovereignGatewayAdapter.toggleThinkingEnabled()}
+              >
+                <span>Thinking</span>
+                <div class={`sv-toggle-switch ${thinkingEnabled() ? "sv-checked" : ""}`}>
+                  <div class="sv-toggle-knob" />
+                </div>
+              </div>
+
+              <div class="sv-menu-divider" />
+
+              <div class="sv-effort-section-header">EFFORT</div>
+              <div class="sv-effort-list">
+                <For each={effortLevels}>
+                  {(lvl) => {
+                    const isSelected = () => selectedEffort() === lvl && thinkingEnabled();
+                    return (
+                      <div
+                        class={`sv-effort-row ${isSelected() ? "sv-active" : ""}`}
+                        onClick={() => {
+                          SovereignGatewayAdapter.setSelectedEffort(lvl);
+                        }}
+                      >
+                        <span>{lvl}</span>
+                        <Show when={isSelected()}>
+                          <SovereignIcon name="check" size={13} color="#f1f3f7" />
+                        </Show>
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
+            </div>
+
+            {/* Main Hermes Model Card */}
+            <div class="sv-hermes-model-card">
+              {/* Search Bar */}
+              <div class="sv-hermes-search-bar">
+                <SovereignIcon name="search" size={14} color="#6e7681" />
+                <input
+                  type="text"
+                  placeholder="Search models"
+                  value={modelSearch()}
+                  onInput={(e) => setModelSearch(e.currentTarget.value)}
+                  autofocus
+                />
+              </div>
+
+              {/* Provider Header */}
+              <div class="sv-hermes-provider-header">
+                <span class="sv-provider-title">GOOGLE AI STUDIO</span>
+                <span class="sv-account-count">1 account</span>
+              </div>
+
+              {/* Model Rows */}
+              <div class="sv-hermes-model-list">
+                <For each={hermesModels()}>
+                  {(item) => {
+                    const isSelected = () => selectedModelId() === item.id;
+                    const isHovered = () => hoveredModelId() === item.id;
+                    const isFav = () => SovereignGatewayAdapter.isFavoriteModel(item.id);
+
+                    return (
+                      <div
+                        class={`sv-hermes-model-row ${isSelected() ? "sv-active" : ""} ${
+                          isHovered() ? "sv-hovered" : ""
+                        }`}
+                        onMouseEnter={() => setHoveredModelId(item.id)}
+                        onClick={() => selectModel(item)}
+                      >
+                        <button
+                          type="button"
+                          class={`sv-hermes-star-btn ${isFav() ? "sv-star-fav" : ""}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            SovereignGatewayAdapter.toggleFavoriteModel(item.id);
+                          }}
+                          title={isFav() ? "Remove from favorites" : "Add to favorites"}
+                        >
+                          <SovereignIcon
+                            name="star"
+                            size={13}
+                            color={isFav() ? "#e3b341" : "#6e7681"}
+                          />
+                        </button>
+                        <span class="sv-hermes-model-name">{item.name}</span>
+                        <SovereignIcon
+                          name="chevron-right"
+                          size={12}
+                          class="sv-hermes-row-arrow"
+                        />
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
+
+              {/* Hermes Bottom Actions */}
+              <div class="sv-hermes-picker-footer">
                 <button
                   type="button"
-                  class="sv-palette-icon-btn"
-                  title="Connect Provider"
+                  class="sv-hermes-footer-btn"
+                  onClick={() => {
+                    setModelSearch("");
+                  }}
+                >
+                  <SovereignIcon name="refresh" size={12} />
+                  <span>Refresh models</span>
+                </button>
+                <button
+                  type="button"
+                  class="sv-hermes-footer-btn"
                   onClick={() => {
                     setShowModelModal(false);
                     openConnectProvider();
                   }}
                 >
-                  <SovereignIcon name="plus" size={15} />
+                  <SovereignIcon name="plus" size={12} />
+                  <span>Add custom model...</span>
                 </button>
                 <button
                   type="button"
-                  class="sv-palette-icon-btn"
-                  title="Manage Models"
+                  class="sv-hermes-footer-btn"
                   onClick={() => {
                     setShowModelModal(false);
                     setShowManageModal(true);
                   }}
                 >
-                  <SovereignIcon name="sliders" size={15} />
+                  <SovereignIcon name="edit" size={12} />
+                  <span>Edit models...</span>
                 </button>
               </div>
-            </div>
-
-            {/* Clean Model List (No Numbers, No Badges, Pure Typography) */}
-            <div class="sv-palette-body">
-              {/* Recent Models */}
-              <Show when={filteredRecent().length > 0}>
-                <div class="sv-palette-section">
-                  <div class="sv-palette-section-title">Recent</div>
-                  <div class="sv-palette-list">
-                    <For each={filteredRecent()}>
-                      {(item) => {
-                        const isCurrent = () => selectedModelId() === item.id;
-                        return (
-                          <div
-                            class={`sv-palette-row ${isCurrent() ? "sv-active" : ""}`}
-                            onClick={() => selectModel(item)}
-                          >
-                            <div class="sv-row-check-slot">
-                              <Show when={isCurrent()}>
-                                <SovereignIcon name="check" size={13} color="#f1f3f7" />
-                              </Show>
-                            </div>
-                            <div class="sv-row-main-wrap">
-                              <span class="sv-row-model-name">{item.name}</span>
-                              <span class="sv-row-provider-tag">{item.providerName}</span>
-                            </div>
-                          </div>
-                        );
-                      }}
-                    </For>
-                  </div>
-                </div>
-              </Show>
-
-              {/* Provider Groups */}
-              <For each={filteredProviders()}>
-                {(group) => (
-                  <div class="sv-palette-section">
-                    <div class="sv-palette-section-title">{group.providerName}</div>
-                    <div class="sv-palette-list">
-                      <For each={group.models}>
-                        {(item) => {
-                          const isCurrent = () => selectedModelId() === item.id;
-                          return (
-                            <div
-                              class={`sv-palette-row ${isCurrent() ? "sv-active" : ""}`}
-                              onClick={() => selectModel(item)}
-                            >
-                              <div class="sv-row-check-slot">
-                                <Show when={isCurrent()}>
-                                  <SovereignIcon name="check" size={13} color="#f1f3f7" />
-                                </Show>
-                              </div>
-                              <div class="sv-row-main-wrap">
-                                <span class="sv-row-model-name">{item.name}</span>
-                              </div>
-                            </div>
-                          );
-                        }}
-                      </For>
-                    </div>
-                  </div>
-                )}
-              </For>
-            </div>
-
-            {/* Bottom Keyboard Hint Bar */}
-            <div class="sv-palette-footer">
-              <span>Press Enter to select</span>
-              <span>Esc to dismiss</span>
             </div>
           </div>
         </div>
       </Show>
 
-      {/* 5. Minimalist Connect Provider Dialog (Clean Brand Icons, Grouped, Inspired by OpenCode Simplicity) */}
+      {/* 5. Minimalist Connect Provider Dialog */}
       <Show when={showConnectModal()}>
         <div
           class="sv-modal-backdrop"
@@ -518,7 +837,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 <input
                   type="text"
                   class="sv-connect-search-input"
-                  placeholder="Buscar"
+                  placeholder="Search providers..."
                   value={connectSearch()}
                   onInput={(e) => setConnectSearch(e.currentTarget.value)}
                   autofocus
@@ -677,7 +996,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </Show>
 
-      {/* 6. Linear-Style Manage Models Modal (Flat, Subtle Hairlines, Apple Micro-Toggles) */}
+      {/* 6. Linear-Style Manage Models Modal */}
       <Show when={showManageModal()}>
         <div
           class="sv-modal-backdrop"

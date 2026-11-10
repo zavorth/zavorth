@@ -56,7 +56,13 @@ export type IconName =
   | "extension"
   | "file"
   | "goal"
-  | "overview";
+  | "overview"
+  | "star"
+  | "link"
+  | "image"
+  | "clipboard"
+  | "refresh"
+  | "message-square";
 
 export interface SovereignIconProps {
   name: IconName;
@@ -510,6 +516,54 @@ export function SovereignIcon(props: SovereignIconProps): JSX.Element {
           <path d="M9 3v18" />
           <path d="M14 9h7" />
           <path d="M14 15h7" />
+        </svg>
+      );
+
+    case "star":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+      );
+
+    case "link":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+      );
+
+    case "image":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <polyline points="21 15 16 10 5 21" />
+        </svg>
+      );
+
+    case "clipboard":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+          <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+        </svg>
+      );
+
+    case "refresh":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <polyline points="23 4 23 10 17 10" />
+          <polyline points="1 20 1 14 7 14" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+      );
+
+    case "message-square":
+      return (
+        <svg width={size()} height={size()} viewBox="0 0 24 24" fill="none" stroke={color()} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class={props.class}>
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
       );
 
