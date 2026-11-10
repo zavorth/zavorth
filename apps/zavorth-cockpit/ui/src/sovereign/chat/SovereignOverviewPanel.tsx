@@ -56,8 +56,8 @@ export function SovereignOverviewPanel(props: SovereignOverviewPanelProps) {
   };
 
   return (
-    <aside class="sv-antigravity-overview">
-      {/* 1. Header (Matching Antigravity Overview header) */}
+    <aside class="sv-overview-panel">
+      {/* 1. Header */}
       <div class="sv-ag-overview-header">
         <span class="sv-ag-overview-title">Overview</span>
         <div style={{ display: "flex", "align-items": "center", gap: "4px" }}>

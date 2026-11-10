@@ -1,7 +1,7 @@
 /**
  * Sovereign Gateway Client & State Adapter
  * Clean-room DDD Infrastructure Layer:
- * Connects to OpenClaw / Zavorth Gateway RPC for dynamic model catalogs,
+ * Connects to the Zavorth Gateway RPC for dynamic model catalogs,
  * active provider rosters, session trees, recent models tracking, and live runtime telemetries.
  */
 
@@ -573,17 +573,17 @@ class SovereignGatewayAdapterSingleton {
         timestamp: "2mo ago",
       },
     ],
-    "s-hermes": [
+    "s-orchestration": [
       {
         id: "herm-1",
         role: "user",
-        content: "Qual a diferença arquitetural entre o Hermes Agent e o Zavorth Sovereign?",
+        content: "Qual a diferença arquitetural entre um runtime reativo monoprocesso e um runtime governado do Zavorth?",
         timestamp: "4h ago",
       },
       {
         id: "herm-2",
         role: "assistant",
-        content: "O Hermes Agent opera como runtime reativo monoprocesso. O Zavorth Sovereign utiliza isolamento hexagonal DDD, barramento ontológico local-first e suporte multi-provedor sem vendor lock-in.",
+        content: "O runtime governado do Zavorth utiliza isolamento hexagonal DDD, barramento ontológico local-first e suporte multi-provedor sem vendor lock-in.",
         timestamp: "4h ago",
       },
     ],
@@ -622,8 +622,8 @@ class SovereignGatewayAdapterSingleton {
       workspace: "DEV WORKSPACE",
     },
     {
-      id: "s-hermes",
-      title: "Hermes Agent Vs Zavorth ...",
+      id: "s-orchestration",
+      title: "Agent Orchestration Review ...",
       workspace: "DEV WORKSPACE",
       timeAgo: "4h",
     },
@@ -1366,7 +1366,7 @@ class SovereignGatewayAdapterSingleton {
   }
 
   /**
-   * Dynamically ingest sessions fetched from OpenClaw/Zavorth Gateway RPC
+   * Dynamically ingest sessions fetched from the Zavorth Gateway RPC
    */
   ingestGatewaySessions(items: SovereignSessionItem[]) {
     this._sessions[1](items);

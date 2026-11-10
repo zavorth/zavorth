@@ -159,7 +159,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
       if (!target.closest(".sv-composer-attach-menu") && !target.closest(".sv-composer-ghost-btn")) {
         setShowAttachMenu(false);
       }
-      if (!target.closest(".sv-hermes-effort-popup") && !target.closest(".sv-effort-trigger-btn")) {
+      if (!target.closest(".sv-effort-popup") && !target.closest(".sv-effort-trigger-btn")) {
         setShowEffortMenu(false);
       }
     };
@@ -201,8 +201,8 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
       .filter((group) => group.models.length > 0);
   });
 
-  // Flat models list for the Hermes picker
-  const hermesModels = createMemo(() => {
+  // Flat models list for the model picker
+  const pickerModels = createMemo(() => {
     const q = modelSearch().trim().toLowerCase();
     const allProviders = providers();
     const flat: SovereignModelSpec[] = [];
@@ -219,7 +219,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
     return flat;
   });
 
-  // Active or hovered model in Hermes model picker
+  // Active or hovered model in the model picker
   const activePickerModel = createMemo(() => {
     const hId = hoveredModelId();
     if (hId) {
@@ -227,7 +227,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
       if (match) return match;
     }
     const curr = SovereignGatewayAdapter.findModelById(selectedModelId());
-    return curr || hermesModels()[0];
+    return curr || pickerModels()[0];
   });
 
   // Filter providers in Manage Models modal
@@ -492,7 +492,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
         {/* Single-Line Composer Container (42px height) */}
         <div class="sv-single-line-composer">
-          {/* 1. Hermes Ghost Plus Button & Attach Dropdown Menu */}
+          {/* 1. Ghost Plus Button & Attach Dropdown Menu */}
           <div style={{ position: "relative" }}>
             <button
               type="button"
@@ -507,7 +507,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               <SovereignIcon name="plus" size={17} />
             </button>
 
-            {/* Hermes Attach Menu (Image 2 style) */}
+            {/* Attach menu */}
             <Show when={showAttachMenu()}>
               <div class="sv-composer-attach-menu" onClick={(e) => e.stopPropagation()}>
                 <div class="sv-attach-header">ATTACH</div>
@@ -576,7 +576,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               <SovereignIcon name="chevron-down" size={12} />
             </button>
 
-            {/* Effort Selector Chip & Dropdown (Hermes Image 3 Style) */}
+            {/* Effort selector chip & dropdown */}
             <div style={{ position: "relative" }}>
               <button
                 type="button"
@@ -592,9 +592,9 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 <SovereignIcon name="chevron-down" size={12} />
               </button>
 
-              {/* Hermes Composer Effort Popup */}
+              {/* Composer effort popup */}
               <Show when={showEffortMenu()}>
-                <div class="sv-hermes-effort-popup" onClick={(e) => e.stopPropagation()}>
+                <div class="sv-effort-popup" onClick={(e) => e.stopPropagation()}>
                   <div class="sv-effort-section-header">OPTIONS</div>
                   <div
                     class="sv-effort-toggle-row"
@@ -655,18 +655,18 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
         </div>
       </div>
 
-      {/* 4. HERMES AGENT MODEL PICKER WITH ATTACHED SIDE FLYOUT (Image 1 Style) */}
+      {/* 4. MODEL PICKER WITH ATTACHED SIDE FLYOUT */}
       <Show when={showModelModal()}>
         <div
           class="sv-modal-backdrop"
           onClick={() => setShowModelModal(false)}
         >
           <div
-            class="sv-hermes-picker-container"
+            class="sv-picker"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Attached Side Flyout Card (Options -> Thinking & Effort) */}
-            <div class="sv-hermes-flyout-card">
+            <div class="sv-picker-flyout">
               <div class="sv-effort-section-header">OPTIONS</div>
               <div
                 class="sv-effort-toggle-row"
@@ -703,10 +703,10 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               </div>
             </div>
 
-            {/* Main Hermes Model Card */}
-            <div class="sv-hermes-model-card">
+            {/* Main model card */}
+            <div class="sv-picker-card">
               {/* Search Bar */}
-              <div class="sv-hermes-search-bar">
+              <div class="sv-picker-search">
                 <SovereignIcon name="search" size={14} color="#6e7681" />
                 <input
                   type="text"
@@ -718,14 +718,14 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
               </div>
 
               {/* Provider Header */}
-              <div class="sv-hermes-provider-header">
+              <div class="sv-picker-provider">
                 <span class="sv-provider-title">GOOGLE AI STUDIO</span>
                 <span class="sv-account-count">1 account</span>
               </div>
 
               {/* Model Rows */}
-              <div class="sv-hermes-model-list">
-                <For each={hermesModels()}>
+              <div class="sv-picker-list">
+                <For each={pickerModels()}>
                   {(item) => {
                     const isSelected = () => selectedModelId() === item.id;
                     const isHovered = () => hoveredModelId() === item.id;
@@ -733,7 +733,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
 
                     return (
                       <div
-                        class={`sv-hermes-model-row ${isSelected() ? "sv-active" : ""} ${
+                        class={`sv-picker-row ${isSelected() ? "sv-active" : ""} ${
                           isHovered() ? "sv-hovered" : ""
                         }`}
                         onMouseEnter={() => setHoveredModelId(item.id)}
@@ -741,7 +741,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                       >
                         <button
                           type="button"
-                          class={`sv-hermes-star-btn ${isFav() ? "sv-star-fav" : ""}`}
+                          class={`sv-picker-star ${isFav() ? "sv-star-fav" : ""}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             SovereignGatewayAdapter.toggleFavoriteModel(item.id);
@@ -754,11 +754,11 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                             color={isFav() ? "#e3b341" : "#6e7681"}
                           />
                         </button>
-                        <span class="sv-hermes-model-name">{item.name}</span>
+                        <span class="sv-picker-name">{item.name}</span>
                         <SovereignIcon
                           name="chevron-right"
                           size={12}
-                          class="sv-hermes-row-arrow"
+                          class="sv-picker-arrow"
                         />
                       </div>
                     );
@@ -766,11 +766,11 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 </For>
               </div>
 
-              {/* Hermes Bottom Actions */}
-              <div class="sv-hermes-picker-footer">
+              {/* Bottom actions */}
+              <div class="sv-picker-footer">
                 <button
                   type="button"
-                  class="sv-hermes-footer-btn"
+                  class="sv-picker-footer-btn"
                   onClick={() => {
                     setModelSearch("");
                   }}
@@ -780,7 +780,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 </button>
                 <button
                   type="button"
-                  class="sv-hermes-footer-btn"
+                  class="sv-picker-footer-btn"
                   onClick={() => {
                     setShowModelModal(false);
                     openConnectProvider();
@@ -791,7 +791,7 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
                 </button>
                 <button
                   type="button"
-                  class="sv-hermes-footer-btn"
+                  class="sv-picker-footer-btn"
                   onClick={() => {
                     setShowModelModal(false);
                     setShowManageModal(true);

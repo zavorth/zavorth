@@ -88,7 +88,7 @@ The catalog is partial. Before calling a tool that is not listed below, find it 
   };
 
   return (
-    <aside class="sv-opencode-context-tab">
+    <aside class="sv-ide-context-tab">
       {/* Tab Header Strip (Matching OpenCode tab header) */}
       <div class="sv-context-tab-header">
         <div class="sv-context-tab-item active">

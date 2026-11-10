@@ -260,7 +260,7 @@ export function SovereignChatView(): JSX.Element {
             <SovereignContextTab onClose={() => setShowContextTab(false)} />
           </Show>
 
-          {/* D. Right Drawer: Antigravity Compact Overview Panel (Image 1) */}
+          {/* D. Right drawer: compact overview panel */}
           <Show when={showOverview() && !showContextTab()}>
             <SovereignOverviewPanel
               onClose={() => setShowOverview(false)}
