@@ -50,6 +50,7 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
   return (
     <div>
       <div
+        data-filepath={node.path}
         onClick={handleClick}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
         className={`flex items-center gap-1.5 py-1 pr-2 rounded text-[12px] cursor-pointer transition-colors group select-none ${
@@ -208,6 +209,7 @@ export const FilesPane: React.FC = () => {
             return (
               <div
                 key={file.path}
+                data-tabpath={file.path}
                 onClick={() => selectActiveTab(file.path)}
                 className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium cursor-pointer transition-colors border-t border-x ${
                   isActive
