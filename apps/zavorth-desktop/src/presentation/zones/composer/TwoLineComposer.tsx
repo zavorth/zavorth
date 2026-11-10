@@ -8,6 +8,7 @@ import {
   IconPlayerStop,
   IconCrosshair,
   IconX,
+  IconFolder,
 } from '@tabler/icons-react';
 import {
   addMessageToActiveSession,
@@ -16,6 +17,7 @@ import {
   effortLevelStore,
   permissionModeStore,
   pickedElementStore,
+  activeWorkspaceStore,
   attachPickedElement,
   updateSelectedModel,
   updateEffortLevel,
@@ -45,6 +47,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const effort = useStore(effortLevelStore);
   const mode = useStore(permissionModeStore);
   const pickedElement = useStore(pickedElementStore);
+  const activeWorkspace = useStore(activeWorkspaceStore);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -263,6 +266,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             >
               <IconX size={12} />
             </button>
+          </div>
+        )}
+
+        {/* Active Workspace Pill (Codex Images 5 & 6) */}
+        {activeWorkspace && (
+          <div className="flex items-center gap-1.5 px-2.5 py-0.5 w-fit rounded-md bg-[#191823] border border-[#272535] text-[11px] text-[#8e8a9f]">
+            <IconFolder size={12} className="text-[#656376] shrink-0" />
+            <span className="font-medium text-[#c0bdd0]">{activeWorkspace.name}</span>
           </div>
         )}
 
