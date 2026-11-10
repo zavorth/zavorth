@@ -6,6 +6,7 @@ import { SovereignMessageBubble } from "./SovereignMessageBubble.tsx";
 import { SovereignComposer } from "./SovereignComposer.tsx";
 import { SovereignOverviewPanel } from "./SovereignOverviewPanel.tsx";
 import { SovereignContextTab } from "./SovereignContextTab.tsx";
+import { SovereignTerminalDock } from "../terminal/SovereignTerminalDock.tsx";
 import { SovereignGatewayAdapter } from "../gateway/SovereignGatewayAdapter.ts";
 
 export function SovereignChatView(): JSX.Element {
@@ -19,6 +20,7 @@ export function SovereignChatView(): JSX.Element {
   const [isSplitView, setIsSplitView] = createSignal(false);
   const [showOverview, setShowOverview] = createSignal(false);
   const [showContextTab, setShowContextTab] = createSignal(false);
+  const [showTerminal, setShowTerminal] = createSignal(false);
   const [splitSessionId, setSplitSessionId] = createSignal("s-todo");
   const [activeBranch, setActiveBranch] = createSignal("main");
   const [toastMessage, setToastMessage] = createSignal<string | null>(null);
@@ -32,6 +34,22 @@ export function SovereignChatView(): JSX.Element {
     window.addEventListener("zavorth:toast", (e: Event) => {
       const custom = e as CustomEvent<string>;
       if (custom.detail) showToast(custom.detail);
+    });
+
+    window.addEventListener("zavorth:terminal-toggle", (e: Event) => {
+      const custom = e as CustomEvent<{ open?: boolean }>;
+      if (custom.detail && typeof custom.detail.open === "boolean") {
+        setShowTerminal(custom.detail.open);
+      } else {
+        setShowTerminal((prev) => !prev);
+      }
+    });
+
+    window.addEventListener("keydown", (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "`" || e.key === "~")) {
+        e.preventDefault();
+        setShowTerminal((prev) => !prev);
+      }
     });
   }
 
@@ -251,6 +269,13 @@ export function SovereignChatView(): JSX.Element {
             />
           </Show>
         </div>
+
+        {/* Real Native PTY Terminal Dock (Retractable Bottom Dock) */}
+        <SovereignTerminalDock
+          isOpen={showTerminal()}
+          onClose={() => setShowTerminal(false)}
+          cwd="C:\DEV WORKSPACE"
+        />
 
         {/* Ephemeral Toast Notification */}
         <Show when={toastMessage()}>

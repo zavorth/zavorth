@@ -49,7 +49,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
     if (props.onNavigate) {
       props.onNavigate(path);
     } else if (typeof window !== "undefined") {
-      if (path === "/" || path === "/workboard" || path === "/settings") {
+      if (path === "/" || path === "/workboard" || path === "/automations" || path === "/cron" || path === "/settings") {
         window.history.pushState({}, "", path);
         window.dispatchEvent(new PopStateEvent("popstate"));
       } else {
@@ -122,7 +122,7 @@ export function SovereignSidebar(props: SovereignSidebarProps): JSX.Element {
       <div class="sv-sidebar-shortcuts">
         <div
           class="sv-shortcut-item"
-          onClick={() => handleNav("/workboard")}
+          onClick={() => handleNav("/automations")}
         >
           <SovereignIcon name="pulse" size={14} color="#8b949e" />
           <span>Automations</span>

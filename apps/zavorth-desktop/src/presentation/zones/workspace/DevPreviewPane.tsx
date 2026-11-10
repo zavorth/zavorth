@@ -43,6 +43,8 @@ export interface DevPreviewPaneProps {
   readonly onTabChange?: (tab: RightRailTab) => void;
   readonly onClose?: () => void;
   readonly onToggleSplit?: () => void;
+  readonly onToggleExpand?: () => void;
+  readonly isMaximized?: boolean;
 }
 
 interface FeedRow {
@@ -68,6 +70,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   onTabChange,
   onClose,
   onToggleSplit,
+  onToggleExpand,
+  isMaximized = false,
 }) => {
   const [currentTab, setCurrentTab] = useState<RightRailTab>(activeTab);
 
@@ -173,7 +177,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           <button
             type="button"
             onClick={() => setTab('files')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'files'
                 ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
                 : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
@@ -187,7 +191,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           <button
             type="button"
             onClick={() => setTab('changes')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'changes'
                 ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
                 : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
@@ -197,25 +201,25 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <span>Changes</span>
           </button>
 
-          {/* Tab 3: Feed Quantitativo */}
+          {/* Tab 3: Browser */}
           <button
             type="button"
             onClick={() => setTab('feed')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'feed'
                 ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
                 : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
             }`}
           >
             <IconWorld size={12} className={currentTab === 'feed' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
-            <span className="truncate max-w-[130px]">Feed Quantitativo</span>
+            <span>Browser</span>
           </button>
 
           {/* Tab 4: Terminal */}
           <button
             type="button"
             onClick={() => setTab('terminal')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'terminal'
                 ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
                 : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
@@ -229,7 +233,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           <button
             type="button"
             onClick={() => setTab('studio')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'studio'
                 ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
                 : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
@@ -243,7 +247,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           <button
             type="button"
             onClick={() => setTab('session')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'session'
                 ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
                 : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
@@ -273,8 +277,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           </button>
           <button
             type="button"
-            className="p-1 hover:text-[#ededef] hover:bg-[#1e1d24] rounded cursor-pointer"
-            title="Expand"
+            onClick={onToggleExpand}
+            className={`p-1 hover:text-[#ededef] hover:bg-[#1e1d24] rounded cursor-pointer ${
+              isMaximized ? 'text-[#388bfd]' : ''
+            }`}
+            title={isMaximized ? 'Restore width' : 'Maximize width'}
           >
             <IconArrowsMaximize size={12} />
           </button>

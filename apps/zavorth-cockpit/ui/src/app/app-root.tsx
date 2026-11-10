@@ -92,6 +92,9 @@ const SovereignChatView = lazy(() =>
 const SovereignWorkboardView = lazy(() =>
   import("../sovereign/workboard/SovereignWorkboardView.tsx").then((m) => ({ default: m.SovereignWorkboardView })),
 );
+const SovereignAutomationsView = lazy(() =>
+  import("../sovereign/automations/SovereignAutomationsView.tsx").then((m) => ({ default: m.SovereignAutomationsView })),
+);
 
 /** Mount into index.html's plain host; the returned disposer owns this application epoch. */
 export function mountZavorthApp(host: HTMLElement, runtime = bootstrapApplication()): () => void {
@@ -566,6 +569,9 @@ function ZavorthApp(host: HTMLElement, runtime: ApplicationRuntime): SolidJSX.El
     }
     if (loc() === "/workboard" || loc().startsWith("/workboard")) {
       return <SovereignWorkboardView />;
+    }
+    if (loc() === "/automations" || loc() === "/cron" || loc().startsWith("/automations") || loc().startsWith("/cron")) {
+      return <SovereignAutomationsView />;
     }
     return (
       <zavorth-link-reader-hovercard-provider

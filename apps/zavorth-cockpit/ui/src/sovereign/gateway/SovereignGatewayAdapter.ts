@@ -50,6 +50,42 @@ export interface SovereignSystemMetrics {
   memoryUsageMb: number;
 }
 
+export interface TerminalExecutionResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+}
+
+export interface ScheduledJobRun {
+  id: string;
+  startedAt: string;
+  completedAt?: string;
+  durationMs: number;
+  status: "succeeded" | "failed" | "running";
+  output?: string;
+}
+
+export interface ScheduledJobItem {
+  id: string;
+  name: string;
+  prompt: string;
+  schedule_display: string;
+  schedule: {
+    kind: string;
+    expr: string;
+    display: string;
+  };
+  enabled: boolean;
+  state: "active" | "paused" | "error";
+  paused_reason?: string | null;
+  last_error?: string | null;
+  next_run_at?: string | null;
+  last_run_at?: string | null;
+  deliver?: string | null;
+  runs?: ScheduledJobRun[];
+}
+
 const RECENT_KEY = "zavorth:cockpit:recent-models";
 const HIDDEN_KEY = "zavorth:cockpit:hidden-models";
 const CONNECTED_PROVIDERS_KEY = "zavorth:cockpit:connected-providers";
@@ -1334,6 +1370,95 @@ class SovereignGatewayAdapterSingleton {
    */
   ingestGatewaySessions(items: SovereignSessionItem[]) {
     this._sessions[1](items);
+  }
+
+  /**
+   * Real Native Terminal Command Execution
+   * Dispatches command to Electron bridge if available, or Cockpit server bridge
+   */
+  async executeTerminalCommand(command: string, cwd = "C:\\DEV WORKSPACE"): Promise<TerminalExecutionResult> {
+    if (typeof window !== "undefined" && (window as unknown as { zavorthDesktop?: { sendIpc: (c: string, p: unknown) => Promise<unknown> } }).zavorthDesktop) {
+      try {
+        const desktop = (window as unknown as { zavorthDesktop: { sendIpc: (c: string, p: unknown) => Promise<TerminalExecutionResult> } }).zavorthDesktop;
+        return await desktop.sendIpc("zavorth:terminal:execute", { command, cwd });
+      } catch (err) {
+        return {
+          exitCode: 1,
+          stdout: "",
+          stderr: String(err),
+          durationMs: 0,
+        };
+      }
+    }
+
+    try {
+      const res = await fetch("/api/terminal/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command, cwd }),
+      });
+      if (!res.ok) {
+        throw new Error(`Terminal execution failed with HTTP ${res.status}`);
+      }
+      return await res.json();
+    } catch (err) {
+      return {
+        exitCode: 1,
+        stdout: "",
+        stderr: err instanceof Error ? err.message : String(err),
+        durationMs: 0,
+      };
+    }
+  }
+
+  /**
+   * Scheduled Automations API
+   */
+  async fetchScheduledJobs(): Promise<ScheduledJobItem[]> {
+    try {
+      const res = await fetch("/api/cron/jobs");
+      if (!res.ok) throw new Error("Failed to fetch jobs");
+      return await res.json();
+    } catch {
+      return [];
+    }
+  }
+
+  async toggleScheduledJobState(jobId: string, enable: boolean): Promise<boolean> {
+    try {
+      const action = enable ? "resume" : "pause";
+      const res = await fetch(`/api/cron/jobs/${encodeURIComponent(jobId)}/${action}`, {
+        method: "POST",
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async triggerScheduledJob(jobId: string): Promise<boolean> {
+    try {
+      const res = await fetch(`/api/cron/jobs/${encodeURIComponent(jobId)}/trigger`, {
+        method: "POST",
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async createScheduledJob(payload: { name: string; prompt: string; schedule: string; schedule_display: string }): Promise<ScheduledJobItem | null> {
+    try {
+      const res = await fetch("/api/cron/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
   }
 }
 
