@@ -107,7 +107,7 @@ export interface GatewayStatusPayload {
   readonly connected: boolean;
   readonly url: string;
   readonly activePort: number;
-  readonly mode: 'live-gateway' | 'sovereign-local';
+  readonly mode: 'live-gateway' | 'sovereign-local' | 'disconnected';
 }
 
 export interface FileTreeNode {

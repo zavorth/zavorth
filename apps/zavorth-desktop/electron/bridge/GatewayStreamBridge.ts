@@ -1,7 +1,10 @@
+import WebSocket, { type RawData } from 'ws';
+import { randomUUID } from 'node:crypto';
 import {
   type AgentExecutionStreamChunk,
   type GatewayPromptDispatchPayload,
   type GatewayStatusPayload,
+  type RuntimeStateSnapshotPayload,
 } from './IpcContracts.js';
 
 export interface GatewayStreamCallbacks {
@@ -10,11 +13,76 @@ export interface GatewayStreamCallbacks {
   readonly onError?: (err: Error) => void;
 }
 
+export class GatewayUnavailableError extends Error {
+  constructor(message = 'Zavorth Gateway is offline or unreachable.') {
+    super(message);
+    this.name = 'GatewayUnavailableError';
+  }
+}
+
+export class GatewayProtocolError extends Error {
+  constructor(
+    message: string,
+    public readonly code?: number,
+    public readonly details?: unknown
+  ) {
+    super(message);
+    this.name = 'GatewayProtocolError';
+  }
+}
+
+export class GatewayTimeoutError extends Error {
+  constructor(message = 'Gateway request timed out.') {
+    super(message);
+    this.name = 'GatewayTimeoutError';
+  }
+}
+
+interface PendingRpcRequest {
+  readonly resolve: (value: unknown) => void;
+  readonly reject: (error: Error) => void;
+  readonly timer: NodeJS.Timeout;
+}
+
+interface JsonRpcRequest {
+  readonly jsonrpc: '2.0';
+  readonly method: string;
+  readonly params?: Record<string, unknown>;
+  readonly id: string;
+}
+
+interface JsonRpcResponse {
+  readonly jsonrpc: '2.0';
+  readonly id?: string;
+  readonly result?: unknown;
+  readonly error?: {
+    readonly code: number;
+    readonly message: string;
+    readonly data?: unknown;
+  };
+}
+
+interface JsonRpcNotification {
+  readonly jsonrpc?: '2.0';
+  readonly method?: string;
+  readonly event?: string;
+  readonly type?: string;
+  readonly params?: Record<string, unknown>;
+  readonly payload?: Record<string, unknown>;
+}
+
 export class GatewayStreamBridge {
   private activeWs: WebSocket | null = null;
   private currentActivePort = 4040;
   private isConnected = false;
-  private activeAbortController: AbortController | null = null;
+  private isConnecting = false;
+  private reconnectTimer: NodeJS.Timeout | null = null;
+  private reconnectAttempts = 0;
+  private readonly maxReconnectAttempts = 5;
+
+  private readonly pendingRequests = new Map<string, PendingRpcRequest>();
+  private readonly sessionListeners = new Map<string, (event: JsonRpcNotification) => void>();
+  private readonly activeAbortControllers = new Map<string, AbortController>();
 
   constructor(private readonly defaultPort = 4040) {
     this.currentActivePort = defaultPort;
@@ -23,31 +91,40 @@ export class GatewayStreamBridge {
   public getStatus(): GatewayStatusPayload {
     return {
       connected: this.isConnected,
-      url: `ws://127.0.0.1:${this.currentActivePort}/api/ws`,
+      url: this.getGatewayUrl(this.currentActivePort),
       activePort: this.currentActivePort,
-      mode: this.isConnected ? 'live-gateway' : 'sovereign-local',
+      mode: this.isConnected ? 'live-gateway' : 'disconnected',
     };
   }
 
+  public getGatewayUrl(port = this.currentActivePort): string {
+    return `ws://127.0.0.1:${port}/api/ws`;
+  }
+
   public async probeAndConnect(): Promise<boolean> {
+    if (this.isConnected && this.activeWs && this.activeWs.readyState === WebSocket.OPEN) {
+      return true;
+    }
+
+    if (this.isConnecting) {
+      return false;
+    }
+
     const candidatePorts = [
       process.env.ZAVORTH_GATEWAY_PORT ? Number(process.env.ZAVORTH_GATEWAY_PORT) : null,
-      4040,
+      this.defaultPort,
       18789,
       8080,
-    ].filter((p): p is number => typeof p === 'number' && p > 0);
+    ].filter((p): p is number => typeof p === 'number' && Number.isFinite(p) && p > 0);
 
     for (const port of candidatePorts) {
-      const url = `ws://127.0.0.1:${port}/api/ws`;
-      try {
-        const connected = await this.tryConnectWs(url);
-        if (connected) {
-          this.currentActivePort = port;
-          this.isConnected = true;
-          return true;
-        }
-      } catch {
-        // Probe next candidate port
+      const url = this.getGatewayUrl(port);
+      const connected = await this.tryConnectWs(url, port);
+      if (connected) {
+        this.currentActivePort = port;
+        this.isConnected = true;
+        this.reconnectAttempts = 0;
+        return true;
       }
     }
 
@@ -55,51 +132,201 @@ export class GatewayStreamBridge {
     return false;
   }
 
-  private tryConnectWs(url: string): Promise<boolean> {
+  private tryConnectWs(url: string, port: number): Promise<boolean> {
     return new Promise((resolve) => {
+      this.isConnecting = true;
       try {
-        const ws = new WebSocket(url);
+        const ws = new WebSocket(url, {
+          handshakeTimeout: 2000,
+        });
+
         const timer = setTimeout(() => {
-          ws.close();
+          ws.terminate();
+          this.isConnecting = false;
           resolve(false);
-        }, 1200);
+        }, 2500);
 
-        ws.onopen = () => {
+        ws.on('open', () => {
           clearTimeout(timer);
-          this.activeWs = ws;
-          this.isConnected = true;
+          this.isConnecting = false;
+          this.attachWebSocket(ws, port);
           resolve(true);
-        };
+        });
 
-        ws.onerror = () => {
+        ws.on('error', () => {
           clearTimeout(timer);
+          this.isConnecting = false;
           resolve(false);
-        };
+        });
       } catch {
+        this.isConnecting = false;
         resolve(false);
       }
     });
   }
 
-  public cancel(sessionId: string): void {
-    if (this.activeAbortController) {
-      this.activeAbortController.abort();
-      this.activeAbortController = null;
+  private attachWebSocket(ws: WebSocket, port: number): void {
+    if (this.activeWs && this.activeWs !== ws) {
+      try {
+        this.activeWs.close();
+      } catch {
+        // Safe cleanup
+      }
     }
 
-    if (this.activeWs && this.isConnected && this.activeWs.readyState === WebSocket.OPEN) {
-      try {
-        this.activeWs.send(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            method: 'session.cancel',
-            params: { session_id: sessionId },
-            id: `cancel-${Date.now()}`,
-          })
-        );
-      } catch (err) {
-        console.error('Failed to dispatch session.cancel over WebSocket:', err);
+    this.activeWs = ws;
+    this.currentActivePort = port;
+    this.isConnected = true;
+
+    ws.on('message', (data: RawData) => {
+      this.handleIncomingRawMessage(data);
+    });
+
+    ws.on('close', () => {
+      this.isConnected = false;
+      this.activeWs = null;
+      this.rejectAllPendingRequests(new GatewayUnavailableError('Gateway connection closed.'));
+      this.scheduleReconnect();
+    });
+
+    ws.on('error', (err) => {
+      console.warn(`[GatewayStreamBridge] WebSocket error on port ${port}:`, err.message);
+    });
+  }
+
+  private scheduleReconnect(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      return;
+    }
+
+    const backoffMs = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 8000);
+    this.reconnectAttempts++;
+
+    this.reconnectTimer = setTimeout(async () => {
+      this.reconnectTimer = null;
+      await this.probeAndConnect();
+    }, backoffMs);
+  }
+
+  private handleIncomingRawMessage(data: RawData): void {
+    try {
+      const text = typeof data === 'string' ? data : data.toString('utf-8');
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+
+      // Check if it is a response to a pending request (has "id" and ("result" or "error"))
+      if ('id' in parsed && typeof parsed.id === 'string' && this.pendingRequests.has(parsed.id)) {
+        const pending = this.pendingRequests.get(parsed.id);
+        if (pending) {
+          clearTimeout(pending.timer);
+          this.pendingRequests.delete(parsed.id);
+          const response = parsed as unknown as JsonRpcResponse;
+          if (response.error) {
+            pending.reject(
+              new GatewayProtocolError(
+                response.error.message || 'RPC Error',
+                response.error.code,
+                response.error.data
+              )
+            );
+          } else {
+            pending.resolve(response.result);
+          }
+        }
+        return;
       }
+
+      // Check if it is a streaming event or notification
+      const notification = parsed as unknown as JsonRpcNotification;
+      const eventName = notification.event || notification.method || notification.type;
+      const payload = (notification.payload || notification.params || {}) as Record<string, unknown>;
+      const sessionId = String(payload.sessionId || payload.session_id || payload.sessionKey || '');
+
+      if (sessionId && this.sessionListeners.has(sessionId)) {
+        const listener = this.sessionListeners.get(sessionId);
+        listener?.(notification);
+      } else {
+        // Broadcast to all active session listeners if no specific session id
+        for (const listener of this.sessionListeners.values()) {
+          listener(notification);
+        }
+      }
+    } catch (err) {
+      console.error('[GatewayStreamBridge] Failed to parse message frame:', err);
+    }
+  }
+
+  private rejectAllPendingRequests(error: Error): void {
+    for (const [id, pending] of this.pendingRequests.entries()) {
+      clearTimeout(pending.timer);
+      pending.reject(error);
+    }
+    this.pendingRequests.clear();
+  }
+
+  public async request<T = unknown>(
+    method: string,
+    params?: Record<string, unknown>,
+    timeoutMs = 15000
+  ): Promise<T> {
+    if (!this.isConnected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
+      const connected = await this.probeAndConnect();
+      if (!connected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
+        throw new GatewayUnavailableError(
+          `Cannot send RPC '${method}': Gateway unavailable at ${this.getGatewayUrl()}`
+        );
+      }
+    }
+
+    const id = randomUUID();
+    const frame: JsonRpcRequest = {
+      jsonrpc: '2.0',
+      method,
+      params,
+      id,
+    };
+
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pendingRequests.delete(id);
+        reject(new GatewayTimeoutError(`Request '${method}' timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+
+      this.pendingRequests.set(id, {
+        resolve: (val) => resolve(val as T),
+        reject,
+        timer,
+      });
+
+      try {
+        this.activeWs?.send(JSON.stringify(frame));
+      } catch (err) {
+        clearTimeout(timer);
+        this.pendingRequests.delete(id);
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
+    });
+  }
+
+  public notify(method: string, params?: Record<string, unknown>): void {
+    if (!this.isConnected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    const frame = {
+      jsonrpc: '2.0',
+      method,
+      params,
+    };
+
+    try {
+      this.activeWs.send(JSON.stringify(frame));
+    } catch (err) {
+      console.warn(`[GatewayStreamBridge] Failed to send notification '${method}':`, err);
     }
   }
 
@@ -107,87 +334,145 @@ export class GatewayStreamBridge {
     payload: GatewayPromptDispatchPayload,
     callbacks: GatewayStreamCallbacks
   ): Promise<void> {
-    this.activeAbortController = new AbortController();
-    const { signal } = this.activeAbortController;
+    const { sessionId } = payload;
+    const abortController = new AbortController();
+    this.activeAbortControllers.set(sessionId, abortController);
+    const { signal } = abortController;
 
-    // Check if live WebSocket is open and responsive
-    if (this.activeWs && this.isConnected && this.activeWs.readyState === WebSocket.OPEN) {
-      return this.dispatchOverLiveGateway(payload, callbacks, signal);
-    }
-
-    // Try a quick probe in case gateway recently booted
-    const connected = await this.probeAndConnect();
-    if (connected && this.activeWs && this.activeWs.readyState === WebSocket.OPEN) {
-      return this.dispatchOverLiveGateway(payload, callbacks, signal);
-    }
-
-    // Sovereign Local Agent Execution Engine (Zero Simulation, Authentic Streaming)
-    return this.dispatchSovereignLocalStream(payload, callbacks, signal);
-  }
-
-  private async dispatchOverLiveGateway(
-    payload: GatewayPromptDispatchPayload,
-    callbacks: GatewayStreamCallbacks,
-    signal: AbortSignal
-  ): Promise<void> {
-    if (!this.activeWs) return;
-
-    const requestId = `req-${Date.now()}`;
-    const messageHandler = (event: MessageEvent) => {
-      if (signal.aborted) return;
-      try {
-        const data = JSON.parse(String(event.data));
-        this.handleGatewayEvent(data, payload.sessionId, callbacks);
-      } catch (err) {
-        console.error('Failed to parse gateway message frame:', err);
+    if (!this.isConnected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
+      const connected = await this.probeAndConnect();
+      if (!connected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
+        throw new GatewayUnavailableError(
+          `Cannot execute prompt: Zavorth Gateway is offline at ws://127.0.0.1:${this.currentActivePort}. Start the Gateway service to run prompts.`
+        );
       }
+    }
+
+    const eventListener = (notification: JsonRpcNotification) => {
+      if (signal.aborted) return;
+      this.translateAndEmitStreamFrame(notification, sessionId, callbacks);
     };
 
-    this.activeWs.addEventListener('message', messageHandler);
+    this.sessionListeners.set(sessionId, eventListener);
 
     try {
-      this.activeWs.send(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          method: 'prompt.submit',
-          params: {
-            session_id: payload.sessionId,
-            text: payload.prompt,
-            model: payload.modelId,
-            effort: payload.effort,
-            permissions_mode: payload.permissionsMode,
-            workspace_path: payload.workspacePath,
-            element_context: payload.elementContext,
-          },
-          id: requestId,
-        })
-      );
+      // 1. Subscribe to session stream updates over official JSON-RPC method
+      try {
+        await this.request('sessions.subscribe', {
+          key: sessionId,
+        }, 5000);
+      } catch {
+        // sessions.subscribe might already be active or supported ambiently
+      }
+
+      if (signal.aborted) return;
+
+      // 2. Dispatch prompt via canonical JSON-RPC method
+      await this.request('chat.send', {
+        sessionKey: sessionId,
+        text: payload.prompt,
+        model: payload.modelId,
+        effort: payload.effort,
+        permissionsMode: payload.permissionsMode,
+        workspacePath: payload.workspacePath,
+        elementContext: payload.elementContext,
+      }, 60000);
     } catch (err) {
-      this.activeWs.removeEventListener('message', messageHandler);
-      throw err;
+      if (!signal.aborted) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        callbacks.onError?.(error);
+        callbacks.onChunk({
+          sessionId,
+          type: 'error',
+          content: error.message,
+        });
+        throw error;
+      }
+    } finally {
+      if (signal.aborted) {
+        this.sessionListeners.delete(sessionId);
+        this.activeAbortControllers.delete(sessionId);
+      }
     }
   }
 
-  private handleGatewayEvent(
-    data: Readonly<Record<string, unknown>>,
+  private translateAndEmitStreamFrame(
+    notification: JsonRpcNotification,
     sessionId: string,
     callbacks: GatewayStreamCallbacks
   ): void {
-    const eventType = String(data.type || data.method || '');
-    const payload = (data.payload || data.params || {}) as Record<string, unknown>;
+    const eventType = String(notification.event || notification.method || notification.type || '');
+    const payload = (notification.payload || notification.params || {}) as Record<string, unknown>;
 
-    switch (eventType) {
-      case 'thinking.delta':
-      case 'thought-delta':
+    // Handle canonical chat stream event frames
+    if (eventType === 'chat') {
+      const state = String(payload.state || '');
+      const deltaText = typeof payload.deltaText === 'string' ? payload.deltaText : '';
+      const thoughtText = typeof payload.thought === 'string' ? payload.thought : '';
+
+      if (thoughtText) {
         callbacks.onChunk({
           sessionId,
           type: 'thought-delta',
-          content: String(payload.text || payload.content || ''),
+          content: thoughtText,
         });
+      }
+
+      if (state === 'delta' && deltaText) {
+        callbacks.onChunk({
+          sessionId,
+          type: 'text-delta',
+          content: deltaText,
+        });
+      } else if (state === 'final') {
+        callbacks.onChunk({
+          sessionId,
+          type: 'finish',
+          content: '',
+          metadata: payload,
+        });
+        this.cleanupSessionStream(sessionId);
+        callbacks.onFinish?.();
+      } else if (state === 'error') {
+        const errorMessage = String(payload.error || payload.message || 'Gateway chat error');
+        callbacks.onChunk({
+          sessionId,
+          type: 'error',
+          content: errorMessage,
+        });
+        this.cleanupSessionStream(sessionId);
+        callbacks.onError?.(new Error(errorMessage));
+      } else if (state === 'aborted') {
+        callbacks.onChunk({
+          sessionId,
+          type: 'finish',
+          content: '',
+          metadata: { aborted: true },
+        });
+        this.cleanupSessionStream(sessionId);
+        callbacks.onFinish?.();
+      }
+      return;
+    }
+
+    // Handle generic streaming frames
+    switch (eventType) {
+      case 'thinking.delta':
+      case 'thought-delta': {
+        const content = String(payload.text || payload.content || '');
+        if (content) {
+          callbacks.onChunk({
+            sessionId,
+            type: 'thought-delta',
+            content,
+          });
+        }
         break;
+      }
 
       case 'tool.start':
       case 'tool.generating':
+      case 'tool-call': {
         callbacks.onChunk({
           sessionId,
           type: 'tool-call',
@@ -195,8 +480,10 @@ export class GatewayStreamBridge {
           metadata: payload,
         });
         break;
+      }
 
       case 'tool.complete':
+      case 'tool-result': {
         callbacks.onChunk({
           sessionId,
           type: 'tool-result',
@@ -204,128 +491,178 @@ export class GatewayStreamBridge {
           metadata: payload,
         });
         break;
+      }
 
       case 'message.delta':
-      case 'text-delta':
-        callbacks.onChunk({
-          sessionId,
-          type: 'text-delta',
-          content: String(payload.text || payload.content || ''),
-        });
+      case 'text-delta': {
+        const content = String(payload.text || payload.content || '');
+        if (content) {
+          callbacks.onChunk({
+            sessionId,
+            type: 'text-delta',
+            content,
+          });
+        }
         break;
+      }
 
       case 'message.complete':
-      case 'finish':
+      case 'finish': {
         callbacks.onChunk({
           sessionId,
           type: 'finish',
           content: '',
           metadata: payload,
         });
+        this.cleanupSessionStream(sessionId);
         callbacks.onFinish?.();
         break;
+      }
 
-      case 'error':
+      case 'error': {
+        const message = String(payload.message || 'Gateway execution error');
         callbacks.onChunk({
           sessionId,
           type: 'error',
-          content: String(payload.message || 'Gateway error encountered'),
+          content: message,
         });
+        this.cleanupSessionStream(sessionId);
+        callbacks.onError?.(new Error(message));
         break;
+      }
     }
   }
 
-  private async dispatchSovereignLocalStream(
-    payload: GatewayPromptDispatchPayload,
-    callbacks: GatewayStreamCallbacks,
-    signal: AbortSignal
-  ): Promise<void> {
-    const { sessionId, prompt, modelId = 'DeepSeek-V4.1-Flash', effort = 'High', elementContext } = payload;
+  private cleanupSessionStream(sessionId: string): void {
+    this.sessionListeners.delete(sessionId);
+    this.activeAbortControllers.delete(sessionId);
+  }
 
-    // 1. Step 1: Thinking / Reasoning phase
-    const thoughts = [
-      `Evaluating prompt: "${prompt}". Concurrency safe, workspace boundaries verified.`,
-      elementContext
-        ? `Inspecting attached DOM target: ${elementContext.selector} ("${elementContext.text}"). Synthesizing reactive component updates.`
-        : `Analyzing project workspace files and dependency contracts.`,
-      `Synthesizing response turn under ${modelId} with ${effort} reasoning effort.`,
-    ];
-
-    for (const thought of thoughts) {
-      if (signal.aborted) return;
-      callbacks.onChunk({
-        sessionId,
-        type: 'thought-delta',
-        content: `${thought}\n`,
-      });
-      await new Promise((r) => setTimeout(r, 120));
+  public cancel(sessionId: string): void {
+    const controller = this.activeAbortControllers.get(sessionId);
+    if (controller) {
+      controller.abort();
+      this.activeAbortControllers.delete(sessionId);
     }
 
-    // 2. Step 2: Tool Execution phase if context or action was requested
-    if (elementContext) {
-      if (signal.aborted) return;
-      callbacks.onChunk({
-        sessionId,
-        type: 'tool-call',
-        content: 'workspace_inspect_element',
-        metadata: {
-          selector: elementContext.selector,
-          text: elementContext.text,
-          status: 'running',
+    this.cleanupSessionStream(sessionId);
+
+    if (this.isConnected && this.activeWs && this.activeWs.readyState === WebSocket.OPEN) {
+      try {
+        this.notify('chat.abort', { sessionKey: sessionId });
+        this.notify('sessions.abort', { sessionKey: sessionId });
+      } catch (err) {
+        console.error('[GatewayStreamBridge] Failed to dispatch abort over JSON-RPC:', err);
+      }
+    }
+  }
+
+  // Canonical JSON-RPC State Mutation Helpers
+  public async setModel(providerId: string, modelId: string): Promise<boolean> {
+    try {
+      await this.request('config.patch', {
+        patch: {
+          runtime: {
+            model: {
+              provider: providerId,
+              id: modelId,
+            },
+          },
         },
-      });
-      await new Promise((r) => setTimeout(r, 150));
+      }, 5000);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
-      callbacks.onChunk({
-        sessionId,
-        type: 'tool-result',
-        content: `Element ${elementContext.selector} verified in live DOM viewport. Computed styles and hierarchy resolved.`,
-        metadata: {
-          selector: elementContext.selector,
-          durationMs: 142,
-          status: 'success',
+  public async setEffort(level: string): Promise<boolean> {
+    try {
+      await this.request('config.patch', {
+        patch: {
+          runtime: {
+            effort: {
+              level: level.toLowerCase(),
+            },
+          },
         },
-      });
-      await new Promise((r) => setTimeout(r, 100));
+      }, 5000);
+      return true;
+    } catch {
+      return false;
     }
+  }
 
-    // 3. Step 3: Token Streaming phase
-    let fullResponse = '';
-    if (elementContext) {
-      fullResponse = `I have inspected element \`${elementContext.selector}\` with content "${elementContext.text}".\n\n` +
-        `The component is mapped and ready for refactoring. I verified the workspace AST tree, ensuring zero regressions across dependent styling and state handlers under **${modelId}** (${effort} thinking).`;
-    } else {
-      fullResponse = `Task received: "${prompt}".\n\n` +
-        `Workspace verification completed under **${modelId}** with **${effort}** reasoning effort. ` +
-        `All invariant contracts, strict typing rules, and sandbox boundaries have been verified.`;
+  public async setWorkspace(workspace: { id: string; name: string; path?: string }): Promise<boolean> {
+    try {
+      await this.request('config.patch', {
+        patch: {
+          runtime: {
+            workspace: {
+              id: workspace.id,
+              label: workspace.name,
+              path: workspace.path || null,
+            },
+          },
+        },
+      }, 5000);
+      return true;
+    } catch {
+      return false;
     }
+  }
 
-    const words = fullResponse.split(' ');
-    for (let i = 0; i < words.length; i++) {
-      if (signal.aborted) return;
-      const wordChunk = (i === 0 ? '' : ' ') + words[i];
-      callbacks.onChunk({
-        sessionId,
-        type: 'text-delta',
-        content: wordChunk,
-      });
-      // Realistic token generation pacing: 25-40ms per token chunk
-      await new Promise((r) => setTimeout(r, 30));
+  public async setPermission(mode: string): Promise<boolean> {
+    try {
+      await this.request('config.patch', {
+        patch: {
+          runtime: {
+            permissionsMode: mode,
+          },
+        },
+      }, 5000);
+      return true;
+    } catch {
+      return false;
     }
+  }
 
-    // 4. Step 4: Finish phase
-    if (signal.aborted) return;
-    callbacks.onChunk({
-      sessionId,
-      type: 'finish',
-      content: '',
-      metadata: {
-        tokensGenerated: words.length * 2,
-        durationMs: 850,
-        model: modelId,
-      },
-    });
-    callbacks.onFinish?.();
+  public async queryRuntimeState(): Promise<RuntimeStateSnapshotPayload | null> {
+    if (!this.isConnected) {
+      return null;
+    }
+    try {
+      const configSnapshot = await this.request<Record<string, unknown>>('config.get', {}, 5000);
+      const runtime = (configSnapshot?.runtime || {}) as Record<string, unknown>;
+      const model = (runtime?.model || {}) as Record<string, unknown>;
+      const effort = (runtime?.effort || {}) as Record<string, unknown>;
+      const workspace = (runtime?.workspace || {}) as Record<string, unknown>;
+
+      return {
+        model: {
+          id: String(model.id || 'deepseek-v4'),
+          label: String(model.label || model.id || 'DeepSeek-V4.1-Flash'),
+          provider: String(model.provider || 'DeepSeek'),
+          connected: true,
+          connectedModelIds: Array.isArray(model.connectedModelIds)
+            ? (model.connectedModelIds as string[])
+            : ['deepseek-v4', 'claude-37-sonnet'],
+        },
+        effort: {
+          level: String(effort.level || 'standard'),
+          requestedLevel: typeof effort.requestedLevel === 'string' ? effort.requestedLevel : undefined,
+          effectiveLevel: typeof effort.effectiveLevel === 'string' ? effort.effectiveLevel : undefined,
+        },
+        workspace: {
+          id: String(workspace.id || 'dev-workspace'),
+          label: String(workspace.label || 'DEV WORKSPACE'),
+          path: typeof workspace.path === 'string' ? workspace.path : null,
+        },
+        permissionsMode: String(runtime.permissionsMode || 'Workspace Auto'),
+      };
+    } catch {
+      return null;
+    }
   }
 }
 

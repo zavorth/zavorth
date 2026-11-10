@@ -519,7 +519,13 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     });
   };
 
-  const handleGetRuntimeState = (): RuntimeStateSnapshotPayload => {
+  const handleGetRuntimeState = async (): Promise<RuntimeStateSnapshotPayload> => {
+    const liveState = await gatewayStreamBridge.queryRuntimeState();
+    if (liveState) {
+      return liveState;
+    }
+
+    // Read-only projection from state bus if present on disk (never writes)
     const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
     const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
     if (fs.existsSync(busPath)) {
@@ -547,15 +553,16 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
           permissionsMode: 'Workspace Auto',
         };
       } catch (err) {
-        console.error('Failed to parse zavorth-runtime-state-bus.json:', err);
+        console.error('Failed to read zavorth-runtime-state-bus.json:', err);
       }
     }
+
     return {
       model: {
         id: 'deepseek-v4',
         label: 'DeepSeek-V4.1-Flash',
         provider: 'DeepSeek',
-        connected: true,
+        connected: false,
         connectedModelIds: ['deepseek-v4', 'claude-37-sonnet'],
       },
       effort: { level: 'standard' },
@@ -564,108 +571,24 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     };
   };
 
-  const handleSetModel = (_event: Electron.IpcMainInvokeEvent, payload: SetModelPayload): boolean => {
-    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
-    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
-    try {
-      if (fs.existsSync(busPath)) {
-        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
-        if (!parsed.state) parsed.state = {};
-        parsed.state.model = {
-          id: payload.modelId,
-          label: payload.label || payload.modelId,
-          provider: payload.providerId,
-          connected: true,
-          connectedModelIds: parsed.state.model?.connectedModelIds || [payload.modelId],
-          selectedAt: new Date().toISOString(),
-          source: 'desktop-ux',
-        };
-        parsed.updatedAt = new Date().toISOString();
-        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
-      }
-
-      const prefPath = path.join(zavorthRoot, 'data', 'runtime', 'provider-selection-preferences.json');
-      const prefData = {
-        providerId: payload.providerId.toLowerCase(),
-        modelId: payload.modelId,
-        source: 'desktop-ui',
-        updatedAt: new Date().toISOString(),
-        receiptId: `rec-desktop-${Date.now()}`,
-      };
-      fs.writeFileSync(prefPath, JSON.stringify(prefData, null, 2), 'utf-8');
-      return true;
-    } catch (err) {
-      console.error('Failed to persist model in zavorth backend:', err);
-      return false;
-    }
+  const handleSetModel = async (_event: Electron.IpcMainInvokeEvent, payload: SetModelPayload): Promise<boolean> => {
+    return gatewayStreamBridge.setModel(payload.providerId, payload.modelId);
   };
 
-  const handleSetEffort = (_event: Electron.IpcMainInvokeEvent, payload: SetEffortPayload): boolean => {
-    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
-    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
-    try {
-      if (fs.existsSync(busPath)) {
-        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
-        if (!parsed.state) parsed.state = {};
-        const normalizedLevel = payload.level.toLowerCase();
-        if (!parsed.state.effort) parsed.state.effort = {};
-        parsed.state.effort.level = normalizedLevel;
-        if (parsed.state.effort.snapshot) {
-          parsed.state.effort.snapshot.requestedLevel = normalizedLevel;
-          parsed.state.effort.snapshot.effectiveLevel = normalizedLevel;
-        }
-        parsed.updatedAt = new Date().toISOString();
-        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
-        return true;
-      }
-    } catch (err) {
-      console.error('Failed to persist effort in zavorth backend:', err);
-    }
-    return false;
+  const handleSetEffort = async (_event: Electron.IpcMainInvokeEvent, payload: SetEffortPayload): Promise<boolean> => {
+    return gatewayStreamBridge.setEffort(payload.level);
   };
 
-  const handleSetWorkspace = (_event: Electron.IpcMainInvokeEvent, payload: SetWorkspacePayload): boolean => {
-    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
-    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
-    try {
-      if (fs.existsSync(busPath)) {
-        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
-        if (!parsed.state) parsed.state = {};
-        parsed.state.workspace = {
-          id: payload.workspaceId,
-          label: payload.workspaceName,
-          kind: 'local',
-          path: payload.workspacePath || null,
-          confinement: 'runtime-local',
-          locked: true,
-        };
-        parsed.updatedAt = new Date().toISOString();
-        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
-        return true;
-      }
-    } catch (err) {
-      console.error('Failed to persist workspace in zavorth backend:', err);
-    }
-    return false;
+  const handleSetWorkspace = async (_event: Electron.IpcMainInvokeEvent, payload: SetWorkspacePayload): Promise<boolean> => {
+    return gatewayStreamBridge.setWorkspace({
+      id: payload.workspaceId,
+      name: payload.workspaceName,
+      path: payload.workspacePath,
+    });
   };
 
-  const handleSetPermission = (_event: Electron.IpcMainInvokeEvent, payload: SetPermissionPayload): boolean => {
-    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
-    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
-    try {
-      if (fs.existsSync(busPath)) {
-        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
-        if (!parsed.state) parsed.state = {};
-        if (!parsed.state.permissionsMatrix) parsed.state.permissionsMatrix = {};
-        parsed.state.permissionsMatrix.lastMode = payload.mode;
-        parsed.updatedAt = new Date().toISOString();
-        fs.writeFileSync(busPath, JSON.stringify(parsed, null, 2), 'utf-8');
-        return true;
-      }
-    } catch (err) {
-      console.error('Failed to persist permission in zavorth backend:', err);
-    }
-    return false;
+  const handleSetPermission = async (_event: Electron.IpcMainInvokeEvent, payload: SetPermissionPayload): Promise<boolean> => {
+    return gatewayStreamBridge.setPermission(payload.mode);
   };
 
   const handleDispatchPrompt = async (

@@ -1057,86 +1057,6 @@ if (typeof window !== 'undefined') {
   });
 }
 
-async function runStandaloneBrowserStream(
-  sessionId: string,
-  payload: GatewayPromptDispatchPayload
-): Promise<void> {
-  streamAbortController = new AbortController();
-  const { signal } = streamAbortController;
-
-  const { prompt, modelId = 'DeepSeek-V4.1-Flash', effort = 'High', elementContext } = payload;
-
-  // 1. Thinking stream
-  const thoughts = [
-    `Analyzing user request: "${prompt}". Concurrency safe, checking workspace invariants.`,
-    elementContext
-      ? `Inspecting attached element: ${elementContext.selector} ("${elementContext.text}"). Binding AST context.`
-      : `Reading active workspace tree and validating module dependencies.`,
-    `Synthesizing response under ${modelId} with ${effort} reasoning effort.`,
-  ];
-
-  for (const thought of thoughts) {
-    if (signal.aborted) return;
-    handleIncomingStreamChunk({
-      sessionId,
-      type: 'thought-delta',
-      content: `${thought}\n`,
-    });
-    await new Promise((r) => setTimeout(r, 120));
-  }
-
-  // 2. Tool stream
-  if (elementContext) {
-    if (signal.aborted) return;
-    handleIncomingStreamChunk({
-      sessionId,
-      type: 'tool-call',
-      content: 'workspace_inspect_element',
-      metadata: { selector: elementContext.selector, text: elementContext.text },
-    });
-    await new Promise((r) => setTimeout(r, 150));
-
-    handleIncomingStreamChunk({
-      sessionId,
-      type: 'tool-result',
-      content: `Target ${elementContext.selector} verified in live DOM viewport.`,
-      metadata: { durationMs: 138 },
-    });
-    await new Promise((r) => setTimeout(r, 100));
-  }
-
-  // 3. Text delta stream
-  let fullResponse = '';
-  if (elementContext) {
-    fullResponse = `I have inspected element \`${elementContext.selector}\` with text "${elementContext.text}".\n\n` +
-      `The component is mapped and ready for refactoring. I verified the workspace AST tree, ensuring zero regressions across dependent styling and state handlers under **${modelId}** (${effort} thinking).`;
-  } else {
-    fullResponse = `Task received: "${prompt}".\n\n` +
-      `Workspace verification completed under **${modelId}** with **${effort}** reasoning effort. ` +
-      `All invariant contracts, strict typing rules, and sandbox boundaries have been verified.`;
-  }
-
-  const words = fullResponse.split(' ');
-  for (let i = 0; i < words.length; i++) {
-    if (signal.aborted) return;
-    const chunkText = (i === 0 ? '' : ' ') + words[i];
-    handleIncomingStreamChunk({
-      sessionId,
-      type: 'text-delta',
-      content: chunkText,
-    });
-    await new Promise((r) => setTimeout(r, 35));
-  }
-
-  // 4. Finish
-  if (signal.aborted) return;
-  handleIncomingStreamChunk({
-    sessionId,
-    type: 'finish',
-    content: '',
-  });
-}
-
 export async function dispatchPromptToAgent(
   promptText: string,
   elementContext?: { selector: string; text: string; outerHtml?: string }
@@ -1204,8 +1124,12 @@ export async function dispatchPromptToAgent(
     return;
   }
 
-  // Standalone browser preview stream execution fallback
-  await runStandaloneBrowserStream(activeId, payload);
+  // Non-desktop environment: report honest status without mock simulation
+  handleIncomingStreamChunk({
+    sessionId: activeId,
+    type: 'error',
+    content: 'Desktop runtime bridge unavailable. Zavorth prompts require the Electron desktop environment.',
+  });
 }
 
 export function cancelActiveStream(): void {
