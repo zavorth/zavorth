@@ -13,19 +13,19 @@
     "noEmit": true,
     "paths": {
       "@zavorth/gateway-client/protocol": [
-        "../zavorth-cockpit/packages/gateway-client/src/protocol-client.ts"
+        "../../packages/gateway-client/src/protocol-client.ts"
       ],
       "@zavorth/gateway-client/device-auth": [
-        "../zavorth-cockpit/packages/gateway-client/src/device-auth.ts"
+        "../../packages/gateway-client/src/device-auth.ts"
       ],
       "@zavorth/gateway-client/connect-auth": [
-        "../zavorth-cockpit/packages/gateway-client/src/connect-auth.ts"
+        "../../packages/gateway-client/src/connect-auth.ts"
       ],
       "@zavorth/gateway-protocol": [
-        "../zavorth-cockpit/packages/gateway-protocol/src/index.ts"
+        "../../packages/gateway-protocol/src/index.ts"
       ],
       "@zavorth/gateway-protocol/*": [
-        "../zavorth-cockpit/packages/gateway-protocol/src/*.ts"
+        "../../packages/gateway-protocol/src/*.ts"
       ],
       "@zavorth/normalization-core/*": [
         "../zavorth-cockpit/packages/normalization-core/src/*.ts"
