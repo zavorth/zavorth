@@ -4,6 +4,7 @@ import {
   IconChevronRight,
   IconCheck,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import {
   groupByStore,
   sortOrderStore,
@@ -22,6 +23,7 @@ export interface DisplayOptionsPopoverProps {
 }
 
 export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ top = 120, onClose }) => {
+  const t = useTranslator();
   const menuRef = useRef<HTMLDivElement>(null);
   const groupBy = useStore(groupByStore);
   const sortOrder = useStore(sortOrderStore);
@@ -42,7 +44,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
     <div
       ref={menuRef}
       role="menu"
-      aria-label="Display Options"
+      aria-label={t('display.options')}
       style={{ top: `${top}px`, left: '254px' }}
       className="fixed w-[220px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
@@ -53,7 +55,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         onClick={() => toggleGroupBy()}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Group By</span>
+        <span>{t('display.groupBy')}</span>
         <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
           <span>{groupBy === 'project' ? 'Project' : 'None'}</span>
           <IconChevronRight size={11} />
@@ -67,7 +69,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         onClick={() => toggleSortOrder()}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Sort Conversations</span>
+        <span>{t('display.sortConversations')}</span>
         <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
           <span>{sortOrder === 'updated' ? 'Last Updated' : 'Title'}</span>
           <IconChevronRight size={11} />
@@ -81,9 +83,9 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         onClick={onClose}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Sort Projects</span>
+        <span>{t('display.sortProjects')}</span>
         <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
-          <span>Custom Order</span>
+          <span>{t('display.customOrder')}</span>
           <IconChevronRight size={11} />
         </div>
       </button>
@@ -98,7 +100,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         onClick={onClose}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Filter</span>
+        <span>{t('display.filter')}</span>
         <IconChevronRight size={11} className="text-zv-secondary" />
       </button>
 
@@ -109,7 +111,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         onClick={onClose}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Display</span>
+        <span>{t('display.display')}</span>
         <IconChevronRight size={11} className="text-zv-secondary" />
       </button>
 
@@ -120,7 +122,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         onClick={() => toggleAutoPin()}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Auto Pin</span>
+        <span>{t('display.autoPin')}</span>
         {autoPin && <IconCheck size={12} className="text-zv-primary" />}
       </button>
 
@@ -131,7 +133,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         onClick={() => toggleArchivedOnly()}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Archived Only</span>
+        <span>{t('display.archivedOnly')}</span>
         {archivedOnly && <IconCheck size={12} className="text-zv-primary" />}
       </button>
 
@@ -148,7 +150,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         }}
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <span>Mark All as Read</span>
+        <span>{t('display.markAllRead')}</span>
       </button>
     </div>
   );

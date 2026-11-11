@@ -3,7 +3,6 @@ import { ThinkingAdapter, ThinkingLevelConfig } from './types.js';
 const THINKING_MODELS = [
   'gemini-2.5-flash',
   'gemini-2.5-pro',
-  'gemini-2.0-flash',
 ];
 
 const BUDGET_MAP: Record<string, number> = {
@@ -16,7 +15,6 @@ const BUDGET_MAP: Record<string, number> = {
 const MODEL_MAX_BUDGET: Record<string, number> = {
   'gemini-2.5-flash': 32768,
   'gemini-2.5-pro': 32768,
-  'gemini-2.0-flash': 16384,
 };
 
 export class GoogleThinking implements ThinkingAdapter {

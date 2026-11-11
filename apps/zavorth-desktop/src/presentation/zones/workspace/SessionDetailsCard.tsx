@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconDeviceDesktop,
   IconFolder,
@@ -13,15 +14,16 @@ export interface SessionDetailsCardProps {
 }
 
 export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose }) => {
+  const t = useTranslator();
   return (
     <div className="h-full bg-zv-canvas border-t border-zv-line flex flex-col select-none text-[12px] overflow-hidden">
       {/* Pane header */}
       <div className="h-8 px-3.5 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
-        <span className="font-medium text-zv-primary text-[12px]">Session</span>
+        <span className="font-medium text-zv-primary text-[12px]">{t('common.session')}</span>
         <div className="flex items-center gap-1 text-zv-muted">
           <button
             className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title="Expand"
+            title={t('action.expand')}
           >
             <IconArrowsMaximize size={12} />
           </button>
@@ -29,7 +31,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
             <button
               onClick={onClose}
               className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-              title="Close"
+              title={t('action.close')}
             >
               <IconX size={12} />
             </button>
@@ -41,10 +43,10 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
       <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
         {/* Card 1: Environment */}
         <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-          <div className="font-medium text-zv-primary text-[12px]">Environment</div>
+          <div className="font-medium text-zv-primary text-[12px]">{t('common.environment')}</div>
           <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
             <IconDeviceDesktop size={13} className="text-zv-muted shrink-0" />
-            <span>This computer</span>
+            <span>{t('common.thisComputer')}</span>
           </div>
           <div className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate">
             <IconFolder size={13} className="text-zv-muted shrink-0" />
@@ -67,37 +69,36 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
               <span className="text-zv-secondary">3 files</span>
             </div>
             <button className="px-2.5 py-0.5 rounded-md border border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary text-[11px] font-medium transition-colors">
-              Review
-            </button>
+              {t('common.review')}</button>
           </div>
         </div>
 
         {/* Card 3: Usage */}
         <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-          <div className="font-medium text-zv-primary text-[12px]">Usage</div>
+          <div className="font-medium text-zv-primary text-[12px]">{t('common.usage')}</div>
           <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
             <div className="flex justify-between items-baseline">
-              <span className="text-zv-muted">Turns:</span>
+              <span className="text-zv-muted">{t('common.turnsLabel')}</span>
               <span className="font-mono text-zv-primary tabular-nums">2</span>
             </div>
             <div className="flex justify-between items-baseline">
-              <span className="text-zv-muted">Steps:</span>
+              <span className="text-zv-muted">{t('common.steps')}</span>
               <span className="font-mono text-zv-primary tabular-nums">21</span>
             </div>
             <div className="flex justify-between items-baseline">
-              <span className="text-zv-muted">Speed:</span>
+              <span className="text-zv-muted">{t('common.speed')}</span>
               <span className="font-mono text-zv-primary tabular-nums">219 tok/s</span>
             </div>
             <div className="flex justify-between items-baseline">
-              <span className="text-zv-muted">Tokens:</span>
+              <span className="text-zv-muted">{t('common.tokenCount')}</span>
               <span className="font-mono text-zv-primary tabular-nums">915K</span>
             </div>
             <div className="flex justify-between items-baseline">
-              <span className="text-zv-muted">Cache hit:</span>
+              <span className="text-zv-muted">{t('common.cacheHit')}</span>
               <span className="font-mono text-zv-primary tabular-nums">94%</span>
             </div>
             <div className="flex justify-between items-baseline">
-              <span className="text-zv-muted">Context used:</span>
+              <span className="text-zv-muted">{t('common.contextUsed')}</span>
               <span className="font-mono text-zv-primary tabular-nums">12%</span>
             </div>
           </div>
@@ -105,10 +106,9 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose 
 
         {/* Card 4: Background tasks */}
         <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-canvas">
-          <div className="font-medium text-zv-primary text-[12px]">Background tasks</div>
+          <div className="font-medium text-zv-primary text-[12px]">{t('workspace.backgroundTasks')}</div>
           <div className="text-[11px] text-zv-muted py-0.5">
-            Nothing running in the background
-          </div>
+            {t('workspace.backgroundEmpty')}</div>
         </div>
       </div>
     </div>

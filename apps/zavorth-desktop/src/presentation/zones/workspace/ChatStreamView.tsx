@@ -40,6 +40,7 @@ import { ToolLoadingIndicator } from './ToolLoadingIndicator';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
+import { useTranslator } from '@zavorth/ui';
 
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
@@ -98,6 +99,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   isSessionOpen = true,
   onReplyText,
 }) => {
+  const t = useTranslator();
   const sessions = useStore(sessionsStore);
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
@@ -168,7 +170,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         {/* Title Dropdown */}
         <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
           <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
-            {activeSession?.title ?? 'Modelos de imagem disponíveis'}
+            {activeSession?.title ?? 'Available image models'}
           </h2>
           <IconChevronDown size={12} className="text-zv-muted" />
         </div>
@@ -180,7 +182,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               type="button"
               onClick={onCloseSplit}
               className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
-              title="Close split pane"
+              title={t('workspace.closeSplitPane')}
             >
               <IconX size={13} />
             </button>
@@ -189,7 +191,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               type="button"
               onClick={onToggleSplit}
               className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-              title="Split editor (Alt+Click on sidebar session)"
+              title={t('workspace.splitEditorHint')}
             >
               <IconLayoutColumns size={13} />
             </button>
@@ -200,14 +202,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             className={`p-1.5 rounded transition-colors ${
               isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="Session Details"
+            title={t('workspace.sessionDetails')}
           >
             <IconLayoutSidebar size={13} />
           </button>
           <button
             type="button"
             className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title="Terminal"
+            title={t('common.terminal')}
           >
             <IconTerminal2 size={13} />
           </button>
@@ -217,21 +219,21 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             className={`p-1.5 rounded transition-colors ${
               isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="DevPreview Browser"
+            title={t('workspace.selection.devPreview')}
           >
             <IconWorld size={13} />
           </button>
           <button
             type="button"
             className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title="Artifacts & Files"
+            title={t('workspace.selection.artifacts')}
           >
             <IconFolder size={13} />
           </button>
           <button
             type="button"
             className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title="More Options"
+            title={t('workspace.selection.more')}
           >
             <IconDots size={13} />
           </button>
@@ -268,7 +270,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   <button
                     onClick={() => handleCopy('user-turn1', 'Which image models do I have available in higgsfield?')}
                     className="p-0.5 hover:text-zv-primary transition-colors"
-                    title="Copy"
+                    title={t('action.copy')}
                   >
                     {copiedId === 'user-turn1' ? (
                       <IconCheck size={10} className="text-zv-success" />
@@ -334,11 +336,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   <button
                     onClick={() => handleCopy('assistant-turn1', 'Models list response')}
                     className="p-0.5 hover:text-zv-primary transition-colors"
-                    title="Copy response"
+                    title={t('chat.bubble.copyResponse')}
                   >
                     <IconCopy size={11} />
                   </button>
-                  <button className="p-0.5 hover:text-zv-primary transition-colors" title="Share">
+                  <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
                     <IconShare size={11} />
                   </button>
                   <span>Usage 454K tok</span>
@@ -362,7 +364,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   <button
                     onClick={() => handleCopy('user-turn2', 'Please make a gif of a duck trying fly')}
                     className="p-0.5 hover:text-zv-primary transition-colors"
-                    title="Copy"
+                    title={t('action.copy')}
                   >
                     {copiedId === 'user-turn2' ? (
                       <IconCheck size={10} className="text-zv-success" />
@@ -424,11 +426,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   <button
                     onClick={() => handleCopy('assistant-turn2', 'Duck GIF MCP generation workflow')}
                     className="p-0.5 hover:text-zv-primary transition-colors"
-                    title="Copy response"
+                    title={t('chat.bubble.copyResponse')}
                   >
                     <IconCopy size={11} />
                   </button>
-                  <button className="p-0.5 hover:text-zv-primary transition-colors" title="Share">
+                  <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
                     <IconShare size={11} />
                   </button>
                   <span>Usage 454K tok</span>
@@ -476,7 +478,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             type="button"
                             onClick={() => handleCopy(msg.id, msg.content)}
                             className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-                            title="Copy"
+                            title={t('action.copy')}
                           >
                             {copiedId === msg.id ? (
                               <IconCheck size={10} className="text-zv-primary" />
@@ -539,7 +541,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           <button
                             onClick={() => handleCopy(msg.id, msg.content)}
                             className="p-0.5 hover:text-zv-primary transition-colors"
-                            title="Copy response"
+                            title={t('chat.bubble.copyResponse')}
                           >
                             {copiedId === msg.id ? (
                               <IconCheck size={11} className="text-zv-primary" />
@@ -547,7 +549,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               <IconCopy size={11} />
                             )}
                           </button>
-                          <button className="p-0.5 hover:text-zv-primary transition-colors" title="Share">
+                          <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
                             <IconShare size={11} />
                           </button>
                           <span>Usage 185K tok</span>

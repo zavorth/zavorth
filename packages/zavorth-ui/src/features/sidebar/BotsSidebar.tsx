@@ -2,20 +2,18 @@ import React, { useState, useMemo } from 'react';
 import {
   IconSearch,
   IconPlus,
-  IconRobot,
-  IconDatabase,
-  IconShield,
-  IconCloud,
-  IconWorld,
-  IconSparkles,
-  IconTerminal2,
+  IconFolder,
+  IconChevronRight,
+  IconChevronDown,
   IconMessageCircle,
   IconUsers,
-  IconInfoCircle,
   IconX,
+  IconClock,
 } from '@tabler/icons-react';
-import type { BotSummary, BotComposition, BotAvatarKind } from './types';
-import { BotAvatar } from '../bots/BotAvatar';
+import type { BotSummary, BotComposition } from './types';
+import { useTranslator } from '../../i18n';
+import { BloubAvatar } from '../bots/BloubAvatar';
+import { ChannelClusterAvatar } from '../bots/ChannelClusterAvatar';
 
 export interface BotsSidebarProps {
   readonly bots: readonly BotSummary[];
@@ -38,8 +36,10 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
   onInspectBot,
   onCreateBot,
 }) => {
+  const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<BotFilterTab>('all');
+  const [isLaunchOpen, setIsLaunchOpen] = useState(true);
 
   const filteredBots = useMemo(() => {
     let list = bots;
@@ -63,82 +63,56 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
           b.name.toLowerCase().includes(q) ||
           b.id.toLowerCase().includes(q) ||
           b.role.toLowerCase().includes(q) ||
-          (b.allowedTools && b.allowedTools.some((t) => t.toLowerCase().includes(q)))
+          (b.allowedTools && b.allowedTools.some((to) => to.toLowerCase().includes(q)))
       );
     }
 
     return list;
   }, [bots, activeTab, searchQuery]);
 
-  const renderAvatarIcon = (kind: BotAvatarKind) => {
-    switch (kind) {
-      case 'database':
-        return <IconDatabase size={15} className="text-zv-success" />;
-      case 'shield':
-        return <IconShield size={15} className="text-zv-warning" />;
-      case 'cloud':
-        return <IconCloud size={15} className="text-zv-info" />;
-      case 'globe':
-        return <IconWorld size={15} className="text-zv-info" />;
-      case 'sparkles':
-        return <IconSparkles size={15} className="text-zv-violet" />;
-      case 'terminal':
-        return <IconTerminal2 size={15} className="text-zv-success" />;
-      case 'bot':
-      default:
-        return <IconRobot size={15} className="text-zv-accent" />;
-    }
-  };
+  // Specific OpenBot categories
+  const needsYouBot = useMemo(() => bots.find((b) => b.id === 'atlas'), [bots]);
+  const unreadBots = useMemo(
+    () => bots.filter((b) => ['pulse', 'forge', 'scout'].includes(b.id)),
+    [bots]
+  );
+  const clusterMembers = useMemo(
+    () =>
+      [
+        { id: 'atlas', name: 'Atlas', shape: 'diamond', color: '#f97316', mood: 'curious' as const },
+        { id: 'pulse', name: 'Pulse', shape: 'cloud', color: '#8b5cf6', mood: 'curious' as const },
+        { id: 'forge', name: 'Forge', shape: 'squircle', color: '#10b981', mood: 'curious' as const },
+        { id: 'scout', name: 'Scout', shape: 'crystal', color: '#0ea5e9', mood: 'curious' as const },
+      ],
+    []
+  );
 
-  const renderPresenceDot = (presence: 'idle' | 'active' | 'busy') => {
-    const map = {
-      idle: 'bg-zv-muted',
-      active: 'bg-zv-success-solid ring-1 ring-zv-success',
-      busy: 'bg-zv-warning-solid animate-pulse',
-    };
-    return (
-      <span
-        className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-zv-canvas ${map[presence]}`}
-        title={`Status: ${presence}`}
-      />
-    );
+  const handleSelect = (id: string) => {
+    onSelectBot?.(id);
+    onSpawnBotSession(id);
   };
 
   return (
     <div className="flex flex-col h-full select-none" data-testid="bots-sidebar">
-      {/* Header controls: Search & New Bot button */}
-      <div className="px-2 pt-2 pb-1.5 flex flex-col gap-1.5">
-        <div className="flex items-center gap-1.5">
-          <div className="relative flex-1 flex items-center">
-            <IconSearch size={13} className="absolute left-2 text-zv-muted pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search bots & personas..."
-              className="w-full h-7 pl-7 pr-6 rounded-md bg-zv-raised border border-zv-line text-[12px] text-zv-primary placeholder:text-zv-disabled focus:border-zv-line-violet outline-none transition-colors"
-              data-testid="bots-search-input"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-1.5 p-0.5 text-zv-muted hover:text-zv-primary"
-              >
-                <IconX size={12} />
-              </button>
-            )}
-          </div>
-
-          {onCreateBot && (
+      {/* Header Search & Filter */}
+      <div className="px-3 pt-2 pb-1.5 flex flex-col gap-2">
+        <div className="relative flex items-center">
+          <IconSearch size={13} className="absolute left-2.5 text-zv-muted pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('sidebar.botSearchPlaceholder')}
+            className="w-full h-7 pl-7 pr-6 rounded-lg bg-zv-raised/70 border border-zv-line text-[12px] text-zv-primary placeholder:text-zv-disabled focus:border-zv-line-accent outline-none transition-colors"
+            data-testid="bots-search-input"
+          />
+          {searchQuery && (
             <button
               type="button"
-              onClick={onCreateBot}
-              className="h-7 px-2 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[11.5px] font-medium flex items-center gap-1 shrink-0"
-              title="Create new Bot Persona"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-1.5 p-0.5 text-zv-muted hover:text-zv-primary cursor-pointer"
             >
-              <IconPlus size={13} />
-              <span>Forge</span>
+              <IconX size={12} />
             </button>
           )}
         </div>
@@ -158,10 +132,10 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-2 py-0.5 rounded-full whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-2.5 py-0.5 rounded-full whitespace-nowrap transition-colors cursor-pointer border ${
                 activeTab === tab.id
-                  ? 'bg-zv-violet-soft text-zv-violet border border-zv-line-violet font-medium'
-                  : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                  ? 'bg-zv-overlay text-zv-primary border-zv-line-accent font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover border-transparent'
               }`}
             >
               {tab.label}
@@ -170,94 +144,254 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
         </div>
       </div>
 
-      {/* Bots Cards List */}
-      <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-2 scrollbar-none">
-        {filteredBots.map((bot) => {
-          const isSelected = bot.id === selectedBotId;
+      {/* Main Bot Items List (OpenBot Parity Layout) */}
+      <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-thin">
+        {/* SECTION 1: Precisa de você (1) */}
+        {activeTab === 'all' && !searchQuery.trim() && needsYouBot && (
+          <div className="flex flex-col gap-1">
+            <div className="px-2 py-1 flex items-center justify-between text-[11px] font-semibold text-zv-secondary">
+              <div className="flex items-center gap-1.5">
+                <span>Precisa de você</span>
+                <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-500 border border-amber-500/30 text-[9.5px] font-mono flex items-center justify-center font-bold">
+                  1
+                </span>
+              </div>
+            </div>
 
-          return (
             <div
-              key={bot.id}
-              onClick={() => onSelectBot?.(bot.id)}
-              className={`p-2.5 rounded-lg border transition-all text-left flex flex-col gap-2 group cursor-pointer ${
-                isSelected
-                  ? 'bg-zv-overlay border-zv-line-violet shadow-zv-sm ring-1 ring-zv-line-violet'
-                  : 'bg-zv-raised/70 border-zv-line hover:border-zv-line-violet hover:bg-zv-hover'
+              data-testid={`bot-card-${needsYouBot.id}`}
+              onClick={() => handleSelect(needsYouBot.id)}
+              className={`p-2 rounded-xl transition-all text-left flex items-center justify-between gap-2.5 group cursor-pointer border ${
+                selectedBotId === needsYouBot.id
+                  ? 'bg-zv-overlay border-zv-line-accent shadow-xs'
+                  : 'hover:bg-zv-hover border-transparent'
               }`}
-              data-testid={`bot-card-${bot.id}`}
             >
-              {/* Top row: Avatar + Identity + Composition Badge */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="relative w-7 h-7 flex items-center justify-center shrink-0">
-                    <BotAvatar
-                      look={bot.look}
-                      avatar={bot.avatar}
-                      name={bot.name}
-                      seed={bot.id}
-                      shape={bot.shape}
-                      color={bot.color}
-                      orbPalette={bot.orbPalette}
-                      size={28}
-                    />
-                    {renderPresenceDot(bot.presence)}
-                  </div>
-
-                  <div className="min-w-0 flex flex-col">
-                    <span className="text-[12px] font-semibold text-zv-primary truncate">
-                      {bot.name}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BloubAvatar
+                  size={32}
+                  name={needsYouBot.name}
+                  shape={needsYouBot.shape}
+                  color={needsYouBot.color}
+                  mood="curious"
+                />
+                <div className="min-w-0 flex flex-col">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[12.5px] font-semibold text-zv-primary truncate">
+                      {needsYouBot.name}
                     </span>
-                    <span className="text-[10px] font-mono text-zv-violet truncate">@{bot.id}</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-raised border border-zv-line text-zv-muted font-medium">
+                      {needsYouBot.role}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-zv-muted truncate">
+                    Which channels should the launch use?
+                  </span>
+                </div>
+              </div>
+
+              <div className="shrink-0 flex items-center gap-1">
+                <IconClock size={13} className="text-amber-500" />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSelect(needsYouBot.id);
+                  }}
+                  className="hidden"
+                >
+                  {t('common.chat')}</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 2: Não lidas (3) */}
+        {activeTab === 'all' && !searchQuery.trim() && unreadBots.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <div className="px-2 py-1 flex items-center justify-between text-[11px] font-semibold text-zv-secondary">
+              <div className="flex items-center gap-1.5">
+                <span>Não lidas</span>
+                <span className="w-4 h-4 rounded-full bg-zv-violet-soft text-zv-violet border border-zv-line-violet text-[9.5px] font-mono flex items-center justify-center font-bold">
+                  {unreadBots.length}
+                </span>
+              </div>
+            </div>
+
+            {unreadBots.map((bot) => (
+              <div
+                key={bot.id}
+                data-testid={`bot-card-${bot.id}`}
+                onClick={() => handleSelect(bot.id)}
+                className={`p-2 rounded-xl transition-all text-left flex items-center justify-between gap-2.5 group cursor-pointer border ${
+                  selectedBotId === bot.id
+                    ? 'bg-zv-overlay border-zv-line-accent shadow-xs'
+                    : 'hover:bg-zv-hover border-transparent'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <BloubAvatar
+                    size={32}
+                    name={bot.name}
+                    shape={bot.shape}
+                    color={bot.color}
+                    mood="curious"
+                  />
+                  <div className="min-w-0 flex flex-col">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[12.5px] font-semibold text-zv-primary truncate">
+                        {bot.name}
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-raised border border-zv-line text-zv-muted font-medium">
+                        {bot.role}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-zv-muted truncate">
+                      {bot.id === 'pulse'
+                        ? 'Mentions of agent teams around...'
+                        : bot.id === 'forge'
+                        ? 'PR #412 is ready: clean typing...'
+                        : 'Two competitors changed timing...'}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-[9.5px] uppercase font-mono px-1.5 py-0.5 rounded bg-zv-canvas text-zv-secondary border border-zv-line">
-                    {bot.composition}
+                <div className="shrink-0 flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-full bg-zv-violet text-white text-[9px] font-bold flex items-center justify-center">
+                    1
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelect(bot.id);
+                    }}
+                    className="hidden"
+                  >
+                    {t('common.chat')}</button>
                 </div>
               </div>
+            ))}
+          </div>
+        )}
 
-              {/* Role summary */}
-              <p className="text-[11.5px] text-zv-secondary line-clamp-2 leading-relaxed">
-                {bot.role}
-              </p>
-
-              {/* Metadata tags */}
-              <div className="flex items-center flex-wrap gap-1 text-[10px]">
-                {bot.modelPreference && (
-                  <span className="px-1.5 py-0.2 rounded bg-zv-canvas text-zv-muted border border-zv-line font-mono">
-                    {bot.modelPreference}
-                  </span>
-                )}
-                {bot.isolationMode && (
-                  <span className="px-1.5 py-0.2 rounded bg-zv-canvas text-zv-muted border border-zv-line font-mono">
-                    {bot.isolationMode}
-                  </span>
-                )}
-                {bot.allowedTools && bot.allowedTools.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded bg-zv-canvas text-zv-disabled border border-zv-line">
-                    {bot.allowedTools.length} tools
-                  </span>
-                )}
+        {/* SECTION 3: Launch Folder (Team Channel) */}
+        {activeTab === 'all' && !searchQuery.trim() && (
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => setIsLaunchOpen((p) => !p)}
+              className="px-2 py-1 flex items-center justify-between text-[11px] font-semibold text-zv-secondary hover:text-zv-primary cursor-pointer"
+            >
+              <div className="flex items-center gap-1.5">
+                <IconFolder size={13} className="text-zv-muted" />
+                <span>Launch</span>
               </div>
+              {isLaunchOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
+            </button>
 
-              {/* Action Buttons Row */}
-              <div className="flex items-center justify-between pt-1 border-t border-zv-line/60">
-                <div className="flex items-center gap-1">
+            {isLaunchOpen && (
+              <div
+                data-testid="bot-card-launch-channel"
+                onClick={() => handleSelect('launch-channel')}
+                className={`p-2 rounded-xl transition-all text-left flex items-center justify-between gap-2.5 group cursor-pointer border ${
+                  selectedBotId === 'launch-channel'
+                    ? 'bg-zv-overlay border-zv-line-accent shadow-xs'
+                    : 'hover:bg-zv-hover border-transparent'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ChannelClusterAvatar members={clusterMembers} size={32} />
+                  <div className="min-w-0 flex flex-col">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[12.5px] font-semibold text-zv-primary truncate">
+                        launch
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-raised border border-zv-line text-zv-muted font-medium">
+                        Friday launch
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-zv-muted truncate">
+                      Nobody else launches on Friday...
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSelect('launch-channel');
+                  }}
+                  className="hidden"
+                >
+                  {t('common.chat')}</button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SECTION 4: Personas / Specialists */}
+        <div className="flex flex-col gap-1">
+          <div className="px-2 py-1 flex items-center justify-between text-[11px] font-semibold text-zv-secondary">
+            <span>{activeTab === 'all' ? 'Experts & Guardians' : 'Filtered Bots'}</span>
+            <span className="text-[10px] font-mono text-zv-muted">({filteredBots.length})</span>
+          </div>
+
+          {filteredBots.map((bot) => {
+            const isSelected = bot.id === selectedBotId;
+            return (
+              <div
+                key={bot.id}
+                data-testid={`bot-card-${bot.id}`}
+                onClick={() => handleSelect(bot.id)}
+                className={`p-2 rounded-xl transition-all text-left flex items-center justify-between gap-2.5 group cursor-pointer border ${
+                  isSelected
+                    ? 'bg-zv-overlay border-zv-line-accent shadow-xs'
+                    : 'hover:bg-zv-hover border-transparent'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <BloubAvatar
+                    size={30}
+                    name={bot.name}
+                    shape={bot.shape}
+                    color={bot.color}
+                    mood="curious"
+                  />
+                  <div className="min-w-0 flex flex-col">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[12.5px] font-semibold text-zv-primary truncate">
+                        {bot.name}
+                      </span>
+                      <span className="text-[9.5px] uppercase font-mono px-1.5 py-0.2 rounded bg-zv-raised text-zv-muted border border-zv-line">
+                        {bot.composition}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10.5px] font-mono text-zv-accent truncate">
+                        @{bot.id}
+                      </span>
+                      <span className="text-[10.5px] text-zv-muted truncate">
+                        • {bot.role}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       onSpawnBotSession(bot.id);
                     }}
-                    className="h-6 px-2 rounded bg-zv-canvas hover:bg-zv-hover border border-zv-line text-zv-primary text-[11px] font-medium flex items-center gap-1 transition-colors"
-                    title="Start session with this bot"
+                    className="h-6 px-2 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[10.5px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Start Chat"
                   >
-                    <IconMessageCircle size={12} className="text-zv-violet" />
-                    <span>Chat</span>
+                    <IconMessageCircle size={11} className="text-zv-accent" />
+                    <span>{t('common.chat')}</span>
                   </button>
-
                   {onAddToSwarm && (
                     <button
                       type="button"
@@ -265,48 +399,17 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
                         e.stopPropagation();
                         onAddToSwarm(bot.id);
                       }}
-                      className="h-6 px-2 rounded bg-zv-canvas hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11px] flex items-center gap-1 transition-colors"
-                      title="Add to active Swarm collaboration"
+                      className="h-6 px-1.5 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[10.5px] transition-colors cursor-pointer"
+                      title="Add to Swarm"
                     >
-                      <IconUsers size={12} />
-                      <span>Swarm</span>
+                      <IconUsers size={11} />
                     </button>
                   )}
                 </div>
-
-                {onInspectBot && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onInspectBot(bot.id);
-                    }}
-                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                    title="View persona details & system prompt"
-                  >
-                    <IconInfoCircle size={14} />
-                  </button>
-                )}
               </div>
-            </div>
-          );
-        })}
-
-        {filteredBots.length === 0 && (
-          <div className="flex flex-col items-center justify-center p-6 text-center text-zv-muted gap-2">
-            <span className="text-[12px]">No bots found</span>
-            {onCreateBot && (
-              <button
-                type="button"
-                onClick={onCreateBot}
-                className="mt-1 h-6 px-2.5 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[11.5px] flex items-center gap-1"
-              >
-                <IconPlus size={12} />
-                <span>Create Bot Persona</span>
-              </button>
-            )}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
     </div>
   );

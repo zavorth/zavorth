@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import { IconMessagePlus, IconArrowBackUp } from '@tabler/icons-react';
 
 export interface SelectionToolbarProps {
@@ -10,6 +11,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
   onReply,
   onStartSideChat,
 }) => {
+  const t = useTranslator();
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const [selectedText, setSelectedText] = useState('');
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -80,9 +82,9 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
           setPosition(null);
         }}
         className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-        title="Start a side chat from this selection"
+        title={t('workspace.sideChat.hint')}
       >
-        <span>Start a side chat</span>
+        <span>{t('workspace.sideChat.start')}</span>
       </button>
 
       <span className="w-[1px] h-3 bg-zv-overlay mx-0.5" />
@@ -95,7 +97,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
           setPosition(null);
         }}
         className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-        title="Quote selection in composer"
+        title={t('workspace.sideChat.quote')}
       >
         <span>Reply</span>
       </button>

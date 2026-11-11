@@ -32,6 +32,7 @@ import {
 import { activeSurfaceStore } from '@/core/marketplace/MarketplaceBus';
 import { SovereignBotCard } from './SovereignBotCard';
 import { BotForgeModal } from './BotForgeModal';
+import { useTranslator } from '@zavorth/ui';
 
 export interface BotsStudioViewProps {
   readonly onNavigateBack?: (() => void) | undefined;
@@ -44,6 +45,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
   onNavigateBack,
   className = '',
 }) => {
+  const t = useTranslator();
   const bots = useStore(botsStore);
   const [currentTab, setCurrentTab] = useState<StudioViewTab>('roster');
   const [searchQuery, setSearchQuery] = useState('');
@@ -122,7 +124,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
               type="button"
               onClick={onNavigateBack}
               className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title="Return to Workspace"
+              title={t('bots.studio.returnToWorkspace')}
             >
               <IconArrowLeft size={16} />
             </button>
@@ -184,7 +186,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
               }`}
             >
               <IconPaw size={13} />
-              <span>Petdex Gallery</span>
+              <span>{t('bots.studio.petdex')}</span>
             </button>
           </div>
 
@@ -195,7 +197,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
             className="h-8 px-3.5 rounded-xl bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover text-[11.5px] font-semibold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ml-1"
           >
             <IconPlus size={14} stroke={2.5} />
-            <span>Forge Bot</span>
+            <span>{t('bots.studio.forgeBot')}</span>
           </button>
         </div>
       </header>
@@ -237,7 +239,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search bots by role, tool, handle..."
+              placeholder={t('bots.studio.search')}
               className="w-full h-8 pl-8 pr-3 rounded-lg bg-zv-sunken border border-zv-line text-[12px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-accent transition-colors"
             />
           </div>
@@ -252,7 +254,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
             {filteredBots.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
                 <IconRobot size={36} className="text-zv-disabled mb-1" />
-                <h3 className="text-sm font-semibold text-zv-primary">No Sovereign Bots Found</h3>
+                <h3 className="text-sm font-semibold text-zv-primary">{t('bots.studio.empty')}</h3>
                 <p className="text-[12px] text-zv-secondary max-w-sm">
                   {searchQuery
                     ? `No personas matched query "${searchQuery}". Clear your search to view all.`
@@ -264,7 +266,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                   className="mt-2 h-8 px-3.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[12px] font-medium flex items-center gap-1.5 cursor-pointer"
                 >
                   <IconPlus size={13} />
-                  <span>Forge Your First Bot</span>
+                  <span>{t('bots.studio.forgeFirst')}</span>
                 </button>
               </div>
             ) : (
@@ -289,10 +291,9 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
           <div className="flex flex-col gap-5">
             <div className="p-4 rounded-2xl bg-zv-sunken/40 border border-zv-line flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-zv-primary">Autonomous Swarm Pods</h3>
+                <h3 className="text-sm font-semibold text-zv-primary">{t('bots.studio.pods')}</h3>
                 <p className="text-[12px] text-zv-secondary">
-                  Cooperative multi-agent teams structured under domain boundaries and parallel message boards.
-                </p>
+                  {t('bots.studio.podsBody')}</p>
               </div>
               <button
                 type="button"
@@ -300,7 +301,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                 className="h-8 px-3 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-[11.5px] font-semibold text-zv-primary flex items-center gap-1.5 cursor-pointer"
               >
                 <IconPlus size={13} />
-                <span>New Pod Member</span>
+                <span>{t('bots.studio.newPodMember')}</span>
               </button>
             </div>
 
@@ -336,8 +337,8 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                           </div>
                           <p className="text-[11px] text-zv-muted">
                             {isLaunch
-                              ? 'Equipe de lançamento coordenando pesquisa, código e sinais em tempo real'
-                              : 'Pod autônomo com canais colaborativos e verificação distribuída'}
+                              ? 'Launch team coordinating research, code and signals in real time'
+                              : 'Autonomous pod with collaborative channels and distributed verification'}
                           </p>
                         </div>
                       </div>
@@ -399,8 +400,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                               onClick={() => handleSpawnChat(member.id)}
                               className="h-6 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[10.5px] font-medium transition-colors cursor-pointer"
                             >
-                              Chat
-                            </button>
+                              {t('common.chat')}</button>
                           </div>
                         </div>
                       ))}
@@ -417,10 +417,9 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
           <div className="flex flex-col gap-5">
             <div className="p-4 rounded-2xl bg-zv-sunken/40 border border-zv-line flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-zv-primary">Companion Petdex Gallery</h3>
+                <h3 className="text-sm font-semibold text-zv-primary">{t('bots.studio.companionGallery')}</h3>
                 <p className="text-[12px] text-zv-secondary">
-                  Procedural companion sprites hatchable for desktop personas and ambient telemetry observers.
-                </p>
+                  {t('bots.studio.companionBody')}</p>
               </div>
             </div>
 

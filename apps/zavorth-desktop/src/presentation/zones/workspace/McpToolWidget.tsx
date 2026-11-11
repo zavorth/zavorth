@@ -7,6 +7,7 @@ import {
   IconPlayerPause,
 } from '@tabler/icons-react';
 import { Icon } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 
 export interface McpToolWidgetProps {
   readonly serverName?: string;
@@ -23,6 +24,7 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
   modelName = 'GPT Image 2.0',
   initialStatus = 'in_progress',
 }) => {
+  const t = useTranslator();
   const [status, setStatus] = useState<'in_progress' | 'complete'>(initialStatus);
   const [isPlaying, setIsPlaying] = useState(true);
 
@@ -31,26 +33,26 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
       {/* Sleek integrated header bar */}
       <div className="h-7 px-3 border-b border-zv-line flex items-center justify-between text-[11.5px] bg-zv-canvas/80">
         <div className="flex items-center gap-1.5">
-          <span className="text-zv-primary font-medium">Widget from {serverName}</span>
+          <span className="text-zv-primary font-medium">{t('mcp.widget.from')}{serverName}</span>
           <span className="text-zv-muted">{toolName}</span>
         </div>
 
         <div className="flex items-center gap-1 text-zv-muted">
           <button
             className="p-1 hover:text-zv-primary rounded transition-colors"
-            title="Open in new window"
+            title={t('mcp.widget.openNewWindow')}
           >
             <IconExternalLink size={12} />
           </button>
           <button
             className="p-1 hover:text-zv-primary rounded transition-colors"
-            title="Maximize"
+            title={t('action.maximize')}
           >
             <IconArrowsMaximize size={12} />
           </button>
           <button
             className="p-1 hover:text-zv-primary rounded transition-colors"
-            title="Minimize"
+            title={t('action.minimize')}
           >
             <IconMinus size={12} />
           </button>
@@ -71,7 +73,7 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
                 ? 'bg-zv-warning-soft border border-zv-line-warning text-zv-warning'
                 : 'bg-zv-success-soft border border-zv-line-success text-zv-success'
             }`}
-            title="Toggle status"
+            title={t('mcp.widget.toggleStatus')}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
@@ -127,8 +129,7 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
             <span className="font-mono text-zv-muted">{modelName}</span>
             <span className="flex items-center gap-1">
               <Icon name="chrome.eye" size={11} />
-              1k
-            </span>
+              {t('mcp.widget.views')}</span>
             <span>⤢ 1:1</span>
           </div>
 

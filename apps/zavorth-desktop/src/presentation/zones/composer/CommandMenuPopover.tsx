@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconPaperclip,
   IconShieldCheck,
@@ -17,12 +18,12 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
   onSelectCommand,
   onClose,
 }) => {
+  const t = useTranslator();
   return (
     <div className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none">
       {/* Add Section */}
       <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
-        Add
-      </div>
+        {t('action.add')}</div>
 
       <button
         onClick={() => {
@@ -32,13 +33,12 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
         className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
       >
         <IconPaperclip size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-        <span className="font-medium text-zv-primary">File</span>
+        <span className="font-medium text-zv-primary">{t('composer.commandMenu.file')}</span>
       </button>
 
       {/* Commands Section */}
       <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider border-t border-zv-line mt-0.5">
-        Commands
-      </div>
+        {t('composer.commandMenu.commands')}</div>
 
       <button
         onClick={() => {
@@ -49,11 +49,10 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
       >
         <div className="flex items-center gap-2">
           <IconShieldCheck size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">Permission</span>
+          <span className="font-medium text-zv-primary">{t('composer.commandMenu.permission')}</span>
         </div>
         <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          Sandbox presets
-        </span>
+          {t('composer.commandMenu.sandbox')}</span>
       </button>
 
       <button
@@ -65,11 +64,10 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
       >
         <div className="flex items-center gap-2">
           <IconDatabase size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">Model</span>
+          <span className="font-medium text-zv-primary">{t('composer.commandMenu.model')}</span>
         </div>
         <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          Switch engine
-        </span>
+          {t('composer.commandMenu.engine')}</span>
       </button>
 
       <button
@@ -81,11 +79,10 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
       >
         <div className="flex items-center gap-2">
           <IconDownload size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">Export</span>
+          <span className="font-medium text-zv-primary">{t('composer.commandMenu.export')}</span>
         </div>
         <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          ZIP archive
-        </span>
+          {t('composer.commandMenu.exportZip')}</span>
       </button>
 
       <button
@@ -100,8 +97,7 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           <span className="font-medium text-zv-primary">preview-select</span>
         </div>
         <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          Attach element
-        </span>
+          {t('composer.commandMenu.attachElement')}</span>
       </button>
 
       <button
@@ -113,11 +109,10 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
       >
         <div className="flex items-center gap-2">
           <IconPlug size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">Connectors</span>
+          <span className="font-medium text-zv-primary">{t('composer.commandMenu.connectors')}</span>
         </div>
         <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          MCP tools
-        </span>
+          {t('composer.commandMenu.mcpTools')}</span>
       </button>
     </div>
   );

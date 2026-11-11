@@ -35,6 +35,7 @@ import {
 } from '@/core/studio/StudioGateway';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
+import { useTranslator } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
 
 export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session';
@@ -74,6 +75,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   onToggleExpand,
   isMaximized = false,
 }) => {
+  const t = useTranslator();
   const [currentTab, setCurrentTab] = useState<RightRailTab>(activeTab);
 
   React.useEffect(() => {
@@ -143,7 +145,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             }`}
           >
             <IconFolder size={12} className={currentTab === 'files' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Files</span>
+            <span>{t('common.files')}</span>
           </button>
 
           {/* Tab 2: Changes */}
@@ -185,7 +187,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             }`}
           >
             <IconTerminal2 size={12} className={currentTab === 'terminal' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Terminal</span>
+            <span>{t('common.terminal')}</span>
           </button>
 
           {/* Tab 5: Zavorth Studio */}
@@ -199,7 +201,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             }`}
           >
             <IconCode size={12} className={currentTab === 'studio' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Studio</span>
+            <span>{t('common.studio')}</span>
           </button>
 
           {/* Tab 6: Session */}
@@ -213,7 +215,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             }`}
           >
             <IconLayoutSidebar size={12} className={currentTab === 'session' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Session</span>
+            <span>{t('common.session')}</span>
           </button>
         </div>
 
@@ -223,14 +225,14 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             type="button"
             onClick={onToggleSplit}
             className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
-            title="Split pane"
+            title={t('workspace.splitPane')}
           >
             <IconLayoutColumns size={12} />
           </button>
           <button
             type="button"
             className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
-            title="More options"
+            title={t('workspace.moreOptions')}
           >
             <IconDots size={12} />
           </button>
@@ -249,7 +251,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               type="button"
               onClick={onClose}
               className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
-              title="Close panel"
+              title={t('workspace.closePanel')}
             >
               <IconX size={12} />
             </button>
@@ -275,13 +277,13 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           {/* Navigation URL Bar */}
           <div className="h-8 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-0.5 text-zv-muted">
-              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title="Back">
+              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title={t('action.back')}>
                 <IconArrowLeft size={12} />
               </button>
-              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title="Forward">
+              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title={t('action.forward')}>
                 <IconArrowRight size={12} />
               </button>
-              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title="Reload">
+              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title={t('action.reload')}>
                 <IconRefresh size={12} />
               </button>
             </div>
@@ -299,7 +301,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 className="text-zv-muted hover:text-zv-primary p-0.5 ml-1 shrink-0"
-                title="Open in external browser"
+                title={t('workspace.openInExternalBrowser')}
               >
                 <IconExternalLink size={11} />
               </a>
@@ -379,7 +381,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                 {isPicking && (
                   <div className="mt-4 p-2 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-secondary flex items-center gap-2 animate-in fade-in duration-150">
                     <IconCrosshair size={13} className="text-zv-primary shrink-0" />
-                    <span>Click any element to attach it as context in composer.</span>
+                    <span>{t('workspace.inspectHint')}</span>
                   </div>
                 )}
               </div>
@@ -411,7 +413,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               onClick={handleRollback}
               disabled={isRollingBack}
               className="flex items-center gap-1 px-2 py-0.5 rounded bg-zv-danger-soft border border-zv-line-danger text-zv-danger hover:bg-zv-danger-solid/15 text-[10.5px] transition-colors cursor-pointer"
-              title="Rollback this file's changes"
+              title={t('workspace.rollbackFile')}
             >
               <IconRotate2 size={11} />
               <span>{isRollingBack ? 'Reverting...' : 'Rollback'}</span>
@@ -462,10 +464,10 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
           {/* Environment */}
           <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">Environment</div>
+            <div className="font-medium text-zv-primary text-[12px]">{t('common.environment')}</div>
             <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
               <IconDeviceDesktop size={13} className="text-zv-muted shrink-0" />
-              <span>This computer</span>
+              <span>{t('common.thisComputer')}</span>
             </div>
             <div className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate">
               <IconFolder size={13} className="text-zv-muted shrink-0" />
@@ -492,37 +494,36 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                 onClick={() => setTab('studio')}
                 className="px-2.5 py-0.5 rounded-md border border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary text-[11px] font-medium transition-colors cursor-pointer"
               >
-                Review
-              </button>
+                {t('common.review')}</button>
             </div>
           </div>
 
           {/* Usage Telemetry */}
           <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">Usage</div>
+            <div className="font-medium text-zv-primary text-[12px]">{t('common.usage')}</div>
             <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Turns:</span>
+                <span className="text-zv-muted">{t('common.turnsLabel')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">2</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Steps:</span>
+                <span className="text-zv-muted">{t('common.steps')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">21</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Speed:</span>
+                <span className="text-zv-muted">{t('common.speed')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">219 tok/s</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Tokens:</span>
+                <span className="text-zv-muted">{t('common.tokenCount')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">915K</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Cache hit:</span>
+                <span className="text-zv-muted">{t('common.cacheHit')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">94%</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Context used:</span>
+                <span className="text-zv-muted">{t('common.contextUsed')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">12%</span>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import { IconPlug, IconSettings, IconPlus } from '@tabler/icons-react';
 
 export interface ConnectorItem {
@@ -54,6 +55,7 @@ export const INITIAL_CONNECTORS: ConnectorItem[] = [
 ];
 
 export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, onOpenSettings }) => {
+  const t = useTranslator();
   const [connectors, setConnectors] = useState<ConnectorItem[]>(INITIAL_CONNECTORS);
 
   const toggleConnector = (id: string) => {
@@ -96,18 +98,17 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
   return (
     <div
       role="dialog"
-      aria-label="Connectors in session"
+      aria-label={t('composer.connectors.title')}
       className="absolute bottom-full left-0 mb-2 w-[310px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
           <IconPlug size={12} className="text-zv-secondary" />
-          <span>Connectors</span>
+          <span>{t('composer.commandMenu.connectors')}</span>
         </div>
         <span className="text-[10px] text-zv-muted font-mono">
-          {connectors.filter((c) => c.enabledInSession).length}/{connectors.length} active
-        </span>
+          {connectors.filter((c) => c.enabledInSession).length}/{connectors.length} {t('common.active')}</span>
       </div>
 
       {/* List */}
@@ -167,7 +168,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
           className="flex items-center gap-1 text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
         >
           <IconSettings size={11} />
-          <span>Manage in Settings…</span>
+          <span>{t('composer.connectors.manage')}</span>
         </button>
 
         <button
@@ -176,7 +177,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
           className="flex items-center gap-0.5 text-zv-accent hover:text-zv-accent transition-colors cursor-pointer font-medium"
         >
           <IconPlus size={11} />
-          <span>Add MCP</span>
+          <span>{t('composer.connectors.addMcp')}</span>
         </button>
       </div>
     </div>

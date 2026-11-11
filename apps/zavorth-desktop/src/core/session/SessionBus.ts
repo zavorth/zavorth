@@ -499,7 +499,7 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
   // =========================================================================
   {
     id: 'direct-models',
-    title: 'Modelos de imagem disponíveis',
+    title: 'Available image models',
     isPinned: false,
     createdAt: Date.now() - 7200000,
     updatedAt: Date.now() - 1800000,
@@ -507,13 +507,13 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
       {
         id: 'msg-dir-1',
         role: 'user',
-        content: 'Explorar modelos de geração de vídeo e imagem com suporte a motion control.',
+        content: 'Explore video and image generation models with motion control support.',
         timestamp: Date.now() - 7200000,
       },
       {
         id: 'msg-dir-2',
         role: 'assistant',
-        content: 'Catalogados Kling O1, Seedream 5.0 Pro e FLUX.2 com suporte a multi-referência e câmeras direcionais.',
+        content: 'Catalogued Kling O1, Seedream 5.0 Pro and FLUX.2 with multi-reference and directional camera support.',
         timestamp: Date.now() - 7100000,
       },
     ],
@@ -566,38 +566,15 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
     subagents: [],
     activeTasks: [],
   },
-  {
-    id: 'atlas-launch',
-    title: 'Atlas • Team lead',
-    isPinned: false,
-    workspaceId: 'dev-workspace',
-    workspaceName: 'DEV WORKSPACE',
-    statusIndicator: 'amber',
-    createdAt: Date.now() - 7200000,
-    updatedAt: Date.now() - 120000,
-    messages: [
-      {
-        id: 'msg-atlas-1',
-        role: 'user',
-        content: "Reading the launch brief and this week's team updates.",
-        timestamp: Date.now() - 7200000,
-      },
-      {
-        id: 'msg-atlas-2',
-        role: 'assistant',
-        content: 'Which channels should the launch use?',
-        timestamp: Date.now() - 120000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
+]);
+
+export const BOT_SESSIONS: readonly WorkspaceSession[] = [
   {
     id: 'launch-channel',
     title: 'launch • Friday launch',
     isPinned: false,
-    workspaceId: 'dev-workspace',
-    workspaceName: 'DEV WORKSPACE',
+    workspaceId: 'bots',
+    workspaceName: 'Launch',
     statusIndicator: 'green',
     createdAt: Date.now() - 3600000,
     updatedAt: Date.now() - 60000,
@@ -630,7 +607,35 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
     subagents: [],
     activeTasks: [],
   },
-]);
+  {
+    id: 'atlas-launch',
+    title: 'Atlas • Team lead',
+    isPinned: false,
+    workspaceId: 'bots',
+    workspaceName: 'Atlas',
+    statusIndicator: 'amber',
+    createdAt: Date.now() - 7200000,
+    updatedAt: Date.now() - 120000,
+    messages: [
+      {
+        id: 'msg-atlas-1',
+        role: 'user',
+        content: "Reading the launch brief and this week's team updates.",
+        timestamp: Date.now() - 7200000,
+      },
+      {
+        id: 'msg-atlas-2',
+        role: 'assistant',
+        content: 'Which channels should the launch use?',
+        timestamp: Date.now() - 120000,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  },
+];
+
+export const botSessionsStore = atom<readonly WorkspaceSession[]>(BOT_SESSIONS);
 
 export const activeSessionIdStore = atom<string>('dev-falta');
 export const splitSessionIdStore = atom<string | null>(null);
@@ -647,13 +652,19 @@ export const pickedElementStore = atom<PickedElement | null>(null);
 
 export function getActiveSession(): WorkspaceSession | undefined {
   const activeId = activeSessionIdStore.get();
-  return sessionsStore.get().find((s) => s.id === activeId);
+  return (
+    sessionsStore.get().find((s) => s.id === activeId) ??
+    botSessionsStore.get().find((s) => s.id === activeId)
+  );
 }
 
 export function getSplitSession(): WorkspaceSession | undefined {
   const splitId = splitSessionIdStore.get();
   if (!splitId) return undefined;
-  return sessionsStore.get().find((s) => s.id === splitId);
+  return (
+    sessionsStore.get().find((s) => s.id === splitId) ??
+    botSessionsStore.get().find((s) => s.id === splitId)
+  );
 }
 
 export function setActiveSession(id: string): void {
@@ -932,6 +943,15 @@ export function setSidebarTab(tab: SidebarTab): void {
 }
 
 export function spawnBotSession(botId: string): void {
+  if (botId === 'atlas' || botId === 'atlas-launch') {
+    activeSessionIdStore.set('atlas-launch');
+    return;
+  }
+  if (botId === 'launch-channel' || botId === 'launch') {
+    activeSessionIdStore.set('launch-channel');
+    return;
+  }
+
   const bot = botsStore.get().find((b) => b.id === botId);
   const title = bot ? `Chat with ${bot.name}` : `Bot Session: ${botId}`;
   const newSession: WorkspaceSession = {
@@ -957,7 +977,6 @@ export function spawnBotSession(botId: string): void {
 
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(newSession.id);
-  activeSidebarTabStore.set('sessions');
   void persistSessionToDatabase(newSession);
 }
 

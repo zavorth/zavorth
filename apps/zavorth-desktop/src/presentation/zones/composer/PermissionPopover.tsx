@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslator } from '@zavorth/ui';
 import { IconCheck, IconShieldLock } from '@tabler/icons-react';
 
 export interface PermissionMode {
@@ -56,18 +57,19 @@ export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
   onSelectMode,
   onClose,
 }) => {
+  const t = useTranslator();
   return (
     <div
       role="dialog"
-      aria-label="Execution permissions"
+      aria-label={t('composer.permission.title')}
       className="absolute bottom-full left-0 mb-2 w-[320px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
           <IconShieldLock size={12} className="text-zv-secondary" />
-          <span>Execution Policy</span>
+          <span>{t('composer.permission.policy')}</span>
         </div>
-        <span className="text-[10px] text-zv-muted font-mono">Sandbox</span>
+        <span className="text-[10px] text-zv-muted font-mono">{t('composer.permission.sandbox')}</span>
       </div>
 
       <div className="flex flex-col gap-1 pt-1">
@@ -97,8 +99,7 @@ export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
                   <span className="font-medium text-[12.5px] text-zv-primary">{mode.title}</span>
                   {mode.isRecommended && (
                     <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-zv-raised text-zv-secondary border border-zv-line-strong">
-                      Recommended
-                    </span>
+                      {t('composer.permission.recommended')}</span>
                   )}
                 </div>
                 {isSelected && <IconCheck size={14} className="text-zv-accent shrink-0" />}

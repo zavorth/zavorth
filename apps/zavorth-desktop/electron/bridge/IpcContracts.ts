@@ -302,4 +302,22 @@ export const IPC_CHANNELS = {
   MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',
   MARKETPLACE_TOGGLE_SKILL: 'zavorth:marketplace:toggle-skill',
   MARKETPLACE_ADD_CUSTOM: 'zavorth:marketplace:add-custom',
+  LOCALE_GET: 'zavorth:locale:get',
+  LOCALE_SET: 'zavorth:locale:set',
+  LOCALE_TRANSLATE: 'zavorth:locale:translate',
 } as const;
+
+/** The locale the operator chose, or `null` when the system decides. */
+export type LocalePreferencePayload = string | null;
+
+/** A request for the runtime to translate the entries that are still missing. */
+export interface LocaleTranslateRequest {
+  readonly locale: string;
+  readonly entries: Readonly<Record<string, string>>;
+}
+
+/** The answer of the runtime: the entries it could translate. */
+export interface LocaleTranslateResponse {
+  readonly locale: string;
+  readonly translations: Readonly<Record<string, string>>;
+}

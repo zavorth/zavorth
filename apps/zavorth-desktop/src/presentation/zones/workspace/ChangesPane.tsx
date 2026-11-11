@@ -16,6 +16,7 @@ import {
 } from '@/core/workspace/WorkspaceFilesBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { FileTypeIcon } from './FileTypeIcon';
+import { useTranslator } from '@zavorth/ui';
 import type { WorkspaceDiffItem } from '../../../../electron/bridge/IpcContracts';
 
 interface FileDiffCardProps {
@@ -115,6 +116,7 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({ diffItem, isCollapsed, onTo
 };
 
 export const ChangesPane: React.FC = () => {
+  const t = useTranslator();
   const diffState = useStore(workspaceDiffStore);
   const isLoading = useStore(isLoadingDiffStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
@@ -162,7 +164,7 @@ export const ChangesPane: React.FC = () => {
             <span>{diffState?.branch || 'main'}</span>
           </div>
           <span className="text-zv-disabled">→</span>
-          <span className="text-zv-secondary">working tree</span>
+          <span className="text-zv-secondary">{t('workspace.changes.workingTree')}</span>
 
           <span className="text-zv-disabled mx-0.5">·</span>
           <span className="text-zv-muted">{diffState?.files.length ?? 0} files</span>
@@ -187,7 +189,7 @@ export const ChangesPane: React.FC = () => {
             type="button"
             onClick={handleRefresh}
             className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-            title="Refresh diff"
+            title={t('workspace.changes.refresh')}
           >
             <IconRefresh size={13} className={isLoading ? 'animate-spin' : ''} />
           </button>
@@ -199,13 +201,13 @@ export const ChangesPane: React.FC = () => {
         {isLoading ? (
           <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
             <IconRefresh size={14} className="animate-spin" />
-            <span>Calculating git diff...</span>
+            <span>{t('workspace.changes.calculating')}</span>
           </div>
         ) : !diffState || diffState.files.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted">
             <IconCheck size={32} className="text-zv-success mb-2" />
-            <p className="text-[12px] font-medium text-zv-primary">Working tree clean</p>
-            <p className="text-[11px] text-zv-disabled mt-0.5">Zero uncommitted changes detected</p>
+            <p className="text-[12px] font-medium text-zv-primary">{t('workspace.changes.clean')}</p>
+            <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.changes.cleanBody')}</p>
           </div>
         ) : (
           diffState.files.map((item) => (

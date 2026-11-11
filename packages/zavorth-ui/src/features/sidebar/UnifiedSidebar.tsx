@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   IconPlus,
   IconSearch,
-  IconClock,
   IconAdjustmentsHorizontal,
   IconLayoutSidebar,
   IconChevronDown,
@@ -12,7 +11,6 @@ import {
   IconMessageCircle,
   IconRobot,
   IconFolders,
-  IconSparkles,
 } from '@tabler/icons-react';
 import type {
   SidebarTab,
@@ -24,6 +22,7 @@ import type {
 } from './types';
 import { SessionsSidebar } from './SessionsSidebar';
 import { BotsSidebar } from './BotsSidebar';
+import { useTranslator } from '../../i18n';
 import { ProjectsSidebar } from './ProjectsSidebar';
 
 export interface UnifiedSidebarProps {
@@ -113,6 +112,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   userName = 'Rafael',
   userRole = 'Ultra-Code',
 }) => {
+  const t = useTranslator();
   const [internalTab, setInternalTab] = useState<SidebarTab>('sessions');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const activeTab = controlledTab ?? internalTab;
@@ -123,7 +123,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   };
 
   const handleNewAction = () => {
-    onNewSession?.();
+    if (activeTab === 'bots') {
+      onCreateBot?.();
+    } else {
+      onNewSession?.();
+    }
   };
 
   return (
@@ -148,7 +152,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 type="button"
                 onClick={onToggleCollapse}
                 className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer"
-                title="Toggle sidebar"
+                title={t('sidebar.toggle')}
                 data-testid="toggle-sidebar-button"
               >
                 <IconLayoutSidebar size={13} />
@@ -157,14 +161,14 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             <button
               type="button"
               className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
-              title="Back"
+              title={t('action.back')}
             >
               <IconChevronLeft size={13} />
             </button>
             <button
               type="button"
               className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
-              title="Forward"
+              title={t('action.forward')}
             >
               <IconChevronRight size={13} />
             </button>
@@ -174,7 +178,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer ${
                 isSearchOpen ? 'text-zv-accent bg-zv-hover' : ''
               }`}
-              title="Search conversations"
+              title={t('sidebar.searchConversations')}
               data-testid="sidebar-search-toggle"
             >
               <IconSearch size={13} />
@@ -199,7 +203,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               data-testid="tab-sessions"
             >
               <IconMessageCircle size={12} />
-              <span>Chats</span>
+              <span>{t('common.chats')}</span>
             </button>
             <button
               type="button"
@@ -212,7 +216,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               data-testid="tab-bots"
             >
               <IconRobot size={12} />
-              <span>Bots</span>
+              <span>{t('sidebar.tabs.bots')}</span>
             </button>
             <button
               type="button"
@@ -225,57 +229,76 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               data-testid="tab-projects"
             >
               <IconFolders size={12} />
-              <span>Projects</span>
+              <span>{t('sidebar.tabs.projects')}</span>
             </button>
           </div>
         )}
 
-        {/* Primary Action Button (+ New Chat) */}
-        <button
-          type="button"
-          onClick={handleNewAction}
-          className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
-          data-testid="sidebar-new-action-button"
-        >
-          <div className="flex items-center gap-2">
-            <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" />
-            <span className="text-[12.5px]">New Chat</span>
-          </div>
-          <span className="text-[10.5px] text-zv-muted font-mono">⌘N</span>
-        </button>
+        {/* Primary Action Button (+ New Chat or + Forge Bot) */}
+        {activeTab === 'bots' ? (
+          <button
+            type="button"
+            onClick={handleNewAction}
+            className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
+            data-testid="sidebar-new-action-button"
+          >
+            <div className="flex items-center gap-2">
+              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" />
+              <span className="text-[12.5px]">{t('bots.studio.forgeBot')}</span>
+            </div>
+            <span className="text-[10.5px] text-zv-muted font-mono">⌘B</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleNewAction}
+            className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
+            data-testid="sidebar-new-action-button"
+          >
+            <div className="flex items-center gap-2">
+              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" />
+              <span className="text-[12.5px]">{t('sidebar.newChat')}</span>
+            </div>
+            <span className="text-[10.5px] text-zv-muted font-mono">{t('sidebar.newChatShortcut')}</span>
+          </button>
+        )}
 
         {/* Legacy-Style Top Navigation Links */}
         {layoutVariant === 'legacy-tree' && (
           <div className="flex flex-col gap-0.5 pt-0.5 text-zv-secondary">
-            {/* Bots / Agents Studio Link */}
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenBotsStudio) {
-                  onOpenBotsStudio();
-                } else {
-                  handleTabSwitch('bots');
-                }
-              }}
-              className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
-                isBotsActive || activeTab === 'bots'
-                  ? 'bg-zv-overlay text-zv-primary font-medium'
-                  : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
-              }`}
-              title="Open Sovereign Bots Studio"
-              data-testid="nav-bots-studio"
-            >
-              <div className="flex items-center gap-2">
-                <IconRobot
-                  size={14}
-                  className={isBotsActive || activeTab === 'bots' ? 'text-zv-accent' : 'text-zv-muted'}
-                />
-                <span>Bots</span>
-              </div>
-              <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
-                Studio
-              </span>
-            </button>
+            {activeTab === 'bots' ? (
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('sessions')}
+                className="h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer hover:bg-zv-hover text-zv-secondary hover:text-zv-primary"
+                title="Return to Sessions & Chats"
+                data-testid="nav-sessions"
+              >
+                <div className="flex items-center gap-2">
+                  <IconMessageCircle size={14} className="text-zv-accent" />
+                  <span className="font-medium text-zv-primary">Sessions</span>
+                </div>
+                <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-muted border border-zv-line font-mono">
+                  {t('action.back')}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('bots')}
+                className="h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer hover:bg-zv-hover hover:text-zv-primary text-zv-secondary"
+                title={t('sidebar.studioHint')}
+                data-testid="nav-bots-studio"
+              >
+                <div className="flex items-center gap-2">
+                  <IconRobot size={14} className="text-zv-muted" />
+                  <span>{t('sidebar.tabs.bots')}</span>
+                </div>
+                <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
+                  {bots.length} bots
+                </span>
+              </button>
+            )}
 
             {/* Customize / Marketplace Link */}
             {onOpenMarketplace && (
@@ -287,7 +310,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                     ? 'bg-zv-overlay text-zv-primary font-medium'
                     : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
                 }`}
-                title="Customize Workspace: Plugins, MCP Servers & Skills"
+                title={t('sidebar.customizeHint')}
                 data-testid="nav-marketplace"
               >
                 <div className="flex items-center gap-2">
@@ -295,7 +318,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                     size={14}
                     className={isMarketplaceActive ? 'text-zv-violet' : 'text-zv-muted'}
                   />
-                  <span>Customize</span>
+                  <span>{t('sidebar.customize')}</span>
                 </div>
               </button>
             )}
@@ -303,52 +326,29 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
         )}
       </div>
 
-      {/* Main Sidebar Content Area */}
+      {/* Main Sidebar Content Area: Cleanly routes according to activeTab */}
       <div className="flex-1 overflow-hidden min-h-0">
-        {layoutVariant === 'segmented' ? (
-          activeTab === 'bots' ? (
-            <BotsSidebar
-              bots={bots}
-              selectedBotId={selectedBotId}
-              onSelectBot={onSelectBot}
-              onSpawnBotSession={onSpawnBotSession}
-              onAddToSwarm={onAddToSwarm}
-              onInspectBot={onInspectBot}
-              onCreateBot={onCreateBot}
-            />
-          ) : activeTab === 'projects' ? (
-            <ProjectsSidebar
-              projects={projects}
-              activeProjectId={activeProjectId}
-              onSelectProject={onSelectProject}
-              onOpenFolderDialog={onOpenFolderDialog}
-              onOpenTerminal={onOpenTerminal}
-              onOpenExplorer={onOpenExplorer}
-              onNewSessionInProject={onNewSessionInProject}
-              onAddWorktree={onAddWorktree}
-            />
-          ) : (
-            <SessionsSidebar
-              sessions={sessions}
-              activeSessionId={activeSessionId}
-              onSelectSession={onSelectSession}
-              onTogglePin={onTogglePin}
-              onRenameSession={onRenameSession}
-              onDeleteSession={onDeleteSession}
-              onNewSession={onNewSession}
-              initialGroupingMode={sessionGroupingMode}
-              initialSortOrder={sessionSortOrder}
-              referenceNowMs={sessionReferenceNowMs}
-              projects={projects}
-              activeProjectId={activeProjectId}
-              onSelectProject={onSelectProject}
-              onOpenFolderDialog={onOpenFolderDialog}
-              onNewSessionInProject={onNewSessionInProject}
-              onOpenProjectContextMenu={onOpenProjectContextMenu}
-              isSearchOpen={isSearchOpen}
-              onToggleSearch={() => setIsSearchOpen((p) => !p)}
-            />
-          )
+        {activeTab === 'bots' ? (
+          <BotsSidebar
+            bots={bots}
+            selectedBotId={selectedBotId}
+            onSelectBot={onSelectBot}
+            onSpawnBotSession={onSpawnBotSession}
+            onAddToSwarm={onAddToSwarm}
+            onInspectBot={onInspectBot}
+            onCreateBot={onCreateBot}
+          />
+        ) : activeTab === 'projects' ? (
+          <ProjectsSidebar
+            projects={projects}
+            activeProjectId={activeProjectId}
+            onSelectProject={onSelectProject}
+            onOpenFolderDialog={onOpenFolderDialog}
+            onOpenTerminal={onOpenTerminal}
+            onOpenExplorer={onOpenExplorer}
+            onNewSessionInProject={onNewSessionInProject}
+            onAddWorktree={onAddWorktree}
+          />
         ) : (
           <SessionsSidebar
             sessions={sessions}
@@ -390,7 +390,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           type="button"
           onClick={onOpenSettings}
           className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
-          title="Settings"
+          title={t('sidebar.settings')}
           data-testid="sidebar-settings-button"
         >
           <IconSettings size={15} />

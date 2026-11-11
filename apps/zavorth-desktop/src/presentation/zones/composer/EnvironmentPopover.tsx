@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconSearch,
   IconDeviceDesktop,
@@ -19,6 +20,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
   onSelectEnv,
   onClose,
 }) => {
+  const t = useTranslator();
   const [search, setSearch] = useState('');
 
   return (
@@ -30,7 +32,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search environments..."
+          placeholder={t('composer.environment.search')}
           className="bg-transparent border-0 outline-none text-[12px] text-zv-primary placeholder-zv-muted w-full"
           autoFocus
         />
@@ -38,8 +40,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
 
       {/* Starred Section */}
       <div className="px-2 pt-1 pb-0.5 text-[10.5px] font-semibold text-zv-muted uppercase tracking-wider">
-        Starred
-      </div>
+        {t('composer.environment.starred')}</div>
       <button
         onClick={() => {
           onSelectEnv('This computer');
@@ -49,7 +50,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
       >
         <div className="flex items-center gap-2 text-zv-primary">
           <IconDeviceDesktop size={14} className="text-zv-secondary" />
-          <span>This computer</span>
+          <span>{t('common.thisComputer')}</span>
         </div>
         {currentEnv === 'This computer' && (
           <IconCheck size={14} className="text-zv-accent" />
@@ -58,8 +59,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
 
       {/* Local Section */}
       <div className="px-2 pt-1.5 pb-0.5 text-[10.5px] font-semibold text-zv-muted uppercase tracking-wider border-t border-zv-line mt-1">
-        Local
-      </div>
+        {t('common.local')}</div>
       <button
         onClick={() => {
           onSelectEnv('programeai');
@@ -94,8 +94,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
 
       {/* Cloud Section */}
       <div className="px-2 pt-1.5 pb-0.5 text-[10.5px] font-semibold text-zv-muted uppercase tracking-wider border-t border-zv-line mt-1">
-        Cloud
-      </div>
+        {t('common.cloud')}</div>
       <button
         onClick={() => {
           onSelectEnv('Auto');
@@ -104,8 +103,8 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left"
       >
         <div className="flex flex-col text-left">
-          <span className="text-zv-primary">Auto</span>
-          <span className="text-[10.5px] text-zv-muted">Will use Default</span>
+          <span className="text-zv-primary">{t('common.auto')}</span>
+          <span className="text-[10.5px] text-zv-muted">{t('composer.environment.willUseDefault')}</span>
         </div>
       </button>
 
@@ -118,7 +117,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
       >
         <div className="flex items-center gap-2 text-zv-primary">
           <IconCloud size={14} className="text-zv-secondary" />
-          <span>Default</span>
+          <span>{t('common.default')}</span>
         </div>
       </button>
 
@@ -139,7 +138,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
       <div className="pt-1 border-t border-zv-line mt-1">
         <button className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors text-left">
           <IconPlus size={14} />
-          <span>New environment</span>
+          <span>{t('composer.environment.new')}</span>
         </button>
       </div>
     </div>

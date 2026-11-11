@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Icon } from '../../icons';
 import { BrandIcon } from './BrandIcons';
+import { useTranslator } from '../../i18n';
 import type {
   MarketplaceItem,
   MarketplaceTab,
@@ -24,6 +25,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   onNavigateBack,
   className,
 }) => {
+  const t = useTranslator();
   const [activeTab, setActiveTab] = useState<MarketplaceTab>('plugins');
   const [skillFilter, setSkillFilter] = useState<SkillFilterGroup>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,6 +50,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   };
 
   const loadCatalog = async () => {
+  const t = useTranslator();
     if (!operations) return;
     setIsLoading(true);
     try {
@@ -59,7 +62,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       setSkills(loadedSkills);
     } catch (err) {
       console.error('[MarketplaceView] Failed to refresh catalog:', err);
-      showToast('Could not refresh the extension catalog.');
+      showToast(t('marketplace.error.refresh'));
     } finally {
       setIsLoading(false);
     }
@@ -113,6 +116,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   };
 
   const handleAddCustomSubmit = async (e: React.FormEvent) => {
+  const t = useTranslator();
     e.preventDefault();
     const name = addName.trim();
     if (!name) return;
@@ -137,10 +141,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           return;
         }
       }
-      showToast('Could not add the custom item.');
+      showToast(t('marketplace.error.addCustom'));
     } catch (err) {
       console.error('[MarketplaceView] Failed adding custom item:', err);
-      showToast('Could not save the item.');
+      showToast(t('marketplace.error.saveItem'));
     }
   };
 
@@ -205,12 +209,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </span>
                   {item.version && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-zv-raised text-zv-secondary font-mono border border-zv-line-strong">
-                      v{item.version}
+                      {t('common.version')}{item.version}
                     </span>
                   )}
                 </div>
                 {item.author && (
-                  <span className="text-[11px] text-zv-muted">by {item.author}</span>
+                  <span className="text-[11px] text-zv-muted">{t('common.by')}{item.author}</span>
                 )}
               </div>
             </div>
@@ -222,7 +226,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   : 'bg-zv-raised text-zv-secondary border-zv-line'
               }`}
             >
-              {item.installed ? 'Installed' : 'Available'}
+              {item.installed ? t('marketplace.installed') : t('marketplace.available')}
             </span>
           </div>
 
@@ -278,17 +282,16 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 type="button"
                 onClick={onNavigateBack}
                 className="p-1.5 rounded-md hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-                title="Back to Workspace"
+                title={t('marketplace.backToWorkspace')}
               >
                 <Icon name="chrome.arrow-left" size={16} />
               </button>
             )}
 
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-[15px] tracking-tight">Marketplace & Customize</span>
+              <span className="font-semibold text-[15px] tracking-tight">{t('marketplace.title')}</span>
               <span className="text-[10.5px] px-1.5 py-0.5 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
-                Sovereign Core
-              </span>
+                {t('marketplace.badge')}</span>
             </div>
           </div>
 
@@ -298,7 +301,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search plugins, skills, MCP..."
+              placeholder={t('marketplace.searchPlaceholder')}
               className="w-full h-8 pl-8 pr-7 rounded-lg bg-zv-canvas border border-zv-line text-[12px] text-zv-primary placeholder-zv-muted focus:outline-none focus:border-zv-line-accent transition-colors"
             />
             <Icon
@@ -311,7 +314,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 top-2 text-zv-muted hover:text-zv-primary cursor-pointer"
-                aria-label="Clear search"
+                aria-label={t('action.clearSearch')}
               >
                 <Icon name="chrome.x" size={12} />
               </button>
@@ -331,7 +334,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
               }`}
             >
-              <span>Plugins & Bridges</span>
+              <span>{t('marketplace.pluginsTab')}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-zv-canvas text-zv-secondary">
                 {plugins.length}
               </span>
@@ -346,7 +349,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
               }`}
             >
-              <span>Skills</span>
+              <span>{t('marketplace.skillsTab')}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-zv-canvas text-zv-secondary">
                 {skills.length}
               </span>
@@ -366,7 +369,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       : 'text-zv-muted hover:text-zv-primary'
                   }`}
                 >
-                  {filter === 'all' ? 'All' : filter === 'personal' ? 'Personal' : 'System'}
+                  {filter === 'all' ? t('common.all') : filter === 'personal' ? t('marketplace.filterPersonal') : t('marketplace.filterSystem')}
                 </button>
               ))}
             </div>
@@ -379,17 +382,15 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             <div className="flex items-center justify-center py-12">
               <span className="text-[13px] text-zv-muted flex items-center gap-2">
                 <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                Syncing with the Zavorth Gateway...
-              </span>
+                {t('marketplace.syncing')}</span>
             </div>
           )}
 
           {!isLoading && visibleItems.length === 0 && (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <span className="text-[14px] text-zv-secondary">No extension found.</span>
+              <span className="text-[14px] text-zv-secondary">{t('marketplace.emptyTitle')}</span>
               <span className="text-[12px] text-zv-muted mt-1">
-                Try adjusting the filters or the search term.
-              </span>
+                {t('marketplace.emptyBody')}</span>
             </div>
           )}
 
@@ -398,7 +399,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {channelPlugins.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    Channels & Messaging ({channelPlugins.length})
+                    {t('marketplace.section.channels')} ({channelPlugins.length})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {channelPlugins.map(renderCard)}
@@ -409,7 +410,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {integrationPlugins.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    Bridges & Tools ({integrationPlugins.length})
+                    {t('marketplace.section.bridges')} ({integrationPlugins.length})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {integrationPlugins.map(renderCard)}
@@ -420,7 +421,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {infrastructurePlugins.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    MCP Servers & Infrastructure ({infrastructurePlugins.length})
+                    {t('marketplace.section.infrastructure')} ({infrastructurePlugins.length})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {infrastructurePlugins.map(renderCard)}
@@ -431,7 +432,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {searchPlugins.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    Search & Web Automation ({searchPlugins.length})
+                    {t('marketplace.section.search')} ({searchPlugins.length})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {searchPlugins.map(renderCard)}
@@ -442,7 +443,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {corePlugins.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    Memory & System Guardians ({corePlugins.length})
+                    {t('marketplace.section.memory')} ({corePlugins.length})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {corePlugins.map(renderCard)}
@@ -463,20 +464,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       {/* Right Sidebar: customization (stats and custom additions) */}
       <aside className="w-80 border-l border-zv-line bg-zv-canvas flex flex-col p-5 gap-5 shrink-0">
         <div className="flex flex-col gap-1">
-          <span className="font-semibold text-[14px] text-zv-primary">Customize Workspace</span>
+          <span className="font-semibold text-[14px] text-zv-primary">{t('marketplace.customizeTitle')}</span>
           <span className="text-[12px] text-zv-muted leading-relaxed">
-            Configure and extend the tools of your governed agent.
-          </span>
+            {t('marketplace.customizeBody')}</span>
         </div>
 
         {/* Stats Summary Cards */}
         <div className="grid grid-cols-2 gap-3">
           <div className="p-3 rounded-lg bg-zv-canvas border border-zv-line flex flex-col">
-            <span className="text-[10.5px] uppercase font-semibold text-zv-muted">Active Plugins</span>
+            <span className="text-[10.5px] uppercase font-semibold text-zv-muted">{t('marketplace.activePlugins')}</span>
             <span className="text-[20px] font-bold text-zv-success mt-0.5">{installedPluginsCount}</span>
           </div>
           <div className="p-3 rounded-lg bg-zv-canvas border border-zv-line flex flex-col">
-            <span className="text-[10.5px] uppercase font-semibold text-zv-muted">Active Skills</span>
+            <span className="text-[10.5px] uppercase font-semibold text-zv-muted">{t('marketplace.activeSkills')}</span>
             <span className="text-[20px] font-bold text-zv-accent mt-0.5">{installedSkillsCount}</span>
           </div>
         </div>
@@ -488,18 +488,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           className="w-full h-9 rounded-lg bg-zv-violet-solid hover:bg-zv-violet-hover text-zv-violet-contrast font-medium text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-zv-sm"
         >
           <Icon name="chrome.plus" size={14} />
-          <span>Add Custom</span>
+          <span>{t('marketplace.addCustom')}</span>
         </button>
 
         {/* System Invariant Notice */}
         <div className="mt-auto p-3.5 rounded-lg bg-zv-canvas border border-zv-line flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-zv-success-solid" />
-            <span className="text-[11.5px] font-medium text-zv-primary">Zavorth Governance</span>
+            <span className="text-[11.5px] font-medium text-zv-primary">{t('marketplace.governanceTitle')}</span>
           </div>
           <span className="text-[11px] text-zv-secondary leading-relaxed">
-            Every MCP extension and plugin runs in a strict sandbox under transactional control and contract verification.
-          </span>
+            {t('marketplace.governanceBody')}</span>
         </div>
       </aside>
 
@@ -508,12 +507,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="fixed inset-0 z-50 bg-zv-scrim backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-xl bg-zv-canvas border border-zv-line shadow-zv-xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-5 py-4 border-b border-zv-line flex items-center justify-between">
-              <span className="font-semibold text-[14.5px] text-zv-primary">Add Custom Extension</span>
+              <span className="font-semibold text-[14.5px] text-zv-primary">{t('marketplace.addCustomTitle')}</span>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 className="text-zv-muted hover:text-zv-primary cursor-pointer"
-                aria-label="Close"
+                aria-label={t('action.close')}
               >
                 <Icon name="chrome.x" size={14} />
               </button>
@@ -532,37 +531,37 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                         : 'text-zv-muted hover:text-zv-primary'
                     }`}
                   >
-                    {type === 'mcp' ? 'MCP Server' : type === 'plugin' ? 'Plugin' : 'Skill'}
+                    {type === 'mcp' ? t('marketplace.type.mcp') : type === 'plugin' ? t('marketplace.type.plugin') : t('marketplace.type.skill')}
                   </button>
                 ))}
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11.5px] font-medium text-zv-secondary">Extension Name</label>
+                <label className="text-[11.5px] font-medium text-zv-secondary">{t('marketplace.extensionName')}</label>
                 <input
                   type="text"
                   required
                   value={addName}
                   onChange={(e) => setAddName(e.target.value)}
-                  placeholder="e.g. Custom Postgres MCP"
+                  placeholder={t('marketplace.extensionNamePlaceholder')}
                   className="h-8 px-3 rounded-lg bg-zv-canvas border border-zv-line text-[12.5px] text-zv-primary focus:outline-none focus:border-zv-line-accent"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11.5px] font-medium text-zv-secondary">Description</label>
+                <label className="text-[11.5px] font-medium text-zv-secondary">{t('marketplace.description')}</label>
                 <input
                   type="text"
                   value={addDesc}
                   onChange={(e) => setAddDesc(e.target.value)}
-                  placeholder="What the extension is for"
+                  placeholder={t('marketplace.descriptionPlaceholder')}
                   className="h-8 px-3 rounded-lg bg-zv-canvas border border-zv-line text-[12.5px] text-zv-primary focus:outline-none focus:border-zv-line-accent"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11.5px] font-medium text-zv-secondary">
-                  {addType === 'mcp' ? 'Execution Command (stdio/sse)' : 'Path or Package'}
+                  {addType === 'mcp' ? t('marketplace.executionCommand') : t('marketplace.pathOrPackage')}
                 </label>
                 <input
                   type="text"
@@ -579,14 +578,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   onClick={() => setShowAddModal(false)}
                   className="px-3.5 py-1.5 rounded-lg text-[12px] text-zv-secondary hover:bg-zv-hover transition-colors cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {t('action.cancel')}</button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-lg bg-zv-violet-solid hover:bg-zv-violet-hover text-zv-violet-contrast text-[12px] font-medium transition-colors cursor-pointer"
                 >
-                  Add
-                </button>
+                  {t('action.add')}</button>
               </div>
             </form>
           </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconSparkles,
   IconRefresh,
@@ -90,6 +91,7 @@ export const BotIconGenerator: React.FC<BotIconGeneratorProps> = ({
   onSelectIcon,
   onCancel,
 }) => {
+  const t = useTranslator();
   const [prompt, setPrompt] = useState(initialPrompt);
   const [activeStyle, setActiveStyle] = useState<string>('cyberpunk');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -135,11 +137,9 @@ export const BotIconGenerator: React.FC<BotIconGeneratorProps> = ({
           </div>
           <div>
             <h4 className="text-[12.5px] font-semibold text-zv-primary">
-              Bot Pet & Avatar Generator
-            </h4>
+              {t('bots.generator.title')}</h4>
             <p className="text-[10.5px] text-zv-muted">
-              Synthesize procedural persona glyphs with custom style tokens
-            </p>
+              {t('bots.generator.subtitle')}</p>
           </div>
         </div>
 
@@ -160,7 +160,7 @@ export const BotIconGenerator: React.FC<BotIconGeneratorProps> = ({
           type="text"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Describe persona appearance (e.g. Cyberpunk Sentinel, Steampunk Mechanic)..."
+          placeholder={t('bots.generator.prompt')}
           className="flex-1 h-8 px-2.5 rounded-lg bg-zv-sunken border border-zv-line text-[12px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-violet transition-colors"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -173,8 +173,7 @@ export const BotIconGenerator: React.FC<BotIconGeneratorProps> = ({
       {/* Style Chips */}
       <div className="flex items-center gap-1.5 flex-wrap">
         <span className="text-[10.5px] text-zv-muted flex items-center gap-1 mr-1">
-          <IconPalette size={11} /> Style:
-        </span>
+          <IconPalette size={11} /> {t('bots.generator.style')}</span>
         {STYLE_PRESETS.map((preset) => {
           const isActive = activeStyle === preset.id;
           return (
@@ -245,8 +244,7 @@ export const BotIconGenerator: React.FC<BotIconGeneratorProps> = ({
             onClick={onCancel}
             className="h-7 px-3 rounded-lg text-[11px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
           >
-            Cancel
-          </button>
+            {t('action.cancel')}</button>
         )}
         <button
           type="button"
@@ -255,7 +253,7 @@ export const BotIconGenerator: React.FC<BotIconGeneratorProps> = ({
           className="h-7 px-3.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover text-[11px] font-semibold transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
         >
           <IconCheck size={12} stroke={2.5} />
-          <span>Hatch & Adopt Glyph</span>
+          <span>{t('bots.generator.hatch')}</span>
         </button>
       </div>
     </div>

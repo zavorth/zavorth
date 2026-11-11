@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
 import { BotAvatar } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 
 export interface SovereignBotCardProps {
   readonly bot: BotSummary;
@@ -25,6 +26,7 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const t = useTranslator();
   const tools = bot.allowedTools || [];
   const visibleTools = tools.slice(0, 3);
   const remainingTools = tools.length - visibleTools.length;
@@ -128,7 +130,7 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
               type="button"
               onClick={() => onEdit(bot)}
               className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-lg transition-colors cursor-pointer"
-              title="Edit persona specification"
+              title={t('bots.card.editPersona')}
             >
               <IconEdit size={14} />
             </button>
@@ -139,7 +141,7 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
               type="button"
               onClick={() => onDelete(bot.id)}
               className="p-1.5 text-zv-muted hover:text-zv-danger hover:bg-zv-hover rounded-lg transition-colors cursor-pointer"
-              title="Decommission persona"
+              title={t('bots.card.decommission')}
             >
               <IconTrash size={14} />
             </button>
@@ -151,20 +153,20 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
             type="button"
             onClick={() => onAddToSwarm(bot.id)}
             className="h-7 px-2.5 rounded-lg bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Dispatch persona into active Swarm Pod"
+            title={t('bots.card.dispatch')}
           >
             <IconUsers size={12} />
-            <span>Swarm</span>
+            <span>{t('sidebar.botSwarm')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onSpawnChat(bot.id)}
             className="h-7 px-3 rounded-lg bg-zv-accent-soft text-zv-accent border border-zv-line-accent hover:bg-zv-accent-hover hover:text-zv-accent-contrast text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-            title="Spawn sovereign chat session"
+            title={t('bots.card.spawnSession')}
           >
             <IconMessageCircle size={12} />
-            <span>Chat</span>
+            <span>{t('common.chat')}</span>
           </button>
         </div>
       </div>

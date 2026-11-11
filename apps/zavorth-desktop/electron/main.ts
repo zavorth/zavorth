@@ -2,6 +2,7 @@ import { app, BrowserWindow, shell } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { registerSystemBridge } from './bridge/SystemBridge.js';
+import { registerLocalizationBridge } from './bridge/LocalizationBridge.js';
 import {
   TRANSPARENT_OVERLAY_COLOR,
   WINDOW_CONTROLS_OVERLAY_HEIGHT,
@@ -13,6 +14,7 @@ const __dirname = path.dirname(__filename);
 
 let mainWindow: BrowserWindow | null = null;
 let cleanupBridge: (() => void) | null = null;
+let cleanupLocalizationBridge: (() => void) | null = null;
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
@@ -42,6 +44,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
   });
 
   cleanupBridge = registerSystemBridge(window, process.cwd());
+  cleanupLocalizationBridge = registerLocalizationBridge();
 
   window.once('ready-to-show', () => {
     window.show();
@@ -83,6 +86,10 @@ app.on('window-all-closed', () => {
   if (cleanupBridge) {
     cleanupBridge();
     cleanupBridge = null;
+  }
+  if (cleanupLocalizationBridge) {
+    cleanupLocalizationBridge();
+    cleanupLocalizationBridge = null;
   }
   if (process.platform !== 'darwin') {
     app.quit();

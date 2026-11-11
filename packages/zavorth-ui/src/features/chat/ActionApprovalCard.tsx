@@ -7,6 +7,7 @@ import {
   IconAlertTriangle,
   IconShieldCheck,
 } from '@tabler/icons-react';
+import { useTranslator } from '../../i18n';
 import type { ApprovalRequest, ApprovalRiskLevel } from './types';
 
 export interface ActionApprovalCardProps {
@@ -52,6 +53,7 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
   onFeedback,
   className = '',
 }) => {
+  const t = useTranslator();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const risk = RISK_INDICATORS[request.riskLevel] || RISK_INDICATORS.medium;
@@ -86,7 +88,7 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
   return (
     <div
       role="region"
-      aria-label="Action Approval Request"
+      aria-label={t('approval.actionTitle')}
       className={`rounded-2xl border border-zv-line bg-zv-raised/80 backdrop-blur-md p-3.5 my-2.5 text-zv-primary transition-all shadow-zv-sm ${className}`}
     >
       {/* Header: Tool identifier, Title & Subtle Calm Risk Indicator */}
@@ -117,7 +119,7 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
       {/* Blast Radius Context */}
       {request.blastRadius && (
         <div className="text-[11px] text-zv-muted mb-2 flex items-center gap-1.5 font-sans">
-          <span className="text-zv-secondary font-medium">Scope:</span>
+          <span className="text-zv-secondary font-medium">{t('approval.scope')}</span>
           <span>{request.blastRadius}</span>
         </div>
       )}
@@ -131,13 +133,12 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
       {isFeedbackOpen && (
         <div className="mt-3 mb-2 flex flex-col gap-1.5 p-2.5 rounded-xl bg-zv-overlay border border-zv-line">
           <label htmlFor={`feedback-${request.id}`} className="text-[11px] text-zv-secondary font-medium">
-            Custom write-in guidance for agent:
-          </label>
+            {t('approval.guidanceLabel')}</label>
           <textarea
             id={`feedback-${request.id}`}
             value={feedbackText}
             onChange={(e) => setFeedbackText(e.target.value)}
-            placeholder="e.g. Keep the original variable name and only import the new module..."
+            placeholder={t('approval.guidancePlaceholder')}
             className="w-full h-18 p-2 rounded-lg bg-zv-sunken border border-zv-line text-[12px] text-zv-primary placeholder-zv-muted focus:outline-none focus:border-zv-violet resize-none font-sans"
             autoFocus
           />
@@ -147,16 +148,14 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
               onClick={() => setIsFeedbackOpen(false)}
               className="h-7 px-2.5 rounded text-[11px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             >
-              Cancel
-            </button>
+              {t('action.cancel')}</button>
             <button
               type="button"
               disabled={!feedbackText.trim()}
               onClick={handleSendFeedback}
               className="h-7 px-3 rounded-lg bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover text-[11px] font-medium transition-colors disabled:opacity-50 cursor-pointer shadow-zv-sm"
             >
-              Send Instructions
-            </button>
+              {t('approval.sendInstructions')}</button>
           </div>
         </div>
       )}
@@ -169,10 +168,10 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
               type="button"
               onClick={() => setIsFeedbackOpen(true)}
               className="h-7 px-2.5 rounded-lg text-[11px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-all flex items-center gap-1.5 cursor-pointer"
-              title="Provide write-in guidance / instructions instead of approving as-is"
+              title={t('approval.sendInstructionsHint')}
             >
               <IconEdit size={12} className="text-zv-muted" />
-              <span>Adjust instructions</span>
+              <span>{t('approval.adjustInstructions')}</span>
             </button>
 
             {onDefer && (
@@ -180,10 +179,10 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
                 type="button"
                 onClick={() => onDefer(request.id)}
                 className="h-7 px-2.5 rounded-lg text-[11px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover transition-colors flex items-center gap-1.5 cursor-pointer"
-                title="Postpone this approval to review later without denying"
+                title={t('approval.postponeHint')}
               >
                 <IconClock size={12} className="text-zv-muted" />
-                <span>Postpone</span>
+                <span>{t('approval.postpone')}</span>
               </button>
             )}
           </div>
@@ -193,19 +192,19 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
               type="button"
               onClick={() => onReject(request.id)}
               className="h-7 px-3 rounded-lg text-[11.5px] font-medium text-zv-danger border border-zv-line-danger/40 hover:bg-zv-danger-soft/20 transition-all flex items-center gap-1 cursor-pointer"
-              title="Reject execution"
+              title={t('approval.rejectHint')}
             >
               <IconX size={12} />
-              <span>Deny</span>
+              <span>{t('action.deny')}</span>
             </button>
             <button
               type="button"
               onClick={() => onApprove(request.id)}
               className="h-7 px-3.5 rounded-lg text-[11.5px] font-semibold bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-all flex items-center gap-1 shadow-zv-sm cursor-pointer"
-              title="Approve and execute immediately"
+              title={t('approval.goImmediateHint')}
             >
               <IconCheck size={12} />
-              <span>Go</span>
+              <span>{t('approval.go')}</span>
             </button>
           </div>
         </div>

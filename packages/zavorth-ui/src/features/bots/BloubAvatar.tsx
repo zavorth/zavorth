@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useId } from 'react';
 
 export type BloubShape = 'diamond' | 'cloud' | 'squircle' | 'crystal' | 'circle' | 'hexagon';
 export type BloubMood = 'idle' | 'happy' | 'curious' | 'focused' | 'wink' | 'glasses' | 'sleepy' | 'waiting';
@@ -44,69 +44,70 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
   className = '',
   title,
 }) => {
+  const gradientId = useId().replace(/:/g, '_');
   const resolvedColor = color || '#10b981';
 
-  // Render authentic OpenBot SVG shapes
+  // Authentic procedural SVG silhouettes with proportional safe margins
   const renderShapeBody = () => {
     switch (shape) {
-      // Atlas: Rotated rounded diamond / rhombus
+      // Atlas: Perfectly rounded rotated diamond / rhombus
       case 'diamond':
         return (
           <rect
-            x="7"
-            y="7"
-            width="26"
-            height="26"
-            rx="7"
+            x="8.5"
+            y="8.5"
+            width="23"
+            height="23"
+            rx="6.5"
             transform="rotate(45 20 20)"
             fill={resolvedColor}
           />
         );
 
-      // Pulse: 5-lobed soft fluffy cloud
+      // Pulse: Soft 5-lobed organic cloud
       case 'cloud':
         return (
           <path
-            d="M 12 28 A 7 7 0 0 1 8 18 A 8 8 0 0 1 20 10 A 9 9 0 0 1 32 17 A 7 7 0 0 1 30 28 A 6 6 0 0 1 20 31 A 6 6 0 0 1 12 28 Z"
+            d="M 13 28 C 9 28 6 25 6 21 C 6 17 9 14.5 13 14.5 C 14.2 10.5 17.5 8 21.5 8 C 26 8 29.5 11 30.5 15 C 33.5 15.5 35.5 18 35.5 21 C 35.5 24.5 33 28 29 28 Z"
             fill={resolvedColor}
           />
         );
 
-      // Scout: Crystal / vertical facet diamond
+      // Scout: Vertical faceted crystal gem
       case 'crystal':
         return (
           <path
-            d="M 20 4 C 23 4 33 14 34 20 C 35 26 25 36 20 36 C 15 36 5 26 6 20 C 7 14 17 4 20 4 Z"
+            d="M 20 4.5 C 22.5 4.5 31.5 13.5 32.5 19.5 C 33.5 25.5 24.5 35 20 35 C 15.5 35 6.5 25.5 7.5 19.5 C 8.5 13.5 17.5 4.5 20 4.5 Z"
             fill={resolvedColor}
           />
         );
 
-      // Hexagon with rounded corners
+      // Hexagon with rounded vertex bevels
       case 'hexagon':
         return (
           <path
-            d="M 20 5 L 33 12.5 C 34.5 13.5 34.5 15.5 33 16.5 L 20 35 C 19 36 17 36 16 35 L 7 16.5 C 5.5 15.5 5.5 13.5 7 12.5 Z"
+            d="M 20 5 L 32 12 C 33.5 13 33.5 15 32 16 L 20 34 C 19 35 17 35 16 34 L 8 16 C 6.5 15 6.5 13 8 12 Z"
             fill={resolvedColor}
           />
         );
 
       case 'circle':
-        return <circle cx="20" cy="20" r="16" fill={resolvedColor} />;
+        return <circle cx="20" cy="20" r="15" fill={resolvedColor} />;
 
       // Forge: Soft curved squircle
       case 'squircle':
       default:
-        return <rect x="5" y="5" width="30" height="30" rx="9" fill={resolvedColor} />;
+        return <rect x="5.5" y="5.5" width="29" height="29" rx="8.5" fill={resolvedColor} />;
     }
   };
 
-  // Eyes with specular highlights and blinking
-  const renderEyes = () => {
+  // Expressive eyes with specular light reflections
+  const renderFace = () => {
     if (mood === 'sleepy') {
       return (
-        <g stroke="#0f172a" strokeWidth="2" strokeLinecap="round" fill="none">
-          <path d="M 13 20 Q 16 23 19 20" />
-          <path d="M 21 20 Q 24 23 27 20" />
+        <g stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" fill="none">
+          <path d="M 12.5 20 Q 15.5 23 18.5 20" />
+          <path d="M 21.5 20 Q 24.5 23 27.5 20" />
         </g>
       );
     }
@@ -115,10 +116,13 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
       return (
         <g>
           {/* Left open eye */}
-          <circle cx="15.5" cy="19" r="2.8" fill="#0f172a" />
-          <circle cx="16.5" cy="18" r="1.1" fill="#ffffff" />
+          <circle cx="15" cy="18.5" r="3" fill="#0f172a" />
+          <circle cx="16.2" cy="17.3" r="1.15" fill="#ffffff" />
+          <circle cx="14.2" cy="19.3" r="0.55" fill="#ffffff" />
           {/* Right winking eye */}
-          <path d="M 22.5 19 Q 25 16 27.5 19" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+          <path d="M 22 18.5 Q 25 15.5 28 18.5" stroke="#0f172a" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          {/* Smile */}
+          <path d="M 18 23.5 Q 20 25.8 22 23.5" stroke="#0f172a" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.8" />
         </g>
       );
     }
@@ -126,11 +130,13 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
     if (mood === 'glasses') {
       return (
         <g>
-          <rect x="11" y="16" width="7" height="6" rx="1.5" fill="none" stroke="#0f172a" strokeWidth="1.8" />
-          <rect x="22" y="16" width="7" height="6" rx="1.5" fill="none" stroke="#0f172a" strokeWidth="1.8" />
-          <line x1="18" y1="19" x2="22" y2="19" stroke="#0f172a" strokeWidth="1.8" />
-          <circle cx="14.5" cy="19" r="1.8" fill="#0f172a" />
-          <circle cx="25.5" cy="19" r="1.8" fill="#0f172a" />
+          <rect x="11" y="15.5" width="7" height="6" rx="1.8" fill="none" stroke="#0f172a" strokeWidth="1.8" />
+          <rect x="22" y="15.5" width="7" height="6" rx="1.8" fill="none" stroke="#0f172a" strokeWidth="1.8" />
+          <line x1="18" y1="18.5" x2="22" y2="18.5" stroke="#0f172a" strokeWidth="1.8" />
+          <circle cx="14.5" cy="18.5" r="1.8" fill="#0f172a" />
+          <circle cx="25.5" cy="18.5" r="1.8" fill="#0f172a" />
+          <circle cx="15.2" cy="17.8" r="0.6" fill="#ffffff" />
+          <circle cx="26.2" cy="17.8" r="0.6" fill="#ffffff" />
         </g>
       );
     }
@@ -138,22 +144,42 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
     if (mood === 'happy') {
       return (
         <g>
-          <circle cx="15" cy="18.5" r="2.8" fill="#0f172a" />
-          <circle cx="16" cy="17.5" r="1.1" fill="#ffffff" />
-          <circle cx="25" cy="18.5" r="2.8" fill="#0f172a" />
-          <circle cx="26" cy="17.5" r="1.1" fill="#ffffff" />
-          <path d="M 16.5 24 Q 20 27.5 23.5 24" stroke="#0f172a" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <g className="bloub-eyes-blink">
+            <circle cx="14.5" cy="18" r="3" fill="#0f172a" />
+            <circle cx="15.8" cy="16.8" r="1.2" fill="#ffffff" />
+            <circle cx="13.8" cy="18.8" r="0.6" fill="#ffffff" />
+            <circle cx="25.5" cy="18" r="3" fill="#0f172a" />
+            <circle cx="26.8" cy="16.8" r="1.2" fill="#ffffff" />
+            <circle cx="24.8" cy="18.8" r="0.6" fill="#ffffff" />
+          </g>
+          {/* Happy open smile */}
+          <path d="M 16.5 23 Q 20 27 23.5 23" stroke="#0f172a" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          {/* Rosy blush cheeks */}
+          <ellipse cx="10" cy="21.5" rx="2.5" ry="1.5" fill="#ff4d79" opacity="0.35" />
+          <ellipse cx="30" cy="21.5" rx="2.5" ry="1.5" fill="#ff4d79" opacity="0.35" />
         </g>
       );
     }
 
-    // Default curious / focused eyes
+    // Default: living curious / attentive eyes with double glint, cute blush & gentle smile
     return (
-      <g className={isWorking ? 'animate-pulse' : 'bloub-eyes-blink'}>
-        <circle cx="15" cy="19" r="2.9" fill="#0f172a" />
-        <circle cx="16.2" cy="17.8" r="1.1" fill="#ffffff" />
-        <circle cx="25" cy="19" r="2.9" fill="#0f172a" />
-        <circle cx="26.2" cy="17.8" r="1.1" fill="#ffffff" />
+      <g>
+        <g className={isWorking ? 'bloub-eyes-working' : 'bloub-eyes-blink'}>
+          <circle cx="14.5" cy="18.5" r="3" fill="#0f172a" />
+          <circle cx="15.8" cy="17.3" r="1.2" fill="#ffffff" />
+          <circle cx="13.8" cy="19.3" r="0.6" fill="#ffffff" />
+
+          <circle cx="25.5" cy="18.5" r="3" fill="#0f172a" />
+          <circle cx="26.8" cy="17.3" r="1.2" fill="#ffffff" />
+          <circle cx="24.8" cy="19.3" r="0.6" fill="#ffffff" />
+        </g>
+
+        {/* Cute subtle smile */}
+        <path d="M 18 23.5 Q 20 25.8 22 23.5" stroke="#0f172a" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.75" />
+
+        {/* Soft blush cheeks */}
+        <ellipse cx="9.5" cy="21.5" rx="2.2" ry="1.3" fill="#ff4d79" opacity="0.3" />
+        <ellipse cx="30.5" cy="21.5" rx="2.2" ry="1.3" fill="#ff4d79" opacity="0.3" />
       </g>
     );
   };
@@ -169,24 +195,67 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
         viewBox="0 0 40 40"
         width={size}
         height={size}
-        className="overflow-visible drop-shadow-sm transition-transform duration-200 hover:scale-105"
+        className="overflow-visible drop-shadow-sm transition-transform duration-300 bloub-breathe hover:scale-105"
       >
-        {renderShapeBody()}
-        {renderEyes()}
+        <defs>
+          {/* Subtle plush lighting gradient for depth */}
+          <linearGradient id={`bloub-depth-${gradientId}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
+            <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.14" />
+          </linearGradient>
+        </defs>
+
+        {/* Silhouette body */}
+        <g>
+          {renderShapeBody()}
+          {/* Depth overlay */}
+          <g fill={`url(#bloub-depth-${gradientId})`}>
+            {renderShapeBody()}
+          </g>
+        </g>
+
+        {/* Expressive face */}
+        {renderFace()}
+
+        {/* Orbit dots when working */}
+        {isWorking && (
+          <g className="animate-spin origin-center">
+            <circle cx="20" cy="2" r="1.5" fill={resolvedColor} opacity="0.8" />
+            <circle cx="38" cy="20" r="1.2" fill={resolvedColor} opacity="0.6" />
+            <circle cx="20" cy="38" r="1.5" fill={resolvedColor} opacity="0.8" />
+            <circle cx="2" cy="20" r="1.2" fill={resolvedColor} opacity="0.6" />
+          </g>
+        )}
       </svg>
 
       <style>{`
-        @keyframes bloub-blink {
-          0%, 94%, 98%, 100% {
-            transform: scaleY(1);
+        @keyframes bloub-breathe {
+          0%, 100% {
+            transform: translateY(0) scale(1, 1);
           }
-          96% {
-            transform: scaleY(0.1);
+          50% {
+            transform: translateY(-1.2px) scale(1.015, 0.985);
           }
         }
+        @keyframes bloub-blink {
+          0%, 93%, 97%, 100% {
+            transform: scaleY(1);
+          }
+          95% {
+            transform: scaleY(0.08);
+          }
+        }
+        .bloub-breathe {
+          animation: bloub-breathe 4s infinite ease-in-out;
+          transform-origin: center bottom;
+        }
         .bloub-eyes-blink {
-          transform-origin: 20px 19px;
-          animation: bloub-blink 4.2s infinite ease-in-out;
+          transform-origin: 20px 18.5px;
+          animation: bloub-blink 3.8s infinite ease-in-out;
+        }
+        .bloub-eyes-working {
+          animation: pulse 1.2s infinite ease-in-out;
         }
       `}</style>
     </div>

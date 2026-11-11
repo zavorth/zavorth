@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { ReasoningWheelIcon } from './ReasoningWheelIcon';
+import { useTranslator } from '@zavorth/ui';
 import { ThinkingStepNode, ThinkingStep } from './ThinkingStepNode';
 
 export interface ThinkingTimelineProps {
@@ -20,6 +21,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
   steps = [],
   isDharmaPulse = false,
 }) => {
+  const t = useTranslator();
   const [isThoughtOpen, setIsThoughtOpen] = useState(false);
 
   return (
@@ -46,8 +48,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
             {isCompleted ? 'Thought for' : activeStatusText}
           </span>
           <span className="font-mono text-[11px] text-zv-disabled group-hover:text-zv-primary transition-colors">
-            {elapsedSeconds}s
-          </span>
+            {elapsedSeconds}{t('common.seconds')}</span>
         </div>
 
         {isThoughtOpen ? (

@@ -12,6 +12,7 @@ import {
   IconChevronDown,
   IconArrowBackUp,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import { openInStudio, rollbackFileChange } from '@/core/studio/StudioGateway';
 
 export interface DiffLine {
@@ -50,6 +51,7 @@ export interface ThinkingStepNodeProps {
 }
 
 export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
+  const t = useTranslator();
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isRollbackDone, setIsRollbackDone] = useState(false);
@@ -148,7 +150,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                 <button
                   onClick={() => handleCopy(step.path ?? '')}
                   className="p-1 hover:text-zv-primary rounded transition-colors"
-                  title="Copy path"
+                  title={t('workspace.copyPath')}
                 >
                   {copied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
                 </button>
@@ -157,7 +159,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                   <button
                     onClick={(e) => handleRollback(e, step.path ?? '')}
                     className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-danger hover:border-zv-line-danger transition-colors"
-                    title="Rollback change"
+                    title={t('workspace.rollbackChange')}
                   >
                     <IconArrowBackUp size={10} />
                     <span>{isRollbackDone ? 'Reverted' : 'Rollback'}</span>
@@ -173,10 +175,9 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                     )
                   }
                   className="px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-primary hover:border-zv-line-strong transition-colors"
-                  title="Open in Zavorth Studio"
+                  title={t('workspace.openInStudio')}
                 >
-                  Studio
-                </button>
+                  {t('common.studio')}</button>
               </div>
             </div>
           )}
@@ -219,7 +220,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                   <button
                     onClick={() => handleCopy(`${m.file}:${m.line}`)}
                     className="p-0.5 text-zv-disabled hover:text-zv-primary transition-colors shrink-0"
-                    title="Copy location"
+                    title={t('workspace.copyLocation')}
                   >
                     <IconCopy size={11} />
                   </button>

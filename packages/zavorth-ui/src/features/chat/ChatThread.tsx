@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Icon } from '../../icons';
 import type { ChatMessage } from './types';
+import { useTranslator } from '../../i18n';
 import { MessageBubble } from './MessageBubble';
 
 export interface ChatThreadProps {
@@ -15,12 +16,13 @@ export interface ChatThreadProps {
   readonly className?: string | undefined;
 }
 
-const STARTER_PROMPTS = [
-  'Refactor state store to eliminate direct disk writes',
-  'Audit repository for dead code, unused imports, and strict types',
-  'Inspect recent Git diff and summarize changes by module',
-  'Review architectural boundaries against DDD requirements',
-];
+/** The starter prompts the operator can send without typing anything. */
+const STARTER_PROMPT_KEYS = [
+  'chat.thread.starter.refactor',
+  'chat.thread.starter.audit',
+  'chat.thread.starter.diff',
+  'chat.thread.starter.boundaries',
+] as const;
 
 export const ChatThread: React.FC<ChatThreadProps> = ({
   messages,
@@ -33,6 +35,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
   onStarterClick,
   className = '',
 }) => {
+  const t = useTranslator();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,22 +51,20 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
           <Icon name="chrome.message" size={20} />
         </div>
         <h3 className="text-[16px] font-semibold text-zv-primary mb-1">
-          Zavorth Sovereign Workspace
-        </h3>
+          {t('chat.thread.emptyTitle')}</h3>
         <p className="text-[12.5px] text-zv-muted max-w-sm mb-6 leading-relaxed">
-          Autonomous AI pair programmer with live cognitive governance, verifiable execution, and real gateway streaming.
-        </p>
+          {t('chat.thread.emptyBody')}</p>
 
         {onStarterClick && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full text-left">
-            {STARTER_PROMPTS.map((prompt) => (
+            {STARTER_PROMPT_KEYS.map((key) => (
               <button
-                key={prompt}
+                key={key}
                 type="button"
-                onClick={() => onStarterClick(prompt)}
+                onClick={() => onStarterClick(t(key))}
                 className="p-2.5 rounded-xl bg-zv-sunken hover:bg-zv-hover border border-zv-line-subtle text-[12px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer text-left leading-snug"
               >
-                {prompt}
+                {t(key)}
               </button>
             ))}
           </div>

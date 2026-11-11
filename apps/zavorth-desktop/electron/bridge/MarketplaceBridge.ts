@@ -525,7 +525,7 @@ const CANONICAL_SKILLS: readonly MarketplaceItemPayload[] = [
   },
   {
     id: 'skill-codigo-limpo',
-    name: 'Código Limpo & Refatoração',
+    name: 'Clean Code & Refactoring',
     category: 'skills',
     section: 'installed',
     brandIcon: 'skill-cube',

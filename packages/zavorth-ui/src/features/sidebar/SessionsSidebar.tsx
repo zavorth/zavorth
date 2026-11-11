@@ -14,6 +14,7 @@ import {
   IconDotsVertical,
   IconPlus,
 } from '@tabler/icons-react';
+import { useTranslator } from '../../i18n';
 import {
   type SessionSummary,
   type ProjectSummary,
@@ -66,6 +67,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   isSearchOpen,
   onToggleSearch,
 }) => {
+  const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState('');
   const [groupingMode, setGroupingMode] = useState<SidebarGroupingMode>(initialGroupingMode);
   const [sortOrder, setSortOrder] = useState<SidebarSortOrder>(initialSortOrder);
@@ -213,6 +215,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   };
 
   const renderSessionItem = (session: SessionSummary) => {
+  const t = useTranslator();
     const isActive = session.id === activeSessionId;
     const isRenaming = renamingSessionId === session.id;
 
@@ -234,7 +237,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             type="button"
             onClick={(e) => handleConfirmRename(e, session.id)}
             className="p-0.5 text-zv-success hover:bg-zv-hover rounded"
-            title="Save"
+            title={t('action.save')}
           >
             <IconCheck size={12} />
           </button>
@@ -242,7 +245,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             type="button"
             onClick={handleCancelRename}
             className="p-0.5 text-zv-muted hover:text-zv-primary rounded"
-            title="Cancel"
+            title={t('action.cancel')}
           >
             <IconX size={12} />
           </button>
@@ -280,7 +283,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 type="button"
                 onClick={(e) => handleStartRename(e, session)}
                 className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                title="Rename conversation"
+                title={t('sidebar.renameConversation')}
               >
                 <IconEdit size={11} />
               </button>
@@ -293,7 +296,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 onTogglePin(session.id);
               }}
               className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-              title={session.isPinned ? 'Unpin conversation' : 'Pin conversation'}
+              title={session.isPinned ? t('sidebar.unpinConversation') : t('sidebar.pinConversation')}
             >
               {session.isPinned ? (
                 <IconPinFilled size={11} className="text-zv-violet" />
@@ -310,7 +313,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                   onDeleteSession(session.id);
                 }}
                 className="p-1 text-zv-muted hover:text-zv-danger rounded transition-colors"
-                title="Delete conversation"
+                title={t('sidebar.deleteConversation')}
               >
                 <IconTrash size={11} />
               </button>
@@ -332,7 +335,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search conversations..."
+              placeholder={t('sidebar.searchPlaceholder')}
               className="w-full h-7 pl-7 pr-6 rounded-md bg-zv-raised border border-zv-line text-[12px] text-zv-primary placeholder:text-zv-disabled focus:border-zv-line-violet outline-none transition-colors"
               data-testid="sessions-search-input"
             />
@@ -341,7 +344,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-1.5 p-0.5 text-zv-muted hover:text-zv-primary cursor-pointer"
-                title="Clear search"
+                title={t('action.clearSearch')}
               >
                 <IconX size={12} />
               </button>
@@ -363,7 +366,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
             >
               <div className="flex items-center gap-1.5">
-                <span>Pinned</span>
+                <span>{t('sidebar.pinned')}</span>
                 <span className="text-[10px] font-mono text-zv-disabled">
                   ({pinnedSessions.length})
                 </span>
@@ -397,7 +400,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                           onTogglePin(session.id);
                         }}
                         className="p-1 text-zv-muted hover:text-zv-primary opacity-0 group-hover:opacity-100 transition-opacity"
-                        title="Unpin conversation"
+                        title={t('sidebar.unpinConversation')}
                       >
                         <IconPinFilled size={11} className="text-zv-violet" />
                       </button>
@@ -421,7 +424,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 onClick={() => setIsProjectsSectionOpen(!isProjectsSectionOpen)}
                 className="flex items-center gap-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
               >
-                <span>Projects</span>
+                <span>{t('sidebar.tabs.projects')}</span>
                 {isProjectsSectionOpen ? (
                   <IconChevronDown size={11} />
                 ) : (
@@ -434,7 +437,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                   type="button"
                   onClick={onOpenFolderDialog}
                   className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
-                  title="Open Project Folder"
+                  title={t('sidebar.openProjectFolder')}
                 >
                   <IconFolderPlus size={13} />
                 </button>
@@ -512,7 +515,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                                 onOpenProjectContextMenu(group.id, e);
                               }}
                               className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-overlay rounded"
-                              title="Workspace options"
+                              title={t('sidebar.workspaceOptions')}
                             >
                               <IconDotsVertical size={12} />
                             </button>
@@ -525,8 +528,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                         <div className="flex flex-col gap-0.5 ml-2.5 pl-2 border-l border-zv-line/70">
                           {group.items.length === 0 ? (
                             <div className="px-2 py-1 text-[11px] text-zv-disabled italic">
-                              No conversations yet
-                            </div>
+                              {t('sidebar.noConversations')}</div>
                           ) : (
                             group.items.map(renderSessionItem)
                           )}
@@ -551,7 +553,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
             >
               <div className="flex items-center gap-1.5">
-                <span>Direct Sessions</span>
+                <span>{t('sidebar.directSessions')}</span>
                 <span className="text-[10px] font-mono text-zv-disabled">
                   ({projectGroups.direct.length})
                 </span>
@@ -615,7 +617,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         {/* Empty Search State */}
         {filteredAndSortedSessions.length === 0 && (
           <div className="flex flex-col items-center justify-center p-6 text-center text-zv-muted gap-2">
-            <span className="text-[12px]">No conversations found</span>
+            <span className="text-[12px]">{t('sidebar.noConversationsFound')}</span>
             {onNewSession && (
               <button
                 type="button"
@@ -623,7 +625,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 className="mt-1 h-6 px-2.5 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[11.5px] flex items-center gap-1"
               >
                 <IconPlus size={12} />
-                <span>New Chat</span>
+                <span>{t('sidebar.newChat')}</span>
               </button>
             )}
           </div>

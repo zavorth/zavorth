@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslator } from '../../i18n';
 import {
   type EffortLevel,
   type EffortConfig,
@@ -18,6 +19,7 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
   onClose,
   className = '',
 }) => {
+  const t = useTranslator();
   const activeLevel: EffortLevel =
     currentLevel in CANONICAL_EFFORT_CONFIGS
       ? (currentLevel as EffortLevel)
@@ -30,7 +32,7 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
   return (
     <div
       role="region"
-      aria-label="Effort Control Panel"
+      aria-label={t('effort.panel.title')}
       className={`rounded-2xl border border-zv-line-subtle bg-zv-overlay p-4 shadow-zv-xl text-zv-primary flex flex-col gap-3.5 select-none ${className}`}
     >
       {/* Header */}
@@ -38,8 +40,7 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-zv-accent-solid animate-pulse" />
           <h3 className="text-[13px] font-semibold text-zv-primary tracking-wide">
-            Cognitive Effort & Budget Control
-          </h3>
+            {t('effort.panel.subtitle')}</h3>
         </div>
         {onClose && (
           <button
@@ -47,8 +48,7 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
             onClick={onClose}
             className="text-[11px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
           >
-            Done
-          </button>
+            {t('action.done')}</button>
         )}
       </div>
 
@@ -83,33 +83,30 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
       {/* Budget Matrix (Nascido Aqui) */}
       <div className="rounded-xl bg-zv-sunken border border-zv-line-subtle p-3 flex flex-col gap-2">
         <div className="text-[10px] uppercase font-semibold text-zv-muted tracking-wider">
-          Runtime Budget Matrix
-        </div>
+          {t('effort.panel.matrix')}</div>
 
         <div className="grid grid-cols-2 gap-2 text-[11.5px]">
           <div className="flex items-center justify-between p-1.5 rounded bg-zv-raised/50 border border-zv-line-subtle/50">
-            <span className="text-zv-muted">Subagents Cap:</span>
+            <span className="text-zv-muted">{t('effort.panel.subagentsCap')}</span>
             <span className="font-mono font-medium text-zv-primary">
               {selectedConfig.maxSubagents > 0 ? selectedConfig.maxSubagents : 'Disabled'}
             </span>
           </div>
 
           <div className="flex items-center justify-between p-1.5 rounded bg-zv-raised/50 border border-zv-line-subtle/50">
-            <span className="text-zv-muted">Max Tool Calls:</span>
+            <span className="text-zv-muted">{t('effort.panel.maxToolCalls')}</span>
             <span className="font-mono font-medium text-zv-primary">
-              {selectedConfig.maxToolCalls} / turn
-            </span>
+              {selectedConfig.maxToolCalls} {t('common.perTurn')}</span>
           </div>
 
           <div className="flex items-center justify-between p-1.5 rounded bg-zv-raised/50 border border-zv-line-subtle/50">
-            <span className="text-zv-muted">Context Windows:</span>
+            <span className="text-zv-muted">{t('effort.panel.contextWindows')}</span>
             <span className="font-mono font-medium text-zv-primary">
-              {selectedConfig.maxContextWindows}x
-            </span>
+              {selectedConfig.maxContextWindows}{t('common.multiple')}</span>
           </div>
 
           <div className="flex items-center justify-between p-1.5 rounded bg-zv-raised/50 border border-zv-line-subtle/50">
-            <span className="text-zv-muted">Budget Limit:</span>
+            <span className="text-zv-muted">{t('effort.panel.budgetLimit')}</span>
             <span className="font-mono font-medium text-zv-accent">
               ${(selectedConfig.maxCents / 100).toFixed(2)}
             </span>
@@ -120,11 +117,11 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
       {/* Model Routing & Synthesis */}
       <div className="rounded-xl bg-zv-sunken border border-zv-line-subtle p-3 flex flex-col gap-1.5 text-[11.5px]">
         <div className="flex items-center justify-between">
-          <span className="text-zv-muted">Worker Model:</span>
+          <span className="text-zv-muted">{t('effort.panel.workerModel')}</span>
           <span className="font-mono text-zv-secondary font-medium">{selectedConfig.workerModel}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-zv-muted">Synthesis Model:</span>
+          <span className="text-zv-muted">{t('effort.panel.synthesisModel')}</span>
           <span className="font-mono text-zv-secondary font-medium">{selectedConfig.synthesisModel}</span>
         </div>
         <div className="text-[10.5px] text-zv-muted pt-1 border-t border-zv-line-subtle/40 italic">

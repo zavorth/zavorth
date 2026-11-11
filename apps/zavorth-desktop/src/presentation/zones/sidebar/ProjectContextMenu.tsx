@@ -7,6 +7,7 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import type { WorkspaceProject } from '@/core/session/types';
+import { useTranslator } from '@zavorth/ui';
 import {
   copyProjectNameToClipboard,
   openWorkspaceInExplorer,
@@ -21,6 +22,7 @@ export interface ProjectContextMenuProps {
 }
 
 export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project, top = 200, onClose }) => {
+  const t = useTranslator();
   const menuRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -74,7 +76,7 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
       >
         <div className="flex items-center gap-2.5">
           <IconCopy size={13} className="text-zv-secondary" />
-          <span>Copy Project Name</span>
+          <span>{t('project.copyName')}</span>
         </div>
         {copied && <IconCheck size={12} className="text-zv-success" />}
       </button>
@@ -87,7 +89,7 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
         <IconSettings size={13} className="text-zv-secondary" />
-        <span>Project Settings</span>
+        <span>{t('project.settings')}</span>
       </button>
 
       {/* 3. Show in File Explorer */}
@@ -98,7 +100,7 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
         <IconFolder size={13} className="text-zv-secondary" />
-        <span>Show in File Explorer</span>
+        <span>{t('project.showInExplorer')}</span>
       </button>
 
       {/* Divider */}
@@ -112,7 +114,7 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-danger hover:bg-zv-danger-solid/15 transition-colors cursor-pointer"
       >
         <IconTrash size={13} className="text-zv-danger" />
-        <span>Delete Project</span>
+        <span>{t('project.delete')}</span>
       </button>
     </div>
   );

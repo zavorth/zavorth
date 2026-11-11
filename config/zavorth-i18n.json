@@ -13,7 +13,7 @@
     "apps/zavorth-desktop/electron"
   ],
   "catalogueExemptions": [
-    "packages/zavorth-ui/src/i18n/dictionaries"
+    "packages/zavorth-ui/src/i18n"
   ],
   "portugueseMarkers": [
     "adicionar",

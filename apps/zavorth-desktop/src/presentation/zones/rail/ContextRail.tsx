@@ -3,8 +3,10 @@ import { useStore } from '@nanostores/react';
 import { Badge, Card, CardBody, CardHeader, CardTitle, Icon } from '@zavorth/ui';
 import { tokenBreakdownStore, calculateUsageRatio } from '@/core/tokens/TokenMeter';
 import { sessionsStore, activeSessionIdStore } from '@/core/session/SessionBus';
+import { useTranslator } from '@zavorth/ui';
 
 export const ContextRail: React.FC = () => {
+  const t = useTranslator();
   const tokenBreakdown = useStore(tokenBreakdownStore);
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
@@ -20,8 +22,7 @@ export const ContextRail: React.FC = () => {
           <CardTitle>
             <span className="flex items-center gap-1.5 text-xs">
               <Icon name="chrome.cpu" size={14} className="text-zv-warning" />
-              Context Window
-            </span>
+              {t('context.window')}</span>
           </CardTitle>
           <Badge tone={usage.isCritical ? 'danger' : usage.isWarning ? 'warning' : 'neutral'}>
             {usage.percentUsed}%
@@ -33,22 +34,22 @@ export const ContextRail: React.FC = () => {
               <div
                 className="h-full bg-zv-series-1"
                 style={{ width: `${(tokenBreakdown.systemPromptTokens / tokenBreakdown.totalTokens) * 100}%` }}
-                title="System Prompt"
+                title={t('context.systemPrompt')}
               />
               <div
                 className="h-full bg-zv-series-2"
                 style={{ width: `${(tokenBreakdown.toolsTokens / tokenBreakdown.totalTokens) * 100}%` }}
-                title="Tools & MCPs"
+                title={t('context.tools')}
               />
               <div
                 className="h-full bg-zv-series-3"
                 style={{ width: `${(tokenBreakdown.memoryTokens / tokenBreakdown.totalTokens) * 100}%` }}
-                title="Project Memory"
+                title={t('context.projectMemory')}
               />
               <div
                 className="h-full bg-zv-series-4"
                 style={{ width: `${(tokenBreakdown.conversationTokens / tokenBreakdown.totalTokens) * 100}%` }}
-                title="Conversation History"
+                title={t('context.conversationHistory')}
               />
             </div>
 
@@ -80,17 +81,15 @@ export const ContextRail: React.FC = () => {
           <CardTitle>
             <span className="flex items-center gap-1.5 text-xs">
               <Icon name="chrome.git-branch" size={14} className="text-zv-success" />
-              Active Subagents
-            </span>
+              {t('context.subagents')}</span>
           </CardTitle>
           <span className="text-[10px] text-zv-muted font-mono">
-            {activeSession?.subagents.length ?? 0} active
-          </span>
+            {activeSession?.subagents.length ?? 0} {t('common.active')}</span>
         </CardHeader>
         <CardBody>
           <div className="flex flex-col gap-2">
             {(!activeSession?.subagents || activeSession.subagents.length === 0) ? (
-              <div className="text-[11px] text-zv-muted italic">No active parallel worktrees</div>
+              <div className="text-[11px] text-zv-muted italic">{t('context.subagentsEmpty')}</div>
             ) : (
               activeSession.subagents.map((sub) => (
                 <div
@@ -117,14 +116,13 @@ export const ContextRail: React.FC = () => {
           <CardTitle>
             <span className="flex items-center gap-1.5 text-xs">
               <Icon name="chrome.clock" size={14} className="text-zv-info" />
-              Background Tasks
-            </span>
+              {t('context.backgroundTasks')}</span>
           </CardTitle>
         </CardHeader>
         <CardBody>
           <div className="flex flex-col gap-2">
             {(!activeSession?.activeTasks || activeSession.activeTasks.length === 0) ? (
-              <div className="text-[11px] text-zv-muted italic">No background tasks running</div>
+              <div className="text-[11px] text-zv-muted italic">{t('context.backgroundEmpty')}</div>
             ) : (
               activeSession.activeTasks.map((task) => (
                 <div
@@ -137,7 +135,7 @@ export const ContextRail: React.FC = () => {
                   </div>
                   <button
                     className="p-1 text-zv-muted hover:text-zv-danger rounded hover:bg-zv-hover"
-                    title="Stop Task"
+                    title={t('context.stopTask')}
                   >
                     <Icon name="chrome.player-stop" size={12} />
                   </button>
@@ -154,8 +152,7 @@ export const ContextRail: React.FC = () => {
           <CardTitle>
             <span className="flex items-center gap-1.5 text-xs">
               <Icon name="chrome.plug" size={14} className="text-zv-secondary" />
-              Connectors (MCP)
-            </span>
+              {t('context.connectors')}</span>
           </CardTitle>
         </CardHeader>
         <CardBody>
@@ -163,14 +160,14 @@ export const ContextRail: React.FC = () => {
             <div className="flex items-center justify-between text-zv-secondary">
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-zv-series-2" />
-                <span>Chrome Bridge</span>
+                <span>{t('context.chromeBridge')}</span>
               </div>
               <span className="text-[10px] text-zv-muted">9 tools</span>
             </div>
             <div className="flex items-center justify-between text-zv-secondary">
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-zv-series-2" />
-                <span>Local Filesystem</span>
+                <span>{t('context.localFilesystem')}</span>
               </div>
               <span className="text-[10px] text-zv-muted">14 tools</span>
             </div>

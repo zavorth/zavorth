@@ -12,6 +12,7 @@ import {
   IconGitFork,
   IconX,
 } from '@tabler/icons-react';
+import { useTranslator } from '../../i18n';
 import type { ProjectSummary } from './types';
 
 export interface ProjectsSidebarProps {
@@ -35,6 +36,7 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
   onNewSessionInProject,
   onAddWorktree,
 }) => {
+  const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState('');
   const [openWorktreeSection, setOpenWorktreeSection] = useState<Record<string, boolean>>({
     'dev-workspace': true,
@@ -69,7 +71,7 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search workspaces & branches..."
+              placeholder={t('sidebar.searchProjects')}
               className="w-full h-7 pl-7 pr-6 rounded-md bg-zv-raised border border-zv-line text-[12px] text-zv-primary placeholder:text-zv-disabled focus:border-zv-line-violet outline-none transition-colors"
               data-testid="projects-search-input"
             />
@@ -88,11 +90,11 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
             type="button"
             onClick={onOpenFolderDialog}
             className="h-7 px-2 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[11.5px] font-medium flex items-center gap-1 shrink-0 cursor-pointer"
-            title="Open or Add Project Folder"
+            title={t('sidebar.openOrAddProject')}
             data-testid="open-project-folder-button"
           >
             <IconFolderPlus size={13} />
-            <span>Open</span>
+            <span>{t('action.open')}</span>
           </button>
         </div>
       </div>
@@ -216,10 +218,10 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                         onNewSessionInProject(project.id);
                       }}
                       className="h-6 px-2 rounded bg-zv-canvas hover:bg-zv-hover border border-zv-line text-zv-primary text-[11px] font-medium flex items-center gap-1 transition-colors"
-                      title="New chat in this project"
+                      title={t('sidebar.newChatInProject')}
                     >
                       <IconPlus size={11} />
-                      <span>Chat</span>
+                      <span>{t('common.chat')}</span>
                     </button>
                   )}
 
@@ -231,10 +233,10 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                         onOpenTerminal(project.path);
                       }}
                       className="h-6 px-2 rounded bg-zv-canvas hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11px] flex items-center gap-1 transition-colors"
-                      title="Open Terminal in project path"
+                      title={t('sidebar.openTerminalInProject')}
                     >
                       <IconTerminal2 size={11} />
-                      <span>Terminal</span>
+                      <span>{t('common.terminal')}</span>
                     </button>
                   )}
 
@@ -246,7 +248,7 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                         onOpenExplorer(project.path);
                       }}
                       className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                      title="Open in File Explorer"
+                      title={t('sidebar.openInExplorer')}
                     >
                       <IconExternalLink size={13} />
                     </button>
@@ -261,7 +263,7 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                       onAddWorktree(project.id);
                     }}
                     className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                    title="Create new Git worktree"
+                    title={t('sidebar.createWorktree')}
                   >
                     <IconGitFork size={13} />
                   </button>
@@ -273,14 +275,14 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
 
         {filteredProjects.length === 0 && (
           <div className="flex flex-col items-center justify-center p-6 text-center text-zv-muted gap-2">
-            <span className="text-[12px]">No projects found</span>
+            <span className="text-[12px]">{t('sidebar.noProjects')}</span>
             <button
               type="button"
               onClick={onOpenFolderDialog}
               className="mt-1 h-6 px-2.5 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[11.5px] flex items-center gap-1 cursor-pointer"
             >
               <IconFolderPlus size={12} />
-              <span>Open Folder</span>
+              <span>{t('sidebar.openFolder')}</span>
             </button>
           </div>
         )}

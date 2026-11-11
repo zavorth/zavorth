@@ -23,6 +23,7 @@ import {
   promptOpenProjectFolder,
   spawnBotSession,
   addBotToSwarm,
+  saveBot,
   openProjectInTerminal,
   openProjectInExplorer,
   updateActiveWorkspace,
@@ -33,6 +34,7 @@ import {
   openBotsStudio,
 } from '@/core/marketplace/MarketplaceBus';
 import { ProjectContextMenu } from './ProjectContextMenu';
+import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
@@ -49,6 +51,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
 
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
   const [contextMenuTop, setContextMenuTop] = useState(200);
+  const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
     return sessions.map((s) => {
@@ -159,8 +162,12 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           spawnBotSession(botId);
         }}
         onAddToSwarm={addBotToSwarm}
-        onOpenBotsStudio={openBotsStudio}
-        isBotsActive={activeSurface === 'bots'}
+        onOpenBotsStudio={() => {
+          setSidebarTab('bots');
+          activeSurfaceStore.set('workspace');
+        }}
+        onCreateBot={() => setIsForgeModalOpen(true)}
+        isBotsActive={activeTab === 'bots'}
         projects={mappedProjects}
         activeProjectId={activeWorkspace?.id}
         onSelectProject={handleSelectProject}
@@ -173,6 +180,15 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         isMarketplaceActive={activeSurface === 'marketplace'}
         userName="Rafael"
         userRole="Ultra-Code"
+      />
+
+      <BotForgeModal
+        isOpen={isForgeModalOpen}
+        onClose={() => setIsForgeModalOpen(false)}
+        onSave={(newBot) => {
+          saveBot(newBot);
+          setIsForgeModalOpen(false);
+        }}
       />
 
       {activeContextMenuProject && (

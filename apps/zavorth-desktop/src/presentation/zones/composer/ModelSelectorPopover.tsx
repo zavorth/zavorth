@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { IconCheck, IconSearch, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import { EffortSlider } from './EffortSlider';
 
 export interface ModelOption {
@@ -41,6 +42,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   onSelectEffort,
   onClose,
 }) => {
+  const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState('');
   const [isEffortExpanded, setIsEffortExpanded] = useState(false);
 
@@ -67,7 +69,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   return (
     <div
       role="dialog"
-      aria-label="Model and effort selector"
+      aria-label={t('composer.model.title')}
       className="absolute bottom-full right-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Compact Search Input with Magnifying Glass */}
@@ -77,7 +79,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search models or providers..."
+          placeholder={t('composer.model.search')}
           className="w-full bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg pl-7 pr-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
           autoFocus
         />
@@ -87,8 +89,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
       <div className="flex flex-col gap-1.5 max-h-[190px] overflow-y-auto custom-scrollbar px-1 py-0.5">
         {groupedByProvider.length === 0 ? (
           <div className="text-center py-4 text-[11px] text-zv-muted">
-            No matching models
-          </div>
+            {t('composer.model.empty')}</div>
         ) : (
           groupedByProvider.map(([providerName, models]) => (
             <div key={providerName} className="flex flex-col gap-0.5">
@@ -131,7 +132,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
           onClick={() => setIsEffortExpanded(!isEffortExpanded)}
           className="flex items-center justify-between px-2 py-1 rounded-md text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
         >
-          <span className="font-medium text-[11.5px] text-zv-primary">Effort</span>
+          <span className="font-medium text-[11.5px] text-zv-primary">{t('effort.selector.label')}</span>
           <div className="flex items-center gap-1 text-[11px] text-zv-muted">
             <span>{currentEffort}</span>
             {isEffortExpanded ? (

@@ -14,6 +14,7 @@ import { useStore } from '@nanostores/react';
 import { ZAVORTH_PALETTE, resolveTokenColor } from '@zavorth/ui';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { useTranslator } from '@zavorth/ui';
 
 /**
  * The terminal's ANSI palette.
@@ -53,6 +54,7 @@ function buildTerminalTheme() {
 }
 
 export const TerminalPane: React.FC = () => {
+  const t = useTranslator();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -246,7 +248,7 @@ export const TerminalPane: React.FC = () => {
             title="Copy terminal buffer"
           >
             {isCopied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
-            <span>{isCopied ? 'Copied' : 'Copy'}</span>
+            <span>{isCopied ? t('action.copied') : t('action.copy')}</span>
           </button>
 
           <button

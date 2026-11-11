@@ -28,6 +28,7 @@ import {
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { FileTypeIcon } from './FileTypeIcon';
 import { CodeSyntaxView } from './CodeSyntaxView';
+import { useTranslator } from '@zavorth/ui';
 import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
 
 interface TreeNodeProps {
@@ -100,6 +101,7 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
 };
 
 export const FilesPane: React.FC = () => {
+  const t = useTranslator();
   const fileTree = useStore(fileTreeStore);
   const openFiles = useStore(openFilesStore);
   const activeFile = useStore(activeFileStore);
@@ -165,7 +167,7 @@ export const FilesPane: React.FC = () => {
                 type="text"
                 value={filter}
                 onChange={(e) => fileFilterStore.set(e.target.value)}
-                placeholder="Filter files..."
+                placeholder={t('workspace.files.filter')}
                 className="w-full bg-transparent text-zv-primary placeholder-zv-muted outline-none text-[11px]"
               />
               {filter && (
@@ -185,10 +187,10 @@ export const FilesPane: React.FC = () => {
             {isLoading ? (
               <div className="flex items-center justify-center p-6 text-zv-muted text-[11.5px] gap-2">
                 <IconRefresh size={13} className="animate-spin" />
-                <span>Scanning...</span>
+                <span>{t('workspace.files.scanning')}</span>
               </div>
             ) : displayedTree.length === 0 ? (
-              <div className="p-4 text-center text-zv-muted text-[11px]">No files matching filter</div>
+              <div className="p-4 text-center text-zv-muted text-[11px]">{t('workspace.files.empty')}</div>
             ) : (
               displayedTree.map((node) => (
                 <TreeNodeRow
@@ -235,7 +237,7 @@ export const FilesPane: React.FC = () => {
                     closeFileTab(file.path);
                   }}
                   className="p-0.5 rounded hover:bg-zv-hover text-zv-muted group-hover:text-zv-primary hover:text-zv-primary"
-                  title="Close tab"
+                  title={t('workspace.files.closeTab')}
                 >
                   <IconX size={11} />
                 </button>
@@ -297,8 +299,8 @@ export const FilesPane: React.FC = () => {
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted">
             <IconFileCode size={36} className="text-zv-disabled mb-2" />
-            <p className="text-[12px] font-medium text-zv-secondary">No file open</p>
-            <p className="text-[11px] text-zv-disabled mt-0.5">Select a file from the explorer on the left to inspect</p>
+            <p className="text-[12px] font-medium text-zv-secondary">{t('workspace.files.noFileOpen')}</p>
+            <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.files.noFileOpenHint')}</p>
           </div>
         )}
       </div>

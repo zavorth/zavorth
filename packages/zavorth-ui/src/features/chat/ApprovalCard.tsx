@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslator } from '../../i18n';
 import type { ApprovalRequest, ApprovalRiskLevel } from './types';
 
 export interface ApprovalCardProps {
@@ -37,6 +38,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
   onFeedback,
   className = '',
 }) => {
+  const t = useTranslator();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const risk = RISK_BADGES[request.riskLevel] || RISK_BADGES.medium;
@@ -53,7 +55,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
   return (
     <div
       role="region"
-      aria-label="Action Approval Request"
+      aria-label={t('approval.actionTitle')}
       className={`rounded-xl border border-zv-line-subtle bg-zv-overlay p-3.5 my-2.5 text-zv-primary transition-all shadow-zv-sm ${className}`}
     >
       {/* Header: Tool, Title & Risk Badge */}
@@ -84,7 +86,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       {/* Blast Radius & Context Note */}
       {request.blastRadius && (
         <div className="text-[11.5px] text-zv-muted mb-2 flex items-center gap-1.5">
-          <span className="font-medium text-zv-secondary">Blast Radius:</span>
+          <span className="font-medium text-zv-secondary">{t('approval.blastRadius')}</span>
           <span>{request.blastRadius}</span>
         </div>
       )}
@@ -100,13 +102,12 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       {isFeedbackOpen && (
         <div className="mt-2.5 mb-2 flex flex-col gap-1.5">
           <label htmlFor={`feedback-${request.id}`} className="text-[11px] text-zv-secondary font-medium">
-            Custom feedback / Alternative instructions:
-          </label>
+            {t('approval.feedbackLabel')}</label>
           <textarea
             id={`feedback-${request.id}`}
             value={feedbackText}
             onChange={(e) => setFeedbackText(e.target.value)}
-            placeholder="e.g. Do not touch package.json, only adjust the import path..."
+            placeholder={t('approval.feedbackPlaceholder')}
             className="w-full h-16 p-2 rounded-lg bg-zv-sunken border border-zv-line-subtle text-[12px] text-zv-primary placeholder-zv-muted focus:outline-none focus:border-zv-line-accent resize-none font-sans"
           />
           <div className="flex items-center justify-end gap-2 mt-1">
@@ -115,16 +116,14 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
               onClick={() => setIsFeedbackOpen(false)}
               className="h-7 px-2.5 rounded text-[11px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             >
-              Cancel
-            </button>
+              {t('action.cancel')}</button>
             <button
               type="button"
               disabled={!feedbackText.trim()}
               onClick={handleSendFeedback}
               className="h-7 px-3 rounded bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover text-[11px] font-medium transition-colors disabled:opacity-50 cursor-pointer"
             >
-              Send Instructions
-            </button>
+              {t('approval.sendInstructions')}</button>
           </div>
         </div>
       )}
@@ -137,19 +136,17 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
               type="button"
               onClick={() => setIsFeedbackOpen(true)}
               className="h-7 px-2.5 rounded text-[11.5px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line-subtle transition-colors cursor-pointer"
-              title="Provide write-in guidance instead of executing as-is"
+              title={t('approval.sendFeedbackHint')}
             >
-              Feedback
-            </button>
+              {t('approval.feedbackButton')}</button>
             {onDefer && (
               <button
                 type="button"
                 onClick={() => onDefer(request.id)}
                 className="h-7 px-2.5 rounded text-[11.5px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover transition-colors cursor-pointer"
-                title="Pause and defer this decision"
+                title={t('approval.deferHint')}
               >
-                Defer
-              </button>
+                {t('approval.defer')}</button>
             )}
           </div>
 
@@ -158,18 +155,16 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
               type="button"
               onClick={() => onReject(request.id)}
               className="h-7 px-3 rounded text-[11.5px] font-medium text-zv-danger border border-zv-line-danger/30 hover:bg-zv-danger-soft/20 transition-colors cursor-pointer"
-              title="Reject execution"
+              title={t('approval.rejectHint')}
             >
-              Deny
-            </button>
+              {t('action.deny')}</button>
             <button
               type="button"
               onClick={() => onApprove(request.id)}
               className="h-7 px-4 rounded text-[11.5px] font-semibold bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-colors shadow-zv-sm cursor-pointer"
-              title="Approve and execute"
+              title={t('approval.goHint')}
             >
-              Go
-            </button>
+              {t('approval.go')}</button>
           </div>
         </div>
       )}

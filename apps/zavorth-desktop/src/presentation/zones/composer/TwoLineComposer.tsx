@@ -37,6 +37,7 @@ import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSele
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
@@ -51,6 +52,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   initialPrompt = '',
   onTriggerPick,
 }) => {
+  const t = useTranslator();
   const [prompt, setPrompt] = useState(initialPrompt);
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
@@ -282,7 +284,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               type="button"
               onClick={() => attachPickedElement(null)}
               className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
-              title="Remove attached element"
+              title={t('composer.removeAttachment')}
             >
               <IconX size={11} />
             </button>
@@ -296,7 +298,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               type="button"
               onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
               className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-zv-canvas border-t border-l border-r border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer select-none shadow-zv-sm"
-              title="Switch or configure active project workspace"
+              title={t('composer.projectHint')}
             >
               <IconFolder size={15} className="text-zv-secondary shrink-0" />
               <span className="font-medium text-zv-primary">{activeWorkspace.name}</span>
@@ -310,8 +312,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
               >
                 <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
-                  Active Workspace
-                </div>
+                  {t('composer.activeProject')}</div>
                 {projects.map((p) => {
                   const isActive = p.id === activeWorkspace.id;
                   return (
@@ -353,7 +354,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
                 >
                   <IconFolderPlus size={16} className="text-zv-muted" />
-                  <span className="text-[12px]">Open another folder...</span>
+                  <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
                 </button>
               </div>
             )}
@@ -375,7 +376,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 ? 'bg-zv-raised text-zv-primary'
                 : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="Add file, commands, or tools"
+            title={t('composer.attachHint')}
           >
             <IconPlus size={14} />
           </button>
@@ -386,7 +387,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type / for commands, @ files, or describe a task..."
+            placeholder={t('composer.placeholder')}
             className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-normal text-zv-primary placeholder-zv-muted font-normal"
           />
 
@@ -395,7 +396,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             <button
               type="button"
               className="w-7 h-7 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title="Voice dictation"
+              title={t('composer.voice')}
             >
               <IconMicrophone size={14} />
             </button>
@@ -405,7 +406,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 type="button"
                 onClick={handleSend}
                 className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
-                title="Stop streaming turn"
+                title={t('composer.stopStreaming')}
               >
                 <IconPlayerStop size={12} className="fill-white" />
               </button>
@@ -419,7 +420,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     ? 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
                     : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
                 }`}
-                title="Send message (Enter)"
+                title={t('composer.sendMessage')}
               >
                 <IconArrowUp size={14} className="stroke-[2.5]" />
               </button>
@@ -438,7 +439,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               setIsPermissionOpen(nextState);
             }}
             className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
-            title="Change execution permission preset"
+            title={t('composer.permissionHint')}
           >
             <span>{mode}</span>
             <IconChevronDown size={10} className="text-zv-disabled" />
@@ -458,7 +459,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 setIsModelOpen(nextState);
               }}
               className="flex items-center gap-1.5 text-[11px] font-sans font-medium text-zv-secondary hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
-              title="Select active model"
+              title={t('composer.modelHint')}
             >
               <span>{selectedModel.name}</span>
               <IconChevronDown size={10} className="text-zv-disabled" />
@@ -478,7 +479,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     ? 'bg-zv-overlay text-zv-violet'
                     : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
                 }`}
-                title="Cognitive effort & runtime budget control"
+                title={t('effort.selector.hint')}
               >
                 <span>{effort}</span>
                 <IconChevronDown size={9} className="text-zv-muted" />

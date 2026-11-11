@@ -14,6 +14,7 @@ import {
   type BloubShape,
   type BloubMood,
 } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 
 export interface BotForgeModalProps {
   readonly initialBot?: BotSummary | undefined;
@@ -63,6 +64,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const t = useTranslator();
   // Identity & Specs
   const [id, setId] = useState('');
   const [name, setName] = useState('');
@@ -182,7 +184,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-semibold text-zv-primary">
-                {initialBot ? 'Edit Bot Persona' : 'Forge Bot Persona'}
+                {initialBot ? 'Edit Bot Persona' : t('sidebar.botForgePersona')}
               </h2>
               <p className="text-[11px] text-zv-muted">
                 OpenBot-inspired procedural avatar &amp; autonomous capability specification
@@ -194,7 +196,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-            title="Close"
+            title={t('action.close')}
           >
             <IconX size={16} />
           </button>
@@ -203,19 +205,19 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6 scrollbar-thin">
           {/* Top Hero: Living Bloub Avatar with Ambient Glow & Quick Actions */}
-          <div className="relative flex flex-col items-center justify-center py-6 px-4 rounded-xl bg-zv-sunken/40 border border-zv-line overflow-hidden">
+          <div className="relative flex flex-col items-center justify-center py-7 px-4 rounded-2xl bg-zv-sunken/40 border border-zv-line min-h-[195px] overflow-hidden">
             {/* Dynamic ambient color glow */}
             <div
-              className="absolute inset-0 pointer-events-none transition-all duration-500 opacity-30"
+              className="absolute inset-0 pointer-events-none transition-all duration-500 opacity-35"
               style={{
-                background: `radial-gradient(circle at 50% 50%, ${color} 0%, transparent 68%)`,
+                background: `radial-gradient(circle at 50% 45%, ${color} 0%, transparent 65%)`,
               }}
             />
 
             {/* Living Avatar */}
-            <div className="relative z-10 flex flex-col items-center gap-3">
+            <div className="relative z-10 flex flex-col items-center gap-2">
               <BloubAvatar
-                size={110}
+                size={96}
                 name={name || 'Agent'}
                 shape={shape}
                 color={color}
@@ -223,24 +225,32 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                 isWorking={false}
               />
 
-              <div className="flex items-center gap-2">
+              {/* Contact shadow oval */}
+              <div
+                className="w-20 h-2 rounded-full opacity-25 mt-0.5"
+                style={{
+                  background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, transparent 70%)',
+                }}
+              />
+
+              <div className="flex items-center gap-2 mt-2">
                 <button
                   type="button"
                   onClick={handleShuffle}
-                  className="h-7 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11.5px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                  title="Randomize Appearance"
+                  className="h-7 px-3 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11.5px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  title={t('bots.forge.randomizeAppearance')}
                 >
                   <IconDice size={13} />
-                  <span>Randomize</span>
+                  <span>{t('action.randomize')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="h-7 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11.5px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                  title="Reset to Default"
+                  className="h-7 px-3 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11.5px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  title={t('bots.forge.resetToDefault')}
                 >
                   <IconRefresh size={13} />
-                  <span>Reset</span>
+                  <span>{t('action.reset')}</span>
                 </button>
               </div>
             </div>
@@ -307,8 +317,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
           {/* Section: Color Palette (17 OpenBot Swatches) */}
           <div className="flex flex-col gap-2">
             <label className="text-[11.5px] font-semibold text-zv-secondary uppercase tracking-wider">
-              Color Swatch
-            </label>
+              {t('bots.forge.swatch')}</label>
             <div className="flex items-center flex-wrap gap-2.5 p-3 rounded-xl bg-zv-sunken/40 border border-zv-line">
               {OPENBOT_SWATCHES.map((swatch) => {
                 const isSelected = color.toLowerCase() === swatch.hex.toLowerCase();
@@ -333,25 +342,25 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
           {/* Section: Identity Specifications */}
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11.5px] font-semibold text-zv-secondary">Bot Name</label>
+              <label className="text-[11.5px] font-semibold text-zv-secondary">{t('bots.forge.name')}</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => handleNameChange(e.target.value)}
-                placeholder="e.g. Atlas, Pulse, Forge"
+                placeholder={t('bots.forge.namePlaceholder')}
                 className="h-8 px-3 rounded-lg bg-zv-sunken border border-zv-line text-[12.5px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-accent transition-colors"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11.5px] font-semibold text-zv-secondary">Handle / Slug</label>
+              <label className="text-[11.5px] font-semibold text-zv-secondary">{t('bots.forge.handle')}</label>
               <div className="relative flex items-center">
                 <span className="absolute left-2.5 text-zv-muted text-[12px] font-mono">@</span>
                 <input
                   type="text"
                   value={id}
                   onChange={(e) => setId(e.target.value)}
-                  placeholder="atlas"
+                  placeholder={t('bots.forge.handlePlaceholder')}
                   className="w-full h-8 pl-6 pr-3 rounded-lg bg-zv-sunken border border-zv-line text-[12.5px] font-mono text-zv-primary placeholder-zv-muted outline-none focus:border-zv-accent transition-colors"
                 />
               </div>
@@ -366,13 +375,13 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                 type="text"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                placeholder="e.g. Team lead, Full-stack builder"
+                placeholder={t('bots.forge.titleRolePlaceholder')}
                 className="h-8 px-3 rounded-lg bg-zv-sunken border border-zv-line text-[12.5px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-accent transition-colors"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11.5px] font-semibold text-zv-secondary">Team / Pod</label>
+              <label className="text-[11.5px] font-semibold text-zv-secondary">{t('bots.forge.pod')}</label>
               <select
                 value={podGroup}
                 onChange={(e) => setPodGroup(e.target.value)}
@@ -396,7 +405,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               rows={3}
               value={mandate}
               onChange={(e) => setMandate(e.target.value)}
-              placeholder="Define behavioral boundary, responsibilities, and execution guidelines..."
+              placeholder={t('bots.forge.instructionsPlaceholder')}
               className="p-3 rounded-lg bg-zv-sunken border border-zv-line text-[12.5px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-accent transition-colors resize-none"
             />
           </div>
@@ -404,8 +413,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
           {/* Section: Tool Capabilities */}
           <div className="flex flex-col gap-2">
             <label className="text-[11.5px] font-semibold text-zv-secondary uppercase tracking-wider">
-              Tool Permissions
-            </label>
+              {t('bots.forge.toolPermissions')}</label>
             <div className="flex items-center flex-wrap gap-2">
               {AVAILABLE_TOOLS.map((tool) => {
                 const isSelected = selectedTools.includes(tool.id);
@@ -436,8 +444,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
             onClick={onClose}
             className="h-8 px-4 rounded-xl border border-zv-line hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-[12px] font-medium transition-colors cursor-pointer"
           >
-            Cancel
-          </button>
+            {t('action.cancel')}</button>
 
           <button
             type="button"

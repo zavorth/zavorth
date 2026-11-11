@@ -11,6 +11,7 @@ import {
   IconSparkles,
 } from '@tabler/icons-react';
 import { BloubAvatar, ChannelClusterAvatar } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 
 export interface MultiAgentTeamChatViewProps {
   readonly channelId?: string | undefined;
@@ -21,6 +22,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
   channelId = 'launch',
   onReply,
 }) => {
+  const t = useTranslator();
   const [selectedChoices, setSelectedChoices] = useState<string[]>(['A', 'B']);
     const [activeMermaidTab, setActiveMermaidTab] = useState<'preview' | 'code'>('preview');
     const [isDone, setIsDone] = useState(false);
@@ -154,7 +156,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
                   Which channels should the launch use?
                 </h3>
                 <p className="text-[12px] text-zv-muted mt-0.5">
-                  Escolha todas as opções que se aplicam.
+                  Select all the options that apply.
                 </p>
               </div>
             </div>
@@ -197,7 +199,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
             setIsDone(true);
             onReply?.(`Confirmed launch channels: ${selectedChoices.join(', ')}`);
         }} className="h-8 px-5 rounded-full bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[12px] font-semibold transition-all cursor-pointer shadow-xs">
-                {isDone ? 'Opções Salvas' : 'Concluído'}
+                {isDone ? 'Saved options' : 'Done'}
               </button>
             </div>
           </div>
@@ -311,10 +313,10 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1 text-zv-muted">
-                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title="Download">
+                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title={t('action.download')}>
                   <IconDownload size={14}/>
                 </button>
-                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title="Open file">
+                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title={t('action.openFile')}>
                   <IconExternalLink size={14}/>
                 </button>
               </div>
@@ -332,10 +334,10 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1 text-zv-muted">
-                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title="Download">
+                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title={t('action.download')}>
                   <IconDownload size={14}/>
                 </button>
-                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title="Open file">
+                <button type="button" className="p-1 hover:text-zv-primary transition-colors cursor-pointer" title={t('action.openFile')}>
                   <IconExternalLink size={14}/>
                 </button>
               </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Icon } from '../../icons';
 import type { ChatMessage } from './types';
 import { ActionApprovalCard } from './ActionApprovalCard';
+import { useTranslator } from '../../i18n';
 import { TurnTokenomicsBadge } from './TurnTokenomicsBadge';
 
 export interface MessageBubbleProps {
@@ -25,6 +26,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onCustomFeedback,
   className = '',
 }) => {
+  const t = useTranslator();
   const isUser = message.role === 'user';
   const [isCopied, setIsCopied] = useState(false);
   const [isThinkingOpen, setIsThinkingOpen] = useState(false);
@@ -56,9 +58,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               type="button"
               onClick={handleCopy}
               className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-zv-hover hover:text-zv-primary text-zv-muted cursor-pointer"
-              title="Copy message"
+              title={t('chat.bubble.copyMessage')}
             >
-              <span className="text-[10px]">{isCopied ? 'Copied' : 'Copy'}</span>
+              <span className="text-[10px]">{isCopied ? t('action.copied') : t('action.copy')}</span>
             </button>
           </div>
         </div>
@@ -78,9 +80,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       <div className="flex items-center justify-between text-[11px] text-zv-muted select-none">
         <div className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-zv-accent animate-pulse" />
-          <span className="font-semibold text-zv-secondary text-[12px]">Zavorth</span>
+          <span className="font-semibold text-zv-secondary text-[12px]">{t('chat.bubble.author')}</span>
           {message.isStreaming && (
-            <span className="text-[10.5px] font-mono text-zv-accent">generating tokens...</span>
+            <span className="text-[10.5px] font-mono text-zv-accent">{t('chat.bubble.generating')}</span>
           )}
         </div>
 
@@ -90,9 +92,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             type="button"
             onClick={handleCopy}
             className="opacity-0 group-hover:opacity-100 transition-opacity px-1.5 py-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary cursor-pointer text-[10.5px]"
-            title="Copy response"
+            title={t('chat.bubble.copyResponse')}
           >
-            {isCopied ? 'Copied' : 'Copy'}
+            {isCopied ? t('action.copied') : t('action.copy')}
           </button>
         </div>
       </div>
@@ -107,14 +109,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           >
             <div className="flex items-center gap-2">
               <Icon name="chrome.sparkles" size={12} className="text-zv-accent" />
-              <span className="font-medium">Thinking Process</span>
+              <span className="font-medium">{t('chat.bubble.thinking')}</span>
               {message.thinkingDurationMs && (
                 <span className="font-mono text-[10px] text-zv-muted">
                   ({(message.thinkingDurationMs / 1000).toFixed(1)}s)
                 </span>
               )}
             </div>
-            <span className="text-zv-muted text-[10px]">{isThinkingOpen ? 'Hide' : 'Show'}</span>
+            <span className="text-zv-muted text-[10px]">{isThinkingOpen ? t('action.hide') : t('action.show')}</span>
           </button>
 
           {isThinkingOpen && (
@@ -151,7 +153,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               onClick={() => setIsExpanded(!isExpanded)}
               className="px-3 py-1 rounded-full text-[11px] font-medium bg-zv-sunken hover:bg-zv-hover border border-zv-line-subtle text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm"
             >
-              {isExpanded ? 'Collapse response' : 'Expand full response'}
+              {isExpanded ? t('action.collapseResponse') : t('action.expandResponse')}
             </button>
           </div>
         )}
