@@ -535,6 +535,147 @@ nem o waveform nem o transcript.
 
 ---
 
+## 14. Origem: o chip de esforço que mostra só o nível
+
+**Onde apareceu:** no TUI do hermes-agent, onde o esforço é um chip de três
+níveis: ele nomeia quanto a execução pode gastar e não diz mais nada.
+
+**O que aprendemos:**
+- Um nível, sozinho, é um **rótulo**. Quem opera precisa saber o que o
+  nível custa (orçamento), por que ele foi escolhido (motivos de aprovação),
+  para onde ele roteia (worker ou síntese) e quanto custa em dinheiro.
+- A superfície do esforço é um **painel**, não um chip. O chip é a
+  *consequência* de uma decisão de runtime que precisa ser explicada.
+- Três níveis são uma escolha de quem construiu o TUI, não uma propriedade
+  do problema: existem execuções que precisam de um patamar acima do "deep".
+
+**O que descartamos:**
+- O chip de três níveis como superfície inteira. Descartado: sem orçamento e
+  sem motivo, um nível é uma promessa que o runtime não consegue cumprir.
+- Traduzir o nível do TUI direto para o Zavorth. Descartado: a escada do
+  Zavorth é um conceito próprio, e ela existe porque o orçamento, o
+  roteamento e a aprovação são decididos **juntos**.
+
+**Como o Zavorth reescreveu o DNA:**
+- A escada tem quatro níveis — `low`, `standard`, `high`, `ultra-code` — e
+  vive em `packages/zavorth-core/src/domain/effort`.
+- Cada nível carrega um **orçamento** (`EFFORT_BUDGET_DEFAULTS`), um
+  **roteamento** (`getEffortRouting`) e um **veredito de aprovação** com os
+  motivos (`resolveEffortApproval`).
+- A superfície compartilhada (`EffortPanel` em `packages/zavorth-ui`) mostra
+  nível, orçamento, motivos e roteamento juntos — e o nível exibido vem do
+  runtime real, não de um estado simulado.
+
+---
+
+## 15. Origem: a anatomia de um shell de desktop
+
+**Onde apareceu:** no shell do harness-studio — trilho lateral, canvas,
+inspetor — e na sua paridade visual escura, que o desktop do Zavorth buscou
+reproduzir linha a linha.
+
+**O que aprendemos:**
+- A anatomia de um workspace de desktop é uma **hierarquia de superfícies**
+  (canvas, elevada, afundada, sobreposta) e nada mais. Quem entende a
+  hierarquia entende onde qualquer elemento deve ficar.
+- A **calma é uma decisão**: uma aprovação que grita em âmbar faz o
+  operador tratá-la como alarme, e um alarme habituado deixa de ser lido. O
+  risco é comunicado pelo selo e pelo texto, não por uma moldura de alerta.
+- A **barra de título pertence ao sistema operacional**. Desenhar a própria
+  é custo sem ganho: perde-se o comportamento de encaixe, o foco e a
+  acessibilidade dos botões do sistema.
+
+**O que descartamos:**
+- A **paridade de pixel** como objetivo. Descartado: copiar valores literais
+  congela a paleta de quem nos inspirou e transforma a referência em dívida.
+  O que fica é a *decisão* (hierarquia, calma, chrome do sistema), reescrita
+  com os nossos próprios tokens.
+- Os **SVGs desenhados à mão** e os emojis no lugar de ícones. Descartados:
+  duas superfícies que significam a mesma coisa precisam desenhá-la do mesmo
+  jeito, e a família fechada de ícones é o que garante isso.
+
+**Como o Zavorth reescreveu o DNA:**
+- `packages/zavorth-ui` tem a taxonomia de superfície do token graph
+  (canvas, raised, sunken, overlay) e a escala de elevação
+  (`shadow-zv-sm` … `shadow-zv-xl`).
+- Os cartões de aprovação do design system são **calmos** de propósito: o
+  risco é comunicado pelo selo e pela copy, nunca por uma moldura colorida.
+- A barra de título saiu do renderer: o chrome nativo é o overlay do sistema
+  operacional, tokenizado pelo renderer e empurrado ao processo principal
+  (ADR-024).
+
+---
+
+## 16. Origem: a escala de raciocínio separada da escada de esforço
+
+**Onde apareceu:** nos harnesses que tratam "quanto o modelo deve pensar" como
+uma escala própria e registram **o motivo** da decisão: pedido como veio,
+limitado por teto, ou recuado a um valor padrão.
+
+**O que aprendemos:**
+- Quando um pedido é **rebaixado**, o operador precisa saber que foi
+  rebaixado e porquê. Sem o motivo, "eu pedi ultra e recebi high" vira um
+  defeito sem explicação.
+- "low" na escala do **usuário** não é "low" na escada de **execução**. São
+  promessas diferentes: uma fala do modelo, a outra fala do orçamento.
+- Uma escala que o host pode **limitar** precisa carregar o teto junto com a
+  decisão, senão o mesmo pedido produz resultados diferentes em máquinas
+  diferentes.
+
+**O que descartamos:**
+- Fundir as duas escalas num enum só. Descartado: isso colapsa três
+  perguntas — quanto a execução pode gastar, quanto o modelo deve pensar e
+  o que o provider aceita — num único número, e qualquer uma das três passa
+  a ser lida como se fosse a outra.
+- Escalar o motivo para toda decisão. Descartado: o motivo pertence à
+  **negociação** (a escala do raciocínio), não ao **orçamento** (a escada).
+
+**Como o Zavorth reescreveu o DNA:**
+- `ProviderReasoningScale` e `decideReasoningScale` vivem em
+  `packages/zavorth-core/src/domain/effort/reasoning-scale.ts`, e a decisão
+  carrega `reason: 'as-requested' | 'capped' | 'fallback'` e o teto
+  aplicado.
+- `mapEffortToProviderReasoning` é o **único** ponto de contato entre a
+  escada e o vocabulário do provider (ADR-026).
+- O `EffortPanel` compartilhado mostra a escada e o orçamento; a escala do
+  raciocínio aparece com o seu motivo, lado a lado mas nunca misturada.
+
+---
+
+## 17. Origem: um gateway, duas superfícies
+
+**Onde apareceu:** no gateway JSON-RPC do openclaw e no cliente ACP: o mesmo
+protocolo serve o CLI, o web e o desktop, e cada uma dessas superfícies é um
+host do mesmo protocolo.
+
+**O que aprendemos:**
+- Uma superfície que fala com o runtime por **um** protocolo não precisa de
+  um protocolo paralelo por superfície. O REST ao lado do gateway é duas
+  verdades sobre o mesmo runtime.
+- O transporte é uma **porta**, e a porta pertence ao host: o núcleo conhece
+  o formato da mensagem, nunca o socket.
+- O **envelope** é a contrato entre as pontas: um `id` que amarra a resposta
+  ao pedido e um resultado tipado que carrega o erro junto com o valor.
+
+**O que descartamos:**
+- A camada REST legada do Zavorth (`/api/*`). Descartada: ela é morta, e
+  mantê-la ao lado do gateway só criaria duas respostas para a mesma
+  pergunta.
+- Uma camada de simulação por host (escrita direta, gateway de mentira).
+  Descartada: uma simulação que "funciona" é pior que uma ausência, porque
+  consome o esforço de descobrir que o caminho real nunca foi exercido.
+
+**Como o Zavorth reescreveu o DNA:**
+- O gateway no domínio (`packages/zavorth-core/src/infrastructure/gateway`) é
+  só a **porta**: `GatewayTransport`, `GatewayClient` e os envelopes. Nenhum
+  socket, nenhum `fetch`.
+- O transporte real é `@zavorth/gateway-client` (JSON-RPC sobre WebSocket) e
+  é o mesmo nos dois hosts.
+- O código de escrita direta e o simulador foram removidos: o caminho que a
+  superfície exercita é o caminho de verdade.
+
+---
+
 ## Princípios que sobreviveram a todas as inspirações
 
 1. **Um dono por decisão.** Escopo: `SessionAnchorResolver`. Fato:
@@ -591,3 +732,17 @@ nem o waveform nem o transcript.
 20. **Conceder é decidir, e uma decisão não é um `--fix`.** O doctor
     conserta o que se pode consertar sozinho; a permissão é concedida de
     onde a ação acontece, com o dono nomeando o que falta.
+21. **Um nome por papel, um valor por papel.** O tokengraph tem três
+    camadas — valor, papel, decisão de componente — e cada papel tem um
+    único dono. Promover um papel por acidente é como um grafo de tokens
+    vira uma gaveta de tralha.
+22. **A cópia é um bloco, não uma linha.** Duas superfícies que declaram a
+    mesma propriedade CSS compartilham boilerplate, não autoria; uma
+    *cópia* deixa linhas contíguas na mesma ordem. O gate de proveniência
+    mede o bloco, porque é o bloco que denuncia a cópia.
+23. **O pacote de domínio não conhece o host.** Regra absoluta: todo
+    import do pacote de domínio é relativo. Sem framework, sem Electron,
+    sem navegador, sem built-in do Node no domínio — e sem dependência de
+    outro pacote Zavorth. A checagem é feita na árvore sintática, não no
+    texto, para que uma palavra proibida num comentário nunca tripule o
+    gate.
