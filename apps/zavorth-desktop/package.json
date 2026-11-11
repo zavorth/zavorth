@@ -11,6 +11,8 @@
     "dev:electron": "node scripts/build-electron.mjs && electron .",
     "build": "tsc -p tsconfig.json --noEmit && node scripts/build-electron.mjs && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run",
+    "test:electron": "vitest run --project electron",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -36,6 +38,7 @@
     "tailwindcss": "^4.3.3",
     "typebox": "1.4.3",
     "typescript": "^5.8.2",
-    "vite": "^6.2.1"
+    "vite": "^6.2.1",
+    "vitest": "4.1.10"
   }
 }

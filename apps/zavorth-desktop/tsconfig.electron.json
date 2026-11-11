@@ -30,7 +30,8 @@
       "@zavorth/normalization-core/*": [
         "../zavorth-cockpit/packages/normalization-core/src/*.ts"
       ],
-      "@zavorth/retry": ["../zavorth-cockpit/packages/retry/src/index.ts"]
+      "@zavorth/retry": ["../zavorth-cockpit/packages/retry/src/index.ts"],
+      "@zavorth/config/*": ["../../src/shared/config/*"]
     }
   },
   "include": ["electron/**/*"],

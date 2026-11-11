@@ -333,6 +333,17 @@ export const IPC_CHANNELS = {
   LOCALE_GET: 'zavorth:locale:get',
   LOCALE_SET: 'zavorth:locale:set',
   LOCALE_TRANSLATE: 'zavorth:locale:translate',
+  VOICE_START: 'zavorth:voice:start',
+  VOICE_STOP: 'zavorth:voice:stop',
+  VOICE_TOGGLE: 'zavorth:voice:toggle',
+  VOICE_FRAME: 'zavorth:voice:frame',
+  VOICE_FRAME_END: 'zavorth:voice:frame-end',
+  VOICE_EVENT: 'zavorth:voice:event',
+  VOICE_COMMAND: 'zavorth:voice:command',
+  VOICE_CONSENT_READ: 'zavorth:voice:consent:read',
+  VOICE_CONSENT_GRANT: 'zavorth:voice:consent:grant',
+  ISLAND_HOTKEYS_GET: 'zavorth:island:hotkeys:get',
+  ISLAND_HOTKEYS_SET: 'zavorth:island:hotkeys:set',
 } as const;
 
 /** The locale the operator chose, or `null` when the system decides. */
@@ -348,4 +359,110 @@ export interface LocaleTranslateRequest {
 export interface LocaleTranslateResponse {
   readonly locale: string;
   readonly translations: Readonly<Record<string, string>>;
+}
+
+/** How a dictation ended. */
+export type VoiceDictationOutcomeStatus =
+  | 'completed'
+  | 'copied'
+  | 'empty-transcript'
+  | 'consent-denied'
+  | 'provider-unavailable'
+  | 'failed';
+
+/** What the main process asks the renderer to do with the microphone. */
+export type VoiceDictationCommand = 'start' | 'stop';
+
+/**
+ * The phase of a dictation.
+ *
+ * The phases carry **codes and content**, never sentences: the copy belongs
+ * to the surface that shows them, and a surface that speaks many languages
+ * cannot show an English sentence the runtime happened to write.
+ */
+export type VoiceDictationPhaseEvent =
+  | { phase: 'listening' }
+  | { phase: 'waveform'; energy: number }
+  | { phase: 'capture-ended' }
+  | { phase: 'transcript'; text: string }
+  | {
+      phase: 'result';
+      status: VoiceDictationOutcomeStatus;
+      transcript: string | null;
+      error: string | null;
+      /** The capabilities whose grant was missing when the consent refused it. */
+      pendingConsentScopes: readonly string[];
+    };
+
+/** The state of one capability's grant. */
+export type VoiceConsentStatus = 'pending' | 'accepted' | 'revoked';
+
+/** One capability and what the operator granted for it. */
+export interface VoiceConsentCapability {
+  readonly scope: string;
+  readonly status: VoiceConsentStatus;
+  readonly updatedAt: string | null;
+}
+
+/** What the operator granted, capability by capability. */
+export interface VoiceConsentReadiness {
+  readonly capabilities: readonly VoiceConsentCapability[];
+}
+
+/**
+ * The global shortcuts the island owns, with the combos it ships.
+ *
+ * The registry is the truth: a shortcut that has no handler is never
+ * registered, and a shortcut that does not exist is never offered. The
+ * action list follows the registry, so adding a verb to the island is one
+ * row here and nothing else.
+ */
+export const ISLAND_HOTKEY_REGISTRY = {
+  // The dictation **alternates**: the first press opens the capture and the
+  // second one ends it. The global shortcut cannot tell a press from a
+  // hold, so the action is honest about what it can do.
+  'island.dictate': [
+    'CommandOrControl+Shift+D',
+    'CommandOrControl+Alt+D',
+    'F9',
+  ],
+} as const;
+
+/** The named global shortcuts the island owns. */
+export type IslandHotkeyAction = keyof typeof ISLAND_HOTKEY_REGISTRY;
+
+/** One action row of the hotkey contract. */
+export interface IslandHotkeyActionState {
+  readonly action: IslandHotkeyAction;
+  readonly label: string;
+  /** The built-in candidates, kept for display and reset. */
+  readonly defaults: readonly string[];
+  /** The persisted override, or null when the action runs on the defaults. */
+  readonly override: string | null;
+  /** The exclusive effective combos the controller tries to register. */
+  readonly effective: readonly string[];
+  /** The combos currently registered with the operating system. */
+  readonly registered: readonly string[];
+  /** The effective combos another application already owns. */
+  readonly taken: readonly string[];
+}
+
+/** The live truth of the hotkey registry. */
+export interface IslandHotkeysState {
+  readonly actions: readonly IslandHotkeyActionState[];
+}
+
+/** Why a hotkey could not be set. */
+export type IslandHotkeySetError =
+  | 'unknown_action'
+  | 'invalid_accelerator'
+  | 'registration_failed';
+
+/** The answer of a hotkey change. */
+export interface IslandHotkeySetResult {
+  readonly ok: boolean;
+  readonly error?: IslandHotkeySetError;
+  readonly effective?: readonly string[];
+  readonly registered?: readonly string[];
+  readonly taken?: readonly string[];
 }
