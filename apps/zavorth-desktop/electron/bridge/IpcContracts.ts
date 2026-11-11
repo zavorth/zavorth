@@ -63,6 +63,8 @@ export interface SetModelPayload {
   readonly modelId: string;
   readonly label?: string;
   readonly providerId: string;
+  /** The Gateway session that owns the selection. */
+  readonly sessionKey?: string;
 }
 
 export interface SetEffortPayload {
@@ -77,6 +79,8 @@ export interface SetWorkspacePayload {
 
 export interface SetPermissionPayload {
   readonly mode: string;
+  /** The Gateway session that owns the selection. */
+  readonly sessionKey?: string;
 }
 
 export interface TerminalExecutePayload {

@@ -1,16 +1,37 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2023",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "lib": ["ES2022"],
+    "lib": ["ES2023"],
+    "types": ["node"],
     "strict": true,
     "noImplicitAny": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "outDir": "dist-electron",
-    "rootDir": "electron",
-    "baseUrl": "."
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "paths": {
+      "@zavorth/gateway-client/protocol": [
+        "../zavorth-cockpit/packages/gateway-client/src/protocol-client.ts"
+      ],
+      "@zavorth/gateway-client/device-auth": [
+        "../zavorth-cockpit/packages/gateway-client/src/device-auth.ts"
+      ],
+      "@zavorth/gateway-client/connect-auth": [
+        "../zavorth-cockpit/packages/gateway-client/src/connect-auth.ts"
+      ],
+      "@zavorth/gateway-protocol": [
+        "../zavorth-cockpit/packages/gateway-protocol/src/index.ts"
+      ],
+      "@zavorth/gateway-protocol/*": [
+        "../zavorth-cockpit/packages/gateway-protocol/src/*.ts"
+      ],
+      "@zavorth/normalization-core/*": [
+        "../zavorth-cockpit/packages/normalization-core/src/*.ts"
+      ],
+      "@zavorth/retry": ["../zavorth-cockpit/packages/retry/src/index.ts"]
+    }
   },
   "include": ["electron/**/*"],
   "exclude": ["node_modules", "dist", "dist-electron"]

@@ -1,4 +1,3 @@
-import WebSocket, { type RawData } from 'ws';
 import { randomUUID } from 'node:crypto';
 import {
   type AgentExecutionStreamChunk,
@@ -6,6 +5,14 @@ import {
   type GatewayStatusPayload,
   type RuntimeStateSnapshotPayload,
 } from './IpcContracts.js';
+import { GatewayTransport } from './gateway/GatewayTransport.js';
+import { loadOrCreateDesktopDeviceIdentity } from './gateway/DeviceIdentity.js';
+import {
+  DESKTOP_DEVICE_IDENTITY_FILE,
+  resolveGatewayConnectionProfile,
+} from './gateway/ConnectionProfile.js';
+
+declare const __DESKTOP_VERSION__: string;
 
 export interface GatewayStreamCallbacks {
   readonly onChunk: (chunk: AgentExecutionStreamChunk) => void;
@@ -24,7 +31,7 @@ export class GatewayProtocolError extends Error {
   constructor(
     message: string,
     public readonly code?: number,
-    public readonly details?: unknown
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = 'GatewayProtocolError';
@@ -38,498 +45,223 @@ export class GatewayTimeoutError extends Error {
   }
 }
 
-interface PendingRpcRequest {
-  readonly resolve: (value: unknown) => void;
-  readonly reject: (error: Error) => void;
-  readonly timer: NodeJS.Timeout;
-}
+/** A Gateway event frame as the desktop consumes it. */
+type GatewayEvent = {
+  readonly event: string;
+  readonly payload?: unknown;
+};
 
-interface JsonRpcRequest {
-  readonly jsonrpc: '2.0';
-  readonly method: string;
-  readonly params?: Record<string, unknown>;
-  readonly id: string;
-}
-
-interface JsonRpcResponse {
-  readonly jsonrpc: '2.0';
-  readonly id?: string;
-  readonly result?: unknown;
-  readonly error?: {
-    readonly code: number;
-    readonly message: string;
-    readonly data?: unknown;
-  };
-}
-
-interface JsonRpcNotification {
-  readonly jsonrpc?: '2.0';
-  readonly method?: string;
-  readonly event?: string;
-  readonly type?: string;
-  readonly params?: Record<string, unknown>;
-  readonly payload?: Record<string, unknown>;
-}
-
+/**
+ * The desktop's view of the Gateway.
+ *
+ * The wire protocol, the handshake and the reconnect policy belong to the
+ * shared client; this bridge owns the desktop's session streams and the
+ * translation of Gateway events into the chunks the renderer consumes.
+ */
 export class GatewayStreamBridge {
-  private activeWs: WebSocket | null = null;
-  private currentActivePort = 4040;
-  private isConnected = false;
-  private isConnecting = false;
-  private reconnectTimer: NodeJS.Timeout | null = null;
-  private reconnectAttempts = 0;
-  private readonly maxReconnectAttempts = 5;
-
-  private readonly pendingRequests = new Map<string, PendingRpcRequest>();
-  private readonly sessionListeners = new Map<string, (event: JsonRpcNotification) => void>();
+  private transport: GatewayTransport | null = null;
+  private transportFailure: Error | null = null;
+  private readonly sessionListeners = new Map<string, (event: GatewayEvent) => void>();
   private readonly activeAbortControllers = new Map<string, AbortController>();
+  /** The turn preferences the desktop keeps until the Gateway owns them. */
+  private readonly preferences: { effort?: string; workspacePath?: string } = {};
 
-  constructor(private readonly defaultPort = 4040) {
-    this.currentActivePort = defaultPort;
-  }
-
-  public getStatus(): GatewayStatusPayload {
-    return {
-      connected: this.isConnected,
-      url: this.getGatewayUrl(this.currentActivePort),
-      activePort: this.currentActivePort,
-      mode: this.isConnected ? 'live-gateway' : 'disconnected',
-    };
-  }
-
-  public getGatewayUrl(port = this.currentActivePort): string {
-    return `ws://127.0.0.1:${port}/api/ws`;
-  }
-
-  public async probeAndConnect(): Promise<boolean> {
-    if (this.isConnected && this.activeWs && this.activeWs.readyState === WebSocket.OPEN) {
-      return true;
+  /** The connection the desktop holds, created on first use. */
+  private ensureTransport(): GatewayTransport {
+    if (this.transport) {
+      return this.transport;
     }
-
-    if (this.isConnecting) {
-      return false;
-    }
-
-    const candidatePorts = [
-      process.env.ZAVORTH_GATEWAY_PORT ? Number(process.env.ZAVORTH_GATEWAY_PORT) : null,
-      this.defaultPort,
-      18789,
-      8080,
-    ].filter((p): p is number => typeof p === 'number' && Number.isFinite(p) && p > 0);
-
-    for (const port of candidatePorts) {
-      const url = this.getGatewayUrl(port);
-      const connected = await this.tryConnectWs(url, port);
-      if (connected) {
-        this.currentActivePort = port;
-        this.isConnected = true;
-        this.reconnectAttempts = 0;
-        return true;
-      }
-    }
-
-    this.isConnected = false;
-    return false;
-  }
-
-  private tryConnectWs(url: string, port: number): Promise<boolean> {
-    return new Promise((resolve) => {
-      this.isConnecting = true;
-      try {
-        const ws = new WebSocket(url, {
-          handshakeTimeout: 2000,
-        });
-
-        const timer = setTimeout(() => {
-          ws.terminate();
-          this.isConnecting = false;
-          resolve(false);
-        }, 2500);
-
-        ws.on('open', () => {
-          clearTimeout(timer);
-          this.isConnecting = false;
-          this.attachWebSocket(ws, port);
-          resolve(true);
-        });
-
-        ws.on('error', () => {
-          clearTimeout(timer);
-          this.isConnecting = false;
-          resolve(false);
-        });
-      } catch {
-        this.isConnecting = false;
-        resolve(false);
-      }
+    const profile = resolveGatewayConnectionProfile();
+    const identity = loadOrCreateDesktopDeviceIdentity(DESKTOP_DEVICE_IDENTITY_FILE);
+    const transport = new GatewayTransport({
+      profile,
+      identity,
+      clientVersion: __DESKTOP_VERSION__,
     });
+    transport.subscribe((event) => this.dispatchEvent(event));
+    this.transport = transport;
+    transport.start();
+    return transport;
   }
 
-  private attachWebSocket(ws: WebSocket, port: number): void {
-    if (this.activeWs && this.activeWs !== ws) {
-      try {
-        this.activeWs.close();
-      } catch {
-        // Safe cleanup
-      }
-    }
-
-    this.activeWs = ws;
-    this.currentActivePort = port;
-    this.isConnected = true;
-
-    ws.on('message', (data: RawData) => {
-      this.handleIncomingRawMessage(data);
-    });
-
-    ws.on('close', () => {
-      this.isConnected = false;
-      this.activeWs = null;
-      this.rejectAllPendingRequests(new GatewayUnavailableError('Gateway connection closed.'));
-      this.scheduleReconnect();
-    });
-
-    ws.on('error', (err) => {
-      console.warn(`[GatewayStreamBridge] WebSocket error on port ${port}:`, err.message);
-    });
-  }
-
-  private scheduleReconnect(): void {
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+  private dispatchEvent(event: GatewayEvent): void {
+    const sessionKey = readSessionKey(event.payload);
+    const listener = sessionKey ? this.sessionListeners.get(sessionKey) : undefined;
+    if (listener) {
+      listener(event);
       return;
     }
-
-    const backoffMs = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 8000);
-    this.reconnectAttempts++;
-
-    this.reconnectTimer = setTimeout(async () => {
-      this.reconnectTimer = null;
-      await this.probeAndConnect();
-    }, backoffMs);
+    for (const candidate of this.sessionListeners.values()) {
+      candidate(event);
+    }
   }
 
-  private handleIncomingRawMessage(data: RawData): void {
-    try {
-      const text = typeof data === 'string' ? data : data.toString('utf-8');
-      const parsed = JSON.parse(text) as Record<string, unknown>;
+  /** The URL the desktop talks to. */
+  public getGatewayUrl(): string {
+    return resolveGatewayConnectionProfile().url;
+  }
 
-      // Check if it is a response to a pending request (has "id" and ("result" or "error"))
-      if ('id' in parsed && typeof parsed.id === 'string' && this.pendingRequests.has(parsed.id)) {
-        const pending = this.pendingRequests.get(parsed.id);
-        if (pending) {
-          clearTimeout(pending.timer);
-          this.pendingRequests.delete(parsed.id);
-          const response = parsed as unknown as JsonRpcResponse;
-          if (response.error) {
-            pending.reject(
-              new GatewayProtocolError(
-                response.error.message || 'RPC Error',
-                response.error.code,
-                response.error.data
-              )
-            );
-          } else {
-            pending.resolve(response.result);
-          }
-        }
+  /** Opens the connection when it is not open yet. */
+  public async probeAndConnect(): Promise<boolean> {
+    try {
+      const transport = this.ensureTransport();
+      await this.waitForConnection(transport);
+      return transport.connected;
+    } catch (error) {
+      this.transportFailure = error instanceof Error ? error : new Error(String(error));
+      return false;
+    }
+  }
+
+  private async waitForConnection(transport: GatewayTransport): Promise<void> {
+    if (transport.connected) {
+      return;
+    }
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      if (transport.connected) {
         return;
       }
-
-      // Check if it is a streaming event or notification
-      const notification = parsed as unknown as JsonRpcNotification;
-      const eventName = notification.event || notification.method || notification.type;
-      const payload = (notification.payload || notification.params || {}) as Record<string, unknown>;
-      const sessionId = String(payload.sessionId || payload.session_id || payload.sessionKey || '');
-
-      if (sessionId && this.sessionListeners.has(sessionId)) {
-        const listener = this.sessionListeners.get(sessionId);
-        listener?.(notification);
-      } else {
-        // Broadcast to all active session listeners if no specific session id
-        for (const listener of this.sessionListeners.values()) {
-          listener(notification);
-        }
-      }
-    } catch (err) {
-      console.error('[GatewayStreamBridge] Failed to parse message frame:', err);
+      await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    throw new GatewayUnavailableError(
+      `Zavorth Gateway is offline at ${transport.status.url}. Start the Gateway service to use the desktop.`,
+    );
   }
 
-  private rejectAllPendingRequests(error: Error): void {
-    for (const [id, pending] of this.pendingRequests.entries()) {
-      clearTimeout(pending.timer);
-      pending.reject(error);
-    }
-    this.pendingRequests.clear();
-  }
-
+  /** Calls a Gateway method and resolves with its payload. */
   public async request<T = unknown>(
     method: string,
     params?: Record<string, unknown>,
-    timeoutMs = 15000
+    timeoutMs = 30_000,
   ): Promise<T> {
-    if (!this.isConnected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
-      const connected = await this.probeAndConnect();
-      if (!connected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
-        throw new GatewayUnavailableError(
-          `Cannot send RPC '${method}': Gateway unavailable at ${this.getGatewayUrl()}`
-        );
-      }
-    }
-
-    const id = randomUUID();
-    const frame: JsonRpcRequest = {
-      jsonrpc: '2.0',
-      method,
-      params,
-      id,
-    };
-
-    return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pendingRequests.delete(id);
-        reject(new GatewayTimeoutError(`Request '${method}' timed out after ${timeoutMs}ms`));
-      }, timeoutMs);
-
-      this.pendingRequests.set(id, {
-        resolve: (val) => resolve(val as T),
-        reject,
-        timer,
-      });
-
-      try {
-        this.activeWs?.send(JSON.stringify(frame));
-      } catch (err) {
-        clearTimeout(timer);
-        this.pendingRequests.delete(id);
-        reject(err instanceof Error ? err : new Error(String(err)));
-      }
-    });
-  }
-
-  public notify(method: string, params?: Record<string, unknown>): void {
-    if (!this.isConnected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
-      return;
-    }
-
-    const frame = {
-      jsonrpc: '2.0',
-      method,
-      params,
-    };
-
+    const transport = this.ensureTransport();
     try {
-      this.activeWs.send(JSON.stringify(frame));
-    } catch (err) {
-      console.warn(`[GatewayStreamBridge] Failed to send notification '${method}':`, err);
+      await this.waitForConnection(transport);
+      return await transport.request<T>(method, params ?? {}, { timeoutMs });
+    } catch (error) {
+      throw toGatewayError(error, method);
     }
   }
 
+  /**
+   * Sends a prompt to the Gateway and streams its answer back.
+   *
+   * The Gateway answers `chat.send` with the run it accepted; the answer
+   * itself arrives as `chat` event frames for the subscribed session.
+   */
   public async dispatchPrompt(
     payload: GatewayPromptDispatchPayload,
-    callbacks: GatewayStreamCallbacks
+    callbacks: GatewayStreamCallbacks,
   ): Promise<void> {
     const { sessionId } = payload;
-    const abortController = new AbortController();
-    this.activeAbortControllers.set(sessionId, abortController);
-    const { signal } = abortController;
+    const controller = new AbortController();
+    this.activeAbortControllers.set(sessionId, controller);
+    const { signal } = controller;
 
-    if (!this.isConnected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
-      const connected = await this.probeAndConnect();
-      if (!connected || !this.activeWs || this.activeWs.readyState !== WebSocket.OPEN) {
-        throw new GatewayUnavailableError(
-          `Cannot execute prompt: Zavorth Gateway is offline at ws://127.0.0.1:${this.currentActivePort}. Start the Gateway service to run prompts.`
-        );
-      }
+    const transport = this.ensureTransport();
+    try {
+      await this.waitForConnection(transport);
+    } catch (error) {
+      this.activeAbortControllers.delete(sessionId);
+      throw error;
     }
 
-    const eventListener = (notification: JsonRpcNotification) => {
-      if (signal.aborted) return;
-      this.translateAndEmitStreamFrame(notification, sessionId, callbacks);
-    };
+    this.sessionListeners.set(sessionId, (event) => {
+      if (signal.aborted) {
+        return;
+      }
+      this.translateAndEmitStreamFrame(event, sessionId, callbacks);
+    });
 
-    this.sessionListeners.set(sessionId, eventListener);
-
+    const subscriptionId = randomUUID();
+    const workContext = buildWorkContext(payload, this.preferences);
     try {
-      // 1. Subscribe to session stream updates over official JSON-RPC method
-      try {
-        await this.request('sessions.subscribe', {
-          key: sessionId,
-        }, 5000);
-      } catch {
-        // sessions.subscribe might already be active or supported ambiently
+      await transport.request('sessions.messages.subscribe', {
+        subscriptionId,
+        key: sessionId,
+      });
+
+      if (signal.aborted) {
+        return;
       }
 
-      if (signal.aborted) return;
+      await this.applySessionPreferences(transport, sessionId, payload);
+      if (signal.aborted) {
+        return;
+      }
 
-      // 2. Dispatch prompt via canonical JSON-RPC method
-      await this.request('chat.send', {
-        sessionKey: sessionId,
-        text: payload.prompt,
-        model: payload.modelId,
-        effort: payload.effort,
-        permissionsMode: payload.permissionsMode,
-        workspacePath: payload.workspacePath,
-        elementContext: payload.elementContext,
-      }, 60000);
-    } catch (err) {
+      await transport.request(
+        'chat.send',
+        {
+          sessionKey: sessionId,
+          message: payload.prompt,
+          idempotencyKey: randomUUID(),
+          ...(workContext ? { workContext } : {}),
+        },
+        { timeoutMs: 60_000 },
+      );
+    } catch (error) {
       if (!signal.aborted) {
-        const error = err instanceof Error ? err : new Error(String(err));
-        callbacks.onError?.(error);
+        const failure = error instanceof Error ? error : new Error(String(error));
+        callbacks.onError?.(failure);
         callbacks.onChunk({
           sessionId,
           type: 'error',
-          content: error.message,
+          content: failure.message,
         });
-        throw error;
+        throw failure;
       }
     } finally {
       if (signal.aborted) {
-        this.sessionListeners.delete(sessionId);
-        this.activeAbortControllers.delete(sessionId);
+        this.cleanupSessionStream(sessionId);
       }
     }
   }
 
-  private translateAndEmitStreamFrame(
-    notification: JsonRpcNotification,
-    sessionId: string,
-    callbacks: GatewayStreamCallbacks
-  ): void {
-    const eventType = String(notification.event || notification.method || notification.type || '');
-    const payload = (notification.payload || notification.params || {}) as Record<string, unknown>;
-
-    // Handle canonical chat stream event frames
-    if (eventType === 'chat') {
-      const state = String(payload.state || '');
-      const deltaText = typeof payload.deltaText === 'string' ? payload.deltaText : '';
-      const thoughtText = typeof payload.thought === 'string' ? payload.thought : '';
-
-      if (thoughtText) {
-        callbacks.onChunk({
-          sessionId,
-          type: 'thought-delta',
-          content: thoughtText,
-        });
-      }
-
-      if (state === 'delta' && deltaText) {
-        callbacks.onChunk({
-          sessionId,
-          type: 'text-delta',
-          content: deltaText,
-        });
-      } else if (state === 'final') {
-        callbacks.onChunk({
-          sessionId,
-          type: 'finish',
-          content: '',
-          metadata: payload,
-        });
-        this.cleanupSessionStream(sessionId);
-        callbacks.onFinish?.();
-      } else if (state === 'error') {
-        const errorMessage = String(payload.error || payload.message || 'Gateway chat error');
-        callbacks.onChunk({
-          sessionId,
-          type: 'error',
-          content: errorMessage,
-        });
-        this.cleanupSessionStream(sessionId);
-        callbacks.onError?.(new Error(errorMessage));
-      } else if (state === 'aborted') {
-        callbacks.onChunk({
-          sessionId,
-          type: 'finish',
-          content: '',
-          metadata: { aborted: true },
-        });
-        this.cleanupSessionStream(sessionId);
-        callbacks.onFinish?.();
-      }
+  /**
+   * Applies the model and the permission mode the composer chose.
+   *
+   * The Gateway owns both, as session facts; the desktop cannot decide them.
+   */
+  private async applySessionPreferences(
+    transport: GatewayTransport,
+    sessionKey: string,
+    payload: GatewayPromptDispatchPayload,
+  ): Promise<void> {
+    const patch: Record<string, unknown> = {};
+    if (payload.modelId) {
+      patch.model = payload.modelId;
+    }
+    if (payload.permissionsMode) {
+      patch.permissionMode = toGatewayPermissionMode(payload.permissionsMode);
+    }
+    if (Object.keys(patch).length === 0) {
       return;
     }
+    await transport.request('sessions.patch', { key: sessionKey, ...patch });
+  }
 
-    // Handle generic streaming frames
-    switch (eventType) {
-      case 'thinking.delta':
-      case 'thought-delta': {
-        const content = String(payload.text || payload.content || '');
-        if (content) {
-          callbacks.onChunk({
-            sessionId,
-            type: 'thought-delta',
-            content,
-          });
-        }
-        break;
-      }
+  /** Cancels the running turn of a session. */
+  public async cancel(sessionId: string): Promise<void> {
+    const controller = this.activeAbortControllers.get(sessionId);
+    if (controller) {
+      controller.abort();
+      this.activeAbortControllers.delete(sessionId);
+    }
+    this.cleanupSessionStream(sessionId);
 
-      case 'tool.start':
-      case 'tool.generating':
-      case 'tool-call': {
-        callbacks.onChunk({
-          sessionId,
-          type: 'tool-call',
-          content: String(payload.name || payload.toolName || 'tool'),
-          metadata: payload,
-        });
-        break;
-      }
-
-      case 'tool.complete':
-      case 'tool-result': {
-        callbacks.onChunk({
-          sessionId,
-          type: 'tool-result',
-          content: String(payload.result || ''),
-          metadata: payload,
-        });
-        break;
-      }
-
-      case 'message.delta':
-      case 'text-delta': {
-        const content = String(payload.text || payload.content || '');
-        if (content) {
-          callbacks.onChunk({
-            sessionId,
-            type: 'text-delta',
-            content,
-          });
-        }
-        break;
-      }
-
-      case 'message.complete':
-      case 'finish': {
-        callbacks.onChunk({
-          sessionId,
-          type: 'finish',
-          content: '',
-          metadata: payload,
-        });
-        this.cleanupSessionStream(sessionId);
-        callbacks.onFinish?.();
-        break;
-      }
-
-      case 'error': {
-        const message = String(payload.message || 'Gateway execution error');
-        callbacks.onChunk({
-          sessionId,
-          type: 'error',
-          content: message,
-        });
-        this.cleanupSessionStream(sessionId);
-        callbacks.onError?.(new Error(message));
-        break;
-      }
+    const transport = this.transport;
+    if (!transport || !transport.connected) {
+      return;
+    }
+    try {
+      await transport.request('chat.abort', {
+        sessionKey: sessionId,
+        userInitiated: true,
+      });
+    } catch (error) {
+      console.error('[GatewayStreamBridge] Failed to abort the session turn:', error);
     }
   }
 
@@ -538,132 +270,250 @@ export class GatewayStreamBridge {
     this.activeAbortControllers.delete(sessionId);
   }
 
-  public cancel(sessionId: string): void {
-    const controller = this.activeAbortControllers.get(sessionId);
-    if (controller) {
-      controller.abort();
-      this.activeAbortControllers.delete(sessionId);
+  private translateAndEmitStreamFrame(
+    event: GatewayEvent,
+    sessionId: string,
+    callbacks: GatewayStreamCallbacks,
+  ): void {
+    if (event.event !== 'chat') {
+      return;
     }
+    const payload = (event.payload ?? {}) as Record<string, unknown>;
+    const state = String(payload.state ?? '');
 
-    this.cleanupSessionStream(sessionId);
-
-    if (this.isConnected && this.activeWs && this.activeWs.readyState === WebSocket.OPEN) {
-      try {
-        this.notify('chat.abort', { sessionKey: sessionId });
-        this.notify('sessions.abort', { sessionKey: sessionId });
-      } catch (err) {
-        console.error('[GatewayStreamBridge] Failed to dispatch abort over JSON-RPC:', err);
+    switch (state) {
+      case 'delta': {
+        const deltaText = typeof payload.deltaText === 'string' ? payload.deltaText : '';
+        if (deltaText) {
+          callbacks.onChunk({ sessionId, type: 'text-delta', content: deltaText });
+        }
+        break;
       }
+      case 'status': {
+        // The Gateway reports the preparation phase of a run; the renderer
+        // shows it as progress of the running turn.
+        callbacks.onChunk({
+          sessionId,
+          type: 'thought-delta',
+          content: String(payload.phase ?? ''),
+          metadata: payload,
+        });
+        break;
+      }
+      case 'final': {
+        callbacks.onChunk({ sessionId, type: 'finish', content: '', metadata: payload });
+        this.cleanupSessionStream(sessionId);
+        callbacks.onFinish?.();
+        break;
+      }
+      case 'aborted': {
+        callbacks.onChunk({
+          sessionId,
+          type: 'finish',
+          content: '',
+          metadata: { aborted: true },
+        });
+        this.cleanupSessionStream(sessionId);
+        callbacks.onFinish?.();
+        break;
+      }
+      case 'error': {
+        const message = String(payload.error ?? payload.message ?? 'Gateway chat error');
+        callbacks.onChunk({ sessionId, type: 'error', content: message });
+        this.cleanupSessionStream(sessionId);
+        callbacks.onError?.(new Error(message));
+        break;
+      }
+      default:
+        break;
     }
   }
 
-  // Canonical JSON-RPC State Mutation Helpers
-  public async setModel(providerId: string, modelId: string): Promise<boolean> {
+  /** Selects the model of a session. */
+  public async setModel(sessionKey: string, modelId: string): Promise<boolean> {
     try {
-      await this.request('config.patch', {
-        patch: {
-          runtime: {
-            model: {
-              provider: providerId,
-              id: modelId,
-            },
-          },
-        },
-      }, 5000);
+      await this.request('sessions.patch', { key: sessionKey, model: modelId });
       return true;
     } catch {
       return false;
     }
   }
 
+  /** Selects the permission mode of a session. */
+  public async setPermission(sessionKey: string, mode: string): Promise<boolean> {
+    try {
+      await this.request('sessions.patch', {
+        key: sessionKey,
+        permissionMode: toGatewayPermissionMode(mode),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Keeps the effort level of the next turn.
+   *
+   * The Gateway has no effort authority of its own yet, so the desktop keeps
+   * the operator's choice and sends it with the turn.
+   */
   public async setEffort(level: string): Promise<boolean> {
-    try {
-      await this.request('config.patch', {
-        patch: {
-          runtime: {
-            effort: {
-              level: level.toLowerCase(),
-            },
-          },
-        },
-      }, 5000);
-      return true;
-    } catch {
-      return false;
-    }
+    this.preferences.effort = level;
+    return true;
   }
 
+  /** Keeps the workspace of the next turn. */
   public async setWorkspace(workspace: { id: string; name: string; path?: string }): Promise<boolean> {
-    try {
-      await this.request('config.patch', {
-        patch: {
-          runtime: {
-            workspace: {
-              id: workspace.id,
-              label: workspace.name,
-              path: workspace.path || null,
-            },
-          },
-        },
-      }, 5000);
-      return true;
-    } catch {
-      return false;
-    }
+    this.preferences.workspacePath = workspace.path;
+    return true;
   }
 
-  public async setPermission(mode: string): Promise<boolean> {
-    try {
-      await this.request('config.patch', {
-        patch: {
-          runtime: {
-            permissionsMode: mode,
-          },
-        },
-      }, 5000);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  public async queryRuntimeState(): Promise<RuntimeStateSnapshotPayload | null> {
-    if (!this.isConnected) {
+  /**
+   * Reads the runtime facts the Gateway owns.
+   *
+   * The Gateway keeps the model catalogue and the session facts; the desktop
+   * reports them as they are, and reports nothing when the Gateway is silent.
+   */
+  public async queryRuntimeState(
+    sessionKey?: string,
+  ): Promise<RuntimeStateSnapshotPayload | null> {
+    if (!this.transport?.connected) {
       return null;
     }
     try {
-      const configSnapshot = await this.request<Record<string, unknown>>('config.get', {}, 5000);
-      const runtime = (configSnapshot?.runtime || {}) as Record<string, unknown>;
-      const model = (runtime?.model || {}) as Record<string, unknown>;
-      const effort = (runtime?.effort || {}) as Record<string, unknown>;
-      const workspace = (runtime?.workspace || {}) as Record<string, unknown>;
-
+      const models = await this.request<{ models?: unknown }>('models.list', {});
+      const modelIds = readModelIds(models);
+      const session = sessionKey
+        ? await this.request<Record<string, unknown>>('sessions.describe', { key: sessionKey })
+        : null;
+      const model = readString(session?.model);
+      const provider = readString(session?.modelProvider);
       return {
         model: {
-          id: String(model.id || 'deepseek-v4'),
-          label: String(model.label || model.id || 'DeepSeek-V4.1-Flash'),
-          provider: String(model.provider || 'DeepSeek'),
-          connected: true,
-          connectedModelIds: Array.isArray(model.connectedModelIds)
-            ? (model.connectedModelIds as string[])
-            : ['deepseek-v4', 'claude-37-sonnet'],
+          id: model ?? '',
+          label: model ?? '',
+          provider: provider ?? '',
+          connected: modelIds.length > 0,
+          connectedModelIds: modelIds,
         },
         effort: {
-          level: String(effort.level || 'standard'),
-          requestedLevel: typeof effort.requestedLevel === 'string' ? effort.requestedLevel : undefined,
-          effectiveLevel: typeof effort.effectiveLevel === 'string' ? effort.effectiveLevel : undefined,
+          level: readString(session?.effort) ?? '',
         },
         workspace: {
-          id: String(workspace.id || 'dev-workspace'),
-          label: String(workspace.label || 'DEV WORKSPACE'),
-          path: typeof workspace.path === 'string' ? workspace.path : null,
+          id: sessionKey ?? '',
+          label: readString(session?.title) ?? '',
+          path: readString(session?.cwd) ?? null,
         },
-        permissionsMode: String(runtime.permissionsMode || 'Workspace Auto'),
+        permissionsMode: readString(session?.permissionMode) ?? '',
       };
     } catch {
       return null;
     }
   }
+
+  /** The status the renderer shows. */
+  public getStatus(): GatewayStatusPayload {
+    const transport = this.transport;
+    const connected = transport?.connected ?? false;
+    return {
+      connected,
+      url: transport?.status.url ?? this.getGatewayUrl(),
+      activePort: readPort(this.getGatewayUrl()),
+      mode: connected ? 'live-gateway' : 'disconnected',
+    };
+  }
+}
+
+/** Maps the desktop's permission labels to the Gateway's vocabulary. */
+function toGatewayPermissionMode(mode: string): string {
+  switch (mode) {
+    case 'Workspace Auto':
+    case 'Auto':
+      return 'workspace';
+    case 'Guarded':
+      return 'guarded';
+    case 'Read-only':
+    case 'Read Only':
+      return 'read-only';
+    case 'Full Access':
+      return 'full';
+    // The Gateway has no plan authority of its own; guarded is the closest one.
+    case 'Plan Mode':
+      return 'guarded';
+    default:
+      return mode;
+  }
+}
+
+/** Builds the work context the Gateway accepts for a desktop turn. */
+function buildWorkContext(
+  payload: GatewayPromptDispatchPayload,
+  preferences: { effort?: string; workspacePath?: string },
+): Record<string, unknown> | null {
+  const context = payload.elementContext;
+  const workspacePath = payload.workspacePath ?? preferences.workspacePath;
+  const effort = payload.effort ?? preferences.effort;
+  if (!context && !workspacePath && !effort) {
+    return null;
+  }
+  return {
+    page: 'desktop',
+    ...(workspacePath ? { workspace: workspacePath } : {}),
+    ...(context
+      ? {
+          title: context.text,
+          selection: context.text,
+          detail: {
+            selector: context.selector,
+            ...(context.outerHtml ? { outerHtml: context.outerHtml } : {}),
+          },
+        }
+      : {}),
+    ...(effort ? { detail: { effort } } : {}),
+  };
+}
+
+function readSessionKey(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null) {
+    return null;
+  }
+  const sessionKey = (payload as Record<string, unknown>).sessionKey;
+  return typeof sessionKey === 'string' && sessionKey.length > 0 ? sessionKey : null;
+}
+
+function readString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function readModelIds(payload: unknown): string[] {
+  const models = (payload as { models?: unknown } | null)?.models;
+  if (!Array.isArray(models)) {
+    return [];
+  }
+  const ids: string[] = [];
+  for (const entry of models) {
+    const id = readString((entry as Record<string, unknown> | null)?.id);
+    if (id) {
+      ids.push(id);
+    }
+  }
+  return ids;
+}
+
+function readPort(url: string): number {
+  try {
+    return Number(new URL(url).port || '0');
+  } catch {
+    return 0;
+  }
+}
+
+function toGatewayError(error: unknown, method: string): Error {
+  if (error instanceof Error) {
+    return error;
+  }
+  return new GatewayProtocolError(`Gateway call '${method}' failed: ${String(error)}`);
 }
 
 export const gatewayStreamBridge = new GatewayStreamBridge();

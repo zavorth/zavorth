@@ -1,0 +1,49 @@
+// Builds the Electron main and preload bundles.
+//
+// The main process consumes the shared Gateway client as source, so the main
+// bundle crosses the desktop's own directory. A bundler is the only tool that
+// can follow that import without turning the type checker into an emitter.
+import { build } from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = path.join(appDir, 'dist-electron');
+const tsconfig = path.join(appDir, 'tsconfig.electron.json');
+const { version } = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
+
+// The optional native accelerators of `ws` stay external: the library loads
+// them in a try/catch and works without them.
+const external = ['electron', 'bufferutil', 'utf-8-validate'];
+
+const define = { __DESKTOP_VERSION__: JSON.stringify(version) };
+
+fs.rmSync(outDir, { recursive: true, force: true });
+
+await build({
+  entryPoints: { main: path.join(appDir, 'electron/main.ts') },
+  outfile: path.join(outDir, 'main.js'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node20',
+  tsconfig,
+  define,
+  external,
+  logLevel: 'warning',
+});
+
+// Electron loads a sandboxed preload as CommonJS.
+await build({
+  entryPoints: { preload: path.join(appDir, 'electron/preload.ts') },
+  outfile: path.join(outDir, 'preload.cjs'),
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node20',
+  tsconfig,
+  define,
+  external,
+  logLevel: 'warning',
+});

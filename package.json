@@ -347,6 +347,7 @@
         "zavorth:provenance:check": "node --max-old-space-size=3072 scripts/provenance-ratchet.mjs",
         "zavorth:i18n:coverage:check": "node scripts/zavorth-i18n-coverage.mjs",
         "zavorth:i18n:curate": "npx tsx scripts/zavorth-locale-curation.ts",
+        "zavorth:gateway:transport:check": "node scripts/gateway-transport-check.mjs",
         "zavorth:i18n:seed": "npx tsx scripts/zavorth-locale-seed.ts",
         "ddd-boundary:check": "node scripts/ddd-boundary-check.mjs",
         "zavorth:config-canonical:check": "node scripts/config-canonical-check.mjs",

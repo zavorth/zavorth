@@ -19,6 +19,21 @@ module.exports = {
   ],
   moduleNameMapper: {
     '^@/shared/(.*)\\.js$': '<rootDir>/src/ai-gateway/shared/$1',
+    // The desktop consumes the shared Gateway client as source; the tests that
+    // exercise it resolve the same map the desktop's type checker and bundler use.
+    '^@zavorth/gateway-client/protocol$':
+      '<rootDir>/apps/zavorth-cockpit/packages/gateway-client/src/protocol-client.ts',
+    '^@zavorth/gateway-client/device-auth$':
+      '<rootDir>/apps/zavorth-cockpit/packages/gateway-client/src/device-auth.ts',
+    '^@zavorth/gateway-client/connect-auth$':
+      '<rootDir>/apps/zavorth-cockpit/packages/gateway-client/src/connect-auth.ts',
+    '^@zavorth/gateway-protocol$':
+      '<rootDir>/apps/zavorth-cockpit/packages/gateway-protocol/src/index.ts',
+    '^@zavorth/gateway-protocol/(.*)$':
+      '<rootDir>/apps/zavorth-cockpit/packages/gateway-protocol/src/$1.ts',
+    '^@zavorth/normalization-core/(.*)$':
+      '<rootDir>/apps/zavorth-cockpit/packages/normalization-core/src/$1.ts',
+    '^@zavorth/retry$': '<rootDir>/apps/zavorth-cockpit/packages/retry/src/index.ts',
     '^@/shared/(.*)$': '<rootDir>/src/ai-gateway/shared/$1',
     '^@/lib/(.*)\\.js$': '<rootDir>/src/ai-gateway/lib/$1',
     '^@/lib/(.*)$': '<rootDir>/src/ai-gateway/lib/$1',

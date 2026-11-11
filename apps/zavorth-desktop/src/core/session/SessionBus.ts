@@ -1301,6 +1301,7 @@ export async function updateSelectedModel(model: ActiveModelConfig): Promise<voi
       modelId: model.id,
       label: model.name,
       providerId: model.provider,
+      sessionKey: activeSessionIdStore.get(),
     });
   } catch (err) {
     console.error('Failed to sync model with backend:', err);
@@ -1323,6 +1324,7 @@ export async function updatePermissionMode(mode: string): Promise<void> {
   try {
     await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
       mode,
+      sessionKey: activeSessionIdStore.get(),
     });
   } catch (err) {
     console.error('Failed to sync permission with backend:', err);

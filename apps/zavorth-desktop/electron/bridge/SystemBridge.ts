@@ -514,60 +514,17 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     });
   };
 
-  const handleGetRuntimeState = async (): Promise<RuntimeStateSnapshotPayload> => {
-    const liveState = await gatewayStreamBridge.queryRuntimeState();
-    if (liveState) {
-      return liveState;
-    }
-
-    // Read-only projection from state bus if present on disk (never writes)
-    const zavorthRoot = findZavorthProjectRoot(workspaceRoot);
-    const busPath = path.join(zavorthRoot, 'data', 'runtime', 'zavorth-runtime-state-bus.json');
-    if (fs.existsSync(busPath)) {
-      try {
-        const parsed = JSON.parse(fs.readFileSync(busPath, 'utf-8'));
-        const state = parsed.state || {};
-        return {
-          model: {
-            id: state.model?.id || 'deepseek-v4',
-            label: state.model?.label || 'DeepSeek-V4.1-Flash',
-            provider: state.model?.provider || 'DeepSeek',
-            connected: Boolean(state.model?.connected),
-            connectedModelIds: state.model?.connectedModelIds || ['deepseek-v4', 'claude-37-sonnet', 'zavorth:core'],
-          },
-          effort: {
-            level: state.effort?.level || 'standard',
-            requestedLevel: state.effort?.snapshot?.requestedLevel,
-            effectiveLevel: state.effort?.snapshot?.effectiveLevel,
-          },
-          workspace: {
-            id: state.workspace?.id || 'dev-workspace',
-            label: state.workspace?.label || 'DEV WORKSPACE',
-            path: state.workspace?.path || workspaceRoot,
-          },
-          permissionsMode: 'Workspace Auto',
-        };
-      } catch (err) {
-        console.error('Failed to read zavorth-runtime-state-bus.json:', err);
-      }
-    }
-
-    return {
-      model: {
-        id: 'deepseek-v4',
-        label: 'DeepSeek-V4.1-Flash',
-        provider: 'DeepSeek',
-        connected: false,
-        connectedModelIds: ['deepseek-v4', 'claude-37-sonnet'],
-      },
-      effort: { level: 'standard' },
-      workspace: { id: 'dev-workspace', label: 'DEV WORKSPACE', path: workspaceRoot },
-      permissionsMode: 'Workspace Auto',
-    };
+  const handleGetRuntimeState = async (): Promise<RuntimeStateSnapshotPayload | null> => {
+    // The Gateway owns the runtime facts. When it is silent the desktop has
+    // nothing to report, and it reports nothing rather than inventing a state.
+    return gatewayStreamBridge.queryRuntimeState();
   };
 
   const handleSetModel = async (_event: Electron.IpcMainInvokeEvent, payload: SetModelPayload): Promise<boolean> => {
-    return gatewayStreamBridge.setModel(payload.providerId, payload.modelId);
+    if (!payload.sessionKey) {
+      return false;
+    }
+    return gatewayStreamBridge.setModel(payload.sessionKey, payload.modelId);
   };
 
   const handleSetEffort = async (_event: Electron.IpcMainInvokeEvent, payload: SetEffortPayload): Promise<boolean> => {
@@ -583,7 +540,10 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   };
 
   const handleSetPermission = async (_event: Electron.IpcMainInvokeEvent, payload: SetPermissionPayload): Promise<boolean> => {
-    return gatewayStreamBridge.setPermission(payload.mode);
+    if (!payload.sessionKey) {
+      return false;
+    }
+    return gatewayStreamBridge.setPermission(payload.sessionKey, payload.mode);
   };
 
   const handleDispatchPrompt = async (

@@ -8,8 +8,8 @@
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
-    "dev:electron": "tsc -p tsconfig.electron.json && electron .",
-    "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json && vite build",
+    "dev:electron": "node scripts/build-electron.mjs && electron .",
+    "build": "tsc -p tsconfig.json --noEmit && node scripts/build-electron.mjs && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview"
   },
@@ -34,6 +34,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "electron": "^40.8.0",
     "tailwindcss": "^4.3.3",
+    "typebox": "1.4.3",
     "typescript": "^5.8.2",
     "vite": "^6.2.1"
   }
