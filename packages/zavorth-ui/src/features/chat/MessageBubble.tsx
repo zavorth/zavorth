@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Icon } from '../../icons';
 import type { ChatMessage } from './types';
 import { ActionApprovalCard } from './ActionApprovalCard';
 import { TurnTokenomicsBadge } from './TurnTokenomicsBadge';
@@ -105,7 +106,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[11px] text-zv-secondary hover:bg-zv-hover transition-colors cursor-pointer select-none"
           >
             <div className="flex items-center gap-2">
-              <span className="text-zv-accent">❖</span>
+              <Icon name="chrome.sparkles" size={12} className="text-zv-accent" />
               <span className="font-medium">Thinking Process</span>
               {message.thinkingDurationMs && (
                 <span className="font-mono text-[10px] text-zv-muted">

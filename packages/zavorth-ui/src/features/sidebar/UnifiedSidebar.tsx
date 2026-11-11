@@ -140,7 +140,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             <span className="w-3 h-3 rounded-full bg-zv-success-solid border border-zv-line-success inline-block shadow-zv-sm" />
           </div>
 
-          {/* Navigation < > and Sidebar Collapse */}
+          {/* Navigation: sidebar toggle, previous and next, search */}
           <div className="flex items-center gap-1 text-zv-secondary">
             <button
               type="button"

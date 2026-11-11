@@ -15,15 +15,16 @@
     "src/ai-gateway/app",
     "src/ai-gateway/shared/components",
     "apps/zavorth-desktop/src",
+    "packages/zavorth-ui/src",
     "packages/code/cli/src/cli",
     "packages/code/cli/src/tui"
   ],
   "ceilings": {
-    "emoji": 90,
-    "svg": 39,
-    "style": 82,
-    "tailwind": 982
+    "emoji": 86,
+    "svg": 23,
+    "style": 37,
+    "tailwind": 441
   },
   "metric": "occurrences",
-  "updatedAt": "2026-10-27T00:10:00.000Z"
+  "updatedAt": "2026-11-11T04:12:56.898Z"
 }

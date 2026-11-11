@@ -6,6 +6,7 @@ import {
   IconPlayerPlay,
   IconPlayerPause,
 } from '@tabler/icons-react';
+import { Icon } from '@zavorth/ui';
 
 export interface McpToolWidgetProps {
   readonly serverName?: string;
@@ -90,7 +91,7 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
           {status === 'in_progress' ? (
             <div className="flex flex-col items-center gap-2">
               <div className="w-10 h-10 rounded-xl bg-zv-canvas border border-zv-line flex items-center justify-center shadow-zv-md">
-                <span className="text-xl">🦆</span>
+                <Icon name="chrome.photo" size={20} className="text-zv-muted" />
               </div>
               <div className="flex flex-col items-center gap-1">
                 <span className="text-[11px] font-mono text-zv-muted">
@@ -104,7 +105,7 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
           ) : (
             <div className="relative group cursor-pointer">
               <div className="w-12 h-12 rounded-xl bg-zv-canvas border border-zv-line flex items-center justify-center shadow-zv-lg">
-                <span className="text-2xl">🦆</span>
+                <Icon name="chrome.photo" size={24} className="text-zv-muted" />
               </div>
               <button
                 onClick={() => setIsPlaying(!isPlaying)}
@@ -124,7 +125,10 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
         <div className="relative z-10 flex items-center justify-between text-[10.5px] text-zv-muted select-none">
           <div className="flex items-center gap-2.5">
             <span className="font-mono text-zv-muted">{modelName}</span>
-            <span>👁 1k</span>
+            <span className="flex items-center gap-1">
+              <Icon name="chrome.eye" size={11} />
+              1k
+            </span>
             <span>⤢ 1:1</span>
           </div>
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { Icon } from '../../icons';
 import type { ChatMessage } from './types';
 import { MessageBubble } from './MessageBubble';
 
@@ -44,7 +45,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
     return (
       <div className={`flex-1 flex flex-col items-center justify-center p-6 text-center select-none ${className}`}>
         <div className="w-10 h-10 rounded-2xl bg-zv-sunken border border-zv-line-subtle flex items-center justify-center text-zv-accent mb-3 shadow-zv-sm">
-          <span className="text-xl">❖</span>
+          <Icon name="chrome.message" size={20} />
         </div>
         <h3 className="text-[16px] font-semibold text-zv-primary mb-1">
           Zavorth Sovereign Workspace
