@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { DICTIONARIES } from './dictionaries';
 import { createTranslator } from './translate';
 import type { Translator } from './translate';
+import type { LocaleDictionary } from './dictionary';
 import type { ZavorthLocale } from './locales';
 
 const TranslatorContext = createContext<Translator | null>(null);
@@ -10,6 +11,14 @@ const TranslatorContext = createContext<Translator | null>(null);
 export interface I18nProviderProps {
   /** Locale every message under this provider is resolved in. */
   readonly locale: ZavorthLocale;
+  /**
+   * Translations the host fetched at runtime.
+   *
+   * The catalogue that ships inside the package is the floor: it works
+   * offline and covers every key. The overrides are the runtime's answer for
+   * the keys it has translated since, and they win over the shipped ones.
+   */
+  readonly overrides?: LocaleDictionary | undefined;
   readonly children: ReactNode;
 }
 
@@ -19,8 +28,11 @@ export interface I18nProviderProps {
  * The provider is controlled: the host owns the locale, so switching locale
  * is a host decision and never a component decision.
  */
-export function I18nProvider({ locale, children }: I18nProviderProps): ReactElement {
-  const translator = useMemo(() => createTranslator(locale, DICTIONARIES[locale]), [locale]);
+export function I18nProvider({ locale, overrides, children }: I18nProviderProps): ReactElement {
+  const translator = useMemo(
+    () => createTranslator(locale, DICTIONARIES[locale], overrides),
+    [locale, overrides],
+  );
   return <TranslatorContext.Provider value={translator}>{children}</TranslatorContext.Provider>;
 }
 

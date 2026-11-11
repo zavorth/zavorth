@@ -24,8 +24,14 @@ import {
   deferPendingRequest,
   feedbackPendingRequest,
 } from '@/core/session/SessionBus';
-import { ActionApprovalCard, TurnTokenomicsBadge } from '@zavorth/ui';
+import {
+  ActionApprovalCard,
+  TurnTokenomicsBadge,
+  ChannelClusterAvatar,
+  BloubAvatar,
+} from '@zavorth/ui';
 import type { ToolCallExecution } from '@/core/session/types';
+import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
 import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
 import { McpToolWidget } from './McpToolWidget';
@@ -244,6 +250,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           <EmptySessionView
             onSelectSuggestion={onReplyText}
           />
+        ) : targetSessionId === 'launch-channel' || targetSessionId === 'atlas-launch' || targetSessionId === 'atlas' || targetSessionId === 'launch' ? (
+          <MultiAgentTeamChatView channelId={targetSessionId} onReply={onReplyText} />
         ) : targetSessionId === 'eng-400' ? (
           <div className="max-w-[768px] mx-auto flex flex-col gap-7">
             {/* ============================================================== */}

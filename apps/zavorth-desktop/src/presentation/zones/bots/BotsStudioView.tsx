@@ -12,10 +12,18 @@ import {
   IconUsers,
   IconFlame,
   IconPaw,
+  IconMessageCircle,
+  IconArrowRight,
 } from '@tabler/icons-react';
-import type { BotSummary, BotComposition } from '@zavorth/ui';
+import {
+  type BotSummary,
+  type BotComposition,
+  BloubAvatar,
+  ChannelClusterAvatar,
+} from '@zavorth/ui';
 import {
   botsStore,
+  activeSessionIdStore,
   spawnBotSession,
   addBotToSwarm,
   saveBot,
@@ -90,6 +98,13 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
     activeSurfaceStore.set('workspace');
   };
 
+  const handleOpenPodChannel = (podName: string) => {
+    if (podName.toLowerCase().includes('launch')) {
+      activeSessionIdStore.set('launch-channel');
+    }
+    activeSurfaceStore.set('workspace');
+  };
+
   const handleAddToSwarm = (botId: string) => {
     addBotToSwarm(botId);
   };
@@ -120,14 +135,14 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-semibold text-zv-primary tracking-wide">
-                Sovereign Bots Studio
+                Bots Studio
               </h1>
               <span className="text-[9.5px] uppercase font-mono px-2 py-0.5 rounded-full bg-zv-accent-soft/30 text-zv-accent border border-zv-line-accent/40 font-semibold">
-                Sovereign Mesh
+                Multi-Agent Mesh
               </span>
             </div>
             <p className="text-[11px] text-zv-muted">
-              Grok AI Orbs • Multi-Agent Swarm Pods • Domain-Driven Design (DDD) Governance
+              Multi-Agent Pods &amp; Collaborative Channels • OpenBot Living Avatars • Autonomous Coordination
             </p>
           </div>
         </div>
@@ -290,54 +305,109 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {swarmPods.map((pod) => (
-                <div
-                  key={pod.name}
-                  className="p-4 rounded-2xl border border-zv-line bg-zv-raised/70 flex flex-col gap-3 shadow-xs"
-                >
-                  <div className="flex items-center justify-between border-b border-zv-line pb-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-zv-accent-soft border border-zv-line-accent flex items-center justify-center text-zv-accent">
-                        <IconUsers size={14} />
-                      </div>
-                      <h4 className="text-[13px] font-semibold text-zv-primary">{pod.name}</h4>
-                    </div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-sunken border border-zv-line text-zv-muted">
-                      {pod.members.length} agents
-                    </span>
-                  </div>
+              {swarmPods.map((pod) => {
+                const clusterMembers = pod.members.map((m) => ({
+                  id: m.id,
+                  name: m.name,
+                  shape: m.shape,
+                  color: m.color,
+                  mood: 'curious' as const,
+                }));
 
-                  {/* Pod Members List */}
-                  <div className="flex flex-col gap-2">
-                    {pod.members.map((member) => (
-                      <div
-                        key={member.id}
-                        className="p-2 rounded-xl bg-zv-sunken border border-zv-line flex items-center justify-between gap-3 hover:border-zv-line-accent transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <IconRobot size={16} className="text-zv-muted" />
-                          <div className="min-w-0">
-                            <span className="text-[12px] font-medium text-zv-primary block truncate">
-                              {member.name}
+                const isLaunch = pod.name.toLowerCase().includes('launch');
+
+                return (
+                  <div
+                    key={pod.name}
+                    className="p-5 rounded-2xl border border-zv-line bg-zv-raised/80 hover:border-zv-line-accent transition-all flex flex-col gap-4 shadow-sm"
+                  >
+                    {/* Pod Header: Cluster Avatar + Title + Open Channel Button */}
+                    <div className="flex items-center justify-between gap-3 border-b border-zv-line/60 pb-3">
+                      <div className="flex items-center gap-3">
+                        <ChannelClusterAvatar members={clusterMembers} size={42} />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-[13.5px] font-semibold text-zv-primary tracking-wide">
+                              {pod.name}
+                            </h4>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-sunken border border-zv-line text-zv-secondary">
+                              {pod.members.length} {pod.members.length === 1 ? 'agente' : 'agentes'}
                             </span>
-                            <span className="text-[10px] font-mono text-zv-accent">@{member.id}</span>
+                          </div>
+                          <p className="text-[11px] text-zv-muted">
+                            {isLaunch
+                              ? 'Equipe de lançamento coordenando pesquisa, código e sinais em tempo real'
+                              : 'Pod autônomo com canais colaborativos e verificação distribuída'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenPodChannel(pod.name)}
+                        className="h-8 px-3 rounded-xl bg-zv-accent-soft hover:bg-zv-accent-hover text-zv-accent hover:text-zv-accent-contrast text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 border border-zv-line-accent/50 shadow-xs"
+                      >
+                        <IconMessageCircle size={13} />
+                        <span>Abrir Canal</span>
+                        <IconArrowRight size={12} />
+                      </button>
+                    </div>
+
+                    {/* Member Rows */}
+                    <div className="flex flex-col gap-2">
+                      {pod.members.map((member) => (
+                        <div
+                          key={member.id}
+                          className="px-3 py-2 rounded-xl bg-zv-sunken/60 hover:bg-zv-sunken border border-zv-line flex items-center justify-between gap-3 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <BloubAvatar
+                              size={32}
+                              name={member.name}
+                              shape={member.shape}
+                              color={member.color}
+                              mood="curious"
+                            />
+                            <div className="w-28 shrink-0 flex flex-col">
+                              <span className="text-[12.5px] font-semibold text-zv-primary truncate">
+                                {member.name}
+                              </span>
+                              <span className="text-[10.5px] font-mono text-zv-accent truncate">
+                                @{member.id}
+                              </span>
+                            </div>
+
+                            <p className="hidden md:block text-[11.5px] text-zv-secondary truncate flex-1 min-w-0 pr-2">
+                              {member.mandate || member.role}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {member.id === 'atlas' ? (
+                              <span className="text-[10px] font-semibold text-amber-500 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                                Precisa de você
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                <span>Ativo</span>
+                              </span>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => handleSpawnChat(member.id)}
+                              className="h-6 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[10.5px] font-medium transition-colors cursor-pointer"
+                            >
+                              Chat
+                            </button>
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleSpawnChat(member.id)}
-                            className="h-6 px-2.5 rounded-md bg-zv-accent-soft text-zv-accent text-[10.5px] font-semibold hover:bg-zv-accent-hover hover:text-zv-accent-contrast transition-colors cursor-pointer"
-                          >
-                            Chat
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

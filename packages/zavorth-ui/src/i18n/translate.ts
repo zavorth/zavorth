@@ -55,9 +55,19 @@ export interface Translator {
  *
  * The locale catalogue is merged onto English once, at creation time, so that
  * a lookup never walks two objects.
+ *
+ * `overrides` carries the translations a host fetched at runtime. They are
+ * merged last, because a translation the runtime produced for this exact
+ * source string is newer than the one that shipped inside the package.
  */
-export function createTranslator(locale: ZavorthLocale, dictionary: LocaleDictionary): Translator {
-  const merged = mergeDictionary(ENGLISH_DICTIONARY, dictionary);
+export function createTranslator(
+  locale: ZavorthLocale,
+  dictionary: LocaleDictionary,
+  overrides?: LocaleDictionary | undefined,
+): Translator {
+  const merged = overrides
+    ? mergeDictionary(mergeDictionary(ENGLISH_DICTIONARY, dictionary), overrides)
+    : mergeDictionary(ENGLISH_DICTIONARY, dictionary);
   const translate = (key: MessageKey, values?: MessageValues): string =>
     formatMessage(resolveMessage(merged, key), values);
 

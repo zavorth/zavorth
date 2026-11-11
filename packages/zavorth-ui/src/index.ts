@@ -216,6 +216,9 @@ export {
   BotFace,
   BOT_AVATAR_PALETTE,
   BotAvatar,
+  BloubAvatar,
+  OPENBOT_SWATCHES,
+  ChannelClusterAvatar,
 } from './features/bots';
 export type {
   AIOrbState,
@@ -226,6 +229,11 @@ export type {
   BotFaceProps,
   BotAvatarLook,
   BotAvatarProps,
+  BloubShape,
+  BloubMood,
+  BloubAvatarProps,
+  ChannelMemberAvatar,
+  ChannelClusterAvatarProps,
 } from './features/bots';
 
 
