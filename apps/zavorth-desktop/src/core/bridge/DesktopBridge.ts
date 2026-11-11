@@ -15,7 +15,44 @@ import {
   type MarketplaceTogglePayload,
   type MarketplaceAddCustomPayload,
   type MarketplaceOperationResult,
+  type VoiceConsentReadiness,
+  type VoiceDictationCommand,
+  type VoiceDictationPhaseEvent,
 } from '../../../electron/bridge/IpcContracts.js';
+
+export type {
+  VoiceConsentCapability,
+  VoiceConsentReadiness,
+  VoiceConsentStatus,
+  VoiceDictationCommand,
+  VoiceDictationOutcomeStatus,
+  VoiceDictationPhaseEvent,
+} from '../../../electron/bridge/IpcContracts.js';
+
+/**
+ * The voice dictation, as the renderer reaches it.
+ *
+ * The renderer owns the microphone and the main process owns the decision:
+ * the renderer sends frames and receives phases, and it never decides what a
+ * phase means. The port carries exactly the operations the renderer needs —
+ * a shortcut without a caller is a promise nobody keeps.
+ */
+export interface DesktopVoiceApi {
+  /** Opens the capture, or ends the one that is open. */
+  readonly toggle: () => Promise<boolean>;
+  /** Ends the capture of the open session. */
+  readonly stop: () => Promise<boolean>;
+  /** Delivers one captured frame of raw PCM. */
+  readonly pushFrame: (bytes: Uint8Array) => void;
+  /** Announces that no more frames will arrive. */
+  readonly endCapture: () => void;
+  /** Subscribes to the phases of the dictation. */
+  readonly onEvent: (callback: (event: VoiceDictationPhaseEvent) => void) => () => void;
+  /** Subscribes to the commands about the microphone. */
+  readonly onCommand: (callback: (command: VoiceDictationCommand) => void) => () => void;
+  /** Grants one capability and returns what the operator granted. */
+  readonly grantConsent: (scope: string) => Promise<VoiceConsentReadiness>;
+}
 
 export interface DesktopBridge {
   readonly isElectron: boolean;
@@ -54,15 +91,26 @@ export interface DesktopBridge {
   readonly marketplaceListSkills: () => Promise<readonly MarketplaceItemPayload[]>;
   readonly marketplaceToggleSkill: (payload: MarketplaceTogglePayload) => Promise<MarketplaceOperationResult>;
   readonly marketplaceAddCustom: (payload: MarketplaceAddCustomPayload) => Promise<MarketplaceOperationResult>;
+
+  /**
+   * The voice dictation.
+   *
+   * It is `null` on a host that does not own a microphone: the surface asks
+   * the bridge, it never reaches for Electron by itself, and a host that
+   * cannot dictate says so instead of pretending.
+   */
+  readonly voice: DesktopVoiceApi | null;
 }
 
 class SovereignDesktopBridge implements DesktopBridge {
   readonly isElectron: boolean;
   readonly platform: string;
+  readonly voice: DesktopVoiceApi | null;
 
   constructor() {
     this.isElectron = typeof window !== 'undefined' && Boolean(window.zavorthDesktop);
     this.platform = window.zavorthDesktop?.platform ?? 'web';
+    this.voice = window.zavorthDesktop?.voice ?? null;
   }
 
   async sendIpc<TResult = unknown, TPayload = unknown>(

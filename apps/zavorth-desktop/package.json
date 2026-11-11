@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "test": "vitest run",
     "test:electron": "vitest run --project electron",
+    "test:ui": "vitest run --project ui",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "@xterm/xterm": "^6.0.0",
     "@zavorth/ui": "workspace:*",
     "clsx": "^2.1.1",
+    "motion": "^12.43.0",
     "nanostores": "^1.4.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
@@ -35,6 +37,7 @@
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^5.0.0",
     "electron": "^40.8.0",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.3",
     "typebox": "1.4.3",
     "typescript": "^5.8.2",

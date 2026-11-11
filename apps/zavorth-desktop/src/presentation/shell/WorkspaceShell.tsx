@@ -4,7 +4,12 @@ import { MarketplaceView } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { BotsStudioView } from '@/presentation/zones/bots/BotsStudioView';
+import { VoiceIsland } from '@/presentation/zones/voice/VoiceIsland';
 import { initRuntimeSync } from '@/core/session/SessionBus';
+import {
+  startVoiceDictation,
+  stopVoiceDictation,
+} from '@/core/voice/VoiceDictationController';
 import {
   activeSurfaceStore,
   closeMarketplace,
@@ -18,6 +23,15 @@ export const WorkspaceShell: React.FC = () => {
 
   useEffect(() => {
     void initRuntimeSync();
+  }, []);
+
+  useEffect(() => {
+    // The dictation belongs to the window, not to a surface: the shortcut
+    // has to reach the microphone whatever the operator is looking at.
+    startVoiceDictation();
+    return () => {
+      stopVoiceDictation();
+    };
   }, []);
 
   return (
@@ -44,6 +58,9 @@ export const WorkspaceShell: React.FC = () => {
           <UnifiedWorkspace />
         )}
       </main>
+
+      {/* The voice island floats above every surface */}
+      <VoiceIsland />
     </div>
   );
 };

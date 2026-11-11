@@ -38,6 +38,7 @@ import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
 import { useTranslator } from '@zavorth/ui';
+import { canDictate, toggleVoiceDictation } from '@/core/voice/VoiceDictationController';
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
@@ -395,8 +396,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               title={t('composer.voice')}
+              aria-label={t('composer.voice')}
+              disabled={!canDictate()}
+              onClick={toggleVoiceDictation}
             >
               <IconMicrophone size={14} />
             </button>
