@@ -78,9 +78,9 @@ describe('translators', () => {
     expect(t.locale).toBe('pt');
   });
 
-  it('falls back to English for a locale that has not translated the key yet', () => {
+  it('resolves a translated Afrikaans message', () => {
     const t = createTranslator('af', DICTIONARIES.af);
-    expect(t('action.approve')).toBe('Approve');
+    expect(t('action.approve')).toBe('Goedkeur');
   });
 
   it('resolves every declared key in English', () => {
