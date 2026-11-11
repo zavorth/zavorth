@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  DEFAULT_REASONING_SCALE,
+  DEFAULT_REASONING_SCALE_CAP,
   EFFORT_BUDGET_DEFAULTS,
   EFFORT_LEVELS,
   EFFORT_REASONING_SUMMARIES,
@@ -263,6 +265,11 @@ describe('routing', () => {
 });
 
 describe('provider reasoning scale', () => {
+  it('pins the default scale and the default cap', () => {
+    expect(DEFAULT_REASONING_SCALE).toBe('medium');
+    expect(DEFAULT_REASONING_SCALE_CAP).toBe('ultra');
+  });
+
   it('honours a request as it was asked for', () => {
     const decision = decideReasoningScale('high');
 
