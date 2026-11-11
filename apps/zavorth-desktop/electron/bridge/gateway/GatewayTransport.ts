@@ -131,6 +131,8 @@ export class GatewayTransport {
               signature: signDevicePayload(options.identity.privateKeyPem, payload),
               signedAt: signedAtMs,
               nonce,
+              platform: process.platform,
+              deviceFamily: undefined,
             },
           },
         };
