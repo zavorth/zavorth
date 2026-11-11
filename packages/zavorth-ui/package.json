@@ -16,7 +16,8 @@
     "./i18n": "./src/i18n/index.ts",
     "./primitives": "./src/primitives/index.ts",
     "./host": "./src/host/index.ts",
-    "./marketplace": "./src/features/marketplace/index.ts"
+    "./marketplace": "./src/features/marketplace/index.ts",
+    "./chat": "./src/features/chat/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

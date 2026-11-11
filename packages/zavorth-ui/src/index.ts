@@ -36,6 +36,7 @@ export {
   CHROME_ICONS,
   EDITOR_ICONS,
   Icon,
+  describeFileExtension,
   describeFileType,
   isChromeIconName,
   isEditorIconName,
@@ -147,4 +148,32 @@ export type {
   CustomItemPayload,
   MarketplaceOperations,
 } from './features/marketplace';
+
+export {
+  ActionApprovalCard,
+  ChatApprovalCard,
+  EffortPanel,
+  TurnTokenomicsBadge,
+  MessageBubble,
+  ChatThread,
+  CANONICAL_EFFORT_CONFIGS,
+  normalizeEffortAlias,
+} from './features/chat';
+export type {
+  ActionApprovalCardProps,
+  ApprovalRequest,
+  ApprovalRiskLevel,
+  ApprovalStatus,
+  ChatMessage,
+  ChatThreadProps,
+  EffortConfig,
+  EffortLevel,
+  EffortPanelProps,
+  MessageBubbleProps,
+  MessageRole,
+  ToolCallItem,
+  TurnTokenomics,
+  TurnTokenomicsBadgeProps,
+} from './features/chat';
+
 

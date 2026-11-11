@@ -19,7 +19,12 @@ import {
   setActiveSession,
   createNewSession,
   isStreamingStore,
+  approvePendingRequest,
+  rejectPendingRequest,
+  deferPendingRequest,
+  feedbackPendingRequest,
 } from '@/core/session/SessionBus';
+import { ActionApprovalCard, TurnTokenomicsBadge } from '@zavorth/ui';
 import type { ToolCallExecution } from '@/core/session/types';
 import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
@@ -151,24 +156,24 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   ];
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-[#161519] overflow-hidden select-none">
+    <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
       {/* Window header */}
-      <header className="h-9 px-4 border-b border-[#222129] flex items-center justify-between shrink-0 bg-[#161519]">
+      <header className="h-9 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
         {/* Title Dropdown */}
         <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
-          <h2 className="text-[12.5px] font-medium text-[#ededef] truncate max-w-[380px]">
+          <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
             {activeSession?.title ?? 'Modelos de imagem disponíveis'}
           </h2>
-          <IconChevronDown size={12} className="text-[#6c6978]" />
+          <IconChevronDown size={12} className="text-zv-muted" />
         </div>
 
         {/* Action icons group */}
-        <div className="flex items-center gap-0.5 text-[#6c6978]">
+        <div className="flex items-center gap-0.5 text-zv-muted">
           {isSplitPane ? (
             <button
               type="button"
               onClick={onCloseSplit}
-              className="p-1.5 rounded text-[#f87171] hover:bg-[#2c1c24] transition-colors"
+              className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
               title="Close split pane"
             >
               <IconX size={13} />
@@ -177,7 +182,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <button
               type="button"
               onClick={onToggleSplit}
-              className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
               title="Split editor (Alt+Click on sidebar session)"
             >
               <IconLayoutColumns size={13} />
@@ -187,7 +192,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             type="button"
             onClick={onToggleSession}
             className={`p-1.5 rounded transition-colors ${
-              isSessionOpen ? 'text-[#388bfd] bg-[#1e2333]' : 'hover:text-[#ededef] hover:bg-[#1f1e26]'
+              isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
             }`}
             title="Session Details"
           >
@@ -195,7 +200,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </button>
           <button
             type="button"
-            className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
+            className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
             title="Terminal"
           >
             <IconTerminal2 size={13} />
@@ -204,7 +209,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             type="button"
             onClick={onToggleBrowser}
             className={`p-1.5 rounded transition-colors ${
-              isBrowserOpen ? 'text-[#388bfd] bg-[#1e2333]' : 'hover:text-[#ededef] hover:bg-[#1f1e26]'
+              isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
             }`}
             title="DevPreview Browser"
           >
@@ -212,14 +217,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </button>
           <button
             type="button"
-            className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
+            className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
             title="Artifacts & Files"
           >
             <IconFolder size={13} />
           </button>
           <button
             type="button"
-            className="p-1.5 rounded hover:text-[#ededef] hover:bg-[#1f1e26] transition-colors"
+            className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
             title="More Options"
           >
             <IconDots size={13} />
@@ -247,18 +252,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <div className="flex flex-col gap-3.5">
               {/* User Message 1 */}
               <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
+                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-sm">
                   Quais são os modelos de imagem que eu tenho disponível no higgsfield?
                 </div>
-                <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1">
+                <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
                   <span>13:57</span>
                   <button
                     onClick={() => handleCopy('user-turn1', 'Quais são os modelos de imagem que eu tenho disponível no higgsfield?')}
-                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    className="p-0.5 hover:text-zv-primary transition-colors"
                     title="Copy"
                   >
                     {copiedId === 'user-turn1' ? (
-                      <IconCheck size={10} className="text-[#4ade80]" />
+                      <IconCheck size={10} className="text-zv-success" />
                     ) : (
                       <IconCopy size={10} />
                     )}
@@ -277,55 +282,55 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 />
 
                 {/* Response Body Typography */}
-                <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2.5 font-normal">
+                <div className="text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2.5 font-normal">
                   <p>
                     Sua conta no Higgsfield tem estes modelos de imagem, agrupados por uso:
                   </p>
 
                   <ul className="flex flex-col gap-1.5 pl-1">
                     <li>
-                      <strong className="text-[#ededef] font-medium">GPT Image 2.6 (OpenAI):</strong> o padrão da plataforma. Lida bem com texto na imagem e gera até 4K. Também exporta GIF e SVG. Existe ainda a variante 2.6 Flare.
+                      <strong className="text-zv-primary font-medium">GPT Image 2.6 (OpenAI):</strong> o padrão da plataforma. Lida bem com texto na imagem e gera até 4K. Também exporta GIF e SVG. Existe ainda a variante 2.6 Flare.
                     </li>
                     <li>
-                      <strong className="text-[#ededef] font-medium">OpenAI Hazel:</strong> o mais forte da OpenAI para editar e escrever texto em imagens (logos, infográficos).
+                      <strong className="text-zv-primary font-medium">OpenAI Hazel:</strong> o mais forte da OpenAI para editar e escrever texto em imagens (logos, infográficos).
                     </li>
                     <li>
-                      <strong className="text-[#ededef] font-medium">Nano Banana 2.1, 2, 2 Lite, Pro e Nano Banana (Google):</strong> o Pro é o de melhor qualidade, bom para diagramas e texto. O 2.1 aceita vídeo como referência.
+                      <strong className="text-zv-primary font-medium">Nano Banana 2.1, 2, 2 Lite, Pro e Nano Banana (Google):</strong> o Pro é o de melhor qualidade, bom para diagramas e texto. O 2.1 aceita vídeo como referência.
                     </li>
                     <li>
-                      <strong className="text-[#ededef] font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite e 4.5 (ByteDance):</strong> edição a partir de instruções. O 4.5 chega a cerca de 8K no modo &apos;high&apos;.
+                      <strong className="text-zv-primary font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite e 4.5 (ByteDance):</strong> edição a partir de instruções. O 4.5 chega a cerca de 8K no modo &apos;high&apos;.
                     </li>
                     <li>
-                      <strong className="text-[#ededef] font-medium">FLUX 3 Image</strong> (até 10 imagens de referência), <strong className="text-[#ededef] font-medium">FLUX.2</strong> e <strong className="text-[#ededef] font-medium">Flux Kontext</strong>.
+                      <strong className="text-zv-primary font-medium">FLUX 3 Image</strong> (até 10 imagens de referência), <strong className="text-zv-primary font-medium">FLUX.2</strong> e <strong className="text-zv-primary font-medium">Flux Kontext</strong>.
                     </li>
                     <li>
-                      <strong className="text-[#ededef] font-medium">Grok Image 2.0 e Grok Image (xAI):</strong> estilo expressivo, de alto contraste.
+                      <strong className="text-zv-primary font-medium">Grok Image 2.0 e Grok Image (xAI):</strong> estilo expressivo, de alto contraste.
                     </li>
                     <li>
-                      <strong className="text-[#ededef] font-medium">Ideogram 4.5:</strong> forte em tipografia.
+                      <strong className="text-zv-primary font-medium">Ideogram 4.5:</strong> forte em tipografia.
                     </li>
                   </ul>
 
                   {/* Sub-sections */}
                   <div className="pt-1.5 flex flex-col gap-1">
-                    <h4 className="text-[12.5px] font-medium text-[#ededef]">Vetor, logos e marca</h4>
+                    <h4 className="text-[12.5px] font-medium text-zv-primary">Vetor, logos e marca</h4>
                     <ul className="flex flex-col gap-1 pl-1 text-[12.5px]">
-                      <li>• <strong className="text-[#ededef]">Ideogram Vector:</strong> gera SVG ou vetoriza uma imagem existente.</li>
-                      <li>• <strong className="text-[#ededef]">Recraft V4.1:</strong> standard, vector, utility e utility_vector.</li>
+                      <li>• <strong className="text-zv-primary">Ideogram Vector:</strong> gera SVG ou vetoriza uma imagem existente.</li>
+                      <li>• <strong className="text-zv-primary">Recraft V4.1:</strong> standard, vector, utility e utility_vector.</li>
                     </ul>
                   </div>
                 </div>
 
                 {/* Turn 1 Footer (Discreet, Plain Typography, No Chunky Cards) */}
-                <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1.5 select-none font-mono">
+                <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1.5 select-none font-mono">
                   <button
                     onClick={() => handleCopy('assistant-turn1', 'Models list response')}
-                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    className="p-0.5 hover:text-zv-primary transition-colors"
                     title="Copy response"
                   >
                     <IconCopy size={11} />
                   </button>
-                  <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
+                  <button className="p-0.5 hover:text-zv-primary transition-colors" title="Share">
                     <IconShare size={11} />
                   </button>
                   <span>Usage 454K tok</span>
@@ -338,21 +343,21 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             {/* ============================================================== */}
             {/* TURN 2: Generative Duck GIF MCP Workflow (Screenshots 5 & 7) */}
             {/* ============================================================== */}
-            <div className="flex flex-col gap-3.5 border-t border-[#222129] pt-5">
+            <div className="flex flex-col gap-3.5 border-t border-zv-line pt-5">
               {/* User Message 2 */}
               <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
+                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-sm">
                   Please make a gif of a duck trying fly
                 </div>
-                <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1">
+                <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
                   <span>13:58</span>
                   <button
                     onClick={() => handleCopy('user-turn2', 'Please make a gif of a duck trying fly')}
-                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    className="p-0.5 hover:text-zv-primary transition-colors"
                     title="Copy"
                   >
                     {copiedId === 'user-turn2' ? (
-                      <IconCheck size={10} className="text-[#4ade80]" />
+                      <IconCheck size={10} className="text-zv-success" />
                     ) : (
                       <IconCopy size={10} />
                     )}
@@ -393,7 +398,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 />
 
                 {/* Assistant Conversational Text */}
-                <div className="text-[13px] leading-[21px] text-[#d6d3e0] font-normal pt-0.5">
+                <div className="text-[13px] leading-[21px] text-zv-primary font-normal pt-0.5">
                   Ainda gerando o GIF do pato no Higgsfield. Já vou ver de novo.
                 </div>
 
@@ -407,15 +412,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 />
 
                 {/* Turn 2 Footer (Discreet, Plain Typography) */}
-                <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1.5 select-none font-mono">
+                <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1.5 select-none font-mono">
                   <button
                     onClick={() => handleCopy('assistant-turn2', 'Duck GIF MCP generation workflow')}
-                    className="p-0.5 hover:text-[#ededef] transition-colors"
+                    className="p-0.5 hover:text-zv-primary transition-colors"
                     title="Copy response"
                   >
                     <IconCopy size={11} />
                   </button>
-                  <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
+                  <button className="p-0.5 hover:text-zv-primary transition-colors" title="Share">
                     <IconShare size={11} />
                   </button>
                   <span>Usage 454K tok</span>
@@ -436,8 +441,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 <div
                   className={`text-[13px] leading-relaxed select-text ${
                     msg.role === 'user'
-                      ? 'bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[#eee9f5] shadow-sm'
-                      : 'text-[#d6d3e0]'
+                      ? 'bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-zv-primary shadow-sm'
+                      : 'text-zv-primary'
                   }`}
                 >
                   {msg.content}
@@ -455,30 +460,43 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               return (
                 <div key={msg.id} className="flex flex-col gap-2">
                   {msg.role === 'user' ? (
-                    <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                      <div className="bg-[#222128] border border-[#2c2b36] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-[#eee9f5] select-text shadow-sm">
-                        {msg.content}
+                    <div className="w-full rounded-2xl bg-zv-raised border border-zv-line p-3 text-zv-primary transition-all group shadow-sm">
+                      <div className="flex items-center justify-between text-[11px] text-zv-muted mb-1.5 select-none">
+                        <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-zv-secondary">
+                          <span className="w-1.5 h-1.5 rounded-full bg-zv-accent-solid" />
+                          <span>You</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span>{formatTime(msg.timestamp)}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(msg.id, msg.content)}
+                            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+                            title="Copy"
+                          >
+                            {copiedId === msg.id ? (
+                              <IconCheck size={10} className="text-zv-primary" />
+                            ) : (
+                              <IconCopy size={10} />
+                            )}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[10.5px] text-[#555260] pr-1 select-none">
-                        <span>{formatTime(msg.timestamp)}</span>
-                        <button
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          className="p-0.5 hover:text-[#ededef] transition-colors"
-                          title="Copy"
-                        >
-                          {copiedId === msg.id ? (
-                            <IconCheck size={10} className="text-[#ededef]" />
-                          ) : (
-                            <IconCopy size={10} />
-                          )}
-                        </button>
+                      <div className="text-[13px] leading-relaxed text-zv-primary select-text">
+                        {msg.content}
                       </div>
                     </div>
                   ) : (
                     <div className="flex flex-col gap-2 mr-auto w-full select-text">
                       {(msg.thoughts || (msg.toolCalls && msg.toolCalls.length > 0)) && (
                         <ThinkingTimeline
-                          elapsedSeconds={isActivelyStreaming ? 1.2 : 1.8}
+                          elapsedSeconds={
+                            isActivelyStreaming
+                              ? 1.2
+                              : msg.thinkingDurationMs
+                              ? msg.thinkingDurationMs / 1000
+                              : 1.8
+                          }
                           isCompleted={!isActivelyStreaming}
                           activeStatusText="Thinking..."
                           thinkingText={msg.thoughts}
@@ -486,36 +504,53 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         />
                       )}
                       {msg.content ? (
-                        <div className="text-[13px] leading-[22px] text-[#d6d3e0] flex flex-col gap-2 font-normal whitespace-pre-wrap">
+                        <div className="text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal whitespace-pre-wrap">
                           <span>
                             {msg.content}
                             {isActivelyStreaming && (
-                              <span className="inline-block w-1.5 h-3.5 bg-[#388bfd] animate-pulse ml-1 align-middle" />
+                              <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse ml-1 align-middle" />
                             )}
                           </span>
                         </div>
                       ) : null}
-                      {!isActivelyStreaming && msg.content && (
-                        <div className="flex items-center gap-2.5 text-[10.5px] text-[#555260] pt-1 select-none font-mono">
+
+                      {/* Calm Action Approval Card */}
+                      {msg.approvalRequest && targetSessionId && (
+                        <ActionApprovalCard
+                          request={msg.approvalRequest}
+                          onApprove={(id) => approvePendingRequest(targetSessionId, id)}
+                          onReject={(id, reason) => rejectPendingRequest(targetSessionId, id, reason)}
+                          onDefer={(id) => deferPendingRequest(targetSessionId, id)}
+                          onFeedback={(id, fb) => feedbackPendingRequest(targetSessionId, id, fb)}
+                        />
+                      )}
+
+                      {/* Turn Tokenomics & Telemetry Footer */}
+                      {msg.tokenomics ? (
+                        <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
+                          <TurnTokenomicsBadge tokenomics={msg.tokenomics} />
+                        </div>
+                      ) : !isActivelyStreaming && msg.content ? (
+                        <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
                           <button
                             onClick={() => handleCopy(msg.id, msg.content)}
-                            className="p-0.5 hover:text-[#ededef] transition-colors"
+                            className="p-0.5 hover:text-zv-primary transition-colors"
                             title="Copy response"
                           >
                             {copiedId === msg.id ? (
-                              <IconCheck size={11} className="text-[#ededef]" />
+                              <IconCheck size={11} className="text-zv-primary" />
                             ) : (
                               <IconCopy size={11} />
                             )}
                           </button>
-                          <button className="p-0.5 hover:text-[#ededef] transition-colors" title="Share">
+                          <button className="p-0.5 hover:text-zv-primary transition-colors" title="Share">
                             <IconShare size={11} />
                           </button>
                           <span>Usage 185K tok</span>
                           <span>·</span>
                           <span>{formatTime(msg.timestamp)}</span>
                         </div>
-                      )}
+                      ) : null}
                     </div>
                   )}
                 </div>

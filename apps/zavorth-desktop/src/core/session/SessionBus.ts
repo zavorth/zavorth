@@ -165,6 +165,27 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
         role: 'assistant',
         content: 'Active item: connecting sidebar project hover actions (`⋮` and `+`), file explorer shell integration, and sort/filter display options.',
         timestamp: Date.now() - 20900000,
+        thoughts: 'Evaluating remaining desktop parity items against Wave 1 specifications and unified surfaces contract: full-width user bubble, calm approval card, and tokenomics telemetry.',
+        thinkingDurationMs: 1240,
+        tokenomics: {
+          promptTokens: 1840,
+          reasoningTokens: 420,
+          completionTokens: 210,
+          cacheReadTokens: 1024,
+          costCents: 0.18,
+          modelName: 'DeepSeek-V4.1-Flash',
+          durationMs: 1240,
+        },
+        approvalRequest: {
+          id: 'appr-wave1-1',
+          toolName: 'workspace_apply_patch',
+          title: 'Apply Wave 1 Chat & Composer Surface Unification',
+          commandOrDetails: 'git apply patch-wave1-chat-composer.diff --check\nUpdating ChatStreamView with ActionApprovalCard and EffortPanel',
+          diff: '@@ -14,6 +14,9 @@\n+import { ActionApprovalCard, EffortPanel } from "@zavorth/ui";\n+import { TurnTokenomicsBadge } from "@zavorth/ui";',
+          riskLevel: 'medium',
+          blastRadius: 'Replaces legacy user bubble and embeds calm approval cards in apps/zavorth-desktop',
+          status: 'pending',
+        },
       },
     ],
     subagents: [],
@@ -1153,4 +1174,79 @@ export function cancelActiveStream(): void {
   if (desktopBridge.isElectron && activeSessionId) {
     void desktopBridge.sendIpc(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, { sessionId: activeSessionId });
   }
+}
+
+export function approvePendingRequest(sessionId: string, approvalId: string): void {
+  const current = sessionsStore.get();
+  const updated = current.map((s) => {
+    if (s.id !== sessionId) return s;
+    return {
+      ...s,
+      messages: s.messages.map((m) => {
+        if (m.approvalRequest?.id === approvalId) {
+          return {
+            ...m,
+            approvalRequest: {
+              ...m.approvalRequest,
+              status: 'approved' as const,
+            },
+          };
+        }
+        return m;
+      }),
+    };
+  });
+  sessionsStore.set(updated);
+}
+
+export function rejectPendingRequest(sessionId: string, approvalId: string, reason?: string): void {
+  const current = sessionsStore.get();
+  const updated = current.map((s) => {
+    if (s.id !== sessionId) return s;
+    return {
+      ...s,
+      messages: s.messages.map((m) => {
+        if (m.approvalRequest?.id === approvalId) {
+          return {
+            ...m,
+            approvalRequest: {
+              ...m.approvalRequest,
+              status: 'rejected' as const,
+              decisionReason: reason,
+            },
+          };
+        }
+        return m;
+      }),
+    };
+  });
+  sessionsStore.set(updated);
+}
+
+export function deferPendingRequest(sessionId: string, approvalId: string): void {
+  const current = sessionsStore.get();
+  const updated = current.map((s) => {
+    if (s.id !== sessionId) return s;
+    return {
+      ...s,
+      messages: s.messages.map((m) => {
+        if (m.approvalRequest?.id === approvalId) {
+          return {
+            ...m,
+            approvalRequest: {
+              ...m.approvalRequest,
+              status: 'deferred' as const,
+            },
+          };
+        }
+        return m;
+      }),
+    };
+  });
+  sessionsStore.set(updated);
+}
+
+export function feedbackPendingRequest(sessionId: string, approvalId: string, feedback: string): void {
+  rejectPendingRequest(sessionId, approvalId, feedback);
+  void dispatchPromptToAgent(feedback);
 }

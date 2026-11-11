@@ -1,3 +1,5 @@
+import type { TurnTokenomics, ApprovalRequest } from '@zavorth/ui';
+
 export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';
 
 export interface ToolCallExecution {
@@ -16,6 +18,9 @@ export interface WorkspaceMessage {
   readonly content: string;
   readonly timestamp: number;
   readonly thoughts?: string;
+  readonly thinkingDurationMs?: number;
+  readonly tokenomics?: TurnTokenomics;
+  readonly approvalRequest?: ApprovalRequest;
   readonly toolCalls?: readonly ToolCallExecution[];
   readonly codeCitations?: readonly {
     readonly filePath: string;
