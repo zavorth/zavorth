@@ -49,11 +49,22 @@ export interface BackgroundTask {
   readonly logs?: readonly string[];
 }
 
+export interface WorkspaceProjectWorktree {
+  readonly id: string;
+  readonly path: string;
+  readonly branch: string;
+  readonly isPrimary: boolean;
+  readonly isAgentWorktree?: boolean;
+}
+
 export interface WorkspaceProject {
   readonly id: string;
   readonly name: string;
   readonly path: string;
   readonly createdAt: number;
+  readonly branch?: string;
+  readonly dirtyCount?: number;
+  readonly worktrees?: readonly WorkspaceProjectWorktree[];
 }
 
 export interface WorkspaceSession {

@@ -180,3 +180,31 @@ export type {
   TurnTokenomicsBadgeProps,
 } from './features/chat';
 
+export {
+  SessionsSidebar,
+  BotsSidebar,
+  ProjectsSidebar,
+  UnifiedSidebar,
+  DATE_GROUP_LABELS,
+  groupSessionsByDate,
+} from './features/sidebar';
+export type {
+  SidebarTab,
+  SessionStatusIndicator,
+  SessionSummary,
+  DateGroupKey,
+  SidebarSortOrder,
+  SidebarGroupingMode,
+  BotComposition,
+  BotIsolationMode,
+  BotPresence,
+  BotAvatarKind,
+  BotSummary,
+  ProjectWorktree,
+  ProjectSummary,
+  SessionsSidebarProps,
+  BotsSidebarProps,
+  ProjectsSidebarProps,
+  UnifiedSidebarProps,
+} from './features/sidebar';
+

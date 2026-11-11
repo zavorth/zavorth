@@ -1,0 +1,141 @@
+export type SidebarTab = 'sessions' | 'bots' | 'projects';
+
+export type SessionStatusIndicator = 'blue' | 'amber' | 'green' | 'none';
+
+export interface SessionSummary {
+  readonly id: string;
+  readonly title: string;
+  readonly projectId?: string | undefined;
+  readonly projectName?: string | undefined;
+  readonly isPinned: boolean;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+  readonly totalTokens?: number | undefined;
+  readonly costCents?: number | undefined;
+  readonly modelId?: string | undefined;
+  readonly statusIndicator?: SessionStatusIndicator | undefined;
+  readonly isArchived?: boolean | undefined;
+  readonly messageCount?: number | undefined;
+}
+
+export type DateGroupKey = 'today' | 'yesterday' | 'past7days' | 'past30days' | 'older';
+
+export const DATE_GROUP_LABELS: Readonly<Record<DateGroupKey, string>> = {
+  today: 'Today',
+  yesterday: 'Yesterday',
+  past7days: 'Previous 7 Days',
+  past30days: 'Previous 30 Days',
+  older: 'Older',
+};
+
+export type SidebarSortOrder = 'updated' | 'created' | 'tokens' | 'cost';
+
+export type SidebarGroupingMode = 'date' | 'project';
+
+export type BotComposition =
+  | 'specialist'
+  | 'verifier'
+  | 'researcher'
+  | 'executor'
+  | 'critic'
+  | 'observer'
+  | 'background'
+  | 'team'
+  | 'swarm'
+  | 'kanban';
+
+export type BotIsolationMode =
+  | 'direct'
+  | 'temp-worktree'
+  | 'docker'
+  | 'wsl'
+  | 'external-sandbox';
+
+export type BotPresence = 'idle' | 'active' | 'busy';
+
+export type BotAvatarKind =
+  | 'bot'
+  | 'database'
+  | 'shield'
+  | 'cloud'
+  | 'globe'
+  | 'sparkles'
+  | 'terminal';
+
+export interface BotSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
+  readonly avatar: BotAvatarKind;
+  readonly composition: BotComposition;
+  readonly isolationMode: BotIsolationMode;
+  readonly presence: BotPresence;
+  readonly modelPreference?: string | undefined;
+  readonly allowedTools?: readonly string[] | undefined;
+  readonly routinesCount?: number | undefined;
+  readonly mandate?: string | undefined;
+  readonly activeTask?: string | undefined;
+}
+
+export interface ProjectWorktree {
+  readonly id: string;
+  readonly path: string;
+  readonly branch: string;
+  readonly isPrimary: boolean;
+  readonly isAgentWorktree?: boolean | undefined;
+  readonly dirtyCount?: number | undefined;
+}
+
+export interface ProjectSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly path: string;
+  readonly createdAt: number;
+  readonly lastOpenedAt?: number | undefined;
+  readonly branch?: string | undefined;
+  readonly dirtyCount?: number | undefined;
+  readonly worktrees?: readonly ProjectWorktree[] | undefined;
+  readonly sessionsCount?: number | undefined;
+}
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Groups sessions chronologically according to updatedAt timestamp.
+ */
+export function groupSessionsByDate(
+  sessions: readonly SessionSummary[],
+  nowMs: number = Date.now()
+): Record<DateGroupKey, SessionSummary[]> {
+  const result: Record<DateGroupKey, SessionSummary[]> = {
+    today: [],
+    yesterday: [],
+    past7days: [],
+    past30days: [],
+    older: [],
+  };
+
+  const startOfToday = new Date(nowMs);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfTodayMs = startOfToday.getTime();
+  const startOfYesterdayMs = startOfTodayMs - ONE_DAY_MS;
+  const startOfPast7DaysMs = startOfTodayMs - 7 * ONE_DAY_MS;
+  const startOfPast30DaysMs = startOfTodayMs - 30 * ONE_DAY_MS;
+
+  for (const session of sessions) {
+    const timestamp = session.updatedAt || session.createdAt;
+    if (timestamp >= startOfTodayMs) {
+      result.today.push(session);
+    } else if (timestamp >= startOfYesterdayMs) {
+      result.yesterday.push(session);
+    } else if (timestamp >= startOfPast7DaysMs) {
+      result.past7days.push(session);
+    } else if (timestamp >= startOfPast30DaysMs) {
+      result.past30days.push(session);
+    } else {
+      result.older.push(session);
+    }
+  }
+
+  return result;
+}

@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import type { BotSummary, SidebarTab } from '@zavorth/ui';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
@@ -24,18 +25,55 @@ export const INITIAL_PROJECTS: readonly WorkspaceProject[] = [
     name: 'DEV WORKSPACE',
     path: 'c:\\DEV WORKSPACE',
     createdAt: Date.now() - 86400000 * 30,
+    branch: 'main',
+    dirtyCount: 0,
+    worktrees: [
+      {
+        id: 'wt-dev-main',
+        path: 'c:\\DEV WORKSPACE',
+        branch: 'main',
+        isPrimary: true,
+      },
+    ],
+  },
+  {
+    id: 'zavorth',
+    name: 'Zavorth Monorepo',
+    path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
+    createdAt: Date.now() - 86400000 * 20,
+    branch: 'feature/unified-surfaces-core-ui',
+    dirtyCount: 0,
+    worktrees: [
+      {
+        id: 'wt-zv-primary',
+        path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
+        branch: 'feature/unified-surfaces-core-ui',
+        isPrimary: true,
+      },
+      {
+        id: 'wt-zv-agent',
+        path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth\\.worktrees\\agent-review',
+        branch: 'agent/audit-surface-unification',
+        isPrimary: false,
+        isAgentWorktree: true,
+      },
+    ],
   },
   {
     id: 'quantbrasil',
     name: 'QuantBrasil Redesign',
     path: 'c:\\DEV WORKSPACE\\Projetos\\QuantBrasil',
     createdAt: Date.now() - 86400000 * 14,
+    branch: 'master',
+    dirtyCount: 2,
   },
   {
     id: 'app-mobile',
     name: 'app',
     path: 'c:\\DEV WORKSPACE\\Projetos\\Zavorth\\apps\\android',
     createdAt: Date.now() - 86400000 * 7,
+    branch: 'develop',
+    dirtyCount: 0,
   },
 ];
 
@@ -640,6 +678,175 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
       }
     }
   } catch {}
+}
+
+export function renameSession(id: string, newTitle: string): void {
+  const current = sessionsStore.get();
+  let updatedSession: WorkspaceSession | null = null;
+  sessionsStore.set(
+    current.map((session) => {
+      if (session.id !== id) return session;
+      updatedSession = {
+        ...session,
+        title: newTitle,
+        updatedAt: Date.now(),
+      };
+      return updatedSession;
+    })
+  );
+  if (updatedSession) {
+    void persistSessionToDatabase(updatedSession);
+    void desktopBridge.sessionUpdateMeta({ sessionId: id, title: newTitle });
+  }
+}
+
+export function deleteSession(id: string): void {
+  const current = sessionsStore.get();
+  const next = current.filter((s) => s.id !== id);
+  sessionsStore.set(next);
+  if (activeSessionIdStore.get() === id && next.length > 0) {
+    const firstRemaining = next[0];
+    if (firstRemaining) {
+      activeSessionIdStore.set(firstRemaining.id);
+    }
+  }
+  void desktopBridge.sessionDelete(id);
+}
+
+export const INITIAL_BOTS: readonly BotSummary[] = [
+  {
+    id: 'sentinel',
+    name: 'Sentinel Guard',
+    role: 'Autonomous security scanner, permission boundary and risk auditor',
+    avatar: 'shield',
+    composition: 'verifier',
+    isolationMode: 'direct',
+    presence: 'active',
+    modelPreference: 'DeepSeek-V4.1-Flash',
+    allowedTools: ['security_audit', 'inspect_permissions', 'read_file'],
+    mandate: 'Enforce AGENTS.md 4-authority boundaries and verify blast radius',
+  },
+  {
+    id: 'orchestrator',
+    name: 'Swarm Orchestrator',
+    role: 'Unified cognitive director, multi-agent dispatch and synthesis loop',
+    avatar: 'sparkles',
+    composition: 'swarm',
+    isolationMode: 'direct',
+    presence: 'idle',
+    modelPreference: 'Claude-3.7-Sonnet',
+    allowedTools: ['swarm_dispatch', 'delegate_task', 'synthesize_results'],
+    mandate: 'Coordinate parallel workers and enforce verification ratchet',
+  },
+  {
+    id: 'executor-m1',
+    name: 'Core Code Engineer',
+    role: 'Clean Architecture implementation, strict typing and DDD contracts',
+    avatar: 'terminal',
+    composition: 'specialist',
+    isolationMode: 'temp-worktree',
+    presence: 'busy',
+    modelPreference: 'DeepSeek-V4.1-Flash',
+    allowedTools: ['write_file', 'edit_file', 'run_command', 'typecheck'],
+    mandate: 'Write complete, zero-placeholder code adhering to /ub-mode',
+  },
+  {
+    id: 'auditor-p0',
+    name: 'Quality & Test Verifier',
+    role: 'Unit & integration test generator, test runner and regression guard',
+    avatar: 'database',
+    composition: 'verifier',
+    isolationMode: 'temp-worktree',
+    presence: 'idle',
+    modelPreference: 'Gemini-2.0-Flash',
+    allowedTools: ['vitest_runner', 'read_file', 'lint_check'],
+    mandate: 'Guarantee 100% test passing gates prior to milestone sign-off',
+  },
+  {
+    id: 'explorer-mesh',
+    name: 'Sovereign Explorer',
+    role: 'Repository and web asset scout, documentation miner and indexer',
+    avatar: 'globe',
+    composition: 'researcher',
+    isolationMode: 'direct',
+    presence: 'idle',
+    modelPreference: 'Gemini-2.0-Flash',
+    allowedTools: ['search_web', 'read_doc', 'index_symbols'],
+    mandate: 'Explore codebase topologies and summarize architectural blueprints',
+  },
+];
+
+export const botsStore = atom<readonly BotSummary[]>(INITIAL_BOTS);
+export const activeSidebarTabStore = atom<SidebarTab>('sessions');
+
+export function setSidebarTab(tab: SidebarTab): void {
+  activeSidebarTabStore.set(tab);
+}
+
+export function spawnBotSession(botId: string): void {
+  const bot = botsStore.get().find((b) => b.id === botId);
+  const title = bot ? `Chat with ${bot.name}` : `Bot Session: ${botId}`;
+  const newSession: WorkspaceSession = {
+    id: `bot-session-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    title,
+    isPinned: false,
+    statusIndicator: 'blue',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    messages: [
+      {
+        id: `bot-intro-${Date.now()}`,
+        role: 'assistant',
+        content: bot
+          ? `Greetings! I am **${bot.name}** (@${bot.id}), running under **${bot.composition}** composition and **${bot.isolationMode}** isolation mode.\n\n*Mandate*: ${bot.mandate ?? bot.role}\n\nHow can I collaborate with you on this project?`
+          : `Session initiated with agent @${botId}.`,
+        timestamp: Date.now(),
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  };
+
+  sessionsStore.set([newSession, ...sessionsStore.get()]);
+  activeSessionIdStore.set(newSession.id);
+  activeSidebarTabStore.set('sessions');
+  void persistSessionToDatabase(newSession);
+}
+
+export function addBotToSwarm(botId: string): void {
+  const bot = botsStore.get().find((b) => b.id === botId);
+  if (!bot) return;
+
+  const activeId = activeSessionIdStore.get();
+  const subagent: SubagentSession = {
+    id: `subagent-${bot.id}-${Date.now()}`,
+    parentSessionId: activeId,
+    name: bot.name,
+    role: bot.role,
+    status: 'running',
+    unreadCount: 0,
+    branchName: bot.isolationMode === 'temp-worktree' ? `agent/${bot.id}-${Date.now().toString(36)}` : undefined,
+  };
+
+  const current = sessionsStore.get();
+  sessionsStore.set(
+    current.map((session) => {
+      if (session.id !== activeId) return session;
+      return {
+        ...session,
+        subagents: [...session.subagents, subagent],
+        updatedAt: Date.now(),
+      };
+    })
+  );
+}
+
+export function openProjectInTerminal(projectPath: string): void {
+  void desktopBridge.terminalStart({ cwd: projectPath });
+}
+
+export function openProjectInExplorer(projectPath: string): void {
+  void desktopBridge.sendIpc(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER, { path: projectPath });
 }
 
 export function togglePinSession(id: string): void {

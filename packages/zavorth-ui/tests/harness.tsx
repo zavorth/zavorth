@@ -59,3 +59,20 @@ export async function press(target: Element, key: string): Promise<void> {
 export async function hover(target: Element): Promise<void> {
   await dispatch(target, new MouseEvent('mouseover', { bubbles: true }));
 }
+
+/** Updates an input or textarea element's value and dispatches input/change events inside `act`. */
+export async function changeInput(
+  input: HTMLInputElement | HTMLTextAreaElement,
+  value: string
+): Promise<void> {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    input instanceof HTMLInputElement
+      ? window.HTMLInputElement.prototype
+      : window.HTMLTextAreaElement.prototype,
+    'value'
+  );
+  descriptor?.set?.call(input, value);
+  await dispatch(input, new Event('input', { bubbles: true }));
+  await dispatch(input, new Event('change', { bubbles: true }));
+}
+

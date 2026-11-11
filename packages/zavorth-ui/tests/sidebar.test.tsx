@@ -1,0 +1,308 @@
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import {
+  SessionsSidebar,
+  BotsSidebar,
+  ProjectsSidebar,
+  UnifiedSidebar,
+  groupSessionsByDate,
+  type SessionSummary,
+  type BotSummary,
+  type ProjectSummary,
+} from '../src/features/sidebar';
+import { render, click, changeInput } from './harness';
+
+const NOW = 1762819200000;
+
+const MOCK_SESSIONS: readonly SessionSummary[] = [
+  {
+    id: 's-1',
+    title: 'Design System Audit',
+    isPinned: true,
+    createdAt: NOW - 3600000,
+    updatedAt: NOW - 1800000,
+    totalTokens: 12500,
+    costCents: 4.5,
+    statusIndicator: 'green',
+  },
+  {
+    id: 's-2',
+    title: 'Today Active Chat',
+    isPinned: false,
+    createdAt: NOW - 7200000,
+    updatedAt: NOW - 3600000,
+    totalTokens: 3200,
+    statusIndicator: 'blue',
+  },
+  {
+    id: 's-3',
+    title: 'Yesterday Bug Investigation',
+    isPinned: false,
+    createdAt: NOW - 86400000 * 1.5,
+    updatedAt: NOW - 86400000 * 1.2,
+    totalTokens: 8500,
+  },
+  {
+    id: 's-4',
+    title: 'Older Research Task',
+    isPinned: false,
+    createdAt: NOW - 86400000 * 40,
+    updatedAt: NOW - 86400000 * 35,
+    totalTokens: 15000,
+  },
+];
+
+const MOCK_BOTS: readonly BotSummary[] = [
+  {
+    id: 'sentinel',
+    name: 'Sentinel Guard',
+    role: 'Autonomous security scanner and boundary inspector',
+    avatar: 'shield',
+    composition: 'verifier',
+    isolationMode: 'direct',
+    presence: 'active',
+    modelPreference: 'DeepSeek-V4.1-Flash',
+    allowedTools: ['read_file', 'inspect_security'],
+  },
+  {
+    id: 'executor-m1',
+    name: 'Core Refactorer',
+    role: 'High-speed code refactoring engine and TS migration',
+    avatar: 'terminal',
+    composition: 'specialist',
+    isolationMode: 'temp-worktree',
+    presence: 'busy',
+    modelPreference: 'Claude-3.7-Sonnet',
+    allowedTools: ['edit_file', 'run_command'],
+  },
+  {
+    id: 'swarm-lead',
+    name: 'Swarm Orchestrator',
+    role: 'Coordinates multi-agent task distribution and synthesis',
+    avatar: 'sparkles',
+    composition: 'swarm',
+    isolationMode: 'direct',
+    presence: 'idle',
+    modelPreference: 'Gemini-2.0-Flash',
+  },
+];
+
+const MOCK_PROJECTS: readonly ProjectSummary[] = [
+  {
+    id: 'zavorth-main',
+    name: 'Zavorth Workspace',
+    path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
+    createdAt: NOW - 86400000 * 30,
+    branch: 'feature/unified-surfaces',
+    dirtyCount: 3,
+    sessionsCount: 14,
+    worktrees: [
+      {
+        id: 'wt-main',
+        path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
+        branch: 'feature/unified-surfaces',
+        isPrimary: true,
+      },
+      {
+        id: 'wt-agent-1',
+        path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth\\.worktrees\\agent-1',
+        branch: 'agent-temp-branch',
+        isPrimary: false,
+        isAgentWorktree: true,
+      },
+    ],
+  },
+];
+
+describe('groupSessionsByDate', () => {
+  it('groups sessions into proper chronological buckets', () => {
+    const grouped = groupSessionsByDate(MOCK_SESSIONS, NOW);
+    expect(grouped.today.length).toBeGreaterThanOrEqual(1);
+    expect(grouped.yesterday.length).toBe(1);
+    expect(grouped.older.length).toBe(1);
+  });
+});
+
+describe('SessionsSidebar', () => {
+  it('renders pinned sessions and date groups', async () => {
+    const handleSelect = vi.fn();
+    const handleTogglePin = vi.fn();
+
+    const view = await render(
+      <SessionsSidebar
+        sessions={MOCK_SESSIONS}
+        activeSessionId="s-1"
+        onSelectSession={handleSelect}
+        onTogglePin={handleTogglePin}
+        referenceNowMs={NOW}
+      />
+    );
+
+    expect(view.container.textContent).toContain('Pinned');
+    expect(view.container.textContent).toContain('Design System Audit');
+    expect(view.container.textContent).toContain('Today Active Chat');
+
+    // Click on unpinned session
+    const sessionItem = view.container.querySelector('[data-testid="session-item-s-2"]');
+    expect(sessionItem).toBeTruthy();
+    if (sessionItem) {
+      await click(sessionItem);
+      expect(handleSelect).toHaveBeenCalledWith('s-2', false);
+    }
+
+    view.unmount();
+  });
+
+  it('filters sessions using the search input', async () => {
+    const view = await render(
+      <SessionsSidebar
+        sessions={MOCK_SESSIONS}
+        onSelectSession={vi.fn()}
+        onTogglePin={vi.fn()}
+        referenceNowMs={NOW}
+      />
+    );
+
+    const searchInput = view.container.querySelector<HTMLInputElement>(
+      '[data-testid="sessions-search-input"]'
+    );
+    expect(searchInput).toBeTruthy();
+
+    if (searchInput) {
+      await changeInput(searchInput, 'Investigation');
+
+      expect(view.container.textContent).toContain('Yesterday Bug Investigation');
+      expect(view.container.textContent).not.toContain('Design System Audit');
+    }
+
+    view.unmount();
+  });
+});
+
+describe('BotsSidebar', () => {
+  it('renders bots with avatars and handles chat spawn', async () => {
+    const handleSpawn = vi.fn();
+    const handleAddToSwarm = vi.fn();
+
+    const view = await render(
+      <BotsSidebar
+        bots={MOCK_BOTS}
+        onSpawnBotSession={handleSpawn}
+        onAddToSwarm={handleAddToSwarm}
+      />
+    );
+
+    expect(view.container.textContent).toContain('Sentinel Guard');
+    expect(view.container.textContent).toContain('@sentinel');
+    expect(view.container.textContent).toContain('Core Refactorer');
+
+    const botCard = view.container.querySelector('[data-testid="bot-card-sentinel"]');
+    expect(botCard).toBeTruthy();
+
+    if (botCard) {
+      const chatButton = botCard.querySelector('button');
+      expect(chatButton).toBeTruthy();
+      if (chatButton) {
+        await click(chatButton);
+        expect(handleSpawn).toHaveBeenCalledWith('sentinel');
+      }
+    }
+
+    view.unmount();
+  });
+
+  it('filters bots by composition pill', async () => {
+    const view = await render(
+      <BotsSidebar
+        bots={MOCK_BOTS}
+        onSpawnBotSession={vi.fn()}
+      />
+    );
+
+    const swarmPill = Array.from(view.container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Swarm'
+    );
+    expect(swarmPill).toBeTruthy();
+
+    if (swarmPill) {
+      await click(swarmPill);
+      expect(view.container.textContent).toContain('Swarm Orchestrator');
+      expect(view.container.textContent).not.toContain('Sentinel Guard');
+    }
+
+    view.unmount();
+  });
+});
+
+describe('ProjectsSidebar', () => {
+  it('renders project with branch and worktrees', async () => {
+    const handleOpenFolder = vi.fn();
+    const handleTerminal = vi.fn();
+
+    const view = await render(
+      <ProjectsSidebar
+        projects={MOCK_PROJECTS}
+        onOpenFolderDialog={handleOpenFolder}
+        onOpenTerminal={handleTerminal}
+      />
+    );
+
+    expect(view.container.textContent).toContain('Zavorth Workspace');
+    expect(view.container.textContent).toContain('feature/unified-surfaces');
+    expect(view.container.textContent).toContain('3 modified');
+
+    const terminalBtn = Array.from(view.container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Terminal')
+    );
+    expect(terminalBtn).toBeTruthy();
+
+    if (terminalBtn) {
+      await click(terminalBtn);
+      expect(handleTerminal).toHaveBeenCalledWith('C:\\DEV WORKSPACE\\Projetos\\Zavorth');
+    }
+
+    view.unmount();
+  });
+});
+
+describe('UnifiedSidebar', () => {
+  it('switches tabs between Chats, Bots, and Projects', async () => {
+    const handleTabChange = vi.fn();
+
+    const view = await render(
+      <UnifiedSidebar
+        sessions={MOCK_SESSIONS}
+        bots={MOCK_BOTS}
+        projects={MOCK_PROJECTS}
+        onSelectSession={vi.fn()}
+        onTogglePin={vi.fn()}
+        onSpawnBotSession={vi.fn()}
+        onOpenFolderDialog={vi.fn()}
+        onTabChange={handleTabChange}
+      />
+    );
+
+    expect(view.container.querySelector('[data-testid="sessions-sidebar"]')).toBeTruthy();
+
+    // Switch to Bots tab
+    const tabBots = view.container.querySelector('[data-testid="tab-bots"]');
+    expect(tabBots).toBeTruthy();
+    if (tabBots) {
+      await click(tabBots);
+      expect(handleTabChange).toHaveBeenCalledWith('bots');
+      expect(view.container.querySelector('[data-testid="bots-sidebar"]')).toBeTruthy();
+    }
+
+    // Switch to Projects tab
+    const tabProjects = view.container.querySelector('[data-testid="tab-projects"]');
+    expect(tabProjects).toBeTruthy();
+    if (tabProjects) {
+      await click(tabProjects);
+      expect(handleTabChange).toHaveBeenCalledWith('projects');
+      expect(view.container.querySelector('[data-testid="projects-sidebar"]')).toBeTruthy();
+    }
+
+    view.unmount();
+  });
+});
