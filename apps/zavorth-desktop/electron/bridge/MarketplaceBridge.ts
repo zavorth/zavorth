@@ -1,28 +1,12 @@
 import { ipcMain, type BrowserWindow } from 'electron';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import {
   IPC_CHANNELS,
   type MarketplaceItemPayload,
   type MarketplaceTogglePayload,
   type MarketplaceAddCustomPayload,
   type MarketplaceOperationResult,
-  type PluginSection,
 } from './IpcContracts.js';
 import { gatewayStreamBridge } from './GatewayStreamBridge.js';
-import { ZAVORTH_CONFIG_DIR } from './SystemBridge.js';
-
-const CUSTOM_EXTENSIONS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'custom-extensions.json');
-
-interface CustomExtensionRecord {
-  readonly id: string;
-  readonly type: 'mcp' | 'plugin' | 'skill';
-  readonly name: string;
-  readonly description: string;
-  readonly command?: string;
-  readonly createdAt: number;
-}
 
 /** A plugin entry as the Gateway publishes it. */
 type GatewayPluginEntry = {
@@ -62,38 +46,6 @@ type GatewaySkillsLibraryResult = {
 function readEntryId(entry: GatewayPluginEntry | GatewaySkillEntry): string | undefined {
   const id = entry.id ?? ('skillId' in entry ? entry.skillId : undefined);
   return typeof id === 'string' && id.length > 0 ? id : undefined;
-}
-
-
-function ensureConfigDir(): void {
-  if (!fs.existsSync(ZAVORTH_CONFIG_DIR)) {
-    fs.mkdirSync(ZAVORTH_CONFIG_DIR, { recursive: true });
-  }
-}
-
-function loadCustomExtensions(): CustomExtensionRecord[] {
-  ensureConfigDir();
-  try {
-    if (fs.existsSync(CUSTOM_EXTENSIONS_FILE)) {
-      const content = fs.readFileSync(CUSTOM_EXTENSIONS_FILE, 'utf-8');
-      const parsed = JSON.parse(content);
-      if (Array.isArray(parsed)) {
-        return parsed as CustomExtensionRecord[];
-      }
-    }
-  } catch (err) {
-    console.error('[MarketplaceBridge] Failed to read custom extensions:', err);
-  }
-  return [];
-}
-
-function saveCustomExtensions(items: readonly CustomExtensionRecord[]): void {
-  ensureConfigDir();
-  try {
-    fs.writeFileSync(CUSTOM_EXTENSIONS_FILE, JSON.stringify(items, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('[MarketplaceBridge] Failed to write custom extensions:', err);
-  }
 }
 
 export class MarketplaceBridge {
@@ -254,47 +206,49 @@ export class MarketplaceBridge {
     }
   }
 
+  /**
+   * Adds a custom plugin, skill or MCP server.
+   *
+   * The gateway owns every catalogue: a plugin is installed through the
+   * gateway's own install method, a skill through the skill library. The
+   * desktop keeps no list of its own.
+   */
   public async addCustomExtension(
     payload: MarketplaceAddCustomPayload
   ): Promise<MarketplaceOperationResult> {
-    const { type, name, description, command } = payload;
+    const { type, name, description } = payload;
     if (!name || !description) {
       return { success: false, error: 'Name and description are required.' };
     }
-
-    const items = loadCustomExtensions();
-    const newRecord: CustomExtensionRecord = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      type,
-      name,
-      description,
-      command,
-      createdAt: Date.now(),
-    };
-
-    saveCustomExtensions([...items, newRecord]);
-
-    // If it is an MCP server with a command, register it in ~/.zavorth/mcp_servers.json
-    if (type === 'mcp' && command) {
-      try {
-        const mcpConfigFile = path.join(ZAVORTH_CONFIG_DIR, 'mcp_servers.json');
-        let currentServers: Record<string, unknown> = {};
-        if (fs.existsSync(mcpConfigFile)) {
-          currentServers = JSON.parse(fs.readFileSync(mcpConfigFile, 'utf-8'));
-        }
-        const serverKey = name.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-        currentServers[serverKey] = {
-          command: command.split(' ')[0],
-          args: command.split(' ').slice(1),
-          description,
-        };
-        fs.writeFileSync(mcpConfigFile, JSON.stringify(currentServers, null, 2), 'utf-8');
-      } catch (err) {
-        console.warn('[MarketplaceBridge] Failed to write to mcp_servers.json:', err);
-      }
+    if (!gatewayStreamBridge.getStatus().connected) {
+      return { success: false, error: 'The Gateway is offline; nothing was added.' };
     }
 
-    return { success: true };
+    try {
+      if (type === 'plugin') {
+        await gatewayStreamBridge.request('plugins.install', {
+          source: 'npm',
+          spec: name,
+        });
+        return { success: true };
+      }
+      if (type === 'skill') {
+        await gatewayStreamBridge.request('skills.library.save', {
+          slug: name,
+          content: description,
+          expectedRevision: null,
+        });
+        return { success: true };
+      }
+      return {
+        success: false,
+        error:
+          'The Gateway does not register MCP servers over the wire, and the configuration it publishes is redacted. Add the server to the Gateway configuration.',
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: message };
+    }
   }
 }
 

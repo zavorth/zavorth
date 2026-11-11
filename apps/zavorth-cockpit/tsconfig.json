@@ -26,6 +26,8 @@
     "verbatimModuleSyntax": true,
     "paths": {
       "zavorth/plugin-sdk/*": ["./src/plugin-sdk/*.ts"],
+      "@zavorth/ui": ["../../packages/zavorth-ui/src/index.ts"],
+      "@zavorth/ui/*": ["../../packages/zavorth-ui/src/*"],
       "@zavorth/ai": ["./packages/ai/src/index.ts"],
       "@zavorth/ai/diagnostics": ["./packages/ai/src/utils/diagnostics.ts"],
       "@zavorth/ai/event-stream": ["./packages/ai/src/utils/event-stream.ts"],
