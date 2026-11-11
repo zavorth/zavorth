@@ -85,6 +85,26 @@ export interface SetPermissionPayload {
   readonly sessionKey?: string;
 }
 
+/** A session as the gateway owns it. */
+export interface GatewaySessionSummary {
+  readonly key: string;
+  readonly title: string;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+  readonly permissionMode?: string | undefined;
+  readonly model?: string | undefined;
+  readonly thinkingLevel?: string | undefined;
+  readonly running: boolean;
+}
+
+/** What the desktop asks the gateway for when it opens a session. */
+export interface GatewaySessionCreatePayload {
+  readonly title?: string | undefined;
+  readonly model?: string | undefined;
+  readonly thinkingLevel?: string | undefined;
+  readonly permissionMode?: string | undefined;
+}
+
 export interface TerminalExecutePayload {
   readonly command: string;
   readonly cwd?: string;
@@ -303,6 +323,8 @@ export const IPC_CHANNELS = {
   SESSION_SAVE: 'zavorth:session:save',
   SESSION_DELETE: 'zavorth:session:delete',
   SESSION_UPDATE_META: 'zavorth:session:update-meta',
+  SESSION_GATEWAY_LIST: 'zavorth:session:gateway-list',
+  SESSION_GATEWAY_CREATE: 'zavorth:session:gateway-create',
   MARKETPLACE_LIST_PLUGINS: 'zavorth:marketplace:list-plugins',
   MARKETPLACE_TOGGLE_PLUGIN: 'zavorth:marketplace:toggle-plugin',
   MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',

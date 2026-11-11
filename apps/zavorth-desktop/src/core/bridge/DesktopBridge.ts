@@ -9,6 +9,8 @@ import {
   type SessionSavePayload,
   type SessionDeletePayload,
   type SessionUpdateMetaPayload,
+  type GatewaySessionCreatePayload,
+  type GatewaySessionSummary,
   type MarketplaceItemPayload,
   type MarketplaceTogglePayload,
   type MarketplaceAddCustomPayload,
@@ -40,6 +42,11 @@ export interface DesktopBridge {
   readonly sessionSave: (session: SavedSessionRecord) => Promise<{ success: boolean }>;
   readonly sessionDelete: (sessionId: string) => Promise<{ success: boolean }>;
   readonly sessionUpdateMeta: (payload: SessionUpdateMetaPayload) => Promise<{ success: boolean }>;
+  // Gateway session API
+  readonly sessionGatewayList: () => Promise<readonly GatewaySessionSummary[]>;
+  readonly sessionGatewayCreate: (
+    payload: GatewaySessionCreatePayload,
+  ) => Promise<{ key: string }>;
 
   // Marketplace API
   readonly marketplaceListPlugins: () => Promise<readonly MarketplaceItemPayload[]>;
@@ -136,6 +143,22 @@ class SovereignDesktopBridge implements DesktopBridge {
         payload
       )) || { success: false }
     );
+  }
+
+  // Gateway Session Methods
+  async sessionGatewayList(): Promise<readonly GatewaySessionSummary[]> {
+    const result = await this.sendIpc<readonly GatewaySessionSummary[]>(
+      IPC_CHANNELS.SESSION_GATEWAY_LIST
+    );
+    return result || [];
+  }
+
+  async sessionGatewayCreate(payload: GatewaySessionCreatePayload): Promise<{ key: string }> {
+    const result = await this.sendIpc<{ key: string }, GatewaySessionCreatePayload>(
+      IPC_CHANNELS.SESSION_GATEWAY_CREATE,
+      payload
+    );
+    return result ?? { key: '' };
   }
 
   // Marketplace API Implementation

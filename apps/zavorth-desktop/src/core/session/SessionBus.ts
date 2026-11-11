@@ -79,494 +79,7 @@ export const INITIAL_PROJECTS: readonly WorkspaceProject[] = [
 
 export const projectsStore = atom<readonly WorkspaceProject[]>(INITIAL_PROJECTS);
 
-export const sessionsStore = atom<readonly WorkspaceSession[]>([
-  // =========================================================================
-  // 1. PINNED CONVERSATIONS
-  // =========================================================================
-  {
-    id: 'pinned-logo',
-    title: 'Programe.ai Logo Identity',
-    isPinned: true,
-    createdAt: Date.now() - 14400000,
-    updatedAt: Date.now() - 7200000,
-    messages: [
-      {
-        id: 'msg-logo-1',
-        role: 'user',
-        content: 'Review the vector logos in brand assets and suggest SVG optimization for dark theme.',
-        timestamp: Date.now() - 14400000,
-      },
-      {
-        id: 'msg-logo-2',
-        role: 'assistant',
-        content: 'Optimized 4 SVG variants: reduced stroke weights to 1.2px, embedded pure CSS custom properties for dark mode `#ededef`, and exported lossless minified paths.',
-        timestamp: Date.now() - 14300000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'pinned-brain',
-    title: 'Brain Architecture',
-    isPinned: true,
-    createdAt: Date.now() - 10800000,
-    updatedAt: Date.now() - 3600000,
-    messages: [
-      {
-        id: 'msg-brain-1',
-        role: 'user',
-        content: 'Audit session bus memory isolation and verify IPC message boundaries.',
-        timestamp: Date.now() - 10800000,
-      },
-      {
-        id: 'msg-brain-2',
-        role: 'assistant',
-        content: 'Verified NanoStores reactive atom tree. Zero memory leaks across active sessions, atomic IPC communication with electron main process.',
-        timestamp: Date.now() - 10700000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'pinned-yt',
-    title: 'YouTube Manager Agent',
-    isPinned: true,
-    createdAt: Date.now() - 86400000,
-    updatedAt: Date.now() - 43200000,
-    messages: [
-      {
-        id: 'msg-yt-1',
-        role: 'user',
-        content: 'Check latest channel metrics and generate draft descriptions for video publishing.',
-        timestamp: Date.now() - 86400000,
-      },
-      {
-        id: 'msg-yt-2',
-        role: 'assistant',
-        content: 'Draft descriptions generated with timestamps and SEO tags. Video publishing queue is ready for review.',
-        timestamp: Date.now() - 86300000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-
-  // =========================================================================
-  // 2. WORKSPACE: DEV WORKSPACE (Exact sessions from user screenshot)
-  // =========================================================================
-  {
-    id: 'dev-ontol',
-    title: 'Zavorth Cockpit Ontology...',
-    isPinned: false,
-    workspaceId: 'dev-workspace',
-    workspaceName: 'DEV WORKSPACE',
-    statusIndicator: 'none',
-    createdAt: Date.now() - 25000000,
-    updatedAt: Date.now() - 12000000,
-    messages: [
-      {
-        id: 'msg-ontol-1',
-        role: 'user',
-        content: 'Audit domain model entities and IPC contracts between Cockpit and Desktop.',
-        timestamp: Date.now() - 25000000,
-      },
-      {
-        id: 'msg-ontol-2',
-        role: 'assistant',
-        content: 'Domain models audited: session-permission-exec-mode, project-registry, and token-meter aligned with clean architecture.',
-        timestamp: Date.now() - 24900000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'dev-falta',
-    title: 'FALTA FAZER',
-    isPinned: false,
-    workspaceId: 'dev-workspace',
-    workspaceName: 'DEV WORKSPACE',
-    statusIndicator: 'blue',
-    createdAt: Date.now() - 21000000,
-    updatedAt: Date.now() - 200000,
-    messages: [
-      {
-        id: 'msg-falta-1',
-        role: 'user',
-        content: 'List remaining desktop parity items: project explorer integration, context menus, and display options.',
-        timestamp: Date.now() - 21000000,
-      },
-      {
-        id: 'msg-falta-2',
-        role: 'assistant',
-        content: 'Active item: connecting sidebar project hover actions (`⋮` and `+`), file explorer shell integration, and sort/filter display options.',
-        timestamp: Date.now() - 20900000,
-        thoughts: 'Evaluating remaining desktop parity items against Wave 1 specifications and unified surfaces contract: full-width user bubble, calm approval card, and tokenomics telemetry.',
-        thinkingDurationMs: 1240,
-        tokenomics: {
-          promptTokens: 1840,
-          reasoningTokens: 420,
-          completionTokens: 210,
-          cacheReadTokens: 1024,
-          costCents: 0.18,
-          modelName: 'DeepSeek-V4.1-Flash',
-          durationMs: 1240,
-        },
-        approvalRequest: {
-          id: 'appr-wave1-1',
-          toolName: 'workspace_apply_patch',
-          title: 'Apply Wave 1 Chat & Composer Surface Unification',
-          commandOrDetails: 'git apply patch-wave1-chat-composer.diff --check\nUpdating ChatStreamView with ActionApprovalCard and EffortPanel',
-          diff: '@@ -14,6 +14,9 @@\n+import { ActionApprovalCard, EffortPanel } from "@zavorth/ui";\n+import { TurnTokenomicsBadge } from "@zavorth/ui";',
-          riskLevel: 'medium',
-          blastRadius: 'Replaces legacy user bubble and embeds calm approval cards in apps/zavorth-desktop',
-          status: 'pending',
-        },
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'dev-orchestration',
-    title: 'Agent Orchestration Review...',
-    isPinned: false,
-    workspaceId: 'dev-workspace',
-    workspaceName: 'DEV WORKSPACE',
-    statusIndicator: 'none',
-    createdAt: Date.now() - 18000000,
-    updatedAt: Date.now() - 9000000,
-    messages: [
-      {
-        id: 'msg-orch-1',
-        role: 'user',
-        content: 'Compare recursive agent dispatch against the orchestration plane and its supervision model.',
-        timestamp: Date.now() - 18000000,
-      },
-      {
-        id: 'msg-orch-2',
-        role: 'assistant',
-        content: 'Zavorth SwarmScalePlane provides budget containment and supervisor validation absent in generic loops.',
-        timestamp: Date.now() - 17900000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'dev-transact',
-    title: 'Arquitetura do Transaction...',
-    isPinned: false,
-    workspaceId: 'dev-workspace',
-    workspaceName: 'DEV WORKSPACE',
-    statusIndicator: 'none',
-    createdAt: Date.now() - 15000000,
-    updatedAt: Date.now() - 7500000,
-    messages: [
-      {
-        id: 'msg-trans-1',
-        role: 'user',
-        content: 'Review transactional rollback boundaries for workspace file modifications.',
-        timestamp: Date.now() - 15000000,
-      },
-      {
-        id: 'msg-trans-2',
-        role: 'assistant',
-        content: 'ShadowCheckpointStore verified: atomic snapshots recorded before write operations with one-click restore.',
-        timestamp: Date.now() - 14900000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-
-  // =========================================================================
-  // 3. WORKSPACE: QuantBrasil Redesign
-  // =========================================================================
-  {
-    id: 'eng-387',
-    title: 'ENG-387/388 Renewal pric...',
-    isPinned: false,
-    workspaceId: 'quantbrasil',
-    workspaceName: 'QuantBrasil Redesign',
-    statusIndicator: 'blue',
-    createdAt: Date.now() - 18000000,
-    updatedAt: Date.now() - 9000000,
-    messages: [
-      {
-        id: 'msg-387-1',
-        role: 'user',
-        content: 'Update the pricing card renewal logic for enterprise subscribers.',
-        timestamp: Date.now() - 18000000,
-      },
-      {
-        id: 'msg-387-2',
-        role: 'assistant',
-        content: 'Adjusted discount tiers and localized Brazilian Real currency formatting (R$). Verified checkout redirects.',
-        timestamp: Date.now() - 17900000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'eng-342',
-    title: 'ENG-342 Meta Pixel and priv...',
-    isPinned: false,
-    workspaceId: 'quantbrasil',
-    workspaceName: 'QuantBrasil Redesign',
-    statusIndicator: 'blue',
-    createdAt: Date.now() - 14400000,
-    updatedAt: Date.now() - 7200000,
-    messages: [
-      {
-        id: 'msg-342-1',
-        role: 'user',
-        content: 'Implement privacy sandbox compliance and defer Meta Pixel initialization.',
-        timestamp: Date.now() - 14400000,
-      },
-      {
-        id: 'msg-342-2',
-        role: 'assistant',
-        content: 'Pixel is now deferred until user consent is granted via the GDPR/LGPD banner. Zero unconsented telemetry tracking.',
-        timestamp: Date.now() - 14300000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'eng-backend',
-    title: 'Upgrade the backend web st...',
-    isPinned: false,
-    workspaceId: 'quantbrasil',
-    workspaceName: 'QuantBrasil Redesign',
-    statusIndicator: 'none',
-    createdAt: Date.now() - 10800000,
-    updatedAt: Date.now() - 5400000,
-    messages: [
-      {
-        id: 'msg-back-1',
-        role: 'user',
-        content: 'Migrate Node.js microservices to Fastify v5 with strict TypeScript contracts.',
-        timestamp: Date.now() - 10800000,
-      },
-      {
-        id: 'msg-back-2',
-        role: 'assistant',
-        content: 'Completed Fastify schema migration. Benchmark indicates a 32% latency reduction on the quote feed API.',
-        timestamp: Date.now() - 10700000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'eng-399',
-    title: 'ENG-399/413 Sign-up and o...',
-    isPinned: false,
-    workspaceId: 'quantbrasil',
-    workspaceName: 'QuantBrasil Redesign',
-    statusIndicator: 'blue',
-    createdAt: Date.now() - 7200000,
-    updatedAt: Date.now() - 3600000,
-    messages: [
-      {
-        id: 'msg-399-1',
-        role: 'user',
-        content: 'Redesign onboarding step 2 with passwordless SMS and email OTP confirmation.',
-        timestamp: Date.now() - 7200000,
-      },
-      {
-        id: 'msg-399-2',
-        role: 'assistant',
-        content: 'Step 2 updated with automatic focus progression and 6-digit PIN input. Clean keyboard navigation verified.',
-        timestamp: Date.now() - 7100000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'eng-412',
-    title: 'ENG-412 App redesign',
-    isPinned: false,
-    workspaceId: 'quantbrasil',
-    workspaceName: 'QuantBrasil Redesign',
-    statusIndicator: 'blue',
-    createdAt: Date.now() - 5400000,
-    updatedAt: Date.now() - 2700000,
-    messages: [
-      {
-        id: 'msg-412-1',
-        role: 'user',
-        content: 'Align the navigation rail and mobile drawer with the sovereign token scale.',
-        timestamp: Date.now() - 5400000,
-      },
-      {
-        id: 'msg-412-2',
-        role: 'assistant',
-        content: 'Drawer and rail updated with `#161519` background, `#23222a` borders, and responsive breakpoint transitions.',
-        timestamp: Date.now() - 5300000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'eng-400',
-    title: 'ENG-400 Credits',
-    isPinned: false,
-    workspaceId: 'quantbrasil',
-    workspaceName: 'QuantBrasil Redesign',
-    statusIndicator: 'amber',
-    createdAt: Date.now() - 3600000,
-    updatedAt: Date.now(),
-    messages: [
-      {
-        id: 'msg-1',
-        role: 'user',
-        content: 'Which image models do I have available in higgsfield?',
-        timestamp: Date.now() - 3600000,
-      },
-      {
-        id: 'msg-2',
-        role: 'assistant',
-        content: 'Loaded tools, used Higgsfield >\n\nYour Higgsfield account has these image models, grouped by use:',
-        timestamp: Date.now() - 3500000,
-        thoughts: 'Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories...',
-      },
-      {
-        id: 'msg-3',
-        role: 'user',
-        content: 'Please make a gif of a duck trying fly',
-        timestamp: Date.now() - 600000,
-      },
-    ],
-    subagents: [
-      {
-        id: 'sub-1',
-        parentSessionId: 'eng-400',
-        name: 'Worktree Code Generator',
-        role: 'Cleanroom Refactorer',
-        branchName: 'feat/cleanroom-core',
-        worktreePath: 'worktrees/wt-core',
-        status: 'running',
-        unreadCount: 0,
-      },
-    ],
-    activeTasks: [
-      {
-        id: 'task-1',
-        title: 'DevPreview Localhost Probe',
-        type: 'watch',
-        startedAt: Date.now() - 1200000,
-        status: 'running',
-      },
-    ],
-  },
-  {
-    id: 'eng-411',
-    title: 'ENG-411/414 Public site and...',
-    isPinned: false,
-    workspaceId: 'quantbrasil',
-    workspaceName: 'QuantBrasil Redesign',
-    statusIndicator: 'blue',
-    createdAt: Date.now() - 1800000,
-    updatedAt: Date.now() - 900000,
-    messages: [
-      {
-        id: 'msg-411-1',
-        role: 'user',
-        content: 'Check SEO open-graph tags and social cards for the public landing page.',
-        timestamp: Date.now() - 1800000,
-      },
-      {
-        id: 'msg-411-2',
-        role: 'assistant',
-        content: 'Meta tags verified: twitter:card, og:image (1200x630), and title tags generated dynamically per route.',
-        timestamp: Date.now() - 1700000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-
-  // =========================================================================
-  // 4. DIRECT SESSIONS (Ad-hoc / Sem Workspace)
-  // =========================================================================
-  {
-    id: 'direct-models',
-    title: 'Available image models',
-    isPinned: false,
-    createdAt: Date.now() - 7200000,
-    updatedAt: Date.now() - 1800000,
-    messages: [
-      {
-        id: 'msg-dir-1',
-        role: 'user',
-        content: 'Explore video and image generation models with motion control support.',
-        timestamp: Date.now() - 7200000,
-      },
-      {
-        id: 'msg-dir-2',
-        role: 'assistant',
-        content: 'Catalogued Kling O1, Seedream 5.0 Pro and FLUX.2 with multi-reference and directional camera support.',
-        timestamp: Date.now() - 7100000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'direct-benchmark',
-    title: 'Subagent Worktree Benchmark',
-    isPinned: false,
-    createdAt: Date.now() - 14400000,
-    updatedAt: Date.now() - 7200000,
-    messages: [
-      {
-        id: 'msg-bench-1',
-        role: 'user',
-        content: 'Benchmark isolated worktree branch creation performance against git clone.',
-        timestamp: Date.now() - 14400000,
-      },
-      {
-        id: 'msg-bench-2',
-        role: 'assistant',
-        content: 'Worktree generation completed in 42ms with shared object store, zero duplicate node_modules overhead.',
-        timestamp: Date.now() - 14300000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'direct-mnemos',
-    title: 'MNEMOS Research Notebook Synthesis',
-    isPinned: false,
-    createdAt: Date.now() - 28800000,
-    updatedAt: Date.now() - 14400000,
-    messages: [
-      {
-        id: 'msg-research-1',
-        role: 'user',
-        content: 'Draft the technical specification for MNEMOS research graph persistence.',
-        timestamp: Date.now() - 28800000,
-      },
-      {
-        id: 'msg-research-2',
-        role: 'assistant',
-        content: 'Outline synthesized: SQLite vector embeddings + Markdown frontmatter index + localized semantic clustering.',
-        timestamp: Date.now() - 28700000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-]);
+export const sessionsStore = atom<readonly WorkspaceSession[]>([]);
 
 export const BOT_SESSIONS: readonly WorkspaceSession[] = [
   {
@@ -637,7 +150,7 @@ export const BOT_SESSIONS: readonly WorkspaceSession[] = [
 
 export const botSessionsStore = atom<readonly WorkspaceSession[]>(BOT_SESSIONS);
 
-export const activeSessionIdStore = atom<string>('dev-falta');
+export const activeSessionIdStore = atom<string>('');
 export const splitSessionIdStore = atom<string | null>(null);
 
 export interface PickedElement {
@@ -741,18 +254,43 @@ export async function persistSessionToDatabase(session: WorkspaceSession): Promi
   } catch {}
 }
 
+/**
+ * Loads the sessions the gateway owns.
+ *
+ * The roster comes from the gateway; the local database only keeps the
+ * transcript the desktop received, so the two never disagree about which
+ * sessions exist.
+ */
 export async function initializeSessionsFromDatabase(): Promise<void> {
   try {
-    const records = await desktopBridge.sessionListAll();
-    if (records && records.length > 0) {
-      const mapped = records.map(mapRecordToSession);
-      sessionsStore.set(mapped);
-      const activeId = activeSessionIdStore.get();
-      if (!mapped.some((s) => s.id === activeId)) {
-        activeSessionIdStore.set(mapped[0].id);
-      }
+    const [records, gatewaySessions] = await Promise.all([
+      desktopBridge.sessionListAll(),
+      desktopBridge.sessionGatewayList(),
+    ]);
+    const cached = new Map(records.map((record) => [record.id, record]));
+    const sessions = gatewaySessions.map((summary): WorkspaceSession => {
+      const record = cached.get(summary.key);
+      return {
+        id: summary.key,
+        title: summary.title || record?.title || 'Session',
+        isPinned: record?.isPinned ?? false,
+        workspaceId: record?.projectId,
+        statusIndicator: summary.running ? 'blue' : 'none',
+        createdAt: summary.createdAt,
+        updatedAt: summary.updatedAt,
+        messages: record ? mapRecordToSession(record).messages : [],
+        subagents: [],
+        activeTasks: [],
+      };
+    });
+    sessionsStore.set(sessions);
+    const activeId = activeSessionIdStore.get();
+    if (!sessions.some((session) => session.id === activeId)) {
+      activeSessionIdStore.set(sessions[0]?.id ?? '');
     }
-  } catch {}
+  } catch (err) {
+    console.warn('Failed to load the gateway sessions:', err);
+  }
 }
 
 export function renameSession(id: string, newTitle: string): void {
@@ -1071,10 +609,16 @@ export function addMessageToActiveSession(message: WorkspaceMessage): void {
   }
 }
 
-export function createNewSession(title = 'New Session'): string {
-  const id = `session-${Date.now()}`;
+/**
+ * Opens a session in the gateway and keeps it in the desktop's transcript cache.
+ *
+ * The gateway owns the session; the key it returns is the session's identity
+ * on the wire, and the desktop never invents one.
+ */
+export async function createNewSession(title = 'New Session'): Promise<string> {
+  const key = await createGatewaySession(title);
   const newSession: WorkspaceSession = {
-    id,
+    id: key,
     title,
     isPinned: false,
     statusIndicator: 'none',
@@ -1085,16 +629,21 @@ export function createNewSession(title = 'New Session'): string {
     activeTasks: [],
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
-  activeSessionIdStore.set(id);
+  activeSessionIdStore.set(key);
   void persistSessionToDatabase(newSession);
-  return id;
+  return key;
 }
 
-export function createNewSessionInWorkspace(workspaceId: string, workspaceName: string, title?: string): string {
-  const id = `session-${Date.now()}`;
+export async function createNewSessionInWorkspace(
+  workspaceId: string,
+  workspaceName: string,
+  title?: string,
+): Promise<string> {
+  const sessionTitle = title || `Task in ${workspaceName}`;
+  const key = await createGatewaySession(sessionTitle);
   const newSession: WorkspaceSession = {
-    id,
-    title: title || `Task in ${workspaceName}`,
+    id: key,
+    title: sessionTitle,
     isPinned: false,
     workspaceId,
     workspaceName,
@@ -1106,9 +655,24 @@ export function createNewSessionInWorkspace(workspaceId: string, workspaceName: 
     activeTasks: [],
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
-  activeSessionIdStore.set(id);
+  activeSessionIdStore.set(key);
   void persistSessionToDatabase(newSession);
-  return id;
+  return key;
+}
+
+/** Creates a session in the gateway and returns the key it owns. */
+async function createGatewaySession(title: string): Promise<string> {
+  const model = selectedModelStore.get();
+  const result = await desktopBridge.sessionGatewayCreate({
+    title,
+    ...(model.id ? { model: model.id } : {}),
+    ...(effortLevelStore.get() ? { thinkingLevel: effortLevelStore.get() } : {}),
+    ...(permissionModeStore.get() ? { permissionMode: permissionModeStore.get() } : {}),
+  });
+  if (!result.key) {
+    throw new Error('The gateway created no session.');
+  }
+  return result.key;
 }
 
 export async function addWorkspaceProject(name: string, projectPath: string): Promise<WorkspaceProject> {

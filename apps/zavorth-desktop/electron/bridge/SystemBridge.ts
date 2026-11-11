@@ -17,6 +17,8 @@ import {
   type TerminalExecutePayload,
   type TerminalExecuteResult,
   type GatewayPromptDispatchPayload,
+  type GatewaySessionCreatePayload,
+  type GatewaySessionSummary,
   type GatewayStatusPayload,
   type WorkspaceReadTreePayload,
   type WorkspaceReadFilePayload,
@@ -587,11 +589,30 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     return gatewayStreamBridge.getStatus();
   };
 
+  const handleListGatewaySessions = async (): Promise<readonly GatewaySessionSummary[]> => {
+    try {
+      return await gatewayStreamBridge.listGatewaySessions();
+    } catch (err) {
+      console.error('Failed to list the gateway sessions:', err);
+      return [];
+    }
+  };
+
+  const handleCreateGatewaySession = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: GatewaySessionCreatePayload,
+  ): Promise<{ key: string }> => {
+    const key = await gatewayStreamBridge.createGatewaySession(payload);
+    return { key };
+  };
+
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
   ipcMain.handle(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY, handleSetTitleBarOverlay);
   ipcMain.handle(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, handleDispatchPrompt);
   ipcMain.handle(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, handleCancelPrompt);
   ipcMain.handle(IPC_CHANNELS.GATEWAY_GET_STATUS, handleGetGatewayStatus);
+  ipcMain.handle(IPC_CHANNELS.SESSION_GATEWAY_LIST, handleListGatewaySessions);
+  ipcMain.handle(IPC_CHANNELS.SESSION_GATEWAY_CREATE, handleCreateGatewaySession);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_LIST_PROJECTS, handleListProjects);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_OPEN_DIALOG, handleOpenDialog);
   ipcMain.handle(IPC_CHANNELS.WORKSPACE_ADD_PROJECT, handleAddProject);

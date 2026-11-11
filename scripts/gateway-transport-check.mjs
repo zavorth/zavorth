@@ -66,9 +66,9 @@ function readRegistry() {
 function readCalledMethods(source) {
   const methods = new Set();
   const patterns = [
-    /\w*(?:gateway|client|transport|bridge)\w*\.request(?:<[^>]*>)?\(\s*'([a-zA-Z][\w.]*)'/g,
-    /\w*(?:gateway|client|transport|bridge)\w*\.request(?:<[^>]*>)?\(\s*"([a-zA-Z][\w.]*)"/g,
-    /\w*(?:gateway|client|transport|bridge)\w*\.notify\(\s*'([a-zA-Z][\w.]*)'/g,
+    /(?:this|\w*(?:gateway|client|transport|bridge)\w*)\.request(?:<[^>]*>)?\(\s*'([a-zA-Z][\w.]*)'/g,
+    /(?:this|\w*(?:gateway|client|transport|bridge)\w*)\.request(?:<[^>]*>)?\(\s*"([a-zA-Z][\w.]*)"/g,
+    /(?:this|\w*(?:gateway|client|transport|bridge)\w*)\.notify\(\s*'([a-zA-Z][\w.]*)'/g,
   ];
   for (const pattern of patterns) {
     for (const match of source.matchAll(pattern)) {

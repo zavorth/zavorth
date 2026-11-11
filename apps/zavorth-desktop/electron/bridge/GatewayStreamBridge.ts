@@ -3,6 +3,8 @@ import { isThinkLevel } from '@zavorth/gateway-protocol/thinking-levels';
 import {
   type AgentExecutionStreamChunk,
   type GatewayPromptDispatchPayload,
+  type GatewaySessionCreatePayload,
+  type GatewaySessionSummary,
   type GatewayStatusPayload,
   type RuntimeStateSnapshotPayload,
 } from './IpcContracts.js';
@@ -50,6 +52,19 @@ export class GatewayTimeoutError extends Error {
 type GatewayEvent = {
   readonly event: string;
   readonly payload?: unknown;
+};
+
+/** A session row as the gateway publishes it. */
+type GatewaySessionRow = {
+  readonly key?: string;
+  readonly title?: string;
+  readonly displayName?: string;
+  readonly createdAt?: number;
+  readonly updatedAt?: number;
+  readonly status?: string;
+  readonly permissionMode?: string;
+  readonly model?: string;
+  readonly thinkingLevel?: string;
 };
 
 /**
@@ -328,6 +343,60 @@ export class GatewayStreamBridge {
       default:
         break;
     }
+  }
+
+  /**
+   * Lists the sessions the gateway owns.
+   *
+   * The gateway holds the roster; the desktop reads it and keeps no second
+   * authority over which sessions exist.
+   */
+  public async listGatewaySessions(): Promise<readonly GatewaySessionSummary[]> {
+    const result = await this.request<{ sessions?: readonly GatewaySessionRow[] }>(
+      'sessions.list',
+      { source: 'sidebar', rowMode: 'sidebar', sortBy: 'updatedAt' },
+      15_000,
+    );
+    const rows = result.sessions ?? [];
+    return rows.map((row) => ({
+      key: String(row.key ?? ''),
+      title: String(row.title ?? row.displayName ?? ''),
+      createdAt: Number(row.createdAt ?? row.updatedAt ?? 0),
+      updatedAt: Number(row.updatedAt ?? 0),
+      permissionMode: typeof row.permissionMode === 'string' ? row.permissionMode : undefined,
+      model: typeof row.model === 'string' ? row.model : undefined,
+      thinkingLevel:
+        typeof row.thinkingLevel === 'string' ? row.thinkingLevel : undefined,
+      running: row.status === 'running' || row.status === 'queued',
+    }));
+  }
+
+  /**
+   * Creates a session in the gateway and returns its key.
+   *
+   * The key is the session's identity on the wire, so the desktop never
+   * invents one.
+   */
+  public async createGatewaySession(
+    payload: GatewaySessionCreatePayload,
+  ): Promise<string> {
+    const result = await this.request<{ key?: string; entry?: { key?: string } }>(
+      'sessions.create',
+      {
+        ...(payload.title ? { displayName: payload.title, titleSource: payload.title } : {}),
+        ...(payload.model ? { model: payload.model } : {}),
+        ...(payload.thinkingLevel ? { thinkingLevel: payload.thinkingLevel } : {}),
+        ...(payload.permissionMode
+          ? { permissionMode: toGatewayPermissionMode(payload.permissionMode) }
+          : {}),
+      },
+      15_000,
+    );
+    const key = result.key ?? result.entry?.key;
+    if (!key) {
+      throw new GatewayProtocolError('the gateway created a session without a key');
+    }
+    return key;
   }
 
   /** Selects the model of a session. */
