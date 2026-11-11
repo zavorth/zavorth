@@ -252,7 +252,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <div className="flex flex-col gap-3.5">
               {/* User Message 1 */}
               <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-sm">
+                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
                   Quais são os modelos de imagem que eu tenho disponível no higgsfield?
                 </div>
                 <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
@@ -346,7 +346,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <div className="flex flex-col gap-3.5 border-t border-zv-line pt-5">
               {/* User Message 2 */}
               <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-sm">
+                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
                   Please make a gif of a duck trying fly
                 </div>
                 <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
@@ -441,7 +441,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 <div
                   className={`text-[13px] leading-relaxed select-text ${
                     msg.role === 'user'
-                      ? 'bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-zv-primary shadow-sm'
+                      ? 'bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-zv-primary shadow-zv-sm'
                       : 'text-zv-primary'
                   }`}
                 >
@@ -460,7 +460,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               return (
                 <div key={msg.id} className="flex flex-col gap-2">
                   {msg.role === 'user' ? (
-                    <div className="w-full rounded-2xl bg-zv-raised border border-zv-line p-3 text-zv-primary transition-all group shadow-sm">
+                    <div className="w-full rounded-2xl bg-zv-raised border border-zv-line p-3 text-zv-primary transition-all group shadow-zv-sm">
                       <div className="flex items-center justify-between text-[11px] text-zv-muted mb-1.5 select-none">
                         <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-zv-secondary">
                           <span className="w-1.5 h-1.5 rounded-full bg-zv-accent-solid" />

@@ -70,7 +70,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         left: `${position.left}px`,
         transform: 'translateX(-50%)',
       }}
-      className="absolute z-50 flex items-center gap-0.5 bg-zv-raised border border-zv-line-strong rounded-md px-1.5 py-1 shadow-[0_6px_20px_rgba(0,0,0,0.55)] text-[12px] font-normal text-zv-primary select-none pointer-events-auto transition-all duration-150 animate-in fade-in zoom-in-95"
+      className="absolute z-50 flex items-center gap-0.5 bg-zv-raised border border-zv-line-strong rounded-md px-1.5 py-1 shadow-zv-lg text-[12px] font-normal text-zv-primary select-none pointer-events-auto transition-all duration-150 animate-in fade-in zoom-in-95"
     >
       <button
         onClick={(e) => {
@@ -79,7 +79,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
           window.getSelection()?.removeAllRanges();
           setPosition(null);
         }}
-        className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-white transition-colors cursor-pointer"
+        className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
         title="Start a side chat from this selection"
       >
         <span>Start a side chat</span>
@@ -94,7 +94,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
           window.getSelection()?.removeAllRanges();
           setPosition(null);
         }}
-        className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-white transition-colors cursor-pointer"
+        className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
         title="Quote selection in composer"
       >
         <span>Reply</span>

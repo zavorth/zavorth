@@ -89,7 +89,7 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
         <div className="relative z-10 self-center my-auto flex flex-col items-center justify-center gap-2 text-center">
           {status === 'in_progress' ? (
             <div className="flex flex-col items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-zv-canvas border border-zv-line flex items-center justify-center shadow-md">
+              <div className="w-10 h-10 rounded-xl bg-zv-canvas border border-zv-line flex items-center justify-center shadow-zv-md">
                 <span className="text-xl">🦆</span>
               </div>
               <div className="flex flex-col items-center gap-1">
@@ -103,17 +103,17 @@ export const McpToolWidget: React.FC<McpToolWidgetProps> = ({
             </div>
           ) : (
             <div className="relative group cursor-pointer">
-              <div className="w-12 h-12 rounded-xl bg-zv-canvas border border-zv-line flex items-center justify-center shadow-lg">
+              <div className="w-12 h-12 rounded-xl bg-zv-canvas border border-zv-line flex items-center justify-center shadow-zv-lg">
                 <span className="text-2xl">🦆</span>
               </div>
               <button
                 onClick={() => setIsPlaying(!isPlaying)}
-                className="absolute inset-0 bg-black/40 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 bg-zv-scrim rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 {isPlaying ? (
-                  <IconPlayerPause size={14} className="text-white" />
+                  <IconPlayerPause size={14} className="text-zv-inverse" />
                 ) : (
-                  <IconPlayerPlay size={14} className="text-white" />
+                  <IconPlayerPlay size={14} className="text-zv-inverse" />
                 )}
               </button>
             </div>

@@ -6,7 +6,7 @@ import path from 'path';
 import {
   IPC_CHANNELS,
   type SystemInfo,
-  type WindowControlPayload,
+  type TitleBarOverlayPayload,
   type ProjectRecord,
   type OpenDirectoryResult,
   type RuntimeStateSnapshotPayload,
@@ -31,6 +31,7 @@ import { gatewayStreamBridge } from './GatewayStreamBridge.js';
 import { registerTerminalBridge } from './TerminalBridge.js';
 import { registerSessionDatabaseBridge } from './SessionDatabase.js';
 import { registerMarketplaceBridge } from './MarketplaceBridge.js';
+import { usesWindowControlsOverlay } from './WindowChrome.js';
 
 export const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
 export const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');
@@ -123,25 +124,18 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     };
   };
 
-  const handleWindowControl = (_event: Electron.IpcMainInvokeEvent, payload: WindowControlPayload): void => {
-    switch (payload.action) {
-      case 'minimize':
-        mainWindow.minimize();
-        break;
-      case 'maximize':
-        if (mainWindow.isMaximized()) {
-          mainWindow.unmaximize();
-        } else {
-          mainWindow.maximize();
-        }
-        break;
-      case 'close':
-        mainWindow.close();
-        break;
-      case 'toggle-devtools':
-        mainWindow.webContents.toggleDevTools();
-        break;
-    }
+  const handleSetTitleBarOverlay = (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: TitleBarOverlayPayload,
+  ): void => {
+    if (!usesWindowControlsOverlay(process.platform)) return;
+    if (mainWindow.isDestroyed()) return;
+
+    mainWindow.setTitleBarOverlay({
+      color: payload.color,
+      symbolColor: payload.symbolColor,
+      height: payload.height,
+    });
   };
 
   const handleListProjects = (): ProjectRecord[] => {
@@ -628,7 +622,7 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   };
 
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
-  ipcMain.handle(IPC_CHANNELS.WINDOW_CONTROL, handleWindowControl);
+  ipcMain.handle(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY, handleSetTitleBarOverlay);
   ipcMain.handle(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, handleDispatchPrompt);
   ipcMain.handle(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, handleCancelPrompt);
   ipcMain.handle(IPC_CHANNELS.GATEWAY_GET_STATUS, handleGetGatewayStatus);
@@ -656,7 +650,7 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     cleanupSessions();
     cleanupMarketplace();
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_GET_INFO);
-    ipcMain.removeHandler(IPC_CHANNELS.WINDOW_CONTROL);
+    ipcMain.removeHandler(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY);
     ipcMain.removeHandler(IPC_CHANNELS.AGENT_DISPATCH_PROMPT);
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT);
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_GET_STATUS);

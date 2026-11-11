@@ -22,7 +22,7 @@ export const EnvironmentPopover: React.FC<EnvironmentPopoverProps> = ({
   const [search, setSearch] = useState('');
 
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-[320px] bg-zv-raised border border-zv-line rounded-2xl shadow-2xl p-2 z-50 flex flex-col gap-1 text-[12.5px] text-zv-primary select-none">
+    <div className="absolute bottom-full left-0 mb-2 w-[320px] bg-zv-raised border border-zv-line rounded-2xl shadow-zv-xl p-2 z-50 flex flex-col gap-1 text-[12.5px] text-zv-primary select-none">
       {/* Search Bar */}
       <div className="h-8 px-2.5 rounded-lg bg-zv-raised border border-zv-line flex items-center gap-2 mb-1">
         <IconSearch size={13} className="text-zv-muted" />

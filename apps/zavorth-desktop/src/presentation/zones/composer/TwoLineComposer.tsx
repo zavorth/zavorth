@@ -274,7 +274,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
         {/* Attached Picked Element Context Pill (Discreet Dark Charcoal) */}
         {pickedElement && (
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-primary w-fit shadow-md transition-all animate-in fade-in duration-150">
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-primary w-fit shadow-zv-md transition-all animate-in fade-in duration-150">
             <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
             <span className="font-mono text-zv-primary text-[11px] font-medium">{pickedElement.selector}</span>
             <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
@@ -295,7 +295,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             <button
               type="button"
               onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-zv-canvas border-t border-l border-r border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer select-none shadow-sm"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-zv-canvas border-t border-l border-r border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer select-none shadow-zv-sm"
               title="Switch or configure active project workspace"
             >
               <IconFolder size={15} className="text-zv-secondary shrink-0" />
@@ -307,7 +307,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             {isWorkspaceMenuOpen && (
               <div
                 ref={workspaceMenuRef}
-                className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+                className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
               >
                 <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
                   Active Workspace
@@ -361,7 +361,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Compact single-line uniform composer bar */}
-        <div className="bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-xl transition-all flex items-center gap-2">
+        <div className="bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-center gap-2">
           {/* Left: Plus Button */}
           <button
             type="button"
@@ -404,7 +404,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               <button
                 type="button"
                 onClick={handleSend}
-                className="w-7 h-7 rounded-full bg-zv-danger-solid text-white hover:bg-zv-danger-hover flex items-center justify-center shadow-md transition-all cursor-pointer animate-pulse"
+                className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
                 title="Stop streaming turn"
               >
                 <IconPlayerStop size={12} className="fill-white" />
@@ -416,7 +416,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 onClick={handleSend}
                 className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                   prompt.trim() || pickedElement
-                    ? 'bg-zv-accent-solid text-white hover:bg-zv-accent-hover shadow-md cursor-pointer'
+                    ? 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
                     : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
                 }`}
                 title="Send message (Enter)"
@@ -509,7 +509,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   cy="7"
                   r={radius}
                   fill="none"
-                  stroke="#24232c"
+                  stroke="var(--zv-alias-border-default)"
                   strokeWidth="1.8"
                 />
                 <circle
@@ -517,7 +517,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   cy="7"
                   r={radius}
                   fill="none"
-                  stroke="#7e7a8e"
+                  stroke="var(--zv-alias-text-secondary)"
                   strokeWidth="1.6"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeOffset}

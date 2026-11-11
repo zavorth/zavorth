@@ -2,6 +2,11 @@ import { app, BrowserWindow, shell } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { registerSystemBridge } from './bridge/SystemBridge.js';
+import {
+  TRANSPARENT_OVERLAY_COLOR,
+  WINDOW_CONTROLS_OVERLAY_HEIGHT,
+  usesWindowControlsOverlay,
+} from './bridge/WindowChrome.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,13 +23,14 @@ async function createMainWindow(): Promise<BrowserWindow> {
     height: 890,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#18181b',
     titleBarStyle: 'hidden',
-    titleBarOverlay: process.platform === 'win32' ? {
-      color: '#18181b',
-      symbolColor: '#a1a1aa',
-      height: 38,
-    } : false,
+    titleBarOverlay: usesWindowControlsOverlay(process.platform)
+      ? {
+          color: TRANSPARENT_OVERLAY_COLOR,
+          symbolColor: TRANSPARENT_OVERLAY_COLOR,
+          height: WINDOW_CONTROLS_OVERLAY_HEIGHT,
+        }
+      : false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

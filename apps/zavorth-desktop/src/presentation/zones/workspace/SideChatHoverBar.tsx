@@ -11,7 +11,7 @@ export const SideChatHoverBar: React.FC<SideChatHoverBarProps> = ({
   onReply,
 }) => {
   return (
-    <div className="flex items-center gap-1 bg-zv-raised border border-zv-line rounded-lg px-1 py-0.5 shadow-md text-[10.5px] text-zv-secondary select-none w-fit mb-1">
+    <div className="flex items-center gap-1 bg-zv-raised border border-zv-line rounded-lg px-1 py-0.5 shadow-zv-md text-[10.5px] text-zv-secondary select-none w-fit mb-1">
       <button
         onClick={onStartSideChat}
         className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors"

@@ -44,7 +44,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
       role="menu"
       aria-label="Display Options"
       style={{ top: `${top}px`, left: '254px' }}
-      className="fixed w-[220px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="fixed w-[220px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* 1. Group By */}
       <button

@@ -62,7 +62,7 @@ export const NewSessionCard: React.FC<NewSessionCardProps> = ({
           </button>
           <button
             onClick={onStart}
-            className="px-3 py-1 rounded-md bg-zv-inverse-surface hover:bg-white text-zv-inverse text-[12px] font-medium transition-colors shadow-sm"
+            className="px-3 py-1 rounded-md bg-zv-inverse-surface hover:bg-zv-inverse-surface-hover text-zv-inverse text-[12px] font-medium transition-colors shadow-zv-sm"
           >
             Start
           </button>

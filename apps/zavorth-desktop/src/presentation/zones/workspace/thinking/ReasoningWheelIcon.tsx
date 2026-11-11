@@ -28,39 +28,39 @@ export const ReasoningWheelIcon: React.FC<ReasoningWheelIconProps> = ({
       className={`shrink-0 ${animClass} ${className}`}
     >
       {/* 8 Chamfered Spokes in Matte Graphite */}
-      <g stroke="#141316" strokeWidth="2.2" strokeLinejoin="round">
-        <path d="M47.2,15 L52.8,15 L51.8,85 L48.2,85 Z" fill="#6c6978" />
-        <path d="M85,47.2 L85,52.8 L15,51.8 L15,48.2 Z" fill="#6c6978" />
+      <g stroke="var(--zv-alias-surface-canvas)" strokeWidth="2.2" strokeLinejoin="round">
+        <path d="M47.2,15 L52.8,15 L51.8,85 L48.2,85 Z" fill="var(--zv-alias-text-muted)" />
+        <path d="M85,47.2 L85,52.8 L15,51.8 L15,48.2 Z" fill="var(--zv-alias-text-muted)" />
         <path
           d="M47.2,15 L52.8,15 L51.8,85 L48.2,85 Z"
-          fill="#6c6978"
+          fill="var(--zv-alias-text-muted)"
           transform="rotate(45 50 50)"
         />
         <path
           d="M47.2,15 L52.8,15 L51.8,85 L48.2,85 Z"
-          fill="#6c6978"
+          fill="var(--zv-alias-text-muted)"
           transform="rotate(135 50 50)"
         />
       </g>
 
       {/* Structural Rim */}
-      <circle cx="50" cy="50" r="24" fill="none" stroke="#141316" strokeWidth="7.4" />
-      <circle cx="50" cy="50" r="24" fill="none" stroke="#8e8b9a" strokeWidth="4.6" />
+      <circle cx="50" cy="50" r="24" fill="none" stroke="var(--zv-alias-surface-canvas)" strokeWidth="7.4" />
+      <circle cx="50" cy="50" r="24" fill="none" stroke="var(--zv-alias-text-secondary)" strokeWidth="4.6" />
       <circle
         cx="50"
         cy="50"
         r="25.5"
         fill="none"
-        stroke="#dedbe8"
+        stroke="var(--zv-alias-text-primary)"
         strokeWidth="0.7"
         opacity="0.25"
       />
 
       {/* Center Axle */}
-      <circle cx="50" cy="50" r="8.6" fill="#8e8b9a" stroke="#141316" strokeWidth="2" />
+      <circle cx="50" cy="50" r="8.6" fill="var(--zv-alias-text-secondary)" stroke="var(--zv-alias-surface-canvas)" strokeWidth="2" />
 
       {/* 8 Outer Spheres with Matte Finish */}
-      <g fill="#8e8b9a" stroke="#141316" strokeWidth="1.8">
+      <g fill="var(--zv-alias-text-secondary)" stroke="var(--zv-alias-surface-canvas)" strokeWidth="1.8">
         <circle cx="50" cy="9.5" r="7.2" />
         <circle cx="78.6" cy="21.4" r="7.2" />
         <circle cx="90.5" cy="50" r="7.2" />

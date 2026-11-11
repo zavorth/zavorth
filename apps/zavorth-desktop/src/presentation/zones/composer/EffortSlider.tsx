@@ -30,6 +30,28 @@ export const EFFORT_STEPS: readonly EffortStep[] = [
   },
 ];
 
+/**
+ * The heat ramp — an ordinal scale from cool to hot.
+ *
+ * The ramp itself is a design-system role. Which step an effort level reaches
+ * is this control's decision, and it is the only place that decides it.
+ */
+const HEAT_STOPS: readonly (readonly string[])[] = [
+  ['--zv-alias-heat-1', '--zv-alias-heat-2'],
+  ['--zv-alias-heat-2', '--zv-alias-heat-3'],
+  ['--zv-alias-heat-2', '--zv-alias-heat-3', '--zv-alias-heat-4'],
+  ['--zv-alias-heat-3', '--zv-alias-heat-4'],
+];
+
+const HEAT_GLOWS: readonly string[] = [
+  '--zv-alias-glow-info',
+  '--zv-alias-glow-accent-strong',
+  '--zv-alias-glow-violet',
+  '--zv-alias-glow-danger',
+];
+
+const HEAT_GLOW_BLUR_PX: readonly number[] = [8, 10, 12, 14];
+
 export interface EffortSliderProps {
   readonly currentEffort: string;
   readonly onChangeEffort: (effort: string) => void;
@@ -50,37 +72,15 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
   // Percentage from 0% to 100%
   const percent = (currentIndex / (EFFORT_STEPS.length - 1)) * 100;
 
-  // Dynamic gradient
-  const getGradient = () => {
-    switch (currentIndex) {
-      case 0:
-        return 'linear-gradient(90deg, #38bdf8, #3b82f6)';
-      case 1:
-        return 'linear-gradient(90deg, #3b82f6, #4f46e5)';
-      case 2:
-        return 'linear-gradient(90deg, #3b82f6, #6366f1, #a855f7)';
-      case 3:
-      default:
-        return 'linear-gradient(90deg, #4f46e5, #9333ea, #ec4899)';
-    }
-  };
-
-  const getGlow = () => {
-    switch (currentIndex) {
-      case 0:
-        return '0 0 8px rgba(56, 189, 248, 0.3)';
-      case 1:
-        return '0 0 10px rgba(59, 130, 246, 0.35)';
-      case 2:
-        return '0 0 12px rgba(168, 85, 247, 0.4)';
-      case 3:
-      default:
-        return '0 0 14px rgba(236, 72, 153, 0.45)';
-    }
-  };
+  // The ramp follows the effort level: the further along, the hotter.
+  const heatStops = HEAT_STOPS[currentIndex] ?? HEAT_STOPS[0];
+  const heatGlow = HEAT_GLOWS[currentIndex] ?? HEAT_GLOWS[0];
+  const heatGlowBlur = HEAT_GLOW_BLUR_PX[currentIndex] ?? HEAT_GLOW_BLUR_PX[0];
+  const gradient = `linear-gradient(90deg, ${heatStops.map((token) => `var(${token})`).join(', ')})`;
+  const glow = `0 0 ${heatGlowBlur}px var(${heatGlow})`;
 
   return (
-    <div className="flex flex-col gap-1.5 p-2 bg-zv-canvas rounded-lg border border-zv-line shadow-md">
+    <div className="flex flex-col gap-1.5 p-2 bg-zv-canvas rounded-lg border border-zv-line shadow-zv-md">
       {/* Header: Title and Token Hint (Compact) */}
       <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-1.5">
@@ -111,8 +111,8 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
           className="h-full rounded-full transition-all duration-180"
           style={{
             width: `${Math.max(percent, 18)}%`,
-            background: getGradient(),
-            boxShadow: getGlow(),
+            background: gradient,
+            boxShadow: glow,
           }}
         />
 
@@ -122,7 +122,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
             <div
               key={step.id}
               className={`w-1 h-1 rounded-full transition-colors duration-150 ${
-                idx <= currentIndex ? 'bg-white/90' : 'bg-zv-overlay'
+                idx <= currentIndex ? 'bg-zv-inverse-surface/90' : 'bg-zv-overlay'
               }`}
             />
           ))}
@@ -135,7 +135,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
             left: `calc(${percent}% - ${percent === 100 ? '16px' : percent === 0 ? '0px' : '8px'})`,
           }}
         >
-          <div className="w-4 h-4 rounded-full bg-white shadow-[0_1px_5px_rgba(0,0,0,0.5)] border border-white/90" />
+          <div className="w-4 h-4 rounded-full bg-zv-inverse-surface shadow-zv-sm border border-zv-inverse-surface/90" />
         </div>
 
         {/* Interactive Click Zones for the 4 Steps */}

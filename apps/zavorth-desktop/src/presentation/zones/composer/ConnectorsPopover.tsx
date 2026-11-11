@@ -71,13 +71,13 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
     }
     if (c.status === 'connected') {
       return {
-        dotClass: 'bg-zv-success-solid shadow-[0_0_6px_rgba(52,211,153,0.4)]',
+        dotClass: 'bg-zv-success-solid shadow-[0_0_6px_var(--zv-alias-glow-success-strong)]',
         text: `Connected · ${c.toolsCount ?? 0} tools`,
       };
     }
     if (c.status === 'needs-auth') {
       return {
-        dotClass: 'bg-zv-warning-solid shadow-[0_0_6px_rgba(251,191,36,0.35)]',
+        dotClass: 'bg-zv-warning-solid shadow-[0_0_6px_var(--zv-alias-glow-warning)]',
         text: c.detail ?? 'Needs sign-in',
       };
     }
@@ -97,7 +97,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
     <div
       role="dialog"
       aria-label="Connectors in session"
-      className="absolute bottom-full left-0 mb-2 w-[310px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full left-0 mb-2 w-[310px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
@@ -146,7 +146,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
                 title={`Toggle ${c.name} for this session`}
               >
                 <div
-                  className={`w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform duration-150 absolute top-[1px] ${
+                  className={`w-3.5 h-3.5 rounded-full bg-zv-inverse-surface shadow-zv-sm transition-transform duration-150 absolute top-[1px] ${
                     c.enabledInSession ? 'translate-x-[15px]' : 'translate-x-[1px]'
                   }`}
                 />

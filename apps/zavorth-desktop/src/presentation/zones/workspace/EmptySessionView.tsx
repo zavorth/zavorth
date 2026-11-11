@@ -43,7 +43,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
               key={prompt}
               type="button"
               onClick={() => onSelectSuggestion?.(prompt)}
-              className="px-3 py-1.5 rounded-full bg-zv-canvas hover:bg-zv-hover border border-zv-line hover:border-zv-line-strong text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-sm text-left truncate max-w-full"
+              className="px-3 py-1.5 rounded-full bg-zv-canvas hover:bg-zv-hover border border-zv-line hover:border-zv-line-strong text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm text-left truncate max-w-full"
             >
               <span>{prompt}</span>
             </button>

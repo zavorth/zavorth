@@ -31,7 +31,7 @@ export const CollapsibleToolChip: React.FC<CollapsibleToolChipProps> = ({
       </button>
 
       {isOpen && (
-        <div className="p-2.5 bg-zv-canvas border border-zv-line rounded-lg text-[11px] font-mono text-zv-muted leading-relaxed select-text shadow-sm">
+        <div className="p-2.5 bg-zv-canvas border border-zv-line rounded-lg text-[11px] font-mono text-zv-muted leading-relaxed select-text shadow-zv-sm">
           <div className="flex items-center justify-between pb-1 mb-1 border-b border-zv-line text-zv-disabled text-[10px]">
             <span>MCP Tool: {toolName}</span>
             <span>{latencyMs}ms</span>

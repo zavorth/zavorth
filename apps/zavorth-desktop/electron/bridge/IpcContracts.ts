@@ -12,8 +12,10 @@ export interface DevServerCandidate {
   readonly status: 'active' | 'probing' | 'idle';
 }
 
-export interface WindowControlPayload {
-  readonly action: 'minimize' | 'maximize' | 'close' | 'toggle-devtools';
+export interface TitleBarOverlayPayload {
+  readonly color: string;
+  readonly symbolColor: string;
+  readonly height: number;
 }
 
 export interface AgentExecutionStreamChunk {
@@ -267,7 +269,7 @@ export interface MarketplaceOperationResult {
 
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
-  WINDOW_CONTROL: 'zavorth:window:control',
+  WINDOW_SET_TITLE_BAR_OVERLAY: 'zavorth:window:set-title-bar-overlay',
   AGENT_DISPATCH_PROMPT: 'zavorth:agent:dispatch',
   AGENT_STREAM_EVENT: 'zavorth:agent:stream',
   GATEWAY_CANCEL_PROMPT: 'zavorth:gateway:cancel',

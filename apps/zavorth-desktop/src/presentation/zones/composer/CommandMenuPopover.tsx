@@ -18,7 +18,7 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
   onClose,
 }) => {
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none">
+    <div className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none">
       {/* Add Section */}
       <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
         Add

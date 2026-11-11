@@ -11,8 +11,46 @@ import {
   IconFolder,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
+import { ZAVORTH_PALETTE, resolveTokenColor } from '@zavorth/ui';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+
+/**
+ * The terminal's ANSI palette.
+ *
+ * A terminal emulator cannot use CSS variables: the sixteen ANSI slots are a
+ * fixed contract that programs address by number. The slots are therefore
+ * built from the shared palette, one family per slot, while the terminal's
+ * own chrome — background, foreground, cursor, selection — follows the theme.
+ */
+const TERMINAL_ANSI = {
+  black: ZAVORTH_PALETTE.neutral[1000],
+  red: ZAVORTH_PALETTE.danger[400],
+  green: ZAVORTH_PALETTE.success[400],
+  yellow: ZAVORTH_PALETTE.warning[400],
+  blue: ZAVORTH_PALETTE.accent[400],
+  magenta: ZAVORTH_PALETTE.violet[400],
+  cyan: ZAVORTH_PALETTE.info[400],
+  white: ZAVORTH_PALETTE.neutral[300],
+  brightBlack: ZAVORTH_PALETTE.neutral[600],
+  brightRed: ZAVORTH_PALETTE.danger[300],
+  brightGreen: ZAVORTH_PALETTE.success[300],
+  brightYellow: ZAVORTH_PALETTE.warning[300],
+  brightBlue: ZAVORTH_PALETTE.accent[300],
+  brightMagenta: ZAVORTH_PALETTE.violet[300],
+  brightCyan: ZAVORTH_PALETTE.info[300],
+  brightWhite: ZAVORTH_PALETTE.neutral[100],
+} as const;
+
+function buildTerminalTheme() {
+  return {
+    background: resolveTokenColor('--zv-alias-surface-code', 'backgroundColor'),
+    foreground: resolveTokenColor('--zv-alias-text-primary'),
+    cursor: resolveTokenColor('--zv-alias-text-accent'),
+    selectionBackground: resolveTokenColor('--zv-alias-selection-background', 'backgroundColor'),
+    ...TERMINAL_ANSI,
+  };
+}
 
 export const TerminalPane: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -36,28 +74,7 @@ export const TerminalPane: React.FC = () => {
       fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', 'Menlo', monospace",
       lineHeight: 1.35,
       convertEol: true,
-      theme: {
-        background: '#141318',
-        foreground: '#ededef',
-        cursor: '#388bfd',
-        selectionBackground: 'rgba(56, 139, 253, 0.35)',
-        black: '#21202e',
-        red: '#f87171',
-        green: '#4ade80',
-        yellow: '#facc15',
-        blue: '#60a5fa',
-        magenta: '#c084fc',
-        cyan: '#38bdf8',
-        white: '#ededef',
-        brightBlack: '#4b4860',
-        brightRed: '#fca5a5',
-        brightGreen: '#86efac',
-        brightYellow: '#fde047',
-        brightBlue: '#93c5fd',
-        brightMagenta: '#d8b4fe',
-        brightCyan: '#7dd3fc',
-        brightWhite: '#ffffff',
-      },
+      theme: buildTerminalTheme(),
     });
 
     const fitAddon = new FitAddon();
@@ -203,7 +220,9 @@ export const TerminalPane: React.FC = () => {
           <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zv-canvas border border-zv-line text-zv-primary font-mono text-[10.5px]">
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                isReady ? 'bg-zv-success-solid shadow-[0_0_6px_#4ade80]' : 'bg-zv-warning-solid'
+                isReady
+                  ? 'bg-zv-success-solid shadow-[0_0_6px_var(--zv-alias-glow-success-strong)]'
+                  : 'bg-zv-warning-solid'
               }`}
             />
             <IconTerminal2 size={11} className="text-zv-accent" />

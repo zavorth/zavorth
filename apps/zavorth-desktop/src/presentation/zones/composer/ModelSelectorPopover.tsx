@@ -68,7 +68,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
     <div
       role="dialog"
       aria-label="Model and effort selector"
-      className="absolute bottom-full right-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full right-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Compact Search Input with Magnifying Glass */}
       <div className="relative px-1 pt-0.5 pb-1">

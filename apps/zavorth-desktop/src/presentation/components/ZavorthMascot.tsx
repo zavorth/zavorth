@@ -15,13 +15,13 @@ export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({ size = 68, classNa
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         shapeRendering="crispEdges"
-        className="filter drop-shadow-[0_8px_24px_rgba(34,197,94,0.22)] transition-transform hover:scale-105 duration-200"
+        className="filter drop-shadow-[0_8px_24px_var(--zv-alias-glow-success)] transition-transform hover:scale-105 duration-200"
       >
         <defs>
           <linearGradient id="zavorthGreenGrad" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#4ade80" />
-            <stop offset="50%" stopColor="#22c55e" />
-            <stop offset="100%" stopColor="#15803d" />
+            <stop offset="0%" stopColor="var(--zv-alias-success-bright)" />
+            <stop offset="50%" stopColor="var(--zv-alias-success-solid)" />
+            <stop offset="100%" stopColor="var(--zv-alias-success-deep)" />
           </linearGradient>
         </defs>
 
@@ -47,8 +47,8 @@ export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({ size = 68, classNa
         <rect x="288" y="416" width="96" height="64" fill="url(#zavorthGreenGrad)" />
 
         {/* Eyes (Crisp Dark Cutouts) */}
-        <rect x="160" y="240" width="32" height="64" fill="#121118" />
-        <rect x="320" y="240" width="32" height="64" fill="#121118" />
+        <rect x="160" y="240" width="32" height="64" fill="var(--zv-alias-surface-code)" />
+        <rect x="320" y="240" width="32" height="64" fill="var(--zv-alias-surface-code)" />
       </svg>
     </div>
   );

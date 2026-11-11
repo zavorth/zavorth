@@ -64,7 +64,7 @@ export const EffortPopover: React.FC<EffortPopoverProps> = ({
     <div
       role="dialog"
       aria-label="Reasoning effort"
-      className="absolute bottom-full right-0 mb-2 w-[270px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full right-0 mb-2 w-[270px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">

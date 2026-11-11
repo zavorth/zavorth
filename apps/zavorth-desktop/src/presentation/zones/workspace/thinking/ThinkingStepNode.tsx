@@ -113,12 +113,12 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
         <div className="flex items-center gap-1.5 truncate">
           <span>{step.label}</span>
           {step.shortName && (
-            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-white transition-colors">
+            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-zv-primary transition-colors">
               {step.shortName}
             </span>
           )}
           {step.query && (
-            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-white transition-colors">
+            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-zv-primary transition-colors">
               &quot;{step.query}&quot;
             </span>
           )}

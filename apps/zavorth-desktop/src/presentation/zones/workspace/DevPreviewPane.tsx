@@ -122,7 +122,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative">
       {/* Toast Notification (Refined Minimalist Dark Charcoal Pill) */}
       {toastMessage && (
-        <div className="absolute top-10 right-4 z-50 px-3 py-1.5 rounded-full bg-zv-canvas/95 backdrop-blur-md border border-zv-line text-zv-primary text-[11px] shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute top-10 right-4 z-50 px-3 py-1.5 rounded-full bg-zv-canvas/95 backdrop-blur-md border border-zv-line text-zv-primary text-[11px] shadow-zv-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
           <IconCheck size={12} className="text-zv-secondary" />
           <span className="font-medium">{toastMessage}</span>
         </div>
@@ -311,7 +311,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               onClick={() => setIsPicking(!isPicking)}
               className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
                 isPicking
-                  ? 'bg-zv-accent-solid text-white border-transparent shadow-md ring-2 ring-zv-focus'
+                  ? 'bg-zv-accent-solid text-zv-accent-contrast border-transparent shadow-zv-md ring-2 ring-zv-focus'
                   : 'bg-zv-raised text-zv-secondary border-zv-line hover:text-zv-primary'
               }`}
               title={isPicking ? 'Click an element to pick' : 'Pick an element on page for agent'}
@@ -350,7 +350,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                           isPicking ? 'cursor-crosshair' : 'cursor-default'
                         } ${
                           isHovered
-                            ? 'ring-1 ring-zv-focus bg-zv-raised shadow-sm'
+                            ? 'ring-1 ring-zv-focus bg-zv-raised shadow-zv-sm'
                             : 'hover:bg-zv-hover'
                         }`}
                       >
