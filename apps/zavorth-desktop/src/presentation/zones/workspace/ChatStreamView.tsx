@@ -487,11 +487,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   latencyMs={120}
                 />
 
-                {/* Assistant Conversational Text */}
-                <div className="text-[13px] leading-[21px] text-zv-primary font-normal pt-0.5">
-                  Ainda gerando o GIF do pato no Higgsfield. Já vou ver de novo.
-                </div>
-
                 {/* Discreet Modern Task Execution Tracker */}
                 <TaskExecutionTracker tasks={duckTasks} />
 
