@@ -428,13 +428,13 @@ export const sessionsStore = atom<readonly WorkspaceSession[]>([
       {
         id: 'msg-1',
         role: 'user',
-        content: 'Quais são os modelos de imagem que eu tenho disponível no higgsfield?',
+        content: 'Which image models do I have available in higgsfield?',
         timestamp: Date.now() - 3600000,
       },
       {
         id: 'msg-2',
         role: 'assistant',
-        content: 'Loaded tools, used Higgsfield >\n\nSua conta no Higgsfield tem estes modelos de imagem, agrupados por uso:',
+        content: 'Loaded tools, used Higgsfield >\n\nYour Higgsfield account has these image models, grouped by use:',
         timestamp: Date.now() - 3500000,
         thoughts: 'Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories...',
       },

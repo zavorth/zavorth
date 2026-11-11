@@ -253,12 +253,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               {/* User Message 1 */}
               <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
                 <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
-                  Quais são os modelos de imagem que eu tenho disponível no higgsfield?
+                  Which image models do I have available in higgsfield?
                 </div>
                 <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
                   <span>13:57</span>
                   <button
-                    onClick={() => handleCopy('user-turn1', 'Quais são os modelos de imagem que eu tenho disponível no higgsfield?')}
+                    onClick={() => handleCopy('user-turn1', 'Which image models do I have available in higgsfield?')}
                     className="p-0.5 hover:text-zv-primary transition-colors"
                     title="Copy"
                   >
@@ -284,39 +284,39 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 {/* Response Body Typography */}
                 <div className="text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2.5 font-normal">
                   <p>
-                    Sua conta no Higgsfield tem estes modelos de imagem, agrupados por uso:
+                    Your Higgsfield account has these image models, grouped by use:
                   </p>
 
                   <ul className="flex flex-col gap-1.5 pl-1">
                     <li>
-                      <strong className="text-zv-primary font-medium">GPT Image 2.6 (OpenAI):</strong> o padrão da plataforma. Lida bem com texto na imagem e gera até 4K. Também exporta GIF e SVG. Existe ainda a variante 2.6 Flare.
+                      <strong className="text-zv-primary font-medium">GPT Image 2.6 (OpenAI):</strong> the platform default. It reads text in the image well and generates up to 4K. It also exports GIF and SVG. There is also the 2.6 Flare variant.
                     </li>
                     <li>
-                      <strong className="text-zv-primary font-medium">OpenAI Hazel:</strong> o mais forte da OpenAI para editar e escrever texto em imagens (logos, infográficos).
+                      <strong className="text-zv-primary font-medium">OpenAI Hazel:</strong> the strongest from OpenAI for editing and writing text in images (logos, infographics).
                     </li>
                     <li>
-                      <strong className="text-zv-primary font-medium">Nano Banana 2.1, 2, 2 Lite, Pro e Nano Banana (Google):</strong> o Pro é o de melhor qualidade, bom para diagramas e texto. O 2.1 aceita vídeo como referência.
+                      <strong className="text-zv-primary font-medium">Nano Banana 2.1, 2, 2 Lite, Pro and Nano Banana (Google):</strong> the Pro one has the best quality, good for diagrams and text. The 2.1 accepts video as a reference.
                     </li>
                     <li>
-                      <strong className="text-zv-primary font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite e 4.5 (ByteDance):</strong> edição a partir de instruções. O 4.5 chega a cerca de 8K no modo &apos;high&apos;.
+                      <strong className="text-zv-primary font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite and 4.5 (ByteDance):</strong> editing from instructions. The 4.5 reaches about 8K in &apos;high&apos; mode.
                     </li>
                     <li>
-                      <strong className="text-zv-primary font-medium">FLUX 3 Image</strong> (até 10 imagens de referência), <strong className="text-zv-primary font-medium">FLUX.2</strong> e <strong className="text-zv-primary font-medium">Flux Kontext</strong>.
+                      <strong className="text-zv-primary font-medium">FLUX 3 Image</strong> (up to 10 reference images), <strong className="text-zv-primary font-medium">FLUX.2</strong> and <strong className="text-zv-primary font-medium">Flux Kontext</strong>.
                     </li>
                     <li>
-                      <strong className="text-zv-primary font-medium">Grok Image 2.0 e Grok Image (xAI):</strong> estilo expressivo, de alto contraste.
+                      <strong className="text-zv-primary font-medium">Grok Image 2.0 and Grok Image (xAI):</strong> expressive style, high contrast.
                     </li>
                     <li>
-                      <strong className="text-zv-primary font-medium">Ideogram 4.5:</strong> forte em tipografia.
+                      <strong className="text-zv-primary font-medium">Ideogram 4.5:</strong> strong in typography.
                     </li>
                   </ul>
 
                   {/* Sub-sections */}
                   <div className="pt-1.5 flex flex-col gap-1">
-                    <h4 className="text-[12.5px] font-medium text-zv-primary">Vetor, logos e marca</h4>
+                    <h4 className="text-[12.5px] font-medium text-zv-primary">Vector, logos and brand</h4>
                     <ul className="flex flex-col gap-1 pl-1 text-[12.5px]">
-                      <li>• <strong className="text-zv-primary">Ideogram Vector:</strong> gera SVG ou vetoriza uma imagem existente.</li>
-                      <li>• <strong className="text-zv-primary">Recraft V4.1:</strong> standard, vector, utility e utility_vector.</li>
+                      <li>• <strong className="text-zv-primary">Ideogram Vector:</strong> generates SVG or vectorises an existing image.</li>
+                      <li>• <strong className="text-zv-primary">Recraft V4.1:</strong> standard, vector, utility and utility_vector.</li>
                     </ul>
                   </div>
                 </div>
