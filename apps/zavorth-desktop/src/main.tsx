@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import { useStore } from '@nanostores/react';
 import { I18nProvider } from '@zavorth/ui';

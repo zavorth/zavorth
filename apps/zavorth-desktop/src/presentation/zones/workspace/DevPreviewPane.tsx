@@ -11,7 +11,6 @@ import {
   IconExternalLink,
   IconArrowsMaximize,
   IconX,
-  IconPlus,
   IconLayoutColumns,
   IconCrosshair,
   IconDots,
@@ -24,10 +23,7 @@ import {
 } from '@tabler/icons-react';
 import {
   attachPickedElement,
-  pickedElementStore,
   type PickedElement,
-  executeTerminalCommand,
-  activeWorkspaceStore,
 } from '@/core/session/SessionBus';
 import {
   studioStateStore,
@@ -410,7 +406,9 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             </div>
             <button
               type="button"
-              onClick={handleRollback}
+              onClick={() => {
+                void handleRollback();
+              }}
               disabled={isRollingBack}
               className="flex items-center gap-1 px-2 py-0.5 rounded bg-zv-danger-soft border border-zv-line-danger text-zv-danger hover:bg-zv-danger-solid/15 text-[10.5px] transition-colors cursor-pointer"
               title={t('workspace.rollbackFile')}

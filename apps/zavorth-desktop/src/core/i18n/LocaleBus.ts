@@ -72,7 +72,8 @@ export async function setLocale(locale: ZavorthLocale | null): Promise<ZavorthLo
   }
 
   localePreferenceStore.set(locale);
-  const resolved = locale ? resolveLocale(locale) : resolveLocale(navigator?.language ?? null);
+  const systemLocale = typeof navigator === 'undefined' ? null : navigator.language;
+  const resolved = locale ? resolveLocale(locale) : resolveLocale(systemLocale);
   localeStore.set(resolved);
   return resolved;
 }
@@ -83,7 +84,7 @@ export async function setLocale(locale: ZavorthLocale | null): Promise<ZavorthLo
  * These are the strings the runtime is asked to translate on demand.
  */
 export function missingEntries(locale: ZavorthLocale): Record<string, string> {
-  const dictionary = DICTIONARIES[locale] ?? {};
+  const dictionary = DICTIONARIES[locale];
   const catalogue: Readonly<Record<MessageKey, string>> = EN_MESSAGES;
   const missing: Record<string, string> = {};
 
@@ -112,7 +113,7 @@ export async function requestMissingTranslations(): Promise<number> {
       IPC_CHANNELS.LOCALE_TRANSLATE,
       { locale, entries },
     );
-    const translations = response.translations ?? {};
+    const translations = response?.translations ?? {};
     localeOverridesStore.set({ ...localeOverridesStore.get(), ...translations });
     return Object.keys(translations).length;
   } catch (error) {

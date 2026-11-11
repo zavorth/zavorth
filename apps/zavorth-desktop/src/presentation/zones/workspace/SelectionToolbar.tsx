@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslator } from '@zavorth/ui';
-import { IconMessagePlus, IconArrowBackUp } from '@tabler/icons-react';
 
 export interface SelectionToolbarProps {
   readonly onReply?: (selectedText: string) => void;

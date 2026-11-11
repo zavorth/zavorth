@@ -1,16 +1,14 @@
 import { atom } from 'nanostores';
-import { type BotSummary, type SidebarTab, ORB_PALETTES } from '@zavorth/ui';
+import { type BotSummary, type SidebarTab } from '@zavorth/ui';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
   IPC_CHANNELS,
-  type ProjectRecord,
   type OpenDirectoryResult,
   type RuntimeStateSnapshotPayload,
   type AgentExecutionStreamChunk,
   type GatewayPromptDispatchPayload,
   type SavedSessionRecord,
-  type SavedMessageRecord,
 } from '../../../electron/bridge/IpcContracts.js';
 
 export interface ActiveModelConfig {
@@ -211,7 +209,10 @@ function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
       if (m.toolCallsJson) {
         try {
           parsedToolCalls = JSON.parse(m.toolCallsJson);
-        } catch {}
+        } catch {
+          // A malformed payload leaves the tool calls unknown rather than
+          // breaking the whole transcript.
+        }
       }
       return {
         id: m.id,
@@ -268,20 +269,14 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
 
 export function renameSession(id: string, newTitle: string): void {
   const current = sessionsStore.get();
-  let updatedSession: WorkspaceSession | null = null;
-  sessionsStore.set(
-    current.map((session) => {
-      if (session.id !== id) return session;
-      updatedSession = {
-        ...session,
-        title: newTitle,
-        updatedAt: Date.now(),
-      };
-      return updatedSession;
-    })
+  const renamed = current.map((session) =>
+    session.id === id
+      ? { ...session, title: newTitle, updatedAt: Date.now() }
+      : session,
   );
-  if (updatedSession) {
-    
+  sessionsStore.set(renamed);
+
+  if (current.some((session) => session.id === id)) {
     void desktopBridge.sessionUpdateMeta({ sessionId: id, title: newTitle });
   }
 }
@@ -291,10 +286,7 @@ export function deleteSession(id: string): void {
   const next = current.filter((s) => s.id !== id);
   sessionsStore.set(next);
   if (activeSessionIdStore.get() === id && next.length > 0) {
-    const firstRemaining = next[0];
-    if (firstRemaining) {
-      activeSessionIdStore.set(firstRemaining.id);
-    }
+    activeSessionIdStore.set(next[0].id);
   }
   void desktopBridge.sessionDelete(id);
 }
@@ -546,40 +538,27 @@ export function openProjectInExplorer(projectPath: string): void {
 
 export function togglePinSession(id: string): void {
   const current = sessionsStore.get();
-  let updatedSession: WorkspaceSession | null = null;
   sessionsStore.set(
-    current.map((session) => {
-      if (session.id !== id) return session;
-      updatedSession = {
-        ...session,
-        isPinned: !session.isPinned,
-      };
-      return updatedSession;
-    })
+    current.map((session) =>
+      session.id === id ? { ...session, isPinned: !session.isPinned } : session,
+    ),
   );
-  if (updatedSession) {
-    
-  }
 }
 
 export function addMessageToActiveSession(message: WorkspaceMessage): void {
   const activeId = activeSessionIdStore.get();
   const current = sessionsStore.get();
-  let updatedSession: WorkspaceSession | null = null;
   sessionsStore.set(
-    current.map((session) => {
-      if (session.id !== activeId) return session;
-      updatedSession = {
-        ...session,
-        updatedAt: Date.now(),
-        messages: [...session.messages, message],
-      };
-      return updatedSession;
-    })
+    current.map((session) =>
+      session.id === activeId
+        ? {
+            ...session,
+            updatedAt: Date.now(),
+            messages: [...session.messages, message],
+          }
+        : session,
+    ),
   );
-  if (updatedSession) {
-    
-  }
 }
 
 /**
@@ -666,7 +645,7 @@ export async function addWorkspaceProject(name: string, projectPath: string): Pr
   }
 
   // Create an initial session in this workspace
-  createNewSessionInWorkspace(newProject.id, newProject.name, `Initial work in ${newProject.name}`);
+  void createNewSessionInWorkspace(newProject.id, newProject.name, `Initial work in ${newProject.name}`);
   return newProject;
 }
 
@@ -685,14 +664,17 @@ export async function deleteWorkspaceProject(id: string): Promise<void> {
 }
 
 export function copyProjectNameToClipboard(name: string): void {
-  if (navigator.clipboard) {
-    void navigator.clipboard.writeText(name);
-  }
+  void navigator.clipboard.writeText(name).catch((error: unknown) => {
+    console.error('Failed to copy the project name:', error);
+  });
 }
 
 export async function openWorkspaceInExplorer(folderPath: string): Promise<boolean> {
   try {
-    return await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER, { path: folderPath });
+    const opened = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER, {
+      path: folderPath,
+    });
+    return opened ?? false;
   } catch {
     return false;
   }
@@ -803,25 +785,23 @@ export async function initRuntimeSync(): Promise<void> {
       { sessionKey: activeSessionIdStore.get() },
     );
     if (state) {
-      if (state.model) {
-        selectedModelStore.set({
-          id: state.model.id,
-          name: state.model.label,
-          provider: state.model.provider,
-        });
-      }
-      if (state.effort?.level) {
+      selectedModelStore.set({
+        id: state.model.id,
+        name: state.model.label,
+        provider: state.model.provider,
+      });
+      if (state.effort.level) {
         // The gateway owns the level; the desktop stores the value it sent.
         effortLevelStore.set(state.effort.level.toLowerCase());
       }
       if (state.permissionsMode) {
         permissionModeStore.set(state.permissionsMode);
       }
-      if (state.workspace) {
-        const found = projectsStore.get().find((p) => p.id === state.workspace.id || p.path === state.workspace.path);
-        if (found) {
-          activeWorkspaceStore.set(found);
-        }
+      const found = projectsStore
+        .get()
+        .find((p) => p.id === state.workspace.id || p.path === state.workspace.path);
+      if (found) {
+        activeWorkspaceStore.set(found);
       }
     }
 
@@ -933,7 +913,7 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
       const toolCall: ToolCallExecution = {
         id: (chunk.metadata?.toolCallId as string) || `tc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         toolName: chunk.content,
-        args: (chunk.metadata?.args as Record<string, unknown>) || {},
+        args: (chunk.metadata?.args as Record<string, unknown> | undefined) ?? {},
         status: 'running',
       };
       const updatedTools = [...activeStreamingToolCallsStore.get(), toolCall];
@@ -979,7 +959,6 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
       isStreamingStore.set(false);
       activeStreamingSessionIdStore.set(null);
       currentAssistantMessageId = null;
-      const finishedSession = sessionsStore.get().find((s) => s.id === sessionId);
       break;
     }
 

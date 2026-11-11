@@ -114,12 +114,16 @@ export const FilesPane: React.FC = () => {
   const [isTreeVisible, setIsTreeVisible] = useState(true);
 
   useEffect(() => {
-    loadWorkspaceFileTree(activeWorkspace.path || undefined);
+    void loadWorkspaceFileTree(activeWorkspace.path || undefined);
   }, [activeWorkspace.path]);
 
   const handleCopyPath = () => {
     if (!activeFile) return;
-    navigator.clipboard.writeText(activeFile.relativePath || activeFile.path);
+    void navigator.clipboard
+      .writeText(activeFile.relativePath || activeFile.path)
+      .catch((error: unknown) => {
+        console.error('Failed to copy the file path:', error);
+      });
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -144,13 +148,6 @@ export const FilesPane: React.FC = () => {
   };
 
   const displayedTree = filterNodes(fileTree, filter);
-
-  const lineCount = activeFile ? activeFile.content.split('\n').length : 0;
-  const sizeFormatted = activeFile
-    ? activeFile.size > 1024
-      ? `${(activeFile.size / 1024).toFixed(1)} KB`
-      : `${activeFile.size} B`
-    : '';
 
   return (
     <div className="flex-1 flex min-h-0 bg-zv-canvas overflow-hidden select-none">
@@ -198,7 +195,9 @@ export const FilesPane: React.FC = () => {
                   node={node}
                   depth={0}
                   activePath={activeFile ? activeFile.path : null}
-                  onSelect={(selected) => openFileInEditor(selected)}
+                  onSelect={(selected) => {
+                    void openFileInEditor(selected);
+                  }}
                 />
               ))
             )}

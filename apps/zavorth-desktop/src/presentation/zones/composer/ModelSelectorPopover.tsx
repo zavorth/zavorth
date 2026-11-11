@@ -33,8 +33,6 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
   { id: 'ollama-llama33', name: 'Llama 3.3 70B', provider: 'Local (Ollama)' },
 ];
 
-export const AVAILABLE_MODELS = CATALOG_MODELS;
-
 export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   currentModelId,
   currentEffort,

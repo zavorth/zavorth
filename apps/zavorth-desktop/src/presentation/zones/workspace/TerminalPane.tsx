@@ -147,7 +147,9 @@ export const TerminalPane: React.FC = () => {
             rows: term.rows,
           });
         }
-      } catch {}
+      } catch {
+        // A resize that the terminal cannot honour is not worth failing over.
+      }
     });
 
     resizeObserver.observe(containerRef.current);
@@ -195,7 +197,9 @@ export const TerminalPane: React.FC = () => {
           termRef.current?.write(data);
         });
       }
-    } catch {}
+    } catch {
+      // A shell that cannot start leaves the pane empty; the operator sees it.
+    }
   };
 
   const handleCopyAll = () => {
@@ -262,7 +266,9 @@ export const TerminalPane: React.FC = () => {
 
           <button
             type="button"
-            onClick={handleRestart}
+            onClick={() => {
+              void handleRestart();
+            }}
             className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             title="Restart shell process"
           >

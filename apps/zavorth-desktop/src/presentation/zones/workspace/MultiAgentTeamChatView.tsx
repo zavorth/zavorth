@@ -3,23 +3,17 @@ import {
   IconFileText,
   IconDownload,
   IconExternalLink,
-  IconCheck,
   IconCopy,
   IconMaximize,
-  IconCode,
-  IconEye,
-  IconSparkles,
 } from '@tabler/icons-react';
-import { BloubAvatar, ChannelClusterAvatar } from '@zavorth/ui';
+import { BloubAvatar } from '@zavorth/ui';
 import { useTranslator } from '@zavorth/ui';
 
 export interface MultiAgentTeamChatViewProps {
-  readonly channelId?: string | undefined;
   readonly onReply?: ((text: string) => void) | undefined;
 }
 
 export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
-  channelId = 'launch',
   onReply,
 }) => {
   const t = useTranslator();
@@ -40,12 +34,6 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
     const handleAddReaction = (emoji: string) => {
         setReactions((prev) => prev.map((r) => (r.emoji === emoji ? { ...r, count: r.count + 1 } : r)));
     };
-    const clusterMembers = [
-        { id: 'atlas', name: 'Atlas', shape: 'diamond', color: '#f97316' },
-        { id: 'pulse', name: 'Pulse', shape: 'cloud', color: '#8b5cf6' },
-        { id: 'forge', name: 'Forge', shape: 'squircle', color: '#10b981' },
-        { id: 'scout', name: 'Scout', shape: 'crystal', color: '#0ea5e9' },
-    ];
     return (<div className="max-w-[768px] mx-auto flex flex-col gap-6 text-zv-primary pb-10" data-testid="multi-agent-team-chat">
       {/* Multi-Agent Channel Status Bar (OpenBot Image 2 Parity) */}
       <div className="flex items-center justify-between py-1.5 px-3 rounded-xl bg-zv-sunken/40 border border-zv-line text-[11px] select-none">

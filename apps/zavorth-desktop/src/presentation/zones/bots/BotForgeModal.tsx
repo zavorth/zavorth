@@ -173,7 +173,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
       setModelPreference(initialBot.modelPreference || 'DeepSeek-V4.1-Flash');
       setSelectedTools(initialBot.allowedTools ? [...initialBot.allowedTools] : ['read_file', 'edit_file']);
       setPodGroup(initialBot.group || 'Launch');
-      setShape((initialBot.shape as BloubShape) || 'squircle');
+      setShape((initialBot.shape as BloubShape | undefined) || 'squircle');
       setColor(initialBot.color || '#10b981');
     } else {
       setId('');

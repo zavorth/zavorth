@@ -157,7 +157,9 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
 
                 {step.type === 'edit' && (
                   <button
-                    onClick={(e) => handleRollback(e, step.path ?? '')}
+                    onClick={(e) => {
+                      void handleRollback(e, step.path ?? '');
+                    }}
                     className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-danger hover:border-zv-line-danger transition-colors"
                     title={t('workspace.rollbackChange')}
                   >

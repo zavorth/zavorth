@@ -4,9 +4,7 @@ import {
   IconSparkles,
   IconRefresh,
   IconCheck,
-  IconWand,
   IconPalette,
-  IconDice,
 } from '@tabler/icons-react';
 
 export interface GeneratedIconDraft {
@@ -43,19 +41,38 @@ const STYLE_PRESETS = [
  * Art data, for the same reason as {@link STYLE_PRESETS}: the generator
  * paints with them, so they are the artwork's colours and not the product's.
  */
+interface MarkPalette {
+  readonly bg: string;
+  readonly stroke: string;
+  readonly glow: string;
+  readonly fill: string;
+}
+
+/**
+ * The palette of every known style.
+ *
+ * The value is nullable on purpose: the style comes from a caller, so an
+ * unknown style is a real possibility and not a type error.
+ */
+const PALETTE_BY_STYLE: Readonly<Record<string, MarkPalette | undefined>> = {
+  cyberpunk: { bg: '#0b0f19', stroke: '#06b6d4', glow: '#ec4899', fill: '#1e1b4b' },
+  pixel: { bg: '#022c22', stroke: '#10b981', glow: '#34d399', fill: '#064e3b' },
+  hologram: { bg: '#0f172a', stroke: '#38bdf8', glow: '#818cf8', fill: '#1e293b' },
+  steampunk: { bg: '#1c1917', stroke: '#f59e0b', glow: '#fbbf24', fill: '#451a03' },
+  minimal: { bg: '#18181b', stroke: '#a1a1aa', glow: '#e4e4e7', fill: '#27272a' },
+};
+
+const FALLBACK_PALETTE: MarkPalette = {
+  bg: '#0f172a',
+  stroke: '#38bdf8',
+  glow: '#818cf8',
+  fill: '#1e293b',
+};
+
 function generateProceduralSvg(seed: string, styleId: string, index: number): string {
-  const styles = {
-    cyberpunk: { bg: '#0b0f19', stroke: '#06b6d4', glow: '#ec4899', fill: '#1e1b4b' },
-    pixel: { bg: '#022c22', stroke: '#10b981', glow: '#34d399', fill: '#064e3b' },
-    hologram: { bg: '#0f172a', stroke: '#38bdf8', glow: '#818cf8', fill: '#1e293b' },
-    steampunk: { bg: '#1c1917', stroke: '#f59e0b', glow: '#fbbf24', fill: '#451a03' },
-    minimal: { bg: '#18181b', stroke: '#a1a1aa', glow: '#e4e4e7', fill: '#27272a' },
-  }[styleId as 'cyberpunk' | 'pixel' | 'hologram' | 'steampunk' | 'minimal'] || {
-    bg: '#0f172a',
-    stroke: '#38bdf8',
-    glow: '#818cf8',
-    fill: '#1e293b',
-  };
+  // A style the catalogue does not know still has to paint something.
+  const styles: MarkPalette | undefined = PALETTE_BY_STYLE[styleId];
+  const palette = styles ?? FALLBACK_PALETTE;
 
   // Seed variation offsets
   const hash = (seed + index).split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -66,20 +83,20 @@ function generateProceduralSvg(seed: string, styleId: string, index: number): st
 
   const svgContent = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
-      <rect width="100" height="100" rx="20" fill="${styles.bg}" stroke="${styles.stroke}" stroke-width="2" />
-      <line x1="50" y1="20" x2="50" y2="${20 - antennaHeight}" stroke="${styles.glow}" stroke-width="3" stroke-linecap="round" />
-      <circle cx="50" cy="${16 - antennaHeight}" r="4" fill="${styles.glow}" />
-      <rect x="${50 - headRadius}" y="${52 - headRadius}" width="${headRadius * 2}" height="${headRadius * 1.8}" rx="8" fill="${styles.fill}" stroke="${styles.stroke}" stroke-width="2.5" />
+      <rect width="100" height="100" rx="20" fill="${palette.bg}" stroke="${palette.stroke}" stroke-width="2" />
+      <line x1="50" y1="20" x2="50" y2="${20 - antennaHeight}" stroke="${palette.glow}" stroke-width="3" stroke-linecap="round" />
+      <circle cx="50" cy="${16 - antennaHeight}" r="4" fill="${palette.glow}" />
+      <rect x="${50 - headRadius}" y="${52 - headRadius}" width="${headRadius * 2}" height="${headRadius * 1.8}" rx="8" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.5" />
       ${
         hasVisor
-          ? `<rect x="${50 - headRadius + 6}" y="42" width="${headRadius * 2 - 12}" height="10" rx="3" fill="${styles.glow}" opacity="0.9" />`
+          ? `<rect x="${50 - headRadius + 6}" y="42" width="${headRadius * 2 - 12}" height="10" rx="3" fill="${palette.glow}" opacity="0.9" />`
           : `
-            <circle cx="${50 - 10}" cy="46" r="${eyeRadius}" fill="${styles.glow}" />
-            <circle cx="${50 + 10}" cy="46" r="${eyeRadius}" fill="${styles.glow}" />
+            <circle cx="${50 - 10}" cy="46" r="${eyeRadius}" fill="${palette.glow}" />
+            <circle cx="${50 + 10}" cy="46" r="${eyeRadius}" fill="${palette.glow}" />
           `
       }
-      <line x1="38" y1="62" x2="62" y2="62" stroke="${styles.stroke}" stroke-width="2.5" stroke-linecap="round" />
-      <circle cx="50" cy="84" r="3" fill="${styles.stroke}" opacity="0.6" />
+      <line x1="38" y1="62" x2="62" y2="62" stroke="${palette.stroke}" stroke-width="2.5" stroke-linecap="round" />
+      <circle cx="50" cy="84" r="3" fill="${palette.stroke}" opacity="0.6" />
     </svg>
   `.trim();
 
@@ -121,7 +138,8 @@ export const BotIconGenerator: React.FC<BotIconGeneratorProps> = ({
 
   const handleAdopt = () => {
     if (selectedIndex === null) return;
-    const selected = drafts[selectedIndex];
+    // `at` reports a missing draft instead of pretending the index exists.
+    const selected = drafts.at(selectedIndex);
     if (selected) {
       onSelectIcon(selected.svgDataUri);
     }

@@ -5,7 +5,6 @@ import {
   type FileTreeNode,
   type ReadFileResult,
   type WorkspaceGetDiffResult,
-  type WorkspaceDiffItem,
 } from '../../../electron/bridge/IpcContracts.js';
 
 // ============================================================================

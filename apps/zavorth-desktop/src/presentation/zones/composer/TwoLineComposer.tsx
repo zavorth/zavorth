@@ -13,7 +13,6 @@ import {
   IconCheck,
 } from '@tabler/icons-react';
 import {
-  addMessageToActiveSession,
   getActiveSession,
   selectedModelStore,
   effortLevelStore,
@@ -33,7 +32,7 @@ import {
   cancelActiveStream,
 } from '@/core/session/SessionBus';
 import { CommandMenuPopover } from './CommandMenuPopover';
-import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
+import { ModelSelectorPopover } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
@@ -293,74 +292,72 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Docked workspace tab emerging from composer top */}
-        {activeWorkspace && (
-          <div className="relative z-10 -mb-[1px] ml-3 self-start">
-            <button
-              type="button"
-              onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-zv-canvas border-t border-l border-r border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer select-none shadow-zv-sm"
-              title={t('composer.projectHint')}
-            >
-              <IconFolder size={15} className="text-zv-secondary shrink-0" />
-              <span className="font-medium text-zv-primary">{activeWorkspace.name}</span>
-              <IconChevronDown size={11} className="text-zv-muted ml-0.5" />
-            </button>
+        <div className="relative z-10 -mb-[1px] ml-3 self-start">
+          <button
+            type="button"
+            onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-zv-canvas border-t border-l border-r border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer select-none shadow-zv-sm"
+            title={t('composer.projectHint')}
+          >
+            <IconFolder size={15} className="text-zv-secondary shrink-0" />
+            <span className="font-medium text-zv-primary">{activeWorkspace.name}</span>
+            <IconChevronDown size={11} className="text-zv-muted ml-0.5" />
+          </button>
 
-            {/* Project Switcher Dropdown (Refined Charcoal Card) */}
-            {isWorkspaceMenuOpen && (
-              <div
-                ref={workspaceMenuRef}
-                className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
-              >
-                <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
-                  {t('composer.activeProject')}</div>
-                {projects.map((p) => {
-                  const isActive = p.id === activeWorkspace.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        void updateActiveWorkspace(p);
-                        setIsWorkspaceMenuOpen(false);
-                      }}
-                      className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-zv-raised text-zv-primary font-medium'
-                          : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <IconFolder size={16} className={isActive ? 'text-zv-primary' : 'text-zv-muted'} />
-                        <div className="flex flex-col min-w-0">
-                          <span className="truncate text-[12px] leading-tight">{p.name}</span>
-                          {p.path && (
-                            <span className="truncate text-[10px] text-zv-disabled font-mono leading-tight pt-0.5">
-                              {p.path}
-                            </span>
-                          )}
-                        </div>
+          {/* Project Switcher Dropdown (Refined Charcoal Card) */}
+          {isWorkspaceMenuOpen && (
+            <div
+              ref={workspaceMenuRef}
+              className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+            >
+              <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
+                {t('composer.activeProject')}</div>
+              {projects.map((p) => {
+                const isActive = p.id === activeWorkspace.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      void updateActiveWorkspace(p);
+                      setIsWorkspaceMenuOpen(false);
+                    }}
+                    className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-zv-raised text-zv-primary font-medium'
+                        : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <IconFolder size={16} className={isActive ? 'text-zv-primary' : 'text-zv-muted'} />
+                      <div className="flex flex-col min-w-0">
+                        <span className="truncate text-[12px] leading-tight">{p.name}</span>
+                        {p.path && (
+                          <span className="truncate text-[10px] text-zv-disabled font-mono leading-tight pt-0.5">
+                            {p.path}
+                          </span>
+                        )}
                       </div>
-                      {isActive && <IconCheck size={13} className="text-zv-primary shrink-0 ml-2" />}
-                    </button>
-                  );
-                })}
-                <div className="border-t border-zv-line my-1" />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setIsWorkspaceMenuOpen(false);
-                    await promptOpenProjectFolder();
-                  }}
-                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-                >
-                  <IconFolderPlus size={16} className="text-zv-muted" />
-                  <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+                    </div>
+                    {isActive && <IconCheck size={13} className="text-zv-primary shrink-0 ml-2" />}
+                  </button>
+                );
+              })}
+              <div className="border-t border-zv-line my-1" />
+              <button
+                type="button"
+                onClick={() => {
+                  setIsWorkspaceMenuOpen(false);
+                  void promptOpenProjectFolder();
+                }}
+                className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                <IconFolderPlus size={16} className="text-zv-muted" />
+                <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Compact single-line uniform composer bar */}
         <div className="bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-center gap-2">
@@ -494,7 +491,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   <EffortPanel
                     currentLevel={normalizeEffortAlias(effort)}
                     onSelectLevel={(lvl) => {
-                      updateEffortLevel(lvl);
+                      void updateEffortLevel(lvl);
                       setIsEffortPanelOpen(false);
                     }}
                     onClose={() => setIsEffortPanelOpen(false)}

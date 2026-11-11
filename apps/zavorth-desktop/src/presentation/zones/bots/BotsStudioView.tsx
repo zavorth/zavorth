@@ -4,20 +4,14 @@ import {
   IconRobot,
   IconPlus,
   IconSearch,
-  IconShieldCheck,
-  IconCpu,
   IconArrowLeft,
-  IconSparkles,
-  IconFilter,
   IconUsers,
-  IconFlame,
   IconPaw,
   IconMessageCircle,
   IconArrowRight,
 } from '@tabler/icons-react';
 import {
   type BotSummary,
-  type BotComposition,
   BloubAvatar,
   ChannelClusterAvatar,
 } from '@zavorth/ui';
@@ -60,7 +54,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
         b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (b.allowedTools && b.allowedTools.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())));
+        (b.allowedTools?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())) ?? false);
 
       const matchesComposition =
         selectedComposition === 'all' || b.composition === selectedComposition;

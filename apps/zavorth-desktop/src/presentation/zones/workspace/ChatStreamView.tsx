@@ -72,9 +72,9 @@ const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly
       type = 'create';
     }
     const pathVal =
-      typeof tc.args?.path === 'string'
+      typeof tc.args.path === 'string'
         ? tc.args.path
-        : typeof tc.args?.file === 'string'
+        : typeof tc.args.file === 'string'
         ? tc.args.file
         : undefined;
     const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : tc.toolName;
@@ -85,7 +85,7 @@ const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly
       label: `Used ${tc.toolName}`,
       shortName,
       path: pathVal,
-      command: typeof tc.args?.command === 'string' ? tc.args.command : undefined,
+      command: typeof tc.args.command === 'string' ? tc.args.command : undefined,
       output: tc.result,
       status: tc.status === 'running' || tc.status === 'pending' ? 'running' : 'completed',
     };
@@ -325,7 +325,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         {/* Floating Contextual Selection Toolbar (Image 4 Parity) */}
         <SelectionToolbar
           onReply={onReplyText}
-          onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
+          onStartSideChat={(text) => {
+            void createNewSession(`Side chat: ${text.slice(0, 18)}...`);
+          }}
         />
 
         {messages.length === 0 ? (
@@ -333,7 +335,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             onSelectSuggestion={onReplyText}
           />
         ) : targetSessionId === 'launch-channel' || targetSessionId === 'atlas-launch' || targetSessionId === 'atlas' || targetSessionId === 'launch' ? (
-          <MultiAgentTeamChatView channelId={targetSessionId} onReply={onReplyText} />
+          <MultiAgentTeamChatView onReply={onReplyText} />
         ) : targetSessionId === 'eng-400' ? (
           <div className="max-w-[768px] mx-auto flex flex-col gap-7">
             {/* ============================================================== */}

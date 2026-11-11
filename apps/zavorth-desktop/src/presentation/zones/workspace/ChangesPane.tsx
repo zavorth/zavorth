@@ -7,7 +7,6 @@ import {
   IconChevronUp,
   IconRefresh,
   IconCheck,
-  IconFileDiff,
 } from '@tabler/icons-react';
 import {
   workspaceDiffStore,
@@ -124,11 +123,11 @@ export const ChangesPane: React.FC = () => {
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    loadWorkspaceDiff(activeWorkspace.path || undefined);
+    void loadWorkspaceDiff(activeWorkspace.path || undefined);
   }, [activeWorkspace.path]);
 
   const handleRefresh = () => {
-    loadWorkspaceDiff(activeWorkspace.path || undefined);
+    void loadWorkspaceDiff(activeWorkspace.path || undefined);
   };
 
   const allCollapsed =

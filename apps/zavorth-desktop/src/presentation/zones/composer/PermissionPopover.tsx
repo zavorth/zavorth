@@ -97,7 +97,7 @@ export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-[12.5px] text-zv-primary">{mode.title}</span>
-                  {mode.isRecommended && (
+                  {mode.isRecommended === true && (
                     <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-zv-raised text-zv-secondary border border-zv-line-strong">
                       {t('composer.permission.recommended')}</span>
                   )}

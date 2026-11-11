@@ -31,7 +31,6 @@ import {
 import {
   activeSurfaceStore,
   openMarketplace,
-  openBotsStudio,
 } from '@/core/marketplace/MarketplaceBus';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
@@ -102,7 +101,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
 
   const handleSelectSession = (id: string, isSplit?: boolean) => {
     activeSurfaceStore.set('workspace');
-    if (isSplit) {
+    if (isSplit === true) {
       setSplitSession(id);
     } else {
       setActiveSession(id);
@@ -126,7 +125,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const handleNewSessionInProject = (projectId: string) => {
     activeSurfaceStore.set('workspace');
     const proj = projects.find((p) => p.id === projectId);
-    createNewSessionInWorkspace(projectId, proj?.name ?? projectId);
+    void createNewSessionInWorkspace(projectId, proj?.name ?? projectId);
   };
 
   const handleOpenContextMenu = (projectId: string, e: React.MouseEvent) => {
@@ -154,7 +153,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         onDeleteSession={deleteSession}
         onNewSession={() => {
           activeSurfaceStore.set('workspace');
-          createNewSession();
+          void createNewSession();
         }}
         bots={bots}
         onSpawnBotSession={(botId) => {
@@ -169,9 +168,11 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         onCreateBot={() => setIsForgeModalOpen(true)}
         isBotsActive={activeTab === 'bots'}
         projects={mappedProjects}
-        activeProjectId={activeWorkspace?.id}
+        activeProjectId={activeWorkspace.id}
         onSelectProject={handleSelectProject}
-        onOpenFolderDialog={promptOpenProjectFolder}
+        onOpenFolderDialog={() => {
+          void promptOpenProjectFolder();
+        }}
         onOpenTerminal={openProjectInTerminal}
         onOpenExplorer={openProjectInExplorer}
         onNewSessionInProject={handleNewSessionInProject}

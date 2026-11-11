@@ -57,17 +57,25 @@ export interface DesktopVoiceApi {
 export interface DesktopBridge {
   readonly isElectron: boolean;
   readonly platform: string;
+  /**
+   * Sends one message to the main process.
+   *
+   * It answers `null` when this host does not own the bridge: a browser
+   * that opens the desktop has no main process to answer, and pretending
+   * otherwise would make every caller defend against a type that lied.
+   * The caller decides what an absent answer means.
+   */
   readonly sendIpc: <TResult = unknown, TPayload = unknown>(
     channel: string,
     payload?: TPayload
-  ) => Promise<TResult>;
+  ) => Promise<TResult | null>;
   readonly onIpc: <TPayload = unknown>(
     channel: string,
     callback: (payload: TPayload) => void
   ) => () => void;
 
   // Terminal API
-  readonly terminalStart: (payload?: TerminalStartPayload) => Promise<TerminalStartResult>;
+  readonly terminalStart: (payload?: TerminalStartPayload) => Promise<TerminalStartResult | null>;
   readonly terminalWrite: (payload: TerminalWritePayload) => Promise<void>;
   readonly terminalResize: (payload: TerminalResizePayload) => Promise<void>;
   readonly terminalClose: (payload: TerminalClosePayload) => Promise<void>;
@@ -116,11 +124,11 @@ class SovereignDesktopBridge implements DesktopBridge {
   async sendIpc<TResult = unknown, TPayload = unknown>(
     channel: string,
     payload?: TPayload
-  ): Promise<TResult> {
+  ): Promise<TResult | null> {
     if (this.isElectron && window.zavorthDesktop) {
       return (await window.zavorthDesktop.sendIpc(channel, payload)) as TResult;
     }
-    return null as unknown as TResult;
+    return null;
   }
 
   onIpc<TPayload = unknown>(
@@ -134,7 +142,7 @@ class SovereignDesktopBridge implements DesktopBridge {
   }
 
   // Terminal Methods
-  async terminalStart(payload?: TerminalStartPayload): Promise<TerminalStartResult> {
+  async terminalStart(payload?: TerminalStartPayload): Promise<TerminalStartResult | null> {
     return this.sendIpc<TerminalStartResult, TerminalStartPayload>(
       IPC_CHANNELS.TERMINAL_START,
       payload
@@ -164,14 +172,14 @@ class SovereignDesktopBridge implements DesktopBridge {
   // Session SQLite Methods
   async sessionListAll(): Promise<readonly SavedSessionRecord[]> {
     const result = await this.sendIpc<readonly SavedSessionRecord[]>(IPC_CHANNELS.SESSION_LIST_ALL);
-    return result || [];
+    return result ?? [];
   }
 
   async sessionSave(session: SavedSessionRecord): Promise<{ success: boolean }> {
     return (
       (await this.sendIpc<{ success: boolean }, SessionSavePayload>(IPC_CHANNELS.SESSION_SAVE, {
         session,
-      })) || { success: false }
+      })) ?? { success: false }
     );
   }
 
@@ -180,7 +188,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       (await this.sendIpc<{ success: boolean }, SessionDeletePayload>(
         IPC_CHANNELS.SESSION_DELETE,
         { sessionId }
-      )) || { success: false }
+      )) ?? { success: false }
     );
   }
 
@@ -189,7 +197,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       (await this.sendIpc<{ success: boolean }, SessionUpdateMetaPayload>(
         IPC_CHANNELS.SESSION_UPDATE_META,
         payload
-      )) || { success: false }
+      )) ?? { success: false }
     );
   }
 
@@ -198,7 +206,7 @@ class SovereignDesktopBridge implements DesktopBridge {
     const result = await this.sendIpc<readonly GatewaySessionSummary[]>(
       IPC_CHANNELS.SESSION_GATEWAY_LIST
     );
-    return result || [];
+    return result ?? [];
   }
 
   async sessionGatewayCreate(payload: GatewaySessionCreatePayload): Promise<{ key: string }> {
@@ -214,7 +222,7 @@ class SovereignDesktopBridge implements DesktopBridge {
     const result = await this.sendIpc<readonly MarketplaceItemPayload[]>(
       IPC_CHANNELS.MARKETPLACE_LIST_PLUGINS
     );
-    return result || [];
+    return result ?? [];
   }
 
   async marketplaceTogglePlugin(
@@ -224,14 +232,14 @@ class SovereignDesktopBridge implements DesktopBridge {
       IPC_CHANNELS.MARKETPLACE_TOGGLE_PLUGIN,
       payload
     );
-    return result || { success: false, error: 'IPC call failed' };
+    return result ?? { success: false, error: 'IPC call failed' };
   }
 
   async marketplaceListSkills(): Promise<readonly MarketplaceItemPayload[]> {
     const result = await this.sendIpc<readonly MarketplaceItemPayload[]>(
       IPC_CHANNELS.MARKETPLACE_LIST_SKILLS
     );
-    return result || [];
+    return result ?? [];
   }
 
   async marketplaceToggleSkill(
@@ -241,7 +249,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       IPC_CHANNELS.MARKETPLACE_TOGGLE_SKILL,
       payload
     );
-    return result || { success: false, error: 'IPC call failed' };
+    return result ?? { success: false, error: 'IPC call failed' };
   }
 
   async marketplaceAddCustom(
@@ -251,7 +259,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       IPC_CHANNELS.MARKETPLACE_ADD_CUSTOM,
       payload
     );
-    return result || { success: false, error: 'IPC call failed' };
+    return result ?? { success: false, error: 'IPC call failed' };
   }
 }
 
