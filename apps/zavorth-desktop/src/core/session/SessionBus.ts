@@ -227,33 +227,6 @@ function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
   };
 }
 
-function mapSessionToRecord(session: WorkspaceSession): SavedSessionRecord {
-  return {
-    id: session.id,
-    projectId: session.workspaceId,
-    title: session.title,
-    isPinned: session.isPinned,
-    createdAt: session.createdAt,
-    updatedAt: session.updatedAt,
-    messages: session.messages.map((m) => ({
-      id: m.id,
-      sessionId: session.id,
-      role: m.role,
-      content: m.content,
-      timestamp: m.timestamp,
-      thoughts: m.thoughts,
-      toolCallsJson: m.toolCalls ? JSON.stringify(m.toolCalls) : undefined,
-    })),
-  };
-}
-
-export async function persistSessionToDatabase(session: WorkspaceSession): Promise<void> {
-  try {
-    const record = mapSessionToRecord(session);
-    await desktopBridge.sessionSave(record);
-  } catch {}
-}
-
 /**
  * Loads the sessions the gateway owns.
  *
@@ -308,7 +281,7 @@ export function renameSession(id: string, newTitle: string): void {
     })
   );
   if (updatedSession) {
-    void persistSessionToDatabase(updatedSession);
+    
     void desktopBridge.sessionUpdateMeta({ sessionId: id, title: newTitle });
   }
 }
@@ -585,7 +558,7 @@ export function togglePinSession(id: string): void {
     })
   );
   if (updatedSession) {
-    void persistSessionToDatabase(updatedSession);
+    
   }
 }
 
@@ -605,7 +578,7 @@ export function addMessageToActiveSession(message: WorkspaceMessage): void {
     })
   );
   if (updatedSession) {
-    void persistSessionToDatabase(updatedSession);
+    
   }
 }
 
@@ -630,7 +603,7 @@ export async function createNewSession(title = 'New Session'): Promise<string> {
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(key);
-  void persistSessionToDatabase(newSession);
+  
   return key;
 }
 
@@ -656,7 +629,7 @@ export async function createNewSessionInWorkspace(
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(key);
-  void persistSessionToDatabase(newSession);
+  
   return key;
 }
 
@@ -1007,9 +980,6 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
       activeStreamingSessionIdStore.set(null);
       currentAssistantMessageId = null;
       const finishedSession = sessionsStore.get().find((s) => s.id === sessionId);
-      if (finishedSession) {
-        void persistSessionToDatabase(finishedSession);
-      }
       break;
     }
 
@@ -1021,10 +991,6 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
       isStreamingStore.set(false);
       activeStreamingSessionIdStore.set(null);
       currentAssistantMessageId = null;
-      const erroredSession = sessionsStore.get().find((s) => s.id === sessionId);
-      if (erroredSession) {
-        void persistSessionToDatabase(erroredSession);
-      }
       break;
     }
   }
