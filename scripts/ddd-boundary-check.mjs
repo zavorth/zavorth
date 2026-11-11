@@ -405,3 +405,197 @@ if (update) {
   }
   console.log(`Test ratchet check passed: ${Object.keys(currentTestCounts).length} test files verified.`);
 }
+
+// 5. Shared Core Boundary Check (@zavorth/core)
+//
+// The shared domain package is the vocabulary every host speaks. It must not
+// know about a host: no UI framework, no Electron, no browser, no Node
+// built-in in the domain, and no dependency on another Zavorth package.
+//
+// The rule is deliberately absolute: every import in the package is relative.
+// A package that declares no runtime dependency cannot acquire one through a
+// stray import.
+const coreRoot = path.join(repoRoot, 'packages', 'zavorth-core', 'src');
+
+const CORE_BANNED_FRAMEWORKS = [
+  'react',
+  'react-dom',
+  'react/jsx-runtime',
+  'react/jsx-dev-runtime',
+  'electron',
+  'solid-js',
+  'solid-js/web',
+  'preact',
+  'preact/compat',
+  'vue',
+  'svelte',
+  '@angular/core',
+  'ink',
+  'jsdom',
+  'happy-dom',
+  '@testing-library/react',
+  '@testing-library/dom',
+];
+
+const CORE_NODE_BUILTINS = new Set([
+  'assert',
+  'buffer',
+  'child_process',
+  'cluster',
+  'crypto',
+  'dgram',
+  'dns',
+  'events',
+  'fs',
+  'http',
+  'https',
+  'net',
+  'os',
+  'path',
+  'perf_hooks',
+  'process',
+  'readline',
+  'stream',
+  'timers',
+  'tty',
+  'url',
+  'util',
+  'v8',
+  'vm',
+  'worker_threads',
+  'zlib',
+]);
+
+const CORE_BROWSER_GLOBALS = new Set([
+  'document',
+  'window',
+  'localStorage',
+  'sessionStorage',
+  'navigator',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'getComputedStyle',
+  'matchMedia',
+  'customElements',
+  'HTMLElement',
+  'HTMLDivElement',
+  'HTMLInputElement',
+  'HTMLCanvasElement',
+]);
+
+function classifyCoreSpecifier(specifier, relativeFile) {
+  if (CORE_BANNED_FRAMEWORKS.includes(specifier)) {
+    return 'a UI or host framework, which the domain must not know';
+  }
+  if (specifier.startsWith('@zavorth/')) {
+    return 'another Zavorth package, which would invert the dependency';
+  }
+  if (specifier.startsWith('node:')) {
+    return 'a Node built-in, which the domain must not depend on';
+  }
+  const bare = specifier.split('/')[0];
+  if (CORE_NODE_BUILTINS.has(bare)) {
+    const inDomain = relativeFile.includes('/domain/') || relativeFile.includes('/contracts/');
+    return inDomain
+      ? 'a Node built-in, which the domain and the contracts must not depend on'
+      : 'a Node built-in, which the shared core must not depend on';
+  }
+  return 'an external dependency, which the shared core does not have';
+}
+
+function collectCoreViolations() {
+  const violations = [];
+  if (!existsSync(coreRoot)) return violations;
+
+  const files = walkAllTs(coreRoot);
+  for (const filePath of files) {
+    const relativeFile = toPosix(path.relative(repoRoot, filePath));
+    const source = readFileSync(filePath, 'utf8');
+    const sourceFile = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true);
+
+    const visit = function visit(node, parent) {
+      if (
+        (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier)
+      ) {
+        const specifier = node.moduleSpecifier.text;
+        if (!specifier.startsWith('./') && !specifier.startsWith('../')) {
+          const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+          violations.push({
+            file: relativeFile,
+            line,
+            specifier,
+            reason: classifyCoreSpecifier(specifier, relativeFile),
+          });
+        }
+      }
+
+      if (ts.isIdentifier(node) && !isTypePosition(parent)) {
+        const name = node.text;
+        if (CORE_BROWSER_GLOBALS.has(name) && !isDeclarationOrPropertyName(node, parent)) {
+          const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+          violations.push({
+            file: relativeFile,
+            line,
+            specifier: name,
+            reason: 'a browser global, which the shared core must not touch',
+          });
+        }
+      }
+
+      ts.forEachChild(node, (child) => visit(child, node));
+    };
+
+    visit(sourceFile, undefined);
+  }
+
+  return violations;
+}
+
+function isTypePosition(parent) {
+  if (!parent) return false;
+  return (
+    ts.isTypeNode(parent) ||
+    ts.isTypeReferenceNode(parent) ||
+    ts.isQualifiedName(parent) ||
+    ts.isInterfaceDeclaration(parent) ||
+    ts.isTypeAliasDeclaration(parent) ||
+    ts.isParameter(parent) && parent.type === parent
+  );
+}
+
+function isDeclarationOrPropertyName(node, parent) {
+  if (!parent) return false;
+  if (ts.isPropertyAccessExpression(parent) && parent.name === node) return true;
+  if (ts.isPropertyAssignment(parent) && parent.name === node) return true;
+  if (ts.isPropertySignature(parent) && parent.name === node) return true;
+  if (ts.isMethodSignature(parent) && parent.name === node) return true;
+  if (ts.isVariableDeclaration(parent) && parent.name === node) return true;
+  if (ts.isParameter(parent) && parent.name === node) return true;
+  if (ts.isFunctionDeclaration(parent) && parent.name === node) return true;
+  if (ts.isClassDeclaration(parent) && parent.name === node) return true;
+  if (ts.isEnumMember(parent) && parent.name === node) return true;
+  if (ts.isImportSpecifier(parent) && parent.name === node) return true;
+  if (ts.isExportSpecifier(parent) && parent.name === node) return true;
+  if (ts.isBindingElement(parent) && parent.name === node) return true;
+  if (ts.isShorthandPropertyAssignment(parent)) return true;
+  return false;
+}
+
+const coreViolations = collectCoreViolations();
+
+if (coreViolations.length > 0) {
+  console.error(`\nShared core boundary check FAILED (${coreViolations.length} violation(s)):`);
+  for (const violation of coreViolations.slice(0, 25)) {
+    console.error(` - ${violation.file}:${violation.line} imports ${violation.specifier}: ${violation.reason}`);
+  }
+  if (coreViolations.length > 25) {
+    console.error(` ...and ${coreViolations.length - 25} more.`);
+  }
+  process.exit(1);
+}
+
+console.log(
+  `Shared core boundary check passed: @zavorth/core has no framework, host, browser or external dependency.`,
+);
