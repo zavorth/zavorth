@@ -36,6 +36,7 @@ export const EN_MESSAGES = {
   'action.expandResponse': 'Expand full response',
   'action.randomize': 'Randomize',
   'action.reset': 'Reset',
+  'action.retry': 'Retry',
   'action.start': 'Start',
   'action.download': 'Download',
   'action.maximize': 'Maximize',

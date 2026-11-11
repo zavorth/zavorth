@@ -222,7 +222,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
                 }`}
               >
-                <ChannelClusterAvatar size={15} />
+                <ChannelClusterAvatar size={15} members={[]} />
                 <span>launch</span>
               </button>
               <button

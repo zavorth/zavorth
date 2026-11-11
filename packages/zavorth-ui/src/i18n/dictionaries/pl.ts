@@ -1,4 +1,6 @@
 import { defineLocale } from '../dictionary';
 
-/** Polish catalogue. Empty for now: every string falls back to English. */
-export const pl = defineLocale({});
+export const pl = defineLocale({
+  'common.tokensPerSecond': '{value} tok/s',
+  'chat.bubble.author': 'Zavorth',
+});

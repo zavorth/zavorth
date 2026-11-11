@@ -304,12 +304,10 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
       modelPreference,
       allowedTools: selectedTools,
       group: podGroup,
-      avatarSeed: resolvedId,
       shape,
       color,
-      status: 'active',
-      isCustom: true,
-      updatedAt: Date.now(),
+      avatar: 'sparkles',
+      presence: 'idle',
     };
 
     onSave(savedBot);
@@ -334,10 +332,10 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
             </div>
             <div>
               <h2 id="bot-forge-modal-title" className="text-sm font-semibold text-zv-primary">
-                {initialBot ? t('bots.editPersona') : t('bots.forgePersona')}
+                {initialBot ? t('bots.card.editPersona') : t('bots.studio.forgeBot')}
               </h2>
               <p className="text-[11px] text-zv-muted">
-                {t('bots.openbotProceduralAvatar')}
+                {t('bots.forge.title')}
               </p>
             </div>
           </div>
@@ -426,16 +424,16 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                     type="button"
                     onClick={handleShuffle}
                     className="p-1.5 rounded-md bg-zv-raised/90 border border-zv-line text-zv-muted hover:text-zv-primary hover:bg-zv-hover shadow-xs transition-colors flex items-center gap-1 text-[11px]"
-                    title={t('bots.randomizeAppearance')}
+                    title={t('bots.forge.randomizeAppearance')}
                   >
                     <IconDice size={13} />
-                    <span>{t('bots.shuffle')}</span>
+                    <span>{t('action.randomize')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleReset}
                     className="p-1.5 rounded-md bg-zv-raised/90 border border-zv-line text-zv-muted hover:text-zv-primary hover:bg-zv-hover shadow-xs transition-colors"
-                    title={t('common.reset')}
+                    title={t('action.reset')}
                   >
                     <IconRefresh size={13} />
                   </button>
@@ -445,7 +443,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               {/* 1. Silhouette & Shape */}
               <div>
                 <label className="text-[11px] font-semibold text-zv-muted tracking-wider uppercase mb-2 block">
-                  {t('bots.silhouetteAndShape')}
+                  {t('bots.forge.silhouette')}
                 </label>
                 <div className="grid grid-cols-5 gap-2">
                   {SHAPES.map((s) => {
@@ -472,7 +470,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               {/* 2. Eyes & Expression */}
               <div>
                 <label className="text-[11px] font-semibold text-zv-muted tracking-wider uppercase mb-2 block">
-                  {t('bots.eyesAndExpression')}
+                  {t('bots.forge.eyes')}
                 </label>
                 <div className="grid grid-cols-6 gap-2">
                   {EXPRESSIONS.map((e) => {
@@ -498,7 +496,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               {/* 3. Color Swatches Palette */}
               <div>
                 <label className="text-[11px] font-semibold text-zv-muted tracking-wider uppercase mb-2 block">
-                  {t('bots.colorSwatch')}
+                  {t('bots.forge.swatch')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {OPENBOT_SWATCHES.map((swatch) => {
@@ -527,7 +525,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zv-line">
                 <div>
                   <label className="text-[11px] font-semibold text-zv-muted block mb-1">
-                    {t('bots.botName')}
+                    {t('bots.forge.name')}
                   </label>
                   <input
                     type="text"
@@ -539,7 +537,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-zv-muted block mb-1">
-                    {t('bots.handleSlug')}
+                    {t('bots.forge.handle')}
                   </label>
                   <input
                     type="text"
@@ -553,7 +551,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-semibold text-zv-muted block mb-1">
-                    {t('bots.titleAndRole')}
+                    {t('bots.forge.titleRole')}
                   </label>
                   <input
                     type="text"
@@ -565,7 +563,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-zv-muted block mb-1">
-                    {t('bots.teamPod')}
+                    {t('bots.forge.pod')}
                   </label>
                   <select
                     value={podGroup}
@@ -583,7 +581,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
 
               <div>
                 <label className="text-[11px] font-semibold text-zv-muted block mb-1">
-                  {t('bots.systemInstructions')}
+                  {t('bots.forge.instructions')}
                 </label>
                 <textarea
                   value={mandate}
@@ -598,7 +596,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               <div>
                 <label className="text-[11px] font-semibold text-zv-muted tracking-wider uppercase mb-2 flex items-center gap-1.5">
                   <IconTools size={13} />
-                  <span>{t('bots.toolPermissions')}</span>
+                  <span>{t('bots.forge.toolPermissions')}</span>
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {AVAILABLE_TOOLS.map((tool) => {
@@ -763,7 +761,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
             onClick={onClose}
             className="px-4 py-1.5 rounded-lg border border-zv-line text-zv-muted hover:text-zv-primary hover:bg-zv-hover text-xs transition-colors"
           >
-            {t('common.cancel')}
+            {t('action.cancel')}
           </button>
           <button
             type="button"
@@ -771,7 +769,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
             className="px-4 py-1.5 rounded-lg bg-zv-accent text-white text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm"
           >
             <IconCheck size={14} />
-            <span>{t('bots.forgePersona')}</span>
+            <span>{t('bots.studio.forgeBot')}</span>
           </button>
         </div>
       </div>

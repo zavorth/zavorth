@@ -1,4 +1,6 @@
 import { defineLocale } from '../dictionary';
 
-/** Hebrew catalogue. Empty for now: every string falls back to English. */
-export const he = defineLocale({});
+export const he = defineLocale({
+  'common.tokensPerSecond': '{value} tok/s',
+  'chat.bubble.author': 'Zavorth',
+});

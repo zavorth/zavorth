@@ -351,6 +351,7 @@
         "ddd-boundary:check": "node scripts/ddd-boundary-check.mjs",
         "zavorth:config-canonical:check": "node scripts/config-canonical-check.mjs",
         "build:standalone": "node scripts/build-standalone.mjs",
+        "build:dist": "node scripts/build-dist.mjs",
         "docs:generate": "npx tsx scripts/generate-living-docs.ts",
         "docs:check": "npx tsx scripts/generate-living-docs.ts --check"
     },

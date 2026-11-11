@@ -1,4 +1,6 @@
 import { defineLocale } from '../dictionary';
 
-/** Hindi catalogue. Empty for now: every string falls back to English. */
-export const hi = defineLocale({});
+export const hi = defineLocale({
+  'common.tokensPerSecond': '{value} tok/s',
+  'chat.bubble.author': 'Zavorth',
+});

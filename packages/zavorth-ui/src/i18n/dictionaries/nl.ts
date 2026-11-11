@@ -1,4 +1,6 @@
 import { defineLocale } from '../dictionary';
 
-/** Dutch catalogue. Empty for now: every string falls back to English. */
-export const nl = defineLocale({});
+export const nl = defineLocale({
+  'common.tokensPerSecond': '{value} tok/s',
+  'chat.bubble.author': 'Zavorth',
+});

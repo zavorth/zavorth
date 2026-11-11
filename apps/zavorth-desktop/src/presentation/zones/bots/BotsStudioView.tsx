@@ -424,25 +424,23 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-              {[
-                { name: 'Cyber Sentry', color: '#06b6d4', desc: 'Boundary scanner' },
-                { name: 'Chrono Fox', color: '#f97316', desc: 'Timeline explorer' },
-                { name: 'Nova Kitty', color: '#ec4899', desc: 'UI/UX stylist' },
-                { name: 'Byte Drake', color: '#10b981', desc: 'Code synthesizer' },
-                { name: 'Quantum Owl', color: '#8b5cf6', desc: 'Reasoning audit' },
-                { name: 'Turbo Snail', color: '#eab308', desc: 'Background daemon' },
-              ].map((pet) => (
+              {([
+                { name: 'Cyber Sentry', color: '#06b6d4', desc: 'Boundary scanner', shape: 'hexagon' as const, mood: 'focused' as const },
+                { name: 'Chrono Fox',   color: '#f97316', desc: 'Timeline explorer', shape: 'diamond' as const, mood: 'curious' as const },
+                { name: 'Nova Kitty',   color: '#ec4899', desc: 'UI/UX stylist',    shape: 'cloud'    as const, mood: 'happy'   as const },
+                { name: 'Byte Drake',   color: '#10b981', desc: 'Code synthesizer', shape: 'squircle' as const, mood: 'focused' as const },
+                { name: 'Quantum Owl',  color: '#8b5cf6', desc: 'Reasoning audit',  shape: 'crystal'  as const, mood: 'glasses' as const },
+                { name: 'Turbo Snail',  color: '#eab308', desc: 'Background daemon', shape: 'blob'    as const, mood: 'sleepy'  as const },
+              ] as const).map((pet) => (
                 <div
                   key={pet.name}
-                  className="p-3.5 rounded-2xl border border-zv-line bg-zv-raised flex flex-col items-center text-center gap-2 shadow-xs hover:border-zv-line-accent transition-colors"
+                  className="p-3.5 rounded-2xl border border-zv-line bg-zv-raised flex flex-col items-center text-center gap-2 shadow-xs hover:border-zv-line-accent hover:shadow-md transition-all cursor-pointer group"
                 >
-                  <div
-                    className="w-14 h-14 rounded-2xl flex items-center justify-center text-zv-on-brand text-2xl shadow-zv-sm"
-                    style={{ backgroundColor: pet.color }}
-                  >
-                    <IconPaw size={24} />
+                  <div className="relative mt-1">
+                    <div className="absolute inset-0 rounded-full blur-md opacity-25 scale-75 group-hover:opacity-45 transition-opacity" style={{ backgroundColor: pet.color }} />
+                    <BloubAvatar size={52} shape={pet.shape} color={pet.color} mood={pet.mood} name={pet.name} />
                   </div>
-                  <h4 className="text-[12px] font-semibold text-zv-primary mt-1">{pet.name}</h4>
+                  <h4 className="text-[12px] font-semibold text-zv-primary group-hover:text-zv-accent transition-colors">{pet.name}</h4>
                   <span className="text-[10px] text-zv-muted">{pet.desc}</span>
                 </div>
               ))}
