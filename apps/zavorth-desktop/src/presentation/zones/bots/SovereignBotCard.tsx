@@ -1,18 +1,14 @@
 import React from 'react';
 import {
-  IconRobot,
-  IconShield,
-  IconTerminal2,
-  IconSparkles,
-  IconDatabase,
-  IconCloud,
-  IconWorld,
   IconMessageCircle,
   IconUsers,
   IconEdit,
   IconTrash,
+  IconShieldCheck,
+  IconCpu,
 } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
+import { BotAvatar } from '@zavorth/ui';
 
 export interface SovereignBotCardProps {
   readonly bot: BotSummary;
@@ -29,58 +25,52 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
   onEdit,
   onDelete,
 }) => {
-  const isSvgDataUri = String(bot.avatar || '').startsWith('data:image/svg+xml');
-
-  const renderPresetAvatar = (avatar: string) => {
-    switch (avatar) {
-      case 'shield':
-        return <IconShield size={20} className="text-zv-warning" />;
-      case 'terminal':
-        return <IconTerminal2 size={20} className="text-zv-success" />;
-      case 'sparkles':
-        return <IconSparkles size={20} className="text-zv-accent" />;
-      case 'database':
-        return <IconDatabase size={20} className="text-zv-file-neutral" />;
-      case 'cloud':
-        return <IconCloud size={20} className="text-zv-file-accent" />;
-      case 'globe':
-        return <IconWorld size={20} className="text-zv-accent" />;
-      case 'robot':
-      default:
-        return <IconRobot size={20} className="text-zv-accent" />;
-    }
-  };
-
   const tools = bot.allowedTools || [];
   const visibleTools = tools.slice(0, 3);
   const remainingTools = tools.length - visibleTools.length;
 
   return (
     <div
-      className="group flex flex-col justify-between rounded-2xl border border-zv-line bg-zv-raised/70 hover:bg-zv-raised hover:border-zv-line-accent p-4 transition-all shadow-xs hover:shadow-md select-none text-zv-primary"
+      className="group flex flex-col justify-between rounded-2xl border border-zv-line bg-zv-raised/70 hover:bg-zv-raised hover:border-zv-line-accent p-4 transition-all shadow-xs hover:shadow-md select-none text-zv-primary relative overflow-hidden"
       data-testid={`sovereign-bot-card-${bot.id}`}
     >
       <div>
-        {/* Card Header */}
-        <div className="flex items-start justify-between gap-3 mb-2.5">
+        {/* Card Header: Living Avatar + Info + Role Badge */}
+        <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-zv-sunken border border-zv-line flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
-              {isSvgDataUri ? (
-                <img
-                  src={bot.avatar}
-                  alt={bot.name}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                renderPresetAvatar(bot.avatar)
-              )}
+            {/* Living Avatar (Grok AI Orb or Expressive Bloub Face) */}
+            <div className="relative shrink-0">
+              <BotAvatar
+                look={bot.look || 'orb'}
+                avatar={bot.avatar}
+                name={bot.name}
+                seed={bot.id}
+                shape={bot.shape}
+                color={bot.color}
+                orbPalette={bot.orbPalette}
+                orbState={bot.presence === 'busy' ? 'working' : bot.presence === 'active' ? 'listening' : 'idle'}
+                size={44}
+              />
+              {/* Presence Indicator Dot */}
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-zv-canvas ${
+                  bot.presence === 'busy'
+                    ? 'bg-zv-warning-solid animate-pulse'
+                    : bot.presence === 'active'
+                    ? 'bg-zv-success-solid'
+                    : 'bg-zv-muted'
+                }`}
+                title={`Status: ${bot.presence}`}
+              />
             </div>
 
-            <div className="min-w-0">
-              <h3 className="text-[13px] font-semibold text-zv-primary truncate">
-                {bot.name}
-              </h3>
-              <span className="text-[11px] font-mono text-zv-accent">@{bot.id}</span>
+            <div className="min-w-0 flex flex-col">
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-[13px] font-semibold text-zv-primary truncate">
+                  {bot.name}
+                </h3>
+              </div>
+              <span className="text-[11px] font-mono text-zv-accent truncate">@{bot.id}</span>
             </div>
           </div>
 
@@ -91,7 +81,7 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
           </div>
         </div>
 
-        {/* Role Description */}
+        {/* Role & Mandate Description */}
         <p className="text-[12px] leading-relaxed text-zv-secondary line-clamp-2 mb-3">
           {bot.mandate || bot.role}
         </p>
@@ -99,12 +89,14 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
         {/* Specs Badges: Model & Isolation */}
         <div className="flex items-center gap-1.5 flex-wrap mb-3 text-[10.5px] font-mono">
           {bot.modelPreference && (
-            <span className="px-2 py-0.5 rounded bg-zv-overlay border border-zv-line text-zv-secondary">
-              {bot.modelPreference}
+            <span className="px-2 py-0.5 rounded bg-zv-overlay border border-zv-line text-zv-secondary flex items-center gap-1">
+              <IconCpu size={11} className="text-zv-accent" />
+              <span>{bot.modelPreference}</span>
             </span>
           )}
-          <span className="px-2 py-0.5 rounded bg-zv-overlay border border-zv-line text-zv-muted">
-            iso: {bot.isolationMode}
+          <span className="px-2 py-0.5 rounded bg-zv-overlay border border-zv-line text-zv-muted flex items-center gap-1">
+            <IconShieldCheck size={11} className="text-zv-success" />
+            <span>iso: {bot.isolationMode}</span>
           </span>
         </div>
 
@@ -120,7 +112,7 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
               </span>
             ))}
             {remainingTools > 0 && (
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zv-sunken text-zv-disabled">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zv-sunken text-zv-disabled font-semibold">
                 +{remainingTools}
               </span>
             )}
@@ -146,8 +138,8 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
             <button
               type="button"
               onClick={() => onDelete(bot.id)}
-              className="p-1.5 text-zv-muted hover:text-zv-danger hover:bg-zv-danger-soft/20 rounded-lg transition-colors cursor-pointer"
-              title="Delete persona"
+              className="p-1.5 text-zv-muted hover:text-zv-danger hover:bg-zv-hover rounded-lg transition-colors cursor-pointer"
+              title="Decommission persona"
             >
               <IconTrash size={14} />
             </button>
@@ -158,8 +150,8 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
           <button
             type="button"
             onClick={() => onAddToSwarm(bot.id)}
-            className="h-7 px-2.5 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-[11px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Deploy into active swarm room"
+            className="h-7 px-2.5 rounded-lg bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+            title="Dispatch persona into active Swarm Pod"
           >
             <IconUsers size={12} />
             <span>Swarm</span>
@@ -168,8 +160,8 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
           <button
             type="button"
             onClick={() => onSpawnChat(bot.id)}
-            className="h-7 px-3 rounded-lg bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover text-[11.5px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-            title="Start dedicated session with this persona"
+            className="h-7 px-3 rounded-lg bg-zv-accent-soft text-zv-accent border border-zv-line-accent hover:bg-zv-accent-hover hover:text-zv-accent-contrast text-[11px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+            title="Spawn sovereign chat session"
           >
             <IconMessageCircle size={12} />
             <span>Chat</span>

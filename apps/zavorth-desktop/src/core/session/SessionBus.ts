@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import type { BotSummary, SidebarTab } from '@zavorth/ui';
+import { type BotSummary, type SidebarTab, ORB_PALETTES } from '@zavorth/ui';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
@@ -725,6 +725,9 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
     modelPreference: 'DeepSeek-V4.1-Flash',
     allowedTools: ['security_audit', 'inspect_permissions', 'read_file'],
     mandate: 'Enforce AGENTS.md 4-authority boundaries and verify blast radius',
+    look: 'orb',
+    orbPalette: ORB_PALETTES[4], // Sunset Amber
+    group: 'Security & Audit Pod',
   },
   {
     id: 'orchestrator',
@@ -737,6 +740,9 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
     modelPreference: 'Claude-3.7-Sonnet',
     allowedTools: ['swarm_dispatch', 'delegate_task', 'synthesize_results'],
     mandate: 'Coordinate parallel workers and enforce verification ratchet',
+    look: 'orb',
+    orbPalette: ORB_PALETTES[1], // Grok Electric Blue
+    group: 'Core Mesh Pod',
   },
   {
     id: 'executor-m1',
@@ -749,6 +755,9 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
     modelPreference: 'DeepSeek-V4.1-Flash',
     allowedTools: ['write_file', 'edit_file', 'run_command', 'typecheck'],
     mandate: 'Write complete, zero-placeholder code adhering to /ub-mode',
+    look: 'orb',
+    orbPalette: ORB_PALETTES[0], // Emerald Mint
+    group: 'Core Mesh Pod',
   },
   {
     id: 'auditor-p0',
@@ -761,6 +770,10 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
     modelPreference: 'Gemini-2.0-Flash',
     allowedTools: ['vitest_runner', 'read_file', 'lint_check'],
     mandate: 'Guarantee 100% test passing gates prior to milestone sign-off',
+    look: 'face',
+    shape: 'squircle',
+    color: '#10b981',
+    group: 'Delivery & QA Pod',
   },
   {
     id: 'explorer-mesh',
@@ -773,6 +786,9 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
     modelPreference: 'Gemini-2.0-Flash',
     allowedTools: ['search_web', 'read_doc', 'index_symbols'],
     mandate: 'Explore codebase topologies and summarize architectural blueprints',
+    look: 'orb',
+    orbPalette: ORB_PALETTES[7], // Aurora Teal
+    group: 'Core Mesh Pod',
   },
 ];
 

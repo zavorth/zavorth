@@ -9,7 +9,9 @@ import {
   IconArrowLeft,
   IconSparkles,
   IconFilter,
-  IconUpload,
+  IconUsers,
+  IconFlame,
+  IconPaw,
 } from '@tabler/icons-react';
 import type { BotSummary, BotComposition } from '@zavorth/ui';
 import {
@@ -28,11 +30,14 @@ export interface BotsStudioViewProps {
   readonly className?: string | undefined;
 }
 
+type StudioViewTab = 'roster' | 'pods' | 'petdex';
+
 export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
   onNavigateBack,
   className = '',
 }) => {
   const bots = useStore(botsStore);
+  const [currentTab, setCurrentTab] = useState<StudioViewTab>('roster');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedComposition, setSelectedComposition] = useState<string>('all');
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
@@ -53,6 +58,21 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
       return matchesSearch && matchesComposition;
     });
   }, [bots, searchQuery, selectedComposition]);
+
+  // Group bots by Swarm Pods
+  const swarmPods = useMemo(() => {
+    const podsMap = new Map<string, BotSummary[]>();
+    for (const b of bots) {
+      const group = b.group || 'Core Mesh Pod';
+      const existing = podsMap.get(group) || [];
+      existing.push(b);
+      podsMap.set(group, existing);
+    }
+    return Array.from(podsMap.entries()).map(([name, members]) => ({
+      name,
+      members,
+    }));
+  }, [bots]);
 
   const handleOpenForge = (botToEdit?: BotSummary) => {
     setEditingBot(botToEdit);
@@ -107,23 +127,50 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-zv-muted">
-              Universal Persona Forge • Domain-Driven Design (DDD) Governance • Multi-Agent Swarms
+              Grok AI Orbs • Multi-Agent Swarm Pods • Domain-Driven Design (DDD) Governance
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {/* Telemetry Status Badges */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zv-sunken border border-zv-line text-[11px] font-mono">
-            <IconShieldCheck size={13} className="text-zv-success" />
-            <span className="text-zv-muted">Governor:</span>
-            <span className="text-zv-success font-medium">Armed</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zv-sunken border border-zv-line text-[11px] font-mono">
-            <IconCpu size={13} className="text-zv-accent" />
-            <span className="text-zv-muted">Roster:</span>
-            <span className="text-zv-accent font-medium">{bots.length} personas</span>
+        <div className="flex items-center gap-3">
+          {/* View Mode Switcher */}
+          <div className="flex items-center p-0.5 rounded-lg bg-zv-sunken border border-zv-line text-[11.5px] font-medium">
+            <button
+              type="button"
+              onClick={() => setCurrentTab('roster')}
+              className={`h-7 px-3 rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
+                currentTab === 'roster'
+                  ? 'bg-zv-overlay text-zv-primary shadow-xs font-semibold'
+                  : 'text-zv-secondary hover:text-zv-primary'
+              }`}
+            >
+              <IconRobot size={13} />
+              <span>Personas ({bots.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentTab('pods')}
+              className={`h-7 px-3 rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
+                currentTab === 'pods'
+                  ? 'bg-zv-overlay text-zv-primary shadow-xs font-semibold'
+                  : 'text-zv-secondary hover:text-zv-primary'
+              }`}
+            >
+              <IconUsers size={13} />
+              <span>Swarm Pods ({swarmPods.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentTab('petdex')}
+              className={`h-7 px-3 rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
+                currentTab === 'petdex'
+                  ? 'bg-zv-overlay text-zv-primary shadow-xs font-semibold'
+                  : 'text-zv-secondary hover:text-zv-primary'
+              }`}
+            >
+              <IconPaw size={13} />
+              <span>Petdex Gallery</span>
+            </button>
           </div>
 
           {/* Action Button: + Forge Bot */}
@@ -138,85 +185,204 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
         </div>
       </header>
 
-      {/* Filter & Search Bar */}
-      <div className="px-5 py-3 border-b border-zv-line bg-zv-raised/20 flex items-center justify-between gap-4">
-        {/* Composition Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-          {[
-            { id: 'all', label: `All (${bots.length})` },
-            { id: 'specialist', label: 'Specialists' },
-            { id: 'verifier', label: 'Verifiers' },
-            { id: 'swarm', label: 'Swarm Leaders' },
-            { id: 'researcher', label: 'Researchers' },
-          ].map((pill) => {
-            const isActive = selectedComposition === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setSelectedComposition(pill.id)}
-                className={`h-7 px-3 rounded-lg text-[11.5px] font-medium transition-all cursor-pointer border ${
-                  isActive
-                    ? 'bg-zv-overlay text-zv-primary border-zv-line-accent shadow-xs'
-                    : 'text-zv-secondary hover:text-zv-primary bg-zv-sunken/60 border-zv-line'
-                }`}
-              >
-                {pill.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search Input */}
-        <div className="relative w-72 flex items-center">
-          <IconSearch size={13} className="absolute left-2.5 text-zv-muted pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search bots by role, tool, handle..."
-            className="w-full h-8 pl-8 pr-3 rounded-lg bg-zv-sunken border border-zv-line text-[12px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-violet transition-colors"
-          />
-        </div>
-      </div>
-
-      {/* Bots Grid */}
-      <div className="flex-1 overflow-y-auto p-5 scrollbar-thin">
-        {filteredBots.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
-            <IconRobot size={36} className="text-zv-disabled mb-1" />
-            <h3 className="text-sm font-semibold text-zv-primary">No Sovereign Bots Found</h3>
-            <p className="text-[12px] text-zv-secondary max-w-sm">
-              {searchQuery
-                ? `No personas matched query "${searchQuery}". Clear your search to view all.`
-                : 'No sovereign bots registered yet in the local mesh.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => handleOpenForge()}
-              className="mt-2 h-8 px-3.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[12px] font-medium flex items-center gap-1.5 cursor-pointer"
-            >
-              <IconPlus size={13} />
-              <span>Forge Your First Bot</span>
-            </button>
+      {/* Filter & Search Bar (Active for Roster view) */}
+      {currentTab === 'roster' && (
+        <div className="px-5 py-3 border-b border-zv-line bg-zv-raised/20 flex items-center justify-between gap-4">
+          {/* Composition Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            {[
+              { id: 'all', label: `All (${bots.length})` },
+              { id: 'specialist', label: 'Specialists' },
+              { id: 'verifier', label: 'Verifiers' },
+              { id: 'swarm', label: 'Swarm Leaders' },
+              { id: 'researcher', label: 'Researchers' },
+            ].map((pill) => {
+              const isActive = selectedComposition === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setSelectedComposition(pill.id)}
+                  className={`h-7 px-3 rounded-lg text-[11.5px] font-medium transition-all cursor-pointer border ${
+                    isActive
+                      ? 'bg-zv-overlay text-zv-primary border-zv-line-accent shadow-xs'
+                      : 'text-zv-secondary hover:text-zv-primary bg-zv-sunken/60 border-zv-line'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredBots.map((bot) => (
-              <SovereignBotCard
-                key={bot.id}
-                bot={bot}
-                onSpawnChat={handleSpawnChat}
-                onAddToSwarm={handleAddToSwarm}
-                onEdit={() => handleOpenForge(bot)}
-                onDelete={(id) => deleteBot(id)}
-              />
-            ))}
+
+          {/* Search Input */}
+          <div className="relative w-72 flex items-center">
+            <IconSearch size={13} className="absolute left-2.5 text-zv-muted pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search bots by role, tool, handle..."
+              className="w-full h-8 pl-8 pr-3 rounded-lg bg-zv-sunken border border-zv-line text-[12px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-accent transition-colors"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Main View Area */}
+      <div className="flex-1 overflow-y-auto p-5 scrollbar-thin">
+        {/* TAB 1: PERSONAS ROSTER */}
+        {currentTab === 'roster' && (
+          <>
+            {filteredBots.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+                <IconRobot size={36} className="text-zv-disabled mb-1" />
+                <h3 className="text-sm font-semibold text-zv-primary">No Sovereign Bots Found</h3>
+                <p className="text-[12px] text-zv-secondary max-w-sm">
+                  {searchQuery
+                    ? `No personas matched query "${searchQuery}". Clear your search to view all.`
+                    : 'No sovereign bots registered yet in the local mesh.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleOpenForge()}
+                  className="mt-2 h-8 px-3.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[12px] font-medium flex items-center gap-1.5 cursor-pointer"
+                >
+                  <IconPlus size={13} />
+                  <span>Forge Your First Bot</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredBots.map((bot) => (
+                  <SovereignBotCard
+                    key={bot.id}
+                    bot={bot}
+                    onSpawnChat={handleSpawnChat}
+                    onAddToSwarm={handleAddToSwarm}
+                    onEdit={() => handleOpenForge(bot)}
+                    onDelete={(id) => deleteBot(id)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* TAB 2: SWARM PODS & TEAMS */}
+        {currentTab === 'pods' && (
+          <div className="flex flex-col gap-5">
+            <div className="p-4 rounded-2xl bg-zv-sunken/40 border border-zv-line flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-zv-primary">Autonomous Swarm Pods</h3>
+                <p className="text-[12px] text-zv-secondary">
+                  Cooperative multi-agent teams structured under domain boundaries and parallel message boards.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleOpenForge()}
+                className="h-8 px-3 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-[11.5px] font-semibold text-zv-primary flex items-center gap-1.5 cursor-pointer"
+              >
+                <IconPlus size={13} />
+                <span>New Pod Member</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {swarmPods.map((pod) => (
+                <div
+                  key={pod.name}
+                  className="p-4 rounded-2xl border border-zv-line bg-zv-raised/70 flex flex-col gap-3 shadow-xs"
+                >
+                  <div className="flex items-center justify-between border-b border-zv-line pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-lg bg-zv-accent-soft border border-zv-line-accent flex items-center justify-center text-zv-accent">
+                        <IconUsers size={14} />
+                      </div>
+                      <h4 className="text-[13px] font-semibold text-zv-primary">{pod.name}</h4>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-sunken border border-zv-line text-zv-muted">
+                      {pod.members.length} agents
+                    </span>
+                  </div>
+
+                  {/* Pod Members List */}
+                  <div className="flex flex-col gap-2">
+                    {pod.members.map((member) => (
+                      <div
+                        key={member.id}
+                        className="p-2 rounded-xl bg-zv-sunken border border-zv-line flex items-center justify-between gap-3 hover:border-zv-line-accent transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <IconRobot size={16} className="text-zv-muted" />
+                          <div className="min-w-0">
+                            <span className="text-[12px] font-medium text-zv-primary block truncate">
+                              {member.name}
+                            </span>
+                            <span className="text-[10px] font-mono text-zv-accent">@{member.id}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleSpawnChat(member.id)}
+                            className="h-6 px-2.5 rounded-md bg-zv-accent-soft text-zv-accent text-[10.5px] font-semibold hover:bg-zv-accent-hover hover:text-white transition-colors cursor-pointer"
+                          >
+                            Chat
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: PETDEX GALLERY */}
+        {currentTab === 'petdex' && (
+          <div className="flex flex-col gap-5">
+            <div className="p-4 rounded-2xl bg-zv-sunken/40 border border-zv-line flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-zv-primary">Companion Petdex Gallery</h3>
+                <p className="text-[12px] text-zv-secondary">
+                  Procedural companion sprites hatchable for desktop personas and ambient telemetry observers.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              {[
+                { name: 'Cyber Sentry', color: '#06b6d4', desc: 'Boundary scanner' },
+                { name: 'Chrono Fox', color: '#f97316', desc: 'Timeline explorer' },
+                { name: 'Nova Kitty', color: '#ec4899', desc: 'UI/UX stylist' },
+                { name: 'Byte Drake', color: '#10b981', desc: 'Code synthesizer' },
+                { name: 'Quantum Owl', color: '#8b5cf6', desc: 'Reasoning audit' },
+                { name: 'Turbo Snail', color: '#eab308', desc: 'Background daemon' },
+              ].map((pet) => (
+                <div
+                  key={pet.name}
+                  className="p-3.5 rounded-2xl border border-zv-line bg-zv-raised flex flex-col items-center text-center gap-2 shadow-xs hover:border-zv-line-accent transition-colors"
+                >
+                  <div
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center text-white text-2xl shadow-sm"
+                    style={{ backgroundColor: pet.color }}
+                  >
+                    <IconPaw size={24} />
+                  </div>
+                  <h4 className="text-[12px] font-semibold text-zv-primary mt-1">{pet.name}</h4>
+                  <span className="text-[10px] text-zv-muted">{pet.desc}</span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
 
-      {/* Bot Forge Modal (with Icon Generator) */}
+      {/* Bot Forge Modal */}
       <BotForgeModal
         initialBot={editingBot}
         isOpen={isForgeModalOpen}

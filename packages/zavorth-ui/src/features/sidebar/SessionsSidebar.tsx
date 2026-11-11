@@ -42,6 +42,8 @@ export interface SessionsSidebarProps {
   readonly onOpenFolderDialog?: (() => void) | undefined;
   readonly onNewSessionInProject?: ((projectId: string) => void) | undefined;
   readonly onOpenProjectContextMenu?: ((projectId: string, e: React.MouseEvent) => void) | undefined;
+  readonly isSearchOpen?: boolean | undefined;
+  readonly onToggleSearch?: (() => void) | undefined;
 }
 
 export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
@@ -61,6 +63,8 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   onOpenFolderDialog,
   onNewSessionInProject,
   onOpenProjectContextMenu,
+  isSearchOpen,
+  onToggleSearch,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [groupingMode, setGroupingMode] = useState<SidebarGroupingMode>(initialGroupingMode);
@@ -319,57 +323,32 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
 
   return (
     <div className="flex flex-col h-full select-none" data-testid="sessions-sidebar">
-      {/* Search Input Bar */}
-      <div className="px-2 pt-1 pb-1.5 flex flex-col gap-1.5">
-        <div className="relative flex items-center">
-          <IconSearch size={13} className="absolute left-2.5 text-zv-muted pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search conversations..."
-            className="w-full h-7 pl-7 pr-6 rounded-md bg-zv-raised border border-zv-line text-[12px] text-zv-primary placeholder:text-zv-disabled focus:border-zv-line-violet outline-none transition-colors"
-            data-testid="sessions-search-input"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-1.5 p-0.5 text-zv-muted hover:text-zv-primary"
-            >
-              <IconX size={12} />
-            </button>
-          )}
-        </div>
-
-        {/* Sub-bar: Group Switcher & Sort Order */}
-        <div className="flex items-center justify-between text-[11px] text-zv-muted px-0.5">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setGroupingMode(groupingMode === 'project' ? 'date' : 'project')}
-              className="hover:text-zv-primary transition-colors cursor-pointer font-medium"
-              title="Toggle grouping"
-            >
-              {groupingMode === 'project' ? 'Group: Workspace' : 'Group: Date'}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <span className="text-zv-disabled">Sort:</span>
-            <select
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value as SidebarSortOrder)}
-              className="bg-transparent text-zv-secondary hover:text-zv-primary text-[11px] cursor-pointer outline-none border-none"
-            >
-              <option value="updated">Recent</option>
-              <option value="created">Created</option>
-              <option value="tokens">Tokens</option>
-              <option value="cost">Cost</option>
-            </select>
+      {/* Search Input Bar (Visible if toggled open, or if has query, or by default if not explicitly hidden) */}
+      {(isSearchOpen ?? true) && (
+        <div className="px-2 pt-1 pb-1.5 flex flex-col">
+          <div className="relative flex items-center">
+            <IconSearch size={13} className="absolute left-2.5 text-zv-muted pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search conversations..."
+              className="w-full h-7 pl-7 pr-6 rounded-md bg-zv-raised border border-zv-line text-[12px] text-zv-primary placeholder:text-zv-disabled focus:border-zv-line-violet outline-none transition-colors"
+              data-testid="sessions-search-input"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-1.5 p-0.5 text-zv-muted hover:text-zv-primary cursor-pointer"
+                title="Clear search"
+              >
+                <IconX size={12} />
+              </button>
+            )}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Sessions Hierarchy Tree */}
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">

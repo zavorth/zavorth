@@ -15,6 +15,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import type { BotSummary, BotComposition, BotAvatarKind } from './types';
+import { BotAvatar } from '../bots/BotAvatar';
 
 export interface BotsSidebarProps {
   readonly bots: readonly BotSummary[];
@@ -188,8 +189,17 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
               {/* Top row: Avatar + Identity + Composition Badge */}
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="relative w-7 h-7 rounded-md bg-zv-canvas border border-zv-line flex items-center justify-center shrink-0">
-                    {renderAvatarIcon(bot.avatar)}
+                  <div className="relative w-7 h-7 flex items-center justify-center shrink-0">
+                    <BotAvatar
+                      look={bot.look}
+                      avatar={bot.avatar}
+                      name={bot.name}
+                      seed={bot.id}
+                      shape={bot.shape}
+                      color={bot.color}
+                      orbPalette={bot.orbPalette}
+                      size={28}
+                    />
                     {renderPresenceDot(bot.presence)}
                   </div>
 

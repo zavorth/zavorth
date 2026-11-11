@@ -60,7 +60,10 @@ export type BotAvatarKind =
   | 'cloud'
   | 'globe'
   | 'sparkles'
-  | 'terminal';
+  | 'terminal'
+  | (string & {});
+
+export type BotLook = 'orb' | 'face' | 'pet' | 'ai';
 
 export interface BotSummary {
   readonly id: string;
@@ -75,6 +78,11 @@ export interface BotSummary {
   readonly routinesCount?: number | undefined;
   readonly mandate?: string | undefined;
   readonly activeTask?: string | undefined;
+  readonly look?: BotLook | undefined;
+  readonly color?: string | undefined;
+  readonly orbPalette?: { readonly bg?: string; readonly c1: string; readonly c2: string; readonly c3: string; readonly c4: string } | undefined;
+  readonly shape?: string | undefined;
+  readonly group?: string | undefined;
 }
 
 export interface ProjectWorktree {

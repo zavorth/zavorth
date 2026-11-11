@@ -114,6 +114,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   userRole = 'Ultra-Code',
 }) => {
   const [internalTab, setInternalTab] = useState<SidebarTab>('sessions');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const activeTab = controlledTab ?? internalTab;
 
   const handleTabSwitch = (tab: SidebarTab) => {
@@ -142,6 +143,17 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
 
           {/* Navigation: sidebar toggle, previous and next, search */}
           <div className="flex items-center gap-1 text-zv-secondary">
+            {onToggleCollapse && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer"
+                title="Toggle sidebar"
+                data-testid="toggle-sidebar-button"
+              >
+                <IconLayoutSidebar size={13} />
+              </button>
+            )}
             <button
               type="button"
               className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
@@ -156,17 +168,17 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             >
               <IconChevronRight size={13} />
             </button>
-            {onToggleCollapse && (
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors ml-1 cursor-pointer"
-                title="Toggle sidebar"
-                data-testid="toggle-sidebar-button"
-              >
-                <IconLayoutSidebar size={13} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen((prev) => !prev)}
+              className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer ${
+                isSearchOpen ? 'text-zv-accent bg-zv-hover' : ''
+              }`}
+              title="Search conversations"
+              data-testid="sidebar-search-toggle"
+            >
+              <IconSearch size={13} />
+            </button>
           </div>
         </div>
 
@@ -333,6 +345,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               onOpenFolderDialog={onOpenFolderDialog}
               onNewSessionInProject={onNewSessionInProject}
               onOpenProjectContextMenu={onOpenProjectContextMenu}
+              isSearchOpen={isSearchOpen}
+              onToggleSearch={() => setIsSearchOpen((p) => !p)}
             />
           )
         ) : (
@@ -353,6 +367,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             onOpenFolderDialog={onOpenFolderDialog}
             onNewSessionInProject={onNewSessionInProject}
             onOpenProjectContextMenu={onOpenProjectContextMenu}
+            isSearchOpen={isSearchOpen}
+            onToggleSearch={() => setIsSearchOpen((p) => !p)}
           />
         )}
       </div>

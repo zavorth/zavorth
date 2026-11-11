@@ -199,6 +199,7 @@ export type {
   BotIsolationMode,
   BotPresence,
   BotAvatarKind,
+  BotLook,
   BotSummary,
   ProjectWorktree,
   ProjectSummary,
@@ -207,4 +208,24 @@ export type {
   ProjectsSidebarProps,
   UnifiedSidebarProps,
 } from './features/sidebar';
+
+export {
+  AgentOrb,
+  ORB_PALETTES,
+  getOrbPaletteBySeed,
+  BotFace,
+  BOT_AVATAR_PALETTE,
+  BotAvatar,
+} from './features/bots';
+export type {
+  AIOrbState,
+  OrbPaletteConfig,
+  AgentOrbProps,
+  BotFaceShape,
+  BotFaceExpression,
+  BotFaceProps,
+  BotAvatarLook,
+  BotAvatarProps,
+} from './features/bots';
+
 
