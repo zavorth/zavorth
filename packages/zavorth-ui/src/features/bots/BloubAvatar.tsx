@@ -1,7 +1,25 @@
 import React, { useId } from 'react';
 
-export type BloubShape = 'diamond' | 'cloud' | 'squircle' | 'crystal' | 'circle' | 'hexagon';
-export type BloubMood = 'idle' | 'happy' | 'curious' | 'focused' | 'wink' | 'glasses' | 'sleepy' | 'waiting';
+export type BloubShape =
+  | 'diamond'
+  | 'cloud'
+  | 'squircle'
+  | 'crystal'
+  | 'circle'
+  | 'hexagon'
+  | 'blob'
+  | 'pill'
+  | 'drop';
+
+export type BloubMood =
+  | 'idle'
+  | 'happy'
+  | 'curious'
+  | 'focused'
+  | 'wink'
+  | 'glasses'
+  | 'sleepy'
+  | 'waiting';
 
 export interface BloubAvatarProps {
   readonly size?: number | undefined;
@@ -50,7 +68,7 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
   // Authentic procedural SVG silhouettes with proportional safe margins
   const renderShapeBody = () => {
     switch (shape) {
-      // Atlas: Perfectly rounded rotated diamond / rhombus
+      // Atlas: Perfectly rounded rotated diamond / rhombus with generous safe margins
       case 'diamond':
         return (
           <rect
@@ -87,6 +105,28 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
         return (
           <path
             d="M 20 5 L 32 12 C 33.5 13 33.5 15 32 16 L 20 34 C 19 35 17 35 16 34 L 8 16 C 6.5 15 6.5 13 8 12 Z"
+            fill={resolvedColor}
+          />
+        );
+
+      // Hermes Capsule Pill
+      case 'pill':
+        return <rect x="3" y="10" width="34" height="20" rx="10" fill={resolvedColor} />;
+
+      // Water droplet silhouette
+      case 'drop':
+        return (
+          <path
+            d="M 20 4.5 C 20 4.5 8 19 8 26 A 12 11.5 0 0 0 32 26 C 32 19 20 4.5 20 4.5 Z"
+            fill={resolvedColor}
+          />
+        );
+
+      // Organic fluid blob
+      case 'blob':
+        return (
+          <path
+            d="M 20 5 C 27 4.5 35 11 34.5 19 C 34 27 27 35 19 34.5 C 11 34 5 28 5.5 19 C 6 11 13 5.5 20 5 Z"
             fill={resolvedColor}
           />
         );
@@ -157,6 +197,25 @@ export const BloubAvatar: React.FC<BloubAvatarProps> = ({
           {/* Rosy blush cheeks */}
           <ellipse cx="10" cy="21.5" rx="2.5" ry="1.5" fill="#ff4d79" opacity="0.35" />
           <ellipse cx="30" cy="21.5" rx="2.5" ry="1.5" fill="#ff4d79" opacity="0.35" />
+        </g>
+      );
+    }
+
+    if (mood === 'focused') {
+      return (
+        <g>
+          <g className="bloub-eyes-blink">
+            {/* Focused attentive pupils */}
+            <circle cx="14.5" cy="18.5" r="2.8" fill="#0f172a" />
+            <circle cx="15.6" cy="17.5" r="1.1" fill="#ffffff" />
+            <circle cx="25.5" cy="18.5" r="2.8" fill="#0f172a" />
+            <circle cx="26.6" cy="17.5" r="1.1" fill="#ffffff" />
+          </g>
+          {/* Determinate brow focus lines */}
+          <path d="M 12 14.5 L 17 15.5" stroke="#0f172a" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M 28 14.5 L 23 15.5" stroke="#0f172a" strokeWidth="1.4" strokeLinecap="round" />
+          {/* Focused mouth */}
+          <line x1="18" y1="23.5" x2="22" y2="23.5" stroke="#0f172a" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
         </g>
       );
     }

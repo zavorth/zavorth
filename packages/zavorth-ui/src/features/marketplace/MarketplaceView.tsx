@@ -50,7 +50,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   };
 
   const loadCatalog = async () => {
-  const t = useTranslator();
     if (!operations) return;
     setIsLoading(true);
     try {

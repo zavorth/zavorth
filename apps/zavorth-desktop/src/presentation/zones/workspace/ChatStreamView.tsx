@@ -12,9 +12,13 @@ import {
   IconLayoutColumns,
   IconLayoutSidebar,
   IconX,
+  IconArrowLeft,
+  IconArrowRight,
+  IconPlus,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
+  botSessionsStore,
   activeSessionIdStore,
   setActiveSession,
   createNewSession,
@@ -101,12 +105,20 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 }) => {
   const t = useTranslator();
   const sessions = useStore(sessionsStore);
+  const botSessions = useStore(botSessionsStore);
+  const allSessions = [...sessions, ...botSessions];
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const isStreaming = useStore(isStreamingStore);
 
-  const activeSession = sessions.find((s) => s.id === targetSessionId);
+  const activeSession = allSessions.find((s) => s.id === targetSessionId);
+  const isBotSession =
+    targetSessionId === 'launch-channel' ||
+    targetSessionId === 'atlas-launch' ||
+    targetSessionId === 'atlas' ||
+    targetSessionId === 'launch' ||
+    botSessions.some((b) => b.id === targetSessionId);
   const messages = activeSession?.messages ?? [];
 
   const handleCopy = (id: string, text: string) => {
@@ -167,13 +179,81 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
       {/* Window header */}
       <header className="h-9 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
-        {/* Title Dropdown */}
-        <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
-          <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
-            {activeSession?.title ?? 'Available image models'}
-          </h2>
-          <IconChevronDown size={12} className="text-zv-muted" />
-        </div>
+        {/* Title / Tabs Group */}
+        {isBotSession ? (
+          <div className="flex items-center gap-2.5">
+            {/* Team Dropdown */}
+            <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
+              <div className="w-4 h-4 rounded-full bg-zv-accent/20 flex items-center justify-center text-[9.5px] font-bold text-zv-accent">
+                ZM
+              </div>
+              <h2 className="text-[12.5px] font-medium text-zv-primary">
+                Zavorth Mesh
+              </h2>
+              <IconChevronDown size={11} className="text-zv-muted" />
+            </div>
+
+            {/* OpenBot Navigation Arrows */}
+            <div className="flex items-center gap-0.5 text-zv-muted border-l border-zv-line pl-2">
+              <button
+                type="button"
+                className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors text-zv-muted"
+                title="Back"
+              >
+                <IconArrowLeft size={12} />
+              </button>
+              <button
+                type="button"
+                className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors text-zv-muted"
+                title="Forward"
+              >
+                <IconArrowRight size={12} />
+              </button>
+            </div>
+
+            {/* Authentic OpenBot Channel Tabs */}
+            <div className="flex items-center gap-1 border-l border-zv-line pl-2">
+              <button
+                type="button"
+                onClick={() => setActiveSession('launch-channel')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all ${
+                  targetSessionId === 'launch-channel' || targetSessionId === 'launch'
+                    ? 'bg-zv-raised text-zv-primary font-medium border border-zv-line shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+              >
+                <ChannelClusterAvatar size={15} />
+                <span>launch</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSession('atlas-launch')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all ${
+                  targetSessionId === 'atlas-launch' || targetSessionId === 'atlas'
+                    ? 'bg-zv-raised text-zv-primary font-medium border border-zv-line shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+              >
+                <BloubAvatar size={15} shape="diamond" color="#f97316" mood="curious" />
+                <span>Atlas</span>
+              </button>
+              <button
+                type="button"
+                className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors ml-0.5"
+                title="Novo canal ou bot"
+              >
+                <IconPlus size={12} />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
+            <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
+              {activeSession?.title ?? 'Available image models'}
+            </h2>
+            <IconChevronDown size={12} className="text-zv-muted" />
+          </div>
+        )}
 
         {/* Action icons group */}
         <div className="flex items-center gap-0.5 text-zv-muted">
