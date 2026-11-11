@@ -20,6 +20,14 @@ export interface BotIconGeneratorProps {
   readonly onCancel?: (() => void) | undefined;
 }
 
+/**
+ * The palettes the generator paints with.
+ *
+ * These are **art data**, not UI colours: they are the colours of the SVG the
+ * generator produces, and they belong to the artwork rather than to the
+ * design system. The same exception that the brand registry takes in the
+ * shared package — a third party's identity is not a design token.
+ */
 const STYLE_PRESETS = [
   { id: 'cyberpunk', label: 'Cyberpunk Neon', colors: ['#06b6d4', '#ec4899', '#8b5cf6'] },
   { id: 'pixel', label: 'Pixel Sentry', colors: ['#10b981', '#3b82f6', '#6366f1'] },
@@ -28,6 +36,12 @@ const STYLE_PRESETS = [
   { id: 'minimal', label: 'Obsidian Minimal', colors: ['#94a3b8', '#64748b', '#475569'] },
 ] as const;
 
+/**
+ * The colours of one generated mark.
+ *
+ * Art data, for the same reason as {@link STYLE_PRESETS}: the generator
+ * paints with them, so they are the artwork's colours and not the product's.
+ */
 function generateProceduralSvg(seed: string, styleId: string, index: number): string {
   const styles = {
     cyberpunk: { bg: '#0b0f19', stroke: '#06b6d4', glow: '#ec4899', fill: '#1e1b4b' },

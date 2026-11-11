@@ -30,6 +30,7 @@
   --color-zv-muted: var(--zv-alias-text-muted);
   --color-zv-disabled: var(--zv-alias-text-disabled);
   --color-zv-inverse: var(--zv-alias-text-inverse);
+  --color-zv-on-brand: var(--zv-alias-text-on-brand);
   --color-zv-accent: var(--zv-alias-text-accent);
   --color-zv-success: var(--zv-alias-text-success);
   --color-zv-warning: var(--zv-alias-text-warning);

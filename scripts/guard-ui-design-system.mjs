@@ -63,7 +63,8 @@ function* walkFiles(dir, ignoredDirs) {
     if (entry.isDirectory()) {
       if (ignoredDirs.has(entry.name)) continue;
       yield* walkFiles(full, ignoredDirs);
-    } else if (EXTS.some((e) => entry.name.endsWith(e))) {
+    } else if (entry.isFile()) {
+      if (!EXTS.some((e) => entry.name.endsWith(e))) continue;
       if (entry.name.includes('.test.') || entry.name.includes('.spec.') || entry.name.includes('.mock.')) continue;
       if (entry.name.includes('Icons.tsx') || entry.name === 'brand-icon.ts') continue;
       yield full;
@@ -78,6 +79,10 @@ function scanFiles(config) {
     'src/ai-gateway/shared/components',
     'apps/zavorth-desktop/src',
   ];
+  // Declared exemptions: a file whose content is data rather than style.
+  // The reason travels in the configuration, so the exception is auditable
+  // instead of hiding behind a file name.
+  const exemptSet = new Set(Object.keys(config.exemptions || {}));
 
   const categories = Object.keys(config.ceilings);
   const results = {};
@@ -96,6 +101,7 @@ function scanFiles(config) {
 
     for (const filePath of walkFiles(dirAbs, ignoredSet)) {
       const relPath = toPosix(path.relative(repoRoot, filePath));
+      if (exemptSet.has(relPath)) continue;
       const content = fs.readFileSync(filePath, 'utf8');
       const lines = content.split(/\r?\n/);
 

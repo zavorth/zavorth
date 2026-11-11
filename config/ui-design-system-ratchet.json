@@ -11,6 +11,10 @@
     "build",
     "coverage"
   ],
+  "exemptions": {
+    "apps/zavorth-desktop/src/presentation/zones/bots/BotIconGenerator.tsx": "Art data: the colours the generator paints the mark with. They belong to the artwork, not to the product.",
+    "packages/zavorth-ui/src/features/marketplace/BrandIcons.tsx": "Brand identity: a third party's own colours, registered in one place and documented in the file."
+  },
   "scanDirs": [
     "src/ai-gateway/app",
     "src/ai-gateway/shared/components",
@@ -21,10 +25,10 @@
   ],
   "ceilings": {
     "emoji": 86,
-    "svg": 23,
-    "style": 37,
+    "svg": 22,
+    "style": 25,
     "tailwind": 441
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-11T04:12:56.898Z"
+  "updatedAt": "2026-11-11T04:35:47.220Z"
 }

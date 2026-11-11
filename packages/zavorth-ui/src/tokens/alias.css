@@ -36,6 +36,14 @@
   --zv-alias-text-muted: light-dark(var(--zv-static-neutral-600), var(--zv-static-neutral-500));
   --zv-alias-text-disabled: light-dark(var(--zv-static-neutral-500), var(--zv-static-neutral-600));
   --zv-alias-text-inverse: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+  /*
+   * Text on a saturated surface.
+   *
+   * A brand colour is the same colour in both themes, so the text on it cannot
+   * follow the theme: it stays light. The family contrast tokens are
+   * theme-dependent and would put near-black text on a saturated surface.
+   */
+  --zv-alias-text-on-brand: var(--zv-static-neutral-0);
   --zv-alias-text-accent: light-dark(var(--zv-static-accent-600), var(--zv-static-accent-300));
   --zv-alias-text-success: light-dark(var(--zv-static-success-600), var(--zv-static-success-300));
   --zv-alias-text-warning: light-dark(var(--zv-static-warning-600), var(--zv-static-warning-300));

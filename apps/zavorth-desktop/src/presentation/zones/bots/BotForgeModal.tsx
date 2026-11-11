@@ -176,7 +176,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-50 bg-zv-scrim backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 select-none"
       data-testid="bot-forge-modal"
     >
       <div className="w-full max-w-2xl bg-zv-raised border border-zv-line rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh] text-zv-primary">
@@ -230,7 +230,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                 />
               ) : (
                 <div
-                  className="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-2xl font-bold shadow-md"
+                  className="w-16 h-16 rounded-2xl flex items-center justify-center text-zv-on-brand text-2xl font-bold shadow-zv-md"
                   style={{
                     backgroundColor:
                       PETDEX_COMPANIONS.find((p) => p.id === selectedPet)?.color ?? '#8b5cf6',
@@ -563,7 +563,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                           }`}
                         >
                           <div
-                            className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-lg font-bold"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-zv-on-brand text-lg font-bold"
                             style={{ backgroundColor: pet.color }}
                           >
                             <IconPaw size={16} />
@@ -721,7 +721,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                         <div
                           className={`w-4 h-4 rounded mt-0.5 border flex items-center justify-center shrink-0 ${
                             isChecked
-                              ? 'bg-zv-accent-solid border-zv-accent-solid text-white'
+                              ? 'bg-zv-accent-solid border-zv-accent-solid text-zv-accent-contrast'
                               : 'border-zv-line bg-zv-canvas'
                           }`}
                         >

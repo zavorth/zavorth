@@ -328,7 +328,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleSpawnChat(member.id)}
-                            className="h-6 px-2.5 rounded-md bg-zv-accent-soft text-zv-accent text-[10.5px] font-semibold hover:bg-zv-accent-hover hover:text-white transition-colors cursor-pointer"
+                            className="h-6 px-2.5 rounded-md bg-zv-accent-soft text-zv-accent text-[10.5px] font-semibold hover:bg-zv-accent-hover hover:text-zv-accent-contrast transition-colors cursor-pointer"
                           >
                             Chat
                           </button>
@@ -368,7 +368,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                   className="p-3.5 rounded-2xl border border-zv-line bg-zv-raised flex flex-col items-center text-center gap-2 shadow-xs hover:border-zv-line-accent transition-colors"
                 >
                   <div
-                    className="w-14 h-14 rounded-2xl flex items-center justify-center text-white text-2xl shadow-sm"
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center text-zv-on-brand text-2xl shadow-zv-sm"
                     style={{ backgroundColor: pet.color }}
                   >
                     <IconPaw size={24} />
