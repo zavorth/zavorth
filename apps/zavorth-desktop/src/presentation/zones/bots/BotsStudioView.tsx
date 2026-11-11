@@ -386,7 +386,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                           <div className="flex items-center gap-2 shrink-0">
                             {member.id === 'atlas' ? (
                               <span className="text-[10px] font-semibold text-amber-500 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                                Precisa de você
+                                {t('team.needsYou')}
                               </span>
                             ) : (
                               <span className="text-[10px] font-semibold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">

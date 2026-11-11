@@ -371,7 +371,9 @@ function run() {
       const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
 
       const visit = (node) => {
-        if (ts.isStringLiteral(node) && nonEnglishLiteral.test(node.text)) {
+        // JSX text is not a string literal, but it is copy the user reads.
+        const isCopyNode = ts.isStringLiteral(node) || ts.isJsxText(node);
+        if (isCopyNode && nonEnglishLiteral.test(node.text)) {
           failures.push({
             kind: 'non-english-copy',
             file: relative,

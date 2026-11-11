@@ -531,7 +531,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                     type="text"
                     value={name}
                     onChange={(e) => handleNameChange(e.target.value)}
-                    placeholder="e.g. Atlas, Pulse, Forge"
+                    placeholder={t('bots.forge.namePlaceholder')}
                     className="w-full px-3 py-1.5 rounded-lg border border-zv-line bg-zv-canvas text-zv-primary text-xs focus:outline-hidden focus:border-zv-accent transition-colors"
                   />
                 </div>
@@ -557,7 +557,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                     type="text"
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
-                    placeholder="e.g. Team lead, Full-stack builder"
+                    placeholder={t('bots.forge.titleRolePlaceholder')}
                     className="w-full px-3 py-1.5 rounded-lg border border-zv-line bg-zv-canvas text-zv-primary text-xs focus:outline-hidden focus:border-zv-accent transition-colors"
                   />
                 </div>
@@ -586,7 +586,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                 <textarea
                   value={mandate}
                   onChange={(e) => setMandate(e.target.value)}
-                  placeholder="Define behavioral boundary, responsibilities, and execution guidelines..."
+                  placeholder={t('bots.forge.instructionsPlaceholder')}
                   rows={3}
                   className="w-full px-3 py-1.5 rounded-lg border border-zv-line bg-zv-canvas text-zv-primary text-xs focus:outline-hidden focus:border-zv-accent transition-colors resize-none"
                 />
@@ -625,7 +625,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
             <div className="space-y-4">
               <div className="p-4 rounded-xl border border-zv-line bg-zv-raised/30 space-y-3">
                 <label className="text-xs font-semibold text-zv-primary block">
-                  Descreva a aparência e persona desejada:
+                  {t('bots.forge.generateLabel')}
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -635,7 +635,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleRunGenerate();
                     }}
-                    placeholder="ex: Uma coruja sábia com óculos dourados e penas esmeralda"
+                    placeholder={t('bots.forge.generatePlaceholder')}
                     className="flex-1 px-3 py-2 rounded-lg border border-zv-line bg-zv-canvas text-zv-primary text-xs focus:outline-hidden focus:border-zv-accent transition-colors"
                   />
                   <button
@@ -645,17 +645,21 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                     className="px-4 py-2 rounded-lg bg-zv-accent text-white text-xs font-medium hover:opacity-90 disabled:opacity-50 transition-opacity flex items-center gap-1.5"
                   >
                     <IconWand size={14} />
-                    <span>{isGenerating ? 'Gerando...' : 'Gerar'}</span>
+                    <span>
+                      {isGenerating ? t('bots.forge.generating') : t('bots.forge.generate')}
+                    </span>
                   </button>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  <span className="text-[10px] text-zv-muted mr-1 self-center">Sugestões:</span>
+                  <span className="text-[10px] text-zv-muted mr-1 self-center">
+                    {t('bots.forge.suggestions')}
+                  </span>
                   {[
-                    '🦊 Raposa Cyber Neon',
-                    '🦉 Coruja Quântica Sábia',
-                    '🐉 Micro Dragão Esmeralda',
-                    '🤖 Droide Retrô Amigável',
+                    t('bots.forge.suggestionNeonFox'),
+                    t('bots.forge.suggestionQuantumOwl'),
+                    t('bots.forge.suggestionMicroDragon'),
+                    t('bots.forge.suggestionRetroDroid'),
                   ].map((sug) => (
                     <button
                       key={sug}
@@ -674,7 +678,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
               {generatedDrafts.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-xs font-semibold text-zv-muted uppercase tracking-wider">
-                    Variações Geradas:
+                    {t('bots.forge.generatedVariants')}
                   </h4>
                   <div className="grid grid-cols-2 gap-3">
                     {generatedDrafts.map((draft) => (
@@ -701,7 +705,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
                             onClick={() => handleAdoptCompanion(draft)}
                             className="mt-2 text-[10.5px] px-2 py-1 rounded-md bg-zv-accent/15 text-zv-accent font-medium hover:bg-zv-accent/25 transition-colors"
                           >
-                            Adotar esta persona
+                            {t('bots.forge.adoptPersona')}
                           </button>
                         </div>
                       </div>
@@ -715,7 +719,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
           {activeTab === 'petdex' && (
             <div className="space-y-3">
               <p className="text-xs text-zv-muted">
-                Escolha uma criatura guardiã pré-configurada da galeria Petdex:
+                {t('bots.forge.petdexChoice')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {PETDEX_COMPANIONS.map((companion) => (

@@ -50,24 +50,24 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
       {/* Multi-Agent Channel Status Bar (OpenBot Image 2 Parity) */}
       <div className="flex items-center justify-between py-1.5 px-3 rounded-xl bg-zv-sunken/40 border border-zv-line text-[11px] select-none">
         <div className="flex items-center gap-2 text-zv-muted">
-          <span>2 subagentes executados</span>
+          <span>{t('team.subagentsRan', { count: 2 })}</span>
           <span>•</span>
-          <span className="text-zv-success">2 concluídos</span>
+          <span className="text-zv-success">{t('team.completed', { count: 2 })}</span>
           <span>•</span>
           <span className="font-mono">2 s &gt;</span>
         </div>
 
         <div className="flex items-center gap-1.5 text-zv-secondary font-mono text-[10.5px]">
-          <span>4 mensagens com</span>
+          <span>{t('team.messagesWith', { count: 4 })}</span>
           <span>💎</span>
-          <span className="font-semibold text-zv-primary">3 agentes</span>
+          <span className="font-semibold text-zv-primary">{t('team.agents', { count: 3 })}</span>
           <span>01:24</span>
         </div>
       </div>
 
       {/* Turn 1: User Directive */}
       <div className="flex flex-col items-end ml-auto max-w-[85%] gap-1">
-        <span className="text-[10px] text-zv-disabled pr-1">Hoje 0:32</span>
+        <span className="text-[10px] text-zv-disabled pr-1">{t('team.todayAt', { time: '0:32' })}</span>
         <div className="bg-zv-raised border border-zv-line rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
           The launch is on Friday at 10:00. Let&apos;s keep the launch updates in this channel.
         </div>
@@ -169,7 +169,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
             { id: 'C', title: 'LinkedIn', sub: 'The draft is ready.' },
             { id: 'D', title: 'Newsletter', sub: 'The draft is ready.' },
             { id: 'E', title: 'Product Hunt', sub: 'Needs a hunter, so it can only go out next week.' },
-            { id: 'F', title: 'Outra coisa', sub: '' },
+            { id: 'F', title: t('team.otherOption'), sub: '' },
         ].map((opt) => {
             const isSelected = selectedChoices.includes(opt.id);
             return (<button key={opt.id} type="button" onClick={() => toggleChoice(opt.id)} className={`w-full p-2.5 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${isSelected
@@ -192,14 +192,14 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
             {/* Bottom Card Actions */}
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-zv-line">
               <button type="button" onClick={() => setIsDone(true)} className="text-[12px] text-zv-secondary hover:text-zv-primary font-medium transition-colors cursor-pointer px-2 py-1">
-                Pular
+                {t('team.skip')}
               </button>
 
               <button type="button" onClick={() => {
             setIsDone(true);
             onReply?.(`Confirmed launch channels: ${selectedChoices.join(', ')}`);
         }} className="h-8 px-5 rounded-full bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[12px] font-semibold transition-all cursor-pointer shadow-xs">
-                {isDone ? 'Saved options' : 'Done'}
+                {isDone ? t('team.savedOptions') : t('action.done')}
               </button>
             </div>
           </div>
@@ -215,7 +215,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
         <div className="flex-1 min-w-0 flex flex-col gap-3">
           {/* Mermaid Diagram Box */}
           <div className="rounded-2xl border border-zv-line bg-zv-raised/80 overflow-hidden shadow-zv-sm">
-            {/* Header with Tabs: Prévia | Código | Copiar | Expandir */}
+            {/* Header with tabs: preview, code, copy, expand */}
             <div className="h-9 px-4 border-b border-zv-line bg-zv-sunken/40 flex items-center justify-between text-[11.5px]">
               <span className="font-semibold text-zv-secondary font-mono">Mermaid</span>
 
@@ -223,20 +223,20 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
                 <button type="button" onClick={() => setActiveMermaidTab('preview')} className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${activeMermaidTab === 'preview'
             ? 'bg-zv-overlay text-zv-primary font-semibold'
             : 'text-zv-muted hover:text-zv-primary'}`}>
-                  Prévia
+                  {t('team.preview')}
                 </button>
                 <button type="button" onClick={() => setActiveMermaidTab('code')} className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${activeMermaidTab === 'code'
             ? 'bg-zv-overlay text-zv-primary font-semibold'
             : 'text-zv-muted hover:text-zv-primary'}`}>
-                  Código
+                  {t('team.code')}
                 </button>
-                <button type="button" className="px-2 py-1 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1" title="Copiar">
+                <button type="button" className="px-2 py-1 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1" title={t('action.copy')}>
                   <IconCopy size={11}/>
-                  <span>Copiar</span>
+                  <span>{t('action.copy')}</span>
                 </button>
-                <button type="button" className="px-2 py-1 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1" title="Expandir">
+                <button type="button" className="px-2 py-1 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1" title={t('action.expand')}>
                   <IconMaximize size={11} />
-                  <span>Expandir</span>
+                  <span>{t('action.expand')}</span>
                 </button>
               </div>
             </div>
@@ -356,7 +356,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
       {/* Footer Awaiting Response indicator (Image 2 Parity) */}
       <div className="flex items-center gap-2 pt-2 px-1 text-zv-secondary text-[12px] select-none">
         <BloubAvatar size={20} name="Atlas" shape="diamond" color="#f97316" mood="curious" />
-        <span>Aguardando sua resposta</span>
+        <span>{t('team.awaitingReply')}</span>
       </div>
     </div>
   );

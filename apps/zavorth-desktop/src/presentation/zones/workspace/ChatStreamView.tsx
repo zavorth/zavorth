@@ -198,14 +198,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <button
                 type="button"
                 className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors text-zv-muted"
-                title="Back"
+                title={t('action.back')}
               >
                 <IconArrowLeft size={12} />
               </button>
               <button
                 type="button"
                 className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors text-zv-muted"
-                title="Forward"
+                title={t('action.forward')}
               >
                 <IconArrowRight size={12} />
               </button>

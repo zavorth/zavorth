@@ -151,7 +151,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
           <div className="flex flex-col gap-1">
             <div className="px-2 py-1 flex items-center justify-between text-[11px] font-semibold text-zv-secondary">
               <div className="flex items-center gap-1.5">
-                <span>Precisa de você</span>
+                <span>{t('team.needsYou')}</span>
                 <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-500 border border-amber-500/30 text-[9.5px] font-mono flex items-center justify-center font-bold">
                   1
                 </span>
@@ -211,7 +211,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
           <div className="flex flex-col gap-1">
             <div className="px-2 py-1 flex items-center justify-between text-[11px] font-semibold text-zv-secondary">
               <div className="flex items-center gap-1.5">
-                <span>Não lidas</span>
+                <span>{t('team.unread')}</span>
                 <span className="w-4 h-4 rounded-full bg-zv-violet-soft text-zv-violet border border-zv-line-violet text-[9.5px] font-mono flex items-center justify-center font-bold">
                   {unreadBots.length}
                 </span>

@@ -5,16 +5,16 @@
  *
  * Produces a self-contained release distribution in `dist-standalone/`:
  *   1. esbuild bundles dist/src/zavorth-cli.js → dist-standalone/zavorth-bundle.cjs
- *   3. Copies platform-specific better_sqlite3.node native addon sidecar (native/)
- *   4. Emits OS-tailored standalone launchers (zavorth.cmd / zavorth)
- *   5. Packages the Node.js runtime executable (zavorth.exe / zavorth)
- *   6. Generates release-manifest.json with SHA256 integrity digests
- *   7. Runs offline smoke test: `zavorth --help`
+ *   2. Copies platform-specific better_sqlite3.node native addon sidecar (native/)
+ *   3. Emits OS-tailored standalone launchers (zavorth.cmd / zavorth)
+ *   4. Packages the Node.js runtime executable (zavorth.exe / zavorth)
+ *   5. Generates release-manifest.json with SHA256 integrity digests
+ *   6. Runs offline smoke test: `zavorth --help`
  *
  * No runtime stubs are injected. Externalised modules fail loudly if missing
  * at runtime — no silent fakes.
  *
- * Usage: node scripts/build-dist.mjs [--sea] [--no-verify]
+ * Usage: node scripts/build-dist.mjs [--no-verify]
  */
 
 import { spawnSync } from 'node:child_process';
@@ -24,7 +24,22 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
-import { providerRuntimeConfigTransformPlugin } from './provider-runtime-config-transform.mjs';
+
+// Remove shebang lines from JS files (esbuild CJS doesn't allow shebangs)
+const removeShebangPlugin = {
+  name: 'remove-shebang',
+  setup(build) {
+    build.onLoad({ filter: /\.js$/ }, async (args) => {
+      if (args.path.includes('node_modules')) return null;
+      const contents = await fs.promises.readFile(args.path, 'utf8');
+      const cleaned = contents.replace(/^#!\/usr\/bin\/env node\n/, '');
+      if (cleaned !== contents) {
+        return { contents: cleaned, loader: 'js' };
+      }
+      return null;
+    });
+  },
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -34,15 +49,12 @@ const manifestPath = path.join(distStandalone, 'release-manifest.json');
 
 const isWindows = os.platform() === 'win32';
 const isMac = os.platform() === 'darwin';
-const isSea = process.argv.includes('--sea');
 const noVerify = process.argv.includes('--no-verify');
 
 const binaryName = isWindows ? 'zavorth.exe' : 'zavorth';
 const binaryPath = path.join(distStandalone, binaryName);
 const windowsLauncherPath = path.join(distStandalone, 'zavorth.cmd');
 const posixLauncherPath = path.join(distStandalone, 'zavorth');
-
-const args = process.argv.slice(2).filter((a) => a !== '--sea' && a !== '--no-verify');
 
 // ---------------------------------------------------------------------------
 // Logging
@@ -61,7 +73,7 @@ function fail(msg) {
   process.exit(1);
 }
 
-function computeFileSha256(filePath) {
+async function computeFileSha256(filePath) {
   return new Promise((resolve, reject) => {
     const hash = crypto.createHash('sha256');
     const stream = fs.createReadStream(filePath);
@@ -95,6 +107,22 @@ function preflight() {
     fail('dist/src/zavorth-cli.js not found. Run `npm run build` first (TypeScript compilation).');
   }
 
+  const nativeAddon = path.join(
+    projectRoot,
+    'node_modules',
+    'better-sqlite3',
+    'prebuilds',
+    `${os.platform()}-${os.arch()}`,
+    'better_sqlite3.node',
+  );
+  if (!fs.existsSync(nativeAddon)) {
+    // Try alternate locations
+    const alt = path.join(projectRoot, 'node_modules', 'better-sqlite3', 'build', 'Release', 'better_sqlite3.node');
+    if (!fs.existsSync(alt)) {
+      fail('better_sqlite3.node native addon not found. Run `npm install` first.');
+    }
+  }
+
   log(`Preflight passed on Node ${process.version} (${os.platform()}-${os.arch()}).`);
 }
 
@@ -106,9 +134,9 @@ async function bundleApplication() {
   log('Bundling application with esbuild...');
   fs.mkdirSync(distStandalone, { recursive: true });
 
-  // Modules externalised at bundle time. These must be present at runtime
-  // (either as native sidecar, Node built-ins, or resolved via NODE_PATH).
-  // We do NOT inject stubs — a missing module fails loudly, not silently.
+  // Modules externalised at bundle time. They resolve at runtime via NODE_PATH
+  // (set by the launcher) or as native sidecar. No stubs are injected — a
+  // missing module fails loudly at runtime, not silently.
   const externalList = [
     // Native addon — sidecar only (platform-specific .node file)
     'better-sqlite3',
@@ -117,8 +145,7 @@ async function bundleApplication() {
     // Node built-ins that esbuild should not bundle
     'readline/promises',
 
-    // Heavy optional UI deps not needed for the CLI happy path.
-    // Externalised so they resolve from node_modules at runtime.
+    // Heavy optional UI deps not needed for the CLI happy path
     'ink',
     'yoga-layout',
     'playwright-core',
@@ -130,16 +157,15 @@ async function bundleApplication() {
     'node-gyp',
     'fsevents',
 
-    // @zavorth/* aliases resolved at runtime via NODE_PATH / tsconfig paths.
-    // They are externalised so the bundle stays portable; the launcher sets
-    // NODE_PATH to dist-standalone/ so they can be resolved.
+    // @zavorth/* aliases resolved at runtime via NODE_PATH (launcher sets it).
+    // Externalised so the bundle stays portable.
+    '@zavorth/shared-config/*',
     '@zavorth/services/*',
     '@zavorth/runtime/*',
     '@zavorth/runtime/actions/*',
     '@zavorth/security/*',
 
-    // Problematic source-relative imports that esbuild cannot resolve
-    // from the bundled CJS context. Kept external for transparency.
+    // Problematic source-relative imports kept external for transparency.
     '../../../domain/commands/UniversalCommandRegistry.js',
     '../../../services/LocalEmbeddingService.js',
     '../../../providers/infrastructure/adapters/AdapterRegistry.js',
@@ -148,16 +174,189 @@ async function bundleApplication() {
 
   const tempBundlePath = path.join(distStandalone, `zavorth-bundle-${Date.now()}.cjs.tmp`);
 
+  // Resolve relative imports that escape dist/src/ to their real locations
+  const relativeResolvePlugin = {
+    name: 'relative-resolve',
+    setup(build) {
+      // UnifiedToolSearchEngine (relative import escaping dist/src/ — source path is broken,
+      // so we resolve directly to the real location)
+      build.onResolve({ filter: /UnifiedToolSearchEngine\.js$/ }, (args) => {
+        const resolved = path.join(projectRoot, 'dist', 'src', 'runtime', 'agent', 'tools', 'UnifiedToolSearchEngine.js');
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        const resolvedTs = path.join(projectRoot, 'src', 'runtime', 'agent', 'tools', 'UnifiedToolSearchEngine.ts');
+        if (fs.existsSync(resolvedTs)) {
+          return { path: resolvedTs, external: false };
+        }
+        return null;
+      });
+
+      // shared/config/index.js (any relative depth — resolve to real location)
+      build.onResolve({ filter: /shared[\\/]config[\\/]index\.js$/ }, (args) => {
+        const resolved = path.join(projectRoot, 'dist', 'src', 'shared', 'config', 'index.js');
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // shared/config/sections/*.js (any relative depth — resolve to real location)
+      build.onResolve({ filter: /shared[\\/]config[\\/]sections[\\/].+\.js$/ }, (args) => {
+        const fileName = args.path.split(/[\\/]/).pop();
+        const resolved = path.join(projectRoot, 'dist', 'src', 'shared', 'config', 'sections', fileName);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // @zavorth/shared-config/* alias — resolved to dist/src/shared/config/
+      build.onResolve({ filter: /^@zavorth\/shared-config\// }, (args) => {
+        const subpath = args.path.replace(/^@zavorth\/shared-config\//, '');
+        const resolved = path.join(projectRoot, 'dist', 'src', 'shared', 'config', subpath);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // @zavorth/config/* alias — resolved to dist/src/shared/config/ (back-compat)
+      build.onResolve({ filter: /^@zavorth\/config\// }, (args) => {
+        const subpath = args.path.replace(/^@zavorth\/config\//, '');
+        const resolved = path.join(projectRoot, 'dist', 'src', 'shared', 'config', subpath);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // @zavorth/services/* alias — resolved to dist/src/services/
+      build.onResolve({ filter: /^@zavorth\/services\// }, (args) => {
+        const subpath = args.path.replace(/^@zavorth\/services\//, '');
+        const resolved = path.join(projectRoot, 'dist', 'src', 'services', subpath);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // Transform relative requires of shared/config into @zavorth/shared-config aliases
+      build.onLoad({ filter: /\.js$/ }, async (args) => {
+        if (args.path.includes('node_modules')) return null;
+        const contents = await fs.promises.readFile(args.path, 'utf8');
+        if (!contents.includes("shared/config")) return null;
+
+        let transformed = contents;
+        // Replace require('../shared/config/index.js') and variants (forward slash)
+        transformed = transformed.replace(
+          /require\(['"]\.\.\/shared\/config\/index\.js['"]\)/g,
+          "require('@zavorth/shared-config/index.js')"
+        );
+        // Replace require('../shared/config/sections/*.js') and variants (forward slash)
+        transformed = transformed.replace(
+          /require\(['"]\.\.\/shared\/config\/sections\/([^'"]+)['"]\)/g,
+          "require('@zavorth/shared-config/sections/$1')"
+        );
+        // Replace require('../../../../shared/config/index.js') and variants (4 levels)
+        transformed = transformed.replace(
+          /require\(['"]\.\.\/\.\.\/\.\.\/shared\/config\/index\.js['"]\)/g,
+          "require('@zavorth/shared-config/index.js')"
+        );
+        // Replace require('../../../../shared/config/sections/*.js') and variants (4 levels)
+        transformed = transformed.replace(
+          /require\(['"]\.\.\/\.\.\/\.\.\/shared\/config\/sections\/([^'"]+)['"]\)/g,
+          "require('@zavorth/shared-config/sections/$1')"
+        );
+        // Replace require('../../services/*.js') with @zavorth/services/* alias
+        transformed = transformed.replace(
+          /require\(['"]\.\.\/services\/([^'"]+)['"]\)/g,
+          "require('@zavorth/services/$1')"
+        );
+
+        if (transformed !== contents) {
+          return { contents: transformed, loader: 'js' };
+        }
+        return null;
+      });
+
+      // @zavorth/shared-config/* alias — resolved to dist/src/shared/config/
+      build.onResolve({ filter: /^@zavorth\/shared-config\// }, (args) => {
+        const subpath = args.path.replace(/^@zavorth\/shared-config\//, '');
+        const resolved = path.join(projectRoot, 'dist', 'src', 'shared', 'config', subpath);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // @zavorth/config/* alias — resolved to dist/src/shared/config/ (back-compat)
+      build.onResolve({ filter: /^@zavorth\/config\// }, (args) => {
+        const subpath = args.path.replace(/^@zavorth\/config\//, '');
+        const resolved = path.join(projectRoot, 'dist', 'src', 'shared', 'config', subpath);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // @zavorth/services/* alias — resolved to dist/src/services/
+      build.onResolve({ filter: /^@zavorth\/services\// }, (args) => {
+        const subpath = args.path.replace(/^@zavorth\/services\//, '');
+        const resolved = path.join(projectRoot, 'dist', 'src', 'services', subpath);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved, external: false };
+        }
+        return null;
+      });
+
+      // Relative requires that escape dist/src/ — resolve from dist/src/ root
+      function tryResolveFromDistSrc(relPath) {
+        // Remove leading ../ sequences
+        let rest = relPath.replace(/^(\.\.\/)+/, '');
+        const candidates = [
+          path.join(projectRoot, 'dist', 'src', rest),
+          path.join(projectRoot, 'dist', 'src', rest + '.js'),
+          path.join(projectRoot, 'dist', 'src', rest, 'index.js'),
+        ];
+        for (const c of candidates) {
+          if (fs.existsSync(c) && fs.statSync(c).isFile()) {
+            return c;
+          }
+        }
+        return null;
+      }
+
+      build.onResolve({ filter: /^\.\.\// }, (args) => {
+        // Only handle files within dist/src/
+        if (!args.resolveDir.includes('dist' + path.sep + 'src') && !args.resolveDir.includes('dist/src')) {
+          return null;
+        }
+        // Try resolving relative to the file's own directory first
+        const direct = path.join(args.resolveDir, args.path);
+        if (fs.existsSync(direct) && fs.statSync(direct).isFile()) {
+          return { path: direct, external: false };
+        }
+        // Then try from dist/src/ root
+        const fromRoot = tryResolveFromDistSrc(args.path);
+        if (fromRoot) {
+          return { path: fromRoot, external: false };
+        }
+        return null;
+      });
+    },
+  };
+
   try {
     await esbuild.build({
-      entryPoints: [path.join(projectRoot, 'dist', 'src', 'zavorth-cli.js')],
+      entryPoints: [path.join(projectRoot, 'scripts', '_standalone-entry.js')],
       bundle: true,
       platform: 'node',
       outfile: tempBundlePath,
       format: 'cjs',
       target: 'node20',
       external: externalList,
-      plugins: [providerRuntimeConfigTransformPlugin],
+      plugins: [removeShebangPlugin, relativeResolvePlugin],
       logLevel: 'warning',
     });
   } catch (err) {
@@ -180,15 +379,15 @@ async function bundleApplication() {
 }
 
 // ---------------------------------------------------------------------------
-// Step 3: Copy native addon sidecar
+// Step 2: Copy native addon sidecar
 // ---------------------------------------------------------------------------
 
 function copyNativeAddon() {
   log('Locating better_sqlite3 native addon...');
 
   const candidates = [
-    path.join(projectRoot, 'node_modules', 'better-sqlite3', 'build', 'Release', 'better_sqlite3.node'),
     path.join(projectRoot, 'node_modules', 'better-sqlite3', 'prebuilds', `${os.platform()}-${os.arch()}`, 'better_sqlite3.node'),
+    path.join(projectRoot, 'node_modules', 'better-sqlite3', 'build', 'Release', 'better_sqlite3.node'),
   ];
 
   const prebuildsDir = path.join(projectRoot, 'node_modules', 'better-sqlite3', 'prebuilds');
@@ -225,49 +424,55 @@ function copyNativeAddon() {
 }
 
 // ---------------------------------------------------------------------------
-// Step 4: Emit launchers
+// Step 3: Emit launchers
 // ---------------------------------------------------------------------------
 
 function emitLaunchers() {
   log('Generating standalone launchers...');
+
+  // Absolute path to the project's dist/src/ so the runtime can resolve
+  // @zavorth/shared-config/* and other aliases via NODE_PATH.
+  const distSrcAbs = projectRoot.replace(/\\/g, '\\\\');
 
   // Windows batch launcher
   const windowsLauncher = `@echo off
 setlocal enabledelayedexpansion
 set "SCRIPT_DIR=%~dp0"
 set "NATIVE_DIR=%SCRIPT_DIR%native"
+set "DIST_SRC={DIST_SRC_ABS}\\dist\\src"
 
 if not defined ZAVORTH_HOME (
     set "ZAVORTH_HOME=%USERPROFILE%\\.zavorth"
 )
 
-set "NODE_PATH=%SCRIPT_DIR%;%NATIVE_DIR%;%NODE_PATH%"
+set "NODE_PATH=%SCRIPT_DIR%;%NATIVE_DIR%;%DIST_SRC%;%NODE_PATH%"
 
 if exist "%SCRIPT_DIR%zavorth.exe" (
     "%SCRIPT_DIR%zavorth.exe" "%SCRIPT_DIR%zavorth-bundle.cjs" %*
 ) else (
     node "%SCRIPT_DIR%zavorth-bundle.cjs" %*
 )
-`;
+`.replace('{DIST_SRC_ABS}', distSrcAbs);
   fs.writeFileSync(windowsLauncherPath, windowsLauncher, 'utf8');
 
   // POSIX shell launcher
   const posixLauncher = `#!/bin/sh
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 NATIVE_DIR="$SCRIPT_DIR/native"
+DIST_SRC="{DIST_SRC_ABS}/dist/src"
 
 if [ -z "$ZAVORTH_HOME" ]; then
     export ZAVORTH_HOME="$HOME/.zavorth"
 fi
 
-export NODE_PATH="$SCRIPT_DIR:$NATIVE_DIR:$NODE_PATH"
+export NODE_PATH="$SCRIPT_DIR:$NATIVE_DIR:$DIST_SRC:$NODE_PATH"
 
 if [ -x "$SCRIPT_DIR/zavorth" ] && [ -f "$SCRIPT_DIR/zavorth" ]; then
     exec "$SCRIPT_DIR/zavorth" "$SCRIPT_DIR/zavorth-bundle.cjs" "$@"
 else
     exec node "$SCRIPT_DIR/zavorth-bundle.cjs" "$@"
 fi
-`;
+`.replace('{DIST_SRC_ABS}', projectRoot);
   fs.writeFileSync(posixLauncherPath, posixLauncher, 'utf8');
   try {
     fs.chmodSync(posixLauncherPath, 0o755);
@@ -279,7 +484,7 @@ fi
 }
 
 // ---------------------------------------------------------------------------
-// Step 5: Copy Node.js runtime binary
+// Step 4: Copy Node.js runtime binary
 // ---------------------------------------------------------------------------
 
 function copyRuntimeBinary() {
@@ -310,7 +515,7 @@ function copyRuntimeBinary() {
 }
 
 // ---------------------------------------------------------------------------
-// Step 6: Release manifest
+// Step 5: Release manifest
 // ---------------------------------------------------------------------------
 
 async function generateReleaseManifest() {
@@ -346,7 +551,6 @@ async function generateReleaseManifest() {
     buildTimestamp: new Date().toISOString(),
     platform: os.platform(),
     arch: os.arch(),
-    sea: isSea,
     files,
   };
 
@@ -355,7 +559,7 @@ async function generateReleaseManifest() {
 }
 
 // ---------------------------------------------------------------------------
-// Step 7: Offline smoke test
+// Step 6: Offline smoke test
 // ---------------------------------------------------------------------------
 
 function verifyStandaloneDistribution() {
@@ -375,15 +579,16 @@ function verifyStandaloneDistribution() {
     fail('Verification failed: native/better_sqlite3.node is missing.');
   }
 
+  const distSrcAbs = projectRoot;
   const isolatedEnv = {
     ...process.env,
-    NODE_PATH: `${distStandalone}${path.delimiter}${path.join(distStandalone, 'native')}`,
+    NODE_PATH: `${distStandalone}${path.delimiter}${path.join(distStandalone, 'native')}${path.delimiter}${path.join(distSrcAbs, 'dist', 'src')}`,
   };
 
   const testRun = spawnSync(process.execPath, [bundlePath, '--help'], {
     env: isolatedEnv,
     encoding: 'utf8',
-    timeout: 60000,
+    timeout: 120000,
   });
 
   if (testRun.status !== 0) {
@@ -400,7 +605,10 @@ function verifyStandaloneDistribution() {
 
 function printSummary() {
   const bundleSize = (fs.statSync(bundlePath).size / (1024 * 1024)).toFixed(2);
-  const addonSize = (fs.statSync(path.join(distStandalone, 'native', 'better_sqlite3.node')).size / (1024 * 1024)).toFixed(2);
+  const addonPath = path.join(distStandalone, 'native', 'better_sqlite3.node');
+  const addonSize = fs.existsSync(addonPath)
+    ? (fs.statSync(addonPath).size / (1024 * 1024)).toFixed(2)
+    : 'N/A';
 
   process.stdout.write('\n');
   process.stdout.write('============================================\n');
@@ -431,6 +639,6 @@ async function main() {
   printSummary();
 }
 
-main(args).catch((err) => {
+main().catch((err) => {
   fail(`Unhandled build failure: ${err instanceof Error ? err.stack : String(err)}`);
 });

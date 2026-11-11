@@ -958,6 +958,8 @@ export function spawnBotSession(botId: string): void {
     id: `bot-session-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title,
     isPinned: false,
+    workspaceId: 'bots',
+    workspaceName: bot?.name,
     statusIndicator: 'blue',
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -975,9 +977,9 @@ export function spawnBotSession(botId: string): void {
     activeTasks: [],
   };
 
-  sessionsStore.set([newSession, ...sessionsStore.get()]);
+  // Bot sessions are stored in the isolated botSessionsStore — never in sessionsStore
+  botSessionsStore.set([newSession, ...botSessionsStore.get()]);
   activeSessionIdStore.set(newSession.id);
-  void persistSessionToDatabase(newSession);
 }
 
 export function addBotToSwarm(botId: string): void {
